@@ -21,11 +21,19 @@
  *    share one suppression key instead of two.
  */
 import { describe, it, expect } from "vitest";
-import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
-import {
-  createDeliverySuppressor,
-  deliveryDestinationFor,
-} from "@supra/pub";
+import { createSupraPubSuppressor, deliveryDestinationFor } from "@supra/pub";
+import { FakeD1Database } from "./helpers/fakeD1";
+
+/** One D1 claims database per FakeSql harness (restart = same DB). */
+const claimsDbs = new WeakMap<object, FakeD1Database>();
+function claimsDb(sql: object): FakeD1Database {
+  let db = claimsDbs.get(sql);
+  if (!db) {
+    db = new FakeD1Database();
+    claimsDbs.set(sql, db);
+  }
+  return db;
+}
 import {
   executeAsyncJob,
   getAsyncJob,
@@ -41,17 +49,33 @@ import type { SqlStorage } from "../src/data/repositoryPorts";
 /** Stateful fake: the deliveries-test harness, plus the claims table. */
 class FakeSql {
   columns = [
-    "job_id", "session_id", "capability", "display_name", "status",
-    "payload_json", "result_json", "response_status", "error",
-    "created_at", "updated_at", "started_at", "completed_at",
-    "parent_job_id", "job_kind", "channel",
+    "job_id",
+    "session_id",
+    "capability",
+    "display_name",
+    "status",
+    "payload_json",
+    "result_json",
+    "response_status",
+    "error",
+    "created_at",
+    "updated_at",
+    "started_at",
+    "completed_at",
+    "parent_job_id",
+    "job_kind",
+    "channel",
   ];
   rows: Array<Record<string, unknown>> = [];
   claims: Array<{ run_id: string; destination: string; claimed_at: unknown }> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^CREATE TABLE IF NOT EXISTS mas_delivery_claims/i.test(q)) return wrap([]);
     if (/^SELECT/i.test(q) && /FROM mas_delivery_claims/i.test(q)) {
@@ -72,8 +96,14 @@ class FakeSql {
     }
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -114,13 +144,16 @@ class FakeSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`FakeSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -130,12 +163,14 @@ const STOCK_BODY = JSON.stringify({
   universe: "NASDAQ100",
   totalScanned: 50,
   matchedCount: 2,
-  opportunities: [{ symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 }],
+  opportunities: [
+    { symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 },
+  ],
   stocks: [],
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 function makeCtx(
@@ -163,7 +198,8 @@ function makeCtx(
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -178,18 +214,23 @@ function makeCtx(
     }),
     reportDispatchHitlEnabled: () => false,
     createScreenerConfirmation: () => "rc_unused",
-    // Issue #2913 (G6): the executor context carries the SQL-backed
-    // suppressor, so claims survive the instance (same table).
-    deliverySuppressor: createDeliverySuppressor(
-      createSqlDeliverySuppressionStore(() => sql as unknown as SqlStorage),
-    ),
+    // Issue #2913 (G6) + #7530: the executor context carries the
+    // D1-backed suppressor, so claims survive the instance.
+    deliverySuppressor: createSupraPubSuppressor({
+      AGENT_DB: claimsDb(sql),
+    }),
   } as unknown as AsyncJobsDeps;
 }
 
 async function runChain(ctx: AsyncJobsDeps, sql: FakeSql): Promise<void> {
   const main = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "http.request",
-    payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+    payload: {
+      pathAndQuery: "/api/etrade/screen",
+      method: "POST",
+      headers: { "x-user-login": "alice" },
+      body: "{}",
+    },
   });
   await executeAsyncJob(undefined, undefined, ctx, { jobId: (main as { jobId: string }).jobId });
   const reportRow = sql.rows.find((r) => r.capability === "followup.report");
@@ -201,11 +242,15 @@ describe("one delivery bridge (#2913)", () => {
   it("one run through the bridge delivers to slack, email, and webhook, each outcome recorded", async () => {
     const sql = new FakeSql();
     const delivered: Array<{ channel: string; artifacts: unknown }> = [];
-    const ctx = makeCtx(sql, {
-      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
-      SCREENER_EMAIL_TO: "ops@example.com",
-      SCREENER_WEBHOOK_URL: "https://example.com/hook",
-    }, delivered);
+    const ctx = makeCtx(
+      sql,
+      {
+        SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+        SCREENER_EMAIL_TO: "ops@example.com",
+        SCREENER_WEBHOOK_URL: "https://example.com/hook",
+      },
+      delivered,
+    );
     await runChain(ctx, sql);
     const deliveries = sql.rows.filter((r) => r.capability === "followup.deliver");
     expect(deliveries.map((d) => d.channel)).toEqual(["slack", "email", "webhook"]);
@@ -214,7 +259,7 @@ describe("one delivery bridge (#2913)", () => {
       expect(d.parent_job_id).toBe(mainRow?.job_id);
       expect(d.job_kind).toBe("delivery");
       await executeAsyncJob(undefined, undefined, ctx, { jobId: String(d.job_id) });
-      const rec = (await getAsyncJob(undefined, undefined, ctx, String(d.job_id)));
+      const rec = await getAsyncJob(undefined, undefined, ctx, String(d.job_id));
       expect(rec?.status).toBe("completed");
       expect(rec?.result).toMatchObject({ status: "sent", channel: d.channel });
     }
@@ -243,7 +288,9 @@ describe("one delivery bridge (#2913)", () => {
       channel: "slack",
       displayName: "Deliver by Slack",
     });
-    await executeAsyncJob(undefined, undefined, ctx1, { jobId: String((first as { jobId: string }).jobId) });
+    await executeAsyncJob(undefined, undefined, ctx1, {
+      jobId: String((first as { jobId: string }).jobId),
+    });
     expect(delivered.map((d) => d.channel)).toEqual(["slack"]);
 
     // Restart: a brand-new context + suppressor object, same SQL store.
@@ -256,11 +303,20 @@ describe("one delivery bridge (#2913)", () => {
       channel: "slack",
       displayName: "Deliver by Slack",
     });
-    await executeAsyncJob(undefined, undefined, ctx2, { jobId: String((second as { jobId: string }).jobId) });
-    const rec = (await getAsyncJob(undefined, undefined, ctx2, String((second as { jobId: string }).jobId)));
+    await executeAsyncJob(undefined, undefined, ctx2, {
+      jobId: String((second as { jobId: string }).jobId),
+    });
+    const rec = await getAsyncJob(
+      undefined,
+      undefined,
+      ctx2,
+      String((second as { jobId: string }).jobId),
+    );
     expect(rec?.status).toBe("completed");
     expect(rec?.result).toMatchObject({ status: "skipped" });
-    expect(String((rec?.result as { reason?: string }).reason)).toContain("Duplicate delivery suppressed");
+    expect(String((rec?.result as { reason?: string }).reason)).toContain(
+      "Duplicate delivery suppressed",
+    );
     expect(delivered.map((d) => d.channel)).toEqual(["slack"]);
   });
 
@@ -277,10 +333,14 @@ describe("one delivery bridge (#2913)", () => {
       universe: "TECH",
       pdfKeys: [],
     };
-    const ctx = makeCtx(sql, {
-      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
-      SCREENER_WEBHOOK_URL: "https://example.com/hook",
-    }, delivered);
+    const ctx = makeCtx(
+      sql,
+      {
+        SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+        SCREENER_WEBHOOK_URL: "https://example.com/hook",
+      },
+      delivered,
+    );
     for (const channel of ["slack", "webhook"]) {
       const job = await submitAsyncJob(undefined, undefined, ctx, {
         capability: "followup.deliver",
@@ -290,28 +350,34 @@ describe("one delivery bridge (#2913)", () => {
         channel,
         displayName: `Deliver by ${channel}`,
       });
-      await executeAsyncJob(undefined, undefined, ctx, { jobId: String((job as { jobId: string }).jobId) });
+      await executeAsyncJob(undefined, undefined, ctx, {
+        jobId: String((job as { jobId: string }).jobId),
+      });
     }
     expect(delivered.map((d) => d.channel)).toEqual(["slack", "webhook"]);
   });
 });
 
-describe("SQL delivery suppression store (#2913)", () => {
-  it("claim / already-claimed / release / delete through the table", async () => {
-    const sql = new MockSqlStorage() as unknown as SqlStorage;
-    const store = createSqlDeliverySuppressionStore(() => sql);
-    const suppressor = createDeliverySuppressor(store);
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(false);
-    expect(suppressor.wasClaimed("run-1", "slack")).toBe(true);
-    expect(suppressor.wasClaimed("run-1", "email:ops@example.com")).toBe(false);
+describe("D1 delivery suppression store (#2913, #7530)", () => {
+  it("claim / already-claimed / release through the table", async () => {
+    const suppressor = createSupraPubSuppressor({
+      AGENT_DB: new FakeD1Database(),
+    });
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(false);
+    expect(await suppressor.wasClaimed("run-1", "slack")).toBe(true);
+    expect(await suppressor.wasClaimed("run-1", "email:ops@example.com")).toBe(false);
     // A failed send releases the claim so a retry may proceed.
-    suppressor.release("run-1", "slack");
-    expect(suppressor.tryClaim("run-1", "slack")).toBe(true);
+    await suppressor.release("run-1", "slack");
+    expect(await suppressor.tryClaim("run-1", "slack")).toBe(true);
     // Email destinations distinguish recipients.
     expect(deliveryDestinationFor("email", "OPS@Example.com")).toBe("email:ops@example.com");
-    expect(suppressor.tryClaim("run-1", deliveryDestinationFor("email", "ops@example.com"))).toBe(true);
-    expect(suppressor.tryClaim("run-1", deliveryDestinationFor("email", "other@example.com"))).toBe(true);
+    expect(
+      await suppressor.tryClaim("run-1", deliveryDestinationFor("email", "ops@example.com")),
+    ).toBe(true);
+    expect(
+      await suppressor.tryClaim("run-1", deliveryDestinationFor("email", "other@example.com")),
+    ).toBe(true);
   });
 });
 
@@ -390,6 +456,8 @@ describe("REST bridge deliveryId stamp (#2913)", () => {
     });
     expect(res.status).toBe(502);
     expect(scheduled).toHaveLength(1);
-    expect((scheduled[0] as { deliveryId?: string }).deliveryId).toBe("manual:2026-11-03T12:00:00.000Z:TECH");
+    expect((scheduled[0] as { deliveryId?: string }).deliveryId).toBe(
+      "manual:2026-11-03T12:00:00.000Z:TECH",
+    );
   });
 });

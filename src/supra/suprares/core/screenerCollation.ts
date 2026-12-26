@@ -18,9 +18,8 @@ import { screenerRunResultFromReportBody } from "../../../services/runSummaries"
 import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
 import { projectedReportHit } from "../../../services/runLedgerReads";
 import { createBlobStore, type BlobStoreEnv } from "../../../services/blobStoreR2Adapter";
-import { r2KeyForStorageKey } from "../../../services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { getScreenerConfig } from "../../../trading";
-
 
 /**
  * Issue #7131 — the Equity Hub's run shape, as the D1 canonical rows
@@ -122,49 +121,53 @@ function screenRunFromParentReportRow(
   const b = parsed as Record<string, unknown>;
   if (typeof b.parentJobId !== "string" || !b.parentJobId) return null;
   const timestamp = new Date(row.createdAtMs).toISOString();
-  const universe =
-    typeof b.universe === "string" && b.universe ? b.universe : undefined;
+  const universe = typeof b.universe === "string" && b.universe ? b.universe : undefined;
   const totalScanned = typeof b.totalScanned === "number" ? b.totalScanned : 0;
-  const opportunityCount =
-    typeof b.opportunityCount === "number" ? b.opportunityCount : 0;
-  const pdfKey =
-    typeof b.pdfKey === "string" && b.pdfKey ? b.pdfKey : undefined;
-  const xlsxKey =
-    typeof b.xlsxKey === "string" && b.xlsxKey ? b.xlsxKey : undefined;
-  const csvKey =
-    typeof b.csvKey === "string" && b.csvKey ? b.csvKey : undefined;
-  const trigger =
-    b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
+  const opportunityCount = typeof b.opportunityCount === "number" ? b.opportunityCount : 0;
+  const pdfKey = typeof b.pdfKey === "string" && b.pdfKey ? b.pdfKey : undefined;
+  const xlsxKey = typeof b.xlsxKey === "string" && b.xlsxKey ? b.xlsxKey : undefined;
+  const csvKey = typeof b.csvKey === "string" && b.csvKey ? b.csvKey : undefined;
+  const trigger = b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
   const success = b.success === true;
-  const pdfStatus: D1ScreenRun["pdfStatus"] = pdfKey
-    ? "generated"
-    : typeof b.pdfStatus === "string" &&
-        (b.pdfStatus === "generated" || b.pdfStatus === "failed" || b.pdfStatus === "skipped")
-      ? b.pdfStatus
-      : success
-        ? "skipped"
-        : "failed";
-  const xlsxStatus: D1ScreenRun["xlsxStatus"] = xlsxKey
-    ? "generated"
-    : typeof b.xlsxStatus === "string" &&
-        (b.xlsxStatus === "generated" || b.xlsxStatus === "failed" || b.xlsxStatus === "skipped")
-      ? b.xlsxStatus
-      : success
-        ? "skipped"
-        : "failed";
+  // #7146 artifact honesty: "generated" only with a stored key.
+  // A recorded "generated" with no key reads as a named failure.
+  const honestStatus = (key: string | undefined, recorded: unknown): D1ScreenRun["pdfStatus"] =>
+    key
+      ? "generated"
+      : recorded === "generated"
+        ? "failed"
+        : recorded === "failed" || recorded === "skipped"
+          ? recorded
+          : success
+            ? "skipped"
+            : "failed";
+  const pdfStatus = honestStatus(pdfKey, b.pdfStatus);
+  const xlsxStatus = honestStatus(xlsxKey, b.xlsxStatus);
+  const pdfError =
+    typeof b.pdfError === "string" && b.pdfError
+      ? b.pdfError
+      : pdfStatus === "failed" && b.pdfStatus === "generated"
+        ? "ARTIFACT_KEY_MISSING: the pdf artifact has no stored artifact key."
+        : undefined;
+  const xlsxError =
+    typeof b.xlsxError === "string" && b.xlsxError
+      ? b.xlsxError
+      : xlsxStatus === "failed" && b.xlsxStatus === "generated"
+        ? "ARTIFACT_KEY_MISSING: the xlsx artifact has no stored artifact key."
+        : undefined;
   return {
     timestamp,
     ...(pdfKey
       ? {
           pdfKey,
-          reportUrl: `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+          reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
         }
       : {}),
     pdfStatus,
-    ...(typeof b.pdfError === "string" && b.pdfError ? { pdfError: b.pdfError } : {}),
+    ...(pdfError ? { pdfError } : {}),
     ...(xlsxKey ? { xlsxKey } : {}),
     xlsxStatus,
-    ...(typeof b.xlsxError === "string" && b.xlsxError ? { xlsxError: b.xlsxError } : {}),
+    ...(xlsxError ? { xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
     ...(trigger ? { trigger } : {}),
     ...(universe ? { universe } : {}),
@@ -242,12 +245,9 @@ function screenRunFromReportRow(
   const parsed = screenerRunResultFromReportBody(body);
   if (!parsed) return null;
   const success = parsed.success === true;
-  const pdfKey =
-    typeof parsed.pdfKey === "string" && parsed.pdfKey ? parsed.pdfKey : undefined;
-  const xlsxKey =
-    typeof parsed.xlsxKey === "string" && parsed.xlsxKey ? parsed.xlsxKey : undefined;
-  const csvKey =
-    typeof parsed.csvKey === "string" && parsed.csvKey ? parsed.csvKey : undefined;
+  const pdfKey = typeof parsed.pdfKey === "string" && parsed.pdfKey ? parsed.pdfKey : undefined;
+  const xlsxKey = typeof parsed.xlsxKey === "string" && parsed.xlsxKey ? parsed.xlsxKey : undefined;
+  const csvKey = typeof parsed.csvKey === "string" && parsed.csvKey ? parsed.csvKey : undefined;
   const trigger =
     parsed.trigger === "manual" || parsed.trigger === "scheduled" ? parsed.trigger : undefined;
   const opportunities = Array.isArray(parsed.opportunities)
@@ -276,16 +276,18 @@ function screenRunFromReportRow(
     timestamp: parsed.timestamp,
     ...(pdfKey ? { pdfKey } : {}),
     ...(pdfKey
-      ? { reportUrl: `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}` }
+      ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
       : {}),
-    pdfStatus: pdfKey ? "generated" : parsed.pdfStatus ?? (success ? "skipped" : "failed"),
+    pdfStatus: pdfKey ? "generated" : (parsed.pdfStatus ?? (success ? "skipped" : "failed")),
     ...(parsed.pdfError ? { pdfError: parsed.pdfError } : {}),
     ...(xlsxKey ? { xlsxKey } : {}),
-    xlsxStatus: xlsxKey ? "generated" : parsed.xlsxStatus ?? (success ? "skipped" : "failed"),
+    xlsxStatus: xlsxKey ? "generated" : (parsed.xlsxStatus ?? (success ? "skipped" : "failed")),
     ...(parsed.xlsxError ? { xlsxError: parsed.xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
     ...(trigger ? { trigger } : {}),
-    ...(typeof parsed.universe === "string" && parsed.universe ? { universe: parsed.universe } : {}),
+    ...(typeof parsed.universe === "string" && parsed.universe
+      ? { universe: parsed.universe }
+      : {}),
     sector: typeof parsed.sector === "string" && parsed.sector ? parsed.sector : "ALL",
     success,
     totalScanned: typeof parsed.totalScanned === "number" ? parsed.totalScanned : 0,
@@ -353,9 +355,7 @@ export interface ResolvedScreenerRow {
  */
 export async function collateScreenerRuns(
   resolved: ResolvedScreenerRow[],
-  fetchChildOpportunities: (
-    parentBody: string,
-  ) => Promise<D1ScreenRun["opportunities"]>,
+  fetchChildOpportunities: (parentBody: string) => Promise<D1ScreenRun["opportunities"]>,
   limit: number,
 ): Promise<D1ScreenRun[]> {
   // Partition: parent collation rows are runs; per-shard result rows

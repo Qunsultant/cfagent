@@ -211,6 +211,8 @@ describe("DML catalogue coverage (#4384)", () => {
       agent_async_jobs: 1,
       mas_async_jobs: 28,
       mas_events: 3,
+      // #7977: actor-transcript + history rowid reads.
+      mas_messages: 2,
       // #6699: the conditional quota charge (migration 0097).
       user_request_quota_charges: 1,
     };

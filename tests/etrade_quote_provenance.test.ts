@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { DynamicMarketScreener } from "../src/trading/screener";
@@ -67,9 +67,8 @@ describe("Issue #118 — E*TRADE quote fallback provenance", () => {
 
   beforeEach(() => {
     DynamicMarketScreener.setTestUniverseFixture(MOCK_TEST_UNIVERSE);
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   afterEach(() => {

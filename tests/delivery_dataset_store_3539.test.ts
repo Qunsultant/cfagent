@@ -4,7 +4,7 @@
  * deliver stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern, the
  * generated store's shape transposed):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per deliver
  *    job, keep-per-job prune, latestUsable skipping failed
  *    runs so a failed run never poisons reads;
@@ -33,26 +33,16 @@ import {
   createD1DeliveryDatasetDb,
   D1DeliveryDatasetStore,
   ensureDeliveryDatasetSchema,
-} from "../src/data/d1DeliveryDatasetAdapter";
-import {
-  DoSqliteDeliveryDatasetStore,
-  DELIVERY_DATASET_SCHEMA_MIGRATION,
-  DELIVERY_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteDeliveryDatasetAdapter";
+} from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import { createDeliveryDatasetPorts } from "../src/data/createDeliveryDatasetPorts";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobDeliveryDatasets } from "../src/data/drizzleSchema";
 import type {
   DeliveryDatasetStore,
   DeliveryDatasetStoreInput,
 } from "../src/data/deliveryDatasetPorts";
-import type { SqlStorage } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -100,19 +90,6 @@ class MockD1Database {
       throw err;
     }
     return results;
-  }
-}
-
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
   }
 }
 
@@ -209,29 +186,24 @@ async function conformance(make: () => DeliveryDatasetStore) {
   const second = await store.store(input("run-2", T0 + 60_000));
   expect((await store.latest(JOB))?.run.runId).toBe("run-2");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
-  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual([
-    "run-2",
-    "run-1",
-  ]);
+  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual(["run-2", "run-1"]);
   expect((await store.listRuns(JOB, 1)).map((a) => a.run.runId)).toEqual(["run-2"]);
   // Round-trip fidelity: a read is the stored artifact, parsed fresh.
   const read = await store.latest(JOB);
   expect(read).toEqual(second);
   expect(first.id).not.toBe(second.id);
   expect(read?.reports[0]?.channels[0]?.status).toBe("delivered");
-  expect(read?.reports[0]?.channels[1]?.codedError).toBe(
-    "email_recipient_not_configured",
-  );
+  expect(read?.reports[0]?.channels[1]?.codedError).toBe("email_recipient_not_configured");
   expect(read?.inputArtifactId).toBe("generated-run-2");
   expect(read?.inputRunId).toBe("generate-run-2");
 
   // The resume lookup: exact per (deliver job, input artifact).
-  expect(
-    (await store.listForInput(JOB, "generated-run-1")).map((a) => a.run.runId),
-  ).toEqual(["run-1"]);
-  expect(
-    (await store.listForInput(JOB, "generated-run-2")).map((a) => a.run.runId),
-  ).toEqual(["run-2"]);
+  expect((await store.listForInput(JOB, "generated-run-1")).map((a) => a.run.runId)).toEqual([
+    "run-1",
+  ]);
+  expect((await store.listForInput(JOB, "generated-run-2")).map((a) => a.run.runId)).toEqual([
+    "run-2",
+  ]);
   expect(await store.listForInput(JOB, "generated-nope")).toEqual([]);
   expect(await store.listForInput("other-job", "generated-run-1")).toEqual([]);
 
@@ -312,9 +284,10 @@ async function conformance(make: () => DeliveryDatasetStore) {
   );
   expect(resumed.summary.channelsDelivered).toBe(0);
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-4");
-  expect(
-    (await store.listForInput(JOB, "generated-run-2")).map((a) => a.run.runId),
-  ).toEqual(["run-4", "run-2"]);
+  expect((await store.listForInput(JOB, "generated-run-2")).map((a) => a.run.runId)).toEqual([
+    "run-4",
+    "run-2",
+  ]);
 }
 
 describe("delivery-dataset store conformance (#3539)", () => {
@@ -322,20 +295,10 @@ describe("delivery-dataset store conformance (#3539)", () => {
     await conformance(() => new InMemoryDeliveryDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteDeliveryDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
-
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
-      () =>
-        new D1DeliveryDatasetStore(
-          createD1DeliveryDatasetDb(mock as unknown as D1Database),
-        ),
+      () => new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(mock as unknown as D1Database)),
     );
   });
 
@@ -344,34 +307,13 @@ describe("delivery-dataset store conformance (#3539)", () => {
     await store.store(input("run-1", T0));
     await store.store(input("run-2", T0 + 1000));
     await store.store(input("run-3", T0 + 2000));
-    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual([
-      "run-3",
-      "run-2",
-    ]);
-  });
-
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteDeliveryDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(DELIVERY_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: DELIVERY_DATASET_SCHEMA_MIGRATION.version,
-        name: DELIVERY_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
+    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual(["run-3", "run-2"]);
   });
 
   it("job_delivery_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("job_delivery_datasets")).toContain("job_delivery_datasets");
     const mock = new MockD1Database();
     const applied = await ensureDeliveryDatasetSchema(
@@ -383,9 +325,7 @@ describe("delivery-dataset store conformance (#3539)", () => {
   it("the composition root returns null without AGENT_DB", () => {
     expect(createDeliveryDatasetPorts({})).toBeNull();
     const mock = new MockD1Database();
-    expect(
-      createDeliveryDatasetPorts({ AGENT_DB: mock as unknown as D1Database }),
-    ).not.toBeNull();
+    expect(createDeliveryDatasetPorts({ AGENT_DB: mock as unknown as D1Database })).not.toBeNull();
   });
 });
 

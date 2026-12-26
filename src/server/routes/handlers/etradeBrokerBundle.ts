@@ -115,7 +115,7 @@ export async function completeBundleRoute(
   let outcomeId: string | null = null;
   if (body.persist === true) {
     const { persistRecommendationBundle } = await import("../../../services/recommendationBundle");
-    const record = persistRecommendationBundle((ctx.getOrm?.() as any), bundle, { userLogin });
+    const record = await persistRecommendationBundle((ctx.getOrm?.() as any), bundle, { userLogin });
     outcomeId = record?.id ?? null;
   }
   // C5 (#1361): canonical persistence via the shared store seam
@@ -139,7 +139,7 @@ export async function completeBundleRoute(
       data: { bundleId: bundle.id, decision: bundle.decision, qualification: bundle.qualification, confidence: bundle.confidence, text: formatted.text },
       emailTo: body.deliver.emailTo,
       senders: createScreeningDeliverySenders(ctx.env, (ctx.getOrm?.() as any), userLogin),
-      sql: (ctx.getOrm?.() as any),
+      env: ctx.env,
       userLogin,
       actor: "bundle-route",
       ...(channelGate ? { channelGate } : {}),

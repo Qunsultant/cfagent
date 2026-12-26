@@ -22,25 +22,31 @@
  *   `handleScheduledJobOutcomeRoute` in process (the D1 outcome
  *   sink the tick observer records failures through).
  *
- * Still on the deprecated DO stub fetch (open decisions, #7215
- * PR body) — superseded by the direct doors above
- * (src/supra/supratik/doors/) for riders with a door; the stub
- * fetch remains only as the fallback for these two until their
- * Worker doors exist:
- * - adaptation — the route reads the ResearchAgent DO's track
- *   record (`getTrackRecord`); no Worker door exists for it.
- * - corpus-sync — the route needs the knowledge route's full
- *   deps (blob store + AI Search backfill); calling the route
- *   handler in process from the tick would duplicate that deps
- *   construction. It stays on the stub until the corpus-sync
- *   route has a Worker-side entry point.
+ * - adaptation — `handleScreenerResearchRoutes` in process
+ *   (#8559): the ResearchExecutor is Worker-constructible
+ *   (env + login, D1 track record) and the week marker is the
+ *   D1 settings port, so the route needs no stub hop.
+ *
+ * Still on the legacy fetch, named blocker (#8559):
+ * - corpus-sync — the knowledge record store
+ *   (`knowledge:<category>:<sha256>` meta records) lives in DO
+ *   blob KV with no D1 record-store adapter; the Worker corpus
+ *   route passes no storage today, so there is no honest Worker
+ *   home to dispatch to. The legacy fetch the host supplies
+ *   answers that blocker by name (Worker tick) or the stub
+ *   (alarm tick, sibling leg) — never a fabricated sync.
  */
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { EtradeBrokerRouteDeps } from "../../../server/routes/handlers/etradeBroker";
-import { dispatchDiscreteJob } from "../../../services/discreteJobDispatch";
+import { dispatchDiscreteJob } from "../../supraflo/core/discreteJobDispatch";
 import { handleReflectionRun } from "../../../server/routes/handlers/etradeBrokerLearning";
 import { handleScheduledJobOutcomeRoute } from "../../../server/routes/handlers/scheduledJobOutcome";
+import { handleScreenerResearchRoutes } from "../../../server/routes/handlers/screenerResearch";
+import { ResearchExecutor } from "../../suprares/core/researchExecutor";
+import { createSettingsPort } from "../../../data/createSettingsPorts";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 /**
  * The broker-route legs the reflection route handler requires.
@@ -67,11 +73,7 @@ export interface DirectTickFetchHost extends ReflectionBrokerDeps {
   userLogin: string;
   getOrm: () => DatabaseORM;
   readSettingRaw: (key: string) => Promise<string | null>;
-  audit: (
-    type: string,
-    agent: string,
-    payload: Record<string, unknown>,
-  ) => void;
+  audit: (type: string, agent: string, payload: Record<string, unknown>) => void;
   /** The deprecated DO stub fetch — the fallback for riders with no direct door yet. */
   legacyFetch: (request: Request) => Promise<unknown>;
 }
@@ -99,11 +101,16 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
     // The outcome recorder: the tick observer's failure record
     // lands in D1 through the route handler, in process.
     if (path.endsWith("/scheduled-job-outcome")) {
-      return handleScheduledJobOutcomeRoute(undefined, undefined, {
+      return handleScheduledJobOutcomeRoute(
+        undefined,
+        undefined,
+        {
         audit: (type, agent, payload) => host.audit(type, agent, payload),
         getOrm: () => host.getOrm(),
         env: host.env as unknown as Record<string, unknown>,
-      }, request);
+        },
+        request,
+      );
     }
     if (path.endsWith("/reflection/run") && request.method === "POST") {
       return handleReflectionRun({
@@ -119,10 +126,7 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
         cancelSchedule: (id) => host.cancelSchedule(id),
       });
     }
-    if (
-      path.endsWith("/trading/reports/index-backfill-sweep") &&
-      request.method === "POST"
-    ) {
+    if (path.endsWith("/trading/reports/index-backfill-sweep") && request.method === "POST") {
       await dispatchDiscreteJob(host.env, "reports-index-backfill", {
         userLogin: host.userLogin,
         trigger: "scheduled",
@@ -140,9 +144,48 @@ export function createDirectTickFetch(host: DirectTickFetchHost): TickFetch {
       });
       return okResponse();
     }
-    // No direct door yet (adaptation, corpus-sync): the
-    // deprecated DO stub fetch, named here so the fallback is
-    // explicit and grep-able — never a silent second path.
+    if (path.endsWith("/adaptation/weights/run") && request.method === "POST") {
+      const settings = () => createSettingsPort(resolveAgentDbBinding(host.env));
+      let res: Response | null;
+      try {
+        res = await handleScreenerResearchRoutes(
+          undefined,
+          undefined,
+          {
+            env: host.env as unknown as Record<string, unknown>,
+            getResearchExecutor: (login?: string) =>
+              new ResearchExecutor(host.env, login ?? host.userLogin),
+            readSettingRaw: async (key: string) => settings().get(key),
+            writeSetting: async (key: string, value: string) => {
+              await settings().set(key, value);
+            },
+            traceId: request.headers.get("traceparent"),
+          },
+          request,
+          url,
+          path,
+          host.userLogin,
+        );
+      } catch (err) {
+        // Throw, not a 503 response: the tick observer records
+        // thrown rider failures only (#2037).
+        throw new BusinessError(
+          "FAILURE_ADAPTATION_ROUTE_UNAVAILABLE",
+          { detail: err instanceof Error ? err.message : String(err) },
+          err,
+        );
+      }
+      return (
+        res ??
+        new Response(JSON.stringify({ error: "adaptation route unavailable (#8559)" }), {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        })
+      );
+    }
+    // No direct door yet (corpus-sync — named blocker in the
+    // header): the legacy fetch, explicit and grep-able — never
+    // a silent second path.
     return host.legacyFetch(request);
   };
 }

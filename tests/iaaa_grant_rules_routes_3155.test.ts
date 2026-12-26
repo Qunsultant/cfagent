@@ -11,8 +11,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
-import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
+import { createD1MembershipDb, D1MembershipStore } from "@supra/sec";
+import { createD1SessionDb, D1LoginAliasStore } from "@supra/sec";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {

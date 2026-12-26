@@ -25,7 +25,7 @@
  * per-owner; the row's user_login scopes within it). This
  * module carries the constants, types and the port interface
  * ONLY (ADR 0002 R1/R2). Adapters:
- * doSqliteScreenRunLockAdapter.ts (production),
+ * src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts (production),
  * inMemoryScreenRunLockAdapter.ts (test doubles). Composition:
  * createScreenRunLockPorts.ts.
  *

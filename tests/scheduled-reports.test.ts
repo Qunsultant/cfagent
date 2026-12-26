@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { createD1AuditReportDb, ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
 import {
@@ -114,12 +114,11 @@ describe("persist + search round trip (D1)", () => {
     // ensure* intentionally lets DDL errors propagate — both public
     // entry points above catch it. Callers must not use it raw.
     // (The frozen DO ensure keeps this contract.)
-    const brokenSql: SqlStorage = {
-      exec: () => {
-        throw new Error("boom");
-      },
-    };
-    expect(() => ensureScheduledReportsTable(brokenSql)).toThrow("boom");
+    // #7530: ensure is a D1 no-op seam now (schema pre-deploy);
+    // it never throws, even on a broken store.
+    await expect(
+      ensureScheduledReportsTable(broken.AGENT_DB),
+    ).resolves.toBeUndefined();
   });
 
   it("ensureAuditReportSchema is idempotent", async () => {
@@ -132,12 +131,11 @@ describe("persist + search round trip (D1)", () => {
 });
 
 describe("ORM integration (frozen DO table still in schema; D1 round-trips via the seam)", () => {
-  it("mas_reports table still exists after initializeSchema; the seam round-trips through D1", async () => {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("test_session_user");
+  it("mas_reports is in the pre-deployed D1 schema; the seam round-trips through D1", async () => {
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
 
-    const tables = orm.listTables().map((t) => t.name);
+    const tables = (await orm.listTables()).map((t) => t.name);
     expect(tables).toContain("mas_reports");
 
     const { env } = d1();

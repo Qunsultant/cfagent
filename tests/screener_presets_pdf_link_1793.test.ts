@@ -13,10 +13,7 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
     // writes (canonical D1 is the read surface; latest-pointer
     // keys live on the doors).
     expect(existsSync(path.join(repoRoot, "src/agents/screener-agent.ts"))).toBe(false);
-    const src = readFileSync(
-      path.join(repoRoot, "src/services/screenerStageServices.ts"),
-      "utf-8",
-    );
+    const src = readFileSync(path.join(repoRoot, "src/services/screenerStageServices.ts"), "utf-8");
     const start = src.indexOf("async screenStoreStage(");
     expect(start).toBeGreaterThan(-1);
     const storeStage = src.slice(start);
@@ -35,7 +32,14 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
       path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
       "utf-8",
     );
-    expect(doors).toContain('screenerPdf: "screener:latest.pdf"');
+    // #8007: the latest-key literals live in the core artifact plan;
+    // the doors consume them by name.
+    expect(doors).toContain("SCREENER_LATEST_KEYS.screenerPdf");
+    const artifactPlan = readFileSync(
+      path.join(repoRoot, "src/supra/suprares/core/screenerArtifactPlan.ts"),
+      "utf-8",
+    );
+    expect(artifactPlan).toContain('screenerPdf: "screener:latest.pdf"');
   });
 
   it("EquityHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {
@@ -56,7 +60,10 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
   });
 
   it("RawContractsScreener wraps preset manager and options criteria panel in full-width deck", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/options/RawContractsScreener.tsx"), "utf-8");
+    const src = readFileSync(
+      path.join(repoRoot, "src/client/options/RawContractsScreener.tsx"),
+      "utf-8",
+    );
     // Same responsive-Grid deck as EquityHub after #3051 (a bare <div>
     // here would stack the panels; the deck keeps them side-by-side).
     const presetIndex = src.indexOf("<ScreenerPresetManager");
@@ -89,7 +96,9 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
     const listIndex = src.indexOf('<Stack gap="2">');
     expect(listIndex).toBeGreaterThan(-1);
     expect(src.indexOf("visible.map((preset) => (", listIndex)).toBeGreaterThan(listIndex);
-    expect(src.indexOf('<Card key={preset.id} padding="sm">', listIndex)).toBeGreaterThan(listIndex);
+    expect(src.indexOf('<Card key={preset.id} padding="sm">', listIndex)).toBeGreaterThan(
+      listIndex,
+    );
     const saveIndex = src.indexOf('<Flex gap="2" align="end" wrap>', listIndex);
     expect(saveIndex).toBeGreaterThan(listIndex);
     expect(src.indexOf('id="preset-manager-name"', saveIndex)).toBeGreaterThan(saveIndex);
@@ -97,18 +106,28 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
   });
 
   it("StockCriteriaPanel applies active styling and primary variant to enabled criteria", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/StockCriteriaPanel.tsx"), "utf-8");
+    // #8015: rows generate in the one ScreenerCriteriaPanel (SupraRes home).
+    const src = readFileSync(
+      path.join(repoRoot, "src/supra/suprares/components/ScreenerCriteriaPanel.tsx"),
+      "utf-8",
+    );
     // The bespoke `stock-criteria-row … is-enabled` class is gone after
     // the #3051 primitives migration; rows are Flex rows whose toggle
     // Button carries the enabled treatment — primary variant and
     // aria-pressed — so enabled criteria still read as active.
-    expect(src).toContain('<Flex gap="2" align="center" key={key}>');
-    expect(src).toContain('variant={field.enabled ? "primary" : "secondary"}');
-    expect(src).toContain("aria-pressed={field.enabled}");
+    expect(src).toContain('<Flex gap="2" align="center" key={field.key}>');
+    expect(src).toContain('variant={state.enabled ? "primary" : "secondary"}');
+    expect(src).toContain("aria-pressed={state.enabled}");
   });
 
   it("ScreenerResultsView surfaces RegeneratePdfButton and off-market hours notice", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/ScreenerResultsView.tsx"), "utf-8");
+    const src = readFileSync(
+      path.join(
+        repoRoot,
+        "src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx",
+      ),
+      "utf-8",
+    );
     expect(src).toContain("<RegeneratePdfButton");
     expect(src).toContain("Off-market hours (live feed closed)");
   });

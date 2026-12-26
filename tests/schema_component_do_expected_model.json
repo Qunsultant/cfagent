@@ -266,10 +266,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "run_id",
-            "artifact_key"
-          ]
+          "columns": ["run_id", "artifact_key"]
         }
       }
     },
@@ -329,10 +326,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "job_id",
-            "version"
-          ]
+          "columns": ["job_id", "version"]
         }
       }
     },
@@ -417,10 +411,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "job_id",
-            "run_key"
-          ]
+          "columns": ["job_id", "run_key"]
         }
       }
     },
@@ -650,9 +641,7 @@
       "constraints": {
         "unique:event_key": {
           "kind": "unique",
-          "columns": [
-            "event_key"
-          ]
+          "columns": ["event_key"]
         }
       }
     },
@@ -727,10 +716,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "ns",
-            "key"
-          ]
+          "columns": ["ns", "key"]
         }
       }
     },
@@ -830,10 +816,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "user_login",
-            "path"
-          ]
+          "columns": ["user_login", "path"]
         }
       }
     },
@@ -1388,12 +1371,7 @@
       "constraints": {
         "unique:scope_key,symbol,thesis,day": {
           "kind": "unique",
-          "columns": [
-            "scope_key",
-            "symbol",
-            "thesis",
-            "day"
-          ]
+          "columns": ["scope_key", "symbol", "thesis", "day"]
         }
       }
     },
@@ -1698,10 +1676,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "symbol",
-            "date"
-          ]
+          "columns": ["symbol", "date"]
         }
       }
     },
@@ -2301,10 +2276,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "store",
-            "version"
-          ]
+          "columns": ["store", "version"]
         }
       }
     },
@@ -2342,6 +2314,16 @@
         },
         {
           "name": "updated_at",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "cloned_from",
           "type": "TEXT",
           "pk": 0
         }
@@ -2714,10 +2696,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "strategy",
-            "regime"
-          ]
+          "columns": ["strategy", "regime"]
         }
       }
     },
@@ -2884,11 +2863,6 @@
           "pk": 0
         },
         {
-          "name": "ideas_count",
-          "type": "INTEGER",
-          "pk": 0
-        },
-        {
           "name": "report_json",
           "type": "TEXT",
           "pk": 0
@@ -2962,10 +2936,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "user_login",
-            "universe"
-          ]
+          "columns": ["user_login", "universe"]
         }
       }
     },
@@ -3320,13 +3291,7 @@
       "constraints": {
         "primary_key": {
           "kind": "primaryKey",
-          "columns": [
-            "tenant_id",
-            "user_login",
-            "window_kind",
-            "window_key",
-            "run_id"
-          ]
+          "columns": ["tenant_id", "user_login", "window_kind", "window_key", "run_id"]
         }
       }
     },
@@ -3389,317 +3354,202 @@
   "indexes": {
     "idx_job_analyzed_datasets_job": {
       "table": "job_analyzed_datasets",
-      "columns": [
-        "job_id",
-        "created_at DESC",
-        "id DESC"
-      ],
+      "columns": ["job_id", "created_at DESC", "id DESC"],
       "unique": false
     },
     "idx_job_delivery_datasets_job": {
       "table": "job_delivery_datasets",
-      "columns": [
-        "job_id",
-        "created_at DESC",
-        "id DESC"
-      ],
+      "columns": ["job_id", "created_at DESC", "id DESC"],
       "unique": false
     },
     "idx_job_enriched_datasets_job": {
       "table": "job_enriched_datasets",
-      "columns": [
-        "job_id",
-        "created_at DESC",
-        "id DESC"
-      ],
+      "columns": ["job_id", "created_at DESC", "id DESC"],
       "unique": false
     },
     "idx_job_generated_datasets_job": {
       "table": "job_generated_datasets",
-      "columns": [
-        "job_id",
-        "created_at DESC",
-        "id DESC"
-      ],
+      "columns": ["job_id", "created_at DESC", "id DESC"],
       "unique": false
     },
     "job_run_records_job_idx": {
       "table": "job_run_records",
-      "columns": [
-        "job_id",
-        "started DESC",
-        "id DESC"
-      ],
+      "columns": ["job_id", "started DESC", "id DESC"],
       "unique": false
     },
     "idx_job_stage_events_run": {
       "table": "job_stage_events",
-      "columns": [
-        "run_id"
-      ],
+      "columns": ["run_id"],
       "unique": false
     },
     "idx_adaptation_audit_subject": {
       "table": "mas_adaptation_audit",
-      "columns": [
-        "subject",
-        "created_at"
-      ],
+      "columns": ["subject", "created_at"],
       "unique": false
     },
     "idx_mas_async_jobs_chain": {
       "table": "mas_async_jobs",
-      "columns": [
-        "chain_id"
-      ],
+      "columns": ["chain_id"],
       "unique": false
     },
     "idx_mas_async_jobs_parent": {
       "table": "mas_async_jobs",
-      "columns": [
-        "parent_job_id"
-      ],
+      "columns": ["parent_job_id"],
       "unique": false
     },
     "idx_mas_async_jobs_session_created": {
       "table": "mas_async_jobs",
-      "columns": [
-        "session_id",
-        "created_at DESC"
-      ],
+      "columns": ["session_id", "created_at DESC"],
       "unique": false
     },
     "idx_mas_async_jobs_status_created": {
       "table": "mas_async_jobs",
-      "columns": [
-        "status",
-        "created_at"
-      ],
+      "columns": ["status", "created_at"],
       "unique": false
     },
     "idx_mas_data_captures_provider": {
       "table": "mas_data_captures",
-      "columns": [
-        "tenant_id",
-        "provider_id"
-      ],
+      "columns": ["tenant_id", "provider_id"],
       "unique": false
     },
     "idx_mas_data_captures_run": {
       "table": "mas_data_captures",
-      "columns": [
-        "tenant_id",
-        "run_id"
-      ],
+      "columns": ["tenant_id", "run_id"],
       "unique": false
     },
     "idx_mas_data_providers_precedence": {
       "table": "mas_data_providers",
-      "columns": [
-        "precedence"
-      ],
+      "columns": ["precedence"],
       "unique": false
     },
     "idx_mas_discovery_runs_created_at": {
       "table": "mas_discovery_runs",
-      "columns": [
-        "created_at DESC"
-      ],
+      "columns": ["created_at DESC"],
       "unique": false
     },
     "idx_mas_discovery_setup_runs_created_at": {
       "table": "mas_discovery_setup_runs",
-      "columns": [
-        "created_at DESC"
-      ],
+      "columns": ["created_at DESC"],
       "unique": false
     },
     "idx_mas_enrichment_runs_job": {
       "table": "mas_enrichment_runs",
-      "columns": [
-        "job_id",
-        "stage",
-        "created_at DESC"
-      ],
+      "columns": ["job_id", "stage", "created_at DESC"],
       "unique": false
     },
     "idx_mas_feed_snapshots_lookup": {
       "table": "mas_feed_snapshots",
-      "columns": [
-        "user_login",
-        "symbol",
-        "created_at DESC"
-      ],
+      "columns": ["user_login", "symbol", "created_at DESC"],
       "unique": false
     },
     "idx_mas_goals_user_status": {
       "table": "mas_goals",
-      "columns": [
-        "user_login",
-        "status"
-      ],
+      "columns": ["user_login", "status"],
       "unique": false
     },
     "idx_mas_index_lists_lookup": {
       "table": "mas_index_lists",
-      "columns": [
-        "index_id",
-        "created_at DESC"
-      ],
+      "columns": ["index_id", "created_at DESC"],
       "unique": false
     },
     "idx_mas_iv_history_symbol_date": {
       "table": "mas_iv_history",
-      "columns": [
-        "symbol",
-        "date DESC"
-      ],
+      "columns": ["symbol", "date DESC"],
       "unique": false
     },
     "idx_mas_job_outcomes_created": {
       "table": "mas_job_outcomes",
-      "columns": [
-        "created_at DESC"
-      ],
+      "columns": ["created_at DESC"],
       "unique": false
     },
     "idx_mas_opportunity_scans_generated_at": {
       "table": "mas_opportunity_scans",
-      "columns": [
-        "generated_at DESC"
-      ],
+      "columns": ["generated_at DESC"],
       "unique": false
     },
     "idx_mas_outcomes_user_scenario": {
       "table": "mas_outcomes",
-      "columns": [
-        "user_login",
-        "scenario_id"
-      ],
+      "columns": ["user_login", "scenario_id"],
       "unique": false
     },
     "idx_mas_policy_verdicts_created": {
       "table": "mas_policy_verdicts",
-      "columns": [
-        "created_at DESC"
-      ],
+      "columns": ["created_at DESC"],
       "unique": false
     },
     "idx_mas_reports_created": {
       "table": "mas_reports",
-      "columns": [
-        "created_at DESC"
-      ],
+      "columns": ["created_at DESC"],
       "unique": false
     },
     "idx_mas_reports_user": {
       "table": "mas_reports",
-      "columns": [
-        "user_login"
-      ],
+      "columns": ["user_login"],
       "unique": false
     },
     "idx_mas_reports_generation": {
       "table": "mas_reports",
-      "columns": [
-        "user_login",
-        "generation_id"
-      ],
+      "columns": ["user_login", "generation_id"],
       "unique": true
     },
     "idx_mas_run_aliases_run_id": {
       "table": "mas_run_aliases",
-      "columns": [
-        "run_id"
-      ],
+      "columns": ["run_id"],
       "unique": false
     },
     "idx_mas_scenarios_user_goal": {
       "table": "mas_scenarios",
-      "columns": [
-        "user_login",
-        "goal_id"
-      ],
+      "columns": ["user_login", "goal_id"],
       "unique": false
     },
     "idx_screening_activity_user": {
       "table": "mas_screening_activity",
-      "columns": [
-        "user_login",
-        "created_at DESC"
-      ],
+      "columns": ["user_login", "created_at DESC"],
       "unique": false
     },
     "idx_mas_strategy_profiles_user_name": {
       "table": "mas_strategy_profiles",
-      "columns": [
-        "user_login",
-        "name"
-      ],
+      "columns": ["user_login", "name"],
       "unique": false
     },
     "idx_strategy_reviews_decision": {
       "table": "mas_strategy_reviews",
-      "columns": [
-        "decision"
-      ],
+      "columns": ["decision"],
       "unique": false
     },
     "idx_strategy_reviews_symbol": {
       "table": "mas_strategy_reviews",
-      "columns": [
-        "symbol"
-      ],
+      "columns": ["symbol"],
       "unique": false
     },
     "unified_schedules_kind_idx": {
       "table": "unified_schedules",
-      "columns": [
-        "kind",
-        "created_at ASC",
-        "id ASC"
-      ],
+      "columns": ["kind", "created_at ASC", "id ASC"],
       "unique": false
     },
     "unified_schedules_state_idx": {
       "table": "unified_schedules",
-      "columns": [
-        "state",
-        "created_at ASC",
-        "id ASC"
-      ],
+      "columns": ["state", "created_at ASC", "id ASC"],
       "unique": false
     },
     "idx_usage_events_user": {
       "table": "usage_events",
-      "columns": [
-        "user_login",
-        "created_at DESC"
-      ],
+      "columns": ["user_login", "created_at DESC"],
       "unique": false
     },
     "idx_usage_events_tenant": {
       "table": "usage_events",
-      "columns": [
-        "tenant_id",
-        "created_at DESC"
-      ],
+      "columns": ["tenant_id", "created_at DESC"],
       "unique": false
     },
     "unified_schedules_created_idx": {
       "table": "unified_schedules",
-      "columns": [
-        "created_at ASC",
-        "id ASC"
-      ],
+      "columns": ["created_at ASC", "id ASC"],
       "unique": false
     },
     "job_run_records_recent_idx": {
       "table": "job_run_records",
-      "columns": [
-        "started DESC",
-        "id DESC"
-      ],
+      "columns": ["started DESC", "id DESC"],
       "unique": false
     }
   }

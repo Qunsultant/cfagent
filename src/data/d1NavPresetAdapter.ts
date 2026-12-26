@@ -43,7 +43,7 @@ export function createD1NavPresetDb(d1: D1Database): NavPresetDb {
 }
 
 /** Idempotent schema-ensure: applies migration 0085 if unapplied.
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureNavPresetSchema(db: NavPresetDb): Promise<number[]> {
   void db;

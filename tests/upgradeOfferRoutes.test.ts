@@ -33,7 +33,7 @@ import { createD1PriceCatalogueDb, ensurePriceCatalogueSchema } from "../src/dat
 import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "../src/data/d1BillingPolicyAdapter";
 import { createD1OfferSuppressionDb, ensureOfferSuppressionSchema } from "../src/data/d1OfferSuppressionAdapter";
 import { createD1FreeRunCounterDb, ensureFreeRunCounterSchema } from "../src/data/d1FreeRunCounterAdapter";
-import { createD1ApprovedFreeQuotaDb, ensureApprovedFreeQuotaSchema } from "../src/data/d1ApprovedFreeQuotaAdapter";
+import { createD1ApprovedFreeQuotaDb, ensureApprovedFreeQuotaSchema } from "@supra/sec";
 import { createFreeRunCounterAdapter } from "../src/data/createFreeRunCounterPorts";
 import { PROPOSED_SEED_OFFER_RULES } from "../src/data/billingPolicyPorts";
 import type { DatabaseORM } from "../src/orm";

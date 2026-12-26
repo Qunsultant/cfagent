@@ -13,7 +13,7 @@
  */
 
 import type { Env, InboundEmailPayload, EmailTradingResult, ETradeOrderDraft } from "../../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { DatabaseORM, requireOrm } from "../../orm";
 import { ETradeService } from "../../services/etrade";
 import { executeNaturalLanguageQuery, planNLQ } from "../../agents/nlq";
@@ -36,10 +36,10 @@ import {
 import PostalMime from "postal-mime";
 import { SERVER_PALETTE } from "../../theme/serverPalette";
 import { createEmailSender } from "@supra/pub";
-import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { getBrandPort } from "../../config/brand";
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -315,7 +315,7 @@ export class ETradeEmailTradingService {
     // (a DKIM/SPF-downgraded sender is read-tier for this message).
     const freshLinkFor = async (orderId: string | undefined): Promise<string | null> => {
       if (!approvalPrincipal || approvalPrincipal.tier !== "trade" || !orderId) return null;
-      const draft = this.orm?.trades?.findById(orderId);
+      const draft = await this.orm?.trades?.findById(orderId);
       if (!draft || draft.status !== "previewed") return null;
       const issued = await issueApprovalLink(this.env, {
         orderId,
@@ -332,7 +332,7 @@ export class ETradeEmailTradingService {
       // and a fresh link when one can be issued for the target draft.
       const targetId =
         specifiedOrderId ??
-        this.orm?.trades?.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 })[0]?.id;
+        (await this.orm?.trades?.findMany({ where: { status: "previewed" }, orderBy: "created_at DESC", limit: 1 }))?.[0]?.id;
       const freshLink = await freshLinkFor(targetId);
       const respText =
         `Approval refused: a bare APPROVE reply no longer executes an order. ` +
@@ -482,7 +482,7 @@ export class ETradeEmailTradingService {
     // response shape is unchanged: even a missing or non-previewed
     // draft reports "cancelled" (nothing moved), exactly as before.
     const rejectionPrincipal = this.principal;
-    const cancelOutcome = cancelPreviewedOrder({
+    const cancelOutcome = await cancelPreviewedOrder({
       trades: this.orm?.trades ?? null,
       principal: rejectionPrincipal,
       orderId: specifiedOrderId,
@@ -1021,14 +1021,14 @@ export class ETradeEmailTradingService {
 }
 
 /**
- * The orchestrator DO instance that owns inbound email trading. The
- * worker email handler has no session (Cloudflare Email Routing invokes
- * it directly), so — exactly like the worker's scheduled() handler — it
- * addresses the deployment's established owner instance. The sender
- * address is caller-controlled and is NEVER used to select the instance
- * or the identity header (issue #815).
+ * Session key inbound email trading records under in the Worker
+ * (#8628 Orchestrator DO exit). The worker email handler has no
+ * session (Cloudflare Email Routing invokes it directly); the
+ * sender address is caller-controlled and is NEVER used to select
+ * the session or the identity header (issue #815) — the channel
+ * intake resolves the principal from the payload.
  */
-export const INBOUND_EMAIL_ORCHESTRATOR_INSTANCE = SHARED_ORCHESTRATOR_INSTANCE;
+export const INBOUND_EMAIL_SESSION_KEY = "inbound-email";
 
 /**
  * Cloudflare Worker email handler helper for exported email(message, env, ctx) handler
@@ -1079,62 +1079,62 @@ export async function handleCloudflareEmailMessage(
     subject = message.headers?.get?.("subject") || "";
   }
 
-  // Issue #815: inbound email trading is persistence-backed — approvals
-  // and rejections read/update the trade ledger, and queries run NLQ
-  // against it — and an ORM wraps a specific Durable Object's
-  // storage.sql, which the worker isolate does not have. Forward the
-  // parsed payload to the owning user's OrchestratorAgent DO, whose
-  // POST /trading/email/inbound route runs ETradeEmailTradingService
-  // against the DO's real ORM, over the same ORCHESTRATOR_AGENT channel every
-  // /api route uses. If the orchestrator path is unavailable this
-  // throws (the #781 fail-loud contract) instead of processing the
+  // Issue #815/#8628: inbound email trading is persistence-backed —
+  // approvals and rejections read/update the trade ledger, and
+  // queries run NLQ against it. The ORM is D1 (AGENT_DB, #7530), so
+  // the shared trading-integrations handler runs in the Worker
+  // directly (the Slack-ingress pattern) — no Durable Object
+  // forward. Fail loud (#781 contract) when AGENT_DB is unbound,
+  // before the service-identity check, instead of processing the
   // email against an ORM-less local service.
-  // Issue #815 (fail-loud guard, pinned by
-  // tests/worker_entry_points_orchestrator_wiring.test.ts): the
-  // binding must exist with addressing methods BEFORE the
-  // service-identity check below, so a missing orchestrator path
-  // throws the ORCHESTRATOR_AGENT error (the #781 fail-loud contract)
-  // instead of processing the email against an ORM-less local
-  // service. This is a capability check only — the addressing and
-  // fetch below ride the ActorGateway (#1779), which is the only
-  // module that invokes idFromName/get for dispatch.
-  const namespace = env.ORCHESTRATOR_AGENT;
-  if (!namespace || typeof namespace.idFromName !== "function" || typeof namespace.get !== "function") {
+  if (!resolveAgentDbBinding(env)) {
     throw new Error(
-      "Inbound email trading requires the ORCHESTRATOR_AGENT (orchestrator) binding to reach the user's Durable Object ORM; refusing to process the email without it (issue #815)."
+      "Inbound email trading requires the AGENT_DB D1 binding for the trade ledger ORM; refusing to process the email without it (issue #815)."
     );
   }
-  // Issue #1185: the instance constant is the ADDRESS, not an identity.
-  // The forward asserts no identity header (Issue #1262 Phase 1: the DO
-  // resolves the principal from the payload); the service identity must
-  // still be configured, or the forward fails closed (mirrors the worker
-  // scheduled() handler's skip) instead of asserting a synthetic login.
+  // Issue #1185: no identity header is asserted (Issue #1262
+  // Phase 1: the principal resolves from the payload — sender →
+  // CHANNEL_EMAIL_PRINCIPALS map + Authentication-Results); the
+  // service identity must still be configured, or processing fails
+  // closed instead of asserting a synthetic login.
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
     throw new Error(
-      "Inbound email trading requires a configured service identity (SERVICE_USER_LOGIN) to forward under; refusing to process the email without it (issue #1185)."
+      "Inbound email trading requires a configured service identity (SERVICE_USER_LOGIN); refusing to process the email without it (issue #1185)."
     );
   }
-  const response = await actorGateway.dispatch(
-    env.ORCHESTRATOR_AGENT,
-    INBOUND_EMAIL_ORCHESTRATOR_INSTANCE,
-    new Request("https://agent.internal/trading/email/inbound", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // Issue #1262 Phase 1: no identity header is asserted here. The
-        // instance name above is ROUTING (addressing, #815) only; the
-        // caller's identity is resolved inside the DO from the payload
-        // (sender → CHANNEL_EMAIL_PRINCIPALS map + Authentication-
-        // Results) by the channel intake.
-      },
-      body: JSON.stringify({ from, to, subject, text, html, authenticationResults }),
-    })
-  );
+  // Dynamic imports: tradingIntegrations imports the trading
+  // barrel (this module) — a static import closes a cycle (the
+  // Slack-ingress precedent).
+  const [{ handleTradingIntegrationsRoutes }, { createWorkerAuditFn }] =
+    await Promise.all([
+      import("../../server/routes/handlers/tradingIntegrations"),
+      import("../../server/routes/workerApiDispatch"),
+    ]);
+  const targetUrl = new URL("/trading/email/inbound", "https://agent.internal");
+  const response =
+    (await handleTradingIntegrationsRoutes(
+      undefined,
+      undefined,
+      {
+        env,
+        getOrm: () => new DatabaseORM(resolveAgentDbBinding(env)),
+        audit: createWorkerAuditFn(env, INBOUND_EMAIL_SESSION_KEY),
+      } as never,
+      new Request(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, subject, text, html, authenticationResults }),
+      }),
+      targetUrl,
+      "/trading/email/inbound",
+      INBOUND_EMAIL_SESSION_KEY,
+    )) ??
+    Response.json({ error: "Inbound email handler unavailable" }, { status: 500 });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(
-      `Orchestrator rejected the inbound email forward (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`
+      `Inbound email handler rejected the email (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`
     );
   }
   const result = (await response.json()) as EmailTradingResult;

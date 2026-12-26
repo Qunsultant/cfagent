@@ -9,9 +9,10 @@
 import React from "react";
 import { Card, Text, tokens } from "../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../generated";
-import type {
-  CustomSectionDescriptor,
-  DerivedGeneratedSection,
+import {
+  projectFormDataToSchema,
+  type CustomSectionDescriptor,
+  type DerivedGeneratedSection,
 } from "./surface";
 
 export interface GeneratedSectionViewProps {
@@ -52,7 +53,10 @@ export function GeneratedSectionView({
           <GeneratedFormSection
             sectionId={`${descriptor.id}.form`}
             schema={formSchema}
-            formData={formData ?? descriptor.form.defaults}
+            formData={projectFormDataToSchema(
+              formData ?? descriptor.form.defaults,
+              formSchema,
+            )}
             submitLabel={run.submitLabel}
             disabled={running}
             onSubmit={(values) => onRun?.(run, values)}

@@ -43,12 +43,7 @@
  *   see. Production tenantId defaults to the run owner's login
  *   (the #2426 partition rule) when the caller supplies none.
  */
-import type {
-  UserRequestQuotaOverride,
-  UserRequestQuotaOverrideInput,
-  UserRequestQuotaPort,
-  UserRequestQuotaWindowKind,
-} from "../../../../data/userRequestQuotaPorts";
+import type { UserRequestQuotaOverride, UserRequestQuotaOverrideInput, UserRequestQuotaPort, UserRequestQuotaWindowKind } from "../../ports/userRequestQuotaPorts";
 /**
  * Issue #7322 — the recorded defaults live in the SupraSet config
  * layer (src/supra/supraset/core/quotaPolicy.ts (@supra/set)), the one
@@ -558,7 +553,7 @@ export function checkAndChargeUserRequestQuota(input: QuotaGateInput): QuotaGate
 }
 
 export interface QuotaGateAsyncInput extends Omit<QuotaGateInput, "port"> {
-  port: import("../../../../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+  port: import("@supra/sec").UserRequestQuotaAsyncPort;
 }
 
 /**
@@ -719,7 +714,7 @@ export function getUserRequestQuotaUsage(input: {
 
 /** Issue #6699 — the usage view over the async D1 quota port. */
 export async function getUserRequestQuotaUsageAsync(input: {
-  port: import("../../../../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+  port: import("@supra/sec").UserRequestQuotaAsyncPort;
   policy: UserRequestQuotaPolicy;
   tenantId: string;
   userLogin: string;

@@ -44,53 +44,48 @@ import {
   createOptionsDiscoveryPorts,
   buildOptionsDiscoveryPorts,
 } from "../src/data/createOptionsDiscoveryPorts";
-import {
-  registerTransactionRunner,
-} from "../src/data/transactionRunnerProvider";
+import { registerTransactionRunner } from "../src/data/transactionRunnerProvider";
 import { aspectTransactionRunner } from "../src/data/transactionRunner";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
-import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
 import type { DiscoveryRunStore } from "../src/data/discoveryRunPorts";
-import { SqlDiscoveryRunStore } from "../src/data/doSqliteDiscoveryRunAdapter";
+import {
+  createD1DiscoverySetupDb,
+  D1DiscoverySetupStore,
+} from "../src/data/d1DiscoverySetupAdapter";
+import {
+  createD1DiscoveryAlertDb,
+  D1DiscoveryAlertStore,
+} from "../src/data/d1DiscoveryAlertAdapter";
 import { InMemoryDiscoveryRunStore } from "../src/data/inMemoryDiscoveryRunAdapter";
 import type { DiscoverySetupStore } from "../src/data/discoverySetupPorts";
-import { SqlDiscoverySetupStore } from "../src/data/doSqliteDiscoverySetupAdapter";
 import { InMemoryDiscoverySetupStore } from "../src/data/inMemoryDiscoverySetupAdapter";
-import type {
-  DiscoveryAlertStore,
-} from "../src/data/discoveryAlertPorts";
-import { SqlDiscoveryAlertStore } from "../src/data/doSqliteDiscoveryAlertAdapter";
+import type { DiscoveryAlertStore } from "../src/data/discoveryAlertPorts";
 import { InMemoryDiscoveryAlertStore } from "../src/data/inMemoryDiscoveryAlertAdapter";
 import type { IvHistoryStore } from "../src/data/ivHistoryPorts";
 import { computeIvStats } from "../src/data/ivHistoryPorts";
 import { getIvHistoryEntry } from "../src/trading/options/ivCollector";
-import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import { InMemoryIvHistoryStore } from "../src/data/inMemoryIvHistoryAdapter";
 import {
   createD1IvHistoryDb,
   D1IvHistoryStore,
   ensureIvHistorySchema,
 } from "../src/data/d1IvHistoryAdapter";
-import {
-  createD1ScanRunDb,
-  D1ScanRunStore,
-} from "../src/data/d1ScanRunAdapter";
-import {
-  createD1DiscoveryRunDb,
-  D1DiscoveryRunStore,
-} from "../src/data/d1DiscoveryRunAdapter";
+import { createD1ScanRunDb, D1ScanRunStore } from "../src/data/d1ScanRunAdapter";
+import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
 import type { StrategyProfileStore } from "@supra/res";
-import { SqlStrategyProfileStore } from "../src/data/doSqliteStrategyProfileAdapter";
+import {
+  createD1StrategyProfileDb,
+  D1StrategyProfileStore,
+} from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
+import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "../src/data/d1FeedSnapshotAdapter";
+import { existsSync } from "node:fs";
 import { InMemoryStrategyProfileStore } from "../src/data/inMemoryStrategyProfileAdapter";
-import type {
-  FeedSnapshotStore,
-} from "../src/data/feedSnapshotPorts";
+import type { FeedSnapshotStore } from "../src/data/feedSnapshotPorts";
 import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
-import { SqlFeedSnapshotStore } from "../src/data/doSqliteFeedSnapshotAdapter.deprecated";
 import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { agentIvHistory } from "../src/data/drizzleSchema";
 import type { StrategyProfileSpec } from "../src/trading/options/strategyProfile";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
@@ -266,8 +261,14 @@ function scanRunSuite(label: string, makeStore: () => ScanRunStore) {
     it("save/get/list honour #103 visibility incl. the legacy-NULL rule", async () => {
       const store = makeStore();
       await store.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "legacy" });
-      await store.save(scanResult("2026-10-22T15:00:00.000Z"), { id: "alice-run", userLogin: "alice" });
-      expect((await store.list({ userLogin: "alice" })).map((r) => r.id)).toEqual(["alice-run", "legacy"]);
+      await store.save(scanResult("2026-10-22T15:00:00.000Z"), {
+        id: "alice-run",
+        userLogin: "alice",
+      });
+      expect((await store.list({ userLogin: "alice" })).map((r) => r.id)).toEqual([
+        "alice-run",
+        "legacy",
+      ]);
       expect((await store.list({ userLogin: "bob" })).map((r) => r.id)).toEqual(["legacy"]);
       expect((await store.list()).map((r) => r.id)).toEqual(["legacy"]);
       expect(await store.get("alice-run", { userLogin: "bob" })).toBeNull();
@@ -295,11 +296,6 @@ function scanRunSuite(label: string, makeStore: () => ScanRunStore) {
   });
 }
 
-scanRunSuite("DO adapter (bare)", () => new SqlScanRunStore(new SqliteTestStorage() as never));
-scanRunSuite("DO adapter (composed, tx-wrapped)", () => {
-  const storage = new SqliteTestStorage();
-  return new SqlScanRunStore(storage as never, {}, storage as never); // #7893 direct adapter conformance; sync root retired
-});
 scanRunSuite("in-memory adapter", () => new InMemoryScanRunStore());
 scanRunSuite("D1 adapter", () => {
   const mock = new MockD1Database();
@@ -336,22 +332,40 @@ describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
   });
 });
 
-describe("conformance scanRuns — transaction unit semantics", () => {
-  it("a prune failure inside save rolls the INSERT back (wrapped) but not bare", async () => {
-    const wrappedStorage = new FlakyTestStorage("DELETE FROM mas_opportunity_scans");
-    const wrapped = new SqlScanRunStore(wrappedStorage as never, {}, wrappedStorage as never);
+describe("conformance scanRuns — D1 prune failure semantics (#7530)", () => {
+  it("a prune failure inside save surfaces; the INSERT already landed (sequential, no tx wrap)", async () => {
+    const mock = new MockD1Database();
+    const flaky = {
+      prepare(sql: string) {
+        if (/delete from/i.test(sql)) {
+          return {
+            bind: () => ({
+              run: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              all: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              first: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+              raw: async () => {
+                throw new Error("injected failure on DELETE");
+              },
+            }),
+          };
+        }
+        return mock.prepare(sql);
+      },
+      batch: mock.batch.bind(mock),
+    };
+    const store = new D1ScanRunStore(createD1ScanRunDb(flaky as never));
     await expect(
-      wrapped.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "tx-run" }),
-    ).rejects.toThrow(/injected failure/);
-    expect(await wrapped.get("tx-run")).toBeNull();
-
-    const bareStorage = new FlakyTestStorage("DELETE FROM mas_opportunity_scans");
-    const bare = new SqlScanRunStore(bareStorage as never);
-    await expect(
-      bare.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "bare-run" }),
-    ).rejects.toThrow(/injected failure/);
-    // Sequential application: the INSERT landed before the prune threw.
-    expect((await bare.get("bare-run"))?.id).toBe("bare-run");
+      store.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "tx-run" }),
+    ).rejects.toThrow(/injected failure|Failed query: delete from/);
+    // Sequential application on D1: no transaction wrap rolls the
+    // INSERT back (the DO tx-wrapped leg retired with the adapter).
+    expect((await store.get("tx-run"))?.id).toBe("tx-run");
   });
 });
 
@@ -392,11 +406,6 @@ function discoveryRunSuite(label: string, makeStore: () => DiscoveryRunStore) {
   });
 }
 
-discoveryRunSuite("DO adapter (bare)", () => new SqlDiscoveryRunStore(new SqliteTestStorage() as never));
-discoveryRunSuite("DO adapter (composed, tx-wrapped)", () => {
-  const storage = new SqliteTestStorage();
-  return new SqlDiscoveryRunStore(storage as never, {}, storage as never);
-});
 discoveryRunSuite("in-memory adapter", () => new InMemoryDiscoveryRunStore());
 discoveryRunSuite("D1 adapter", () => {
   const mock = new MockD1Database();
@@ -480,9 +489,11 @@ function discoverySetupSuite(label: string, makeStore: () => DiscoverySetupStore
   describe(`conformance discoverySetupRuns — ${label}`, () => {
     it("an unreconciled run is rejected before any write", async () => {
       const store = makeStore();
-      const bad = setupInput("2026-10-22T14:00:00.000Z") as unknown as { counts: { considered: number } };
+      const bad = setupInput("2026-10-22T14:00:00.000Z") as unknown as {
+        counts: { considered: number };
+      };
       bad.counts.considered = 5;
-      await expect(store.save(bad as never)).rejects.toThrow(/rejected/);
+      await expect(store.save(bad as never)).rejects.toThrow(/rejected|counts do not reconcile/);
       expect(await store.list({ limit: 10 })).toEqual([]);
     });
 
@@ -497,11 +508,10 @@ function discoverySetupSuite(label: string, makeStore: () => DiscoverySetupStore
   });
 }
 
-discoverySetupSuite("DO adapter (bare)", () => new SqlDiscoverySetupStore(new SqliteTestStorage() as never));
-discoverySetupSuite("DO adapter (composed, tx-wrapped)", () => {
-  const storage = new SqliteTestStorage();
-  return new SqlDiscoverySetupStore(storage as never, {}, storage as never);
-});
+discoverySetupSuite(
+  "D1 adapter",
+  () => new D1DiscoverySetupStore(createD1DiscoverySetupDb(new MockD1Database() as never)),
+);
 discoverySetupSuite("in-memory adapter", () => new InMemoryDiscoverySetupStore());
 
 /* ------------------------------------------------------------------ */
@@ -535,15 +545,22 @@ function discoveryAlertSuite(label: string, makeStore: () => DiscoveryAlertStore
       const store = makeStore();
       await store.record(alertInput("AAA"));
       await store.record(alertInput("BBB"));
-      expect(await store.hasAlerted("sched:morning", "AAA", "bullish" as never, "2026-10-22")).toBe(true);
-      expect(await store.hasAlerted("sched:morning", "CCC", "bullish" as never, "2026-10-22")).toBe(false);
+      expect(await store.hasAlerted("sched:morning", "AAA", "bullish" as never, "2026-10-22")).toBe(
+        true,
+      );
+      expect(await store.hasAlerted("sched:morning", "CCC", "bullish" as never, "2026-10-22")).toBe(
+        false,
+      );
       expect(await store.countForDay("sched:morning", "2026-10-22")).toBe(2);
       expect(await store.countForDay("sched:morning", "2026-10-23")).toBe(0);
     });
   });
 }
 
-discoveryAlertSuite("DO adapter", () => new SqlDiscoveryAlertStore(new SqliteTestStorage() as never));
+discoveryAlertSuite(
+  "D1 adapter",
+  () => new D1DiscoveryAlertStore(createD1DiscoveryAlertDb(new MockD1Database() as never)),
+);
 discoveryAlertSuite("in-memory adapter", () => new InMemoryDiscoveryAlertStore());
 
 /* ------------------------------------------------------------------ */
@@ -605,7 +622,10 @@ function ivSuite(label: string, makeStore: () => Promise<IvHistoryStore> | IvHis
       const store = await makeStore();
       await store.record(ivRecord("AAPL", "2026-10-20", 0.3));
       await store.record(ivRecord("AAPL", "2026-10-21", 0.34));
-      const stats = computeIvStats(await store.listSeries("AAPL"), new Date("2026-10-21T15:00:00.000Z"));
+      const stats = computeIvStats(
+        await store.listSeries("AAPL"),
+        new Date("2026-10-21T15:00:00.000Z"),
+      );
       expect(stats.observations).toBe(2);
       expect(stats.warmingUp).toBe(true);
       expect(stats.latest?.atmIv).toBe(0.34);
@@ -622,9 +642,8 @@ ivSuite("D1 adapter", async () => {
 });
 
 describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
-  it("the retired DO adapter fails explicitly instead of touching DO SQLite", async () => {
-    const store = new SqlIvHistoryStore(new SqliteTestStorage() as never);
-    await expect(store.listSymbols()).rejects.toThrow(/retired.*D1 IvHistoryStore/i);
+  it("the DO adapter module is deleted (#7530)", () => {
+    expect(existsSync("src/data/doSqliteIvHistoryAdapter.ts")).toBe(false);
   });
 
   it("the sync composition root fails closed without a D1 binding", async () => {
@@ -719,10 +738,7 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
 /* Strategy profiles                                                   */
 /* ------------------------------------------------------------------ */
 
-function profileSuite(
-  label: string,
-  makeStore: () => StrategyProfileStore,
-) {
+function profileSuite(label: string, makeStore: () => StrategyProfileStore) {
   describe(`conformance strategyProfiles — ${label}`, () => {
     it("create enforces per-user case-insensitive trimmed name uniqueness", async () => {
       const store = makeStore();
@@ -762,38 +778,49 @@ function profileSuite(
   });
 }
 
-profileSuite("DO adapter (bare)", () =>
-  new SqlStrategyProfileStore(new SqliteTestStorage() as never, {
-    now: () => new Date("2026-10-22T14:00:00.000Z"),
-  }),
+profileSuite(
+  "D1 adapter",
+  () =>
+    new D1StrategyProfileStore(createD1StrategyProfileDb(new MockD1Database() as never), {
+      now: () => new Date("2026-10-22T14:00:00.000Z"),
+    }),
 );
-profileSuite("DO adapter (composed, tx-wrapped)", () => {
-  const storage = new SqliteTestStorage();
-  return new SqlStrategyProfileStore(storage as never, {}, storage as never);
-});
-profileSuite("in-memory adapter", () =>
-  new InMemoryStrategyProfileStore({
-    now: () => new Date("2026-10-22T14:00:00.000Z"),
-  }),
+profileSuite(
+  "in-memory adapter",
+  () =>
+    new InMemoryStrategyProfileStore({
+      now: () => new Date("2026-10-22T14:00:00.000Z"),
+    }),
 );
 
 describe("conformance strategyProfiles — D-E.2 affected-row verification (R-3)", () => {
   it("an UPDATE that silently lands on no row now throws instead of reporting success", async () => {
-    const storage = new SqliteTestStorage();
-    const honest = new SqlStrategyProfileStore(storage as never, {
+    const mock = new MockD1Database();
+    const honest = new D1StrategyProfileStore(createD1StrategyProfileDb(mock as never), {
       now: () => new Date("2026-10-22T14:00:00.000Z"),
     });
     const created = await honest.create("alice", "Alpha", profileSpec());
-    // A store over an executor that swallows UPDATE statements:
+    // A store over a D1 handle that swallows UPDATE statements:
     // the legacy code returned a "successful" profile; the port
     // adapter verifies by read-back and throws.
     const swallowing = {
-      exec(query: string, ...params: unknown[]) {
-        if (/^\s*UPDATE/i.test(query)) return [];
-        return storage.exec(query, ...params);
+      prepare(sql: string) {
+        const stmt = mock.prepare(sql) as any;
+        if (/^\s*UPDATE/i.test(sql)) {
+          return {
+            bind: (...params: unknown[]) => ({
+              run: async () => ({ success: true, meta: { changes: 0 }, results: [] }),
+              all: async () => ({ results: [] }),
+              first: async () => null,
+              raw: async () => [],
+            }),
+          };
+        }
+        return stmt;
       },
+      batch: mock.batch.bind(mock),
     };
-    const store = new SqlStrategyProfileStore(swallowing as never, {
+    const store = new D1StrategyProfileStore(createD1StrategyProfileDb(swallowing as never), {
       now: () => new Date("2026-10-22T15:00:00.000Z"),
     });
     await expect(store.update("alice", created.id, profileSpec())).rejects.toThrow(
@@ -806,11 +833,11 @@ describe("conformance strategyProfiles — D-E.2 affected-row verification (R-3)
 /* Feed snapshots                                                      */
 /* ------------------------------------------------------------------ */
 
-function feedSuite(label: string, makeStore: () => FeedSnapshotStore) {
+function feedSuite(label: string, makeStore: () => any) {
   describe(`conformance feedSnapshots — ${label}`, () => {
-    it("store/latest/byId round-trip with tenant scoping", () => {
+    it("store/latest/byId round-trip with tenant scoping", async () => {
       const store = makeStore();
-      const a = store.store({
+      const a = await store.store({
         userLogin: "alice",
         symbol: "aapl",
         snapshot: snapshot("AAPL", "2026-10-22T13:00:00.000Z"),
@@ -820,16 +847,16 @@ function feedSuite(label: string, makeStore: () => FeedSnapshotStore) {
         nowIso: "2026-10-22T13:00:00.000Z",
       });
       expect(a.symbol).toBe("AAPL");
-      expect(store.latest("alice", "AAPL")?.id).toBe(a.id);
-      expect(store.latest("bob", "AAPL")).toBeUndefined();
-      expect(store.byId("alice", a.id)?.id).toBe(a.id);
-      expect(store.byId("bob", a.id)).toBeUndefined();
+      expect((await store.latest("alice", "AAPL"))?.id).toBe(a.id);
+      expect(await store.latest("bob", "AAPL")).toBeUndefined();
+      expect((await store.byId("alice", a.id))?.id).toBe(a.id);
+      expect(await store.byId("bob", a.id)).toBeUndefined();
     });
 
-    it("latest returns the newest artifact", () => {
+    it("latest returns the newest artifact", async () => {
       const store = makeStore();
       for (let i = 1; i <= 3; i++) {
-        store.store({
+        await store.store({
           userLogin: "alice",
           symbol: "AAPL",
           snapshot: snapshot("AAPL", `2026-10-22T1${i}:00:00.000Z`),
@@ -839,12 +866,14 @@ function feedSuite(label: string, makeStore: () => FeedSnapshotStore) {
           nowIso: `2026-10-22T1${i}:00:00.000Z`,
         });
       }
-      expect(store.latest("alice", "AAPL")?.asOf).toBe("2026-10-22T13:00:00.000Z");
+      expect((await store.latest("alice", "AAPL"))?.asOf).toBe("2026-10-22T13:00:00.000Z");
     });
 
-    it("the resolver hits, and a filter mismatch is missing (never a silent fallback)", () => {
-      const store = makeStore();
-      store.store({
+    it("the resolver hits, and a filter mismatch is missing (never a silent fallback)", async () => {
+      // The resolver reads through the sync reader port; pin it over
+      // the in-memory adapter in both legs.
+      const store = new InMemoryFeedSnapshotStore();
+      await store.store({
         userLogin: "alice",
         symbol: "AAPL",
         snapshot: snapshot("AAPL", "2026-10-22T13:00:00.000Z"),
@@ -878,56 +907,40 @@ function feedSuite(label: string, makeStore: () => FeedSnapshotStore) {
   });
 }
 
-feedSuite("DO adapter", () => new SqlFeedSnapshotStore(new SqliteTestStorage() as never));
+feedSuite(
+  "D1 adapter",
+  () => new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never)),
+);
 feedSuite("in-memory adapter", () => new InMemoryFeedSnapshotStore());
 
-describe("conformance feedSnapshots — composed (tx-wrapped) store (#2455)", () => {
-  it("a store through the ports composition actually persists", () => {
-    // The composed store routes its write through the
-    // transaction runner's wrap. Against the pre-fix aspect the
-    // wrap never executed against a facade-shaped storage, so
-    // the write silently never landed; after #2455 it persists.
-    const storage = new SqliteTestStorage();
-    const store = new SqlFeedSnapshotStore(storage as never, undefined, storage as never);
-    const stored = store.store({
-      userLogin: "alice",
-      symbol: "aapl",
-      snapshot: snapshot("AAPL", "2026-10-22T13:00:00.000Z"),
-      asOf: "2026-10-22T13:00:00.000Z",
-      dataSource: "etrade-live",
-      loadParams: { minDte: 7 },
-      nowIso: "2026-10-22T13:00:00.000Z",
-    });
-    expect(store.latest("alice", "AAPL")?.id).toBe(stored.id);
-    expect(store.byId("alice", stored.id)?.id).toBe(stored.id);
-    expect(store.latest("bob", "AAPL")).toBeUndefined();
-  });
-});
-
 describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", () => {
-  it("only the newest keepPerSymbol artifacts survive a store", () => {
-    const stores: FeedSnapshotStore[] = [
-      new SqlFeedSnapshotStore(new SqliteTestStorage() as never, { keepPerSymbol: 2 }),
+  it("only the newest keepPerSymbol artifacts survive a store", async () => {
+    const stores: any[] = [
+      new D1FeedSnapshotStore(createD1FeedSnapshotDb(new MockD1Database() as never), {
+        keepPerSymbol: 2,
+      }),
       new InMemoryFeedSnapshotStore({ keepPerSymbol: 2 }),
     ];
     for (const store of stores) {
       const ids: string[] = [];
       for (let i = 1; i <= 3; i++) {
         ids.push(
-          store.store({
-            userLogin: "alice",
-            symbol: "AAPL",
-            snapshot: snapshot("AAPL", `2026-10-22T1${i}:00:00.000Z`),
-            asOf: `2026-10-22T1${i}:00:00.000Z`,
-            dataSource: "etrade-live",
-            loadParams: {},
-            nowIso: `2026-10-22T1${i}:00:00.000Z`,
-          }).id,
+          (
+            await store.store({
+              userLogin: "alice",
+              symbol: "AAPL",
+              snapshot: snapshot("AAPL", `2026-10-22T1${i}:00:00.000Z`),
+              asOf: `2026-10-22T1${i}:00:00.000Z`,
+              dataSource: "etrade-live",
+              loadParams: {},
+              nowIso: `2026-10-22T1${i}:00:00.000Z`,
+            })
+          ).id,
         );
       }
-      expect(store.byId("alice", ids[0])).toBeUndefined();
-      expect(store.byId("alice", ids[1])?.id).toBe(ids[1]);
-      expect(store.byId("alice", ids[2])?.id).toBe(ids[2]);
+      expect(await store.byId("alice", ids[0])).toBeUndefined();
+      expect((await store.byId("alice", ids[1]))?.id).toBe(ids[1]);
+      expect((await store.byId("alice", ids[2]))?.id).toBe(ids[2]);
     }
   });
 });
@@ -936,7 +949,6 @@ describe("conformance feedSnapshots — keep-per-symbol prune (both adapters)", 
 /* Paused schedules — RETIRED (#3123)                                  */
 /* ------------------------------------------------------------------ */
 /* Issue #3121 Phase 2 (#3123): the paused-schedule port is retired
- * by deprecation rename (src/data/pausedSchedulePorts.deprecated.ts
  * and friends); pause is a record state in the unified store. The
  * conformance for the unified store — save/get/list/remove,
  * listByKind/listByState, clearPaused, across the DO-SQLite and
@@ -954,16 +966,16 @@ describe("#2337 structural pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
     // Issue #7353 — version 3 is the 0002 stock-screen restore.
     // Issue #7320 slice 2 — version 4 is the 0003 tick-history DDL.
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
   });
 
   it("externalized DDL and the Drizzle schema agree on columns", () => {
     const rawColumns = getTableConfig(agentIvHistory).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const ddlColumns = [
       ...externalTableSql("agent_iv_history").matchAll(/^\s*`([a-z0-9_]+)`\s/gm),
     ].map((m) => m[1]);
@@ -979,7 +991,6 @@ describe("#2337 structural pins", () => {
       "src/data/ivHistoryPorts.ts",
       "src/supra/suprares/ports/strategyProfilePorts.ts",
       "src/data/feedSnapshotPorts.ts",
-      "src/data/pausedSchedulePorts.deprecated.ts",
     ]) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/from\s+["']drizzle-orm/);
@@ -1004,13 +1015,12 @@ describe("#2337 structural pins", () => {
       ["src/trading/options/ivHistoryStore.ts", "../../data/ivHistoryPorts"],
       ["src/trading/options/strategyProfileStore.ts", "@supra/res"],
       ["src/services/feedSnapshotStore.ts", "../data/feedSnapshotPorts"],
-      ["src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
-      ["src/enrichment/enrichmentStore.ts", "../data/doSqliteEnrichmentAdapter"],
+      ["src/enrichment/enrichmentStore.ts", "./enrichmentPorts"],
     ];
     for (const [file, needle] of shims) {
       const text = readFileSync(file, "utf8");
       expect(text, file).toContain(needle);
-      expect(text, file).toContain("#2337");
+      expect(text, file).toMatch(/#2337|#7530/);
     }
   });
 });

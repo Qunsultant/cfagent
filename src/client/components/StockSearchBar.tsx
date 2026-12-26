@@ -5,6 +5,9 @@ import type { NavTabId } from "./NavigationMenu";
 import { Badge, Button, Modal, PillGroup, TextInput, type BadgeTone, type PillOption } from "./ui";
 import { BRAND } from "../branding";
 import { useTenantProviders, labelForBroker } from "../tenantProviders";
+import { CTRL_K_NAV_INDEX, type CtrlKNavEntry } from "../ctrlKIndex.generated";
+import { usePersona } from "../persona";
+import { navigateToTab } from "../router";
 
 export type StockTickerItem = NamedQuoteSymbol & {
   bid?: string;
@@ -19,36 +22,9 @@ export interface StockSearchBarProps {
   className?: string;
 }
 
-interface NavShortcut {
-  id: NavTabId;
-  label: string;
-  category: string;
-  icon: string;
-}
-
-const NAV_SHORTCUTS: NavShortcut[] = [
-  { id: "autopilot", label: "Autopilot Control Center", category: "Execution", icon: "⚡" },
-  { id: "order", label: "Fast Order Ticket & Preview", category: "Execution", icon: "⚡" },
-  { id: "portfolio", label: "Portfolio & Holdings", category: "Execution", icon: "💼" },
-  { id: "ledger", label: "Order History Ledger", category: "Execution", icon: "📜" },
-  { id: "options-flows", label: "Options Scanner & Unusual Flow", category: "Execution", icon: "📊" },
-  { id: "options", label: "Auto Options Research", category: "Execution", icon: "🤖" },
-  { id: "screeners", label: "Multi-Asset Screeners", category: "Intelligence", icon: "🔎" },
-  { id: "search", label: "Search Hub", category: "Intelligence", icon: "🔎" },
-  { id: "scanner", label: "Equity Universe Scan", category: "Intelligence", icon: "📈" },
-  { id: "research", label: "Market Data Equity & Crypto Research", category: "Intelligence", icon: "🔬" },
-  { id: "chat", label: "Copilot Ideas & Agent Chat", category: "Intelligence", icon: "💬" },
-  { id: "voice", label: "Voice Trading Desk", category: "Intelligence", icon: "🎙️" },
-  { id: "omnichannel", label: "Email & Slack Agents", category: "Intelligence", icon: "✉️" },
-  { id: "workflows", label: "Workflows Hub (Playbooks A1..E6)", category: "Playbooks", icon: "🔄" },
-  { id: "endpoints", label: "MCP Agent Endpoints & Tools", category: "Playbooks", icon: "🔌" },
-  { id: "nlq", label: "Records NLQ", category: "Playbooks", icon: "🗄️" },
-  { id: "audit", label: "Audit Trail & Attestation Logs", category: "Platform", icon: "🛡️" },
-  { id: "payments", label: "x402 Agent Payments & Balances", category: "Platform", icon: "💳" },
-  { id: "referrals", label: "Referrals & Rewards", category: "Platform", icon: "🎁" },
-  { id: "ads", label: "Sponsored Marketplace Deals", category: "Platform", icon: "📢" },
-  { id: "revenue", label: "Platform Revenue Analytics", category: "Platform", icon: "📈" },
-];
+/* Ctrl+K navigation entries are GENERATED from the SupraReg navSurface
+ * registration (#7947) — never a hand list here. Regenerate with
+ * `npm run ctrlk:gen`; CI drift gate: tests/ctrlk_generated_7947.test.ts. */
 
 const TICKER_TYPE_TONES: Record<string, BadgeTone> = { stock: "info", crypto: "warning", etf: "purple" };
 
@@ -71,8 +47,8 @@ export function paletteOptionId(index: number): string {
  */
 export function getPaletteSelectedLabel(
   tickers: StockTickerItem[],
-  nav: Array<{ label: string }>,
-  actions: Array<{ label: string }>,
+  nav: ReadonlyArray<{ label: string }>,
+  actions: ReadonlyArray<{ label: string }>,
   selectedIndex: number,
 ): string | null {
   if (selectedIndex < 0) return null;
@@ -153,14 +129,16 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     );
   }, [query, filterType]);
 
+  const [persona] = usePersona();
   const filteredNav = useMemo(() => {
     if (filterType === "tickers" || filterType === "actions") return [];
+    const visible = CTRL_K_NAV_INDEX.filter((n) => n.personas.includes(persona));
     const q = query.trim().toLowerCase();
-    if (!q) return NAV_SHORTCUTS;
-    return NAV_SHORTCUTS.filter(
-      (n) => n.label.toLowerCase().includes(q) || n.category.toLowerCase().includes(q)
+    if (!q) return visible;
+    return visible.filter(
+      (n) => n.label.toLowerCase().includes(q) || n.category.toLowerCase().includes(q) || n.id.toLowerCase().includes(q)
     );
-  }, [query, filterType]);
+  }, [query, filterType, persona]);
 
   const filteredActions = useMemo(() => {
     if (filterType === "tickers" || filterType === "navigation") return [];
@@ -221,7 +199,7 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     // Check nav shortcuts
     if (selectedIndex < currentIdx + filteredNav.length) {
       const navItem = filteredNav[selectedIndex - currentIdx];
-      handleSelectNav(navItem.id);
+      handleSelectNav(navItem);
       return;
     }
     currentIdx += filteredNav.length;
@@ -244,11 +222,13 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
     }
   };
 
-  const handleSelectNav = (tabId: NavTabId) => {
+  const handleSelectNav = (entry: CtrlKNavEntry) => {
     setIsOpen(false);
-    if (onSelectTab) {
-      onSelectTab(tabId);
+    if (entry.params?.href) {
+      window.open(entry.params.href, "_blank", "noopener");
+      return;
     }
+    navigateToTab(entry.tab, entry.view, entry.params);
   };
 
   const handleSelectAction = (actionQuery: string) => {
@@ -440,7 +420,7 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
                         <div
                           key={nav.id}
                           className={`search-result-row nav-row ${isSelected ? "selected" : ""}`}
-                          onClick={() => handleSelectNav(nav.id)}
+                          onClick={() => handleSelectNav(nav)}
                           onMouseEnter={() => setSelectedIndex(overallIdx)}
                           role="option"
                           id={paletteOptionId(overallIdx)}
@@ -449,7 +429,7 @@ export function StockSearchBar({ onSelectTab, onAskAgent, className = "" }: Stoc
                           <span className="nav-row-icon">{nav.icon}</span>
                           <div className="nav-row-info">
                             <span className="nav-row-title">{nav.label}</span>
-                            <span className="nav-row-category">{nav.category}</span>
+                            <span className="nav-row-category">{nav.category}{nav.parentId ? ` · ${nav.parentId}` : ""}</span>
                           </div>
                           <span className="nav-row-enter">Jump to view ↵</span>
                         </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanForPdf } from "../src/trading/pdfText";
+import { cleanForPdf } from "@supra/doc";
 
 describe("cleanForPdf (shared WinAnsi sanitizer, #5109)", () => {
   it("maps known symbols to WinAnsi-safe replacements", () => {

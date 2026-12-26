@@ -6,12 +6,12 @@ leg, manual entry, unified handler, NLQ legs, scheduled monolithic
 branch, sharded branch, manual panel route, compare route,
 `runStrategyPipeline`), and the checkpoint/resume proof. Not the
 pre-existing screener capability — for that, see the qualified table
-in `docs/architecture/application/screener.md` §9 (which this audit
+in `docs/architecture/domains/application/screener.md` §9 (which this audit
 does not replace and does not cite as evidence).
 
 Method: code evidence in the #3186 build tree (base `a40c33cb`,
 steps 1–3e + step 4 proof + step 5 AOP decision). Factor numbering
-and interpretations follow `docs/agentic-org/architecture.md` §6 —
+and interpretations follow `docs/architecture/enterprise/ADD.md` §10.1 —
 §6 ordering governs (factor 15 is authentication/authorization).
 Format follows the #2860 re-audit
 (`docs/architecture/standards/stock-15-factor-reaudit.md`). The

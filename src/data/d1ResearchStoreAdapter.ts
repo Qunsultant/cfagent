@@ -1,7 +1,8 @@
 /**
- * Issue #6892 — the D1 adapter for the four research stores
- * (`research_settings`, `research_task_store`, `research_runs`,
- * `research_evaluations`). The async twin of the
+ * Issue #6892 — the D1 adapter for the research stores
+ * (`research_settings`, `research_runs`,
+ * `research_evaluations`). The task ledger left this family
+ * in #7895 (D1 `research_tasks`, d1ResearchTaskLedgerAdapter.ts). The async twin of the
  * DO-SQLite ports (`researchStorePorts.ts`): same methods, same
  * projections, same orders — but the rows live in D1, so workflow
  * residency can read and write them with no DO sql handle. The DO
@@ -30,7 +31,6 @@ import type {
   ResearchRunPortAsync,
   ResearchSettingsPortAsync,
   ResearchStorePortsAsync,
-  ResearchTaskStorePortAsync,
 } from "./researchStoreD1Ports";
 
 export type D1ResearchStoreDb = ReturnType<typeof createD1ResearchStoreDb>;
@@ -47,13 +47,11 @@ export function createD1ResearchStoreDb(d1: unknown) {
 }
 
 /**
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
- * Legacy no-op schema hook; superseded by scripts/ci/predeploy-d1-migrate.mjs.
- * @deprecated (#7331) Superseded by `scripts/ci/predeploy-d1-migrate.mjs` (pre-deployment D1 DDL only).
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
+ * Legacy no-op schema hook; superseded by drizzle-kit migrate (drizzle.config.ts).
+ * @deprecated (#7331) Superseded by `drizzle-kit migrate (drizzle.config.ts)` (pre-deployment D1 DDL only).
  */
-export async function ensureResearchStoreSchema(
-  db: D1ResearchStoreDb,
-): Promise<number[]> {
+export async function ensureResearchStoreSchema(db: D1ResearchStoreDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
@@ -92,74 +90,12 @@ class D1ResearchSettingsStore implements ResearchSettingsPortAsync {
 
   async set(key: string, value: string): Promise<void> {
     await this.ensure();
-    await this.db
-      .delete(researchSettings)
-      .where(eq(researchSettings.key, key));
+    await this.db.delete(researchSettings).where(eq(researchSettings.key, key));
     await this.db.insert(researchSettings).values({
       key,
       value,
       updatedAt: nowIso(),
     });
-  }
-}
-
-/** The async D1 implementation of the research task-store KV port. */
-class D1ResearchTaskStore implements ResearchTaskStorePortAsync {
-  constructor(
-    readonly db: D1ResearchStoreDb,
-    private readonly ensure: EnsureFn,
-  ) {}
-
-  async ensureSchema(): Promise<void> {
-    await this.ensure();
-  }
-
-  async get(key: string): Promise<string | null> {
-    try {
-      await this.ensure();
-      const rows = await this.db
-        .select()
-        .from(researchTaskStore)
-        .where(eq(researchTaskStore.key, key))
-        .limit(1);
-      return rows.length === 0 ? null : rows[0].value;
-    } catch {
-      // FAIL-SOFT: absent OR any storage error reads as null.
-      return null;
-    }
-  }
-
-  async set(key: string, value: string): Promise<void> {
-    await this.ensure();
-    await this.db
-      .delete(researchTaskStore)
-      .where(eq(researchTaskStore.key, key));
-    await this.db.insert(researchTaskStore).values({
-      key,
-      value,
-      updatedAt: nowIso(),
-    });
-  }
-
-  async delete(key: string): Promise<void> {
-    await this.ensure();
-    await this.db
-      .delete(researchTaskStore)
-      .where(eq(researchTaskStore.key, key));
-  }
-
-  async list(prefix: string): Promise<Array<{ key: string; value: string }>> {
-    try {
-      await this.ensure();
-      const rows = await this.db
-        .select()
-        .from(researchTaskStore)
-        .where(like(researchTaskStore.key, `${prefix}%`));
-      return rows.map((r) => ({ key: r.key, value: r.value }));
-    } catch {
-      // FAIL-SOFT: any storage error reads as [].
-      return [];
-    }
   }
 }
 
@@ -176,9 +112,7 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
 
   async replaceRun(record: ResearchRunInsert): Promise<void> {
     await this.ensure();
-    await this.db
-      .delete(researchRuns)
-      .where(eq(researchRuns.runId, record.runId));
+    await this.db.delete(researchRuns).where(eq(researchRuns.runId, record.runId));
     await this.db.insert(researchRuns).values({
       runId: record.runId,
       trigger: record.trigger,
@@ -186,7 +120,6 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
       createdAt: record.createdAt,
       rulesVersion: record.rulesVersion,
       status: record.status,
-      ideasCount: record.ideasCount,
       reportJson: record.reportJson,
     });
   }
@@ -197,6 +130,17 @@ class D1ResearchRunStore implements ResearchRunPortAsync {
       .select({ reportJson: researchRuns.reportJson })
       .from(researchRuns)
       .orderBy(desc(researchRuns.createdAt));
+    return rows.map((r) => r.reportJson);
+  }
+
+  async listReportJsonValuesForUser(userLogin: string, limit: number): Promise<unknown[]> {
+    await this.ensure();
+    const rows = await this.db
+      .select({ reportJson: researchRuns.reportJson })
+      .from(researchRuns)
+      .where(eq(researchRuns.userLogin, userLogin))
+      .orderBy(desc(researchRuns.createdAt))
+      .limit(limit);
     return rows.map((r) => r.reportJson);
   }
 
@@ -269,7 +213,6 @@ class D1ResearchEvaluationStore implements ResearchEvaluationPortAsync {
  */
 export class D1ResearchStorePorts implements ResearchStorePortsAsync {
   readonly settings: ResearchSettingsPortAsync;
-  readonly tasks: ResearchTaskStorePortAsync;
   readonly runs: ResearchRunPortAsync;
   readonly evaluations: ResearchEvaluationPortAsync;
 
@@ -281,7 +224,6 @@ export class D1ResearchStorePorts implements ResearchStorePortsAsync {
 
   constructor(readonly db: D1ResearchStoreDb) {
     this.settings = new D1ResearchSettingsStore(db, this.ensure);
-    this.tasks = new D1ResearchTaskStore(db, this.ensure);
     this.runs = new D1ResearchRunStore(db, this.ensure);
     this.evaluations = new D1ResearchEvaluationStore(db, this.ensure);
   }
@@ -292,8 +234,6 @@ export class D1ResearchStorePorts implements ResearchStorePortsAsync {
 }
 
 /** Build the D1 research store family over one D1 database. */
-export function createD1ResearchStorePorts(
-  db: D1ResearchStoreDb,
-): D1ResearchStorePorts {
+export function createD1ResearchStorePorts(db: D1ResearchStoreDb): D1ResearchStorePorts {
   return new D1ResearchStorePorts(db);
 }

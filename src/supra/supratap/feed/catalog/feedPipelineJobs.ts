@@ -60,7 +60,7 @@ import {
   INDEX_REFRESH_INDICES,
   executeIndexListRefreshJob,
   type IndexListJobResult,
-} from "../../../../services/indexListJob";
+} from "../../core/indexListJob";
 import {
   FEED_JOB_SEEDS,
   RETIRED_FEED_JOB_ALIASES,
@@ -73,7 +73,7 @@ import {
   withFeedDeadline,
   type FeedJobTimeouts,
 } from "../config/feedJobTimeouts";
-import type { IndexListFetchService } from "../../../../services/indexListProducer";
+import type { IndexListFetchService } from "../../core/indexListProducer";
 import type {
   JobDefinition,
   JobDefinitionStore,
@@ -84,18 +84,18 @@ import { createLayeredJobDefinitionStore } from "../../../../data/layeredJobDefi
 import type {
   JobPipelineControl,
   JobStatusView,
-} from "../../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../../services/jobPipelineEngine";
+} from "../../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../../supraflo/core/jobPipelineEngine";
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../../../supraflo/config/jobPipelineConfig";
+} from "../../../supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   JobStepRegistry,
   refuseGoalScreenParam,
   type JobStepContext,
-} from "../../../../services/jobPipelineSteps";
+} from "../../../supraflo/core/jobPipelineSteps";
 
 /** The step names a feed job's configuration references. */
 export const FEED_PULL_STEP = "feed.pull";
@@ -128,7 +128,7 @@ export function optionsChainsShardKeys(count: number): string[] {
  * `holdings-universe` / `listings-universe`). The
  * constant stays exported for the deprecated builder below and
  * for lineage pins; no new definition uses it. See
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export const NASDAQ100_UNIVERSE_JOB_ID = "nasdaq-nasdaq100-universe";
 
@@ -347,7 +347,7 @@ export function buildUniverseJobDefinition(
  * Kept as a thin wrapper so the retired definition's shape stays
  * constructible (the ensure path redefines a stored copy with its
  * schedule disabled); no new definition uses it. See
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export function buildNasdaqUniverseJobDefinition(cadenceMinutes: number): unknown {
   return buildUniverseJobDefinition(
@@ -853,6 +853,8 @@ export interface FeedStepDeps {
    * check reads the same budget the consumer does.
    */
   feedJobMaxAgeDays?: { wikipedia: number; holdings: number };
+  /** The run clock threaded to the runner deps' freshness guard. */
+  now?: () => Date;
 }
 
 /** The coded refusal every unwired feed step fails its run with. */
@@ -1188,7 +1190,17 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
     // the fetch set).
     if (!symbolsMode && ctx.shardKey && deps.indexRefresh) {
       const existingList = await deps.universeStore.latest(effectiveUniverse!);
-      if (!existingList || existingList.symbols.length === 0) {
+      // #7146 — a fresh list below the configured member floor
+      // hydrates before the partition read too: partitioning a
+      // partial universe would silently scan only that partial
+      // set, exactly the below-floor defect the runner hydration
+      // now refuses. The refresh's own floor guard fails named.
+      const floor = deps.indexRefresh.minMembersByIndex?.[effectiveUniverse!] ?? 0;
+      if (
+        !existingList ||
+        existingList.symbols.length === 0 ||
+        (floor > 0 && existingList.symbols.length < floor)
+      ) {
         try {
           // Issue #3992 — the step-level hydration carries the
           // same refresh bound the runners apply (#3992 PR-2):
@@ -1348,6 +1360,7 @@ export function createFeedStepRegistry(deps: FeedStepDeps): JobStepRegistry {
       ...(deps.feedJobMaxAgeDays
         ? { feedJobMaxAgeDays: deps.feedJobMaxAgeDays }
         : {}),
+      ...(deps.now ? { now: deps.now } : {}),
     };
     const result: FeedRunResult =
       def.dataset === "fundamentals"

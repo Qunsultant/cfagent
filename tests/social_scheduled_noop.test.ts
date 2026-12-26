@@ -28,7 +28,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 
 async function fakeEnv(withServiceIdentity = true) {
   const agentFetchCalls: string[] = [];
@@ -39,7 +39,8 @@ async function fakeEnv(withServiceIdentity = true) {
     },
   };
   const env = {
-    ORCHESTRATOR_AGENT: { idFromName: () => "shared-instance", get: () => fakeAgent },
+    // #8559: no stub namespace bound at all — any stub fetch
+    // would throw; agentFetchCalls stays empty by construction.
     SCHEDULED_AGENT: {
       idFromName: () => "default",
       get: () => ({ onCron: async () => undefined, runServiceTriggers: async () => undefined }),
@@ -57,16 +58,13 @@ async function fakeEnv(withServiceIdentity = true) {
   // #7036: memberships live on D1 now — seed the binding there
   // (the DO fake's membership rows are never read).
   if (withServiceIdentity) {
-    const seeded = await createMembership(
-      wiredMembershipStore(env as never),
-      {
+    const seeded = await createMembership(wiredMembershipStore(env as never), {
         internalUserId: "service:svc-background",
         tenantId: "primary",
         roleBindings: [{ role: "member", scope: "platform", grantedBy: "test" }],
         createdBy: "test",
         nowMs: Date.now(),
-      },
-    );
+    });
     if (!seeded.ok) throw new Error(seeded.error);
   }
   return { env, agentFetchCalls };
@@ -95,21 +93,10 @@ describe("worker scheduled() social dispatch (Phase 5b slice 1)", () => {
     // ledger-row POST to the record route joins the pinned set;
     // the invariant (no social dispatch, no unlisted fetch) is
     // unchanged.
-    expect(agentFetchCalls.sort()).toEqual([
-      "/adaptation/weights/run",
-      "/knowledge/corpus-sync",
-      // Issue #2659 (Phase 2.4): the scheduled digest pass rides this tick.
-      "/payments/agentic/commercial/lifecycle/digest/run-due",
-      "/reflection/run",
-      // Issue #6299 — the research tick rider is RETIRED: the OODA cadence is
-      // one stored schedule fired by the tick's own schedule evaluation
-      // (runPipelineJobSchedule), so this tick no longer names
-      // /research/scheduled-tick and there is no second scheduler. This entry
-      // leaving the pinned set is the change, not a missing fetch.
-      "/schedules/record-cron-dispatch",
-      // Issue #3527 (S4): the reports index-backfill sweep's own rider.
-      "/trading/reports/index-backfill-sweep",
-    ]);
+    // #8559: every rider/record leg dispatches in the Worker
+    // (direct doors, D1 record, named corpus blocker) — the
+    // stub namespace is never fetched.
+    expect(agentFetchCalls).toEqual([]);
   });
 
   it("skips the identity-bearing dispatches when no service identity is configured (#1185)", async () => {
@@ -121,9 +108,9 @@ describe("worker scheduled() social dispatch (Phase 5b slice 1)", () => {
     // Fail closed: with no configured service identity, the tick and
     // the dispatches are skipped (#2331 slice 2 gates the tick too) —
     // no dispatch carries a fabricated identity, and nothing throws.
-    // Issue #3121 S5: the skip itself is recorded — exactly one
-    // ledger-row POST, and nothing else.
-    expect(agentFetchCalls).toEqual(["/schedules/record-cron-dispatch"]);
+    // #8559: the record leg writes D1 direct and is refused
+    // (logged) with no service identity — no stub fetch at all.
+    expect(agentFetchCalls).toEqual([]);
   });
 
   it("runs no social work on crons other than */30", async () => {

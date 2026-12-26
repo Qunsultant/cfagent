@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import { searchMemory, type MemoryChunk } from "../../memoryApi";
 import type { SearchTabProps } from "../searchTabTypes";
 

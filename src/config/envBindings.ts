@@ -18,26 +18,41 @@ export function paymentWorkflowBinding(env: unknown): unknown {
   return binding(env, "PAYMENT_WORKFLOW");
 }
 
+/** Discrete-job workflow binding (SupraFlo), or undefined. */
+export function discreteJobWorkflowBinding(env: unknown): unknown {
+  return binding(env, "DISCRETE_JOB_WORKFLOW");
+}
+
 /** Agent D1 database binding, or undefined when unbound. */
 export function agentDbBinding(env: unknown): D1Database | undefined {
   return binding(env, "AGENT_DB") as D1Database | undefined;
 }
 
-/** Orchestrator agent binding for schedule callback dispatch. */
-export function orchestratorAgentBinding<T>(env: unknown): T {
-  return binding(env, "ORCHESTRATOR_AGENT") as T;
+/** Report blob bucket binding (REPORTS_BUCKET), or undefined when unbound. */
+export function reportsBucketBinding(env: unknown): unknown {
+  return binding(env, "REPORTS_BUCKET");
 }
 
 /** Public app base URL; recorded production fallback when unset. */
 export function appBaseUrl(env: unknown): string {
   const value = binding(env, "APP_BASE_URL");
-  return typeof value === "string" && value
-    ? value
-    : "https://agent.openaimp.com";
+  return typeof value === "string" && value ? value : "https://agent.openaimp.com";
 }
 
 /** Raw configured app base URL (undefined when unset). */
 export function configuredAppBaseUrl(env: unknown): string | undefined {
   const value = binding(env, "APP_BASE_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack webhook URL for snap dispatch (undefined when unset). */
+export function slackWebhookUrl(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_WEBHOOK_URL");
+  return typeof value === "string" && value ? value : undefined;
+}
+
+/** Slack signing secret for ingress verification (undefined when unset). */
+export function slackSigningSecret(env: unknown): string | undefined {
+  const value = binding(env, "SLACK_SIGNING_SECRET");
   return typeof value === "string" && value ? value : undefined;
 }

@@ -19,19 +19,18 @@ import {
   resolveScreenerNdGateForHost,
   screenerNdConfigErrorEvent,
 } from "../config/screenerModes";
-import { createWorkflowPorts } from "./createWorkflowPorts";
+import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   WorkflowError,
   type WorkflowHandle,
   type WorkflowJobCommand,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/screenerWorkflowRoutes",
 });
-
 
 /** POST body `async: true` (the flag is stripped before schema validation by callers). */
 export function asyncRequestedFromBody(body: unknown): boolean {

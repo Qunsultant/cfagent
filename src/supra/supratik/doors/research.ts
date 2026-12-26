@@ -8,53 +8,40 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../agents/orchestrator";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../../supravia/adapters/orchestratorWorkerHost";
 import {
   AUTOPILOT_STATE_KEY,
   getAutopilotState as getAutopilotStateModule,
   incrementAutopilotOrdersToday as incrementAutopilotOrdersTodayModule,
   type AutopilotDeps,
-} from "../../../agents/orchestrator/autopilot";
+} from "../../../services/autopilotPolicy";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
-import {
-  createReportConfirmation as createReportConfirmationModule,
-  sendReportEmail as sendReportEmailModule,
-  sendReportWebhook as sendReportWebhookModule,
-  type ReportDispatchDeps,
-} from "@supra/pub/research";
-import {
-  runResearchAndPublish as runResearchAndPublishModule,
-  type ResearchPublishDeps,
-} from "@supra/pub/research";
+import { createReportConfirmation as createReportConfirmationModule, sendReportEmail as sendReportEmailModule, sendReportWebhook as sendReportWebhookModule, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish as runResearchAndPublishModule, type ResearchPublishDeps } from "@supra/res/research-publish";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
 import { resolveSupraSet } from "@supra/set";
 import {
   createResearchScheduleRunDeps,
-  researchAgentForLogin,
+  researchExecutorForHost,
   type ResearchScheduleRunDeps,
 } from "../core/research";
 
 export const scheduledAgentResearchService = {
-  /** Issue #7215 — the ResearchAgent stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
-  getResearchAgent(this: ScheduledAgentRuntime, userLogin?: string) {
-    return researchAgentForLogin(this.host.bindings.researchAgent, userLogin);
+  /** Issue #7215 — the ResearchExecutor stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
+  getResearchExecutor(this: ScheduledAgentRuntime, userLogin?: string) {
+    return researchExecutorForHost(this.host.workerEnv(), userLogin);
   },
 
   /**
    * Issue #7215 — the report-dispatch context for this host,
-   * mirroring the orchestrator's: env, table ensure, ORM,
-   * storage, the D1 report-confirmation store, and the two
-   * delivery legs bound to this host's methods.
+   * mirroring the orchestrator's: env, ORM, the D1
+   * report-confirmation store, and the two delivery legs bound
+   * to this host's methods.
    */
   reportDispatchContext(this: ScheduledAgentRuntime): ReportDispatchDeps {
     return {
       env: this.host.workerEnv(),
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
       getOrm: () => this.getOrm(),
-      storage: this.host.storage,
       reportConfirmationStore: createReportConfirmationAdapter(this.host.workerEnv()),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
@@ -108,21 +95,14 @@ export const scheduledAgentResearchService = {
   /**
    * Issue #7215 — the research publish context for this host,
    * mirroring the orchestrator's: env, settings, agent context,
-   * table ensure, ORM, ResearchAgent stub, the SDK's
-   * `runAgentTool`, the HITL flag, and the confirmation writer.
+   * table ensure, ORM, ResearchExecutor stub, the SDK's
    */
   researchPublishContext(this: ScheduledAgentRuntime): ResearchPublishDeps {
     return {
       env: this.host.workerEnv(),
       readSettingRaw: (key) => this.readSettingRaw(key),
-      usageSql: this.host.sql,
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
       getOrm: () => this.getOrm(),
-      getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
-      runAgentTool: (cls, options) => this.host.runAgentTool(cls as any, options),
+      getResearchExecutor: (userLogin?: string) => this.getResearchExecutor(userLogin),
       getReportDispatchHitl: () => this.getReportDispatchHitl(),
       createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
@@ -161,18 +141,16 @@ export const scheduledAgentResearchService = {
   autopilotContext(this: ScheduledAgentRuntime): AutopilotDeps {
     return {
       env: this.host.workerEnv(),
-      ensureTables: () => this.host.sql,
-      getOrm: () => this.getOrm(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   },
 
-  /** Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
+  /** Issue #992: service src/services/autopilotPolicy.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
   async getAutopilotState(this: ScheduledAgentRuntime): Promise<{ running: boolean }> {
     return getAutopilotStateModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
   },
 
-  /** Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
+  /** Issue #992: service src/services/autopilotPolicy.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
   async incrementAutopilotOrdersToday(this: ScheduledAgentRuntime): Promise<void> {
     return incrementAutopilotOrdersTodayModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
   },
@@ -181,7 +159,7 @@ export const scheduledAgentResearchService = {
   directResearchRunDeps(this: ScheduledAgentRuntime): ResearchScheduleRunDeps {
     return createResearchScheduleRunDeps({
       env: this.host.workerEnv(),
-      getResearchAgent: (login: string) => this.getResearchAgent(login),
+      getResearchExecutor: (login: string) => this.getResearchExecutor(login),
       getOrm: () => this.getOrm(),
       readSettingRaw: (key) => this.readSettingRaw(key),
       writeSetting: (key, value) => this.writeSetting(key, value),

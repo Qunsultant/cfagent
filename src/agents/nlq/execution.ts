@@ -1,3 +1,4 @@
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import {
   buildSchedulePayload,
@@ -25,22 +26,34 @@ import {
   validateAndUpsertAccountBinding,
   type ExecutionAccountContext,
 } from "../../services/accountBindings";
-import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS } from "../orchestrator/scheduleCallbacks";
+import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS } from "../../supra/supratik/core/scheduleCallbacks";
 import { createComparisonRunner } from "../../services/comparisonNlqRunner";
 import { getPlatformCapabilitiesDeskSummary } from "../../services/platformKnowledge";
-import { UnifiedOptionsService, ETradeSlackTradingService, describeFlowProvenance, getDynamicLiveFlowItems, isNonLivePricingQuoteStatus, nonLivePricingNotice } from "../../trading";
+import {
+  UnifiedOptionsService,
+  ETradeSlackTradingService,
+  describeFlowProvenance,
+  getDynamicLiveFlowItems,
+  isNonLivePricingQuoteStatus,
+  nonLivePricingNotice,
+} from "../../trading";
 import { runOptionsStrategyAction, type OptionsStrategyIntent } from "../nlqOptionsStrategy";
 import {
   controlOptionsStage,
   type OptionsStageControlOperation,
-} from "../../workflows/optionsStageControl";
+} from "../../supra/supraflo/core/optionsStageControl";
 import type { DatabaseORM } from "../../orm";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
+import { listMessagesBySessionD1, requireMessageDb } from "../../data/d1MessageAdapter";
 import { createTradePorts } from "../../data/createTradePorts";
 import { sessionScopeWhere } from "../../data/tradePorts";
 import type { ScanRunStore, StrategyProfileStore } from "../../trading";
 import type { AgentScheduleItem, Env, OptionScreenResult } from "../../types";
-import { formatMarketCap, formatTradingQuoteBidAsk, formatTradingQuoteHeadline } from "./formatting";
+import {
+  formatMarketCap,
+  formatTradingQuoteBidAsk,
+  formatTradingQuoteHeadline,
+} from "./formatting";
 import { planNLQ, validateNLQPlanWithLLM } from "./llmPlanning";
 import { STOP_WORDS_REGEX } from "./orderParams";
 import { NLQPlan, isNlqTableAllowed } from "./schema";
@@ -54,7 +67,14 @@ import {
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
-import { NLQExecutionDeps, NLQQueryResult, NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort, type NLQStockScreenRunResult } from "./types";
+import {
+  NLQExecutionDeps,
+  NLQQueryResult,
+  NLQSchedulingPort,
+  type NLQSocialBriefPort,
+  type NLQStockScreenPort,
+  type NLQStockScreenRunResult,
+} from "./types";
 import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "@supra/pub/brief";
 import { getUserDid } from "../did";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -77,12 +97,10 @@ async function auditNlqExecution(
   plan: NLQPlan,
   result: NLQQueryResult | null,
   durationMs: number,
-  error?: unknown
+  error?: unknown,
 ): Promise<void> {
   try {
-    const port = await auditEventPort(
-      env as unknown as { AGENT_DB?: unknown },
-    );
+    const port = await auditEventPort(env as unknown as { AGENT_DB?: unknown });
     if (!port) return;
     const payload: Record<string, unknown> = {
       domain: plan.domain,
@@ -121,7 +139,7 @@ async function auditNlqExecution(
 function nlqUnifiedOptionsService(
   orm: DatabaseORM,
   env: Env | undefined,
-  userLogin: string
+  userLogin: string,
 ): UnifiedOptionsService {
   return new UnifiedOptionsService(env ?? ({} as Env), userLogin, undefined, orm);
 }
@@ -146,7 +164,7 @@ async function persistNlqOptionsScreenReport(
     matchedCount: number;
   },
   generatedAt: string,
-  env?: Env
+  env?: Env,
 ): Promise<void> {
   try {
     const generationId = `options_scanner:nlq:${generatedAt}`;
@@ -161,7 +179,7 @@ async function persistNlqOptionsScreenReport(
         userLogin,
         createdAt: generatedAt,
       },
-      env
+      env,
     );
   } catch {
     // Non-critical: persistence failure must not break the screen
@@ -181,7 +199,7 @@ async function persistNlqStockScreenReport(
   orm: DatabaseORM,
   userLogin: string,
   run: NLQStockScreenRunResult,
-  env?: Env
+  env?: Env,
 ): Promise<void> {
   try {
     const generationId = `screener:${run.timestamp}`;
@@ -195,25 +213,25 @@ async function persistNlqStockScreenReport(
           ? `Scanned ${run.totalScanned} symbols, ${run.matchedCount} matched, ${run.opportunities.length} opportunities.`
           : `Screen failed: ${run.error ?? "unknown error"}.`,
         userLogin,
-      body: {
-        timestamp: run.timestamp,
-        universe: run.universe,
-        sector: run.sector,
-        trigger: "nlq",
-        success: run.success,
-        totalScanned: run.totalScanned,
-        matchedCount: run.matchedCount,
-        opportunities: run.opportunities,
-        allStocks: run.allStocks,
-        pdfKey: run.pdfKey,
-        reportUrl: run.pdfKey
-          ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
-          : undefined,
-        error: run.error,
+        body: {
+          timestamp: run.timestamp,
+          universe: run.universe,
+          sector: run.sector,
+          trigger: "nlq",
+          success: run.success,
+          totalScanned: run.totalScanned,
+          matchedCount: run.matchedCount,
+          opportunities: run.opportunities,
+          allStocks: run.allStocks,
+          pdfKey: run.pdfKey,
+          reportUrl: run.pdfKey
+            ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(run.pdfKey)}`
+            : undefined,
+          error: run.error,
+        },
+        createdAt: run.timestamp,
       },
-      createdAt: run.timestamp,
-      },
-      env
+      env,
     );
   } catch {
     // Non-critical: persistence failure must not break the screen.
@@ -233,14 +251,15 @@ function stockScreenEnvelopeFromServiceRun(
   plan: NLQPlan,
   run: NLQStockScreenRunResult,
   screenFilters: { gainersOnly?: boolean; losersOnly?: boolean },
-  executedAt: string
+  executedAt: string,
 ): NLQQueryResult {
   const hasMismatch = run.allStocks.some((s) => {
     if (screenFilters.gainersOnly && s.changePercent <= 0) return true;
     if (screenFilters.losersOnly && s.changePercent >= 0) return true;
     return false;
   });
-  let scannerState: "no_universe" | "scan_failed" | "no_matches" | "matches_found" | "SCAN_INVALID_DATA_MISMATCH";
+  let scannerState:
+    "no_universe" | "scan_failed" | "no_matches" | "matches_found" | "SCAN_INVALID_DATA_MISMATCH";
   let summary: string;
   if (!run.success) {
     scannerState = "scan_failed";
@@ -250,7 +269,8 @@ function stockScreenEnvelopeFromServiceRun(
     summary = `🚨 SCAN INVALID — DATA MISMATCH: One or more returned rows contradicted requested screen filter (${run.filterSummary}). Action shortcuts disabled.`;
   } else if (run.totalScanned === 0) {
     scannerState = "no_universe";
-    summary = run.discoveryMessage || "The screening service processed no universe for this request.";
+    summary =
+      run.discoveryMessage || "The screening service processed no universe for this request.";
   } else if (run.matchedCount === 0) {
     scannerState = "no_matches";
     summary = `Market Scanner: [Scanned ${run.totalScanned} equities; 0 matched criteria] (${run.filterSummary}).`;
@@ -271,7 +291,8 @@ function stockScreenEnvelopeFromServiceRun(
       universeCount: run.totalScanned,
       passedCount: run.matchedCount,
       rejectedCount: run.rejections?.length ?? 0,
-      dataSource: "ScreenerAgent screening pipeline (E*TRADE quotes) — the REST stock screening service",
+      dataSource:
+        "ScreenerAgent screening pipeline (E*TRADE quotes) — the REST stock screening service",
       quoteTimestamp: run.timestamp,
       executedAt,
     },
@@ -292,7 +313,10 @@ function stockScreenEnvelopeFromServiceRun(
         source: s.source || "ScreenerAgent pipeline",
         quoteTimestamp: run.timestamp,
         validationStatus: rowMismatch ? "FAIL_MISMATCH" : "PASS_CONFIRMED",
-        actionAvailable: (hasMismatch || rowMismatch) ? "DISABLED (DATA MISMATCH)" : `Preview Buy/Sell for ${s.symbol}`,
+        actionAvailable:
+          hasMismatch || rowMismatch
+            ? "DISABLED (DATA MISMATCH)"
+            : `Preview Buy/Sell for ${s.symbol}`,
       };
     }),
     executedAt,
@@ -386,13 +410,13 @@ async function executeNLQQueryCore(
   sessionId: string,
   plan: NLQPlan,
   env?: Env,
-  userDid?: string
+  userDid?: string,
 ): Promise<NLQQueryResult> {
   const executedAt = new Date().toISOString();
 
   // 1. List Tables & Schema
   if (plan.domain === "tables") {
-    const tables = orm.listTables();
+    const tables = await orm.listTables();
     return {
       plan,
       domain: "tables",
@@ -403,7 +427,9 @@ async function executeNLQQueryCore(
         rowCount: t.rowCount,
         description: t.description,
         columnCount: t.columns.length,
-        columns: t.columns.map((c) => `${c.name} (${c.type}${c.isPrimary ? ", PK" : ""})`).join(", "),
+        columns: t.columns
+          .map((c) => `${c.name} (${c.type}${c.isPrimary ? ", PK" : ""})`)
+          .join(", "),
       })),
       executedAt,
     };
@@ -442,7 +468,8 @@ async function executeNLQQueryCore(
       domain: "social",
       count: 0,
       status: "error",
-      summary: "Social brief: this action requires the asynchronous NLQ executor (executeNLQQueryAsync) with a live social brief port. Nothing was stored by this call.",
+      summary:
+        "Social brief: this action requires the asynchronous NLQ executor (executeNLQQueryAsync) with a live social brief port. Nothing was stored by this call.",
       rows: [],
       executedAt,
     };
@@ -462,8 +489,20 @@ async function executeNLQQueryCore(
       // so the refusal carries no price figure (never a guessed
       // amount); the async executor below resolves the approved price.
       return action === "paid_scan"
-        ? nlqPaidActionRefusal(plan, "Paid Options Screener", { priceUSD: null, resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource }, executedAt, env?.X402_NETWORK)
-        : nlqPaidActionRefusal(plan, "Paid Market Research", { priceUSD: null, resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource }, executedAt, env?.X402_NETWORK);
+        ? nlqPaidActionRefusal(
+            plan,
+            "Paid Options Screener",
+            { priceUSD: null, resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource },
+            executedAt,
+            env?.X402_NETWORK,
+          )
+        : nlqPaidActionRefusal(
+            plan,
+            "Paid Market Research",
+            { priceUSD: null, resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource },
+            executedAt,
+            env?.X402_NETWORK,
+          );
     }
 
     if (action === "wallet_status") {
@@ -471,7 +510,7 @@ async function executeNLQQueryCore(
       // and disclose that the balance is a simulated local-ledger figure —
       // a $50.00 local starting credit plus/minus locally recorded entries,
       // NOT an on-chain wallet balance.
-      const wallet = paymentService.getWalletStatusSync();
+      const wallet = await paymentService.getWalletStatus();
 
       return {
         plan,
@@ -499,7 +538,7 @@ async function executeNLQQueryCore(
 
     if (action === "set_limit") {
       const limit = plan.agenticPaymentsData?.limitUSD ?? 0.05;
-      paymentService.setAutoApproveLimit(limit);
+      await paymentService.setAutoApproveLimit(limit);
       return {
         plan,
         domain: "agentic_payments",
@@ -519,7 +558,9 @@ async function executeNLQQueryCore(
     }
 
     if (action === "micropayments_list") {
-      const allTx = orm.transactions ? orm.transactions.findMany({ limit: plan.limit || 25, orderBy: "created_at DESC" }) : [];
+      const allTx = orm.transactions
+        ? await orm.transactions.findMany({ limit: plan.limit || 25, orderBy: "created_at DESC" })
+        : [];
       const micropayments = allTx.filter((t) => t.gateway === "x402" || t.gateway === "mpp");
       return {
         plan,
@@ -546,7 +587,10 @@ async function executeNLQQueryCore(
   // 2. Add or Update Referral Categories via ORM
   if (plan.domain === "category_mutation") {
     const catName = plan.categoryData?.name || plan.terms || "New Category";
-    const slug = catName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const slug = catName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
     const now = new Date().toISOString();
     const id = `cat_${slug.slice(0, 16)}_${crypto.randomUUID().slice(0, 4)}`;
 
@@ -574,19 +618,19 @@ async function executeNLQQueryCore(
       };
     }
 
-    const created = orm.categories.create({
+    const created = await orm.categories.create({
       id,
       name: catName,
       slug,
       description: plan.categoryData?.description || `Category for ${catName} referrals`,
       icon: plan.categoryData?.icon || "🏷️",
       isActive: true,
-      sortOrder: (orm.categories.count() || 0) + 1,
+      sortOrder: ((await orm.categories.count()) || 0) + 1,
       createdAt: now,
       updatedAt: now,
     });
 
-    const allCategories = orm.categories.findMany({ orderBy: "sort_order ASC" });
+    const allCategories = await orm.categories.findMany({ orderBy: "sort_order ASC" });
 
     return {
       plan,
@@ -626,7 +670,7 @@ async function executeNLQQueryCore(
         executedAt,
       };
     }
-    const data = orm.getTableData(table, { search: plan.terms, limit: plan.limit });
+    const data = await orm.getTableData(table, { search: plan.terms, limit: plan.limit });
     return {
       plan,
       domain: "table_data",
@@ -677,21 +721,31 @@ async function executeNLQQueryCore(
       }
       const screenFilters = parsedFilters.value;
       const screenRes = etrade.screenStocks(screenFilters);
-      let scannerState: "not_run" | "no_universe" | "data_unavailable" | "scan_failed" | "no_matches" | "matches_found" | "SCAN_INVALID_DATA_MISMATCH";
+      let scannerState:
+        | "not_run"
+        | "no_universe"
+        | "data_unavailable"
+        | "scan_failed"
+        | "no_matches"
+        | "matches_found"
+        | "SCAN_INVALID_DATA_MISMATCH";
       let summary = "";
 
-      const hasMismatch = screenRes.status === "SCAN_INVALID_DATA_MISMATCH" || screenRes.stocks.some((s) => {
-        if (screenFilters.gainersOnly && s.changePercent <= 0) return true;
-        if (screenFilters.losersOnly && s.changePercent >= 0) return true;
-        return false;
-      });
+      const hasMismatch =
+        screenRes.status === "SCAN_INVALID_DATA_MISMATCH" ||
+        screenRes.stocks.some((s) => {
+          if (screenFilters.gainersOnly && s.changePercent <= 0) return true;
+          if (screenFilters.losersOnly && s.changePercent >= 0) return true;
+          return false;
+        });
 
       if (hasMismatch) {
         scannerState = "SCAN_INVALID_DATA_MISMATCH";
         summary = `🚨 SCAN INVALID — DATA MISMATCH: Screened candidates contradict requested filter criteria (${screenRes.filterSummary}). Action shortcuts disabled.`;
       } else if (screenRes.totalScreened === 0) {
         scannerState = "no_universe";
-        summary = "⚠️ Scanner State: [No universe processed] (0 equities configured or retrieved). Data unavailable or scan not run.";
+        summary =
+          "⚠️ Scanner State: [No universe processed] (0 equities configured or retrieved). Data unavailable or scan not run.";
       } else if (screenRes.stocks.length === 0) {
         scannerState = "no_matches";
         summary = `Market Scanner: [Scanned ${screenRes.totalScreened} equities; 0 matched criteria] (${screenRes.filterSummary}).`;
@@ -733,7 +787,7 @@ async function executeNLQQueryCore(
             change: `${s.change >= 0 ? "+" : ""}${s.change.toFixed(2)} (${s.changePercent >= 0 ? "+" : ""}${s.changePercent.toFixed(2)}%)`,
             changePercent: s.changePercent,
             changePeriod: s.changePeriod || "1D (Regular Trading Day)",
-            priorClose: `$${(s.previousClose ?? (s.price - s.change)).toFixed(2)}`,
+            priorClose: `$${(s.previousClose ?? s.price - s.change).toFixed(2)}`,
             rsi14: s.rsi14,
             rsiLookback: s.rsiLookback || "14-Period Daily RSI",
             macdSignal: s.macdSignal,
@@ -743,8 +797,13 @@ async function executeNLQQueryCore(
             signal: s.signal,
             source: s.source || "Level 1 Quotes (E*TRADE Sandbox / Hybrid)",
             quoteTimestamp: s.timestamp || executedAt,
-            validationStatus: rowMismatch ? "FAIL_MISMATCH" : (s.validationStatus || "PASS_CONFIRMED"),
-            actionAvailable: (hasMismatch || rowMismatch) ? "DISABLED (DATA MISMATCH)" : `Preview Buy/Sell for ${s.symbol}`,
+            validationStatus: rowMismatch
+              ? "FAIL_MISMATCH"
+              : s.validationStatus || "PASS_CONFIRMED",
+            actionAvailable:
+              hasMismatch || rowMismatch
+                ? "DISABLED (DATA MISMATCH)"
+                : `Preview Buy/Sell for ${s.symbol}`,
           };
         }),
         executedAt,
@@ -767,7 +826,7 @@ async function executeNLQQueryCore(
             lastPrice: `$${q.lastPrice.toFixed(2)}`,
             change: `${q.change >= 0 ? "+" : ""}${q.change.toFixed(2)} (${q.changePercent >= 0 ? "+" : ""}${q.changePercent.toFixed(2)}%)`,
             changePeriod: "1D (Regular Trading Day)",
-            priorClose: `$${(q.previousClose || (q.lastPrice - q.change)).toFixed(2)}`,
+            priorClose: `$${(q.previousClose || q.lastPrice - q.change).toFixed(2)}`,
             bidAsk: formatTradingQuoteBidAsk(q),
             volume: q.volume.toLocaleString(),
             range52Week: `$${((q.low52 ?? q.week52Low) || 0).toFixed(2)} - ${((q.high52 ?? q.week52High) || 0).toFixed(2)}`,
@@ -790,7 +849,8 @@ async function executeNLQQueryCore(
           domain: "trading",
           targetTable: "mas_trades",
           count: 0,
-          summary: "E*TRADE order preview requires a valid stock symbol (e.g. 'buy 10 shares of NVDA').",
+          summary:
+            "E*TRADE order preview requires a valid stock symbol (e.g. 'buy 10 shares of NVDA').",
           rows: [],
           executedAt,
         };
@@ -805,7 +865,10 @@ async function executeNLQQueryCore(
       // priced off a LIVE E*TRADE quote. A static/simulated fallback quote
       // or a missing price refuses the order — no draft is created and no
       // static-derived price is ever substituted.
-      if (relativeOffset !== undefined && (!(quote.lastPrice > 0) || isNonLivePricingQuoteStatus(quote.quoteStatus))) {
+      if (
+        relativeOffset !== undefined &&
+        (!(quote.lastPrice > 0) || isNonLivePricingQuoteStatus(quote.quoteStatus))
+      ) {
         return {
           plan,
           domain: "trading",
@@ -818,7 +881,9 @@ async function executeNLQQueryCore(
       }
 
       let limitPrice = plan.tradingData?.limitPrice;
-      let orderType = plan.tradingData?.orderType || (limitPrice !== undefined || relativeOffset !== undefined ? "LIMIT" : "MARKET");
+      let orderType =
+        plan.tradingData?.orderType ||
+        (limitPrice !== undefined || relativeOffset !== undefined ? "LIMIT" : "MARKET");
 
       if (relativeOffset !== undefined && quote.lastPrice > 0) {
         orderType = "LIMIT";
@@ -858,23 +923,27 @@ async function executeNLQQueryCore(
       if (env?.SLACK_WEBHOOK_URL || env?.SLACK_BOT_TOKEN) {
         try {
           const slackService = new ETradeSlackTradingService(env, orm, sessionId);
-          slackService.sendPreTradeApprovalTicket({
-            orderId: draft.orderId,
-            symbol: draft.symbol,
-            action: draft.orderAction,
-            quantity: draft.quantity,
-            orderType: draft.orderType,
-            limitPrice: draft.limitPrice,
-            estimatedPrice: draft.estimatedPrice,
-            estimatedTotal: draft.estimatedTotal,
-            commission: draft.estimatedCommission,
-            proposerDid: draft.proposerDid,
-            expiresAt: draft.expiresAt,
-          }).catch((e) => structuredLog.warn("execution.pre_trade_approval_ticket_dispatch_failed", {
-            message: "Pre-trade approval ticket dispatch to Slack failed",
-            orderId: draft.orderId,
-            error: e instanceof Error ? e.message : String(e),
-          }));
+          slackService
+            .sendPreTradeApprovalTicket({
+              orderId: draft.orderId,
+              symbol: draft.symbol,
+              action: draft.orderAction,
+              quantity: draft.quantity,
+              orderType: draft.orderType,
+              limitPrice: draft.limitPrice,
+              estimatedPrice: draft.estimatedPrice,
+              estimatedTotal: draft.estimatedTotal,
+              commission: draft.estimatedCommission,
+              proposerDid: draft.proposerDid,
+              expiresAt: draft.expiresAt,
+            })
+            .catch((e) =>
+              structuredLog.warn("execution.pre_trade_approval_ticket_dispatch_failed", {
+                message: "Pre-trade approval ticket dispatch to Slack failed",
+                orderId: draft.orderId,
+                error: e instanceof Error ? e.message : String(e),
+              }),
+            );
         } catch {
           // Non-blocking dispatch
         }
@@ -900,7 +969,10 @@ async function executeNLQQueryCore(
             action: draft.orderAction,
             quantity: draft.quantity,
             orderType: draft.orderType,
-            limitPrice: draft.limitPrice !== undefined ? `$${draft.limitPrice.toFixed(2)}` : "N/A (Market Order)",
+            limitPrice:
+              draft.limitPrice !== undefined
+                ? `$${draft.limitPrice.toFixed(2)}`
+                : "N/A (Market Order)",
             prevailingMarketPrice: marketPriceStr,
             pricingQuoteStatus: pricingQuoteStatus || "UNKNOWN",
             relativePricing: relativeDesc,
@@ -1041,12 +1113,20 @@ async function executeNLQQueryCore(
 
     if (action === "positions") {
       const posRes = await etrade.getPositions(sessionId);
-      const posTotal = Number(posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2));
+      const posTotal = Number(
+        posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2),
+      );
       const statedCash = Number((posRes.account.cashAvailableForInvestment || 0).toFixed(2));
       const calculatedTotal = Number((posTotal + statedCash).toFixed(2));
-      const statedTotal = Number((posRes.account.totalAccountValue || posRes.account.netAccountValue || calculatedTotal).toFixed(2));
+      const statedTotal = Number(
+        (
+          posRes.account.totalAccountValue ||
+          posRes.account.netAccountValue ||
+          calculatedTotal
+        ).toFixed(2),
+      );
       const variance = Math.abs(Number((statedTotal - calculatedTotal).toFixed(2)));
-      const isReconciled = variance <= 1.00;
+      const isReconciled = variance <= 1.0;
 
       if (!isReconciled) {
         return {
@@ -1065,7 +1145,9 @@ async function executeNLQQueryCore(
             unexplainedVariance: `$${variance.toFixed(2)}`,
           },
           provenance: {
-            dataSource: resolveEnvironmentConfig(env).isLive ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)" : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
+            dataSource: resolveEnvironmentConfig(env).isLive
+              ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)"
+              : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
             environment: resolveEnvironmentConfig(env).name,
             accountKey: `••••${posRes.account.accountId.slice(-4)}`,
             reconciliationStatus: "FAIL_CLOSED",
@@ -1086,7 +1168,9 @@ async function executeNLQQueryCore(
         reconciled: true,
         summary: `E*TRADE Account ••••${posRes.account.accountId.slice(-4)}: Reconciled Total Value $${statedTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} (Holdings: $${posTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}, Cash: $${statedCash.toLocaleString("en-US", { minimumFractionDigits: 2 })}), Open Positions: ${posRes.positions.length}.`,
         provenance: {
-          dataSource: resolveEnvironmentConfig(env).isLive ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)" : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
+          dataSource: resolveEnvironmentConfig(env).isLive
+            ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)"
+            : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
           environment: resolveEnvironmentConfig(env).name,
           accountKey: `••••${posRes.account.accountId.slice(-4)}`,
           reconciliationStatus: "VERIFIED_EXACT",
@@ -1115,7 +1199,8 @@ async function executeNLQQueryCore(
         targetTable: "etrade_options_screener",
         count: 0,
         status: "error",
-        summary: "Options Screener: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
+        summary:
+          "Options Screener: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
         rows: [],
         executedAt,
       };
@@ -1128,7 +1213,8 @@ async function executeNLQQueryCore(
         targetTable: "options_flows",
         count: 0,
         status: "info",
-        summary: "Options Flow: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
+        summary:
+          "Options Flow: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
         rows: [],
         executedAt,
         planSource: plan.planSource || "fastpath",
@@ -1146,7 +1232,7 @@ async function executeNLQQueryCore(
         symbols = ["NVDA", "AAPL", "MSFT", "AMD"];
       }
 
-      const saved = orm.saveWatchlist({
+      const saved = await orm.saveWatchlist({
         name,
         userLogin: sessionId,
         symbols,
@@ -1175,7 +1261,7 @@ async function executeNLQQueryCore(
     }
 
     if (action === "watchlist_list") {
-      const all = orm.getWatchlists(sessionId);
+      const all = await orm.getWatchlists(sessionId);
       return {
         plan,
         domain: "trading",
@@ -1211,7 +1297,8 @@ async function executeNLQQueryCore(
         targetTable: "account_bindings",
         count: 0,
         status: "error",
-        summary: "Account binding: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
+        summary:
+          "Account binding: this action requires the asynchronous NLQ executor (executeNLQQueryAsync).",
         rows: [],
         executedAt,
       };
@@ -1252,11 +1339,9 @@ async function executeNLQQueryCore(
   }
 
   // 5. Default: Query Conversation History
-  const messages = orm.messages.findMany({
-    where: { sessionId },
-    orderBy: "created_at DESC",
-    limit: 100,
-  });
+  // #7977: conversation history lives in D1 mas_messages,
+  // session-scoped, fail-closed when AGENT_DB is unbound.
+  const messages = await listMessagesBySessionD1(requireMessageDb(env ?? {}), sessionId, 100);
 
   const cleanTerms = (plan.terms || "").replace(STOP_WORDS_REGEX, " ").trim().toLowerCase();
   const keywords = cleanTerms
@@ -1305,7 +1390,7 @@ export async function executeNLQQuery(
   sessionId: string,
   plan: NLQPlan,
   env?: Env,
-  userDid?: string
+  userDid?: string,
 ): Promise<NLQQueryResult> {
   const startedAt = Date.now();
   try {
@@ -1391,7 +1476,7 @@ async function executeSchedulingAction(
 
   if (!port) {
     return failure(
-      `Scheduling (${action}) unavailable: no live agent scheduling port is wired in this context, so the request was NOT executed. No schedule was created, cancelled, or listed.`
+      `Scheduling (${action}) unavailable: no live agent scheduling port is wired in this context, so the request was NOT executed. No schedule was created, cancelled, or listed.`,
     );
   }
 
@@ -1399,9 +1484,7 @@ async function executeSchedulingAction(
   // as before — the Scheduler itself is the source of truth).
   const audit = async (type: string, payload: Record<string, unknown>) => {
     try {
-      const port = await auditEventPort(
-        env as unknown as { AGENT_DB?: unknown },
-      );
+      const port = await auditEventPort(env as unknown as { AGENT_DB?: unknown });
       if (!port) return;
       await port.create({
         id: crypto.randomUUID(),
@@ -1427,7 +1510,9 @@ async function executeSchedulingAction(
           tenantId: tenant,
         });
         if (!out.ok) {
-          return failure(`Failed to list schedules: ${out.reason}. No schedule data could be read.`);
+          return failure(
+            `Failed to list schedules: ${out.reason}. No schedule data could be read.`,
+          );
         }
         schedules = (out.schedule as AgentScheduleItem[]) ?? [];
       } else {
@@ -1435,7 +1520,7 @@ async function executeSchedulingAction(
       }
     } catch (err) {
       return failure(
-        `Failed to list schedules: ${err instanceof Error ? err.message : String(err)}. No schedule data could be read.`
+        `Failed to list schedules: ${err instanceof Error ? err.message : String(err)}. No schedule data could be read.`,
       );
     }
     const rows = schedules.slice(0, plan.limit || 25).map((s) => ({
@@ -1464,7 +1549,9 @@ async function executeSchedulingAction(
   if (action === "cancel") {
     const scheduleId = plan.scheduleData?.scheduleId || "";
     if (!scheduleId) {
-      return failure("Schedule cancellation failed: no schedule ID was provided, so nothing was cancelled.");
+      return failure(
+        "Schedule cancellation failed: no schedule ID was provided, so nothing was cancelled.",
+      );
     }
     if (capability) {
       // Issue #3122 — the capability owns the audit + ledger row here;
@@ -1486,7 +1573,9 @@ async function executeSchedulingAction(
         };
       }
       if (!out.ok) {
-        return failure(`Failed to cancel schedule '${scheduleId}': ${out.reason}. The schedule was NOT cancelled.`);
+        return failure(
+          `Failed to cancel schedule '${scheduleId}': ${out.reason}. The schedule was NOT cancelled.`,
+        );
       }
       return {
         ...base,
@@ -1501,7 +1590,7 @@ async function executeSchedulingAction(
       cancelled = await port.cancelSchedule(scheduleId);
     } catch (err) {
       return failure(
-        `Failed to cancel schedule '${scheduleId}': ${err instanceof Error ? err.message : String(err)}. The schedule was NOT cancelled.`
+        `Failed to cancel schedule '${scheduleId}': ${err instanceof Error ? err.message : String(err)}. The schedule was NOT cancelled.`,
       );
     }
     if (!cancelled) {
@@ -1654,9 +1743,7 @@ async function executeSchedulingAction(
       ...(nlqBinding?.accountId ? { accountId: nlqBinding.accountId } : {}),
     });
     if (!built.ok) {
-      return failure(
-        `Schedule creation failed: ${built.error} The schedule was NOT created.`
-      );
+      return failure(`Schedule creation failed: ${built.error} The schedule was NOT created.`);
     }
     // Issue #3122 — agent provenance on every agent-armed schedule.
     payload = {
@@ -1676,27 +1763,37 @@ async function executeSchedulingAction(
   let timing: AgentSdkTiming;
   if (scheduleType === "interval") {
     if (!sd.intervalSeconds || sd.intervalSeconds <= 0) {
-      return failure("Schedule creation failed: an interval schedule requires a positive intervalSeconds. The schedule was NOT created.");
+      return failure(
+        "Schedule creation failed: an interval schedule requires a positive intervalSeconds. The schedule was NOT created.",
+      );
     }
     timing = { type: "interval", intervalSeconds: sd.intervalSeconds };
   } else if (scheduleType === "cron") {
     if (!sd.cron) {
-      return failure("Schedule creation failed: a cron schedule requires a cron expression. The schedule was NOT created.");
+      return failure(
+        "Schedule creation failed: a cron schedule requires a cron expression. The schedule was NOT created.",
+      );
     }
     timing = { type: "cron", cron: sd.cron };
   } else if (scheduleType === "scheduled") {
     if (!sd.date) {
-      return failure("Schedule creation failed: a one-time schedule requires a date. The schedule was NOT created.");
+      return failure(
+        "Schedule creation failed: a one-time schedule requires a date. The schedule was NOT created.",
+      );
     }
     const when = new Date(sd.date);
     if (Number.isNaN(when.getTime())) {
-      return failure(`Schedule creation failed: '${sd.date}' is not a valid date. The schedule was NOT created.`);
+      return failure(
+        `Schedule creation failed: '${sd.date}' is not a valid date. The schedule was NOT created.`,
+      );
     }
     timing = { type: "scheduled", time: Math.floor(when.getTime() / 1000) };
   } else {
     // delayed
     if (!sd.delayInSeconds || sd.delayInSeconds <= 0) {
-      return failure("Schedule creation failed: a delayed schedule requires a positive delayInSeconds. The schedule was NOT created.");
+      return failure(
+        "Schedule creation failed: a delayed schedule requires a positive delayInSeconds. The schedule was NOT created.",
+      );
     }
     timing = { type: "delayed", delayInSeconds: sd.delayInSeconds };
   }
@@ -1743,7 +1840,7 @@ async function executeSchedulingAction(
     }
   } catch (err) {
     return failure(
-      `Failed to create schedule: ${err instanceof Error ? err.message : String(err)}. The schedule was NOT created.`
+      `Failed to create schedule: ${err instanceof Error ? err.message : String(err)}. The schedule was NOT created.`,
     );
   }
 
@@ -1813,7 +1910,8 @@ async function executeNlqBindingAction(input: {
   const data = plan.tradingData ?? {};
   const broker = typeof data.broker === "string" ? data.broker.trim().toLowerCase() : undefined;
   const mode = data.mode;
-  const accountType = typeof data.accountType === "string" ? data.accountType.trim().toLowerCase() : undefined;
+  const accountType =
+    typeof data.accountType === "string" ? data.accountType.trim().toLowerCase() : undefined;
   const accountName = typeof data.accountName === "string" ? data.accountName.trim() : undefined;
   const env = input.env ?? ({} as Env);
   const errorResult = (summary: string): NLQQueryResult => ({
@@ -1900,7 +1998,14 @@ async function executeNlqBindingAction(input: {
   if (action === "binding_list") {
     if (broker) {
       const listMode = mode ?? "paper";
-      const enumRes = await listBrokerAccountsForMode(env, login, broker, listMode, input.orm, enumerator);
+      const enumRes = await listBrokerAccountsForMode(
+        env,
+        login,
+        broker,
+        listMode,
+        input.orm,
+        enumerator,
+      );
       if (!enumRes.ok) return errorResult(`Account list: ${enumRes.error}`);
       const rows = enumRes.accounts.map((a) => {
         const masked = maskBrokerAccount(a);
@@ -1908,8 +2013,7 @@ async function executeNlqBindingAction(input: {
           broker,
           mode: listMode,
           maskedAccountId: masked.maskedAccountId,
-          accountName:
-            masked.accountName ?? (masked as { accountDesc?: string }).accountDesc,
+          accountName: masked.accountName ?? (masked as { accountDesc?: string }).accountDesc,
           accountType: masked.accountType,
           accountStatus:
             (masked as { accountStatus?: string }).accountStatus ??
@@ -1969,7 +2073,14 @@ async function executeNlqBindingAction(input: {
     );
   }
   const switchMode = mode ?? "paper";
-  const enumRes = await listBrokerAccountsForMode(env, login, broker, switchMode, input.orm, enumerator);
+  const enumRes = await listBrokerAccountsForMode(
+    env,
+    login,
+    broker,
+    switchMode,
+    input.orm,
+    enumerator,
+  );
   if (!enumRes.ok) return errorResult(`Account switch: ${enumRes.error}`);
   if (accountName) {
     const labelRes = resolveAccountByLabel({ accountName, availableAccounts: enumRes.accounts });
@@ -2027,9 +2138,7 @@ async function executeNlqBindingAction(input: {
     ...(candidates.length > 0
       ? {
           rows: candidates.map((a) => ({
-            ...(a.accountName?.trim()
-              ? { accountName: a.accountName.trim() }
-              : {}),
+            ...(a.accountName?.trim() ? { accountName: a.accountName.trim() } : {}),
             maskedAccountId: maskAccountId(a.accountId),
           })),
         }
@@ -2044,7 +2153,7 @@ async function executeNLQQueryAsyncCore(
   env?: Env,
   userLogin?: string,
   userDid?: string,
-  deps?: NLQExecutionDeps
+  deps?: NLQExecutionDeps,
 ): Promise<NLQQueryResult> {
   const executedAt = new Date().toISOString();
   const loginStr = typeof userLogin === "string" ? userLogin : undefined;
@@ -2061,7 +2170,8 @@ async function executeNLQQueryAsyncCore(
         domain: "trading",
         count: 0,
         status: "error",
-        summary: "Trading: an authenticated user identity is required for this action. Nothing was executed.",
+        summary:
+          "Trading: an authenticated user identity is required for this action. Nothing was executed.",
         rows: [],
         executedAt,
       };
@@ -2123,7 +2233,10 @@ async function executeNLQQueryAsyncCore(
       // store-less contexts behave for scan persistence (#27).
       if (deps?.stockScreenPort) {
         try {
-          const run = await deps.stockScreenPort.runScreen({ filters: screenFilters, userLogin: login });
+          const run = await deps.stockScreenPort.runScreen({
+            filters: screenFilters,
+            userLogin: login,
+          });
           await persistNlqStockScreenReport(orm, login, run, env);
           return stockScreenEnvelopeFromServiceRun(plan, run, screenFilters, executedAt);
         } catch (err) {
@@ -2140,14 +2253,23 @@ async function executeNLQQueryAsyncCore(
         }
       }
       const screenRes = await etrade.screenMarketsAsync(screenFilters);
-      let scannerState: "not_run" | "no_universe" | "data_unavailable" | "scan_failed" | "no_matches" | "matches_found" | "SCAN_INVALID_DATA_MISMATCH";
+      let scannerState:
+        | "not_run"
+        | "no_universe"
+        | "data_unavailable"
+        | "scan_failed"
+        | "no_matches"
+        | "matches_found"
+        | "SCAN_INVALID_DATA_MISMATCH";
       let summary = "";
 
-      const hasMismatch = screenRes.status === "SCAN_INVALID_DATA_MISMATCH" || screenRes.stocks.some((s) => {
-        if (screenFilters.gainersOnly && s.changePercent <= 0) return true;
-        if (screenFilters.losersOnly && s.changePercent >= 0) return true;
-        return false;
-      });
+      const hasMismatch =
+        screenRes.status === "SCAN_INVALID_DATA_MISMATCH" ||
+        screenRes.stocks.some((s) => {
+          if (screenFilters.gainersOnly && s.changePercent <= 0) return true;
+          if (screenFilters.losersOnly && s.changePercent >= 0) return true;
+          return false;
+        });
 
       if (screenRes.validationError) {
         scannerState = "data_unavailable";
@@ -2157,7 +2279,8 @@ async function executeNLQQueryAsyncCore(
         summary = `🚨 SCAN INVALID — DATA MISMATCH: One or more returned rows contradicted requested screen filter (${screenRes.filterSummary}). Action shortcuts disabled.`;
       } else if (screenRes.totalScreened === 0) {
         scannerState = "no_universe";
-        summary = screenRes.discovery?.message || "Dynamic all-exchange listings returned no equities.";
+        summary =
+          screenRes.discovery?.message || "Dynamic all-exchange listings returned no equities.";
       } else if (screenRes.stocks.length === 0) {
         scannerState = "no_matches";
         summary = `Market Scanner: [Scanned ${screenRes.totalScreened} equities; 0 matched criteria] (${screenRes.filterSummary}).`;
@@ -2202,8 +2325,13 @@ async function executeNLQQueryAsyncCore(
             marketCap: formatMarketCap(s.marketCap),
             source: s.source || "Dynamic stock listing",
             quoteTimestamp: s.timestamp || executedAt,
-            validationStatus: rowMismatch ? "FAIL_MISMATCH" : (s.validationStatus || "PASS_CONFIRMED"),
-            actionAvailable: (hasMismatch || rowMismatch) ? "DISABLED (DATA MISMATCH)" : `Preview Buy/Sell for ${s.symbol}`,
+            validationStatus: rowMismatch
+              ? "FAIL_MISMATCH"
+              : s.validationStatus || "PASS_CONFIRMED",
+            actionAvailable:
+              hasMismatch || rowMismatch
+                ? "DISABLED (DATA MISMATCH)"
+                : `Preview Buy/Sell for ${s.symbol}`,
           };
         }),
         executedAt,
@@ -2226,7 +2354,7 @@ async function executeNLQQueryAsyncCore(
             lastPrice: `$${q.lastPrice.toFixed(2)}`,
             change: `${q.change >= 0 ? "+" : ""}${q.change.toFixed(2)} (${q.changePercent >= 0 ? "+" : ""}${q.changePercent.toFixed(2)}%)`,
             changePeriod: "1D (Regular Trading Day)",
-            priorClose: `$${(q.previousClose || (q.lastPrice - q.change)).toFixed(2)}`,
+            priorClose: `$${(q.previousClose || q.lastPrice - q.change).toFixed(2)}`,
             bidAsk: formatTradingQuoteBidAsk(q),
             volume: q.volume.toLocaleString(),
             range52Week: `$${((q.low52 ?? q.week52Low) || 0).toFixed(2)} - ${((q.high52 ?? q.week52High) || 0).toFixed(2)}`,
@@ -2262,10 +2390,7 @@ async function executeNLQQueryAsyncCore(
           sessionScopeWhere(sessionId, login, {
             id: orderId.toLowerCase(),
           }),
-        )) ||
-        (await trades?.findOne(
-          sessionScopeWhere(sessionId, login, { id: orderId }),
-        ));
+        )) || (await trades?.findOne(sessionScopeWhere(sessionId, login, { id: orderId })));
 
       if (!existingTrade) {
         return {
@@ -2300,23 +2425,27 @@ async function executeNLQQueryAsyncCore(
         if (env?.SLACK_WEBHOOK_URL || env?.SLACK_BOT_TOKEN) {
           try {
             const browserService = new BrowserService(env);
-            browserService.sendTransactionSnapToSlack({
-              transactionId: existingTrade.id,
-              symbol: existingTrade.symbol,
-              action: existingTrade.action,
-              quantity: existingTrade.quantity,
-              price: existingTrade.price,
-              orderType: existingTrade.orderType,
-              status: "EXECUTED",
-              totalValue: existingTrade.totalValue,
-              environment: (env?.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
-              timestamp: executedAt,
-              humanApproved: true,
-            }).catch((e) => structuredLog.warn("execution.transaction_snap_dispatch_failed", {
-              message: "Transaction snap dispatch to Slack failed",
-              transactionId: existingTrade.id,
-              error: e instanceof Error ? e.message : String(e),
-            }));
+            browserService
+              .sendTransactionSnapToSlack({
+                transactionId: existingTrade.id,
+                symbol: existingTrade.symbol,
+                action: existingTrade.action,
+                quantity: existingTrade.quantity,
+                price: existingTrade.price,
+                orderType: existingTrade.orderType,
+                status: "EXECUTED",
+                totalValue: existingTrade.totalValue,
+                environment: (env?.ETRADE_ENVIRONMENT || "sandbox").toLowerCase(),
+                timestamp: executedAt,
+                humanApproved: true,
+              })
+              .catch((e) =>
+                structuredLog.warn("execution.transaction_snap_dispatch_failed", {
+                  message: "Transaction snap dispatch to Slack failed",
+                  transactionId: existingTrade.id,
+                  error: e instanceof Error ? e.message : String(e),
+                }),
+              );
           } catch {
             // Non-blocking snap dispatch
           }
@@ -2376,7 +2505,14 @@ async function executeNLQQueryAsyncCore(
       const platform =
         channelBroker.executing === "etrade"
           ? etrade
-          : TradingPlatformRegistry.getPlatform(channelBroker.executing, env ?? ({} as Env), orm, login, undefined, deps?.storage);
+          : TradingPlatformRegistry.getPlatform(
+              channelBroker.executing,
+              env ?? ({} as Env),
+              orm,
+              login,
+              undefined,
+              deps?.storage,
+            );
       const sym = (plan.tradingData?.symbol || "").trim().toUpperCase();
       if (!sym) {
         return {
@@ -2402,7 +2538,10 @@ async function executeNLQQueryAsyncCore(
       // priced off a LIVE quote. A static/simulated fallback quote
       // or a missing price refuses the order — no draft is created and no
       // static-derived price is ever substituted.
-      if (relativeOffset !== undefined && (!(quote.lastPrice > 0) || isNonLivePricingQuoteStatus(quote.quoteStatus))) {
+      if (
+        relativeOffset !== undefined &&
+        (!(quote.lastPrice > 0) || isNonLivePricingQuoteStatus(quote.quoteStatus))
+      ) {
         return {
           plan,
           domain: "trading",
@@ -2415,7 +2554,9 @@ async function executeNLQQueryAsyncCore(
       }
 
       let limitPrice = plan.tradingData?.limitPrice;
-      let orderType = plan.tradingData?.orderType || (limitPrice !== undefined || relativeOffset !== undefined ? "LIMIT" : "MARKET");
+      let orderType =
+        plan.tradingData?.orderType ||
+        (limitPrice !== undefined || relativeOffset !== undefined ? "LIMIT" : "MARKET");
 
       if (relativeOffset !== undefined && quote.lastPrice > 0) {
         orderType = "LIMIT";
@@ -2476,7 +2617,10 @@ async function executeNLQQueryAsyncCore(
             action: draft.orderAction,
             quantity: draft.quantity,
             orderType: draft.orderType,
-            limitPrice: draft.limitPrice !== undefined ? `$${draft.limitPrice.toFixed(2)}` : "N/A (Market Order)",
+            limitPrice:
+              draft.limitPrice !== undefined
+                ? `$${draft.limitPrice.toFixed(2)}`
+                : "N/A (Market Order)",
             prevailingMarketPrice: marketPriceStr,
             pricingQuoteStatus: pricingQuoteStatus || "UNKNOWN",
             relativePricing: relativeDesc,
@@ -2495,12 +2639,20 @@ async function executeNLQQueryAsyncCore(
 
     if (action === "positions") {
       const posRes = await etrade.fetchPortfolioRemote(undefined, undefined, sessionId);
-      const posTotal = Number(posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2));
+      const posTotal = Number(
+        posRes.positions.reduce((sum, p) => sum + (p.marketValue || 0), 0).toFixed(2),
+      );
       const statedCash = Number((posRes.account.cashAvailableForInvestment || 0).toFixed(2));
       const calculatedTotal = Number((posTotal + statedCash).toFixed(2));
-      const statedTotal = Number((posRes.account.totalAccountValue || posRes.account.netAccountValue || calculatedTotal).toFixed(2));
+      const statedTotal = Number(
+        (
+          posRes.account.totalAccountValue ||
+          posRes.account.netAccountValue ||
+          calculatedTotal
+        ).toFixed(2),
+      );
       const variance = Math.abs(Number((statedTotal - calculatedTotal).toFixed(2)));
-      const isReconciled = variance <= 1.00;
+      const isReconciled = variance <= 1.0;
 
       if (!isReconciled) {
         return {
@@ -2519,7 +2671,9 @@ async function executeNLQQueryAsyncCore(
             unexplainedVariance: `$${variance.toFixed(2)}`,
           },
           provenance: {
-            dataSource: resolveEnvironmentConfig(env).isLive ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)" : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
+            dataSource: resolveEnvironmentConfig(env).isLive
+              ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)"
+              : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
             environment: resolveEnvironmentConfig(env).name,
             accountKey: `••••${posRes.account.accountId.slice(-4)}`,
             reconciliationStatus: "FAIL_CLOSED",
@@ -2540,7 +2694,9 @@ async function executeNLQQueryAsyncCore(
         reconciled: true,
         summary: `E*TRADE Account ••••${posRes.account.accountId.slice(-4)}: Reconciled Total Value $${statedTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} (Holdings: $${posTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}, Cash: $${statedCash.toLocaleString("en-US", { minimumFractionDigits: 2 })}), Open Positions: ${posRes.positions.length}.`,
         provenance: {
-          dataSource: resolveEnvironmentConfig(env).isLive ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)" : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
+          dataSource: resolveEnvironmentConfig(env).isLive
+            ? "E*TRADE Live REST API (/v1/accounts/portfolio.json)"
+            : "E*TRADE Sandbox REST API (/v1/accounts/portfolio.json)",
           environment: resolveEnvironmentConfig(env).name,
           accountKey: `••••${posRes.account.accountId.slice(-4)}`,
           reconciliationStatus: "VERIFIED_EXACT",
@@ -2560,31 +2716,57 @@ async function executeNLQQueryAsyncCore(
       };
     }
 
-    if (action === "options_strategies" || action === "options_best_trade" || action === "options_opportunities" || action === "options_fit_discovery" || action === "options_comparison") {
-      const res = await runOptionsStrategyAction(etrade, action, plan.tradingData?.filters as OptionsStrategyIntent["filters"] | undefined, {
-        scanRunStore: deps?.scanRunStore,
-        profileStore: deps?.profileStore,
-        discoveryRunner: deps?.discoveryRunner,
-        fitDiscoveryRunner: deps?.fitDiscoveryRunner,
-        pipelineQueue: (env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
-        // #1257 comparison surfacing: the runner is built from the
-        // session's E*TRADE client + environment + orm ledger sink.
-        // The runner itself refuses without env, and reports
-        // non-persistence without a ledger — never a degraded
-        // quant-only run.
-        comparisonRunner: createComparisonRunner({ client: etrade.client, env, ledgerSql: orm }),
-        // Issue #28: profile resolution is scoped to the session's
-        // login — the same fallback chain the ETradeService above uses.
-        userLogin: deps?.userLogin ?? login,
-        // Issue #4469: thread the worker env so the scan leg can
-        // gate onto the strategy workflow host; the gate keeps the
-        // leg on sync when the residency bindings are unconfigured.
-        env,
-      });
+    if (
+      action === "options_strategies" ||
+      action === "options_best_trade" ||
+      action === "options_opportunities" ||
+      action === "options_fit_discovery" ||
+      action === "options_comparison"
+    ) {
+      const res = await runOptionsStrategyAction(
+        etrade,
+        action,
+        plan.tradingData?.filters as OptionsStrategyIntent["filters"] | undefined,
+        {
+          scanRunStore: deps?.scanRunStore,
+          profileStore: deps?.profileStore,
+          discoveryRunner: deps?.discoveryRunner,
+          fitDiscoveryRunner: deps?.fitDiscoveryRunner,
+          pipelineQueue:
+            (env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } })
+              .SCREENER_EVENTS ?? null,
+          // #1257 comparison surfacing: the runner is built from the
+          // session's E*TRADE client + environment + orm ledger sink.
+          // The runner itself refuses without env, and reports
+          // non-persistence without a ledger — never a degraded
+          // quant-only run.
+          comparisonRunner: createComparisonRunner({
+            client: etrade.client,
+            env,
+            ledgerSql: resolveAgentDbBinding(env) ?? null,
+          }),
+          // Issue #28: profile resolution is scoped to the session's
+          // login — the same fallback chain the ETradeService above uses.
+          userLogin: deps?.userLogin ?? login,
+          // Issue #4469: thread the worker env so the scan leg can
+          // gate onto the strategy workflow host; the gate keeps the
+          // leg on sync when the residency bindings are unconfigured.
+          env,
+        },
+      );
       return {
         plan,
         domain: "trading",
-        targetTable: action === "options_best_trade" ? "etrade_options_best_trade" : action === "options_opportunities" ? "etrade_options_opportunities" : action === "options_fit_discovery" ? "etrade_options_fit_discovery" : action === "options_comparison" ? "etrade_options_comparison" : "etrade_options_strategies",
+        targetTable:
+          action === "options_best_trade"
+            ? "etrade_options_best_trade"
+            : action === "options_opportunities"
+              ? "etrade_options_opportunities"
+              : action === "options_fit_discovery"
+                ? "etrade_options_fit_discovery"
+                : action === "options_comparison"
+                  ? "etrade_options_comparison"
+                  : "etrade_options_strategies",
         count: res.count,
         status: res.status,
         summary: res.summary,
@@ -2615,8 +2797,10 @@ async function executeNLQQueryAsyncCore(
       // A control refusal is a NAMED envelope (stage + reason in
       // validationError), never an absence and never a silent success.
       const controlFilters = (plan.tradingData?.filters ?? {}) as Record<string, unknown>;
-      const controlRunId = typeof controlFilters.runId === "string" ? controlFilters.runId.trim() : "";
-      const controlStage = typeof controlFilters.stage === "string" ? controlFilters.stage.trim() : "";
+      const controlRunId =
+        typeof controlFilters.runId === "string" ? controlFilters.runId.trim() : "";
+      const controlStage =
+        typeof controlFilters.stage === "string" ? controlFilters.stage.trim() : "";
       const controlOperation = controlFilters.operation as OptionsStageControlOperation | undefined;
       if (!controlRunId || !controlStage || !controlOperation) {
         return {
@@ -2625,8 +2809,10 @@ async function executeNLQQueryAsyncCore(
           targetTable: "etrade_options_stage_control",
           count: 0,
           status: "invalid_request",
-          summary: "Options stage control needs a runId, a stage, and an operation (run, rerun, stop, resume, or cancel).",
-          validationError: "Options stage control needs a runId, a stage, and an operation (run, rerun, stop, resume, or cancel).",
+          summary:
+            "Options stage control needs a runId, a stage, and an operation (run, rerun, stop, resume, or cancel).",
+          validationError:
+            "Options stage control needs a runId, a stage, and an operation (run, rerun, stop, resume, or cancel).",
           rows: [],
           executedAt,
         };
@@ -2691,11 +2877,14 @@ async function executeNLQQueryAsyncCore(
 
     if (action === "options_screen") {
       const rawFilters = plan.tradingData?.filters || {};
-      const hasUniverse = (rawFilters.underlyingSymbols?.length ?? 0) > 0 || rawFilters.maxUnderlyings !== undefined;
+      const hasUniverse =
+        (rawFilters.underlyingSymbols?.length ?? 0) > 0 || rawFilters.maxUnderlyings !== undefined;
       // Broad screens without an explicit universe get a visible, capped discovery limit so a
       // live scan never fans out over every U.S. listing (sanitize clamps it to MAX_SCAN_SYMBOLS).
       const DEFAULT_BROAD_SCAN_UNDERLYINGS = 10;
-      const filters = hasUniverse ? rawFilters : { ...rawFilters, maxUnderlyings: DEFAULT_BROAD_SCAN_UNDERLYINGS };
+      const filters = hasUniverse
+        ? rawFilters
+        : { ...rawFilters, maxUnderlyings: DEFAULT_BROAD_SCAN_UNDERLYINGS };
       // Issue #959: the effective filter validates through the ONE
       // shared options-filter schema before the engine sees it — a
       // mis-shaped plan filter is an explicit error naming the field,
@@ -2730,18 +2919,20 @@ async function executeNLQQueryAsyncCore(
       });
       const res = serviceResponse.data as OptionScreenResult;
       await persistNlqOptionsScreenReport(orm, login, parsedFilters.value, res, executedAt, env);
-      const freshnessNote = res.quoteQuality?.staleContractsReturned || res.quoteQuality?.unknownFreshnessContracts
-        ? ` Freshness: ${res.quoteQuality.staleContractsReturned} returned contracts are stale and ${res.quoteQuality.unknownFreshnessContracts} have unknown timestamps; freshest stale quote was ${Math.round(res.quoteQuality.freshestStaleQuoteAgeSeconds || 0)}s old (freshness reference ${res.quoteQuality.referenceAgeSeconds ?? res.quoteQuality.maxAgeSeconds ?? 60}s).`
-        : "";
+      const freshnessNote =
+        res.quoteQuality?.staleContractsReturned || res.quoteQuality?.unknownFreshnessContracts
+          ? ` Freshness: ${res.quoteQuality.staleContractsReturned} returned contracts are stale and ${res.quoteQuality.unknownFreshnessContracts} have unknown timestamps; freshest stale quote was ${Math.round(res.quoteQuality.freshestStaleQuoteAgeSeconds || 0)}s old (freshness reference ${res.quoteQuality.referenceAgeSeconds ?? res.quoteQuality.maxAgeSeconds ?? 60}s).`
+          : "";
       return {
         plan,
         domain: "trading",
         targetTable: "etrade_options_screener",
         count: res.contracts.length,
         status: res.status,
-        summary: res.status === "error" && res.validationError
-          ? `Options Screener: ${res.validationError}`
-          : `Options Screener: [Evaluated ${res.totalContractsEvaluated} contracts across ${res.totalUnderlyingsScanned} symbols; ${res.contracts.length} matched criteria${typeof res.totalMatches === "number" && res.totalMatches > res.contracts.length ? ` (${res.totalMatches} total matches before limit)` : ""}] (${res.filterSummary}).${freshnessNote}`,
+        summary:
+          res.status === "error" && res.validationError
+            ? `Options Screener: ${res.validationError}`
+            : `Options Screener: [Evaluated ${res.totalContractsEvaluated} contracts across ${res.totalUnderlyingsScanned} symbols; ${res.contracts.length} matched criteria${typeof res.totalMatches === "number" && res.totalMatches > res.contracts.length ? ` (${res.totalMatches} total matches before limit)` : ""}] (${res.filterSummary}).${freshnessNote}`,
         validationError: res.validationError,
         quoteQuality: res.quoteQuality,
         rejections: (res.rejections || []).slice(0, 15),
@@ -2755,10 +2946,14 @@ async function executeNLQQueryAsyncCore(
           strike: `$${c.strikePrice.toFixed(2)}`,
           bidAsk: `$${c.bid.toFixed(2)} / $${c.ask.toFixed(2)}`,
           spreadPercent: `${c.spreadPct.toFixed(2)}%`,
-          quoteAgeSeconds: c.quoteAgeSeconds !== undefined ? `${c.quoteAgeSeconds.toFixed(1)}s` : "N/A",
+          quoteAgeSeconds:
+            c.quoteAgeSeconds !== undefined ? `${c.quoteAgeSeconds.toFixed(1)}s` : "N/A",
           quoteFreshness: c.quoteFreshness || "UNKNOWN",
           delta: c.delta !== undefined ? c.delta.toFixed(2) : "N/A",
-          iv: c.impliedVolatility !== undefined ? `${(c.impliedVolatility * 100).toFixed(1)}%` : "N/A",
+          iv:
+            c.impliedVolatility !== undefined
+              ? `${(c.impliedVolatility * 100).toFixed(1)}%`
+              : "N/A",
           volume: (c.volume || 0).toLocaleString(),
           openInterest: (c.openInterest || 0).toLocaleString(),
           volOiRatio: c.volumeOiRatio !== undefined ? `${c.volumeOiRatio.toFixed(2)}x` : "N/A",
@@ -2901,7 +3096,8 @@ async function executeNLQQueryAsyncCore(
           targetTable: "agentic_payments",
           count: 0,
           status: "error",
-          summary: "Paid options scan: a verified payer identity is required for this action. Nothing was executed or recorded.",
+          summary:
+            "Paid options scan: a verified payer identity is required for this action. Nothing was executed or recorded.",
           rows: [],
           executedAt,
         };
@@ -2914,7 +3110,13 @@ async function executeNLQQueryAsyncCore(
       // #5609 (G-7): the refusal states the resolved approved price;
       // null (unapproved/missing/unbound) renders without a figure.
       const priceUSD = env ? await getApprovedPremiumPrice(env, "options-scan") : null;
-      return nlqPaidActionRefusal(plan, "Paid Options Screener", { priceUSD, resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource }, executedAt, env?.X402_NETWORK);
+      return nlqPaidActionRefusal(
+        plan,
+        "Paid Options Screener",
+        { priceUSD, resource: TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource },
+        executedAt,
+        env?.X402_NETWORK,
+      );
     }
 
     if (action === "paid_research") {
@@ -2928,7 +3130,8 @@ async function executeNLQQueryAsyncCore(
           targetTable: "agentic_payments",
           count: 0,
           status: "error",
-          summary: "Paid Market Research: a verified payer identity is required for this action. Nothing was executed or recorded.",
+          summary:
+            "Paid Market Research: a verified payer identity is required for this action. Nothing was executed or recorded.",
           rows: [],
           executedAt,
         };
@@ -2941,7 +3144,13 @@ async function executeNLQQueryAsyncCore(
       // #5609 (G-7): the refusal states the resolved approved price;
       // null (unapproved/missing/unbound) renders without a figure.
       const priceUSD = env ? await getApprovedPremiumPrice(env, "market-research") : null;
-      return nlqPaidActionRefusal(plan, "Paid Market Research", { priceUSD, resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource }, executedAt, env?.X402_NETWORK);
+      return nlqPaidActionRefusal(
+        plan,
+        "Paid Market Research",
+        { priceUSD, resource: TRADING_PAID_SERVICES.MARKET_RESEARCH.resource },
+        executedAt,
+        env?.X402_NETWORK,
+      );
     }
   }
 
@@ -2984,7 +3193,8 @@ async function executeNLQQueryAsyncCore(
         targetTable: "cf_agent_schedules",
         count: 0,
         status: "error",
-        summary: "Scheduling: an authenticated user identity is required for this action. Nothing was created, cancelled, or listed.",
+        summary:
+          "Scheduling: an authenticated user identity is required for this action. Nothing was created, cancelled, or listed.",
         rows: [],
         executedAt,
       };
@@ -3043,7 +3253,8 @@ async function executeNLQQueryAsyncCore(
         domain: "social",
         count: 0,
         status: "error",
-        summary: "Social brief: this action requires the asynchronous NLQ executor with a live social brief port. Nothing was stored.",
+        summary:
+          "Social brief: this action requires the asynchronous NLQ executor with a live social brief port. Nothing was stored.",
         rows: [],
         executedAt,
       };
@@ -3082,10 +3293,13 @@ async function executeNLQQueryAsyncCore(
   // instance's own table when not).
   if (plan.domain === "category_mutation") {
     const catName = plan.categoryData?.name || plan.terms || "New Category";
-    const slug = catName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const slug = catName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
     const now = new Date().toISOString();
     const id = `cat_${slug.slice(0, 16)}_${crypto.randomUUID().slice(0, 4)}`;
-    const mp = await orm.marketplacePorts(env ?? {});
+    const mp = await orm.marketplacePorts();
     const created = await mp.categories.create({
       id,
       name: catName,
@@ -3133,11 +3347,19 @@ export async function executeNLQQueryAsync(
   env?: Env,
   userLogin?: string,
   userDid?: string,
-  deps?: NLQExecutionDeps
+  deps?: NLQExecutionDeps,
 ): Promise<NLQQueryResult> {
   const startedAt = Date.now();
   try {
-    const result = await executeNLQQueryAsyncCore(orm, sessionId, plan, env, userLogin, userDid, deps);
+    const result = await executeNLQQueryAsyncCore(
+      orm,
+      sessionId,
+      plan,
+      env,
+      userLogin,
+      userDid,
+      deps,
+    );
     await auditNlqExecution(env, sessionId, plan, result, Date.now() - startedAt);
     return result;
   } catch (err) {
@@ -3151,14 +3373,28 @@ export async function executeNaturalLanguageQuery(
   sessionId: string,
   query: string,
   env: Env,
-  userLoginOrOptions?: string | { context?: string; validateWithLLM?: boolean; untrustedContent?: boolean },
+  userLoginOrOptions?:
+    string | { context?: string; validateWithLLM?: boolean; untrustedContent?: boolean },
   userDid?: string,
-  options?: { context?: string; validateWithLLM?: boolean; untrustedContent?: boolean; scanRunStore?: ScanRunStore; profileStore?: StrategyProfileStore; schedulingPort?: NLQSchedulingPort; agentScheduleCapability?: NLQExecutionDeps["agentScheduleCapability"]; stockScreenPort?: NLQStockScreenPort; socialBriefPort?: NLQSocialBriefPort; discoveryRunner?: NLQExecutionDeps["discoveryRunner"]; fitDiscoveryRunner?: NLQExecutionDeps["fitDiscoveryRunner"]; storage?: NLQExecutionDeps["storage"];
+  options?: {
+    context?: string;
+    validateWithLLM?: boolean;
+    untrustedContent?: boolean;
+    scanRunStore?: ScanRunStore;
+    profileStore?: StrategyProfileStore;
+    schedulingPort?: NLQSchedulingPort;
+    agentScheduleCapability?: NLQExecutionDeps["agentScheduleCapability"];
+    stockScreenPort?: NLQStockScreenPort;
+    socialBriefPort?: NLQSocialBriefPort;
+    discoveryRunner?: NLQExecutionDeps["discoveryRunner"];
+    fitDiscoveryRunner?: NLQExecutionDeps["fitDiscoveryRunner"];
+    storage?: NLQExecutionDeps["storage"];
     /** #6558: the async-job execution deadline's abort signal, when
      *  NLQ runs as a job leg (the executor binds it). The runners
      *  do not consume it yet — follow-up work; this field is the
      *  seam they consume it through. */
-    signal?: AbortSignal }
+    signal?: AbortSignal;
+  },
 ): Promise<{ plan: NLQPlan; result: NLQQueryResult }> {
   let userLogin: string | undefined;
   let resolvedOptions = options;
@@ -3169,8 +3405,14 @@ export async function executeNaturalLanguageQuery(
     userLogin = userLoginOrOptions;
   }
 
-  const plan = await planNLQ(env, query, { context: resolvedOptions?.context, preferLLM: resolvedOptions?.validateWithLLM, untrustedContent: resolvedOptions?.untrustedContent });
-  const validation = await validateNLQPlanWithLLM(env, query, plan, resolvedOptions?.context, { untrustedContent: resolvedOptions?.untrustedContent });
+  const plan = await planNLQ(env, query, {
+    context: resolvedOptions?.context,
+    preferLLM: resolvedOptions?.validateWithLLM,
+    untrustedContent: resolvedOptions?.untrustedContent,
+  });
+  const validation = await validateNLQPlanWithLLM(env, query, plan, resolvedOptions?.context, {
+    untrustedContent: resolvedOptions?.untrustedContent,
+  });
   const result = await executeNLQQueryAsync(
     orm,
     sessionId,
@@ -3178,8 +3420,27 @@ export async function executeNaturalLanguageQuery(
     env,
     userLogin,
     userDid,
-    resolvedOptions?.storage || resolvedOptions?.scanRunStore || resolvedOptions?.profileStore || resolvedOptions?.schedulingPort || resolvedOptions?.agentScheduleCapability || resolvedOptions?.stockScreenPort || resolvedOptions?.socialBriefPort || resolvedOptions?.discoveryRunner || resolvedOptions?.fitDiscoveryRunner
-      ? { scanRunStore: resolvedOptions?.scanRunStore, profileStore: resolvedOptions?.profileStore, userLogin, schedulingPort: resolvedOptions?.schedulingPort, agentScheduleCapability: resolvedOptions?.agentScheduleCapability, stockScreenPort: resolvedOptions?.stockScreenPort, socialBriefPort: resolvedOptions?.socialBriefPort, discoveryRunner: resolvedOptions?.discoveryRunner, fitDiscoveryRunner: resolvedOptions?.fitDiscoveryRunner, storage: resolvedOptions?.storage }
+    resolvedOptions?.storage ||
+      resolvedOptions?.scanRunStore ||
+      resolvedOptions?.profileStore ||
+      resolvedOptions?.schedulingPort ||
+      resolvedOptions?.agentScheduleCapability ||
+      resolvedOptions?.stockScreenPort ||
+      resolvedOptions?.socialBriefPort ||
+      resolvedOptions?.discoveryRunner ||
+      resolvedOptions?.fitDiscoveryRunner
+      ? {
+          scanRunStore: resolvedOptions?.scanRunStore,
+          profileStore: resolvedOptions?.profileStore,
+          userLogin,
+          schedulingPort: resolvedOptions?.schedulingPort,
+          agentScheduleCapability: resolvedOptions?.agentScheduleCapability,
+          stockScreenPort: resolvedOptions?.stockScreenPort,
+          socialBriefPort: resolvedOptions?.socialBriefPort,
+          discoveryRunner: resolvedOptions?.discoveryRunner,
+          fitDiscoveryRunner: resolvedOptions?.fitDiscoveryRunner,
+          storage: resolvedOptions?.storage,
+        }
       : undefined,
   );
   if (!result.planSource && plan.planSource) {

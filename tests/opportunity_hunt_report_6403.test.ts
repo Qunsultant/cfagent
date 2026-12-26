@@ -13,11 +13,11 @@ import { inflateSync } from "node:zlib";
 import {
   generateOpportunityHuntPdf,
   opportunityHuntPdfFileName,
-} from "../src/trading/opportunityHuntReportPdf";
+} from "@supra/doc";
 import {
   generateReportPdf,
   getReportFileName,
-} from "../src/services/unifiedReportPipeline";
+} from "@supra/doc";
 import { opportunityHuntReportUrl } from "../src/services/screenerReportUrl";
 import type { OpportunityHuntResult } from "../src/services/opportunityHunt";
 

@@ -79,7 +79,7 @@ import {
   toPaymentRecord,
 } from "../../../payments/ledger";
 import { AGENT_DIDS } from "../../../agents/did";
-import type { DatabaseORM } from "../../../orm";
+import { DatabaseORM } from "../../../orm";
 import type { AgentName, Env } from "../../../types";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -110,7 +110,7 @@ import {
   type PaymentWorkflowHost,
 } from "../../../services/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
 import { NATIVE_PAYMENT_DISCLOSURE } from "../../../services/nativeMonetization";
 import {
@@ -133,7 +133,7 @@ import {
   createStoreOperatorsAdapter,
   ensureStoreOperatorsSchema,
   parseEnvOperators,
-} from "../../../data/createStoreOperatorsPorts";
+} from "@supra/sec";
 import {
   createFreeRunCounterAdapter,
   ensureFreeRunCounterSchema,
@@ -142,8 +142,8 @@ import { FREE_RUN_FAMILIES } from "../../../data/freeRunCounterPorts";
 import {
   createFreeAccessGrantAdapter,
   ensureFreeAccessGrantSchema,
-} from "../../../data/createFreeAccessGrantPorts";
-import { assertFreeAccessGrantInput } from "../../../data/freeAccessGrantPorts";
+} from "@supra/sec";
+import { assertFreeAccessGrantInput } from "@supra/sec";
 import {
   createReferralCodeAdapters,
   ensureReferralCodeSchema,
@@ -155,12 +155,12 @@ import {
   isTenantAdminForTenant,
   type ReferralCodeIssuer,
 } from "../../../data/referralCodePorts";
-import { createApprovedFreeQuotaAdapter } from "../../../data/createApprovedFreeQuotaPorts";
+import { createApprovedFreeQuotaAdapter } from "@supra/sec";
 import {
   APPROVED_FREE_QUOTA_FAMILIES,
   ApprovedFreeQuotaError,
   approvedFreeQuotaPeriodKey,
-} from "../../../data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 // logAspectEvent is imported once below (main's #3572 claim-before-credit
 // block) — the slice's duplicate import here was removed in the rebase
 // onto 33f741a4 to avoid TS2300.
@@ -168,7 +168,7 @@ import {
   assertOperatorLogin,
   type EffectiveOperatorEntry,
   type StoreOperatorEntry,
-} from "../../../data/storeOperatorsPorts";
+} from "@supra/sec";
 import { buildScenario, GOAL_TAXONOMY } from "../../../services/goalScenarioEngine";
 import { buildGoalScreenCommand } from "../../../services/goalScreenWorkflowSubmission";
 import {
@@ -295,6 +295,7 @@ import type { D1ProductAdapter } from "../../../data/d1ProductAdapter";
 import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../../data/productPorts";
 import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../../services/versionMoves";
 import { createD1BatchRunner } from "../../../data/d1BatchRunner";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import {
   createOfferSuppressionAdapter,
   ensureOfferSuppressionSchema,
@@ -334,7 +335,7 @@ import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
-import { listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import { invalidatePlatformContextForLogin, invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { canGrantRole, type MembershipStore } from "@supra/sec/authz/authorization";
@@ -362,9 +363,9 @@ import {
   grantTrialExtension,
   trialExtensionSummary,
 } from "../../../services/referralTrialExtensions";
-import { createWorkflowPorts, type WorkflowEnv } from "../../../workflows/createWorkflowPorts";
+import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
-import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -543,19 +544,21 @@ export async function handleAgenticPaymentsRoutes(
   void execution;
   const getWorkerSafeOrm = (): DatabaseORM =>
     deps.getOrm?.() ??
-    ({
-      transactions: {
-        findMany: () => [],
-        findById: () => null,
-        create: (row: unknown) => row,
-        update: () => null,
-        delete: () => false,
-      },
-      events: {
-        findMany: () => [],
-        create: (row: unknown) => row,
-      },
-    } as unknown as DatabaseORM);
+    (resolveAgentDbBinding(deps.env)
+      ? new DatabaseORM(resolveAgentDbBinding(deps.env))
+      : ({
+          transactions: {
+            findMany: async () => [],
+            findById: async () => null,
+            create: async (row: unknown) => row,
+            update: async () => null,
+            delete: async () => false,
+          },
+          events: {
+            findMany: async () => [],
+            create: async (row: unknown) => row,
+          },
+        } as unknown as DatabaseORM));
   // ==========================================
   // Cloudflare Agentic Payments (x402 & MPP)
   // ==========================================
@@ -629,7 +632,7 @@ export async function handleAgenticPaymentsRoutes(
   };
 
   // Issue #896: PaymentsAgent ledger write-through. mas_transactions in
-  // THIS instance's store is the single payment ledger of record; the
+  // D1 is the single payment ledger of record; the
   // PaymentsAgent Durable Object no longer keeps its own blob ledger.
   // The duplicate check and the insert below are deliberately
   // synchronous with no await between them: this Durable Object is
@@ -677,7 +680,7 @@ export async function handleAgenticPaymentsRoutes(
         );
       }
       const orm = getWorkerSafeOrm();
-      const existing = findPaymentsAgentRowByKey(orm.transactions.findMany(), idempotencyKey);
+      const existing = findPaymentsAgentRowByKey(await orm.transactions.findMany(), idempotencyKey);
       if (existing) {
         return Response.json({ duplicate: true, record: toPaymentRecord(existing) }, { status: 409 });
       }
@@ -693,7 +696,7 @@ export async function handleAgenticPaymentsRoutes(
         },
         AGENT_DIDS.PAYMENTS
       );
-      orm.transactions.create(tx);
+      await orm.transactions.create(tx);
       deps.audit("payments_agent.recorded", "payments", {
         transactionId: tx.id,
         agentId,
@@ -744,9 +747,9 @@ export async function handleAgenticPaymentsRoutes(
     }
   }
 
-  // Issue #2019: cfpay ledger write-through. mas_transactions in THIS
-  // instance's store is the single payment ledger of record; the
-  // PaymentWorkflow (via the ORCHESTRATOR_AGENT channel) records cfpay
+  // Issue #2019: cfpay ledger write-through. mas_transactions in D1
+  // is the single payment ledger of record; the PaymentWorkflow
+  // (in-process Worker dispatch, #8482) records cfpay
   // charge and credit rows here. Deliberately separate from the #896
   // record endpoint: that endpoint builds PaymentsAgent-origin x402
   // rows only, and reusing it for cfpay would mislabel gateway and
@@ -794,8 +797,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       const orm = getWorkerSafeOrm();
       const sessionId = cfpayLedgerSessionId(runRequestId);
-      const existing = orm
-        .transactions.findMany()
+      const existing = (await orm.transactions.findMany())
         .find((t) => t.sessionId === sessionId && t.action === kind);
       if (existing) {
         return Response.json({ duplicate: true, record: existing }, { status: 409 });
@@ -813,7 +815,7 @@ export async function handleAgenticPaymentsRoutes(
                 typeof body.paymentIntentId === "string" ? body.paymentIntentId : undefined,
             })
           : buildCfpayCreditTransaction({ runRequestId, userId, family, priceUSD });
-      orm.transactions.create(tx);
+      await orm.transactions.create(tx);
       deps.audit("payments_cfpay.recorded", "payments", {
         transactionId: tx.id,
         runRequestId,
@@ -836,8 +838,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ error: "runRequestId is required" }, { status: 400 });
       }
       const sessionId = cfpayLedgerSessionId(runRequestId);
-      const rows = getWorkerSafeOrm()
-        .transactions.findMany()
+      const rows = (await getWorkerSafeOrm().transactions.findMany())
         .filter((t) => t.sessionId === sessionId);
       return Response.json({ runRequestId, count: rows.length, rows });
     } catch (err: any) {
@@ -855,7 +856,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith("/payments/agentic/ledger/cfpay-revenue") && request.method === "GET") {
     try {
       const orm = getWorkerSafeOrm();
-      const cfpayRows = orm.transactions.findMany().filter(isCfpayLedgerRow);
+      const cfpayRows = (await orm.transactions.findMany()).filter(isCfpayLedgerRow);
       const charges = cfpayRows.filter((t) => t.action === "charge");
       const credits = cfpayRows.filter((t) => t.action === "credit");
       // #6102: the payment payloads live in D1 now; the mapping
@@ -1390,9 +1391,9 @@ export async function handleAgenticPaymentsRoutes(
       const orm = getWorkerSafeOrm();
       // #2779: ensure usage_events before the read — a zero-receipt
       // account must read empty, never 500 on a missing table.
-      ensureUsageEventsTable(orm.getSql());
+      await ensureUsageEventsTable(resolveAgentDbBinding(deps.env) as never);
       const view = await readUsageBilling(
-        { sql: orm.getSql(), orm, store, subs, refunds, lifecycle },
+        { db: resolveAgentDbBinding(deps.env) as never, orm, store, subs, refunds, lifecycle },
         login,
         { limit },
       );
@@ -8338,8 +8339,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
                 if (await native.findRow(runRequestId, "credit")) return true;
               }
               const sessionId = cfpayLedgerSessionId(runRequestId);
-              return getWorkerSafeOrm()
-                .transactions.findMany()
+              return (await getWorkerSafeOrm().transactions.findMany())
                 .some((t) => t.sessionId === sessionId && t.action === "credit" && isCfpayLedgerRow(t));
             },
           },
@@ -8839,7 +8839,12 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith("/payments/agentic/ledger/budget-state") && request.method === "GET") {
     try {
       const agentId = url.searchParams.get("agentId");
-      const state = deriveBudgetGuardState(deps.getOrm?.()?.transactions?.findMany() ?? [], agentId);
+      // #8482: Worker invocation (paymentsWorkerApi / in-process
+      // ledger dispatch) passes no getOrm, so reading deps.getOrm
+      // here derived state from [] — BudgetGuard saw zero spend.
+      // getWorkerSafeOrm is the D1-backed read every sibling
+      // ledger route uses.
+      const state = deriveBudgetGuardState(await getWorkerSafeOrm().transactions.findMany(), agentId);
       return Response.json({ code: "SUCCESS_BUDGET_STATE_READ", agentId, state });
     } catch (err: any) {
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
@@ -8856,8 +8861,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // Array.sort is stable, which would then return them in
       // insertion order (oldest first) and break the newest-first
       // contract. Tie-break on insertion order, latest inserted first.
-      const payments = getWorkerSafeOrm()
-        .transactions.findMany()
+      const payments = (await getWorkerSafeOrm().transactions.findMany())
         .filter(isPaymentsAgentRow)
         .map((row, index) => ({ row, index }))
         .sort(
@@ -8877,6 +8881,9 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
   if (path.endsWith("/payments/agentic/auto-approve-limit") || path.includes("/payments/agentic/auto-approve-limit")) {
     const paymentService = new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId);
     if (request.method === "GET") {
+      // #7530: persisted limit is D1-async; a fresh per-request
+      // service holds only the env default until refreshed.
+      await paymentService.refreshPersistedAutoApproveLimit();
       // #1728: mode "mcp" adopts the MCP status shape (the full
       // wallet status, which carries autoApproveLimitUSD); mode
       // "rest" (legacy) keeps {autoApproveLimitUSD, network}.
@@ -8903,7 +8910,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         if (isNaN(limit) || limit < 0) {
           return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Invalid limitUSD. Must be non-negative number." }, { status: 400 });
         }
-        paymentService.setAutoApproveLimit(limit);
+        await paymentService.setAutoApproveLimit(limit);
         deps.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
         if (walletMode === "mcp") {
           return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", 
@@ -9607,7 +9614,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // content provider, and marks the day itself. The route only
       // dispatches and returns a queued receipt; a dispatch failure
       // is a 500 with NO marker (retry next tick).
-      const { startDiscreteJob } = await import("../../../services/discreteJobDispatch");
+      const { startDiscreteJob } = await import("../../../supra/supraflo/core/discreteJobDispatch");
       const { instanceId } = await startDiscreteJob(deps.env, "lifecycle-digest", {
         itemsByUser,
         trigger: "scheduled",

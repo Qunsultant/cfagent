@@ -26,7 +26,12 @@ import type { ForeignKeysEnv } from "./d1ForeignKeys";
 import { and, asc, eq, gt } from "drizzle-orm";
 import { bufferD1Statement } from "./transactionRunnerProvider";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { agentSubscriptionPlans, agentSubscriptions, productVersions } from "./drizzleSchema";
+import {
+  agentSubscriptionPlanFeatures,
+  agentSubscriptionPlans,
+  agentSubscriptions,
+  productVersions,
+} from "./drizzleSchema";
 import {
   assertApproverId,
   assertPlan,
@@ -43,6 +48,7 @@ import { resolveEffectiveVersion, subscriptionProductIdForName } from "./product
 export type SubscriptionDb = DrizzleD1Database<{
   agentSubscriptions: typeof agentSubscriptions;
   agentSubscriptionPlans: typeof agentSubscriptionPlans;
+  agentSubscriptionPlanFeatures: typeof agentSubscriptionPlanFeatures;
   // S1 (#6115, §9) — the unified version master; createPlan writes
   // the plan's version row here in the same batch as the plan row.
   productVersions: typeof productVersions;
@@ -50,17 +56,22 @@ export type SubscriptionDb = DrizzleD1Database<{
 
 /** Build the Drizzle D1 database object from a bound D1 client. */
 export function createD1SubscriptionDb(d1: D1Database, env?: ForeignKeysEnv): SubscriptionDb {
-  return createDrizzleD1Db(d1, {
-    schema: {
-      agentSubscriptions,
-      agentSubscriptionPlans,
-      productVersions,
+  return createDrizzleD1Db(
+    d1,
+    {
+      schema: {
+        agentSubscriptions,
+        agentSubscriptionPlans,
+        agentSubscriptionPlanFeatures,
+        productVersions,
+      },
     },
-  }, { env });
+    { env },
+  );
 }
 
 /** Idempotent schema-ensure: applies migrations 0008 + 0013 + 0014 + 0041 + 0049 if unapplied (0013 adds the native Stripe id columns; 0014 adds the Billing provider columns + policy table; 0041 adds the plan trial-days column; 0049 adds the plan price-approval columns). Issue #3289: 0058 versions the plans, so its prerequisites ride along — 0007 (accounts/claims), 0008 (plans), 0009 (journal), 0011 + 0027 (catalogue), 0012 (native ledger) — and 0058 itself.
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
 export async function ensureSubscriptionSchema(db: SubscriptionDb): Promise<number[]> {
   // S1 (#6115): createPlan/deactivatePlan write product_versions in
@@ -72,7 +83,10 @@ export async function ensureSubscriptionSchema(db: SubscriptionDb): Promise<numb
   return []; // D1 DDL runs pre-deployment (#7331)
 }
 
-function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPlanRecord {
+function toPlan(
+  raw: typeof agentSubscriptionPlans.$inferSelect,
+  features: string[] = [],
+): SubscriptionPlanRecord {
   return {
     id: raw.id,
     name: raw.name,
@@ -84,7 +98,12 @@ function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPl
     // mapping sense — the migration backfills them to 'approved',
     // so a null here can only mean a row written before the
     // migration ran; treat it as the grandfathered approved state.
-    approvalStatus: raw.approvalStatus === "approved" ? "approved" : raw.approvalStatus === "proposed" ? "proposed" : "approved",
+    approvalStatus:
+      raw.approvalStatus === "approved"
+        ? "approved"
+        : raw.approvalStatus === "proposed"
+          ? "proposed"
+          : "approved",
     approvedBy: raw.approvedBy ?? null,
     approvedAtMs: raw.approvedAtMs ?? null,
     active: raw.active === 1,
@@ -95,13 +114,19 @@ function toPlan(raw: typeof agentSubscriptionPlans.$inferSelect): SubscriptionPl
     // mean a row written before the migration ran; read it as
     // the backfill would have written it (v1, default segment,
     // effective at creation, period-derived billing period).
-    productId: raw.productId && raw.productId.length > 0 ? raw.productId : subscriptionProductIdForName(raw.name),
+    productId:
+      raw.productId && raw.productId.length > 0
+        ? raw.productId
+        : subscriptionProductIdForName(raw.name),
     segment: raw.segment && raw.segment.length > 0 ? raw.segment : "default",
     version: typeof raw.version === "number" && raw.version >= 1 ? raw.version : 1,
-    effectiveFromMs: typeof raw.effectiveFromMs === "number" && raw.effectiveFromMs > 0 ? raw.effectiveFromMs : raw.createdAtMs,
+    effectiveFromMs:
+      typeof raw.effectiveFromMs === "number" && raw.effectiveFromMs > 0
+        ? raw.effectiveFromMs
+        : raw.createdAtMs,
     effectiveToMs: raw.effectiveToMs ?? null,
     billingPeriod: raw.billingPeriod === "annual" ? "annual" : "monthly",
-    featuresJson: raw.featuresJson ?? null,
+    featuresJson: features.length > 0 ? JSON.stringify(features) : null,
     stripePriceId: raw.stripePriceId ?? null,
   };
 }
@@ -199,7 +224,6 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           effectiveFromMs: record.effectiveFromMs,
           effectiveToMs: record.effectiveToMs,
           billingPeriod: record.billingPeriod,
-          featuresJson: record.featuresJson,
           stripePriceId: record.stripePriceId,
         }),
         this.db.insert(productVersions).values({
@@ -216,6 +240,14 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           active: 1,
           createdAt: new Date(record.createdAtMs).toISOString(),
         }),
+        // ENEO S8 (#6128): features as structured rows, same batch.
+        ...(record.featuresJson
+          ? (JSON.parse(record.featuresJson) as string[]).map((feature, position) =>
+              this.db
+                .insert(agentSubscriptionPlanFeatures)
+                .values({ planId: record.id, position, feature }),
+            )
+          : []),
       ]);
     } catch {
       const existing = await this.getPlan(id);
@@ -223,6 +255,19 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       throw new BusinessError("FAILURE_UNEXPECTED_ERROR"); // #5606 (G-3)
     }
     return record;
+  }
+
+  private async withFeatures(
+    rows: Array<typeof agentSubscriptionPlans.$inferSelect>,
+  ): Promise<SubscriptionPlanRecord[]> {
+    if (rows.length === 0) return [];
+    const feats = await this.db
+      .select()
+      .from(agentSubscriptionPlanFeatures)
+      .orderBy(asc(agentSubscriptionPlanFeatures.position));
+    const byPlan = new Map<string, string[]>();
+    for (const f of feats) byPlan.set(f.planId, [...(byPlan.get(f.planId) ?? []), f.feature]);
+    return rows.map((r) => toPlan(r, byPlan.get(r.id) ?? []));
   }
 
   async listVersions(productId: string, segment?: string): Promise<SubscriptionPlanRecord[]> {
@@ -236,13 +281,21 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
               eq(agentSubscriptionPlans.segment, segment),
             ),
           )
-          .orderBy(asc(agentSubscriptionPlans.effectiveFromMs), asc(agentSubscriptionPlans.version), asc(agentSubscriptionPlans.id))
+          .orderBy(
+            asc(agentSubscriptionPlans.effectiveFromMs),
+            asc(agentSubscriptionPlans.version),
+            asc(agentSubscriptionPlans.id),
+          )
       : await this.db
           .select()
           .from(agentSubscriptionPlans)
           .where(eq(agentSubscriptionPlans.productId, productId))
-          .orderBy(asc(agentSubscriptionPlans.effectiveFromMs), asc(agentSubscriptionPlans.version), asc(agentSubscriptionPlans.id));
-    return rows.map(toPlan);
+          .orderBy(
+            asc(agentSubscriptionPlans.effectiveFromMs),
+            asc(agentSubscriptionPlans.version),
+            asc(agentSubscriptionPlans.id),
+          );
+    return this.withFeatures(rows);
   }
 
   async getEffectiveVersion(
@@ -289,9 +342,20 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
     const now = Date.now();
     await this.db
       .update(agentSubscriptionPlans)
-      .set({ approvalStatus: "approved", approvedBy: approver, approvedAtMs: now, updatedAtMs: now })
+      .set({
+        approvalStatus: "approved",
+        approvedBy: approver,
+        approvedAtMs: now,
+        updatedAtMs: now,
+      })
       .where(eq(agentSubscriptionPlans.id, planId));
-    return { ...plan, approvalStatus: "approved", approvedBy: approver, approvedAtMs: now, updatedAtMs: now };
+    return {
+      ...plan,
+      approvalStatus: "approved",
+      approvedBy: approver,
+      approvedAtMs: now,
+      updatedAtMs: now,
+    };
   }
 
   async getPlan(planId: string): Promise<SubscriptionPlanRecord | null> {
@@ -300,7 +364,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       .from(agentSubscriptionPlans)
       .where(eq(agentSubscriptionPlans.id, planId))
       .limit(1);
-    return rows.length === 0 ? null : toPlan(rows[0]);
+    return rows.length === 0 ? null : (await this.withFeatures(rows))[0];
   }
 
   async listPlans(activeOnly: boolean): Promise<SubscriptionPlanRecord[]> {
@@ -314,7 +378,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           .select()
           .from(agentSubscriptionPlans)
           .orderBy(asc(agentSubscriptionPlans.createdAtMs), asc(agentSubscriptionPlans.id));
-    return rows.map(toPlan);
+    return this.withFeatures(rows);
   }
 
   async deactivatePlan(planId: string): Promise<SubscriptionPlanRecord> {
@@ -330,10 +394,7 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
         .update(agentSubscriptionPlans)
         .set({ active: 0, updatedAtMs: Date.now() })
         .where(eq(agentSubscriptionPlans.id, planId)),
-      this.db
-        .update(productVersions)
-        .set({ active: 0 })
-        .where(eq(productVersions.id, planId)),
+      this.db.update(productVersions).set({ active: 0 }).where(eq(productVersions.id, planId)),
     ]);
     return { ...plan, active: false, updatedAtMs: Date.now() };
   }
@@ -352,7 +413,14 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
     periodStartMs: number;
     periodEndMs: number;
   }): Promise<SubscriptionRecord> {
-    if (!input.id || !input.userId || !input.tenantId || !input.planId || !input.provider || !input.providerPaymentRef) {
+    if (
+      !input.id ||
+      !input.userId ||
+      !input.tenantId ||
+      !input.planId ||
+      !input.provider ||
+      !input.providerPaymentRef
+    ) {
       throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
     }
     if (!(input.periodEndMs > input.periodStartMs)) {
@@ -435,7 +503,9 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
     return rows.map(toSubscription);
   }
 
-  async findByProviderSubscriptionId(providerSubscriptionId: string): Promise<SubscriptionRecord | null> {
+  async findByProviderSubscriptionId(
+    providerSubscriptionId: string,
+  ): Promise<SubscriptionRecord | null> {
     if (!providerSubscriptionId) return null;
     const rows = await this.db
       .select()
@@ -445,12 +515,16 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
     return rows.length === 0 ? null : toSubscription(rows[0]);
   }
 
-  async updateProviderBilling(subscriptionId: string, patch: ProviderBillingPatch): Promise<SubscriptionRecord> {
+  async updateProviderBilling(
+    subscriptionId: string,
+    patch: ProviderBillingPatch,
+  ): Promise<SubscriptionRecord> {
     const existing = await this.getSubscription(subscriptionId);
     if (!existing) throw new BusinessError("FAILURE_COMMERCIAL_NOT_FOUND"); // #5606 (G-3)
     const now = Date.now();
     const set: Record<string, unknown> = { updatedAtMs: now };
-    if (patch.providerSubscriptionId !== undefined) set.providerSubscriptionId = patch.providerSubscriptionId;
+    if (patch.providerSubscriptionId !== undefined)
+      set.providerSubscriptionId = patch.providerSubscriptionId;
     if (patch.providerStatus !== undefined) set.providerStatus = patch.providerStatus;
     if (patch.planId !== undefined) set.planId = patch.planId;
     if (patch.periodStartMs !== undefined) set.periodStartMs = patch.periodStartMs;
@@ -475,7 +549,10 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
     return rows.length === 0 ? null : toSubscription(rows[0]);
   }
 
-  async revokeSubscription(subscriptionId: string, nowMs: number): Promise<SubscriptionRecord | null> {
+  async revokeSubscription(
+    subscriptionId: string,
+    nowMs: number,
+  ): Promise<SubscriptionRecord | null> {
     const rows = await this.db
       .select()
       .from(agentSubscriptions)
@@ -486,7 +563,13 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       .update(agentSubscriptions)
       .set({ status: "canceled", canceledAtMs: nowMs, periodEndMs: nowMs, updatedAtMs: nowMs })
       .where(eq(agentSubscriptions.id, subscriptionId));
-    return { ...toSubscription(rows[0]), status: "canceled", canceledAtMs: nowMs, periodEndMs: nowMs, updatedAtMs: nowMs };
+    return {
+      ...toSubscription(rows[0]),
+      status: "canceled",
+      canceledAtMs: nowMs,
+      periodEndMs: nowMs,
+      updatedAtMs: nowMs,
+    };
   }
 
   async cancelUnexpiredSubscriptions(userId: string, nowMs: number): Promise<SubscriptionRecord[]> {
@@ -512,10 +595,18 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
           gt(agentSubscriptions.periodEndMs, nowMs),
         ),
       );
-    return rows.map((r) => ({ ...toSubscription(r), status: "canceled" as const, canceledAtMs: nowMs, updatedAtMs: nowMs }));
+    return rows.map((r) => ({
+      ...toSubscription(r),
+      status: "canceled" as const,
+      canceledAtMs: nowMs,
+      updatedAtMs: nowMs,
+    }));
   }
 
-  async cancelSubscription(subscriptionId: string, nowMs: number): Promise<SubscriptionRecord | null> {
+  async cancelSubscription(
+    subscriptionId: string,
+    nowMs: number,
+  ): Promise<SubscriptionRecord | null> {
     const rows = await this.db
       .select()
       .from(agentSubscriptions)
@@ -526,6 +617,11 @@ export class D1SubscriptionAdapter implements SubscriptionStore {
       .update(agentSubscriptions)
       .set({ status: "canceled", canceledAtMs: nowMs, updatedAtMs: nowMs })
       .where(eq(agentSubscriptions.id, subscriptionId));
-    return { ...toSubscription(rows[0]), status: "canceled" as const, canceledAtMs: nowMs, updatedAtMs: nowMs };
+    return {
+      ...toSubscription(rows[0]),
+      status: "canceled" as const,
+      canceledAtMs: nowMs,
+      updatedAtMs: nowMs,
+    };
   }
 }

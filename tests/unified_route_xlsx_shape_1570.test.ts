@@ -49,7 +49,7 @@ import {
   adaptOpportunityScanToOptionScreenResult,
   generateOptionsXlsx,
   parseOptionsXlsx,
-} from "../src/trading/optionsReportXlsx";
+} from "@supra/doc";
 import type { OpportunityScanResult } from "../src/trading/options/opportunityScanner";
 
 function leg(over: Record<string, unknown> = {}) {

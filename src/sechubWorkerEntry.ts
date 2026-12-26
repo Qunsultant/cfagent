@@ -48,7 +48,8 @@ import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
 import { withErrorBoundary } from "@supra/sec/doors/workerErrorBoundary";
-import { COOKIE_NAME } from "@supra/sec/sessions/session";
+import { COOKIE_NAME } from "@supra/sec";
+import { sechubInternalTokenMatches } from "@supra/sec/doors/sechubClient";
 
 // Same server-only registrations the SupraHub entry performs, so
 // doors that resolve data/transaction ports behave identically.
@@ -74,16 +75,6 @@ export function isSechubServedPath(path: string): boolean {
 
 function refuse(status: number, code: string): Response {
   return Response.json({ ok: false, code, error: code }, { status });
-}
-
-/** Length-checked constant-time comparison for the internal token. */
-function tokenMatches(presented: string | null, expected: string): boolean {
-  if (!presented || presented.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) {
-    diff |= presented.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return diff === 0;
 }
 
 function configuredInternalToken(env: Env): string | undefined {
@@ -118,6 +109,11 @@ async function handleSessionResolve(
   if (typeof body.authorization === "string" && body.authorization) {
     headers.set("authorization", body.authorization);
   }
+  // #8463: carry the already-validated internal token so session
+  // resolution stays on the authority side (local sechubdb) instead
+  // of recursing through the standalone remote verdict.
+  const internalToken = request.headers.get("x-sechub-internal-token");
+  if (internalToken) headers.set("x-sechub-internal-token", internalToken);
   const synthetic = new Request(new URL("/api/v2/sec/session/resolve", request.url), {
     method: "GET",
     headers,
@@ -129,6 +125,7 @@ async function handleSessionResolve(
       authenticated: false,
       userLogin: null,
       principalKind: null,
+      sessionId: null,
       session: null,
     });
   }
@@ -138,14 +135,22 @@ async function handleSessionResolve(
     authenticated: true,
     userLogin: caller.userLogin,
     principalKind: caller.principalKind,
+    sessionId: caller.sessionId ?? null,
     session: s
       ? {
           githubLogin: s.githubLogin,
           githubName: s.githubName,
           githubAvatar: s.githubAvatar,
+          // #8463: carry the real SessionData fields verbatim so
+          // SupraHub maps the verdict without inventing values.
+          createdAt: s.createdAt,
+          ...(s.firstCreatedAt !== undefined ? { firstCreatedAt: s.firstCreatedAt } : {}),
           ...(s.internalUserId ? { internalUserId: s.internalUserId } : {}),
           ...(s.providerIssuer ? { providerIssuer: s.providerIssuer } : {}),
+          ...(s.providerSubject ? { providerSubject: s.providerSubject } : {}),
           ...(s.authTimeMs ? { authTimeMs: s.authTimeMs } : {}),
+          ...(s.lastActivityMs !== undefined ? { lastActivityMs: s.lastActivityMs } : {}),
+          ...(s.sessionVersion !== undefined ? { sessionVersion: s.sessionVersion } : {}),
         }
       : null,
   });
@@ -224,7 +229,7 @@ async function dispatchSechub(
   }
   if (
     expected &&
-    !tokenMatches(request.headers.get("x-sechub-internal-token"), expected)
+    !sechubInternalTokenMatches(request.headers.get("x-sechub-internal-token"), expected)
   ) {
     return refuse(403, "SECHUB_INTERNAL_TOKEN_REQUIRED");
   }

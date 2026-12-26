@@ -19,20 +19,19 @@ import {
   type ResearchDispatchTarget,
   type ResearchStageOp,
 } from "../../workflows/researchScreenEngine";
-import { createWorkflowResearchDispatch } from "../../workflows/researchWorkflowStageDeps";
-import { RESEARCH_PIPELINE_STAGES } from "../../workflows/stageRuntimeIds";
+import { createWorkflowResearchDispatch } from "../../supra/supraflo/adapters/researchWorkflowStageDeps";
+import { RESEARCH_PIPELINE_STAGES } from "../../supra/supraflo/core/stageRuntimeIds";
 import { researchEngineJobId } from "../../workflows/researchDataPorts";
 import {
   ANALYZE_OODA_STEP,
   EVALUATE_APPLY_STEP,
   createDefaultResearchStepDeps,
   registerResearchSteps,
-} from "../../services/researchPipelineJobs";
-import { createJobPipelineControl } from "../../services/jobPipelineControlFactory";
-import { createBuiltinStepRegistry } from "../../services/jobPipelineSteps";
+} from "../../supra/supraflo/adapters/researchPipelineJobs";
+import { createJobPipelineControl } from "../../supra/supraflo/core/jobPipelineControlFactory";
+import { createBuiltinStepRegistry } from "../../supra/supraflo/core/jobPipelineSteps";
 import { codedMessage } from "../../outcomes/outcomeAspects";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../data/jobRunRecordPorts";
-import type { SqlStorage } from "../../orm";
 import { ResearchConfigService, type ResearchConfig } from "../../services/researchConfig";
 import type { ResearchSettingsPort } from "../../data/researchStorePorts";
 
@@ -66,7 +65,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
     }
 
-    const sql = context.orm as unknown as SqlStorage | undefined;
     const envRecord = context.env as unknown as Record<string, string | undefined> | undefined;
     const d1 = (context.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB;
 
@@ -76,7 +74,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
         stageId: input.stageId,
         op: input.op ?? "status",
         userLogin: actingLogin,
-        ...(sql ? { sql } : {}),
         ...(d1 ? { d1 } : {}),
         ...(envRecord ? { env: envRecord } : {}),
       });
@@ -98,7 +95,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       const stages = await readResearchStages({
         runId: input.runId,
         userLogin: actingLogin,
-        ...(sql ? { sql } : {}),
         ...(d1 ? { d1 } : {}),
         ...(envRecord ? { env: envRecord } : {}),
       });
@@ -113,12 +109,13 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
 
     const trigger = input.trigger ?? "manual";
     // Issue #6040 — one dispatch, one receipt. The host either already holds
-    // the research handles (in-agent contexts) or has the ORCHESTRATOR_AGENT
-    // binding the door needs; a host with neither refuses by name instead of
-    // reporting a run that never happened.
+    // the research handles (in-agent contexts) or has the AGENT_DB D1
+    // binding the workflow research deps compute over (#6892, #8628
+    // Orchestrator DO exit — no DO binding in this gate); a host with
+    // neither refuses by name instead of reporting a run that never happened.
     const dispatchTarget: ResearchDispatchTarget | undefined =
       context.researchDispatch ??
-      (context.env?.ORCHESTRATOR_AGENT
+      (d1 && context.env
         ? createWorkflowResearchDispatch(context.env, {
             userLogin: actingLogin,
             // Issue #7214 item 9 — the residency dispatch contract is
@@ -130,7 +127,7 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
         : undefined);
     if (!dispatchTarget) {
       throw researchDispatchRefusal(
-        "this host has no research dispatch target (no ORCHESTRATOR_AGENT binding and no in-process research handles); the run was not dispatched.",
+        "this host has no research dispatch target (no AGENT_DB D1 binding and no in-process research handles); the run was not dispatched.",
       );
     }
 
@@ -138,7 +135,6 @@ export class RunResearchJobCommand implements IMcpToolCommand<RunResearchJobInpu
       runId: input.runId,
       userLogin: actingLogin,
       trigger,
-      ...(sql ? { sql } : {}),
       ...(d1 ? { d1 } : {}),
       ...(envRecord ? { env: envRecord } : {}),
       // Issue #6035 (b) — the full env: a hosted deployment runs the job on

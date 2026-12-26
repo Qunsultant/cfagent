@@ -40,10 +40,6 @@ import {
   type ToolPermissionPort,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import {
-  SUPRASOC_DOOR_OPERATIONS,
-  declareSupraSocToolScopes,
-} from "@supra/soc";
-import {
   SCREENER_OPERATIONS,
   executeScreenerInput,
   mcpInputToScreenerInput,
@@ -287,24 +283,6 @@ export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_
   inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
 }));
 
-/**
- * #7793 BIZ/TENANT slice: the generated SupraSoc tools (mcp_soc_*)
- * join the openaimp catalog from the one SupraSoc registry — NOT
- * platform commands: no McpToolFactory / PlatformCommandRegistry
- * registration, and executeMCPTool dispatches them directly to
- * the generated door (screener precedent, #7838).
- */
-declareSupraSocToolScopes();
-export const GENERATED_SOC_TOOLS: MCPToolDefinition[] = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
-  name: op.mcpName,
-  description: op.description,
-  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
-}));
-
-export function isGeneratedSocTool(name: string): boolean {
-  return SUPRASOC_DOOR_OPERATIONS.some((op) => op.mcpName === name);
-}
-
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
@@ -315,7 +293,6 @@ export const MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_SUPRADOC_TOOLS,
   ...GENERATED_SUPRAPUB_SNAP_TOOLS,
   ...GENERATED_SUPRARSI_BROWSER_TOOLS,
-  ...GENERATED_SOC_TOOLS,
 ];
 
 /**
@@ -492,7 +469,6 @@ export async function executeMCPTool(
     /** #6173: the call's validated ExecutionContext, resolved once at the MCP entry. */
     executionContext?: ExecutionContext;
     /** #1722: NLQ_MODE session/user carriers, spread through to the tool context. */
-    scopedModes?: import("../../config/adsRevenueModes").AdsRevenueScopedModes;
     scopedNlqModes?: import("../../config/nlqModes").NlqScopedModes;
     /** #1723: KNOWLEDGE_MODE / MEMORY_READ_MODE carriers, spread likewise. */
     scopedKnowledgeModes?: import("../../config/knowledgeMemoryModes").KnowledgeScopedModes;
@@ -520,30 +496,6 @@ export async function executeMCPTool(
   },
 ): Promise<any> {
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpTool === toolName);
-  const socOp = SUPRASOC_DOOR_OPERATIONS.find((op) => op.mcpName === toolName);
-  if (socOp) {
-    // Direct consumption (#7793): caller -> generated door -> core.
-    // Permission gate parity with the retired registry path: the
-    // declared scope (mcp:write / mcp:admin) is authorized here.
-    const port = context.permissionPort ?? createProductionMcpPermissionPort();
-    const principal = context.principal ?? { kind: "system" as const, login: null };
-    await authorizeMcpToolCall(port, principal, toolName, {
-      sessionId: context.sessionId,
-      audit: context.audit,
-      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
-      executionContext: context.executionContext,
-    });
-    const input = socOp.inputSchema.parse(args ?? {}) as Record<string, unknown>;
-    const output = await socOp.handler(input, {
-      env: context.env,
-      orm: context.orm,
-      sessionId: context.sessionId,
-      actingLogin: context.actingLogin,
-      scopedModes: context.scopedModes,
-      audit: context.audit,
-    });
-    return output.data;
-  }
   if (screenerOp) {
     // Direct consumption (#7838): caller -> generated door -> service.
     // Identity fails closed: the acting login carrier is the only

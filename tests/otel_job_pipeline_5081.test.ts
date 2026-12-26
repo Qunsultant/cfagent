@@ -43,8 +43,8 @@ import type {
   ObservabilityEvent,
   ObservabilitySink,
 } from "../src/observability/observabilityPorts";
-import type { JobRunSettledInfo } from "../src/services/jobPipelineEngine";
-import type { JobStepJournal } from "../src/services/jobPipelineEngine";
+import type { JobRunSettledInfo } from "../src/supra/supraflo/core/jobPipelineEngine";
+import type { JobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   createOtelLoggerProvider,
   createOtelObservabilitySink,

@@ -58,11 +58,11 @@ const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 // vi.mock factories below run before module scope initializes).
 const auditDrafts = vi.hoisted(() => [] as any[]);
 
-vi.mock("../src/data/createChainSchedulePorts", () => ({
+vi.mock("../src/supra/supratik/adapters/createChainSchedulePorts", () => ({
   createChainScheduleAdapter: () => ({ db: {} }),
   projectAfterTransition: async () => {},
 }));
-vi.mock("../src/data/d1ChainScheduleAdapter", () => ({
+vi.mock("../src/supra/supratik/adapters/d1ChainScheduleAdapter", () => ({
   ensureChainScheduleSchema: async () => {},
 }));
 vi.mock("../src/data/createAuditReportPorts", () => ({
@@ -75,7 +75,7 @@ import {
   a2aSurfaceCredentialEnv,
   A2A_SURFACE_CREDENTIAL_ENVS,
   authenticateA2A,
-} from "../src/a2a/meshCredentials";
+} from "@supra/sec";
 import { handleA2A } from "../src/a2a/index";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import {
@@ -95,15 +95,23 @@ import {
   getDoor,
 } from "../src/agents/registry";
 import { dispatchPaymentsA2A } from "../src/agents/payments/a2aDispatch";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/scheduled-agent";
-import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
-import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import { MockD1Database } from "./mock-d1";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -111,24 +119,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -245,17 +235,15 @@ const edgePost = (path: string, token?: string) =>
   });
 
 describe("mesh credentials — the A2A edge (#2426)", () => {
-  it("dispatches with the surface's per-agent credential and passes two-part attribution to the stub", async () => {
+  it("dispatches with the surface's per-agent credential in the Worker (#8470)", async () => {
     const calls: unknown[] = [];
     const env = edgeEnv({ A2A_TOKEN_TRADING: "s16-fake-trading-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-trading-token"), env);
     expect(res.status).toBe(200);
-    expect(calls).toHaveLength(1);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:trading",
-      credential: "per-agent",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-trading-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:trading", credential: "per-agent" },
     });
   });
 
@@ -278,11 +266,10 @@ describe("mesh credentials — the A2A edge (#2426)", () => {
     const env = edgeEnv({ A2A_API_TOKEN: "s16-fake-shared-token" }, calls);
     const res = await handleA2A(edgePost("/a2a/trading", "s16-fake-shared-token"), env);
     expect(res.status).toBe(200);
-    const attribution = (calls[0] as any[])[2];
-    expect(attribution).toMatchObject({
-      surface: "trading",
-      caller: "a2a-credential:shared-transitional",
-      credential: "shared-transitional",
+    expect(calls).toHaveLength(0);
+    expect(authenticateA2A(env, "trading", "s16-fake-shared-token")).toMatchObject({
+      ok: true,
+      attribution: { surface: "trading", caller: "a2a-credential:shared-transitional", credential: "shared-transitional" },
     });
   });
 
@@ -501,33 +488,14 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
   });
 
   it("a payments.process call records BOTH parts in the audit record it already writes", async () => {
-    // The S3 harness pattern: a real ledger owner (DatabaseORM over
-    // MockSqlStorage) behind the real agentic-payments route
-    // handler, bound as ORCHESTRATOR_AGENT; the audit port captures.
-    const auditCalls: any[] = [];
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("default_trader");
-    const routeCtx = {
-      env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
-      getOrm: () => orm,
-      audit: (type: string, agent: string, payload: any) =>
-        auditCalls.push({ type, agent, payload }),
-      executionContextMembershipStore: provisionedGateStore(),
-    };
+    // #8482: in-process Worker/D1 dispatch — AGENT_DB bound, gate
+    // binding seeded; audit rows land in mas_events on the same D1.
+    const sql = new FakeD1Database();
+    seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
     const env: any = {
       CF_WALLET_FACILITATOR: "https://facilitator.test",
       SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
-      ORCHESTRATOR_AGENT: {
-        idFromName: (name: string) => name,
-        get: (_id: unknown) => ({
-          fetch: async (req: Request) => {
-            const url = new URL(req.url);
-            const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-            return res ?? Response.json({ error: "no such route" }, { status: 404 });
-          },
-        }),
-      },
+      AGENT_DB: sql,
     };
     vi.stubGlobal(
       "fetch",
@@ -568,7 +536,16 @@ describe("two-part attribution — payments A2A records (#2426)", () => {
       },
     );
     expect(outcome.data.ok).toBe(true);
-    const recorded = auditCalls.filter((c) => c.type === "payments_agent.recorded");
+    // Handler audit is the Worker audit fn (best-effort D1 write);
+    // flush it, then read the row back from mas_events.
+    await new Promise((r) => setTimeout(r, 50));
+    const auditRows = sql.sqlite
+      .prepare("SELECT agent, payload FROM mas_events WHERE type = ?")
+      .all("payments_agent.recorded") as Array<{ agent: string; payload: string }>;
+    const recorded = auditRows.map((row) => ({
+      agent: row.agent,
+      payload: JSON.parse(row.payload) as Record<string, unknown>,
+    }));
     expect(recorded).toHaveLength(1);
     // Part 1: the spending agent the caller named (S3's discipline).
     expect(recorded[0].payload.agentId).toBe("orchestrator");
@@ -613,7 +590,8 @@ describe("registry identity records (#2426)", () => {
     // The two classes whose identity story this slice completes:
     expect(getIdentityRecord("SlackAgent")?.meshCredentials).toEqual(["A2A_TOKEN_SLACK"]);
     expect(getIdentityRecord("PaymentsAgent")?.did).toBe(AGENT_DIDS.PAYMENTS);
-    expect(getIdentityRecord("TickerAgent")?.meshCredentials).toEqual([]);
+    // #8143 — TickerAgent retired: no identity record remains.
+    expect(getIdentityRecord("TickerAgent")).toBeUndefined();
   });
 
   it("the A2A door's recorded gate names the per-agent credential and the transitional fallback", () => {

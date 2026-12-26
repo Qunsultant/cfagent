@@ -44,7 +44,7 @@ vi.mock("../src/workflows/optionsScreenEngine", async (importOriginal) => ({
 }));
 import { UnifiedOptionsService } from "../src/trading";
 import type { OpportunityScanResult } from "../src/trading/options/opportunityScanner";
-import { generateOptionsCsv } from "../src/trading/screenerReportCsv";
+import { generateOptionsCsv } from "@supra/doc";
 
 function miniScan(): OpportunityScanResult {
   const leg = (symbol: string, strike: number) => ({

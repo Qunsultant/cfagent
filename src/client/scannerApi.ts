@@ -69,17 +69,17 @@ import { LEGACY_PROFILES_ENDPOINT, profileEndpoint, profilesEndpoint, scanDiffEn
 import type {
   OpportunityScanResult,
   ScanMode,
-} from "../trading";
+} from "../trading/client";
 import type {
   StrategyProfile,
   StrategyProfileSpec,
-} from "../trading";
+} from "../trading/client";
 import type {
   ScanRunDiff,
   ScanRunSummary,
   StoredScanRun,
-} from "../trading";
-import type { UnifiedOptionsRequest } from "../trading";
+} from "../trading/client";
+import type { UnifiedOptionsRequest } from "../trading/client";
 
 export type {
   OpportunityScanResult,

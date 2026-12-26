@@ -40,23 +40,27 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Queue events | `docs/supra/supraque.md` |
 | Record a run | `docs/supra/suprarec.md` |
 | Generate a report | `docs/supra/supradoc.md` |
-| Render a surface | `docs/supra/supraexp.md`; plan `docs/plans/supraexp-platform-plan.md`; design `docs/architecture/design/supraexp-design.md` |
-| Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
+| Render a surface | `docs/supra/supraexp.md`; plan `docs/plans/supraexp-plan.md`; design `docs/architecture/solution/supraexp-solution.md` |
+| Touch a UX surface — page, tab, sub-tab, menu, sub-menu | `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §8 — the page-touch checklist (SW-49's verification) |
 | Agent goals and skills (runtime agents) | suprahub.md §17 |
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
-| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
-| Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |
-| How the fleet works | `docs/agentic-org/operating-plan.md` |
-| Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/agentic-org/collaboration.md`, `docs/agentic-org/communication.md`, `docs/agentic-org/documentation.md` |
-| Which domain/platform a change touches | `docs/agentic-org/platforms.md` |
-| A lane's platform doc | `docs/agentic-org/platforms-coo.md` (the only one — see Open items) |
+| CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/domains/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
+| Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md`; cadence in `docs/supra/supraone.md` |
+| How the fleet works | `docs/plans/agentic-fleet-operating-plan.md` |
+| Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/supra/supraone.md`, `docs/documentation/index.md` |
+| Which domain/hub a change touches | `docs/supra/hubs/README.md` |
+| A lane's hub doc | `docs/supra/hubs/<hub>.md` (orghub, tekhub, opshub, bizhub, exphub, invhub, sechub) |
 | Roles | `docs/agentic-org/agentic-roles.md` |
-| Make an architecture decision | `docs/architecture/enterprise/ADD.md` |
-| Follow a code standard | `docs/architecture/code/` (01–15 + README) |
-| Build an API or MCP | `docs/architecture/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/code/` 09 API and 10 MCP standards |
-| Agents, workflows, schedules, queues lifecycle | `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
+| Make an architecture decision | `docs/architecture/enterprise/ADD.md` (§16 target architecture; §10.1 fifteen-factor numbering) |
+| Agentic structure — agents, task coordination, improvement control plane | `docs/architecture/domains/agentic/agentic-architecture.md` §11 (enforceable rules: `docs/architecture/standards/agentic-ai-standard.md`) |
+| Design agentic product behavior / UX | `docs/architecture/solution/agentic-product-solution.md`; `docs/architecture/solution/ux-solution.md` (UX structure `docs/architecture/domains/UX/ux-architecture.md`; rules `docs/architecture/standards/ux-accessibility-standard.md`) |
+| Follow a code standard | `docs/architecture/domains/code/` (01–15 + README) |
+| Build an API or MCP | `docs/architecture/domains/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/domains/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/domains/code/` 09 API and 10 MCP standards |
+| Agents, workflows, schedules, queues lifecycle | `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
-| Retire or deprecate something | `docs/architecture/transition/deprecations.md` |
+| Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/planning/transition/deprecations.md` |
+| Create, consolidate, or check for duplicates | `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence; identification on every issue/PR |
+| Daily / agentic duty | `docs/supra/supraone.md` §5 — sole duty: prove SupraOne today; operating plan carries the definition |
 
 Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` — read a specific one only when its issue names it.
 
@@ -75,7 +79,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - **Issue first**, SupraHub title grammar, §5 template fields (capabilities used/not used, workflows, residency R2, live-verification plan, conformance) — gitops.md §5.
 - **One issue = one branch = one PR.** Rebase locally onto latest main before opening; merge only through the Merge Queue on green, never over red — gitops.md §9, §11.
 - **Preflight before ready; Tier 1 + Tier 2 green.** Post-merge verification is the Deploy run, plus a rendered-file check — gitops.md §15, §17.
-- **Merge windows.** Read #agentic-org every 15 min; post MERGE WINDOW in the final window only, CLEAR after — AGENTS.md (Fleet collaboration).
+- **Merge windows.** Read #agentic-org every 15 min; post MERGE WINDOW in the final window only, CLEAR after — `docs/supra/supraone.md`.
 - **§15 posts and issue closures each need separate user approval.** Never give commit hashes in chat; say "latest main".
 
 ## 5. Open items — flagged, not decided
@@ -83,7 +87,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - §17: the "PortThink agent" term, the registry home (SupraReg partition vs separate catalogue), the S.M.A.R.T. validator — undecided (suprahub.md §17).
 - SW-19+ numbering for the five proposed ways — open follow-up (supraway.md).
 - Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
-- Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
+- Per-lane hub docs: orghub, tekhub, opshub, bizhub, exphub, invhub, and sechub exist in `docs/supra/hubs/`; WisHub, RSIHub, FinHub, and GRCHub hub documents are still owed.
 
 ## 6. Keeping this skill true
 
@@ -100,15 +104,19 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - 2026-12-13: synced to AGENTS.md/suprahub.md inside the #7385 PR (owner directive): SupraTik COO/OpsHub-owned with TekHub runtime stewardship, SupraRSI under RSIHub, capability counts no longer restated, `src/supra/<capability>/` home stated as done, stale #7201 item removed.
 
 - **Composable Platform Program (#7665)** — SupraHub as a composable suite of
-  independently deployable sub-platforms; 32 capability programs, daily duty
+  independently deployable sub-platforms; capability programs (counts in suprahub.md only), sole duty prove SupraOne today
   chain of three in availability order, daily products. Plan:
   `docs/plans/composable-platform-program.md`. Governance summary:
   `docs/agentic-org/agentic-roles.md`.
-- **Deprecation process** — how code is retired: extract deterministic
-  ownership, prove zero callers both ways, deprecate in place
-  (`.deprecated.ts` + successor marker), move to repo-root `archive/`
-  path-mirrored. `docs/agents/deprecation-process.md` (gitops.md §22 points
-  here).
+- **SupraOne** — one implementation, the operating model
+  (`docs/supra/supraone.md`, programme #8287): Create on reuse proof,
+  Survivor on evidence, Deprecate on proof better-or-equivalent, Archive
+  on evidence; identification on every issue/PR; sole agentic duty §5.
+- **Deprecation process** — how code is retired under SupraOne: successor
+  proven better-or-equivalent and consumed, zero callers both ways,
+  evidence record, deprecate in place (`.deprecated.ts` + successor
+  marker), move to repo-root `archive/` path-mirrored.
+  `docs/agents/deprecation-process.md` §9/§10 (gitops.md §22 points here).
 - **Documentation promotion** — any documentation created is promoted to
   GitHub the same day (issue filing or committed file in the next code PR);
   local-only document older than a day = failure class "unpromoted
@@ -123,3 +131,5 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
   port (e.g. Zitadel/Logto-class IdP) → custom only on named grounds.
   Catalogue entry in `docs/supra/supraway.md` once merged; until then the
   staged entry rides the documentation PR package.
+
+Fleet collaboration (#8523): Slack #agentic-org plus Muse Network. Batch writes, one agent for single/simple tasks, no census loops.

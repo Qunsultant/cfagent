@@ -4,7 +4,7 @@
  * Paid screens go gate → payment workflow → screener workflow. This module
  * is the caller-side seam the orchestrator's entries use; it does NOT start
  * a screener itself, and it never starts one for free when monetization is
- * on. The PaymentWorkflow (src/workflows/paymentWorkflow.ts) remains the
+ * on. The PaymentWorkflow (src/supra/supraflo/adapters/paymentWorkflow.ts) remains the
  * money path: it gate-checks internally via the STABLE gate interface
  * (check()/confirmPaid()), consumes coverage, and starts the screener
  * workflow itself when covered or paid. Depending only on that stable
@@ -69,8 +69,8 @@ import {
   type PaymentWorkflowBinding,
 } from "./paymentWorkflowSubmission";
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
-import type { PaymentWorkflowEventParams } from "../workflows/paymentWorkflow";
-import type { WorkflowJobCommand } from "../workflows/workflowPorts";
+import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
+import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
 import type { Env } from "../types";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
@@ -512,11 +512,9 @@ export interface SubmitPaidScreenInput<T = never> {
   family: ScreenerFamily;
   trigger: JobRunTrigger;
   userId: string;
-  /** Fixed tenant, or the schedule-owner tick tenant (#3179). */
-  tenant:
-    | { kind: "fixed"; tenantId: string }
-    | {
-        kind: "tick";
+  /** Account-derived tenant (#3179): stored account row wins; env default only when no row exists, audited via onEnvDefaultFallback. Manual and scheduled callers alike — never a fixed env tenant, which mismatches login-derived personal tenants (login:<login>) on a pristine DB. */
+  tenant: {
+        kind: "account";
         env: Partial<Env> | null | undefined;
         onEnvDefaultFallback: (tenantId: string) => void;
       };
@@ -674,19 +672,14 @@ export async function submitPaidScreen<T = never>(
     if (refusal) return { kind: "refused", ...refusal };
   }
 
-  // 7. Tenant: fixed, or the schedule owner's stored tenant (#3179)
-  // with the audited env-default fallback.
-  let tenantId: string;
-  if (input.tenant.kind === "fixed") {
-    tenantId = input.tenant.tenantId;
-  } else {
-    const tickTenant = await resolveTickTenant(stores?.commercial ?? null, {
-      userId: input.userId,
-      env: input.tenant.env,
-    });
-    tenantId = tickTenant.tenantId;
-    if (tickTenant.usedEnvDefaultFallback) input.tenant.onEnvDefaultFallback(tenantId);
-  }
+  // 7. Tenant: the account's stored tenant (#3179) with the
+  // audited env-default fallback when no account row exists.
+  const accountTenant = await resolveTickTenant(stores?.commercial ?? null, {
+    userId: input.userId,
+    env: input.tenant.env,
+  });
+  const tenantId = accountTenant.tenantId;
+  if (accountTenant.usedEnvDefaultFallback) input.tenant.onEnvDefaultFallback(tenantId);
 
   // 8. Fail-closed account resolution (tenant-checked stores).
   const { account } = await resolvePaidScreenAccount(

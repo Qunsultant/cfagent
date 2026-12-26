@@ -1,0 +1,2 @@
+### Changed
+- Automatic superseded-PR closure (#8112): a successor PR declaring `Supersedes #<old>` labels the old PR `superseded` at open; on successor merge, `scripts/ci/verify_pr_closure.py --successor-proof` verifies same issue + old changed-file set subset of the successor's (+docs/changelog allowance), posts the proof bundle, auto-closes the old PR and deletes its branch, alerting only on mismatch. The closure watchdog accepts recorded successor proof only after re-verifying it (no label-only bypass); gitops §11 corrected to match.

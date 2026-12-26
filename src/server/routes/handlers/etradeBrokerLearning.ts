@@ -12,8 +12,9 @@
  * original inline block returned.
  */
 
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,
@@ -23,9 +24,10 @@ import {
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
 } from "../../../observability/scheduledJobOutcomes";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 /**
  * Issue Qunsultant/cfagent#2037 — the reflection job's outcome
@@ -111,8 +113,8 @@ export async function handleLearningsList(request: Request, url: URL, ctx: Etrad
     const domain = url.searchParams.get("domain") || undefined;
     const history = url.searchParams.get("history") === "true";
     const learnings = history
-      ? getLearningHistory((ctx.getOrm?.() as any), domain)
-      : getActiveLearnings((ctx.getOrm?.() as any), domain);
+      ? await getLearningHistory(resolveAgentDbBinding(ctx.env) ?? undefined, domain)
+      : await getActiveLearnings(resolveAgentDbBinding(ctx.env) ?? undefined, domain);
     return Response.json({ learnings });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to list learnings" }, { status: 500 });
@@ -126,7 +128,7 @@ export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerR
     if (!body.domain || !body.observation) {
       return Response.json({ error: "domain and observation required" }, { status: 400 });
     }
-    const id = recordLearning((ctx.getOrm?.() as any), {
+    const id = await recordLearning(resolveAgentDbBinding(ctx.env) ?? undefined, {
       domain: body.domain,
       observation: body.observation,
       evidenceRefs: body.evidenceRefs,
@@ -142,7 +144,7 @@ export async function handleLearningsCreate(request: Request, ctx: EtradeBrokerR
 export async function handleReflectionRun(ctx: EtradeBrokerRouteDeps): Promise<Response> {
   try {
     const { runReflection } = await import("../../../services/reflection");
-    const result = runReflection((ctx.getOrm?.() as any), new Date(), ctx.env);
+    const result = await runReflection((ctx.getOrm?.() as any), new Date(), ctx.env);
     // Issue Qunsultant/cfagent#2037 — every outcome leaves a record
     // in the single sink, including the Tuesday skip that used to be
     // invisible everywhere except Cloudflare logs. Response shape

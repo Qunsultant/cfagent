@@ -31,7 +31,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { publishScreenerFailed } from "@supra/pub/delivery";
 import type { ScreenerFailedEvent } from "../src/events/screenerEvents";
 import type { Env } from "../src/types";

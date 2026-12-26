@@ -12,22 +12,23 @@ import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   enforceScheduleBinding,
   outcomeWithBinding,
-} from "../../../agents/orchestrator/scheduleBindingGuard";
+} from "./scheduleBindingGuard";
 import {
   payloadRunProvenance,
   recordCronDispatchRun,
   recordScheduleCallbackRun,
-} from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+} from "./scheduleCallbackRunRecords";
 import type {
+  ScheduleCallbackExecutionResult,
   ScheduledCallbackBroker,
   ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "./scheduleCallbackTypes";
 import {
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
   resolveScheduledLogin,
-} from "../../../agents/orchestrator/scheduleMaintenance";
-import { runPipelineJob } from "../../../agents/scheduledTasksPipeline";
+} from "./scheduleMaintenance";
+import { runPipelineJob } from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
 import {
   createJobRunRecordAdapter,
@@ -36,8 +37,8 @@ import {
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
-import { handleSchedulesRoutes } from "../../../server/routes/handlers/schedules";
+import { wiredMembershipStore } from "@supra/sec";
+import { handleSchedulesRoutes } from "../doors/schedulesHandler";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,
@@ -53,11 +54,15 @@ import { structuredLog } from "../config/host";
 import {
   autonomousGoalScreen as autonomousGoalScreenModule,
   autonomousMarketScreen as autonomousMarketScreenModule,
+  autonomousOptionsAnalysis as autonomousOptionsAnalysisModule,
   autonomousStrategyDiscovery as autonomousStrategyDiscoveryModule,
   autoRenewETradeTokens as autoRenewETradeTokensModule,
   collectIvHistory as collectIvHistoryModule,
+  expireStaleOrderDraft as expireStaleOrderDraftModule,
   runWorkflowStage as runWorkflowStageModule,
+  sendScheduledReminder as sendScheduledReminderModule,
 } from "../core/callbacks";
+import { sweepStaleLedgerTasksDirect } from "../core/ledgerSweep";
 import {
   executeAsyncJobOnHost,
   isAsyncJobLocal,
@@ -93,9 +98,7 @@ export const scheduledAgentCallbackExecutionService = {
     // carry them. A payload that names none dispatches with none, and the
     // run records explicit nulls — never an inferred value.
     const provenance = payloadRunProvenance(payload);
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "runPipelineJobSchedule",
+    await recordScheduleCallbackRun("runPipelineJobSchedule",
       payload,
       schedule,
       async () => {
@@ -155,7 +158,7 @@ export const scheduledAgentCallbackExecutionService = {
       });
       return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
-    await recordScheduleCallbackRun(this.host.sql, "runResearchSchedule", payload, schedule, run, {
+    await recordScheduleCallbackRun("runResearchSchedule", payload, schedule, run, {
       env: this.host.workerEnv(),
       audit: (type, agent, body) => this.audit(type, agent, body),
     });
@@ -176,9 +179,7 @@ export const scheduledAgentCallbackExecutionService = {
   // trigger-retention route stays until the store-table moves
   // (#7216/#7217) give every table a D1 home.
   async retention(this: ScheduledAgentRuntime, payload?: { userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "retention",
+    return recordScheduleCallbackRun("retention",
       payload,
       schedule,
       async () => {
@@ -256,9 +257,7 @@ export const scheduledAgentCallbackExecutionService = {
     trigger?: "manual" | "scheduled";
     userLogin?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "runWorkflowStage",
+    return recordScheduleCallbackRun("runWorkflowStage",
       payload,
       schedule,
       async () => {
@@ -282,9 +281,7 @@ export const scheduledAgentCallbackExecutionService = {
   // observe it. The delegate reports no outcome, so a completed
   // invocation records success; a throw records failure and rethrows.
   async autoRenewETradeTokens(this: ScheduledAgentRuntime, payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autoRenewETradeTokens",
+    return recordScheduleCallbackRun("autoRenewETradeTokens",
       payload,
       schedule,
       async () => {
@@ -299,7 +296,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
   // Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
   // enforcement point for the four account-scoped schedule callbacks
-  // (see ./orchestrator/scheduleBindingGuard.ts, the one implementation
+  // (see ./scheduleBindingGuard.ts, the one implementation
   // both schedule hosts use). Issue #6301: the guard's resolved binding
   // is stamped onto the outcome so the runs ledger records the run's
   // broker/mode.
@@ -329,9 +326,7 @@ export const scheduledAgentCallbackExecutionService = {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousMarketScreen",
+    return recordScheduleCallbackRun("autonomousMarketScreen",
       payload,
       schedule,
       async () => {
@@ -377,9 +372,7 @@ export const scheduledAgentCallbackExecutionService = {
     accountType?: string;
     accountId?: string;
   }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousGoalScreen",
+    return recordScheduleCallbackRun("autonomousGoalScreen",
       payload,
       schedule,
       async () => {
@@ -475,20 +468,20 @@ export const scheduledAgentCallbackExecutionService = {
         }
         await this.host.storage.put(key, { slot });
       }
-      const executed = await this.executeScheduleCallbackOnOrchestrator("autonomousOptionsAnalysis", {
-        ...payload,
-        userLogin,
-        environment,
-      });
-      return (outcome = executed.outcome ?? { outcome: "skipped", detail: "callback did not run" });
+      // #8628 — direct module call on this host (D1 ORM/ports), no RPC.
+      const executed = await autonomousOptionsAnalysisModule(
+        undefined,
+        undefined,
+        this.directScheduledCallbacksDeps(),
+        { ...payload, userLogin, environment },
+      );
+      return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
 
     // Issue #2964: record the run, then return void as before. A
     // throwing run records a failure and the throw still propagates
     // (SDK retry policy preserved).
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousOptionsAnalysis",
+    await recordScheduleCallbackRun("autonomousOptionsAnalysis",
       payload,
       schedule,
       async () => {
@@ -506,9 +499,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousStrategyDiscovery);
   // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
   async autonomousStrategyDiscovery(this: ScheduledAgentRuntime, payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "autonomousStrategyDiscovery",
+    return recordScheduleCallbackRun("autonomousStrategyDiscovery",
       payload,
       schedule,
       async () => {
@@ -533,9 +524,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
   async collectIvHistory(this: ScheduledAgentRuntime, payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "collectIvHistory",
+    return recordScheduleCallbackRun("collectIvHistory",
       payload,
       schedule,
       async () => {
@@ -551,13 +540,12 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
   async expireStaleOrderDraft(this: ScheduledAgentRuntime, payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "expireStaleOrderDraft",
+    return recordScheduleCallbackRun("expireStaleOrderDraft",
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("expireStaleOrderDraft", payload);
+        // #8628 — direct module call (mas_trades is D1), no RPC.
+        await expireStaleOrderDraftModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "stale order draft expired" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -573,13 +561,12 @@ export const scheduledAgentCallbackExecutionService = {
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
   async sendScheduledReminder(this: ScheduledAgentRuntime, payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "sendScheduledReminder",
+    return recordScheduleCallbackRun("sendScheduledReminder",
       payload,
       schedule,
       async () => {
-        await this.executeScheduleCallbackOnOrchestrator("sendScheduledReminder", payload);
+        // #8628 — direct module call (mas_messages is D1), no RPC.
+        await sendScheduledReminderModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "reminder dispatched" };
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -593,9 +580,7 @@ export const scheduledAgentCallbackExecutionService = {
   // trigger route), so recording here cannot double-record: the
   // trigger route treats recorded callbacks as self-recording.
   async executeAsyncJob(this: ScheduledAgentRuntime, payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void> {
-    return recordScheduleCallbackRun(
-      this.host.sql,
-      "executeAsyncJob",
+    return recordScheduleCallbackRun("executeAsyncJob",
       payload,
       schedule,
       async () => {
@@ -616,7 +601,15 @@ export const scheduledAgentCallbackExecutionService = {
         if (await isAsyncJobLocal(this.asyncJobsContext(), payload.jobId)) {
           await executeAsyncJobOnHost(this.asyncJobsContext(), payload);
         } else {
-          await this.executeScheduleCallbackOnOrchestrator("executeAsyncJob", payload);
+          // #8628 — mas_async_jobs is one D1 store (#7505); a row
+          // absent under this host's session is not executable here
+          // and no DO RPC remains to reach another session's row.
+          // Refuse by name (recorded as a failure), never fabricate.
+          throw new BusinessError("FAILURE_ASYNC_JOB_NOT_ON_HOST", {
+            jobId: payload.jobId,
+            detail:
+              "async job row is not in this host's D1 session scope; the Orchestrator DO execution leg is retired (#8628)",
+          });
         }
         return { outcome: "success", descriptor: "async job executed" };
       },
@@ -642,27 +635,13 @@ export const scheduledAgentCallbackExecutionService = {
   // (their service-trigger legs stay — see the item-5 design note).
   async sweepStaleAsyncJobs(this: ScheduledAgentRuntime, payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
     let result: { examined: number; alerted: number; reaped: number } = { examined: 0, alerted: 0, reaped: 0 };
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "sweepStaleAsyncJobs",
+    await recordScheduleCallbackRun("sweepStaleAsyncJobs",
       payload,
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
       async () => {
-        // Issue #7215 — the local leg runs through the core seam
-        // (core/jobs.ts); the remote leg stays on the deprecated
-        // RPC (same R2-dispatch blocker as executeAsyncJob).
-        const local = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleAsyncJobs", payload);
-        const remote = (executed.result ?? { examined: 0, alerted: 0, reaped: 0 }) as {
-          examined: number;
-          alerted: number;
-          reaped: number;
-        };
-        result = {
-          examined: local.examined + remote.examined,
-          alerted: local.alerted + remote.alerted,
-          reaped: local.reaped + remote.reaped,
-        };
+        // #8628 — one D1 mas_async_jobs store (#7505): the host
+        // sweep is the whole sweep; the remote DO leg is retired.
+        result = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
         return staleAsyncJobSweepOutcome(result);
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
@@ -679,20 +658,194 @@ export const scheduledAgentCallbackExecutionService = {
   // the orchestrator; the arming moves in item 3.
   async sweepStaleLedgerTasks(this: ScheduledAgentRuntime, payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
     let result: { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number } = { userLogin: null, researchSwept: 0, screenerSwept: 0, researchPruned: 0, screenerPruned: 0 };
-    await recordScheduleCallbackRun(
-      this.host.sql,
-      "sweepStaleLedgerTasks",
+    await recordScheduleCallbackRun("sweepStaleLedgerTasks",
       payload,
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
       async () => {
-        const executed = await this.executeScheduleCallbackOnOrchestrator("sweepStaleLedgerTasks", payload);
-        if (executed.result) {
-          result = executed.result as { userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number };
-        }
+        // #8628 — direct sweep on this host (core/ledgerSweep.ts).
+        const context = await this.getScreenerExecutionContext();
+        result = await sweepStaleLedgerTasksDirect(
+          {
+            env: this.host.workerEnv(),
+            contextUserLogin: context?.userLogin,
+            sessionKey: () => this.sessionKey(),
+          },
+          payload,
+        );
         return staleLedgerSweepOutcome(result);
       },
       { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
     return result;
+  },
+
+  /**
+   * Issue #8628 (Orchestrator DO exit) — the one non-recording
+   * direct execution entry for schedule callbacks, replacing
+   * OrchestratorAgent.executeScheduleCallback. The firer
+   * (dispatchScheduleCallbackFromWorker) and the Worker schedules
+   * context dispatch here; recording stays with the recorded
+   * wrappers / firer claim, exactly as the DO entry behaved.
+   * Every leg is a direct module call on this host over D1.
+   */
+  async executeScheduleCallbackDirect(this: ScheduledAgentRuntime,
+    callback: string,
+    payload?: unknown,
+  ): Promise<ScheduleCallbackExecutionResult> {
+    const p = (payload ?? {}) as Record<string, unknown>;
+    const deps = () => this.directScheduledCallbacksDeps();
+    switch (callback) {
+      case "runResearchSchedule": {
+        const savedContext = await this.getScreenerExecutionContext();
+        const userLogin =
+          resolveScheduledLogin(
+            typeof p.userLogin === "string" ? p.userLogin : undefined,
+            savedContext?.userLogin,
+          ) || "";
+        if (!userLogin) {
+          return {
+            outcome: {
+              outcome: "skipped",
+              detail: "unowned scheduled research run",
+            },
+          };
+        }
+        return {
+          outcome: await executeResearchScheduleRun(
+            undefined,
+            undefined,
+            this.directResearchRunDeps(),
+            { ...p, userLogin } as {
+              userLogin?: string;
+              jobId?: string;
+              trigger?: string;
+            },
+          ),
+        };
+      }
+      case "autonomousOptionsAnalysis": {
+        const savedContext = await this.getScreenerExecutionContext();
+        const userLogin =
+          resolveScheduledLogin(
+            typeof p.userLogin === "string" ? p.userLogin : undefined,
+            savedContext?.userLogin,
+          ) || "";
+        return {
+          outcome: await autonomousOptionsAnalysisModule(
+            undefined,
+            undefined,
+            deps(),
+            {
+              ...(p as AutonomousOptionsAnalysisOptions),
+              userLogin,
+              environment:
+                (p.environment as AutonomousOptionsAnalysisOptions["environment"]) ??
+                savedContext?.environment,
+            } as Parameters<typeof autonomousOptionsAnalysisModule>[3],
+          ),
+        };
+      }
+      case "autonomousMarketScreen":
+        return {
+          outcome: await autonomousMarketScreenModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousMarketScreenModule>[3],
+          ),
+        };
+      case "autonomousGoalScreen":
+        return {
+          outcome: await autonomousGoalScreenModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousGoalScreenModule>[3],
+          ),
+        };
+      case "autonomousStrategyDiscovery":
+        return {
+          outcome: await autonomousStrategyDiscoveryModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof autonomousStrategyDiscoveryModule>[3],
+          ),
+        };
+      case "autoRenewETradeTokens":
+        await autoRenewETradeTokensModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof autoRenewETradeTokensModule>[3],
+        );
+        return { outcome: undefined };
+      case "collectIvHistory":
+        await collectIvHistoryModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof collectIvHistoryModule>[3],
+        );
+        return { outcome: undefined };
+      case "expireStaleOrderDraft":
+        await expireStaleOrderDraftModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof expireStaleOrderDraftModule>[3],
+        );
+        return { outcome: undefined };
+      case "sendScheduledReminder":
+        await sendScheduledReminderModule(
+          undefined,
+          undefined,
+          deps(),
+          payload as Parameters<typeof sendScheduledReminderModule>[3],
+        );
+        return { outcome: undefined };
+      case "runWorkflowStage":
+        return {
+          outcome: await runWorkflowStageModule(
+            undefined,
+            undefined,
+            deps(),
+            payload as Parameters<typeof runWorkflowStageModule>[3],
+            undefined,
+          ),
+        };
+      case "executeAsyncJob": {
+        const jobId = (p as { jobId: string }).jobId;
+        if (!(await isAsyncJobLocal(this.asyncJobsContext(), jobId))) {
+          throw new BusinessError("FAILURE_ASYNC_JOB_NOT_ON_HOST", {
+            jobId,
+            detail:
+              "async job row is not in this host's D1 session scope; the Orchestrator DO execution leg is retired (#8628)",
+          });
+        }
+        await executeAsyncJobOnHost(this.asyncJobsContext(), { jobId });
+        return { outcome: undefined };
+      }
+      case "sweepStaleLedgerTasks": {
+        const context = await this.getScreenerExecutionContext();
+        const result = await sweepStaleLedgerTasksDirect(
+          {
+            env: this.host.workerEnv(),
+            contextUserLogin: context?.userLogin,
+            sessionKey: () => this.sessionKey(),
+          },
+          p as { userLogin?: string },
+        );
+        return { outcome: staleLedgerSweepOutcome(result), result };
+      }
+      case "sweepStaleAsyncJobs": {
+        const result = await sweepStaleAsyncJobsOnHost(this.asyncJobsContext());
+        return { outcome: staleAsyncJobSweepOutcome(result), result };
+      }
+      default:
+        throw new Error(
+          `Schedule callback '${callback}' is not executable on the SupraTik Worker runtime.`,
+        );
+    }
   },
 };

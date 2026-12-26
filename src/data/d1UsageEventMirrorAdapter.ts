@@ -15,7 +15,7 @@
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { agentUsageEvents } from "./drizzleSchema";
-import type { UsageEventDetailRow } from "./canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 
 export type D1UsageEventMirrorDb = ReturnType<typeof createD1UsageEventMirrorDb>;
 
@@ -26,7 +26,7 @@ export function createD1UsageEventMirrorDb(d1: unknown) {
 }
 
 /**
- * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by scripts/ci/predeploy-d1-migrate.mjs (D1 DDL runs pre-deploy only). Do not call from new code.
+ * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  * Idempotent schema-ensure: applies migration 0077 if unapplied.
  */
 export async function ensureUsageEventMirrorSchema(
@@ -81,7 +81,7 @@ export function toUsageEventDetailRow(row: MirrorUsageEventRow): UsageEventDetai
  * Issue #3185 (bridge slice) — union the DO-half meter rows with
  * the D1 mirror rows, deduped by id (the DO row wins a collision:
  * the mirror is its projection). The mirror carries the
- * ResearchAgent half a DO instance cannot see; the DO rows cover
+ * ResearchExecutor half a DO instance cannot see; the DO rows cover
  * anything not yet projected.
  */
 export function mergeMeterRows(

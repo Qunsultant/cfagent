@@ -7,7 +7,7 @@
  * joined to the DO-resident mas_outcomes rows through the
  * goal/scenario port. This module carries the record types,
  * the pure summary logic, and the port interface ONLY (ADR
- * 0002 R1/R2). Adapters: doSqliteOutcomeTrackingAdapter.ts
+ * 0002 R1/R2). Adapters: src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts
  * (production), inMemoryOutcomeTrackingAdapter.ts (test
  * double). Types moved here from src/services/
  * outcomeTracking.ts, now a re-export shim.

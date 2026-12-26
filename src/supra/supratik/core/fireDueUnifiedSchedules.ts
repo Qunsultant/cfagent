@@ -1,7 +1,7 @@
 /**
  * SupraTik core — the DO-free firer (#7838, owner go).
  *
- * Mirrors pipelineTick (src/services/pipelineTick.ts): one Worker
+ * Mirrors pipelineTick (src/supra/supraflo/doors/pipelineTick.ts): one Worker
  * cron tick evaluates every stored unified schedule and dispatches
  * the due ones. The D1 record is the alarm (adapters/d1Alarms.ts);
  * this is the only clock. No Agents SDK alarm, no ScheduledAgent
@@ -44,7 +44,7 @@
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../../../data/unifiedSchedulePorts";
+} from "../ports/unifiedSchedulePorts";
 import { isDue } from "../../../schedule";
 import {
   DECLARED_TASK_CALLBACK,
@@ -55,6 +55,8 @@ import { isD1AlarmRecord } from "../adapters/d1Alarms";
 export interface UnifiedFirerResult {
   fired: number;
   skipped: number;
+  /** Due records dispatch cannot execute — skipped UNCLAIMED (#7604). */
+  unhandled: number;
   errors: Array<{ scheduleId: string; callback: string; reason: string }>;
 }
 
@@ -66,6 +68,16 @@ export interface UnifiedFirerDeps {
     payload: unknown,
     record: UnifiedScheduleRecord,
   ) => Promise<void>;
+  /**
+   * Dispatch-parity guard (#7604/#7605): when present and false for a
+   * due record, the record is skipped WITHOUT claiming it, so an
+   * unexecutable callback/goal operation cannot consume its claim.
+   */
+  canDispatch?: (
+    callback: string,
+    payload: unknown,
+    record: UnifiedScheduleRecord,
+  ) => boolean;
 }
 
 function lastFiredAt(record: UnifiedScheduleRecord): string | undefined {
@@ -130,7 +142,7 @@ export async function fireDueUnifiedSchedules(
   deps: UnifiedFirerDeps,
   now: Date,
 ): Promise<UnifiedFirerResult> {
-  const result: UnifiedFirerResult = { fired: 0, skipped: 0, errors: [] };
+  const result: UnifiedFirerResult = { fired: 0, skipped: 0, unhandled: 0, errors: [] };
   const records = await deps.store.list();
   const linkedAlarmIds = new Set(
     records
@@ -168,6 +180,20 @@ export async function fireDueUnifiedSchedules(
       result.skipped += 1;
       continue;
     }
+    const payload =
+      record.kind === "goal"
+        ? { ...(record.definition ?? {}), scheduleId: record.id }
+        : callback === DECLARED_TASK_CALLBACK
+          ? {
+              ...((record.definition?.payload as Record<string, unknown>) ?? {}),
+              scheduleId: record.id,
+            }
+          : record.definition?.payload;
+    if (deps.canDispatch && !deps.canDispatch(callback, payload, record)) {
+      result.unhandled += 1;
+      result.skipped += 1;
+      continue;
+    }
     // Claim exactly-once before dispatch.
     const oneShot = isOneShot(record);
     const claimed: UnifiedScheduleRecord = {
@@ -201,15 +227,6 @@ export async function fireDueUnifiedSchedules(
       continue;
     }
     firedAlarmIds.add(alarmKey);
-    const payload =
-      record.kind === "goal"
-        ? { ...(record.definition ?? {}), scheduleId: record.id }
-        : callback === DECLARED_TASK_CALLBACK
-          ? {
-              ...((record.definition?.payload as Record<string, unknown>) ?? {}),
-              scheduleId: record.id,
-            }
-          : record.definition?.payload;
     try {
       await deps.dispatch(callback, payload, claimed);
       result.fired += 1;

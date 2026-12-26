@@ -3,17 +3,14 @@
  *
  * Writes one usage_events row per saga paid run — D1-primary
  * (issue #6935, slice 6, D9): the D1 post is the meter record
- * and the gate, and the DO usage port below is cache maintenance
- * only. The workflow reaches this route endpoint-mediated
- * (recordMeterUsageEvent in src/services/cfpayLedger.ts posts
- * through the ORCHESTRATOR_AGENT stub), because workflow steps
- * run in the Worker with no DO sql accessor — the same
- * reachability shape as the saga audit forwarder posting to
- * /api/audit/event.
+ * and the gate, and the usage port below is cache maintenance
+ * only. The workflow reaches this handler in-process in the
+ * Worker (recordMeterUsageEvent in src/services/cfpayLedger.ts,
+ * #8482), presenting the configured service identity.
  *
- * Trust model: identical to the audit route. server.ts does NOT
- * route this path publicly, so the only caller is the internal
- * stub channel (service identity in the x-user-login header).
+ * Trust model: server.ts does NOT route this path publicly, so
+ * the only caller is the in-process service caller (service
+ * identity in the x-user-login header, gated by the caller).
  * The row's userLogin comes from the VALIDATED BODY, never from
  * that header: the header carries the forwarder service identity,
  * and taking it would misattribute every row to the service
@@ -43,9 +40,8 @@
  * the retry reports duplicate with exactly one row.
  */
 
-import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
-import type { CanonicalReportStoreSqlExecutor } from "../../../data/canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "../../../data/canonicalReportStorePorts";
+import { createCanonicalReportStorePorts } from "@supra/doc/storage";
+import { DuplicateUsageEventError } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveEffectiveTier } from "../../../data/subscriptionPorts";
@@ -66,7 +62,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 
 export interface MeterRouteDeps {
-  sql: CanonicalReportStoreSqlExecutor;
+  /** Legacy DO sql handle, retained for caller compatibility; unused (#7530: D1 only). */
+  sql?: unknown;
   env: unknown;
   /**
    * Test seam: override the tier resolver. Defaults to the store
@@ -155,7 +152,7 @@ export async function handleMeterRoutes(
       deps.resolveTier ?? createMeterTierResolver(deps.env),
       userLogin,
     );
-    const meter = createCanonicalReportStorePorts(deps.sql).usage;
+    const meter = createCanonicalReportStorePorts((deps.env as { AGENT_DB?: D1Database } | undefined)?.AGENT_DB).usage;
     const row = {
       id: `use_${receiptId}`,
       userLogin,
@@ -182,8 +179,8 @@ export async function handleMeterRoutes(
       );
     }
     try {
-      meter.ensureSchema();
-      meter.insertEvent(row);
+      await meter.ensureSchema();
+      await meter.insertEvent(row);
     } catch (err) {
       if (err instanceof DuplicateUsageEventError) {
         // Already cached; the D1 row above is the record.

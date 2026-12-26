@@ -51,7 +51,9 @@ export function operationSchemas(
   if (!isRecord(openApiDocument) || !isRecord(openApiDocument.paths)) {
     return { request: null, response: null };
   }
-  const pathItem = openApiDocument.paths[path];
+  // #7949: a view operation carries its query (runs?view=latest);
+  // the document keys the collection path only.
+  const pathItem = openApiDocument.paths[path.split("?")[0]];
   const operation = isRecord(pathItem) ? pathItem[method.toLowerCase()] : undefined;
   if (!isRecord(operation)) return { request: null, response: null };
   const jsonSchemaOf = (holder: unknown): JsonSchema | null => {
@@ -62,8 +64,7 @@ export function operationSchemas(
     return isRecord(resolved) ? resolved : null;
   };
   const responses = isRecord(operation.responses) ? operation.responses : {};
-  const success =
-    responses["200"] ?? responses["201"] ?? responses["202"] ?? responses.default;
+  const success = responses["200"] ?? responses["201"] ?? responses["202"] ?? responses.default;
   return {
     request: jsonSchemaOf(operation.requestBody),
     response: jsonSchemaOf(success),
@@ -83,17 +84,23 @@ export function bindCatalogueEnum(
 ): JsonSchema {
   if (!isRecord(schema.properties) || !isRecord(schema.properties[property])) return schema;
   const original = schema.properties[property];
+  // The operation schema's own `enum` must go: RJSF optionsList
+  // prefers `enum` over `oneOf`, so keeping both renders raw enum
+  // values (or a blank selection when the form value is spelled
+  // for the catalogue list) and the catalogue labels never reach
+  // the surface. oneOf const/title carries value + label and
+  // still validates against exactly the canonical list.
+  const { enum: _enum, enumNames: _enumNames, ...rest } = original;
   return {
     ...schema,
     properties: {
       ...schema.properties,
       [property]: {
-        ...original,
-        // No bare `enum`: RJSF renders enum values as labels and
-        // ignores enumNames, so catalogue labels would never reach
-        // the surface. oneOf const/title carries value + label and
-        // still validates against exactly the canonical list.
-        oneOf: options.map((option) => ({ const: option.value, title: option.label })),
+        ...rest,
+        oneOf: options.map((option) => ({
+          const: option.value,
+          title: option.label?.trim() ? option.label : option.value,
+        })),
       },
     },
   };
@@ -105,8 +112,10 @@ export function rowSchemaOf(response: JsonSchema | null, property: string): Json
   // Coded-result doors publish success|failure unions (anyOf/oneOf):
   // the row schema lives in the branch carrying the named array.
   if (!isRecord(response.properties)) {
-    const branches = [...(Array.isArray(response.anyOf) ? response.anyOf : []),
-      ...(Array.isArray(response.oneOf) ? response.oneOf : [])];
+    const branches = [
+      ...(Array.isArray(response.anyOf) ? response.anyOf : []),
+      ...(Array.isArray(response.oneOf) ? response.oneOf : []),
+    ];
     for (const branch of branches) {
       const found = isRecord(branch) ? rowSchemaOf(branch, property) : null;
       if (found) return found;
@@ -172,9 +181,7 @@ export function deriveColumns(
       key,
       title:
         presentationByKey.get(key) ??
-        (isRecord(property) && typeof property.title === "string"
-          ? property.title
-          : humanize(key)),
+        (isRecord(property) && typeof property.title === "string" ? property.title : humanize(key)),
     }));
     if (schemaColumns.length > 0) return schemaColumns;
   }

@@ -18,7 +18,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { chainRowsFromSql } from "../src/services/shardJobs";
+import { chainRowsFromSql } from "../src/supra/supraflo/core/shardJobs";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { toDocumentRows } from "../src/client/docsAndReports";
 import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";

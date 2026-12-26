@@ -41,7 +41,7 @@ import { renderLoginPage } from "@supra/sec/identity/githubOAuth";
 import { BrowserService } from "../src/services/browserAgent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 const ROOT = join(__dirname, "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -62,7 +62,7 @@ const FN_RE = /\b(?:rgba?|hsla?)\([^)]*\)/g;
 
 // The #677 gate's closed CSS Color 4 named-colour list (minus
 // `transparent`, a keyword the gate deliberately excludes), from
-// scripts/token-coverage.mjs.
+// scripts/qa/token-coverage.mjs.
 const NAMED_COLORS =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ");
 const NAMED_RE = new RegExp(`(?<![\\w-])(?:${NAMED_COLORS.join("|")})(?![\\w-])`, "gi");
@@ -85,7 +85,7 @@ function styleSpans(src: string): string[] {
 
 describe("server palette — zero literals in the five migrated files (#678)", () => {
   for (const rel of FIVE_FILES) {
-    it(`${rel} contains no hard-coded colour literals and consumes the palette`, () => {
+    it(`${rel} contains no hard-coded colour literals and consumes the palette`, async () => {
       const src = read(rel);
       expect(src.match(HEX_LONG_RE) || [], "hex literals").toEqual([]);
       expect(src.match(FN_RE) || [], "rgb()/hsl() literals").toEqual([]);
@@ -534,8 +534,7 @@ describe("server palette — golden renders are unchanged (#678)", () => {
     // by the signed-link gate — so the golden below is the refusal
     // render (container title "Order Approval Refused"), regenerated
     // from the service's actual output.
-    const goldenOrm = new DatabaseORM(new MockSqlStorage());
-    goldenOrm.initializeSchema("palette_golden");
+    const goldenOrm = new DatabaseORM(new FakeD1Database() as never);
     const svc = new ETradeEmailTradingService({} as any, goldenOrm);
     const res = await svc.processInboundEmail({ from: "user@example.com", to: "trade@agent.openaimp.com", subject: "APPROVE", text: "" } as any);
     expect(whiteKeyword(res.responseHtml)).toBe(whiteKeyword(EMAIL_GOLDEN));

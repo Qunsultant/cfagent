@@ -111,6 +111,10 @@ import {
   SCREENER_OPERATION_NAMES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
+import {
+  SUPRAPUB_OPERATION_ACCESS,
+  supraPubMcpToolName,
+} from "../../../suprapub/core/operationAccess";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */
 export const MCP_PERMISSION_DENIED_CODE = "FAILURE_MCP_PERMISSION_DENIED";
@@ -373,6 +377,15 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #8388: Slack dispatch (SupraPub registry) posts a snap — write;
   // approval ticket (SupraExe Declared Door) is trade-gated below.
   pub_slack_transaction_snap: "mcp:write",
+  // #8741: all 13 SupraPub MCP doors declare permission in the
+  // one access declaration (SUPRAPUB_OPERATION_ACCESS) consumed
+  // by defineDoor — generated here, never hand-listed.
+  ...Object.fromEntries(
+    Object.entries(SUPRAPUB_OPERATION_ACCESS).map(([operation, access]) => [
+      supraPubMcpToolName(operation),
+      access.scope,
+    ]),
+  ),
   // #7949: all 12 screener MCP doors declare scope in the one
   // definition (SCREENER_OPERATION_ACCESS) — generated here,
   // never hand-listed.
@@ -482,6 +495,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // Issue #7466: account/channel administration — same platform-privilege scope.
   mcp_soc_get_revenue_summary: "mcp:admin",
   mcp_soc_manage_tenants: "mcp:admin",
+  manage_tenants: "mcp:admin",
+  // Issue #7466: account/channel administration — same platform-privilege scope.
   manage_accounts: "mcp:admin",
   manage_channels: "mcp:admin",
 };
@@ -650,7 +665,11 @@ function basePort(
     async authorize(principal, toolName) {
       const scope = resolveToolScope(toolName);
       if (scope === null) {
-        return { allowed: false, scope: null, reason: `unknown tool: ${toolName}` };
+        return {
+          allowed: false,
+          scope: null,
+          reason: `unknown tool: ${toolName}`,
+        };
       }
       const scopes = await resolveScopes(principal);
       if (scopes.includes(scope)) return { allowed: true, scope };

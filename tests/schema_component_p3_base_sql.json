@@ -181,7 +181,7 @@
     },
     {
       "adapter": "CanonicalReportEnsure",
-      "file": "data/doSqliteCanonicalReportStoreAdapter.ts",
+      "file": "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
       "trigger": "ensureSchema()",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_reports (\n    id TEXT PRIMARY KEY,\n    run_id TEXT NOT NULL,\n    title TEXT NOT NULL,\n    source TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    body TEXT NOT NULL,\n    created_at TEXT NOT NULL,\n    generation_id TEXT\n  )",
@@ -215,7 +215,7 @@
     },
     {
       "adapter": "CanonicalReportEnsureDrop",
-      "file": "data/doSqliteCanonicalReportStoreAdapter.ts",
+      "file": "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
       "trigger": "ensureSchema() [wrong-shape index_info]",
       "queries": [
         "CREATE TABLE IF NOT EXISTS mas_reports (\n    id TEXT PRIMARY KEY,\n    run_id TEXT NOT NULL,\n    title TEXT NOT NULL,\n    source TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    body TEXT NOT NULL,\n    created_at TEXT NOT NULL,\n    generation_id TEXT\n  )",

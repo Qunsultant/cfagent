@@ -54,9 +54,10 @@ import type { ScreenerRunResult } from "../supra/suprares/ports/screenerPorts";
 
 // Issue #3946 (Option B): the engine's D1 run records merge onto the
 // Runs surface through this module's mapper, beside the DO stores.
-import { d1JobRunRecordId, listD1JobRunRecords } from "./jobRunRecordReads";
-import type { JobRunRecord } from "./jobRunRecords";
+import { d1JobRunRecordId, listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import { isInnerShardScanJobId } from "../workflows/optionsScreenEngine";
+import { resolveStockReportFormatStatus } from "@supra/doc/client";
 
 export type RunKind = "screener" | "options_scanner" | "discovery" | "goal" | "report";
 
@@ -256,7 +257,8 @@ type RunLinkageIdentity = {
 function linkageMatchesRun(scan: RunLinkageIdentity, ledger: RunLinkageIdentity): boolean {
   if (scan.workflowId !== null && scan.workflowId === ledger.workflowId) return true;
   if (scan.asyncJobId !== null && scan.asyncJobId === ledger.asyncJobId) return true;
-  if (ledger.workflowId !== null && scan.runKey !== null && scan.runKey === ledger.workflowId) return true;
+  if (ledger.workflowId !== null && scan.runKey !== null && scan.runKey === ledger.workflowId)
+    return true;
   return false;
 }
 
@@ -298,7 +300,7 @@ const RUN_SOURCE_BY_KIND: Record<string, string> = {
 };
 
 function xlsxUrlForSource(source: string, key: string): string | null {
-  if (source === "screener") return `/api/v2/screener/report.xlsx?key=${encodeURIComponent(key)}`;
+  if (source === "screener") return `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(key)}`;
   // Issue #2162: strategy runs store their workbook in the options family.
   if (source === "options_scanner" || source === "options_screen" || source === "options_strategy")
     return `/api/options/report.xlsx?key=${encodeURIComponent(key)}`;
@@ -308,8 +310,7 @@ function xlsxUrlForSource(source: string, key: string): string | null {
   if (source === "options_research" || source === "research")
     return `/api/research/report.xlsx?key=${encodeURIComponent(key)}`;
   // Issue #2180: discovery run workbooks are served by the discovery route.
-  if (source === "discovery")
-    return `/api/discovery/report.xlsx?key=${encodeURIComponent(key)}`;
+  if (source === "discovery") return `/api/discovery/report.xlsx?key=${encodeURIComponent(key)}`;
   if (source === "goal_screen")
     return `/api/screening/goal-screen/report.xlsx?key=${encodeURIComponent(key)}`;
   return null;
@@ -317,7 +318,7 @@ function xlsxUrlForSource(source: string, key: string): string | null {
 
 /** Issue #1346: mirrors xlsxUrlForSource for the stored CSV artifact. */
 function csvUrlForSource(source: string, key: string): string | null {
-  if (source === "screener") return `/api/v2/screener/report.csv?key=${encodeURIComponent(key)}`;
+  if (source === "screener") return `/api/v2/screener/reports.csv?key=${encodeURIComponent(key)}`;
   // Issue #2162: strategy runs store their CSV in the options family.
   if (source === "options_scanner" || source === "options_screen" || source === "options_strategy")
     return `/api/options/report.csv?key=${encodeURIComponent(key)}`;
@@ -327,8 +328,7 @@ function csvUrlForSource(source: string, key: string): string | null {
   if (source === "options_research" || source === "research")
     return `/api/research/report.csv?key=${encodeURIComponent(key)}`;
   // Issue #2180: discovery run CSVs are served by the discovery route.
-  if (source === "discovery")
-    return `/api/discovery/report.csv?key=${encodeURIComponent(key)}`;
+  if (source === "discovery") return `/api/discovery/report.csv?key=${encodeURIComponent(key)}`;
   if (source === "goal_screen")
     return `/api/screening/goal-screen/report.csv?key=${encodeURIComponent(key)}`;
   return null;
@@ -408,9 +408,7 @@ export function runSummaryFromReport(hit: ScheduledReportHit): RunSummary {
       return { retriedShards: retried ?? 0, attempts: attempts ?? 0 };
     })(),
     pdfKey:
-      strOrNull(body?.pdfKey) ??
-      strOrNull(body?.report?.result?.pdfKey) ??
-      chainFormatKey("pdf"),
+      strOrNull(body?.pdfKey) ?? strOrNull(body?.report?.result?.pdfKey) ?? chainFormatKey("pdf"),
     reportUrl: scheduledReportPdfUrl(hit.source, hit.body) ?? null,
     xlsxKey:
       strOrNull(body?.xlsxKey) ??
@@ -424,14 +422,10 @@ export function runSummaryFromReport(hit: ScheduledReportHit): RunSummary {
       return k ? xlsxUrlForSource(hit.source, k) : null;
     })(),
     csvKey:
-      strOrNull(body?.csvKey) ??
-      strOrNull(body?.report?.result?.csvKey) ??
-      chainFormatKey("csv"),
+      strOrNull(body?.csvKey) ?? strOrNull(body?.report?.result?.csvKey) ?? chainFormatKey("csv"),
     csvUrl: (() => {
       const k =
-        strOrNull(body?.csvKey) ??
-        strOrNull(body?.report?.result?.csvKey) ??
-        chainFormatKey("csv");
+        strOrNull(body?.csvKey) ?? strOrNull(body?.report?.result?.csvKey) ?? chainFormatKey("csv");
       return k ? csvUrlForSource(hit.source, k) : null;
     })(),
     pdfStatus:
@@ -473,8 +467,7 @@ export function runSummaryFromReport(hit: ScheduledReportHit): RunSummary {
     // filter — the body's provenance broker and the body's mode
     // when it names the trading mode (live/paper).
     brokerId: strOrNull(body?.provenance?.brokerId) ?? null,
-    mode:
-      body?.mode === "live" || body?.mode === "paper" ? body.mode : null,
+    mode: body?.mode === "live" || body?.mode === "paper" ? body.mode : null,
     // Issue #4259 / #581: when a research canonical row carries an actual
     // body.jobRunId (`research:<run-body>`), fold its D1 twin onto the report.
     scheduleId: null,
@@ -526,9 +519,7 @@ export function runSummaryFromScanRun(scan: ScanRunSummary): RunSummary {
       ? `/api/options/report.xlsx?key=${encodeURIComponent(scan.xlsxKey)}`
       : null,
     csvKey: scan.csvKey ?? null,
-    csvUrl: scan.csvKey
-      ? `/api/options/report.csv?key=${encodeURIComponent(scan.csvKey)}`
-      : null,
+    csvUrl: scan.csvKey ? `/api/options/report.csv?key=${encodeURIComponent(scan.csvKey)}` : null,
     pdfStatus: scan.pdfKey ? "generated" : null,
     pdfError: null,
     xlsxStatus: scan.xlsxKey ? "generated" : null,
@@ -597,22 +588,109 @@ export function runSummaryFromDiscoveryRun(run: DiscoveryRunSummary): RunSummary
  * a nested `result`/`run` wrapper is tolerated. Returns null when
  * the body is not a screener result (unparseable, or missing the
  * timestamp + universe the assemble matcher keys on) — never a
- * fabricated result. The returned object is the stored body verbatim
- * (cast after validation); fields the stored body never carried stay
- * absent, and consumers read them defensively.
+ * fabricated result. Issue #7146: a parent collation body
+ * (parentJobId, no timestamp) is also a run — its timestamp is
+ * the row's createdAt (fallbackTimestamp) and the door merges
+ * child opportunities. Artifact statuses normalize here:
+ * "generated" only with a stored key.
  */
-export function screenerRunResultFromReportBody(body: string): ScreenerRunResult | null {
+/**
+ * Issue #7146 — artifact status is "generated" only with a stored
+ * key, on every read path. A recorded "generated" with no key (the
+ * parent collation wrote it for inline-rendered formats) reads as
+ * a named failure, never a download that cannot resolve.
+ */
+function artifactStatusFields(
+  c: Record<string, unknown>,
+  format: "pdf" | "xlsx" | "csv",
+  runFailed: boolean,
+): Record<string, unknown> {
+  const key = strOrNull(c[`${format}Key`]);
+  const recorded = strOrNull(c[`${format}Status`]);
+  const formatsGenerated = Array.isArray(c.formatsGenerated) ? c.formatsGenerated : [];
+  const requested = recorded !== null || formatsGenerated.includes(format);
+  const resolved = resolveStockReportFormatStatus({
+    key,
+    status: recorded,
+    requested,
+    runFailed,
+  });
+  // The run-result vocabulary is generated/failed/skipped; the
+  // shared resolver's missing/never-attempted read as skipped here
+  // only when nothing was requested — a requested format with no
+  // key is a named failure.
+  const status =
+    resolved === "generated"
+      ? "generated"
+      : resolved === "never-attempted" || resolved === "skipped"
+        ? "skipped"
+        : "failed";
+  const error = strOrNull(c[`${format}Error`]);
+  return {
+    ...(key ? { [`${format}Key`]: key } : {}),
+    [`${format}Status`]: status,
+    ...(status === "failed"
+      ? {
+          [`${format}Error`]:
+            error ??
+            `ARTIFACT_KEY_MISSING: the ${format} artifact has no stored artifact key — it was rendered without a wired artifact store, so there is nothing to download.`,
+        }
+      : error
+        ? { [`${format}Error`]: error }
+        : {}),
+  };
+}
+
+export function screenerRunResultFromReportBody(
+  body: string,
+  fallbackTimestamp?: string,
+): ScreenerRunResult | null {
   try {
     const parsed = JSON.parse(body) as unknown;
     if (!parsed || typeof parsed !== "object") return null;
     const candidate =
-      (parsed as { result?: unknown }).result ??
-      (parsed as { run?: unknown }).run ??
-      parsed;
+      (parsed as { result?: unknown }).result ?? (parsed as { run?: unknown }).run ?? parsed;
     if (!candidate || typeof candidate !== "object") return null;
-    const c = candidate as Partial<ScreenerRunResult>;
-    if (typeof c.timestamp !== "string" || typeof c.universe !== "string") return null;
-    return c as ScreenerRunResult;
+    const c = candidate as Record<string, unknown>;
+    // Issue #7146 — the parent collation body is a run: it carries
+    // no timestamp (the row's createdAt is, passed as the fallback;
+    // the parent job id's trailing ISO is the last resort) and its
+    // opportunities ride the child rows, merged by the door.
+    if (typeof c.parentJobId === "string" && c.parentJobId) {
+      const jobIdTail = c.parentJobId.split(":").slice(-1)[0];
+      const timestamp =
+        fallbackTimestamp ??
+        (jobIdTail && !Number.isNaN(Date.parse(jobIdTail))
+          ? new Date(jobIdTail).toISOString()
+          : null);
+      if (!timestamp) return null;
+      const success = c.success === true;
+      const opportunityCount = numOrNull(c.opportunityCount) ?? 0;
+      return {
+        timestamp,
+        trigger: c.trigger === "scheduled" ? "scheduled" : "manual",
+        universe: (strOrNull(c.universe) ?? "ALL") as ScreenerRunResult["universe"],
+        sector: "ALL",
+        success,
+        totalScanned: numOrNull(c.totalScanned) ?? 0,
+        matchedCount: opportunityCount,
+        opportunities: [],
+        allStocks: [],
+        discoveryMessage: "",
+        ...artifactStatusFields(c, "pdf", !success),
+        ...artifactStatusFields(c, "xlsx", !success),
+        ...artifactStatusFields(c, "csv", !success),
+        ...(strOrNull(c.error) ? { error: strOrNull(c.error) as string } : {}),
+      } as unknown as ScreenerRunResult;
+    }
+    const r = c as Partial<ScreenerRunResult>;
+    if (typeof r.timestamp !== "string" || typeof r.universe !== "string") return null;
+    return {
+      ...r,
+      ...artifactStatusFields(c, "pdf", r.success !== true),
+      ...artifactStatusFields(c, "xlsx", r.success !== true),
+      ...artifactStatusFields(c, "csv", r.success !== true),
+    } as ScreenerRunResult;
   } catch {
     return null;
   }
@@ -634,15 +712,15 @@ export function runSummaryFromScreenerRun(run: ScreenerRunResult): RunSummary {
     resultCount: numOrNull(run.matchedCount),
     pdfKey: run.pdfKey ?? null,
     reportUrl: run.pdfKey
-      ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
+      ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(run.pdfKey)}`
       : null,
     xlsxKey: run.xlsxKey ?? null,
     xlsxUrl: run.xlsxKey
-      ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}`
+      ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(run.xlsxKey)}`
       : null,
     csvKey: run.csvKey ?? null,
     csvUrl: run.csvKey
-      ? `/api/v2/screener/report.csv?key=${encodeURIComponent(run.csvKey)}`
+      ? `/api/v2/screener/reports.csv?key=${encodeURIComponent(run.csvKey)}`
       : null,
     pdfStatus: run.pdfStatus ?? null,
     pdfError: run.pdfError ?? null,
@@ -752,9 +830,7 @@ export async function listD1JobRunRecordSummaries(
   limit: number,
 ): Promise<RunSummary[]> {
   const records = await listD1JobRunRecords(env, limit);
-  return records
-    .filter((r) => !isInnerShardScanJobId(r.jobId))
-    .map(runSummaryFromJobRunRecord);
+  return records.filter((r) => !isInnerShardScanJobId(r.jobId)).map(runSummaryFromJobRunRecord);
 }
 
 /**
@@ -789,12 +865,14 @@ export function mergeRunSummaries(lists: RunSummary[][], limit: number): RunSumm
       if (row.reportId === null) {
         if (row.kind === "options_scanner") scanTwins.set(row.id, row);
         if (row.kind === "screener") screenerTwins.set(row.runId, row);
-        if (row.kind === "discovery" && row.discoveryRunId) discoveryTwins.set(row.discoveryRunId, row);
+        if (row.kind === "discovery" && row.discoveryRunId)
+          discoveryTwins.set(row.discoveryRunId, row);
         continue;
       }
       if (row.kind === "options_scanner" && row.scanRunId) canonicalScanIds.add(row.scanRunId);
       if (row.kind === "screener") canonicalScreenerRunIds.add(row.runId);
-      if (row.kind === "discovery" && row.discoveryRunId) canonicalDiscoveryIds.add(row.discoveryRunId);
+      if (row.kind === "discovery" && row.discoveryRunId)
+        canonicalDiscoveryIds.add(row.discoveryRunId);
       if (row.childRunIds || row.childReportIds) {
         parentKeys.add(`${row.kind}:${row.id}`);
         for (const id of row.childRunIds ?? []) absorbedRunIds.add(id);
@@ -863,7 +941,12 @@ export function mergeRunSummaries(lists: RunSummary[][], limit: number): RunSumm
   // tuple keeps it; the twin only fills an absent one.
   const ledgerBindingByWorkflowId = new Map<
     string,
-    { accountType: string | null; accountId: string | null; bindingScope: string | null; bindingSource: string | null }
+    {
+      accountType: string | null;
+      accountId: string | null;
+      bindingScope: string | null;
+      bindingSource: string | null;
+    }
   >();
   for (const list of lists) {
     for (const row of list) {
@@ -895,10 +978,19 @@ export function mergeRunSummaries(lists: RunSummary[][], limit: number): RunSumm
       if (row.reportId === null && row.kind === "options_scanner" && canonicalScanIds.has(row.id)) {
         continue; // the canonical twin wins
       }
-      if (row.reportId === null && row.kind === "screener" && canonicalScreenerRunIds.has(row.runId)) {
+      if (
+        row.reportId === null &&
+        row.kind === "screener" &&
+        canonicalScreenerRunIds.has(row.runId)
+      ) {
         continue; // the canonical twin wins
       }
-      if (row.reportId === null && row.kind === "discovery" && row.discoveryRunId && canonicalDiscoveryIds.has(row.discoveryRunId)) {
+      if (
+        row.reportId === null &&
+        row.kind === "discovery" &&
+        row.discoveryRunId &&
+        canonicalDiscoveryIds.has(row.discoveryRunId)
+      ) {
         continue; // the canonical twin wins
       }
       const key = `${row.kind}:${row.id}`;
@@ -955,13 +1047,14 @@ export function mergeRunSummaries(lists: RunSummary[][], limit: number): RunSumm
         }
       }
       if (row.reportId !== null) {
-        const twin = row.kind === "options_scanner" && row.scanRunId
-          ? scanTwins.get(row.scanRunId)
-          : row.kind === "screener"
-            ? screenerTwins.get(row.runId)
-            : row.kind === "discovery" && row.discoveryRunId
-              ? discoveryTwins.get(row.discoveryRunId)
-              : undefined;
+        const twin =
+          row.kind === "options_scanner" && row.scanRunId
+            ? scanTwins.get(row.scanRunId)
+            : row.kind === "screener"
+              ? screenerTwins.get(row.runId)
+              : row.kind === "discovery" && row.discoveryRunId
+                ? discoveryTwins.get(row.discoveryRunId)
+                : undefined;
         if (twin) {
           // The status/error describe ONE artifact: they inherit only
           // when they belong to the winner's key — i.e. the key itself

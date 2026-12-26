@@ -46,12 +46,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import type { TenantBrokerSelectionRead } from "../src/services/providerConnections";
 import {
   goalLegDispatchRoute,
@@ -61,7 +61,7 @@ import {
 } from "../src/services/goalLegHostDispatch";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { NasdaqUniverseDeps } from "../src/trading/screenerPipeline";
 import {
   optionsStageStorageFromArtifacts,
@@ -81,9 +81,9 @@ import {
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
+import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
 import { runGoalDrivenScreen } from "../src/services/goalDrivenScreen";
 import { buildScenario } from "../src/services/goalScenarioEngine";

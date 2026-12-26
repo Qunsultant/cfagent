@@ -35,7 +35,7 @@
  * handleQAFailure: this suite also pins the S18 disposition —
  * deprecated in place in src/qa/self-healing.ts naming its
  * successors, with a no-production-caller pin (evidence in the
- * issue body: the live QA loop in scripts/qa-smoke.mjs +
+ * issue body: the live QA loop in scripts/qa/qa-smoke.mjs +
  * POST /api/qa/investigate replaced the design; the function's
  * supervise half calls a method that does not exist).
  */
@@ -69,7 +69,11 @@ vi.mock("agents", () => {
 // The research publish path's PDF leg is the unified report
 // pipeline (a provider seam); the golden run controls it exactly
 // as tests/research_publish_artifacts.test.ts does.
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+// Spread the real barrel (#7800): pipeline modules in the golden
+// graph now read other SupraDoc exports (generate registry, store
+// seams) through @supra/doc; only generateReportStage is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   generateReportStage: vi.fn(async () => ({
     pdfKey: "report:pdf:research:s18",
     pdfStatus: "generated",
@@ -90,13 +94,9 @@ import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { D1MeshEvalAdapter } from "../src/data/d1MeshEvalAdapter";
 import { meshEvalStoreForEnv } from "../src/data/createMeshEvalPorts";
 import { agentMeshEvalResults } from "../src/data/drizzleSchema";
-import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index.deprecated";
+import { INITIAL_SCHEMA_SQL } from "../src/data/migrations/index";
 import { getTableName } from "drizzle-orm";
-import {
-  MESH_CAPABILITY_DOORS,
-  MESH_G12_PROOF,
-  capabilityDoor,
-} from "../src/agents/registry";
+import { MESH_CAPABILITY_DOORS, MESH_G12_PROOF, capabilityDoor } from "../src/agents/registry";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
 
 const LOGIN = "alice";
@@ -291,7 +291,9 @@ describe("golden catalog vs the S15 census (#2439)", () => {
       const cell = capabilityDoor(task.className, task.door);
       expect(cell, `${task.id}: census cell ${task.className} × ${task.door}`).toBeDefined();
       const cellStatus = task.cellStatus ?? "exposed";
-      expect(cell!.status, `${task.id}: cell status must match the catalog's claim`).toBe(cellStatus);
+      expect(cell!.status, `${task.id}: cell status must match the catalog's claim`).toBe(
+        cellStatus,
+      );
       if (cellStatus === "exposed" && cell!.operations.length > 0) {
         expect(
           cell!.operations,
@@ -307,7 +309,10 @@ describe("golden catalog vs the S15 census (#2439)", () => {
         ).toBe("refused");
       }
       if (task.expectation.outcome === "refused") {
-        expect(task.expectation.refusalCode, `${task.id}: refusal tasks name their code`).toBeTruthy();
+        expect(
+          task.expectation.refusalCode,
+          `${task.id}: refusal tasks name their code`,
+        ).toBeTruthy();
       }
     }
   });
@@ -362,7 +367,7 @@ describe("handleQAFailure disposition (#2439)", () => {
     const src = fs.readFileSync(path.join(root, "src/qa/self-healing.ts"), "utf8");
     expect(src).toContain("DEPRECATED");
     expect(src).toMatch(/superseded by/);
-    expect(src).toContain("scripts/qa-smoke.mjs");
+    expect(src).toContain("scripts/qa/qa-smoke.mjs");
     expect(src).toContain("src/qa/investigate.ts");
   });
 
@@ -393,22 +398,17 @@ describe("handleQAFailure disposition (#2439)", () => {
 /* Golden drivers — chat screen (S8/S17 harness)                       */
 /* ------------------------------------------------------------------ */
 
-import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../src/agents/orchestrator/nlqPorts";
-import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish } from "@supra/res/research-publish";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import { traceForMcp } from "../src/mcps/openaimp/agentDbReadCommands";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
-import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
+import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 
@@ -427,8 +427,22 @@ function screenFullResult(universe: string) {
       { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
     ],
     allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        sector: "Technology",
+        lastPrice: 190,
+        changePercent: 2.1,
+        source: "etrade",
+      },
+      {
+        symbol: "AMD",
+        companyName: "AMD",
+        sector: "Technology",
+        lastPrice: 160,
+        changePercent: 1.2,
+        source: "etrade",
+      },
     ],
     discoveryMessage: `Discovered listings for ${universe}`,
     filterSummary: "minPrice >= 10",
@@ -476,7 +490,9 @@ function makeScreenHarness() {
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -500,7 +516,9 @@ function makeScreenHarness() {
     cancelSchedule: async () => true,
     listSchedules: async () => [],
     getScreenerDoors: () => {
-      throw new Error("direct ScreenerAgent path must not be used when the workflow port is available");
+      throw new Error(
+        "direct ScreenerAgent path must not be used when the workflow port is available",
+      );
     },
     getSocialBriefStore: () => null,
     // Phase 3 (#6550): monetization is ON via environment.config.json, and
@@ -510,8 +528,7 @@ function makeScreenHarness() {
     env: { MONETIZATION_ENABLED: "0", AGENT_DB: d1 } as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
@@ -537,12 +554,8 @@ import { TradingAgent } from "../src/agents/trading-agent";
 import { runTradeApprovalFlow } from "../src/agents/trading-trade-workflow";
 import { TradingPlatformRegistry } from "../src/trading";
 import { getUserDid } from "../src/agents/did";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import {
-  ProposeStockTradeCommand,
-  StartTradeApprovalCommand,
-  DecideTradeApprovalCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { MeshDoorError } from "@supra/via/door-identity";
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 
@@ -589,12 +602,20 @@ TradingPlatformRegistry.register("fakeg18" as never, () => {
       const rec = tradeLedger.get(orderId);
       if (!rec) throw new Error(`Order draft '${orderId}' not found.`);
       if (rec.status !== "previewed") {
-        throw new Error(`Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`);
+        throw new Error(
+          `Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`,
+        );
       }
       if (decision === "approved") {
         tradeExecutions.push({ orderId, authorizerDid, decision });
         rec.status = "executed";
-        return { success: true, status: "executed", orderId, executionId: `exec-${orderId}`, authorizerDid };
+        return {
+          success: true,
+          status: "executed",
+          orderId,
+          executionId: `exec-${orderId}`,
+          authorizerDid,
+        };
       }
       rec.status = "rejected";
       return { success: false, status: "rejected", orderId, executionId: "", authorizerDid };
@@ -662,8 +683,13 @@ function makeTradeHarness() {
     runs.set(workflowId, run);
     return workflowId;
   };
-  agent.sendWorkflowEvent = async (_binding: string, workflowId: string, event: { payload: unknown }) => {
-    const run = runs.get(workflowId) as (TradeRuntimeRun & { deliver?: (p: unknown) => void }) | undefined;
+  agent.sendWorkflowEvent = async (
+    _binding: string,
+    workflowId: string,
+    event: { payload: unknown },
+  ) => {
+    const run = runs.get(workflowId) as
+      (TradeRuntimeRun & { deliver?: (p: unknown) => void }) | undefined;
     if (!run?.deliver) throw new Error(`workflow ${workflowId} not found`);
     run.deliver(event.payload);
   };
@@ -704,7 +730,7 @@ import {
   type PaymentWorkflowOutcome,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { NativeMonetizationGate } from "../src/services/nativeMonetization";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 import type { CommercialStore } from "../src/data/commercialPorts";
@@ -754,7 +780,9 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     shardStore,
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -776,7 +804,9 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
   const gateCheckoutPorts: CheckoutPorts | null = null;
 
   const instances = new Map<string, { status: string; output?: PaymentWorkflowOutcome }>();
-  const runRealPaymentFlow = async (params: PaymentWorkflowEventParams): Promise<PaymentWorkflowOutcome> => {
+  const runRealPaymentFlow = async (
+    params: PaymentWorkflowEventParams,
+  ): Promise<PaymentWorkflowOutcome> => {
     const gate = new NativeMonetizationGate({
       monetizationEnabled: true,
       priceCatalogue: {
@@ -786,7 +816,14 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
         getApprovedPrice: async (family: string) => (family === "stock" ? STOCK_PRICE_USD : null),
         getEntry: async (family: string) =>
           family === "stock"
-            ? { family: "stock" as const, priceUSD: STOCK_PRICE_USD, updatedAtMs: 0, approvalStatus: "approved" as const, approvedBy: "test-operator", approvedAtMs: 0 }
+            ? {
+                family: "stock" as const,
+                priceUSD: STOCK_PRICE_USD,
+                updatedAtMs: 0,
+                approvalStatus: "approved" as const,
+                approvedBy: "test-operator",
+                approvedAtMs: 0,
+              }
             : null,
       },
       checkout: gateCheckoutPorts,
@@ -794,7 +831,8 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     const step: PaymentWorkflowStep = {
       do: async (_name, _config, fn) => fn(),
       waitForEvent: async (name) => {
-        if (name === "await-payment-approval") return { payload: { approved: true, approverId: LOGIN } };
+        if (name === "await-payment-approval")
+          return { payload: { approved: true, approverId: LOGIN } };
         if (name === "await-payment-verified") return { payload: { sessionId: "cs_test_s18" } };
         throw new Error(`unexpected waitForEvent: ${name}`);
       },
@@ -867,8 +905,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     env: { AGENT_DB: d1 } as NlqPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingScreenerPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
@@ -970,7 +1007,7 @@ function makeDoorEnv() {
       return [record];
     },
   };
-  const fakeNamespace = <T,>(stub: T) => ({
+  const fakeNamespace = <T>(stub: T) => ({
     idFromName: (name: string) => name,
     get: (_id: unknown) => stub,
   });
@@ -986,7 +1023,21 @@ function makeDoorEnv() {
 /* ------------------------------------------------------------------ */
 
 import { handleA2A } from "../src/a2a/index";
-import { SandboxAgent } from "../src/agents/sandbox-agent";
+import {
+  createSandboxWorkerExecutor,
+  handleSandboxA2A,
+  handleSandboxHttpRequest,
+} from "../src/agents/sandboxA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SandboxAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSandboxWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSandboxHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSandboxA2A(env, body);
+  }
+}
 
 function makeA2aEnv(posture: "per-surface" | "none") {
   const agent: { env?: unknown } = Object.create(SandboxAgent.prototype);
@@ -1021,7 +1072,6 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 /* ------------------------------------------------------------------ */
 /* Golden drivers — agent-as-a-tool (research publish dispatch)        */
 /* ------------------------------------------------------------------ */
-
 
 function makeResearchDriver() {
   const sql = new MockSqlStorage();
@@ -1075,8 +1125,11 @@ function makeResearchDriver() {
     agentCtx: { storage: { sql } },
     ensureTables: () => sql,
     getOrm: () => ({}),
-    getResearchAgent: (_userLogin?: string) => agentFacade,
-    runAgentTool: async (cls: unknown, options: { input: { trigger: "manual" | "scheduled"; userLogin: string } }) => {
+    getResearchExecutor: (_userLogin?: string) => agentFacade,
+    runAgentTool: async (
+      cls: unknown,
+      options: { input: { trigger: "manual" | "scheduled"; userLogin: string } },
+    ) => {
       facetCalls.push({ cls, input: options.input });
       // The child turn's own work: it persists its typed report
       // before returning (the #1738 contract the dispatch checks).
@@ -1140,7 +1193,11 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const port = nlqStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: "" });
-          return { outcome: "error", facts: {}, detail: "port did not refuse" } satisfies GoldenObservation;
+          return {
+            outcome: "error",
+            facts: {},
+            detail: "port did not refuse",
+          } satisfies GoldenObservation;
         } catch (err) {
           return {
             outcome: "refused",
@@ -1155,16 +1212,17 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const ctx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           ctx,
-        );
+        )) as { proposal: { orderId: string } };
         const orderId = proposed.proposal.orderId;
-        const started: { workflowId: string } = await new StartTradeApprovalCommand().execute(
-          { orderId },
-          ctx,
-        );
-        await new DecideTradeApprovalCommand().execute(
+        const started = (await executeTradingTool("start_trade_approval", { orderId }, ctx)) as {
+          workflowId: string;
+        };
+        await executeTradingTool(
+          "decide_trade_approval",
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
@@ -1187,16 +1245,22 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const h = makeTradeHarness();
         const idCtx = makeCommandContext(h.env, () => LOGIN);
-        const proposed: { proposal: { orderId: string } } = await new ProposeStockTradeCommand().execute(
+        const proposed = (await executeTradingTool(
+          "propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           idCtx,
-        );
+        )) as { proposal: { orderId: string } };
         try {
-          await new StartTradeApprovalCommand().execute(
+          await executeTradingTool(
+            "start_trade_approval",
             { orderId: proposed.proposal.orderId },
             makeCommandContext(h.env),
           );
-          return { outcome: "error", facts: {}, detail: "door did not refuse" } satisfies GoldenObservation;
+          return {
+            outcome: "error",
+            facts: {},
+            detail: "door did not refuse",
+          } satisfies GoldenObservation;
         } catch (err) {
           return {
             outcome: "refused",
@@ -1235,7 +1299,11 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const port = nlqStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
-          return { outcome: "error", facts: {}, detail: "port did not refuse" } satisfies GoldenObservation;
+          return {
+            outcome: "error",
+            facts: {},
+            detail: "port did not refuse",
+          } satisfies GoldenObservation;
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           return {
@@ -1255,10 +1323,11 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
-        const result: { allowed: boolean; agentId: string } = await new CheckPaymentBudgetCommand().execute(
-          { operation: "search.query", amountCents: 250 },
-          ctx,
-        );
+        const result: { allowed: boolean; agentId: string } =
+          await new CheckPaymentBudgetCommand().execute(
+            { operation: "search.query", amountCents: 250 },
+            ctx,
+          );
         return {
           outcome: "completed",
           facts: { allowed: result.allowed, agentId: result.agentId },
@@ -1270,10 +1339,8 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
-        const result: { tick: { jobsCreated: number } } = await new TriggerScheduledGoalCommand().execute(
-          { goalId: "opportunity-hunt" },
-          ctx,
-        );
+        const result: { tick: { jobsCreated: number } } =
+          await new TriggerScheduledGoalCommand().execute({ goalId: "opportunity-hunt" }, ctx);
         return {
           outcome: "completed",
           facts: { jobsCreated: result.tick.jobsCreated },
@@ -1286,9 +1353,8 @@ function remainingExecutions(): GoldenTaskExecution[] {
         // The AI_SEARCH_AGENT DO namespace is the binding seam
         // (the #2250 suite's idiom); the command, its shaping,
         // and its audit are production code.
-        const { AISearchAgentSearchCommand } = await import(
-          "../src/mcps/openaimp/cloudflareAgentCommands"
-        );
+        const { AISearchAgentSearchCommand } =
+          await import("../src/mcps/openaimp/cloudflareAgentCommands");
         const aiSearchPaths = await import("../src/agents/aiSearchPaths");
         const spy = vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValueOnce({
           ok: true,
@@ -1329,7 +1395,11 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const { env, scheduled } = makeDoorEnv();
         try {
           await new ListScheduledGoalsCommand().execute({}, makeCommandContext(env));
-          return { outcome: "error", facts: {}, detail: "command did not refuse" } satisfies GoldenObservation;
+          return {
+            outcome: "error",
+            facts: {},
+            detail: "command did not refuse",
+          } satisfies GoldenObservation;
         } catch (err) {
           return {
             outcome: "refused",
@@ -1454,8 +1524,6 @@ describe("golden set: G12 proof run (#2439)", () => {
 
     // The trade task's single execution carried the server-derived
     // authorizer DID (the decision command has no identity field).
-    expect(approvalEvidence).toEqual([
-      { executions: 1, authorizerDid: getUserDid(LOGIN) },
-    ]);
+    expect(approvalEvidence).toEqual([{ executions: 1, authorizerDid: getUserDid(LOGIN) }]);
   });
 });

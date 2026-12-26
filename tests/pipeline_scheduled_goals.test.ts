@@ -41,9 +41,9 @@ import { createJob } from "../src/orchestrate";
 import {
   createSocialBriefStoreFromEnv,
   createSocialStoresFromEnv,
-} from "../src/data/d1SocialAdapter";
+} from "../src/supra/suprapub/adapters/d1SocialAdapter";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { makeLedgerStub } from "./ledger-stub";
 

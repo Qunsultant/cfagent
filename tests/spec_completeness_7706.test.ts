@@ -61,9 +61,9 @@ const REGISTERED = [
   "GET /api/market-data/snapshot",
   "GET /api/payments/status",
   "GET /api/payments/transactions",
-  "GET /api/v2/screener/report.csv",
-  "GET /api/v2/screener/report.pdf",
-  "GET /api/v2/screener/report.xlsx",
+  "GET /api/v2/screener/reports.csv",
+  "GET /api/v2/screener/reports.pdf",
+  "GET /api/v2/screener/reports.xlsx",
   "POST /api/ads/click",
   "POST /api/etrade/order/execute",
   "POST /api/etrade/order/preview",
@@ -89,6 +89,24 @@ describe("one spec surface (#7706)", () => {
     expect(missing).toEqual([]);
   });
 
+  it("declares the real auth schemes + same-origin server so Scalar Try-It can authenticate", () => {
+    const doc = getPlatformOpenApiDocument() as Record<string, any>;
+    expect(doc.servers).toEqual([
+      { url: "/", description: "Same origin (local Docker / production Worker)" },
+    ]);
+    expect(doc.components.securitySchemes.cookieAuth).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+      name: "session_id",
+    });
+    expect(doc.components.securitySchemes.bearerAuth).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    });
+    // No global security claim: public ops must not require auth.
+    expect(doc.security).toBeUndefined();
+  });
+
   it("legacy spec/docs surfaces retired outright (no bridge, no redirect)", () => {
     const core = readFileSync(path.join(ROOT, "src/server/routes/core.ts"), "utf8");
     expect(core).not.toContain('path === "/openapi.json"');
@@ -102,7 +120,9 @@ describe("one spec surface (#7706)", () => {
   it("has no bridge spec generator in src/ (archived, lossless)", () => {
     expect(existsSync(path.join(ROOT, "src/security/openapiSpec.ts"))).toBe(false);
     expect(existsSync(path.join(ROOT, "src/supra/suprasec/doors/openapiSpec.ts"))).toBe(false);
-    expect(existsSync(path.join(ROOT, "archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts"))).toBe(true);
+    expect(
+      existsSync(path.join(ROOT, "archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts")),
+    ).toBe(true);
   });
 
   it("no src module imports the bridge generator", () => {
@@ -112,7 +132,11 @@ describe("one spec surface (#7706)", () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (/\.(ts|tsx)$/.test(entry.name)) {
-          if (readFileSync(full, "utf8").includes("security/openapiSpec") || readFileSync(full, "utf8").includes("doors/openapiSpec")) offenders.push(full);
+          if (
+            readFileSync(full, "utf8").includes("security/openapiSpec") ||
+            readFileSync(full, "utf8").includes("doors/openapiSpec")
+          )
+            offenders.push(full);
         }
       }
     };

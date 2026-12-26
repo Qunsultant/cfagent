@@ -64,8 +64,8 @@ describe("catalog file definitions (JSON first)", () => {
     for (const layer of LAYER_DIRS) {
       for (const file of readdirSync(`src/supra/suprares/assets/${layer}`)) {
         expect(file.endsWith(".json")).toBe(true);
-        // #7542: merge-loser tombstones are renamed in place
-        // (gitops §22) and are not loaded definitions.
+        // #7542/#8339: merge-loser tombstones are archived
+        // path-mirrored and are not loaded definitions.
         if (file.endsWith(".deprecated.json")) {
           tombstones.push(file);
           continue;
@@ -73,10 +73,12 @@ describe("catalog file definitions (JSON first)", () => {
         onDisk.push(file.replace(/\.json$/, ""));
       }
     }
-    expect(tombstones.sort()).toEqual([
-      "long_call.deprecated.json",
-      "short_put.deprecated.json",
-    ]);
+    expect(tombstones.sort()).toEqual([]);
+    expect(
+      readdirSync("archive/src/supra/suprares/assets/options/strategies")
+        .filter((f) => f.endsWith(".deprecated.json"))
+        .sort(),
+    ).toEqual(["long_call.deprecated.json", "short_put.deprecated.json"]);
     expect(onDisk.sort()).toEqual([...FILE_DEFINITION_IDS].sort());
     for (const id of FILE_DEFINITION_IDS) {
       expect(getFileDefinition(id)?.id).toBe(id);

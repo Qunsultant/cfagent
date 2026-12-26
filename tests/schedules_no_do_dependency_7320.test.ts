@@ -45,10 +45,10 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const SCHEDULES_FAMILY = [
   "src/server/routes/copilotSchedulesWorkerApi.ts",
-  "src/server/routes/handlers/schedules.ts",
-  "src/services/goalScheduleService.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
+  "src/supra/supratik/core/goalScheduleService.ts",
   "src/services/unifiedScheduleManagement.ts",
-  "src/data/createUnifiedSchedulePorts.ts",
+  "src/supra/supratik/adapters/createUnifiedSchedulePorts.ts",
   "src/services/agentScheduleTool.ts",
 ];
 
@@ -101,7 +101,7 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
   });
 
   it("the orchestrator executor's goal CRUD rides the D1 service, not the door", () => {
-    const text = readSrc("src/agents/orchestrator/agentScheduleExecutor.ts");
+    const text = readSrc("src/supra/supratik/core/agentScheduleExecutor.ts");
     expect(text).toContain("createGoalScheduleService({ env: context.env })");
     expect(text).not.toContain("scheduledAgent().listGoals()");
     expect(text).not.toContain("scheduledAgent().addGoal(");
@@ -160,7 +160,7 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
   });
 
   it("the approvals and ticks paths ride D1, never the DO stub", () => {
-    const schedules = readSrc("src/server/routes/handlers/schedules.ts");
+    const schedules = readSrc("src/supra/supratik/doors/schedulesHandler.ts");
     expect(schedules).toContain(
       "createD1PendingScheduleApprovalPort({ d1: deps.env.AGENT_DB })",
     );

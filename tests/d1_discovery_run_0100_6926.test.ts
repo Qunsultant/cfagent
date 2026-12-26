@@ -21,11 +21,7 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql, externalIndexSql } from "../src/data/externalDdl";
 import { discoveryRuns } from "../src/data/drizzleSchema";
 import {
@@ -107,7 +103,9 @@ function makeStore() {
 
 describe("externalized discovery runs schema on D1 (#6926)", () => {
   it("carries mas_discovery_runs table + index", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const ddl = externalTableSql("mas_discovery_runs");
     expect(ddl).toContain("mas_discovery_runs");
     expect(ddl).toContain("summary_json");
@@ -121,27 +119,27 @@ describe("externalized discovery runs schema on D1 (#6926)", () => {
     const mock = new MockD1Database(true);
     const db = createD1DiscoveryRunDb(mock as never);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const rows = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mas_discovery_runs'")
       .all() as Array<{ name: string }>;
     expect(rows.map((r) => r.name)).toEqual(["mas_discovery_runs"]);
-    expect(
-      await applyMigrations(db as unknown as MigrationDb),
-    ).toEqual([]);
+    expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([]);
   });
 
   it("DDL ↔ Drizzle parity: externalized SQL and the Drizzle table agree on columns", () => {
     const rawColumns = getTableConfig(discoveryRuns).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(externalTableSql("mas_discovery_runs"));
-    const rows = db.prepare("PRAGMA table_info(mas_discovery_runs)").all() as Array<{ name: string }>;
+    const rows = db.prepare("PRAGMA table_info(mas_discovery_runs)").all() as Array<{
+      name: string;
+    }>;
     db.close();
     expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
@@ -149,7 +147,9 @@ describe("externalized discovery runs schema on D1 (#6926)", () => {
   it("runtime schema-ensure is a no-op on pre-deployed D1 (#7331)", async () => {
     const store = makeStore();
     expect(await store.list({})).toEqual([]);
-    expect(await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never))).toEqual([]);
+    expect(
+      await ensureDiscoveryRunSchema(createD1DiscoveryRunDb(new MockD1Database() as never)),
+    ).toEqual([]);
   });
 });
 

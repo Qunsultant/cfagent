@@ -26,7 +26,7 @@ import {
   JOB_RUN_TRIGGERS,
   normalizeJobRunTrigger,
 } from "../src/data/jobRunRecordPorts";
-import { buildJobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -34,11 +34,11 @@ import {
   jobRunRecorderFromStore,
   resolveRunNowTrigger,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {

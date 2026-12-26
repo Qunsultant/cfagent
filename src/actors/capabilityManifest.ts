@@ -272,7 +272,7 @@ const FLEET_DEFAULT_POSTURE: Record<CapabilityId, CapabilityEntry> = {
   ),
   slack: entry(
     "not-implemented",
-    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) on OrchestratorAgent (production) and SlackAgent (SDK-routed) only; the uniform invocation surface is S5.",
+    "This class is not a Slack host. Slack ingress runs the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) Worker-side in production and on SDK-routed ingress; the uniform invocation surface is S5.",
   ),
   voice: entry(
     "not-implemented",
@@ -339,37 +339,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   string,
   Partial<Record<CapabilityId, CapabilityEntry>>
 > = {
-  OrchestratorAgent: {
-    chat: entry(
-      "enabled",
-      "The fleet's chat terminus: the chat tab and websocket turns run on per-login instances of this class (ORCHESTRATOR_AGENT binding).",
-    ),
-    slack: entry(
-      "enabled",
-      "Production Slack ingress terminates on per-team instances of this class (slack_<teamId>), running the shared channel handler (src/server/routes/handlers/tradingIntegrations.ts) — the #1262 trading/NLQ pipeline. The uniform any-copilot invocation surface is S5.",
-    ),
-    voice: entry(
-      "enabled",
-      "The production voice channel terminates on per-login instances of this class: voice WebSocket ingress forwards each turn to the instance's POST /trading/voice/turn desk (src/trading/voice/agent.ts, #3418; per-turn forwarder #815), which runs the channel NLQ pipeline against the instance's real ORM with HITL order confirmation. Activated for the Stock Copilot as S3 (#3720).",
-    ),
-    mcpClient: entry(
-      "enabled",
-      "Wired: servers are registered on the SDK client manager (this.mcp) through src/agents/orchestrator/meshMcpClient.ts (#2496), and this.mcp.getAITools() merges into every turn's tool set. Activated for the Stock Copilot as S4 (#3721): the stock registration declares mcpClient (src/client/chat/copilotRegistry.ts), and while this entry resolves enabled a stock turn is steered to the copilot's own discovered commands (tool_openaimp_stock_copilot_*); the externalized override withdraws that activation.",
-    ),
-    webFetch: entry(
-      "enabled",
-      "The web_fetch command (src/mcps/openaimp/webFetchCommands.ts over src/services/webFetch.ts, #2760) is served on this class's tool surface.",
-    ),
-    webSearch: entry(
-      "enabled",
-      "The web_search command (src/mcps/openaimp/webSearchCommands.ts over src/services/webSearch.ts, #2731/#3935) runs a named-provider chain, free/keyless first: SearXNG (SEARXNG_BASE_URL) → DuckDuckGo (keyless) → Brave (BRAVE_SEARCH_API_KEY), with order/subset from WEB_SEARCH_PROVIDERS. The result names the provider that served; an exhausted chain fails web_search_all_providers_failed carrying each attempt's reason.",
-    ),
-    payments: entry(
-      "enabled",
-      "Priced capabilities on this class's surface (draft_payment / confirm_payment_draft, the agentic-payment commands) run through the CBO price-catalogue gate (src/data/priceCataloguePorts.ts, #2547-#2551): an unapproved price refuses fail-closed. Approving a price is the owner/CPO step — no agent approves prices.",
-      { requires: ["state"] },
-    ),
-  },
+  OrchestratorAgent: {},
   ResearchAgent: {},
   TradingAgent: {},
   PaymentsAgent: {
@@ -397,7 +367,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   SlackAgent: {
     slack: entry(
       "enabled",
-      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/server/routes/handlers/tradingIntegrations.ts); production ingress is the Worker forwarder onto OrchestratorAgent instances. The uniform any-copilot invocation surface is S5.",
+      "Hosts the shared Slack channel handler on SDK-routed ingress (onRequest delegates to src/server/routes/handlers/tradingIntegrations.ts); production ingress is Worker-served (handleSlackTradingIngress over D1, no OrchestratorAgent DO hop). The uniform any-copilot invocation surface is S5.",
     ),
   },
   AiSearchAgent: {
@@ -409,7 +379,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
   // #5828: retired tombstone — explicit record, no live capability;
   // successor is SupraRes stage services over doors.
   ScreenerAgent: {},
-  TickerAgent: {},
+  // #8143: TickerAgent retired — no capability record remains.
   SandboxAgent: {
     sandbox: entry(
       "unavailable",
@@ -603,7 +573,7 @@ export function resolveAgentCapabilityManifest(
 // mechanism: a named capability with no mechanism fails CI.
 // ---------------------------------------------------------------------------
 
-/** platforms.md §3's own capability terms for the workflow-execution layer. */
+/** hubs/README.md §3's own capability terms for the workflow-execution layer. */
 export const PLATFORM_CAPABILITY_TERMS = [
   "durable state",
   "tasks",
@@ -638,7 +608,7 @@ export interface PlatformCapabilitySurface {
 export interface PlatformCapability {
   id: string;
   name: string;
-  /** The owning platform (platforms.md §3: the shared runtime provider). */
+  /** The owning platform (hubs/README.md §3: the shared runtime provider). */
   owner: string;
   capabilities: Record<PlatformCapabilityTerm, PlatformCapabilityMechanism>;
   surfaces: PlatformCapabilitySurface[];
@@ -658,7 +628,7 @@ export interface PlatformCapability {
  * plane, chains, uniform stage control) as a Technology Platform
  * product. The engine already exists as machinery (J1–J7,
  * #3534–#3540); this record is the productization — owner,
- * capabilities in platforms.md's own terms, surfaces as its real
+ * capabilities in hubs/README.md's own terms, surfaces as its real
  * doors. It is a shared Technology Platform product every domain
  * platform consumes — not a CAIO asset and not a per-programme
  * construction.
@@ -669,28 +639,28 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
   owner: "Technology Platform",
   capabilities: {
     "durable state": {
-      module: "src/workflows/stageRunnerCheckpoint.ts",
+      module: "src/supra/supraflo/core/stageRunnerCheckpoint.ts",
       exportName: "createInMemoryStageCheckpointStore",
-      note: "Checkpoints persist per (runId, stage, unit) through the StageCheckpointStore seam (src/workflows/stageRunnerPorts.ts); the production adapter projects mas_async_jobs stage rows, and the job plane's adapter persists the checkpoint on the job instance record.",
+      note: "Checkpoints persist per (runId, stage, unit) through the StageCheckpointStore seam (src/supra/supraflo/ports/stageRunnerPorts.ts); the production adapter projects mas_async_jobs stage rows, and the job plane's adapter persists the checkpoint on the job instance record.",
     },
     tasks: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "createJobPipelineControl",
-      note: "Jobs are defined by configuration alone and run through the job plane (define / configure / run / pause / resume / cancel / retry); the workflow flow (src/workflows/jobPipelineWorkflowFlow.ts) dispatches through the same control plane.",
+      note: "Jobs are defined by configuration alone and run through the job plane (define / configure / run / pause / resume / cancel / retry); the workflow flow (src/supra/supraflo/adapters/jobPipelineWorkflowFlow.ts) dispatches through the same control plane.",
     },
     dependencies: {
-      module: "src/workflows/stageRunnerPorts.ts",
+      module: "src/supra/supraflo/ports/stageRunnerPorts.ts",
       exportName: "assertStageRunnerPlan",
-      note: "A run plan carries its stage order, retry budgets, and pacing (RUNNER_STAGE_ORDER, planRun in src/workflows/stageRunnerPlan.ts); the plan asserts its order and refuses mixed-family plans.",
+      note: "A run plan carries its stage order, retry budgets, and pacing (RUNNER_STAGE_ORDER, planRun in src/supra/supraflo/core/stageRunnerPlan.ts); the plan asserts its order and refuses mixed-family plans.",
     },
     approvals: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
       member: "pauseJob / resumeJob",
       note: "The job-plane wait seam: a run paused at a boundary waits for the operator's decision and resumes from its checkpoint without re-executing completed steps. Workflow-level approval waits ride the Agents SDK step.waitForEvent substrate (trade/payment/saga flows: await-approval, await-payment-approval, await-journey-decision) — the engine carries the substrate; it does not re-implement the wait.",
     },
     cancellation: {
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
       member: "cancelStage / cancelJob",
       note: "Cancellation is terminal and surfaced: a cancelled stage settles its run cancelled with the stage named, and downstream stages never run.",
@@ -700,19 +670,19 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
     {
       id: "stage-ops",
       door: "run / re-run / stop / resume / cancel / retire / schedule / re-schedule at (runId, stageId)",
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
     },
     {
       id: "job-plane",
       door: "define / configure / run / pause / resume / cancel / retry jobs",
-      module: "src/services/jobPipelineEngine.ts",
+      module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "createJobPipelineControl",
     },
     {
       id: "chains",
       door: "stage chains: plan, order, retry, pacing",
-      module: "src/workflows/stageRunnerPlan.ts",
+      module: "src/supra/supraflo/core/stageRunnerPlan.ts",
       exportName: "planRun",
     },
     {
@@ -737,4 +707,77 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
  */
 export function platformCapabilities(): PlatformCapability[] {
   return [GENERIC_WORKFLOW_CAPABILITY];
+}
+
+/**
+ * Issue #8143 — capability gate for a Worker-served surface that is
+ * no longer a Durable Object class (Browser/Slack/AiSearch/Sandbox/
+ * Payments). Same resolution PortThink.isPortCapabilityEnabled
+ * performs for a bound class: an explicit AGENT_CAPABILITIES_DISABLED
+ * entry scoped to the surface name, its former binding name, or "*"
+ * withdraws the capability even when the manifest reports it
+ * unavailable; otherwise the resolved manifest state decides.
+ */
+export function isSurfaceCapabilityEnabled(
+  surfaceName: string,
+  bindingName: string,
+  capability: CapabilityId,
+  env: Record<string, unknown> | null | undefined,
+): boolean {
+  const rawEnv = env ?? null;
+  const { entries } = parseCapabilityDisabledList(
+    rawEnv ? (rawEnv[AGENT_CAPABILITIES_DISABLED_ENV] as string | undefined) : undefined,
+  );
+  for (const e of entries) {
+    if (e.capability !== capability) continue;
+    if (e.scope === "*" || e.scope === surfaceName || e.scope === bindingName) {
+      return false;
+    }
+  }
+  const manifest = resolveAgentCapabilityManifest(surfaceName, {
+    env: rawEnv,
+    bindings: [bindingName],
+  });
+  const entry =
+    (manifest.channels as Record<string, { state: string }>)[capability] ??
+    (manifest.capabilities as Record<string, { state: string }>)[capability] ??
+    (manifest.tools as Record<string, { state: string }>)[capability];
+  return entry?.state !== "disabled-by-config";
+}
+
+/**
+ * Issue #8143 — the requires-edge refusal for a Worker-served
+ * surface, mirroring PortThink.portCapabilityRefusal: the named
+ * refusal when the resolved manifest carries it, else undefined.
+ */
+export function surfaceCapabilityRefusal(
+  surfaceName: string,
+  bindingName: string,
+  capability: CapabilityId,
+  env: Record<string, unknown> | null | undefined,
+): string | undefined {
+  const refusal = `capability_requires_state:${capability}`;
+  const manifest = resolveAgentCapabilityManifest(surfaceName, {
+    env: env ?? null,
+    bindings: [bindingName],
+  });
+  return manifest.refusals.includes(refusal) ? refusal : undefined;
+}
+
+/**
+ * Named requires-edge refusal (moved from thinkAdapter, #8143, so
+ * Worker executors can throw it without importing the Think base).
+ */
+export class PortCapabilityRefusalError extends Error {
+  readonly code: string;
+  readonly capability: CapabilityId;
+  constructor(refusal: string, className: string, capability: CapabilityId) {
+    super(
+      `${refusal}: ${className} cannot serve "${capability}" while state is ` +
+        "disabled by config (fully ephemeral instance)",
+    );
+    this.name = "PortCapabilityRefusalError";
+    this.code = refusal;
+    this.capability = capability;
+  }
 }

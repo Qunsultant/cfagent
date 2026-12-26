@@ -17,7 +17,7 @@ endpoint; never delete a code path.
    `POST /jobs/{uuid}/retry` (see M04). Capabilities include `mcp.tool`,
    `http.request`, `nlq.execute`, chain stages; 12 MB result cap; 2 h
    stale-running auto-fail.
-2. **Job outcomes** (`mas_job_outcomes`, `src/services/jobOutcomes.ts`,
+2. **Job outcomes** (`mas_job_outcomes`, `src/supra/supraflo/core/jobOutcomes.ts`,
    `GET /autopilot/jobs` in `src/agents/routes/autopilot.ts`): outcome-event sink
    only — `{id, kind: stock|options|goal|discovery, trigger: manual|scheduled,
    status: completed|failed|partial, scanned, matched, codedError, reportUrl,

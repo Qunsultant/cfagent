@@ -366,7 +366,7 @@ const COMPOSITION_ROOT = "src/data/createOptionsDiscoveryPorts.ts";
 const IV_SITE_FILES = [
   "src/server/routes/handlers/etradeOptionsRuns.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
-  "src/server/routes/handlers/schedules.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
   "src/services/discoveryService.ts",
 ];
 

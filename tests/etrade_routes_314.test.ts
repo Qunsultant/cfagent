@@ -61,7 +61,7 @@ vi.mock("../src/trading", async (importOriginal) => {
   };
 });
 
-// Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+// Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
 // Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.
@@ -85,7 +85,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { handleOptionsStrategyRecommend } from "../src/server/routes/handlers/etradeOptions";
 import { handleEnvironmentSwitch } from "../src/server/routes/handlers/brokerEnvironment";
 import { MockSqlStorage } from "./mock-sql";
@@ -99,7 +99,7 @@ import { MockSqlStorage } from "./mock-sql";
  * validation, same auth.
  *
  * (2) POST /api/etrade/options/strategy — advertised in
- * docs/ANALYSIS_AND_EXECUTION_WORKFLOWS.md (Workflow A2) but never
+ * docs/architecture/domains/business/analysis-and-execution-workflows.md (Workflow A2) but never
  * implemented. It now delegates to the same single-owner strategy-discovery
  * handler as /trading/options/recommend: E*TRADE chain snapshot ->
  * screened contracts -> the real recommendOptionStrategies engine
@@ -379,15 +379,15 @@ describe("options strategy discovery — /api/etrade/options/strategy (#314)", (
     // orchestrator.ts — outside this slice's domain.)
     const src = readFileSync("src/server/routes/handlers/etradeOptions.ts", "utf8");
     expect(src).toContain('path.endsWith("/etrade/options/strategy")');
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(orch).toMatch(/etrade\\\/options\\\/strategy/);
     // #2942: the delegation moved with routeRequest into supra/supravia/routeDispatch.ts.
     expect(readFileSync("src/supra/supravia/routeDispatch.ts", "utf8")).toContain("handleEtradeOptionsRoutes(execution, universal, ");
   });
 
   it("imports trading only through the boundary index (tests/trading-boundary.test.ts)", () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
-    const deep = src.match(/from "\.\.\/trading\/[^"]+"/g) || [];
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
+    const deep = src.match(/from "(?:\.\.\/)+trading\/[^"]+"/g) || [];
     expect(deep).toEqual([]);
   });
 });

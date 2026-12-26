@@ -12,7 +12,7 @@
  */
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { deliveryDestinationFor, scopedDeliveryClaimRunId } from "../core/destinations";
 import {
   inferTenantFromDeliveryId,
@@ -157,7 +157,7 @@ export async function runFollowupReport(
     // verify the row exists via the serve stage. A missing row
     // fails the serve job explicitly (the chain's stop point),
     // exactly like a missing PDF key below.
-    const { serveReportStage } = await import("../../../services/unifiedReportPipeline");
+    const { serveReportStage } = await import("@supra/doc");
     // Issue #6558: NO deadline signal here — serveReportStage
     // reads local ORM rows only (no outbound I/O), so there is
     // nothing to abort; the race is a backstop. This is the one

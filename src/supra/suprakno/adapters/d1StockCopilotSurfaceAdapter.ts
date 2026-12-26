@@ -3,7 +3,7 @@
  * Issue #3422 — the DO-SQLite implementations of the Stock
  * Copilot surface ports (cycle activity log + per-instance pause
  * control), in the statement-for-statement style of the position
- * adapter (doSqliteStockCopilotStoreAdapter.ts). Entries/exits
+ * adapter (d1StockCopilotStoreAdapter.ts). Entries/exits
  * ride as JSON text columns: the record is display-grade and is
  * always read back whole, never queried by symbol.
  */

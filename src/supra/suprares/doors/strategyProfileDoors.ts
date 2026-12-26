@@ -28,7 +28,7 @@ import {
 } from "./screenerPersona";
 import type { PersonaId } from "../../supraset/core/personaSettings";
 
-/** InvHub surface governing these doors; audience derived from personaCompositions. */
+/** InvHub surface governing these doors; audience derived by audience rule. */
 export const STRATEGY_PROFILE_SURFACE = "options-screener:strategy-panel";
 
 /** The coded answer for a failed profiles read (SW-54: a named 502, never a raw 500). */

@@ -3,7 +3,7 @@ import {
   WORKFLOW_CATALOG,
   workflowById,
   workflowByShortId,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/core/workflowCatalog";
 import {
   OPTIONS_CHAIN_SHORT_ID,
   OPTIONS_CHAIN_STAGE_KINDS,

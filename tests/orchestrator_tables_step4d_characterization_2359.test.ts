@@ -81,20 +81,15 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import {
   evaluateAndRecordAutopilotVerdict,
   getAutopilotState,
   readAutopilotStateRaw,
   writeAutopilotState,
   type AutopilotDeps,
-} from "../src/agents/orchestrator/autopilot";
-import {
-  createReportConfirmation,
-  decideReportConfirmation,
-  getReportConfirmation,
-  type ReportDispatchDeps,
-} from "@supra/pub/research";
+} from "../src/services/autopilotPolicy";
+import { createReportConfirmation, decideReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,
@@ -119,10 +114,9 @@ import {
   storeReportAtGeneration,
   storeReportAtGenerationWithR2,
 } from "../src/services/scheduledReports";
-import { runCanonicalIndexBackfillPage } from "../src/services/reportSemanticIndex";
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
-import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
+import { runCanonicalIndexBackfillPage } from "@supra/doc/storage";
 import { MockD1Database } from "./mock-d1";
+import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics).
@@ -144,6 +138,11 @@ class SqliteTestStorage {
 const SESSION = "step4d-session";
 
 function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "step4d-test-secret" }) {
+  // #7977: transcript/message log compose fail-closed from
+  // env.AGENT_DB (D1 mas_messages) — bind a fresh mock per agent
+  // unless the caller supplied one.
+  const d1Mock = (env.AGENT_DB as MockD1Database | undefined) ?? new MockD1Database();
+  env.AGENT_DB = d1Mock;
   const sql = new SqliteTestStorage();
   const kv = new Map<string, unknown>();
   const ctx = {
@@ -160,7 +159,7 @@ function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "ste
     },
   };
   const agent = new OrchestratorAgent(ctx as never, env as never) as any;
-  return { agent, sql };
+  return { agent, sql, d1Mock };
 }
 
 function tableNames(sql: SqliteTestStorage): string[] {
@@ -180,8 +179,9 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     agent.ensureTables();
     agent.ensureTables();
     const names = tableNames(sql);
-    expect(names).toContain("mas_settings");
-    for (const t of ["mas_autopilot", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts", "mas_ads", "mas_referrals"]) {
+    // #7530: mas_settings is D1 pre-deploy; ensureTables creates
+    // no DO settings table either.
+    for (const t of ["mas_settings", "mas_autopilot", "mas_report_confirmations", "mas_screener_presets", "mas_policy_verdicts", "mas_ads", "mas_referrals"]) {
       expect(names, t).not.toContain(t);
     }
   });
@@ -192,47 +192,43 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     expect(tableNames(sql)).not.toContain("mas_report_confirmations");
   });
 
-  it("recordMessage writes one mas_messages row, content truncated at 30000 chars", () => {
-    const { agent, sql } = makeAgent();
+  it("recordMessage writes one D1 mas_messages row, content truncated at 30000 chars (#7977)", async () => {
+    const { agent, d1Mock } = makeAgent();
     agent.recordMessage("user", "x".repeat(30_010), "orchestrator");
-    const rows = Array.from(sql.exec("SELECT session_id, role, content, agent FROM mas_messages")) as any[];
+    // Fire-and-forget D1 write: poll briefly for the row.
+    const db = createD1MessageDb(d1Mock as never);
+    let rows = await listMessagesBySessionD1(db, SESSION, 10);
+    for (let i = 0; i < 50 && rows.length < 1; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      rows = await listMessagesBySessionD1(db, SESSION, 10);
+    }
     expect(rows).toHaveLength(1);
-    expect(rows[0].session_id).toBe(SESSION);
+    expect(rows[0].sessionId).toBe(SESSION);
     expect(rows[0].role).toBe("user");
     expect(rows[0].agent).toBe("orchestrator");
     expect(String(rows[0].content).length).toBe(30_000);
   });
 
-  it("recordMessage never throws when the write fails", () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    sql.exec("DROP TABLE mas_messages");
-    // ensureTables recreates the shared table, so break the write
-    // itself: a duplicate id is not reachable from outside; instead
-    // pin the swallow by dropping the table AND stubbing ensure.
-    const original = agent.ensureTables.bind(agent);
-    agent.ensureTables = () => {
-      const s = original();
-      sql.exec("DROP TABLE mas_messages");
-      return s;
-    };
+  it("recordMessage never throws when the write fails (#7977 unbound D1)", () => {
+    // Fail-closed composition (unbound AGENT_DB) is swallowed by
+    // recordMessage's fire-and-forget contract, exactly as a
+    // failed DO write was.
+    const { agent } = makeAgent({ AI: {}, SESSION_SECRET: "step4d-test-secret", AGENT_DB: undefined });
+    agent.env = { AI: {} };
     expect(() => agent.recordMessage("user", "hi", "orchestrator")).not.toThrow();
   });
 
   it("configureContext resolves the newest 8 memory facts, newest first; null when empty", async () => {
-    const { agent, sql } = makeAgent();
+    const { agent, d1Mock } = makeAgent();
     agent.ensureTables();
     const blocks = agent.configureContext();
     expect(blocks.map((b: any) => b.label)).toContain("session-memory");
     const resolve = blocks[0].resolve as () => Promise<string | null>;
     expect(await resolve()).toBeNull();
     for (let i = 0; i < 10; i++) {
-      sql.exec(
-        "INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)",
-        `k${i}`,
-        `v${i}`,
-        `2026-10-29T10:00:${String(i).padStart(2, "0")}.000Z`
-      );
+      d1Mock.sqlite
+        .prepare("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)")
+        .run(`k${i}`, `v${i}`, `2026-10-29T10:00:${String(i).padStart(2, "0")}.000Z`);
     }
     const text = await resolve();
     const lines = String(text).split("\n");
@@ -248,19 +244,33 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     expect(tableNames(sql)).not.toContain("mas_ads");
   });
 
-  it("ensureTables purges the two fabricated seed transactions and keeps real rows", () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    const cols = Array.from(sql.exec("PRAGMA table_info(mas_transactions)")).map((c: any) => String(c.name));
+  it("ensureTables purges the two fabricated seed transactions from D1 and keeps real rows", async () => {
+    const { agent, d1Mock } = makeAgent();
+    const cols = (
+      d1Mock.sqlite.prepare("PRAGMA table_info(mas_transactions)").all() as Array<{ name: string }>
+    ).map((c) => String(c.name));
     const insert = (id: string) => {
-      const values = cols.map((c) => (c === "id" ? id : c.endsWith("_at") ? "2026-10-29T10:00:00.000Z" : ""));
-      sql.exec(`INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...values);
+      const values = cols.map((c) =>
+        c === "id" ? id : c === "amount" ? 0 : c.endsWith("_at") ? "2026-10-29T10:00:00.000Z" : "",
+      );
+      d1Mock.sqlite
+        .prepare(`INSERT INTO mas_transactions (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
+        .run(...(values as never[]));
     };
     insert("pay_init_stripe");
     insert("pay_init_paypal");
     insert("pay_real_1");
     agent.ensureTables();
-    const ids = Array.from(sql.exec("SELECT id FROM mas_transactions")).map((r: any) => String(r.id));
+    // The D1 purge is fire-and-forget; poll briefly.
+    const readIds = () =>
+      (d1Mock.sqlite.prepare("SELECT id FROM mas_transactions").all() as Array<{ id: string }>).map(
+        (r) => String(r.id),
+      );
+    let ids = readIds();
+    for (let i = 0; i < 50 && ids.length > 1; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      ids = readIds();
+    }
     expect(ids).toEqual(["pay_real_1"]);
   });
 });
@@ -272,11 +282,8 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
 function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps["audit"]): AutopilotDeps {
   const mock = (agent as any).__d1 ?? ((agent as any).__d1 = new MockD1Database());
   return {
+    // #7979: env+audit only — no DO handle crosses to the service.
     env: { SESSION_SECRET: "step4d-test-secret", AGENT_DB: mock } as never,
-    ensureTables: () => agent.ensureTables(),
-    getOrm: () => {
-      throw new Error("getOrm not used by these pins");
-    },
     audit: audit ?? (() => {}),
   } as AutopilotDeps;
 }
@@ -339,7 +346,6 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
     });
     const routeCtx: AutopilotRouteDeps = {
       env: (ctx as any).env,
-      ensureTables: () => agent.ensureTables(),
       audit: () => {},
       getAutopilotState: () => getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
       writeAutopilotState: (patch) => writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
@@ -366,6 +372,7 @@ function dispatchCtx(agent: any): ReportDispatchDeps {
   return {
     env,
     reportConfirmationStore: createReportConfirmationAdapter(env),
+    __mock: mock,
     ensureTables: () => agent.ensureTables(),
     getOrm: () => {
       throw new Error("getOrm not used by these pins");

@@ -107,7 +107,7 @@ import {
 import type { AuditStore } from "../core/audit/iaaaAudit";
 import { sanitizeIdpAttributes } from "../core/identity/idpAttributes";
 import { loadIdpProfileConfig } from "../config/idpProfileConfig";
-import type { UserProfileStore } from "../../../data/profilePorts";
+import type { UserProfileStore } from "../ports/profilePorts";
 import type { SettingsPort } from "../../../data/settingsReadPorts";
 import { membershipIsLive } from "../core/authz/runRevocationGate";
 import { SESSION_TTL } from "../core/sessions/session";

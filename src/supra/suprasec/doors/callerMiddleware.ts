@@ -12,7 +12,7 @@ import { buildAdminOverview } from "./iaaaAdminOverview";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { resolveIaaaTenant } from "./iaaaGithubEndToEnd";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "../core/sessions/session";
 
 type ResolvedCaller = NonNullable<Awaited<ReturnType<typeof resolveApiCaller>>>;
 

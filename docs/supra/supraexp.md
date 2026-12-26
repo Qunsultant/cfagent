@@ -6,8 +6,8 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
-**Plan:** [`../plans/supraexp-platform-plan.md`](../plans/supraexp-platform-plan.md) — living plan, status table updated every slice PR.
-**Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
+**Plan:** [`../plans/supraexp-plan.md`](../plans/supraexp-plan.md) — living plan, status table updated every slice PR.
+**Design:** [`../architecture/solution/supraexp-solution.md`](../architecture/solution/supraexp-solution.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
 
@@ -320,13 +320,13 @@ SupraExp's Chat and Voice channels ride on **PortThink** — the shared agent ba
 
 PortThink's products are the shared platform products the fleet stands on (#3700) and the fleet agent classes built on the base.
 
-**Platform product — the Generic workflow capability (#3700).** The one workflow engine (the #2869/#2601 stage contract + stage runner, the #3533 job plane, chains, uniform stage control) as a Technology Platform product every domain platform consumes. Features, in `platforms.md` §3's own terms: **durable state** (checkpoints per run/stage/unit), **tasks** (jobs defined by configuration; define/configure/run/pause/resume/cancel/retry), **dependencies** (stage order, retry budgets, pacing asserted by plan), **approvals** (the job-plane wait seam; workflow approval waits on the Agents SDK `step.waitForEvent` substrate), **cancellation** (terminal, surfaced, downstream stages never run). Surfaces (doors): stage-ops (run/re-run/stop/resume/cancel/retire/schedule/re-schedule), job-plane (define/configure/run/pause/resume/cancel/retry), chains (plan/order/retry/pacing), run-records (record/list/latest).
+**Platform product — the Generic workflow capability (#3700).** The one workflow engine (the #2869/#2601 stage contract + stage runner, the #3533 job plane, chains, uniform stage control) as a Technology Platform product every domain platform consumes. Features, in `hubs/README.md` §3's own terms: **durable state** (checkpoints per run/stage/unit), **tasks** (jobs defined by configuration; define/configure/run/pause/resume/cancel/retry), **dependencies** (stage order, retry budgets, pacing asserted by plan), **approvals** (the job-plane wait seam; workflow approval waits on the Agents SDK `step.waitForEvent` substrate), **cancellation** (terminal, surfaced, downstream stages never run). Surfaces (doors): stage-ops (run/re-run/stop/resume/cancel/retire/schedule/re-schedule), job-plane (define/configure/run/pause/resume/cancel/retry), chains (plan/order/retry/pacing), run-records (record/list/latest).
 
 **Fleet agent classes (12), each a PortThink product with its capability posture:**
 
 | Class | What it is | Enabled beyond the fleet defaults |
 |---|---|---|
-| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (CBO price-catalogue gate). |
+| **OrchestratorAgent** | The fleet's chat terminus and production ingress point. | chat, slack (production ingress), voice (stock copilot), mcpClient (`meshMcpClient` #2496; S4 #3721), payments (price-catalogue gate). |
 | **ResearchAgent** | Research. | Fleet defaults. |
 | **TradingAgent** | Trading execution. | Fleet defaults. |
 | **PaymentsAgent** | Payments. | payments (DID-attested drafts, x402/MPP premium legs, BudgetGuard, price-catalogue gate). |
@@ -525,28 +525,36 @@ one composition per persona, one seam, one list; duplicates touched are
 consolidated onto the one place or deprecated shrink-only with pins and
 archived per process, no parallel mechanisms left standing.
 
-### Persona composition — audience classification (#7838)
+### Persona — role-driven profile, derived composition (#7838)
 
-Every surface in the registry carries an `audience` classification —
-`consumer` (research + execution + own-account only), `tenant`, `platform`,
-or `admin` — on routes (48: consumer 29 / tenant 7 / platform 6 / admin 6),
-sub-menus (107: 43 / 14 / 14 / 36), deep-link surfaces (31 surfaces, 158
-values), and the 8 synthetic nav items, which live in the registry
-(`syntheticNavItems`), not in shell code. Persona compositions are
-configuration over that one registry (`personaCompositions` in
-`nav-config.json`, mirrored as the SupraSet `persona` settings family):
-consumer 47, tenant 68, platform 88, admin 127 availability ids, nested
-(re-derived on fresh main 2026-12-17 with the Fluent screener surface
-classified consumer and SupraPub Delivery admin).
-Adding or removing a surface for a persona is a configuration change — no
-page code. Persona defaults: platform-admin → admin, tenant-admin → tenant,
-paid/non-paid → consumer, so an ordinary signed-in user sees research and
-execution only — no schedules, workflows, jobs, or worker runs. Shell
-navigation renders from the signed-in persona's composition; server-side
-door enforcement of the same classification is Slice 3 of 3 (#7838).
+Persona is a profile driven by roles (owner, discussed at length;
+corrected 2026-12-23) — not a setting, toggle, or stored choice.
+Each role maps to one profile; the profile determines visible
+menus/tabs/sub-menus/Ctrl+K entries:
+
+| Role | Profile | Sees |
+|---|---|---|
+| consumer (paid / non-paid) | consumer | research and trading only |
+| tenant-admin | tenant | everything except platform-specific surfaces |
+| platform-admin (admin) | admin | everything |
+
+Role profile resolves server-side (`GET /api/platform/nav-availability`:
+platform-admin / tenant-admin / paid / non-paid, `platformContextStore`);
+`src/client/persona.ts` maps it to the profile ceiling. Header selector
+previews narrower at/below the ceiling only, session-only, nothing stored.
+
+Every surface declares its minimum `audience` once in the registry
+(`nav-config.json`: routes, sub-menus, synthetic items, deep-link
+surfaces). Composition is DERIVED by rule (suprahub-SW-23): a profile
+sees every surface whose audience rank is at or below it
+(consumer < tenant < platform < admin). No hand-maintained
+composition lists, no manual pin management, no surface-enumerating
+pin tests; tests assert the derived invariant. Shell navigation
+renders from the signed-in role profile's derived composition; doors
+enforce the same audience minimum server-side.
 Canonical option lists (universes, indexes, brokers, defaults) come from
 the SupraReg catalogue pickers everywhere; no hardcoded option lists in
-experience code. Plan: `docs/plans/exphub-composed-experience-7838.md`
+experience code. Plan: `docs/plans/supraexp-plan.md`
 (3 coarse slices: foundation, Stock Screener first consumer page,
 enforcement + conversion).
 
@@ -643,11 +651,11 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Standard | Requires | Enforced by |
 |---|---|---|
-| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
+| WCAG 2.2 Level AA | Accessibility target for complete user journeys: semantic structure/labels, keyboard operation, visible focus, contrast (4.5:1 text), reflow/resizing, accessible errors/status, dragging alternatives, accessible auth, target sizes (24×24 AA minimum; 44×44 is AAA, not AA) | `docs/architecture/UX/ux-architecture.md` §3, §13; `scripts/qa/token-contrast.mjs` (4.5:1); `tests/ux_token_contrast_drift.test.ts` (25 text-on-surface + 8 indicator pairs) |
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` |
+| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/UX/0004-ux-token-architecture-no-exemptions.md` |
 | ADD.md — Standards conformance | 15-factor methodology; AOP (exception handling, coded messages, logging, externalized configuration, security, transaction management); Semantic Layer Standards; Contract-First & Composability; OpenTelemetry & cloud-native observability | `docs/architecture/enterprise/ADD-guidelines.md` |
 | Neutrality census #3525 | Shrink-only provider-brand census: a new file×term row must be neutralized or baselined with a census disposition + reason in the same PR; counts may only shrink | `tests/neutrality_census_3525.test.ts` |
 | Composed-page gate #4825 | Rendered tabs == registry tabs (count + labels, in registry order); exactly one h1; exactly one template shell; filled slots in canonical order; exactly one visible sub-tab panel; the #6501 tab-strip invariant (DOM presence is not visibility) | `tests/template_composed_gate_4825.test.tsx`; `ux-architecture.md` §20 |
@@ -661,9 +669,9 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 
 | Practice | Requires | Enforcement |
 |---|---|---|
-| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
+| Zero bespoke CSS; "don't delete, deprecate" | No new bespoke CSS; deprecated files frozen; deletion needs zero consumers + owner decision + gate amendment, never part of a program slice | `docs/architecture/planning/transition/deprecations.md`; frozen `styles.deprecated.css`; the ceiling test |
 | Primitives-only components | Build only from `src/client/components/ui/` | `ux-architecture.md` §6/§20; `tests/ux_primitives_exceptions_1772.test.ts` |
-| Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
+| Token-only styling | `designTokens.ts` → `tokens:gen` → `tokens.css`, drift-checked | `scripts/generate/gen-design-tokens.mjs` (`--check` exits 1 if stale) |
 | Button variants primary/secondary/danger only | Exactly three variants | `src/client/components/ui/Button.tsx` |
 | Global Toast (transient) + inline Notice (persistent); no native alert()/confirm() | Transient feedback via Toast (bottom-right, app root); persistent state via inline Notice; use the ConfirmModal primitive | `Toast.tsx`; zero native `alert()`/`confirm()` calls in `src/client` (comments only) |
 | Unique URL per menu/sub-menu/tab/sub-tab; no query-param carry-over | Every navigation target addressable; navigating never carries another tab's params | `src/client/router.ts`; `tests/distinct_urls_4576.test.tsx`, `tests/canonical_urls_4626.test.ts` (#3238) |
@@ -672,7 +680,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | One context | Platform → tenant → user → subscription/tier → role, resolved once server-side per session | `src/security/platformContext.ts` (#6220) |
 | One of everything | One shell, one primitive set, one token system, one control plane | §1/§2; `ux-architecture.md` §6 |
 | No hard coding | Every default/constant/setting externalized and configurable through a config file | Repo AGENTS.md; `environment.config.json` (#6550) |
-| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
+| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/ci/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
 | TDD + pin tests | Behaviour changes update pin tests in the same PR | `docs/agents/gitops.md` §7 |
 | Branch-as-lock | Branch first, then claim comment; specific issue number in the branch name | `docs/agents/gitops.md` §24; repo AGENTS.md |
 
@@ -823,7 +831,7 @@ their own issue/PR, not a docs PR.**
   a named risk refusal was found in `src/client` (closest: a coded 409 message in the
   checkout panel). The contract stands; the rendering is an open verification item.
 - **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
-  survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
+  survey is not yet published (issue open, part of #3046); zero in code.
   A2A exists server-side only (`src/a2a/`) with no UI surface.
 - **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
   `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
@@ -847,7 +855,7 @@ later slices, files move into the structure on touch.
 
 Caller -> generated door -> service, per suprahub-SW-22; complete
 composition design in
-[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+[`../architecture/solution/full-stack-solution.md`](../architecture/solution/full-stack-solution.md).
 The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
@@ -862,9 +870,53 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 ## One-Way Register conformance (#7610)
 
 SupraExp is registered in the whole-platform One-Way Register
-(`tests/one_way_register.json`; doc `docs/architecture/one-way-register.md`):
+(`tests/one_way_register.json`; doc `docs/architecture/enterprise/one-way-register.md`):
 routes and primitives derive from their registries by construction,
 canonical surface slots name one implementation each with shrink-only
 duplicate baselines, and missing doors (service, MCP) are explicit.
-Design record: `docs/architecture/design/supraexp-design.md`;
+Design record: `docs/architecture/solution/supraexp-solution.md`;
 way: supraexp-SW-5.
+
+## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+
+Ctrl+K contains EVERY surface: top-level nav routes + synthetic
+items, every sub-menu item (all parents, sub-tabs included), and
+every deep-link surface value, deduped by canonical address
+(tab + view + params). One definition
+(`src/supra/supraexp/config/nav-config.json`) generates the SupraReg
+`navSurface` registration and the Ctrl+K index via
+`scripts/generate/generate-ctrlk-index.mjs`. **CI/CD generates on every PR**:
+`package.json` `prebuild`/`pretest` run the generator before every
+build/test, so no manual regeneration step exists; the drift suite
+`tests/ctrlk_generated_7947.test.ts` fails if committed output is
+stale. Each entry carries derived `personas` from its registry
+audience rank (profile at/above the surface minimum).
+
+Left/top nav, sub-menus and Ctrl+K filter to the signed-in role
+profile's derived composition (see Persona section above). A direct
+URL outside the composition is
+refused in place with coded `PERSONA_SURFACE_FORBIDDEN`, never
+silently redirected. Server doors enforce the same minimum
+persona (`personaDoorRefusal` / screener doors,
+`SCREENER_AUDIENCE_FORBIDDEN` 403, fail closed on unknown surface).
+
+NLQ is deprecated/archived (#8523); Copilot surface uses MCP client -> MCP server over MCP protocol only, never in-process, through the Hono gateway.
+
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
+
+- #8534: MCP Explorer catalogue is derived from the actual registered MCP server; every advertised tool/resource/prompt performs (`tests/mcp_explorer_perform_8534.test.ts`). Gateway definitions consumed from SupraVia (#8523), not duplicated here. #COO-spr9
+- #8546: Stock Screener v2 client seam preserves exact raw detail on non-JSON/empty HTTP failures (below-Worker 503) under named FAILURE_SCREEN_RUN_HTTP_<status> / FAILURE_SCREEN_RUNS_HTTP_<status> codes; server coded envelopes (e.g. STARTUP_GATE_NOT_READY) surface first, unchanged. #CAIO-quns
+## Residency convergence (#7838, 2026-12-23)
+
+Owner direction: move all SupraExp code into `src/supra/supraexp/**`,
+research first; generation + individual deployment top priority.
+Baseline census 2026-12-23: 108 resident vs 484 in `src/client/`;
+every slice moves touched code home in the same PR, consumers
+through `@supra/exp` barrel/doors, census outside the home down
+never up. Live moves create no archive copy (git rename is the
+record; archive is deprecated code on SupraOne evidence only).
+First slice: `ScreenerResultsView` -> equityhub run-report/custom,
+census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
+
+**Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.

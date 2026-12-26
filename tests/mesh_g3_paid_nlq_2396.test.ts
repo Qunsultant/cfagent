@@ -38,7 +38,7 @@ vi.mock("../src/services/x402Verifier", () => ({
 }));
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -103,9 +103,8 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
   let orm: DatabaseORM;
 
   beforeEach(() => {
-    const sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema("session_trader");
+    const sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   afterEach(() => {
@@ -126,9 +125,9 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     expect(result.summary).not.toContain("SIMULATED");
 
     // The ledger must not gain a receipt of any status for this request.
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs.filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
-    const events = orm.events.findMany({ where: { type: "AGENTIC_PAYMENT_COLLECTED" } });
+    const events = await orm.events.findMany({ where: { type: "AGENTIC_PAYMENT_COLLECTED" } });
     expect(events).toHaveLength(0);
   });
 
@@ -142,7 +141,7 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     expect(result.summary).toContain("requires a verified x402 payment");
     expect(result.summary).toContain("/api/premium/market-research");
 
-    const txs = orm.transactions.findMany();
+    const txs = await orm.transactions.findMany();
     expect(txs.filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
   });
 
@@ -151,7 +150,7 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
 
     expect(result.status).toBe("error");
     expect(result.summary).toContain("a verified payer identity is required");
-    expect(orm.transactions.findMany().filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+    expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
   });
 
   it("paid actions on the SYNC executor refuse explicitly instead of falling through to conversation history", async () => {
@@ -161,7 +160,7 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     expect(result.status).toBe("error");
     expect(result.summary).toContain("requires a verified x402 payment");
     expect(result.summary).toContain("/api/premium/options-scan");
-    expect(orm.transactions.findMany().filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+    expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
   });
 
   it("already-recorded simulated rows stay labelled in the ledger but no longer count as wallet earnings/spend", async () => {
@@ -174,6 +173,7 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
       payer: "session_trader",
       recipient: "0xAgentWallet",
       timestamp: new Date().toISOString(),
+      proposerDid: "did:agent:openaimp:trading",
     };
 
     // Historical rows as the retired leg recorded them.
@@ -192,12 +192,12 @@ describe("Mesh G3 (#2396): paid NLQ leg refuses instead of recording simulated r
     );
 
     // The rows remain in the ledger, honestly labelled — nothing deleted.
-    const rows = orm.transactions.findMany().filter((t) => t.gateway === "x402");
+    const rows = (await orm.transactions.findMany()).filter((t) => t.gateway === "x402");
     expect(rows).toHaveLength(3);
     expect(rows.filter((t) => t.status === "simulated")).toHaveLength(2);
 
     // But simulated rows no longer present as earnings/spend.
-    const wallet = service.getWalletStatusSync();
+    const wallet = await service.getWalletStatus();
     expect(wallet.totalEarnedUSD).toBe(0.05);
     expect(wallet.totalSpentUSD).toBe(0);
     expect(wallet.transactionCount).toBe(1);

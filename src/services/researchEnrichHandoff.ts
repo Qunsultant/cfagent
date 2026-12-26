@@ -3,7 +3,7 @@
  * path. Stage outputs travel through the engine step output (durable) and the
  * types below are the hand-off contracts; the maps remain only for legacy
  * direct callers. Superseded by the engine step outputs composed in
- * src/workflows/researchWorkflowStageDeps.ts.
+ * src/supra/supraflo/adapters/researchWorkflowStageDeps.ts.
  * Issue #6064 — the enrich stage's run-scoped hand-off.
  *
  * The enrich step is the producer: it fetches technicals and catalysts for the

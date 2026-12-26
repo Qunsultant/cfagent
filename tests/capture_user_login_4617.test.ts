@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { resolveCaptureUserLogin } from "../src/data/providerCapturePorts";
-import { doCaptureRowStore } from "../src/data/doSqliteProviderCaptureAdapter.deprecated";
+import {
+  createD1ProviderCaptureDb,
+  D1ProviderCaptureAdapter,
+} from "../src/data/d1ProviderCaptureAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 
 describe("Require userLogin on mas_data_captures (#4617)", () => {
   it("resolves non-null userLogin from explicit user, tenant fallback, or system", () => {
@@ -12,40 +16,26 @@ describe("Require userLogin on mas_data_captures (#4617)", () => {
     expect(resolveCaptureUserLogin(undefined, undefined)).toBe("system");
   });
 
-  it("writes non-null user_login on every new mas_data_captures INSERT", () => {
-    const executed: Array<{ query: string; params: unknown[] }> = [];
-    const mockSql = {
-      exec(query: string, ...params: unknown[]) {
-        executed.push({ query, params });
-        return [];
-      },
-    };
-    const rowStore = doCaptureRowStore(mockSql as never);
-    rowStore.insertRow({
-      id: "cap-4617",
-      providerId: "fmp",
-      capability: "quotes",
+  it("writes non-null user_login on every new capture INSERT (D1, #7530)", async () => {
+    const db = new FakeD1Database();
+    const store = new D1ProviderCaptureAdapter(
+      createD1ProviderCaptureDb(db as never),
+    );
+    const record = await store.recordFetchFailure({
+      providerId: "fmp" as never,
+      capability: "quotes" as never,
       requestParams: { symbol: "AAPL" },
       runId: "run-4617",
       tenantId: "tenant-acme",
       userLogin: null,
+      kind: "network" as never,
+      message: "boom",
       fetchedAt: "2026-11-16T00:00:00.000Z",
-      status: "no_payload",
-      rawKind: null,
-      rawBlobRef: null,
-      rawByteSize: null,
-      rawSha256: null,
-      normalizedDigest: null,
-      retentionClass: "retained-365d",
-      failureError: null,
-      failureKind: null,
-      failureMessage: null,
-      createdAt: "2026-11-16T00:00:00.000Z",
     });
-
-    const insert = executed.find((e) => e.query.includes("INSERT INTO mas_data_captures"));
-    expect(insert).toBeDefined();
-    // user_login is param index 6
-    expect(insert!.params[6]).toBe("tenant-acme");
+    expect(record.userLogin).toBe("tenant-acme");
+    const row = db.sqlite
+      .prepare("SELECT user_login FROM agent_data_captures WHERE id = ?")
+      .get(record.id) as { user_login: string };
+    expect(row.user_login).toBe("tenant-acme");
   });
 });

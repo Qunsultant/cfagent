@@ -28,7 +28,7 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
@@ -47,13 +47,13 @@ import {
   resolveFeedJobResidency,
   resolveFeedWorkflowPollMs,
 } from "@supra/tap";
-import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   dispatchFeedJob,
   dispatchFeedJobWorkflow,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import type { Env } from "../src/types";
 import type {
   DataProvider,

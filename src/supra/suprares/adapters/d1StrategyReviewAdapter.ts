@@ -25,7 +25,7 @@ export class D1StrategyReviewStore {
     for (const c of candidates) {
       const id = `${symbol}:${c.id}:${now.slice(0, 10)}`;
       await this.exec(
-        `INSERT INTO mas_strategy_reviews
+        `INSERT OR REPLACE INTO mas_strategy_reviews
        (id, symbol, candidate_id, label, rank, rationale, quant_status, decision, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
         id, symbol, c.id, c.label, c.rank, c.rationale, c.quantStatus, now

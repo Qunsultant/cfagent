@@ -47,7 +47,7 @@ import {
   type CatalogEntry,
 } from "@supra/reg/client";
 import type { CatalogFileDefinition } from "@supra/reg/client";
-import { downloadTextFile } from "./runExport";
+import { downloadTextFile } from "@supra/doc/client";
 import type { StockPattern } from "../workflows/stockPatternCatalog";
 import type { StockScreenerFilter } from "../types";
 

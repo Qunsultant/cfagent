@@ -31,35 +31,14 @@
  * set (runResearchEvaluation, #583/#340 idiom) — no model call
  * decides a promotion.
  *
- * Issue #2346 (#1976 step 3b, ADR 0022 D-C): the promotion
- * transition — promote / resolve / rollback — is ONE unit of
- * work on the transaction aspect's DO leg (its first production
- * use), entered through the registered TransactionRunner when
- * the caller supplies the DO storage object (the routes pass
- * ctx.getStorage()). Before this slice the transition was a
- * sequence of bare statements: a crash between the apply leg
- * and the promotion record left production weights changed
- * with no rollback data, and a crash after the record left a
- * challenger that read evaluated and could double-apply
- * (step-3 audit §3.2). The guard reads stay pre-checks; the
- * challenger status is RE-READ inside the unit, so the pre-read
- * status is never trusted across the unit boundary. Successful
- * paths are byte-for-byte the pre-wrap behaviour (pinned by the
- * step-3b characterization suite); only atomicity changed.
- * Absence discipline (the step-2 contract): no storage object,
- * a storage without transactionSync, or no registered runner
- * resolves to the sequential legacy execution — registration
- * and the storage argument are what turn the wrap on.
- *
- * Issue #2357 (#1976 step 4b, ADR 0022 D-C/D-I step 4): the
- * transition's legs now run through the strategy-cluster ports
- * (src/data/challengerPorts.ts, strategyWeightsPorts.ts,
- * strategyPolicyPorts.ts, adaptationAuditPorts.ts; composed by
- * createStrategyClusterPorts.ts) — the aspect wraps a PORT call,
- * as D-C intends. The wrap itself is unchanged: same runner
- * seam, same re-read discipline, same refusal set and order;
- * the #2346 sabotage pins pass verbatim and this slice's
- * conformance re-proves the property on the new seam.
+ * #7530 DO-exit: the promotion transition — promote / resolve /
+ * rollback — is ONE guarded D1 batch (D1ChallengerPromotion,
+ * challengerPromotionD1): claim + apply legs + adaptation audit +
+ * promotion record commit atomically or not at all, with the
+ * same refusal set and order as the legacy gate. Challenger CRUD
+ * runs on the D1 challenger store (SupraRes adapters barrel)
+ * over AGENT_DB; unbound AGENT_DB fails closed — there is no DO
+ * leg and no sequential fallback.
  */
 
 import { loadEvaluationDataset } from "./researchEvaluationDatasets";
@@ -69,33 +48,21 @@ import {
   type StoredIdeaRecord,
 } from "./researchPipeline";
 import { RESEARCH_CONFIG_DEFAULTS } from "./researchConfig";
+import type { WeightsV2Regime } from "./strategyWeightsV2";
+import { D1ChallengerStore } from "../supra/suprares/adapters";
 import {
-  applyWeightsV2Targets,
-  currentWeightsVersion,
-  getStrategyWeightsV2,
-  weightsV2Key,
-  type WeightsV2Regime,
-} from "./strategyWeightsV2";
+  CHALLENGER_SYSTEM_ACTORS,
+  D1ChallengerPromotion,
+} from "../supra/suprares/core/challengerPromotionD1";
+// Direct file, not the core barrel: the barrel also re-exports the
+// screener service/doors, whose import graph cycles back here
+// (verified: optionsProviderContext undefined at load).
 import {
-  getStrategyWeightCap,
-  isStrategyGatedOff,
-  hasStrategyGateRow,
-  setStrategyGate,
-  ensureStrategyPolicyTables,
-} from "./strategyPolicyState";
-import { applyAdaptation, isAdaptationHalted } from "./adaptationAudit";
-import { ensureWeightsV2Tables } from "./strategyWeightsV2";
-import { getTransactionRunner } from "../data/transactionRunnerProvider";
-import type { DoTransactionStorage } from "../aspects/transactionAspect";
-import {
-  DataFoundationCode,
-  DataFoundationError,
-} from "../aspects/errorCodes";
-import { DoSqliteChallengerStore } from "../data/doSqliteChallengerAdapter";
-import type {
-  ChallengerSqlExecutor,
-  ChallengerStore,
-} from "../data/challengerPorts";
+  requireAgentDb,
+  type StrategyClusterEnv,
+} from "../data/createStrategyClusterPorts";
+
+export type { StrategyClusterEnv };
 
 export type {
   ActiveStrategySet,
@@ -119,43 +86,39 @@ import type {
   ChallengerStatus,
 } from "../data/challengerPorts";
 
-function challengerStore(sql: ChallengerSqlExecutor): ChallengerStore {
-  return new DoSqliteChallengerStore(sql);
+function challengerStore(env: StrategyClusterEnv): D1ChallengerStore {
+  return new D1ChallengerStore(requireAgentDb(env, "challenger"));
+}
+
+function promotion(env: StrategyClusterEnv): D1ChallengerPromotion {
+  return new D1ChallengerPromotion(requireAgentDb(env, "challenger"));
 }
 
 /** Actors that run the autonomous loop. They may CREATE challengers;
  *  they may never APPROVE or PROMOTE them. */
-export const SYSTEM_ACTORS = [
-  "research-agent",
-  "strategy-bank-reselection",
-  "strategy-weight-job",
-  "strategy-weight-v2-job",
-  "rsi-loop",
-  "staged-promotion",
-  "recommendation-agent",
-] as const;
+export const SYSTEM_ACTORS = CHALLENGER_SYSTEM_ACTORS;
 
 /* ------------------------------------------------------------------ */
-/* Stores (behind the challenger port — #2357)                         */
+/* Stores (D1 challenger store — #7530)                                */
 /* ------------------------------------------------------------------ */
 
-export function ensureChallengerTables(sql: any): void {
-  ensureWeightsV2Tables(sql); // mas_settings (kill switch) + v2 weights
-  ensureStrategyPolicyTables(sql);
-  challengerStore(sql).ensureTables();
+export async function ensureChallengerTables(
+  env: StrategyClusterEnv,
+): Promise<void> {
+  await challengerStore(env).ensureSchema(); // D1 schema pre-deploy (#7530)
 }
 
 function newId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function getChallenger(
-  sql: any,
+export async function getChallenger(
+  env: StrategyClusterEnv,
   userLogin: string,
-  id: string
-): Challenger | null {
-  ensureChallengerTables(sql);
-  return challengerStore(sql).getChallenger(userLogin, id);
+  id: string,
+): Promise<Challenger | null> {
+  await ensureChallengerTables(env);
+  return challengerStore(env).getChallenger(userLogin, id);
 }
 
 /**
@@ -163,19 +126,27 @@ export function getChallenger(
  * /adaptation/candidates read path after the challenger re-point).
  * Tenant-scoped, newest first.
  */
-export function listChallengers(sql: any, userLogin: string): Challenger[] {
-  ensureChallengerTables(sql);
-  return challengerStore(sql).listChallengers(userLogin);
+export async function listChallengers(
+  env: StrategyClusterEnv,
+  userLogin: string,
+): Promise<Challenger[]> {
+  await ensureChallengerTables(env);
+  return challengerStore(env).listChallengers(userLogin);
 }
 
-function setChallengerStatus(
-  sql: any,
+async function setChallengerStatus(
+  env: StrategyClusterEnv,
   challenger: Challenger,
   status: ChallengerStatus,
   evaluation: ChallengerEvaluation | null | undefined,
-  now: Date
-): void {
-  challengerStore(sql).setChallengerStatus(challenger, status, evaluation, now);
+  now: Date,
+): Promise<void> {
+  await challengerStore(env).setChallengerStatus(
+    challenger,
+    status,
+    evaluation,
+    now,
+  );
 }
 
 /**
@@ -183,8 +154,8 @@ function setChallengerStatus(
  * versioned fixtures — an unknown version throws, loudly, via the
  * #583 loader). Criteria are stored once, here, and never updated.
  */
-export function createChallenger(
-  sql: any,
+export async function createChallenger(
+  env: StrategyClusterEnv,
   userLogin: string,
   input: {
     kind: ChallengerKind;
@@ -197,8 +168,8 @@ export function createChallenger(
     createdBy: string;
     now?: Date;
   }
-): Challenger {
-  ensureChallengerTables(sql);
+): Promise<Challenger> {
+  await ensureChallengerTables(env);
   loadEvaluationDataset(input.evalSetVersion); // throws on unknown/frozen-missing
   const now = input.now ?? new Date();
   const challenger: Challenger = {
@@ -216,7 +187,7 @@ export function createChallenger(
     evaluation: null,
     createdAt: now.toISOString(),
   };
-  challengerStore(sql).insertChallenger(challenger);
+  await challengerStore(env).insertChallenger(challenger);
   return challenger;
 }
 
@@ -227,7 +198,7 @@ export function createChallenger(
  * stored criteria are returned unchanged by getChallenger.
  */
 export function reviseChallengerCriteria(
-  _sql: any,
+  _env: StrategyClusterEnv,
   _userLogin: string,
   _challengerId: string,
   _criteria: ChallengerCriteria
@@ -244,14 +215,14 @@ export function reviseChallengerCriteria(
 /* Approvals                                                           */
 /* ------------------------------------------------------------------ */
 
-export function recordChallengerApproval(
-  sql: any,
+export async function recordChallengerApproval(
+  env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
   input: { approver: string; decision: "approved" | "rejected"; now?: Date }
-): { ok: boolean; reason?: string } {
-  ensureChallengerTables(sql);
-  const challenger = getChallenger(sql, userLogin, challengerId);
+): Promise<{ ok: boolean; reason?: string }> {
+  await ensureChallengerTables(env);
+  const challenger = await getChallenger(env, userLogin, challengerId);
   if (!challenger) return { ok: false, reason: "challenger not found for this tenant" };
   if (input.decision === "approved") {
     if (input.approver === challenger.createdBy) {
@@ -268,7 +239,7 @@ export function recordChallengerApproval(
     }
   }
   const now = input.now ?? new Date();
-  challengerStore(sql).insertApproval({
+  await challengerStore(env).insertApproval({
     id: newId("apr"),
     challengerId,
     userLogin,
@@ -279,10 +250,6 @@ export function recordChallengerApproval(
   return { ok: true };
 }
 
-function approvedApprover(sql: any, userLogin: string, challengerId: string): string | null {
-  return challengerStore(sql).getApprovedApprover(userLogin, challengerId);
-}
-
 /**
  * Consolidation #1257: the hub Review inbox's approval read path
  * (the /adaptation/candidates/approvals read path after the
@@ -291,13 +258,13 @@ function approvedApprover(sql: any, userLogin: string, challengerId: string): st
  * #759 request-then-decide two-step is retired with the panel
  * rework).
  */
-export function listChallengerApprovals(
-  sql: any,
+export async function listChallengerApprovals(
+  env: StrategyClusterEnv,
   userLogin: string,
-  challengerId: string
-): ChallengerApprovalRecord[] {
-  ensureChallengerTables(sql);
-  return challengerStore(sql).listApprovals(userLogin, challengerId);
+  challengerId: string,
+): Promise<ChallengerApprovalRecord[]> {
+  await ensureChallengerTables(env);
+  return challengerStore(env).listApprovals(userLogin, challengerId);
 }
 
 /* ------------------------------------------------------------------ */
@@ -332,7 +299,7 @@ function scoreFold(cases: Array<{ scored: ScoredIdea[] }>, spec: ScoringSpec): {
 }
 
 export async function evaluateChallenger(
-  sql: any,
+  env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
   input: {
@@ -341,8 +308,8 @@ export async function evaluateChallenger(
     now?: Date;
   }
 ): Promise<ChallengerEvaluation> {
-  ensureChallengerTables(sql);
-  const challenger = getChallenger(sql, userLogin, challengerId);
+  await ensureChallengerTables(env);
+  const challenger = await getChallenger(env, userLogin, challengerId);
   if (!challenger) throw new Error(`challenger ${challengerId} not found for this tenant`);
   const now = input.now ?? new Date();
   const ds = loadEvaluationDataset(challenger.evalSetVersion);
@@ -431,7 +398,7 @@ export async function evaluateChallenger(
     verdict,
     criteria: challenger.criteria,
   };
-  setChallengerStatus(sql, challenger, "evaluated", evaluation, now);
+  await setChallengerStatus(env, challenger, "evaluated", evaluation, now);
   return evaluation;
 }
 
@@ -439,245 +406,41 @@ export async function evaluateChallenger(
 /* Promotion records + active set                                      */
 /* ------------------------------------------------------------------ */
 
-function recordPromotion(
-  sql: any,
-  challenger: Challenger,
-  action: string,
-  prior: unknown,
-  applied: unknown,
-  weightsVersion: number | null,
-  actor: string,
-  reason: string | null,
-  now: Date
-): void {
-  challengerStore(sql).insertPromotion({
-    id: newId("prm"),
-    challengerId: challenger.id,
-    userLogin: challenger.userLogin,
-    action,
-    prior,
-    applied,
-    weightsVersion,
-    actor,
-    reason,
-    createdAt: now.toISOString(),
-  });
-}
-
-export function listPromotionRecords(
-  sql: any,
+export async function listPromotionRecords(
+  env: StrategyClusterEnv,
   userLogin: string,
-  challengerId: string
-): Array<{ action: string; prior: any; applied: any; actor: string; reason: string | null }> {
-  ensureChallengerTables(sql);
-  return challengerStore(sql).listPromotionRecords(userLogin, challengerId);
+  challengerId: string,
+): Promise<Array<{ action: string; prior: any; applied: any; actor: string; reason: string | null }>> {
+  await ensureChallengerTables(env);
+  return challengerStore(env).listPromotionRecords(userLogin, challengerId);
 }
 
-export function getActiveStrategySet(
-  sql: any,
-  userLogin: string
-): ActiveStrategySet | null {
-  ensureChallengerTables(sql);
-  return challengerStore(sql).getActiveStrategySet(userLogin);
-}
-
-function appendActiveSet(
-  sql: any,
+export async function getActiveStrategySet(
+  env: StrategyClusterEnv,
   userLogin: string,
-  strategies: string[],
-  challengerId: string | null,
-  now: Date
-): number {
-  const store = challengerStore(sql);
-  const current = store.getActiveStrategySet(userLogin);
-  const version = (current?.version ?? 0) + 1;
-  store.insertActiveSet({
-    id: newId("act"),
-    userLogin,
-    version,
-    strategies,
-    challengerId,
-    createdAt: now.toISOString(),
-  });
-  return version;
+): Promise<ActiveStrategySet | null> {
+  await ensureChallengerTables(env);
+  return challengerStore(env).getActiveStrategySet(userLogin);
 }
 
 /* ------------------------------------------------------------------ */
-/* Promotion / outcomes / rollback                                     */
+/* Promotion / outcomes / rollback — one guarded D1 batch each         */
+/* (D1ChallengerPromotion; same refusal set and order as the legacy    */
+/* gate, no DO leg, no sequential fallback)                            */
 /* ------------------------------------------------------------------ */
 
-/**
- * Issue #2346: run one promotion transition as a unit of work
- * on the transaction aspect's DO leg, via the registered
- * TransactionRunner (the step-2 seam — this module cannot
- * import the aspect itself; the runner provider is the
- * client-safe resolution point). The gating mirrors
- * doSqliteFeedSnapshotAdapter.deprecated exactly: a storage object with
- * transactionSync AND a registered runner turn the wrap on;
- * anything else runs the transition sequentially, which is the
- * pre-#2346 behaviour.
- *
- * One consumer-side guard, stated plainly: runSyncUnit
- * captures failures that pass through its synchronous closure.
- * A failure that prevents the closure from running at all — a
- * primitive that refuses before invoking it, or an ambient
- * unit naming a different backend — reaches the runner as an
- * undefined return instead of a throw. The transition
- * functions never legitimately return undefined, so an
- * undefined here means the unit did not run: surface the
- * catalog's cannot-honour outcome rather than a silent
- * no-result. The aspect and the runner are not modified.
- */
-function runPromotionUnit<T>(
-  txStorage: DoTransactionStorage | null | undefined,
-  operationName: string,
-  fn: () => T,
-): T {
-  const runner = txStorage?.transactionSync ? getTransactionRunner() : null;
-  if (!txStorage || !runner) return fn();
-  const result = runner.runSyncUnit(
-    txStorage,
-    { operationName, domain: "champion-challenger" },
-    fn,
-  );
-  if (result === undefined) {
-    throw new DataFoundationError(
-      DataFoundationCode.TX_CANNOT_HONOUR,
-      `The promotion unit (${operationName}) did not run: the store refused the unit or an ambient unit names a different backend. No part of the transition was applied by this call.`,
-    );
-  }
-  return result;
-}
-
-export function promoteChallenger(
-  sql: any,
+export async function promoteChallenger(
+  env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
   input: { actor: string; now?: Date },
-  txStorage?: DoTransactionStorage | null
-): { ok: boolean; reason?: string } {
-  ensureChallengerTables(sql);
-  const now = input.now ?? new Date();
-  const challenger = getChallenger(sql, userLogin, challengerId);
-  if (!challenger) return { ok: false, reason: "challenger not found for this tenant" };
-  if (challenger.status !== "evaluated" || !challenger.evaluation) {
-    return {
-      ok: false,
-      reason: "challenger has not been evaluated on its frozen set; no promotion without evidence",
-    };
-  }
-  if (challenger.evaluation.verdict !== "pass") {
-    return {
-      ok: false,
-      reason: "frozen-set evaluation did not pass; the champion stays (resolve as keep-champion)",
-    };
-  }
-  const approver = approvedApprover(sql, userLogin, challengerId);
-  if (!approver) {
-    return {
-      ok: false,
-      reason: "no authorized approval record; promotion requires explicit human/owner approval",
-    };
-  }
-  if (input.actor !== approver) {
-    return {
-      ok: false,
-      reason: "the promoter must be the authorized approver of record",
-    };
-  }
-  if (isAdaptationHalted(sql)) {
-    return { ok: false, reason: "adaptation is halted by the kill switch; promotion refused" };
-  }
-
-  // Spec-shape pre-checks: functions of the challenger row
-  // only, in the pre-wrap refusal order. The transition below
-  // consumes them unchanged.
-  let targets: Array<{ strategy: string; regime: string; weight: number }> | null =
-    null;
-  let strategies: string[] | null = null;
-  if (challenger.kind === "weights") {
-    if (!challenger.regime) {
-      return { ok: false, reason: "weights challenger has no regime; weights v2 are regime-scoped" };
-    }
-    targets = Object.entries(challenger.spec.weights ?? {}).map(
-      ([strategy, weight]) => ({
-        strategy,
-        regime: challenger.regime as string,
-        weight,
-      })
-    );
-    if (!targets.length) return { ok: false, reason: "weights challenger carries no target weights" };
-  } else {
-    strategies =
-      challenger.spec.activeStrategies ?? challenger.spec.ranking ?? null;
-    if (!strategies) {
-      return {
-        ok: false,
-        reason: "active-set/ranking challenger carries no strategies (retire specs resolve via resolveChallengerOutcome)",
-      };
-    }
-  }
-
-  const transition = (): { ok: boolean; reason?: string } => {
-    // #2346: the status is re-read inside the unit — the
-    // pre-read status is never trusted across the boundary, so
-    // an evaluated→promoted interleave can never double-apply.
-    const fresh = getChallenger(sql, userLogin, challengerId);
-    if (
-      !fresh ||
-      fresh.status !== "evaluated" ||
-      !fresh.evaluation ||
-      fresh.evaluation.verdict !== "pass"
-    ) {
-      return {
-        ok: false,
-        reason: `challenger status changed before the promotion unit ran (now ${fresh ? fresh.status : "missing"}); promotion refused without applying`,
-      };
-    }
-    let prior: unknown = null;
-    let applied: unknown = null;
-    let weightsVersion: number | null = null;
-    if (fresh.kind === "weights") {
-      const weightTargets = targets as Array<{
-        strategy: string;
-        regime: string;
-        weight: number;
-      }>;
-      const current = getStrategyWeightsV2(sql);
-      prior = {
-        weights: weightTargets.map((t) => {
-          const key = weightsV2Key(t.strategy, t.regime);
-          return {
-            strategy: t.strategy,
-            regime: t.regime,
-            weight: current[key] ?? null,
-            rowExisted: key in current,
-          };
-        }),
-      };
-      const res = applyWeightsV2Targets(sql, weightTargets, {
-        actor: input.actor,
-        rationale: `champion/challenger promotion ${fresh.id} (${fresh.title}); frozen set ${fresh.evalSetVersion} holdout pass; approved by ${approver}`,
-        now,
-      });
-      if (res.halted) return { ok: false, reason: "adaptation is halted by the kill switch; promotion refused" };
-      applied = { weights: res.applied };
-      weightsVersion = currentWeightsVersion(sql);
-    } else {
-      const activeStrategies = strategies as string[];
-      prior = { activeSet: getActiveStrategySet(sql, userLogin) };
-      const version = appendActiveSet(sql, userLogin, activeStrategies, fresh.id, now);
-      applied = { activeSet: { strategies: activeStrategies, version } };
-    }
-    recordPromotion(sql, fresh, "promoted", prior, applied, weightsVersion, input.actor, null, now);
-    setChallengerStatus(sql, fresh, "promoted", undefined, now);
-    return { ok: true };
-  };
-  return runPromotionUnit(txStorage, "championChallenger.promote", transition);
+): Promise<{ ok: boolean; reason?: string }> {
+  await ensureChallengerTables(env);
+  return promotion(env).promote(userLogin, challengerId, input);
 }
 
-export function resolveChallengerOutcome(
-  sql: any,
+export async function resolveChallengerOutcome(
+  env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
   input: {
@@ -686,174 +449,17 @@ export function resolveChallengerOutcome(
     reason: string;
     now?: Date;
   },
-  txStorage?: DoTransactionStorage | null
-): { ok: boolean; reason?: string } {
-  ensureChallengerTables(sql);
-  const now = input.now ?? new Date();
-  const challenger = getChallenger(sql, userLogin, challengerId);
-  if (!challenger) return { ok: false, reason: "challenger not found for this tenant" };
-
-  if (input.outcome === "keep_champion") {
-    if (challenger.status !== "evaluated") {
-      return { ok: false, reason: "keep-champion resolves an evaluated challenger" };
-    }
-    const transition = (): { ok: boolean; reason?: string } => {
-      // #2346: status re-read inside the unit, as in promote.
-      const fresh = getChallenger(sql, userLogin, challengerId);
-      if (!fresh || fresh.status !== "evaluated") {
-        return {
-          ok: false,
-          reason: `challenger status changed before the resolve unit ran (now ${fresh ? fresh.status : "missing"}); keep-champion refused without applying`,
-        };
-      }
-      recordPromotion(sql, fresh, "keep_champion", null, null, null, input.actor, input.reason, now);
-      setChallengerStatus(sql, fresh, "kept_champion", undefined, now);
-      return { ok: true };
-    };
-    return runPromotionUnit(txStorage, "championChallenger.resolveKeepChampion", transition);
-  }
-
-  // retire_strategy: consequential — same approval discipline as promotion.
-  const strategy = challenger.spec.retireStrategy;
-  if (!strategy) return { ok: false, reason: "challenger carries no retireStrategy" };
-  const approver = approvedApprover(sql, userLogin, challengerId);
-  if (!approver) {
-    return {
-      ok: false,
-      reason: "no authorized approval record; retiring a strategy requires explicit human/owner approval",
-    };
-  }
-  if (input.actor !== approver) {
-    return { ok: false, reason: "the actor must be the authorized approver of record" };
-  }
-  if (isAdaptationHalted(sql)) {
-    return { ok: false, reason: "adaptation is halted by the kill switch; retirement refused" };
-  }
-  const transition = (): { ok: boolean; reason?: string } => {
-    // #2346: the prior gate snapshot is read inside the unit —
-    // it is the rollback data for the state the unit changes.
-    const fresh = getChallenger(sql, userLogin, challengerId);
-    if (!fresh) {
-      return { ok: false, reason: "challenger not found for this tenant" };
-    }
-    const prior = {
-      gate: {
-        strategy,
-        rowExisted: hasStrategyGateRow(sql, strategy),
-        gatedOff: isStrategyGatedOff(sql, strategy),
-        cap: getStrategyWeightCap(sql, strategy),
-      },
-    };
-    const out = applyAdaptation(
-      sql,
-      {
-        actor: input.actor,
-        subject: `strategy-gate:${strategy}`,
-        parameter: "gate",
-        before: prior.gate.gatedOff ? "off" : "on",
-        after: "off",
-        delta: null,
-        rationale: `retire strategy via challenger ${fresh.id}: ${input.reason}`,
-        dataWindow: `frozen set ${fresh.evalSetVersion}`,
-      },
-      () => setStrategyGate(sql, strategy, true, now),
-      now,
-      { enforceBudgets: false }
-    );
-    if (!out.applied) return { ok: false, reason: out.reason ?? "adaptation seam refused" };
-    recordPromotion(sql, fresh, "retire_strategy", prior, { gate: { strategy, gatedOff: true } }, null, input.actor, input.reason, now);
-    setChallengerStatus(sql, fresh, "retired", undefined, now);
-    return { ok: true };
-  };
-  return runPromotionUnit(txStorage, "championChallenger.resolveRetire", transition);
+): Promise<{ ok: boolean; reason?: string }> {
+  await ensureChallengerTables(env);
+  return promotion(env).resolveOutcome(userLogin, challengerId, input);
 }
 
-export function rollbackChallengerPromotion(
-  sql: any,
+export async function rollbackChallengerPromotion(
+  env: StrategyClusterEnv,
   userLogin: string,
   challengerId: string,
   input: { actor: string; now?: Date },
-  txStorage?: DoTransactionStorage | null
-): { ok: boolean; reason?: string } {
-  ensureChallengerTables(sql);
-  const now = input.now ?? new Date();
-  const challenger = getChallenger(sql, userLogin, challengerId);
-  if (!challenger) return { ok: false, reason: "challenger not found for this tenant" };
-  const records = listPromotionRecords(sql, userLogin, challengerId);
-  const rolledBack = records.some((r) => r.action === "rollback");
-  const target = [...records]
-    .reverse()
-    .find((r) => r.action === "promoted" || r.action === "retire_strategy");
-  if (!target || rolledBack) {
-    return { ok: false, reason: "no live promotion to roll back" };
-  }
-  if (isAdaptationHalted(sql)) {
-    return { ok: false, reason: "adaptation is halted by the kill switch; rollback refused" };
-  }
-
-  const transition = (): { ok: boolean; reason?: string } => {
-    // #2346: the rollback target is re-derived from records
-    // read inside the unit — the promotion record is the
-    // unit's own input, never a pre-read snapshot.
-    const freshRecords = listPromotionRecords(sql, userLogin, challengerId);
-    const freshRolledBack = freshRecords.some((r) => r.action === "rollback");
-    const target = [...freshRecords]
-      .reverse()
-      .find((r) => r.action === "promoted" || r.action === "retire_strategy");
-    if (!target || freshRolledBack) {
-      return { ok: false, reason: "no live promotion to roll back" };
-    }
-
-    if (target.action === "promoted" && target.prior?.weights) {
-      const res = applyWeightsV2Targets(
-        sql,
-        (target.prior.weights as Array<{ strategy: string; regime: string; weight: number | null }>).map(
-          (w) => ({ strategy: w.strategy, regime: w.regime, weight: w.weight })
-        ),
-        {
-          actor: input.actor,
-          rationale: `rollback of challenger promotion ${challenger.id}; exact restore of prior weights state`,
-          now,
-        }
-      );
-      if (res.halted) return { ok: false, reason: "adaptation is halted by the kill switch; rollback refused" };
-    } else if (target.action === "promoted" && target.prior?.activeSet !== undefined) {
-      const priorSet = target.prior.activeSet as ActiveStrategySet | null;
-      appendActiveSet(sql, userLogin, priorSet?.strategies ?? [], challenger.id, now);
-    } else if (target.action === "retire_strategy" && target.prior?.gate) {
-      const gate = target.prior.gate as {
-        strategy: string;
-        rowExisted: boolean;
-        gatedOff: boolean;
-      };
-      const out = applyAdaptation(
-        sql,
-        {
-          actor: input.actor,
-          subject: `strategy-gate:${gate.strategy}`,
-          parameter: "gate",
-          before: "off",
-          after: gate.rowExisted ? (gate.gatedOff ? "off" : "on") : "none",
-          delta: null,
-          rationale: `rollback of strategy retirement ${challenger.id}; exact restore`,
-          dataWindow: `frozen set ${challenger.evalSetVersion}`,
-        },
-        () =>
-          setStrategyGate(
-            sql,
-            gate.strategy,
-            gate.rowExisted ? gate.gatedOff : null,
-            now
-          ),
-        now,
-        { enforceBudgets: false }
-      );
-      if (!out.applied) return { ok: false, reason: out.reason ?? "adaptation seam refused" };
-    }
-
-    recordPromotion(sql, challenger, "rollback", target.prior, null, currentWeightsVersion(sql), input.actor, "rollback of promotion", now);
-    setChallengerStatus(sql, challenger, "rolled_back", undefined, now);
-    return { ok: true };
-  };
-  return runPromotionUnit(txStorage, "championChallenger.rollback", transition);
+): Promise<{ ok: boolean; reason?: string }> {
+  await ensureChallengerTables(env);
+  return promotion(env).rollback(userLogin, challengerId, input);
 }

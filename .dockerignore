@@ -24,10 +24,12 @@
 !scripts/**
 !config
 !config/**
-!generated
-!generated/**
 !docs
 docs/*
-!docs/knowledge-corpus-seed-manifest.json
-!evaluations
-!evaluations/**
+!docs/architecture
+docs/architecture/*
+!docs/architecture/domains
+docs/architecture/domains/*
+!docs/architecture/domains/data
+docs/architecture/domains/data/*
+!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json

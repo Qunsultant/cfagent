@@ -63,8 +63,8 @@ vi.mock("../src/observability/structuredLogger", () => {
   return { createStructuredLogger: () => logger };
 });
 
-vi.mock("../src/data/createChainSchedulePorts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/data/createChainSchedulePorts")>();
+vi.mock("../src/supra/supratik/adapters/createChainSchedulePorts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supratik/adapters/createChainSchedulePorts")>();
   return {
     ...actual,
     projectAfterTransition: vi.fn(async () => ({ projected: true })),
@@ -73,7 +73,7 @@ vi.mock("../src/data/createChainSchedulePorts", async (importOriginal) => {
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { compileGoal } from "../src/orchestrate";
-import { projectAfterTransition } from "../src/data/createChainSchedulePorts";
+import { projectAfterTransition } from "../src/supra/supratik/adapters/createChainSchedulePorts";
 import { MockD1Database } from "./mock-d1";
 
 const DEPLOY_DEFAULT = "deploy-default-tenant";

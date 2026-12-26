@@ -8,12 +8,12 @@ import { AlpacaSignInCard } from "./AlpacaSignInCard";
 import { apiFetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 import { syncTarget, connectStatusEndpoint } from "./brokerEndpoints";
-import { brokerPresentation, defaultBrokerId } from "../trading";
+import { brokerPresentation, defaultBrokerId } from "../trading/client";
 import { PublicTokenCard } from "./PublicTokenCard";
 import { AccountBindingSelector } from "./AccountBindingSelector";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
 import { adoptAccountBinding } from "./accountBindingStore";
-import { brokerCredentialGuidance, isBrokerId, buildDefaultBrokerAssetAccountRegistry } from "../trading";
+import { brokerCredentialGuidance, isBrokerId, buildDefaultBrokerAssetAccountRegistry } from "../trading/client";
 import { brokerOptionsFromRegistry } from "./brokerOptions";
 import { fetchWatchlists, type ETradeWatchlist } from "./accountApi";
 import {

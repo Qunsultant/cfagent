@@ -1,7 +1,7 @@
 /**
  * Route inventory pin for Qunsultant/cfagent#2902 (server.ts refactor by domain).
  *
- * Contract: docs/architecture/server-refactor-contract.md section 5.
+ * Contract: docs/architecture/domains/application/server-refactor-contract.md section 5.
  * This pin asserts, in dispatch order, every path branch of the Worker entry
  * (src/server.ts handleFetch + src/server/routes/*.ts handlers), reconstructed
  * by walking handleFetch and expanding each delegation call in place into its
@@ -247,7 +247,11 @@ function regexLiterals(cond: string): string[] {
     while (k < cond.length && /[a-z]/.test(cond[k])) k++;
     const lit = cond.slice(i, j + 1) + cond.slice(j + 1, k);
     const rest = cond.slice(k);
-    if (rest.startsWith(".test(path)") || rest.startsWith(".test (path)") || cond.includes("path.match(")) {
+    if (
+      rest.startsWith(".test(path)") ||
+      rest.startsWith(".test (path)") ||
+      cond.includes("path.match(")
+    ) {
       out.push(lit);
     }
     i = j;
@@ -275,10 +279,7 @@ function resolveCommercialPrefixes(cond: string): string {
   let out = cond;
   for (const [name, value] of Object.entries(prefixes)) {
     out = out
-      .replace(
-        new RegExp(`path\\.startsWith\\(${name}\\)`, "g"),
-        `path.startsWith("${value}")`,
-      )
+      .replace(new RegExp(`path\\.startsWith\\(${name}\\)`, "g"), `path.startsWith("${value}")`)
       .replace(new RegExp(`path === ${name}`, "g"), `path === "${value}"`);
   }
   return out;
@@ -299,7 +300,9 @@ function conditionTokens(cond: string): string[] {
   // ever differs from its old literal, that is a route change and
   // this pin fails; it is never silently absorbed.
   cond = resolveCommercialPrefixes(cond);
-  const methods = [...new Set([...cond.matchAll(/request\.method === "([A-Z]+)"/g)].map((m) => m[1]))];
+  const methods = [
+    ...new Set([...cond.matchAll(/request\.method === "([A-Z]+)"/g)].map((m) => m[1])),
+  ];
   const method = methods.length ? methods.join("|") : "ANY";
   const toks: { index: number; text: string }[] = [];
   for (const m of cond.matchAll(/path === "([^"]+)"/g)) {
@@ -412,7 +415,11 @@ function reconstruct(): string[] {
   // Slice 7 (#2902): PREMIUM_GATEWAY_INSTANCE is defined in
   // routes/platform.ts and re-exported from server.ts at its old
   // position, so the handleFetch end marker matches either spelling.
-  let end = serverLines.findIndex((l) => l.startsWith("export const PREMIUM_GATEWAY_INSTANCE") || l.startsWith('export { PREMIUM_GATEWAY_INSTANCE }'));
+  let end = serverLines.findIndex(
+    (l) =>
+      l.startsWith("export const PREMIUM_GATEWAY_INSTANCE") ||
+      l.startsWith("export { PREMIUM_GATEWAY_INSTANCE }"),
+  );
   if (end < 0) end = serverLines.length;
   const regionLines = serverLines.slice(start, end);
   const modules: Record<string, string> = {};
@@ -422,7 +429,10 @@ function reconstruct(): string[] {
   for (const routesDir of ["src/server/routes", "src/supra/suprapub/doors"]) {
     if (existsSync(routesDir)) {
       for (const f of readdirSync(routesDir).filter((x) => x.endsWith(".ts"))) {
-        modules[`${routesDir}/${f.replace(/\.ts$/, "")}`] = readFileSync(`${routesDir}/${f}`, "utf8");
+        modules[`${routesDir}/${f.replace(/\.ts$/, "")}`] = readFileSync(
+          `${routesDir}/${f}`,
+          "utf8",
+        );
       }
     }
   }
@@ -515,16 +525,15 @@ const EXPECTED_ROUTES: string[] = [
   "POST /nlq/webhook",
   "POST /api/trading/nlq/webhook",
   "POST /api/nlq/webhook",
+  // #8479/#8487 Slack ingress agents route landed on main without
+  // this inventory row (main-baseline pin fix in #7949 successor;
+  // generated-inventory conversion is the fleet manual-pin gap).
+  "ANY REGEX /^\\/agents\\/(browser-agent|slack-agent|sandbox-agent)\\//",
   "ANY /health",
   "ANY /api/health",
   "POST /api/qa/investigate",
   "POST /api/memory/search",
   "POST PREFIX /api/webhooks/",
-  "ANY /api/social/brief",
-  "ANY /api/social/approval",
-  "ANY /api/social/approvals",
-  "ANY /api/social/posts",
-  "ANY /api/social/token-health",
   "ANY /api/chains/status",
   "ANY /api/chains/reconcile",
   "ANY /api/jobs/history",
@@ -611,7 +620,9 @@ describe("server route inventory pin (#2902)", () => {
 
   it("delegates Core + Privacy + Messaging + Trading + Platform branches in handleFetch in the original order", () => {
     const serverSrc = readFileSync("src/server.ts", "utf8");
-    const calls = [...serverSrc.matchAll(/(?:await )?(handle\w+Routes)\(request, env, url, path/g)].map((m) => m[1]);
+    const calls = [
+      ...serverSrc.matchAll(/(?:await )?(handle\w+Routes)\(request, env, url, path/g),
+    ].map((m) => m[1]);
     // Slice 2 landed the three Core delegations; Slice 3 (#2902) adds the
     // three Auth delegations in their original dispatch positions, between
     // the Core ones. Slice 4 (#2902) adds the three Privacy delegations in
@@ -657,7 +668,6 @@ describe("server route inventory pin (#2902)", () => {
       "handleMessagingSagaRoutes",
       "handleScheduleWebhookRoutes",
       "handleManagedWebhookRoutes",
-      "handleMessagingSocialRoutes",
       "handleNavRoutes",
       "handlePrivacyChainsRoutes",
       "handlePlatformTelemetryRoutes",
@@ -780,7 +790,9 @@ const fetchWorker = async (path: string, method = "GET") => {
   // so a bare env now fails the social_publishing feature gate with
   // 404 before auth. These tests pin dispatch (401 = route exists +
   // auth-gated), not the flag, so the gate stays open here.
-  const res = await worker.fetch(new Request(`https://agent.test${path}`, { method }), { SOCIAL_POSTING_ENABLED: "1" } as any);
+  const res = await worker.fetch(new Request(`https://agent.test${path}`, { method }), {
+    SOCIAL_POSTING_ENABLED: "1",
+  } as any);
   return res;
 };
 
@@ -846,9 +858,7 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     const res = await fetchWorker("/ads.txt");
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/plain");
-    expect(await res.text()).toBe(
-      "google.com, pub-5564352606596961, DIRECT, f08c47fec0942fa0\n",
-    );
+    expect(await res.text()).toBe("google.com, pub-5564352606596961, DIRECT, f08c47fec0942fa0\n");
   });
 
   it("GET /api/features still answers without a session (session optional)", async () => {
@@ -963,13 +973,16 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["POST", "/api/webhooks/platform-events", 503],
       ["POST", "/api/qa/investigate", 401],
       ["POST", "/api/memory/search", 401],
+      // #7884: social delivery is SupraPub registry operations;
+      // legacy /api/social/* is deleted. POSTs validate the
+      // caller auth before the handler.
+      ["GET", "/api/v2/pub/social-briefs", 401],
+      ["POST", "/api/v2/pub/social-briefs", 401],
+      ["POST", "/api/v2/pub/social-approvals", 401],
+      ["GET", "/api/v2/pub/social-approvals", 401],
+      ["GET", "/api/v2/pub/social-posts", 401],
+      ["GET", "/api/v2/pub/social-tokens/health", 401],
       ["GET", "/api/social/brief", 401],
-      ["POST", "/api/social/brief", 401],
-      ["GET", "/api/social/approval", 401],
-      ["POST", "/api/social/approval", 401],
-      ["GET", "/api/social/approvals", 401],
-      ["GET", "/api/social/posts", 401],
-      ["GET", "/api/social/token-health", 401],
       ["POST", "/slack/commands", 503],
       ["POST", "/slack/slash", 503],
       ["POST", "/slack", 503],
@@ -1003,7 +1016,7 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["POST", "/api/telemetry/decisions/abc/decide", 503],
       ["POST", "/api/retrieval/populate-market-graph", 503],
       ["GET", "/mcp/v2", 401],
-      ["GET", "/api/v2/mcp/catalog", 401],
+      ["GET", "/api/v2/mcp/catalogs", 401],
       ["OPTIONS", "/mcp/v2", 204],
       ["GET", "/mcp/scanner", 200],
       ["OPTIONS", "/mcp/scanner", 200],
@@ -1014,8 +1027,10 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
       ["GET", "/api/payments/agentic/balance", 401],
       ["GET", "/payments/agentic/commercial/balance", 401],
       ["GET", "/api/premium/foo", 404],
-      ["POST", "/api/payments/webhook", 404],
-      ["POST", "/payments/webhook", 404],
+      // #8559: settlement executes in the Worker; an unverifiable
+      // provider is default-denied 401 (#148), not the old 404.
+      ["POST", "/api/payments/webhook", 401],
+      ["POST", "/payments/webhook", 401],
       ["POST", "/api/browser/snapshot", 401],
       ["POST", "/browser/snapshot", 401],
       ["POST", "/api/browser/transaction-snap", 401],

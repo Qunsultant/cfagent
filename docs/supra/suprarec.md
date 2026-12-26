@@ -25,6 +25,8 @@ traces, audits, and observes over SupraRec records.
 | Run-detail stamping | Request fields, applied defaults, provenance, and lineage are stamped at the store seam from resolved run facts. A surface names an absent legacy field as unknown with its store; it never invents the value. |
 | Ledger integrity | A row that cannot identify its job/run, contradicts the run's terminal state, or hides its stage evidence is malformed, not merely sparse. |
 
+| Research task ledger | The research run lifecycle record (`research_tasks` + one `research_task_history` row per transition, D1 since #7895) is a SupraRec run-ledger surface: the ledger core owns transitions, evaluation, and stale/retention semantics; the D1 adapter assembles records relationally (`relations()` + `with: { history }`); interrupted-run recovery is a bounded, heartbeat-gated service sweep, never wake-triggered. DO-held `research_task_store` rows are frozen history (suprarec-SW-3: no DO→D1 data migration; D1 starts from defaults). |
+
 SupraRec does not execute jobs (SupraFlo), decide when they fire (SupraTik),
 carry signals (SupraQue), publish outputs (SupraPub), judge performance
 (SupraAud), or render the human surface (SupraExp).
@@ -220,4 +222,4 @@ on failed records only) and its event-log adapter
 port, no new table). SupraPub records through the port; the queue
 retry consumer reads the claim-check record back by id.
 
-**DO-exit D1 adapters (#7530):** `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
+**DO-exit D1 adapters (#7530):** `src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts`, `src/supra/suprarec/adapters/d1RunRegistryAdapter.ts`, `src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts`, `src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

@@ -16,10 +16,10 @@
  * resolved job's registered source — the carrier selects a job, it
  * never re-points a job at another provider.
  */
-import { jobDefinitionSpec } from "../config/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../supra/supraflo/core/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
-import { bindJobDefinitionParams, type JobDefinitionParams } from "./jobDefinitionParamBinders";
-import { buildJobConfigFromSpec, type RawJobConfig } from "./jobDefinitionSpecBuilder";
+import { bindJobDefinitionParams, type JobDefinitionParams } from "../supra/supraflo/core/jobDefinitionParamBinders";
+import { buildJobConfigFromSpec, type RawJobConfig } from "../supra/supraflo/core/jobDefinitionSpecBuilder";
 
 export interface FeedRunInputDefinition {
   /** The registered feed job the run pulls (source-resolved). */

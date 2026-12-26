@@ -26,8 +26,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
+vi.mock("@supra/tap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/tap")>()),
   fetchAllUsStockListings: async () => {
     if (listingsState.fail) throw new Error("listings upstream down");
     return Array.from({ length: listingsState.size }, (_, i) => ({
@@ -48,7 +48,7 @@ import {
 } from "../src/server/routes/handlers/brokerScreen";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
 
 function fakeResult(overrides: Record<string, unknown> = {}): any {
   return {

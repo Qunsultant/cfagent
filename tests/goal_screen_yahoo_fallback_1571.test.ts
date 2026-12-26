@@ -52,7 +52,7 @@ import {
   createYahooStockScreener,
   executeGoalScreenRun,
 } from "../src/services/screeningRuntime";
-import { generateGoalScreenPdf } from "../src/services/goalScreenReports";
+import { generateGoalScreenPdf } from "@supra/doc";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";
 
 vi.mock("../src/services/goalScreenWorkflowSubmission", () => ({

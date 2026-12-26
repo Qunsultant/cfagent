@@ -44,7 +44,7 @@ import {
   createOtelJobPipelineTracesStepJournal,
   type OtelJobPipelineTracesObserverDeps,
 } from "../src/observability/otelJobPipelineTraces";
-import { identityJobStepJournal } from "../src/services/jobPipelineEngine";
+import { identityJobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { ensureOtelContextManager } from "../src/observability/otelTraces";
 
 // The OTel API ships with a no-op context manager; the

@@ -1,6 +1,6 @@
 import type { TradeOrderContext } from "../trading/tradeOrderContext";
 import type { ScheduleProvenance } from "../../schedule";
-import type { ScheduleSource } from "../../config/scheduleSourceModes";
+import type { ScheduleSource } from "@supra/tik/config";
 
 export interface ScheduledTaskItem {
   id: string;

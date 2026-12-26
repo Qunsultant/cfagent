@@ -22,7 +22,7 @@
 import type { Env, FiberExecutionRecord, TWAPOrderConfig, AuditEvent } from "../types";
 import { DatabaseORM } from "../orm";
 import { AGENT_DIDS } from "../agents/did";
-import { auditEventPort } from "../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 
 export type FiberCheckpointErrorCode =
   | "fiber_checkpoint_corrupt"
@@ -245,7 +245,7 @@ export class ETradeDurableFiberService {
     }
     if (!this.orm?.events) return null;
     const events = this.orm.events;
-    const checkpointRows = events.findMany({
+    const checkpointRows = await events.findMany({
       where: { sessionId: this.sessionId, type: "FIBER_CHECKPOINT" },
     });
     const mine = checkpointRows.filter(
@@ -254,7 +254,7 @@ export class ETradeDurableFiberService {
     if (mine.length > 0) {
       return this.checkpointFromRows(fiberId, name, totalSteps, mine, null);
     }
-    const startedRow = events.findById(`evt_${anchor}`);
+    const startedRow = await events.findById(`evt_${anchor}`);
     return this.checkpointFromRows(fiberId, name, totalSteps, [], startedRow ?? null);
   }
 

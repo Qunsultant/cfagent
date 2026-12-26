@@ -26,7 +26,7 @@
  */
 
 import { PublicMcpClient, PublicMcpError, type PublicMcpTool } from "./publicMcp";
-import { pickArgs, missingRequired, parseToolJson } from "../../services/publicData";
+import { pickArgs, missingRequired, parseToolJson } from "@supra/tap";
 
 /**
  * The only tools this client will call. Verified against Public's

@@ -315,10 +315,15 @@ copies. Compose `tekhub` builds it with
 `HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
 the platform image. Per-hub bundle budgets live in
 `config/hub-image.json`; runtime contents are pinned by
-`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
+`tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
 ## onStart evacuation (#7893)
+
+Research stage deps (#7895): `researchWorkflowStageDeps` composes
+the D1 research task ledger alongside the research store ports and
+fails closed when either is unbound; SupraFlo executes the stages,
+the ledger record lives in D1 under SupraRec.
 
 Async-job queued recovery and stale-running recovery ride the
 stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the

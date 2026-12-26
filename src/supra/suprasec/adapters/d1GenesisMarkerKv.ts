@@ -37,13 +37,7 @@
  * re-claim on first login after the move, and the DO markers
  * are inert once the login flow stops reading them.
  */
-import {
-  D1GenesisMarkerStore,
-  D1MembershipStore,
-  GENESIS_MARKER_GLOBAL_USER,
-  createD1MembershipDb,
-  createD1MembershipKv,
-} from "../../../data/d1MembershipAdapter";
+import { D1GenesisMarkerStore, D1MembershipStore, GENESIS_MARKER_GLOBAL_USER, createD1MembershipDb, createD1MembershipKv } from "./d1MembershipAdapter";
 import {
   createD1ProposalsDb,
   createD1ProposalsKv,

@@ -4,7 +4,7 @@
  * generate stage's persisted output family, on the CDO data
  * foundation in every residency (the #3548 pattern, the
  * analyzed store's shape transposed):
- *  - in-memory, DO-SQLite (Repository core), and D1 (drizzle)
+ *  - in-memory and D1 (drizzle)
  *    adapters share one semantics: newest-first per generate
  *    job, keep-per-job prune, latestUsable skipping
  *    failed/empty runs so a failed run never poisons reads;
@@ -33,25 +33,15 @@ import {
   D1GeneratedDatasetStore,
   ensureGeneratedDatasetSchema,
 } from "../src/data/d1GeneratedDatasetAdapter";
-import {
-  DoSqliteGeneratedDatasetStore,
-  GENERATED_DATASET_SCHEMA_MIGRATION,
-  GENERATED_DATASET_SCHEMA_STORE,
-} from "../src/data/doSqliteGeneratedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { createGeneratedDatasetPorts } from "../src/data/createGeneratedDatasetPorts";
-import {
-  DRIZZLE_MIGRATIONS,
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobGeneratedDatasets } from "../src/data/drizzleSchema";
 import type {
   GeneratedDatasetStore,
   GeneratedDatasetStoreInput,
 } from "../src/data/generatedDatasetPorts";
-import type { SqlStorage } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
 class MockD1Database {
@@ -102,19 +92,6 @@ class MockD1Database {
   }
 }
 
-/** node:sqlite double for the SqlStorage seam (same shape as the J1 suite's). */
-class SqliteTestStorage {
-  readonly sqlite = new DatabaseSync(":memory:");
-  exec(query: string, ...params: unknown[]): unknown[] {
-    const stmt = this.sqlite.prepare(query);
-    if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-      return stmt.all(...(params as never[])) as unknown[];
-    }
-    stmt.run(...(params as never[]));
-    return [];
-  }
-}
-
 const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
@@ -161,7 +138,12 @@ function input(
             errorMessage: null,
           },
         ],
-        canonical: { status: "not_wired", reportId: null, fanoutCode: null, reason: "canonical_report_store_not_wired" },
+        canonical: {
+          status: "not_wired",
+          reportId: null,
+          fanoutCode: null,
+          reason: "canonical_report_store_not_wired",
+        },
       },
     ],
     summary: {
@@ -200,10 +182,7 @@ async function conformance(make: () => GeneratedDatasetStore) {
   const second = await store.store(input("run-2", T0 + 60_000));
   expect((await store.latest(JOB))?.run.runId).toBe("run-2");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
-  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual([
-    "run-2",
-    "run-1",
-  ]);
+  expect((await store.listRuns(JOB)).map((a) => a.run.runId)).toEqual(["run-2", "run-1"]);
   expect((await store.listRuns(JOB, 1)).map((a) => a.run.runId)).toEqual(["run-2"]);
   // Round-trip fidelity: a read is the stored artifact, parsed fresh.
   const read = await store.latest(JOB);
@@ -250,20 +229,10 @@ describe("generated-dataset store conformance (#3538)", () => {
     await conformance(() => new InMemoryGeneratedDatasetStore());
   });
 
-  it("DO-SQLite residency (legacy ensure)", async () => {
-    const sql = new SqliteTestStorage();
-    await conformance(
-      () => new DoSqliteGeneratedDatasetStore(sql as unknown as SqlStorage),
-    );
-  });
-
   it("D1 residency (drizzle over the mock)", async () => {
     const mock = new MockD1Database();
     await conformance(
-      () =>
-        new D1GeneratedDatasetStore(
-          createD1GeneratedDatasetDb(mock as unknown as D1Database),
-        ),
+      () => new D1GeneratedDatasetStore(createD1GeneratedDatasetDb(mock as unknown as D1Database)),
     );
   });
 
@@ -272,34 +241,13 @@ describe("generated-dataset store conformance (#3538)", () => {
     await store.store(input("run-1", T0));
     await store.store(input("run-2", T0 + 1000));
     await store.store(input("run-3", T0 + 2000));
-    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual([
-      "run-3",
-      "run-2",
-    ]);
-  });
-
-  it("the DO managed mode records its declared migration in the ledger", async () => {
-    const sql = new SqliteTestStorage();
-    const store = new DoSqliteGeneratedDatasetStore(sql as unknown as SqlStorage, {
-      schemaMigrationMode: "managed",
-    });
-    await store.store(input("run-1", T0));
-    const ledger = sql.sqlite
-      .prepare(
-        "SELECT version, name FROM mas_schema_migrations WHERE store = ?",
-      )
-      .all(GENERATED_DATASET_SCHEMA_STORE) as Array<{ version: number; name: string }>;
-    expect(ledger).toEqual([
-      {
-        version: GENERATED_DATASET_SCHEMA_MIGRATION.version,
-        name: GENERATED_DATASET_SCHEMA_MIGRATION.name,
-      },
-    ]);
-    expect((await store.latest(JOB))?.run.runId).toBe("run-1");
+    expect((await store.listRuns(JOB, 10)).map((a) => a.run.runId)).toEqual(["run-3", "run-2"]);
   });
 
   it("job_generated_datasets is externalized and runtime ensure is a no-op (#7331)", async () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     expect(externalTableSql("job_generated_datasets")).toContain("job_generated_datasets");
     const mock = new MockD1Database();
     const applied = await ensureGeneratedDatasetSchema(
@@ -311,9 +259,7 @@ describe("generated-dataset store conformance (#3538)", () => {
   it("the composition root returns null without AGENT_DB", () => {
     expect(createGeneratedDatasetPorts({})).toBeNull();
     const mock = new MockD1Database();
-    expect(
-      createGeneratedDatasetPorts({ AGENT_DB: mock as unknown as D1Database }),
-    ).not.toBeNull();
+    expect(createGeneratedDatasetPorts({ AGENT_DB: mock as unknown as D1Database })).not.toBeNull();
   });
 });
 

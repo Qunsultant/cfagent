@@ -42,7 +42,6 @@ import { resolveChannelBroker } from "../channelBroker";
 import { TradingPlatformRegistry } from "../registry";
 import type { BrokerId } from "../../services/tenantProviders";
 import { getPlatformCapabilitiesDeskSummary } from "../../services/platformKnowledge";
-import { actorGateway } from "../../services/cloudflareActorGateway";
 
 /**
  * Normalizes speech-to-text transcript for financial and trading intents.
@@ -343,7 +342,7 @@ export class ETradeVoiceTradingService {
     // Issue #1262 Phase 3: cancellation runs through the shared
     // engine (preview-tier gate + previewed-only update). The spoken
     // rendering below is unchanged.
-    const outcome = cancelPreviewedOrder({
+    const outcome = await cancelPreviewedOrder({
       trades: this.orm?.trades ?? null,
       principal: this.principal,
       orderId: specifiedOrderId,
@@ -1077,69 +1076,25 @@ export class ETradeVoiceTradingService {
 }
 
 /**
- * Issue #815: a per-turn voice forwarder. The worker isolate hosting the
- * WebSocket has no ORM (an ORM wraps a specific Durable Object's
- * storage.sql), so a voice turn's persistence-backed work is forwarded
- * to the session user's OrchestratorAgent DO, whose
- * POST /trading/voice/turn route runs ETradeVoiceTradingService against
- * the DO's real ORM.
+ * Issue #815 / #8483: a per-turn voice forwarder. The Worker
+ * WebSocket route composes it Worker-side
+ * (createWorkerVoiceTurnForwarder in
+ * src/server/routes/workerChannelContext.ts), running the shared
+ * voice desk handler over D1 deps in the Worker isolate — the
+ * OrchestratorAgent DO forward is retired.
  */
 export type VoiceTurnForwarder = (
   request: VoiceTradingTurnRequest
 ) => Promise<VoiceTradingTurnResponse>;
 
 /**
- * Builds the orchestrator voice-turn forwarder for one session user.
- * The DO instance is keyed by, and the x-user-login header set from,
- * the worker-verified session identity the caller passes in — never
- * from caller-asserted input. Throws when the ORCHESTRATOR_AGENT binding is
- * unavailable or the DO rejects the turn, so a missing orchestrator
- * path fails loud instead of falling back to an ORM-less local turn
- * (the #781 contract).
- */
-export function createOrchestratorVoiceTurnForwarder(env: Env, userLogin: string): VoiceTurnForwarder {
-  return async (request: VoiceTradingTurnRequest): Promise<VoiceTradingTurnResponse> => {
-    // Issue #815 (via ActorGateway, #1779): an unbound ORCHESTRATOR_AGENT
-    // binding now throws the gateway's named error at the dispatch
-    // below (the #781 fail-loud contract, unchanged) instead of
-    // falling back to an ORM-less local turn.
-    const response = await actorGateway.dispatch(
-      env.ORCHESTRATOR_AGENT,
-      userLogin,
-      new Request("https://agent.internal/trading/voice/turn", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-login": userLogin,
-        },
-        body: JSON.stringify({
-          transcript: request.transcript ?? request.rawTranscript ?? "",
-          // Issue #3720: the copilot-context carrier rides the
-          // forward, so the DO route can resolve the turn's voice
-          // activation. Broker facts are never forwarded — the
-          // route resolves them server-side.
-          ...(request.sourceTab ? { sourceTab: request.sourceTab } : {}),
-        }),
-      })
-    );
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new Error(
-        `Orchestrator rejected the voice turn forward (HTTP ${response.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`
-      );
-    }
-    return (await response.json()) as VoiceTradingTurnResponse;
-  };
-}
-
-/**
  * Handle duplex WebSocket voice connection session (compatible with Cloudflare Voice Agent protocol)
  *
- * Issue #815: when no ORM is injected but a `forwardTurn` forwarder is
- * provided (the worker WebSocket route's wiring), each speech turn is
- * forwarded to the session user's orchestrator DO and executed there
- * against the real ORM. With an ORM injected, turns execute locally as
- * before. With neither, NLQ turns keep failing honestly (#781).
+ * Issue #815 / #8483: when no ORM is injected but a `forwardTurn`
+ * forwarder is provided (the Worker WebSocket route's wiring), each
+ * speech turn executes through the Worker-composed voice desk over
+ * D1. With an ORM injected, turns execute locally as before. With
+ * neither, voice turns keep failing honestly (#781).
  */
 export async function handleVoiceWebSocketConnection(
   ws: WebSocket,

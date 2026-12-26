@@ -5,7 +5,7 @@ links to the individual architecture docs. It duplicates nothing — it
 links. Each section below links to its individual doc, or states it as
 pending with its owning issue. Delivery rules live in
 [gitops](../../agents/gitops.md); user journeys live in
-[ux-architecture](../UX/ux-architecture.md).
+[ux-architecture](../domains/UX/ux-architecture.md).
 
 **Technology, cloud, and vendor agnostic.** No section of this
 document prescribes a specific vendor, cloud, or framework as the
@@ -19,24 +19,24 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Enterprise architecture
 
-- [Independent future-state ADD](./ADD.md) — a reviewable
+- [Independent future-state ADD](ADD.md) — a reviewable
   current-state assessment and proposed target architecture (issue #6777).
 
 ## UX architecture
 
-- [UX architecture](../UX/ux-architecture.md) — user journeys,
+- [UX architecture](../domains/UX/ux-architecture.md) — user journeys,
   components, and the token architecture (CPO lane).
-- Related assessments: [assessment-01](../docs/architecture/UX/assessment-01.md),
-  [design-system-01](../docs/architecture/UX/design-system-01.md),
-  [exceptions-01](../docs/architecture/UX/exceptions-01.md).
+- Related assessments: [assessment-01](../docs/architecture/domains/UX/assessment-01.md),
+  [design-system-01](../docs/architecture/domains/UX/design-system-01.md),
+  [exceptions-01](../docs/architecture/domains/UX/exceptions-01.md).
 
 ## Application architecture
 
-- [Screener](../application/screener.md) and
-  [API / MCP](../application/api-mcp.md) (CPO lane).
-- [API model and stack](../application/api-model-stack.md) — one
+- [Screener](../domains/application/screener.md) and
+  [API / MCP](../domains/application/api-mcp.md) (CPO lane).
+- [API model and stack](../domains/application/api-model-stack.md) — one
   schema, one door, one docs page; the [adapter
-  contract](../application/api-adapter-contract.md); the
+  contract](../domains/application/api-adapter-contract.md); the
   [supraway](../../supra/supraway.md) for building APIs, MCPs,
   services, and routes.
 - A consolidated `application.md` is pending as follow-up under this
@@ -49,24 +49,24 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   (CAIO lane, issue #576, tracked by #571, both closed) — the agentic
   target architecture of record: re-baselined runtime, Phase 2 slice,
   gate record.
-- Related material in [agentic/](../agentic/):
-  [doors-and-layers](../agentic/doors-and-layers.md) (invocation model —
+- Related material in [agentic/](../domains/agentic):
+  [doors-and-layers](../domains/agentic/doors-and-layers.md) (invocation model —
   channels, turns, doors, agents — Agent Mesh program #2225, landed via
   #2256),
-  [agents-sdk-conformance-matrix](../agentic/agents-sdk-conformance-matrix.md)
+  [agents-sdk-conformance-matrix](../domains/agentic/agents-sdk-conformance-matrix.md)
   (fleet conformance, goal G7 round 1, landed via #2339),
-  [think-or-DO](../agentic/think-or-DO.md) (Think vs DO, placed for
+  [think-or-DO](../domains/agentic/think-or-DO.md) (Think vs DO, placed for
   #1926),
-  [multi-turn-agentic-workflows](../agentic/multi-turn-agentic-workflows.md)
+  [multi-turn-agentic-workflows](../domains/agentic/multi-turn-agentic-workflows.md)
   (one stage contract, two executors; design note for #3069 R9),
-  [agents-workflows-schedules-queues-platforms-lifecycle](../agentic/agents-workflows-schedules-queues-platforms-lifecycle.md)
+  [agents-workflows-schedules-queues-platforms-lifecycle](../domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md)
   (the target architecture for agents, workflows, schedules,
   queues, platforms and lifecycle, and its current state; the
   2026-11-09 discussion recorded on #3842, doc filed as #3844),
-  [agent-as-a-service](../agentic/agent-as-a-service.md),
-  [social-delivery-and-scheduled-pipelines](../agentic/social-delivery-and-scheduled-pipelines.md)
+  [agent-as-a-service](../domains/agentic/agent-as-a-service.md),
+  [social-delivery-and-scheduled-pipelines](../domains/agentic/social-delivery-and-scheduled-pipelines.md)
   (social posting #1077 and staged scheduling).
-- [agent-capabilities](../agentic/agent-capabilities.md) — the single
+- [agent-capabilities](../domains/agentic/agent-capabilities.md) — the single
   account of agent capabilities: invocation channels, runtime
   capabilities, tools, workflows, the dual-mode agentic loop
   (deterministic and non-deterministic), and the copilot capability
@@ -83,30 +83,30 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 - **Pending — no owner established.** Integration architecture stays on
   this parent issue (#1449) until a lane claims it; no owner is
   assigned by guess.
-- Related assessment: [assessment-01](../integration/assessment-01.md).
+- Related assessment: [assessment-01](../domains/integration/assessment-01.md).
 
 ## Data architecture
 
 - **Pending — owning issue #1451 (CDO lane).** The consolidated
   `data.md` lands under #1451.
-- Related assessment: [assessment-01](../data/assessment/assessment-01.md).
+- Related assessment: [assessment-01](../domains/data/assessment/assessment-01.md).
 
 ## Security architecture
 
 - **Pending consolidated doc — owning issue #1450 (CISO lane).** The
   consolidated `security.md` lands under #1450.
 - Related material already on main (links, not the consolidated doc):
-  [zero-trust](../security/zero-trust.md),
-  [authn](../security/authn.md), [authz](../security/authz.md),
-  [api-security](../security/api-security.md), and the remaining docs
-  under [security/](../security/) (session store, secrets inventory,
+  [zero-trust](../domains/security/zero-trust.md),
+  [authn](../domains/security/authn.md), [authz](../domains/security/authz.md),
+  [api-security](../domains/security/api-security.md), and the remaining docs
+  under [security/](../domains/security) (session store, secrets inventory,
   workflow security, IAAA assurance).
 
 ## Infrastructure architecture
 
-- [Infrastructure](../infrastructure/infrastructure.md) (CTO lane,
+- [Infrastructure](../domains/infrastructure/infrastructure.md) (CTO lane,
   issue #1453, closed).
-- Related assessment: [assessment-01](../infrastructure/assessment-01.md).
+- Related assessment: [assessment-01](../domains/infrastructure/assessment-01.md).
 
 ## Packaging and deployment
 
@@ -121,13 +121,13 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   entry `src/server.ts`), middleware (the IAAA/Hono middleware chain
   — there is no middleware directory; the layer is the chain, not a
   folder), data layer (`src/data/`, ports/adapters).
-- Decisions: [ADR 0034](../adr/0034-cbo-api-layer.md) (CBO lane, #5343),
+- Decisions: [ADR 0034](../adr/application/0034-cbo-api-layer.md) (CBO lane, #5343),
   D11 portability rule — per-piece verdicts (Hono, zod, jose,
   chanfana, Drizzle, MCP SDK compliant; API Shield optional edge
   adapter only; `@cloudflare/workers-oauth-provider` out for the
   shared-server role). One API server (#5387) and one MCP server
   (#5386), one security model (IAAA).
-- Canonical endpoints ([ADR 0034](../adr/0034-cbo-api-layer.md) D12):
+- Canonical endpoints ([ADR 0034](../adr/application/0034-cbo-api-layer.md) D12):
   the one MCP server is served at `https://mcp.openaimp.com/mcp`
   and the one API server is served at `https://api.openaimp.com/api`.
   DNS/route setup is part of the one-server build scope.
@@ -140,20 +140,20 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 - **Pending — owning issue #1454 (COO lane).** The consolidated
   `networking.md` lands under #1454.
-- Related assessment: [assessment-01](../network/assessment-01.md).
+- Related assessment: [assessment-01](../domains/network/assessment-01.md).
 
 ## Product architecture
 
 - [Product architecture](../../agents/product-architecture.md) (CPO lane).
-- Related assessment: [assessment-01](../product/assessment/assessment-01.md).
+- Related assessment: [assessment-01](../domains/product/assessment/assessment-01.md).
 
 ## Blocks
 
 - **Pending — home decision open in #7250.** Whether `blocks/` is a
   live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [block-onboarding-contract](../blocks/block-onboarding-contract.md),
-  [contract-stack-mapping](../blocks/contract-stack-mapping.md).
+- Related material: [block-onboarding-contract](../foundations/blocks/block-onboarding-contract.md),
+  [contract-stack-mapping](../foundations/blocks/contract-stack-mapping.md).
 
 ## CI/CD
 
@@ -161,14 +161,14 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
   area with an owning doc or archive is decided under #7250; no home
   is assigned by guess.
 - Related material: [CI/CD selective testing
-  strategy](../cicd-selective-testing-strategy.md).
+  strategy](../domains/cicd/selective-testing-strategy.md).
 
 ## Retention
 
 - **Pending — home decision open in #7250.** Whether `retention/` is
   a live area with an owning doc or archive is decided under #7250; no
   home is assigned by guess.
-- Related material: [retention-1766](../retention/retention-1766.md).
+- Related material: [retention-1766](../domains/data/retention.md).
 
 ## Technical
 
@@ -179,34 +179,34 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 ## Performance
 
-- [Performance](../performance/performance.md) — the area doc.
-- Related: [performance-analysis](../performance/performance-analysis.md),
-  [assessment-02](../performance/assessment-02.md).
+- [Performance](../domains/performance/performance.md) — the area doc.
+- Related: [performance-analysis](../domains/performance/performance-analysis.md),
+  [assessment-02](../domains/performance/assessment-02.md).
 
 ## Business
 
 - **Pending — home decision open in #7250.** Whether `business/` has
   a consolidated doc or stays a folder of area docs is decided under
   #7250; no home is assigned by guess.
-- Related material under [business/](../business/):
-  [platform-capabilities](../business/platform-capabilities.md),
-  [brokerage-data-matrix](../business/brokerage-data-matrix.md),
-  [entitlements-01](../business/entitlements-01.md),
-  [current-state-rules](../business/current-state-rules.md).
+- Related material under [business/](../domains/business):
+  [platform-capabilities](../domains/business/platform-capabilities.md),
+  [brokerage-data-matrix](../domains/business/brokerage-data-matrix.md),
+  [entitlements-01](../domains/business/entitlements-01.md),
+  [current-state-rules](../domains/business/current-state-rules.md).
 
 ## Strategy
 
-- [Strategy](../strategy/strategy-01.md) — the area doc.
+- [Strategy](../foundations/strategy/strategy-01.md) — the area doc.
 
 ## Evolution
 
-- [Evolution](../evolution/evolution-01.md) — the area doc.
+- [Evolution](../planning/evolution/evolution-01.md) — the area doc.
 
 ## Standards conformance
 
 - [Standards](../standards/standards.md) and
   [tech-standards](../../agents/tech-standards.md).
-- [Technology stack](../../technology/tech-stack.md) — every technology
+- [Technology stack](../foundations/technology/tech-stack.md) — every technology
   in use, the decided pieces, and the FOSS-first must-use rule.
 - SOLID / GRASP / GoF conformance anchor is issue #488.
 - Agentic patterns (ReAct, Reflection, Self-correction, Learning, Adaptive Router, Supervisor-Worker, Decentralized-Swarm, etc)
@@ -231,7 +231,7 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 - Related: [blueprint-01](../blueprint/blueprint-01.md),
   [ABOK target blueprint](../blueprint/abok-target-blueprint.md),
-  [design assessment-02](../design/assessment-02.md).
+  [design analysis](../solution/design-analysis.md).
 - A consolidated diagrams doc (system flow, component relationships)
   is pending under this parent issue (#1449); no owner is assigned by
   guess.
@@ -247,7 +247,7 @@ entry here, newest first:
   strategy, evolution (blocks, CI/CD, retention, technical pending
   home decision under #7250).
 - 2026-11-29 — Independent future-state enterprise ADD linked:
-  [enterprise/ADD](./ADD.md), the current-state assessment
+  [enterprise/ADD](ADD.md), the current-state assessment
   and proposed target architecture (issue #6777).
 - 2026-11-25 — Application architecture: the one universal env context
   defined — `UniversalEnvContext` (`src/config/environment.ts`),
@@ -262,27 +262,27 @@ entry here, newest first:
   from its 3-level statement to this 7-level statement. The
   tenant-override home (runtime level) stays an open owner decision;
   no read site changes in this slice. Survey decomposition:
-  [target-state counts §2](../survey/target-state-counts.md) and
-  [per-domain end state, D1 (Config)](../survey/per-domain-end-state.md)
+  [target-state counts §2](../survey/platform/target-state-counts.md) and
+  [per-domain end state, D1 (Config)](../survey/platform/per-domain-end-state.md)
   (issue #6540).
 - 2026-11-18 — Packaging and deployment: canonical endpoints named —
   the one MCP server at https://mcp.openaimp.com/mcp and the one API
   server at https://api.openaimp.com/api (ADR 0034 D12) (issue #5411).
 - 2026-11-18 — Standards conformance: technology stack linked —
-  [tech-stack](../../technology/tech-stack.md) (issue #5404).
+  [tech-stack](../foundations/technology/tech-stack.md) (issue #5404).
 - 2026-11-18 — Technology, cloud, and vendor-agnostic principle
   stated; packaging and deployment section added — the solution is
   containerized per architectural layer (services, API, MCPs,
   frontend, backend, middleware, data layer), runnable on Cloudflare
   Workers and in Docker (multi-cloud, cloud-agnostic) — decisions in
-  [ADR 0034](../adr/0034-cbo-api-layer.md) (D11), container shape owned
+  [ADR 0034](../adr/application/0034-cbo-api-layer.md) (D11), container shape owned
   by #5277 (issue #5399).
 - 2026-11-09 — Agentic architecture: agents, workflows, schedules,
   queues, platforms and lifecycle target architecture added —
-  [agents-workflows-schedules-queues-platforms-lifecycle](../agentic/agents-workflows-schedules-queues-platforms-lifecycle.md)
+  [agents-workflows-schedules-queues-platforms-lifecycle](../domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md)
   (discussion and governing tracker #3842, doc issue #3844).
 - 2026-11-06 — Agentic architecture: agent capabilities account
-  added — [agent-capabilities](../agentic/agent-capabilities.md)
+  added — [agent-capabilities](../domains/agentic/agent-capabilities.md)
   (issue #3520).
 - 2026-11-05 — Agentic architecture section added: links the Agentic
   Target Architecture (#576, tracked by #571) and the six docs under

@@ -105,18 +105,17 @@ declared. Threat detection and containment are incomplete.
   registry, no aliases. Rename = change `name` + regenerate,
   consumer source unchanged (pins:
   `tests/suprasec_operation_rename_7780.test.ts`,
-  `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
+  `tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts`). Gap: the
   platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
-- Standalone SecHub service (#7781, extraction PR 3): the same doors
-  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
-  own D1 `sechubdb` with the security tables, zero DO bindings,
-  `sechub` compose service). SupraHub consumes it behind the
-  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
-  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
+- Standalone service mode (#7781, extraction PR 3): the same doors
+  served alone by a dedicated service entry (own D1 with the security
+  tables, zero DO bindings, profile-gated compose service). SupraHub
+  consumes it behind a mode switch (`in-process` default; `standalone`
+  proxies security paths via the client port, fail-closed 503, plus
   the internal session-resolve door). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
@@ -151,8 +150,8 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
+| Product            | Complete features                                | Evidence                                                                                                 |
+| ------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | SecurityHub / IAAA | Identity; access; membership; policy enforcement | Workers identity/policy enforcement; D1 policy/membership/session/credential/audit state; supralab.md §3 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
@@ -168,15 +167,15 @@ Existing-only extraction first; the following are evaluation candidates
 behind SupraSec ports/adapters, config-switched, default fail-closed —
 none is adopted by this record:
 
-| Concern | Candidates | Notes |
-|---|---|---|
-| Identity / IdP | **Zitadel** (leading, #7722), Logto comparator | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech). |
-| Policy-as-code / PDP | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
-| Policy distribution / PAP sync | **OPAL** (Permit.io, open source) | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency. |
-| Secrets vault | **OpenBao** (Vault fork, MPL-2.0) | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port. |
-| DID / agent identity | standards DID library (#5066) | did:web persistent / did:key ephemeral. |
-| Rate limiting / admission | library/edge adapter (#7720) | Per-user/agent/MCP throttles behind throttle port. |
-| Audit | ours (hash-chain) + SupraAud | Zitadel audit covers identity events only. |
+| Concern                        | Candidates                                           | Notes                                                                                                                                                                                                                                                   |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity / IdP                 | **Zitadel** (leading, #7722), Logto comparator       | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech).                                         |
+| Policy-as-code / PDP           | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
+| Policy distribution / PAP sync | **OPAL** (Permit.io, open source)                    | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency.                            |
+| Secrets vault                  | **OpenBao** (Vault fork, MPL-2.0)                    | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port.                                                                                                                                                                   |
+| DID / agent identity           | standards DID library (#5066)                        | did:web persistent / did:key ephemeral.                                                                                                                                                                                                                 |
+| Rate limiting / admission      | library/edge adapter (#7720)                         | Per-user/agent/MCP throttles behind throttle port.                                                                                                                                                                                                      |
+| Audit                          | ours (hash-chain) + SupraAud                         | Zitadel audit covers identity events only.                                                                                                                                                                                                              |
 
 ### PAP / PDP / PEP / PIP mapping (target)
 

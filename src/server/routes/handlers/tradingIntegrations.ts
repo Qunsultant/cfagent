@@ -83,8 +83,6 @@ export interface TradingIntegrationsRouteDeps {
   agentCtx?: AgentContext;
   /** NLQ scheduling port (owner: OrchestratorAgent - was `this.nlqSchedulingPort()`). */
   nlqSchedulingPort?: () => NLQSchedulingPort;
-  /** DO storage SQL (owner: OrchestratorAgent - was `this.deps.storage.sql`). */
-  getStorageSql?: () => any;
   /**
    * The instance's settings reader (owner: OrchestratorAgent - was
    * `this.readSettingRaw`). Optional: read-only hosts omit it, in
@@ -185,16 +183,15 @@ async function buildChannelNlqDeps(
   orm: DatabaseORM,
   userLogin: string
 ): Promise<ChannelNlqDeps> {
-  const sql = deps.getStorageSql?.();
   // #2303: the discovery runner's history resolution runs
   // through the platform ports when AGENT_DB is bound.
   const dpPorts = await buildDataProviderPorts(deps.env);
   return {
-    scanRunStore: (await buildOptionsDiscoveryPorts(deps.env, { sql, storage: deps.agentCtx?.storage })).scanRuns,
-    profileStore: (await buildOptionsDiscoveryPorts(deps.env, { sql, storage: deps.agentCtx?.storage })).strategyProfiles,
+    scanRunStore: (await buildOptionsDiscoveryPorts(deps.env)).scanRuns,
+    profileStore: (await buildOptionsDiscoveryPorts(deps.env)).strategyProfiles,
     schedulingPort: deps.nlqSchedulingPort?.(),
-    discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, sql, blobStorage: deps.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), ...(dpPorts.config ? { configPort: dpPorts.config } : {}), ...(dpPorts.captures ? { capturePort: dpPorts.captures } : {}) }),
-    fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, sql, storage: deps.agentCtx?.storage }),
+    discoveryRunner: createDiscoveryService({ env: deps.env, userLogin, orm, blobStorage: deps.agentCtx?.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(deps.env), deps.env, orm, userLogin), configPort: dpPorts.config, capturePort: dpPorts.captures }),
+    fitDiscoveryRunner: createFitDiscoveryRunner({ env: deps.env, userLogin, storage: deps.agentCtx?.storage }),
   };
 }
 

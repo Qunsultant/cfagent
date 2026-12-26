@@ -41,7 +41,7 @@
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../aspects/errorCodes";
 import type { PaymentRecord } from "../../payments/ledger";
 import type { Env } from "../../types";
-import type { A2AAttribution } from "../../a2a/meshCredentials";
+import type { A2AAttribution } from "@supra/sec";
 import { traceIdOfTraceparent } from "../../observability/meshTrace";
 
 /**

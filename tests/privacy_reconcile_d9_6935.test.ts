@@ -45,7 +45,7 @@ import {
   reconcileUsageEventsFromD1Source,
 } from "../src/services/privacyReconcileService";
 import { recordUsageEvent, listUsageEvents } from "../src/services/scheduledReports";
-import type { UsageEventDetailRow } from "../src/data/canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 
 const NOW_MS = Date.parse("2026-11-20T00:00:00.000Z");
 

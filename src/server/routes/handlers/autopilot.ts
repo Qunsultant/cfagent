@@ -27,7 +27,6 @@ import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { createAutopilotPorts } from "../../../data/createAutopilotPorts";
 import type { AgentName, Env } from "../../../types";
-import type { SqlStorage } from "../../../orm";
 import {
   normalizeAutopilotLimits,
   type AutopilotPolicyLimits,
@@ -62,7 +61,6 @@ export interface AutopilotState {
 
 /** The subset of OrchestratorAgent surface the autopilot handlers need. */
 export interface AutopilotRouteDeps {
-  ensureTables?: () => SqlStorage;
   /** #5061: the deployment env (verdict-trend thresholds). */
   env?: Env;
   audit(
@@ -72,7 +70,7 @@ export interface AutopilotRouteDeps {
   ): void;
   getAutopilotState(): Promise<AutopilotState>;
   writeAutopilotState(patch: Record<string, unknown>): Promise<AutopilotState>;
-  /** Policy-verdict pipeline (owner: OrchestratorAgent). Never inlined here. */
+  /** Policy-verdict pipeline (owner: src/services/autopilotPolicy.ts). Never inlined here. */
   evaluateAndRecordAutopilotVerdict(params: {
     userLogin: string;
     requestedEnv: unknown;

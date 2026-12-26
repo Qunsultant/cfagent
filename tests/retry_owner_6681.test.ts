@@ -20,10 +20,10 @@ import {
   JobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 
 const BUCKET = "acquisition" as const;

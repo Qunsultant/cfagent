@@ -39,12 +39,22 @@ vi.mock("../src/orchestrate", () => ({
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import { PaymentsAgent } from "../src/agents/payments-agent";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
 import { createJob } from "../src/orchestrate";
 import { zonedDateParts } from "../src/schedule";
-import { createSocialBriefStoreFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialBriefStoreFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 
 // #6503 — the "goals" KV key is dead: goals live in the D1 unified
 // store only (fail-closed without AGENT_DB). Fixtures plant via D1.

@@ -14,9 +14,9 @@ instead of inventing one.
 
 **Related docs — read, not repeated here.** The Workflow Runs tab's
 read surface is documented in
-[`docs/architecture/product/workflow-runs.md`](../agents/workflow-runs.md); the
+[`docs/architecture/domains/product/workflow-runs.md`](../agents/workflow-runs.md); the
 ledger's inventory and the S1–S4 slice history live in
-[`docs/architecture/scheduling/3121-s0-inventory.md`](../architecture/scheduling/3121-s0-inventory.md);
+[`docs/architecture/solution/supratik-solution.md`](../architecture/solution/supratik-solution.md);
 stuck-run handling is in
 [`runbook/stuck-runs.md`](runbook/stuck-runs.md). This doc links to
 them rather than duplicating them.
@@ -92,7 +92,7 @@ unsupported mode refuses by name.
 
 ## Definitions are externalized (#4365)
 
-A job is a spec, not code. `src/config/jobDefinitionCatalog.ts` holds the
+A job is a spec, not code. `src/supra/supraflo/core/jobDefinitionCatalog.ts` holds the
 definition record — id, version, stages (kind + step + per-stage params, with
 optional sub-stages), execution mode, schedule defaults — and validates it on
 load. The screener's six nodes and its mode load from that spec; the typed
@@ -196,7 +196,7 @@ jobs: they carry no `stage` and no `chainId`
 | **Id** | `job_id`, a UUID minted by `submitAsyncJob` (`crypto.randomUUID()`, `src/agents/orchestrator/asyncJobs.ts:295`). Uniqueness scope: the per-login Orchestrator DO instance (schedules and jobs live inside per-login instances; the same id never recurs). S4 restamps `asyncJobId` in a payload's `ledgerLinkage` to the minted row's own id (`src/services/consolidatedScheduling.ts:196-215`). |
 | **Status** | `AsyncJobStatus = "queued" \| "running" \| "completed" \| "failed"` (`src/types.ts:2591`). That is the whole set — no `partial`, `skipped`, `held`, `awaiting`, `cancelled`, or `unknown` at this layer. |
 | **Rollup** | **None.** No code derives a parent job's status from its children, or writes any aggregate back (see [Status rollup: there is none](#status-rollup-there-is-none)). A parent whose child fails stays `completed` in this table. |
-| **Tracking** | Queue panel tree (`src/client/AsyncJobsPanel.tsx` — roots newest first, children nested under parents, each with View result / Retry); `GET /api/jobs?limit=30` (list, result-stripped); `GET /api/jobs/<id>` (single row, full record incl. `result`); `GET /api/jobs/history?chainId=` (D1 shard projection, not this table); Workflow Runs (groups rows by `chain_id ?? parent_job_id ?? job_id`, `src/services/workflowRuns.ts:743`). |
+| **Tracking** | Queue panel tree (`src/client/AsyncJobsPanel.tsx` — roots newest first, children nested under parents, each with View result / Retry); `GET /api/jobs?limit=30` (list, result-stripped); `GET /api/jobs/<id>` (single row, full record incl. `result`); `GET /api/jobs/history?chainId=` (D1 shard projection, not this table); Workflow Runs (groups rows by `chain_id ?? parent_job_id ?? job_id`, `src/supra/supraflo/core/workflowRuns.ts:743`). |
 | **Auditing** | `async_job.queued` (`{ jobId, capability }` — two fields only, `src/agents/orchestrator/asyncJobs.ts:368`), `async_job.started`, `async_job.completed`, `async_job.failed` (`{ jobId, capability, error }`), `async_job.retried` (`{ jobId, retryJobId, capability }`), `async_job.stuck_detected`, `async_job.dispatch_denied` — all to `mas_events` via `OrchestratorAgent.audit` (`src/agents/orchestrator.ts:1512-1519`, swallow-on-failure, never fails the operation). See [Auditing](#auditing). |
 
 ### Ledger run — `job_run_records` (DO SQLite)
@@ -215,7 +215,7 @@ jobs: they carry no `stage` and no `chainId`
 | Aspect | Fact |
 | --- | --- |
 | **Id** | The Workflow instance id, stamped as the ledger row's `workflowId` when the run executed through a workflow (`src/data/jobRunRecordPorts.ts:116`). Minted by the Workflows runtime when the instance is created (a binding-schedule firing or a command-payload start). |
-| **Status** | There is **no Workflow-instance status stored in this platform**. The live instance `status()` is read best-effort and surfaced only as `instanceStatus`/`instanceError` in the saga-status response (`src/agents/routes/sagaStatus.ts:380-420` approx.); the ledger does not query the Workflows runtime (`docs/architecture/product/workflow-runs.md`, Known limits). A Cloudflare Workflow's internal retries are visible only through the stage rows/transitions the flow projects. |
+| **Status** | There is **no Workflow-instance status stored in this platform**. The live instance `status()` is read best-effort and surfaced only as `instanceStatus`/`instanceError` in the saga-status response (`src/agents/routes/sagaStatus.ts:380-420` approx.); the ledger does not query the Workflows runtime (`docs/architecture/domains/product/workflow-runs.md`, Known limits). A Cloudflare Workflow's internal retries are visible only through the stage rows/transitions the flow projects. |
 | **Rollup** | **None.** A run's displayed status in Workflow Runs is derived from its stage rows and outcome at request time (see [Status rollup](#status-rollup-there-is-none)), never written onto the instance. |
 | **Tracking** | Workflow Runs tab (`?tab=workflow-runs`, `src/client/WorkflowRunsPanel.tsx`): one row per run, detail dialog with every stage in execution order. Read: `GET /api/workflow-runs?limit=<1..100>` (default 40), forwarded to the Orchestrator DO (`src/agents/routes/workflowRuns.ts:477-690`). Trade approvals and payment workflows are settled in their own ledgers, not here; ResearchAgent runs keep their own `research_runs` store. |
 | **Auditing** | No Workflow-instance audit event exists. What is audited is the work the instance did: stage transitions, job lifecycle events, `scheduled_job.outcome` per dispatch (`src/observability/scheduledJobOutcomes.ts:59`). |
@@ -281,7 +281,7 @@ to another — in particular, `partial`, `awaiting`, `skipped`, and
 | Vocabulary | Values | Where | Source |
 | --- | --- | --- | --- |
 | `AsyncJobStatus` | `queued`, `running`, `completed`, `failed` | one async job | `src/types.ts:2591` |
-| `WorkflowRunStatus` | `queued`, `running`, `completed`, `partial`, `failed`, `skipped`, `awaiting`, `unknown` | one run, as displayed in Workflow Runs | `src/services/workflowRuns.ts:53-61` |
+| `WorkflowRunStatus` | `queued`, `running`, `completed`, `partial`, `failed`, `skipped`, `awaiting`, `unknown` | one run, as displayed in Workflow Runs | `src/supra/supraflo/core/workflowRuns.ts:53-61` |
 | `JobOutcomeStatus` | `completed`, `failed`, `partial` | one job outcome | `src/data/jobOutcomePorts.ts` |
 | `JobRunOutcome` | `success`, `failure`, `skipped` | one ledger run | `src/data/jobRunRecordPorts.ts` |
 | Stage-transition status | `completed`, `failed`, `skipped`, `held` | one stage transition | `src/agents/orchestrator/asyncJobs.ts:263` |
@@ -366,7 +366,7 @@ Evidence (all searched on main `92a15c08`):
   status written onto any job, chain, ledger row, or instance.
 
 What exists instead is **read-model-only derivation** in the Workflow
-Runs builder (`src/services/workflowRuns.ts`), computed fresh per
+Runs builder (`src/supra/supraflo/core/workflowRuns.ts`), computed fresh per
 request and persisted nowhere:
 
 - `runStatusFromStages` (`:724-737`): `failed` > `running` > `queued` >
@@ -476,7 +476,7 @@ is visibly in flight — or stuck — without guessing.
   (`src/agents/routes/workflowRuns.ts:525-652`); the panel renders a
   warning strip (`src/client/WorkflowRunsPanel.tsx:892-897`). A reader
   that ignores the warning sees a silently partial ledger. This is a
-  deliberate, documented design choice (`docs/architecture/product/workflow-runs.md`,
+  deliberate, documented design choice (`docs/architecture/domains/product/workflow-runs.md`,
   Honesty rules) — not filed — but an operator must check
   `storeErrors` before trusting a run count.
 - **Workflow Runs HTTP 500 (observed 2026-11-05 ~05:58 EST, #3264
@@ -542,7 +542,7 @@ is listed without one.
   design: the event is a pointer, the detail lives on the job row,
   and the answer path is `GET /api/jobs/<id>`. Documented, not filed.
 - **Workflow Runs fail-soft hiding a broken store.** Deliberate,
-  documented design (`docs/architecture/product/workflow-runs.md`, Honesty rules:
+  documented design (`docs/architecture/domains/product/workflow-runs.md`, Honesty rules:
   a failed store is named in `storeErrors` and the rest still
   renders). Documented here as an operator note, not filed.
 - **Status-vocabulary mapping.** Four vocabularies plus stage and

@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import type { Env } from "../src/types";
 
@@ -55,13 +55,12 @@ const PAPER_HOST_ENV = {
 const NO_KEYS_ENV = {} as unknown as Env;
 
 function makeOrm(sessionId: string): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(sessionId);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
-function seedPreviewedTrade(orm: DatabaseORM, id: string): string {
-  orm.trades.create({
+async function seedPreviewedTrade(orm: DatabaseORM, id: string): string {
+  await orm.trades.create({
     id,
     sessionId: "sess_3158",
     symbol: "AAPL",
@@ -414,7 +413,7 @@ describe("Alpaca placeOrderRemote (#3158)", () => {
       throw new Error(`unexpected fetch ${call.url}`);
     });
     const orm = makeOrm("sess_3158");
-    const draftId = seedPreviewedTrade(orm, "alp_ord_flow");
+    const draftId = await seedPreviewedTrade(orm, "alp_ord_flow");
     const alpaca = new AlpacaTradingPlatform(PAPER_ENV, orm, "boss");
     const preview = await alpaca.previewOrder({
       symbol: "AAPL",
@@ -457,7 +456,7 @@ describe("Alpaca placeOrderRemote (#3158)", () => {
 
   it("executeOrder approval failure is unchanged (the #2389 honest failure)", async () => {
     const orm = makeOrm("sess_3158");
-    const id = seedPreviewedTrade(orm, "alp_ord_2389pin");
+    const id = await seedPreviewedTrade(orm, "alp_ord_2389pin");
     const alpaca = new AlpacaTradingPlatform(NO_KEYS_ENV, orm, "boss");
     const res = await alpaca.executeOrder(id, "did:user:github:boss", "approved");
     expect(res.success).toBe(false);
@@ -465,7 +464,7 @@ describe("Alpaca placeOrderRemote (#3158)", () => {
     expect(res.executionId).toBe("");
     expect(res.brokerOrderRef).toBe("");
     expect(res.message).toMatch(/was NOT executed|not been placed|credentials are not configured/i);
-    expect(orm.trades.findById(id)?.status).toBe("previewed");
+    expect((await orm.trades.findById(id))?.status).toBe("previewed");
   });
 });
 

@@ -9,7 +9,7 @@ import {
   liveMarketCache,
 } from "../src/services/marketStream";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 
 /** Mock WebSocket implementation for unit testing (same shape as tests/market_stream.test.ts). */
 class MockDuplexWebSocket {

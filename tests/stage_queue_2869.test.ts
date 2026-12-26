@@ -10,13 +10,13 @@ import {
   publishStageOutput,
   stageIdempotencyKey,
   stageMessage,
-} from "../src/workflows/stageMessage";
-import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
+} from "../src/supra/supraflo/core/stageMessage";
+import { consumeAnalysisDone } from "../src/supra/supraflo/adapters/stageReportConsumer";
 import {
   createBatchCheckpoint,
   missingBatchManifest,
   planBatches,
-} from "../src/workflows/stageBatching";
+} from "../src/supra/supraflo/core/stageBatching";
 import { collateShards } from "../src/workflows/screenerCollation";
 
 function analysisDoneMessage(overrides: Record<string, unknown> = {}) {

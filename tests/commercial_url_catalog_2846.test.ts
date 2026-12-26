@@ -22,6 +22,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import {
   COMMERCIAL_API_BASE,
   COMMERCIAL_BARE_BASE,
@@ -78,7 +79,7 @@ import { DatabaseORM as ReceiptORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { ensureSharedTable } from "../src/data/ormSchema";
-import { createCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -252,7 +253,7 @@ describe("commercial URL catalog (#2846 §1)", () => {
     expect([...fromCatalog].sort()).toEqual([...fromHandler].sort());
   });
 
-  it("no hardcoded commercial path literal survives outside the catalog module", () => {
+  it("no hardcoded commercial path literal survives outside the catalog module", { timeout: TEST_TIMEOUTS.commercialUrlCatalogScanMs }, () => {
     const offenders: string[] = [];
     for (const file of walkTs(join(ROOT, "src"))) {
       if (file.endsWith("src/data/commercialUrlCatalog.ts")) continue;

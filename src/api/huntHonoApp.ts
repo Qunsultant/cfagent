@@ -3,7 +3,6 @@
  * `src/api/v2/openApiFactory.ts` (issue #7350, Round 2A of #7347).
  * Retained temporarily as a thin zero-`chanfana` compatibility mount until Round 3 (#7352).
  */
-import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
@@ -15,7 +14,6 @@ import {
 } from "./v2/routes/opportunityHuntRoutes";
 
 
-export type HuntAppContext = Context<{ Bindings: Env }>;
 
 function validationCodeFor(path: string): string {
   return path.endsWith("/opportunity-hunt/report")

@@ -28,12 +28,10 @@
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredMembershipStore } from "@supra/sec";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import type {
-  ScheduledCallbacksDeps,
-  ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+import type { ScheduledCallbacksDeps } from "../ports/scheduledCallbackDeps";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 /** The host surface the direct callback deps are built from. */
@@ -96,38 +94,27 @@ export {
   autoRenewETradeTokens,
   autonomousGoalScreen,
   autonomousMarketScreen,
+  autonomousOptionsAnalysis,
   autonomousStrategyDiscovery,
   collectIvHistory,
   expireStaleOrderDraft,
   runWorkflowStage,
   sendScheduledReminder,
-  type ScheduledCallbackOutcome,
-  type ScheduledCallbacksDeps,
 } from "../../../agents/orchestrator/scheduledCallbacks";
+export type { ScheduledCallbacksDeps } from "../ports/scheduledCallbackDeps";
+export type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 
 /**
- * Deliberately NOT re-exported: `autonomousOptionsAnalysis` has no
- * module function yet — the core still lives in the orchestrator's
- * private `executeOptionsAnalysisRun`, and its `options:last_runs`
- * history write lands in the host DO KV that
- * GET /api/options/latest reads on the orchestrator (the panel's
- * Latest Runs section). Moving the execution alone would freeze
- * that panel at pre-cutover runs. It stays on the deprecated RPC
- * until the options-discovery store move (#7216 family) gives the
- * last-runs list a D1 home. See the per-site table in the #7215
- * PR body.
- *
- * Likewise `expireStaleOrderDraft` IS re-exported above but its
- * host must not call it yet: it reads/writes `mas_trades` on the
- * host DO sql, where the live order drafts live. Same for
- * `sendScheduledReminder`, whose chat record lands in the host's
- * `mas_messages`. Both stay on the deprecated RPC until those
- * tables move to D1; the exports exist so the seam is visible, and
- * the ScheduledAgent host wires them only when their stores move.
+ * Issue #8628 — autonomousOptionsAnalysis, expireStaleOrderDraft
+ * and sendScheduledReminder run direct on the SupraTik Worker
+ * host now: their stores (options-discovery ports, mas_trades,
+ * mas_messages) are D1, so the deprecated orchestrator RPC legs
+ * are retired. The options last-runs record writes through the
+ * same D1 recorder the DO leg used.
  */
 
 /** The recording wrapper every callback method runs through. */
 export {
   recordScheduleCallbackRun,
   nameLedgerWriteFailure,
-} from "../../../agents/orchestrator/scheduleCallbackRunRecords";
+} from "./scheduleCallbackRunRecords";

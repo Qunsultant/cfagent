@@ -39,7 +39,7 @@ import {
 import { resolveResearchVenue, type ResearchVenue } from "./researchVenue";
 import { isDemoCalibratedChainsEnabled } from "../config/demoMode";
 import type { Env, ETradeOptionChain } from "../types";
-import type { NasdaqStockListing } from "./nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type {
   ResearchDataProvider,
   QuoteSnapshot,

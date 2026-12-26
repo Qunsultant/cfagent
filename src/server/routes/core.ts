@@ -15,9 +15,9 @@
 
 import type { Env } from "../../types";
 import { getAllFeatureFlags } from "../../config/featureFlags";
-import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
+import { requireAuth, authenticateRequestWithDiagnostic } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
-import { renewSession, setSessionCookie } from "../../session";
+import { clearSessionCookie, renewSession, setSessionCookie } from "@supra/sec";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
@@ -36,10 +36,9 @@ import { handlePipelinePolicyWorkerRoutes } from "./pipelinePolicyWorkerApi";
 import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
-import { actorGateway } from "../../services/cloudflareActorGateway";
 import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
-import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
-import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/exp/doors";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { getProviderByIssuer } from "@supra/sec/identity/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";
@@ -51,7 +50,8 @@ import { SERVER_PALETTE } from "../../theme/serverPalette";
 import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../data/createBreakerStateStorePorts";
 import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
 import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
-import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
+import { resourceSlackPost } from "../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -124,9 +124,8 @@ export async function handleCoreHealthRoutes(request: Request, env: Env, url: UR
 /**
  * Slice 2 of Qunsultant/cfagent#2902 (Core dispatcher) — moves only.
  * The late Core tail of handleFetch, verbatim and in original order:
- * /openapi.json + /api/docs, the /api/* fallthrough to the Orchestrator
- * (ORCHESTRATOR_AGENT) — which stays after every explicit /api/* branch exactly
- * as today — /checkout/sandbox (KEEP PUBLIC, #2052), the / + /index.html
+ * /openapi.json + /api/docs, the unmatched-/api/* fail-closed branch,
+ * /checkout/sandbox (KEEP PUBLIC, #2052), the / + /index.html
  * branch, and the static-asset fallback. The authenticateRequest call that
  * preceded the root branch stays inside this handler, at the same point.
  */
@@ -322,22 +321,10 @@ export async function handleCoreLateRoutes(
     );
     if (enrichmentResponse) return enrichmentResponse;
 
-    // Issue #6858 (Epic #6853, Slice 5) — Zero-API-in-DO boundary:
-    // Every REST `/api/*` endpoint is handled in the Worker + D1 above.
-    // `POST /api/chat` is the live OrchestratorAgent conversational turn (#312),
-    // explicitly routed to `/chat` without any `/api/*` catch-all.
-    if (path === "/api/chat" && request.method === "POST") {
-      const caller = await resolveApiCaller(request, env);
-      if (!caller) return unauthorizedJson();
-      const targetUrl = new URL("/chat" + url.search, "https://agent.internal");
-      const forwardReq = new Request(targetUrl, request);
-      forwardReq.headers.delete("x-user-login");
-      forwardReq.headers.delete("x-principal-kind");
-      forwardReq.headers.set("x-user-login", caller.userLogin);
-      forwardReq.headers.set("x-principal-kind", caller.principalKind);
-      return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, caller.userLogin, forwardReq);
-    }
-
+    // Issue #8480: the duplicate POST /api/chat DO dispatch that
+    // lived here is deleted — the one chat route is the unified
+    // domain route (agentsChatRoutes), running the direct Worker
+    // turn. Unmatched /api/* still fails closed below, never DO.
     // Unmatched `/api/*` paths fail closed with 401 or 404 JSON in the Worker (never DO).
     if (path.startsWith("/api/")) {
       const caller = await resolveApiCaller(request, env);
@@ -452,7 +439,28 @@ export async function handleCoreLateRoutes(
 
     // The root route needs both halves of the auth result: the session renders
     // the shell, and the id that actually resolved it re-issues the cookie.
-    const auth = await authenticateRequest(request, env);
+    // #8463: the diagnostic carries candidate count + reason class for
+    // the session_unreadable log below; a standalone verdict transport
+    // failure fails closed named (503 + code), never unauthenticated.
+    let authResult;
+    try {
+      authResult = await authenticateRequestWithDiagnostic(request, env);
+    } catch (err) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: unknown }).code)
+          : null;
+      if (code === "SECHUB_UNCONFIGURED" || code === "SECHUB_UNAVAILABLE") {
+        structuredLog.warn("core.session_remote_verdict_failed", {
+          message: `[auth] standalone session verdict failed closed (${code})`,
+          code,
+        });
+        return Response.json({ ok: false, code, error: code }, { status: 503 });
+      }
+      throw err;
+    }
+    const auth = authResult.auth;
+    const authDiagnostic = authResult.diagnostic;
     const session = auth?.session ?? null;
     if (path === "/" || path === "/index.html") {
       if (!session) {
@@ -479,11 +487,27 @@ export async function handleCoreLateRoutes(
             unreadableTarget && unreadableTarget !== "/"
               ? `&target=${encodeURIComponent(unreadableTarget)}`
               : "";
+          // #8463: named event, candidate count + reason class only —
+          // no cookie value or session id in the log or the redirect.
+          structuredLog.warn("core.session_unreadable", {
+            message: "[auth] signed_in redirect but session unreadable",
+            candidateCount: authDiagnostic.candidateCount,
+            reason: authDiagnostic.reason,
+            resolution: authDiagnostic.resolution,
+          });
+          // #8466: a session_not_found candidate is dead (e.g.
+          // pristine reset wiped local D1, browser cookie
+          // survived) — clear it so retry does not loop on the
+          // same stale id. Other reasons keep the cookie.
+          const unreadableHeaders = new Headers({
+            Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
+          });
+          if (authDiagnostic.reason === "session_not_found") {
+            unreadableHeaders.append("Set-Cookie", clearSessionCookie());
+          }
           return new Response(null, {
             status: 302,
-            headers: {
-              Location: `${authOutcomeLoginUrl("session_unreadable")}${targetSuffix}`,
-            },
+            headers: unreadableHeaders,
           });
         }
         // #3015: a signed-out deep-link visit is served this page,
@@ -561,7 +585,9 @@ export async function handleCoreLateRoutes(
         // slide it in place — same session id, so other tabs stay valid.
         // Best-effort: a failed renewal must never fail the page load.
         try {
-          if (await renewSession(env, sessionId, session)) {
+          // #8463: a standalone-remote session is owned by SecHub;
+          // renewing against the local store would split state.
+          if (authDiagnostic.resolution !== "standalone-remote" && await renewSession(env, sessionId, session)) {
             invalidateSessionCache(sessionId);
           }
         } catch (renewErr) {

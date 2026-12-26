@@ -56,8 +56,8 @@ import {
   type PipelineChainSurfaceView,
   type PipelineCompletionNote,
   type ScheduledTasksPipelineDeps,
-} from "../../../agents/scheduledTasksPipeline";
-import { createPipelineDoDoors } from "../../../agents/scheduledTasksPipelineDoors";
+} from "../../supraflo/core/scheduledTasksPipeline";
+import { createPipelineDoDoors } from "../../supraflo/doors/scheduledTasksPipelineDoors";
 import type {
   JobDefinition,
   JobInstanceRecord,
@@ -68,16 +68,16 @@ import {
   type JobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
+import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import {
   resolveRunNowTrigger,
   type JobStagesRead,
   type JobStatusView,
-} from "../../../services/jobPipelineEngine";
+} from "../../supraflo/core/jobPipelineEngine";
 import { buildFeedRunInputDefinition } from "../../../services/runInputCarrier";
 import { structuredLog } from "../config/host";
 import {
@@ -432,7 +432,7 @@ export const scheduledAgentPipelineService = {
       /** Issue #4781 S2 — per-stage retry bucket. */
       stageRetryBuckets?: Record<
         string,
-        import("../../../workflows/stageRunnerPorts").StageRetryBucket
+        import("../../supraflo/ports/stageRunnerPorts").StageRetryBucket
       >;
       /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
       stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;

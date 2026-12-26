@@ -51,15 +51,15 @@ import {
   jobRunRecorderFromStore,
   readStagesFromPipelineStores,
   type JobStagesRead,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   buildWorkflowRunsPage,
   innerShardScanJobId,
   runFromJobs,
   type WorkflowRun,
   type WorkflowRunJobRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
 import { shardScanJobId, shardScanRunId } from "../src/workflows/optionsScreenEngine";
 

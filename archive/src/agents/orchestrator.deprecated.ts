@@ -1,0 +1,2959 @@
+/**
+ * superseded-by: src/supra/supravia/adapters/orchestratorWorkerHost.ts (OrchestratorWorkerHost)
+ *
+ * DEPRECATED — OrchestratorAgent DO retired under #8485 (2026-12-25, #COO-spr9).
+ * Successor is the plain Worker host composition over D1/R2 with
+ * SupraTik scheduling; zero env.ORCHESTRATOR_AGENT derefs in src.
+ * Wrangler binding removed; migration v25 deleted_classes.
+ * No data migration — DO rows abandoned.
+ * Frozen archive copy — never imported, never built.
+ *
+ * @deprecated Superseded by the Worker successor named above.
+ */
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
+import { screenerEventsQueue } from "../config/screenerEventsQueue";
+import {
+  ETradeWebhookService,
+  createLazySupraPubSuppressor,
+  fetchSlackPost,
+} from "@supra/pub";
+import type { TradingMode } from "../config/modeSwitch";
+import type { AgentContext, Schedule } from "agents";
+import type {
+  ChatResponseResult,
+  TurnConfig,
+  TurnContext,
+  UiChatMessage,
+} from "../actors/actorPorts";
+import { recordMessageD1, requireMessageDb, createD1ActorSessionFromEnv } from "../data/d1MessageAdapter";
+import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
+import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
+import type { ToolSet } from "ai";
+import { getWorkersAIModel } from "./model";
+import { actorGateway } from "../services/cloudflareActorGateway";
+import { copilotRegistrationForSourceTab } from "../services/copilotChannels";
+import type { JobOutcomeInput } from "../data/jobOutcomePorts";
+import type { JobRunTrigger } from "../data/jobRunRecordPorts";
+import {
+  buildOrchestratorSystemPrompt, FINAL_REPLY_CONTRACT, withFinalReplyContract, resolveShadowMaxSteps,
+  type StockCopilotPromptCapability,
+} from "./chatPrompt";
+import { resolveCopilotTradingSelection } from "./copilotTradingMode";
+import { LLMJudge } from "./judge";
+import { recordTurnEvaluation } from "../services/judgeScoreFeedback";
+import { rememberTurnOutcome } from "../services/vectorTurnMemory";
+import { runDailyMemoryConsolidation } from "../services/memoryConsolidation";
+import { planNLQ, executeNLQQuery, executeNLQQueryAsync, type NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort } from "./nlq";
+import { resolveErrorAspect, AgentErrorCode } from "../aspects/errorCodes";
+import { logAspectEvent } from "../aspects/loggingAspect";
+import { DatabaseORM } from "../orm";
+
+import { PaymentGatewayService, normalizeGateway, isWebhookGateway, isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "../services/payments";
+import { computePortfolioRisk, aggregatePortfolioRisk, resolvePositionsSnapshot, evaluatePostTradeTotals, type CandidateGreekContribution } from "../services/portfolioRisk";
+import { ETradeThinkHarness } from "../services/thinkHarness";
+import { assessPortfolioConcentration } from "../services/portfolioConcentration";
+import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../services/positionSizing";
+import { generateHedgeProposals } from "../services/hedgeProposals";
+import { ensureFrameworkQueueIndexes } from "../services/frameworkQueueIndexes";
+
+import { sharedCorrelationService } from "../services/correlationService";
+import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
+import { researchExecutorForLogin, type ResearchExecutor } from "../supra/suprares/core/researchExecutor";
+import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
+import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
+import { isDemoCalibratedChainsEnabled } from "../config/demoMode";
+import {
+  HTTP_DELIVERY_MODE_SWITCH,
+  JOB_LIST_ENVELOPE_SWITCH,
+  applyJobListEnvelope,
+  jobsConfigErrorEvent,
+  levelsForHttpDelivery,
+  levelsForJobListEnvelope,
+  resolveHttpDeliveryMode,
+  resolveJobListEnvelope,
+  shouldQueueApiRequest,
+  type HttpDeliveryScopedModes,
+  type JobListScopedModes,
+} from "../supra/supraflo/core/asyncJobModes";
+import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
+import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
+import { maskAccountId } from "../config/accountBindings";
+import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
+import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
+import {
+  createD1UnifiedSchedulePorts,
+  AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+  type AgentScheduleLoopSettingsResolution,
+  createD1AgentScheduleLoopSettingsAdapter,
+} from "@supra/tik";
+
+import { createOrmPorts } from "../data/createOrmPorts";
+import { createDidAttestation, resolveAgentDidDocument } from "./did";
+import { createMAS } from "./mas";
+import { dispatchOrchestratorA2A, orchestratorA2AOutcome, type OrchestratorA2AOutcome } from "./orchestrator/a2aDispatch";
+import {
+  createAgentScheduleExecutorDepsForDo,
+  executeAgentScheduleAction,
+  nlqPortToAgentSdkAdapter,
+  nlqPortToScheduleAlarms,
+  type AgentScheduleActionRequest,
+  type AgentScheduleExecutorDeps,
+} from "../services/agentScheduleCapability";
+import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
+import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/core/agentScheduleExecutor";
+import { readScheduleManagedSetting, resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../services/scheduleControls";
+import { LEGACY_ONSTART_LEGS_ENV_VAR, LEGACY_ONSTART_LEGS_SETTING_KEY, resolveLegacyOnStartLegsEnabled } from "../config/legacyOnStartLegs";
+import {
+  definePipelineJobFromSpecViaDoor,
+  jobStatusRouteContext,
+  getPipelineJobStatusViaDoor,
+} from "./orchestrator/meshDoors";
+import { handleJobStatusRoutes } from "../server/routes/handlers/jobStatus";
+import { handleJobDefinitionsRoutes } from "../server/routes/handlers/jobDefinitions";
+import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
+import { buildChatErrorFallback, type ChatErrorFallbackDeps } from "./chatErrorFallback";
+import { getScreenerExecutionContext, migrateLegacyScreenSchedules, removeUnownedBaselineSchedules, ensureIvHistoryCollectionRecord, ensureStrategyScanSchedule, resolveScheduledLogin, SCREENER_EXECUTION_CONTEXT_KEY, LEGACY_SCHEDULE_MIGRATION_KEY, STRATEGY_SCAN_CRON, type ScheduleMaintenanceDeps, type ScheduledAgentMaintenanceStub, type ScreenerExecutionContext } from "./orchestrator/scheduleMaintenance";
+
+import { STOCK_COPILOT_SCHEDULE, recordCopilotCycleFiringAttempt, runStockCopilotCycleCore, type CopilotCycleExecutionArgs, type CopilotProbeStorage, type ScheduledTasksCopilotDeps } from "./orchestrator/scheduledTasksCopilot";
+import { buildOrchestratorSkillSources } from "./orchestrator/skillPacks";
+import { autoRenewETradeTokens, autonomousGoalScreen, autonomousMarketScreen, autonomousStrategyDiscovery, collectIvHistory, expireStaleOrderDraft, runWorkflowStage, sendScheduledReminder, type ScheduledCallbacksDeps } from "./orchestrator/scheduledCallbacks";
+import type { ScheduledAgentScheduleCallbackStub, ScheduledAgentWatchdogStub, ScheduleCallbackExecutionResult, ScheduledCallbackBroker, ScheduledCallbackOutcome } from "../supra/supratik/core/scheduleCallbackTypes";
+import {
+  enforceScheduleBinding as enforceScheduleBindingGuard,
+  outcomeWithBinding as outcomeWithBindingGuard,
+} from "../supra/supratik/core/scheduleBindingGuard";
+import {
+  staleLedgerSweepOutcome,
+  staleAsyncJobSweepOutcome,
+} from "../services/sweepWatchdogSchedule";
+import {
+  retireSystemScheduleAlarms,
+  supersededDeclaredTaskAlarmIds,
+} from "../services/unifiedScheduleManagement";
+import { runScheduledScreeningSteps } from "../services/scheduledScreeningSteps";
+import { nlqSocialBriefPort, nlqStockScreenPort, type NlqPortsDeps } from "./orchestrator/nlqPorts";
+import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
+import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
+import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
+import { createAlertingPort } from "../observability/otelAlerting";
+import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
+import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
+import { createSocialBriefStoreFromEnv } from "@supra/pub";
+import { postSlackText } from "@supra/pub";
+import { renderChannelText } from "../outcomes/outcomeAspects";
+import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
+import { readActingLoginSetting, resolveSupraSet, writeActingLoginSetting } from "@supra/set";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
+import { wiredMembershipStore } from "@supra/sec";
+import { establishDoRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
+import { resolvePlatformId, type AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
+import { submitAsyncJob, recoverQueuedAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
+import { type ScheduleWatchdogSweepResult } from "../supra/supratik/core/scheduleWatchdog";
+import { createWorkerScheduledRuntime, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
+import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
+import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
+import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
+import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort } from "@supra/pub/delivery";
+import { readSettingRaw, writeSetting, createReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "@supra/pub/research";
+import { runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/res/research-publish";
+import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
+import { deliverResearchReport } from "@supra/pub/delivery";
+import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
+import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
+import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
+import { ChatTurnContext, type PendingChatTurn } from "./orchestrator/chatTurnContext";
+import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
+import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
+import { executeResearchScheduleRun } from "@supra/res/research-schedule";
+import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
+import {
+  runWithResearchRunId,
+  storedResearchLimitsFor,
+  storedStageModesFor,
+  triggerScheduledResearch,
+} from "../services/researchTriggers";
+import { createAgentResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
+import type { ResearchFeedStageOutput } from "../services/researchFeedHandoff";
+import type { ResearchReportArtifactOutcome } from "../trading";
+import type { ResearchEnrichStageOutput } from "../services/researchEnrichHandoff";
+import type { ResearchReport } from "../services/researchPipeline";
+import { ETradeEmailTradingService } from "../trading";
+import { BrowserService } from "../services/browserAgent";
+import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
+import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
+// Issue #278: durable scheduled-run reports for the NextGenTP agent.
+// Issue #308: the single generate→store seam + canonical report bodies.
+import {
+  canonicalResearchEmailBody,
+  canonicalResearchWebhookBody,
+  type CanonicalStoreResult,
+  type ScheduledReportInput,
+} from "../services/scheduledReports";
+import { createJobPipelineStoresFromD1 } from "../data/createJobPipelinePorts";
+import { createJobPipelineControl } from "../supra/supraflo/core/jobPipelineControlFactory";
+import {
+  type JobPipelineControl,
+} from "../supra/supraflo/core/jobPipelineEngine";
+import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
+import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
+import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+// Issue #359-01: reports + HITL routes live in src/server/routes/handlers/reports.ts;
+// routeRequest delegates to handleReportsRoutes at the original position.
+import { handleReportsRoutes } from "../server/routes/handlers/reports";
+
+
+
+
+
+
+
+
+import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
+import { createEnsuredAuditPolicyAdapter } from "@supra/aud";
+import type { AuditPolicyPort } from "@supra/aud";
+import type { D1ProviderConfigAdapter } from "../data/d1ProviderConfigAdapter";
+import type { D1ProviderCaptureAdapter } from "../data/d1ProviderCaptureAdapter";
+
+
+
+
+
+
+
+
+
+
+
+// Issue #359-08: premium routes live in src/server/routes/handlers/premium.ts;
+// routeRequest delegates to handlePremiumRoutes at the original position.
+import { handlePremiumRoutes } from "../server/routes/handlers/premium";
+
+
+
+
+
+
+
+
+
+
+import { handleScheduledJobOutcomeRoute } from "../server/routes/handlers/scheduledJobOutcome";
+import type {
+  Env,
+  AgentName,
+  MessageRecord,
+  TransactionRecord,
+  CategoryRecord,
+  ExternalAdRecord,
+  RevenueSummary,
+  ETradeOptionChain,
+  ETradeOptionExpireDate,
+  AsyncJobPayload,
+  AsyncJobRecord,
+  AsyncJobSubmission,
+  TransactionSnapData,
+  RouteDecision,
+} from "../types";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
+
+/** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "agents/orchestrator",
+});
+
+/**
+ * Issue #686: message normalization for the model call now lives
+ * in the actor turn runner (toModelMessages, text-only mapping);
+ * the AIChatAgent-era normalizeMessagesForSDK helper was removed
+ * with the cutover. Issue #1738: Think's session assembly is gone;
+ * the runner performs the same normalization over the actor's own
+ * transcript store.
+ */
+
+export { CREATABLE_SCHEDULE_CALLBACKS, type CreatableScheduleCallback } from "../supra/supratik/core/scheduleCallbacks";
+// Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
+// in scheduleMaintenance.ts with the other maintenance keys now; the
+// re-export keeps existing importers (incl. tests) working.
+export { STRATEGY_SCAN_CRON } from "./orchestrator/scheduleMaintenance";
+
+type ETradeEnvironment = TradingMode;
+/** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
+export const RESEARCH_TASK_HEARTBEAT_MS = 120_000;
+
+export class OrchestratorAgent extends PortThink {
+  constructor(ctx: AgentContext, env: Env) {
+    super(ctx, env);
+    // Issue #686 (R8): the sanitized step clamp is the production
+    // bound — a non-numeric MAS_MAX_STEPS falls back to the default
+    // instead of propagating NaN into the turn's stop condition.
+    this.maxSteps = resolveShadowMaxSteps(env);
+    // Issue #1952: the port hooks for Think's direct-turn path
+    // (native transports that bypass the turn facet below). The
+    // adapter path builds its own hooks object per turn, so a
+    // test instance built without a constructor still drives
+    // HTTP turns; only direct turns need this assignment.
+    this.portHooks = this.actorTurnHooks();
+  }
+
+  private scheduledOptionsSlots = new Set<string>();
+  private scheduledDiscoverySlots = new Set<string>();
+
+  /**
+   * #2303 (#1976 step 1): the data-provider platform ports, built lazily
+   * from env (AGENT_DB), schema-ensured once per instance. Null adapters
+   * (binding absent) leave callers on the legacy DO-store path. Memoized
+   * as a promise so concurrent first uses share one build.
+   */
+  private dataProviderPortsPromise?: Promise<{
+    config: D1ProviderConfigAdapter | null;
+    captures: D1ProviderCaptureAdapter | null;
+  }>;
+
+  private dataProviderPorts(): Promise<{
+    config: D1ProviderConfigAdapter | null;
+    captures: D1ProviderCaptureAdapter | null;
+  }> {
+    if (!this.dataProviderPortsPromise) {
+      this.dataProviderPortsPromise = buildDataProviderPorts(this.env);
+    }
+    return this.dataProviderPortsPromise;
+  }
+
+  /**
+   * #3156 (Q7): the audit-policy port for the money-path gate,
+   * built lazily from env (AGENT_DB), schema-ensured once per
+   * instance. Null when unbound — the gate helper then fails
+   * closed on its own. Memoized as a promise so concurrent first
+   * uses share one build (same shape as dataProviderPorts).
+   */
+  private auditPolicyPortPromise?: Promise<AuditPolicyPort | null>;
+
+  private auditPolicyPort(): Promise<AuditPolicyPort | null> {
+    if (!this.auditPolicyPortPromise) {
+      this.auditPolicyPortPromise = createEnsuredAuditPolicyAdapter(this.env);
+    }
+    return this.auditPolicyPortPromise;
+  }
+
+  /**
+   * #1724: optional HTTP_DELIVERY_MODE / JOB_LIST_ENVELOPE
+   * session/user carriers for the DO entry decision in onRequest
+   * (delivery run = the `x-delivery-mode` header, envelope run = the
+   * `?envelope=` query param, global env = this.env). Populated by
+   * the execution-context owner; unset carriers fall through to env.
+   * In production today only run + env are settable — the same
+   * boundary as #1721/#1722/#1723. See src/supra/supraflo/core/asyncJobModes.ts.
+   */
+  scopedHttpDeliveryModes?: HttpDeliveryScopedModes;
+  scopedJobListModes?: JobListScopedModes;
+
+  /**
+   * #1735: optional PAYMENTS_FLOW_MODE session/user carriers for the
+   * payments routes (run is per-call on the route context, global
+   * env = this.env). Populated by the execution-context owner;
+   * unset carriers fall through to env. In production today only
+   * env is settable — the same boundary as #1721/#1722/#1723/#1724.
+   * See src/config/paymentsFlowModes.ts.
+   */
+  scopedPaymentsFlowModes?: PaymentsFlowScopedModes;
+
+  /** Step bound for chat turns (sanitized clamp; see resolveShadowMaxSteps). */
+  maxSteps: number;
+
+  // ---------------------------------------------------------------------
+  // Issue #1952 (think-fleet): the actor session + Think turn facet.
+  // The turn runs through the foundation adapter (PortThink's
+  // one-shot override + hook-order protocol, lifecycle boot inside
+  // the adapter) over this DO's port session. The domain hooks keep
+  // their port signatures but live under port* names: PortThink
+  // owns the Think-signature beforeTurn/onChatResponse/onChatError
+  // methods, and a same-named class method would shadow that
+  // protocol and fire the domain logic twice per turn. Lazily
+  // built session (Object.create test instances run without a
+  // constructor) and memoized per instance.
+  // ---------------------------------------------------------------------
+  private actorSession?: ActorSessionPort;
+
+  private getActorSession(): ActorSessionPort {
+    // #7977: transcript lives in D1 mas_messages, session-scoped,
+    // fail-closed when AGENT_DB is unbound — no DO KV fallback.
+    return (this.actorSession ??= createD1ActorSessionFromEnv(this.env, this.sessionKey()));
+  }
+
+  /**
+   * Issue #1738: reset epoch for in-flight turns. abortAllRequests
+   * bumps it; the facet wrapper below gates onChatResponse on it
+   * and removes a stale turn's appended message, so a memory reset
+   * cannot land a stale turn's side effects after the clear.
+   */
+  private turnEpoch = 0;
+
+  /**
+   * Issue #1952: the port hooks object. The epoch gate mirrors the
+   * retired runner's isAborted: onChatResponse is suppressed for a
+   * turn aborted mid-flight (its pendingTurn was already consumed
+   * by the reset, so firing would steal a newer turn's stash);
+   * onChatError stays ungated (the retired runner reported model
+   * failures even when aborted). Ungated when no epoch is passed
+   * (the direct-turn portHooks assignment in the constructor).
+   */
+  private actorTurnHooks(epoch?: number): ActorTurnHooks {
+    return {
+      getModel: () => this.getModel(),
+      getSystemPrompt: () => this.getSystemPrompt(),
+      getTools: () => this.getTools(),
+      beforeTurn: (ctx) => this.portBeforeTurn(ctx),
+      onChatResponse: (result) =>
+        epoch === undefined || this.turnEpoch === epoch
+          ? this.portOnChatResponse(result)
+          : Promise.resolve(),
+      onChatError: (error) => this.portOnChatError(error),
+      // #7577: no onWebhook — SupraSet subscriber is called directly.
+      // Issue #3490: the email channel's first consumer is the
+      // orchestrator's hook stub (no behavior) — the port accepts
+      // and logs the mail, and real per-copilot email behavior is
+      // each copilot's own follow-on.
+      onEmail: (event) => this.portOnEmail(event),
+      maxSteps: this.maxSteps,
+    };
+  }
+
+  /**
+   * Issue #3490: the email channel's first consumer — a stub with
+   * NO behavior, by design. The port has already accepted, parsed,
+   * and logged the mail; this hook exists so the orchestrator's
+   * instances are addressable on the channel
+   * (`orchestrator-agent+<login>@<domain>`) and so the no-hook
+   * no-op is a deliberate opt-in point, not an accident. Real
+   * per-copilot email behavior is each copilot's own follow-on
+   * and lands on this hook, not beside it.
+   */
+  private async portOnEmail(_event: ActorEmailEvent): Promise<void> {
+    return;
+  }
+
+  private createActorTurnRunner(): ActorTurnPort {
+    const epoch = this.turnEpoch;
+    const session = this.getActorSession();
+    const inner = createThinkActorTurn(this, this.actorTurnHooks(epoch), session);
+    return {
+      runTurn: async (input) => {
+        const result = await inner.runTurn(input);
+        if (this.turnEpoch !== epoch) {
+          // Aborted mid-flight: the facet already appended the
+          // assistant message, so remove it, and report the same
+          // aborted shape the retired runner returned (no message,
+          // no onChatResponse — already gated above).
+          if (result.message) await session.deleteMessages([result.message.id]);
+          return { status: "error", error: "aborted", requestId: result.requestId, continuation: false };
+        }
+        return result;
+      },
+    };
+  }
+
+  /**
+   * Issue #1952: port* names — Think owns the getMessages /
+   * addMessages / runTurn names with its own session-backed
+   * signatures, so the class's port-transcript accessors cannot
+   * keep those names (their signatures are incompatible). The
+   * route context bags keep the getMessages/addMessages property
+   * names; only the class methods are renamed.
+   */
+  /** Actor session transcript (replaces Think's session store). */
+  private getPortMessages(): Promise<UiChatMessage[]> {
+    return this.getActorSession().getMessages();
+  }
+
+  /** Upsert-by-id transcript append (Think saveMessages semantics). */
+  private addPortMessages(messages: UiChatMessage[]): Promise<void> {
+    return this.getActorSession().appendMessages(messages);
+  }
+
+  /**
+   * Think chat turn, driven through the port's turn facet.
+   * Issue #2566: the chat-turn driver no longer drives the facet —
+   * it submits through Think's durable submission queue (the facet
+   * cannot persist a turn across an instance restart). The facet
+   * is retained deliberately: it is the actor port's turn surface
+   * (the conformance suite in tests/actor-ports-conformance runs
+   * against it), and it remains the only path that carries a
+   * configOverride turn, which the submission queue has no
+   * equivalent for.
+   */
+  private runFacetTurn(input: Parameters<ActorTurnPort["runTurn"]>[0]): Promise<ChatResponseResult> {
+    return this.createActorTurnRunner().runTurn(input);
+  }
+
+  /**
+   * Issue #1738: Agent-native abort for the memory-reset route.
+   * Bumps the turn epoch; in-flight turns check it before landing
+   * side effects (see createActorTurnRunner). The route calls
+   * resetTurnState + clearConversationMessages separately, so each
+   * method keeps its own scope.
+   */
+  // Protected, not private: Think declares abortAllRequests /
+  // resetTurnState protected, and the class's versions must keep
+  // at least that visibility (see the clearMessages note).
+  protected abortAllRequests(_reason?: unknown): void {
+    this.turnEpoch++;
+    // Issue #2566: cancel the driver's in-flight submission too, so
+    // a memory reset signals the SDK queue (best-effort: a reset
+    // must never fail because the queue could not be reached, and
+    // the epoch gate in the wait half still lands the aborted shape
+    // if the cancellation arrives too late to matter).
+    const active = this.activeSubmittedTurn;
+    if (active) {
+      this.activeSubmittedTurn = undefined;
+      try {
+        void this.cancelSubmission(active.submissionId).catch(() => {});
+      } catch {
+        // Engine without the submission surface (test stubs): the
+        // epoch bump above is the whole contract there.
+      }
+    }
+  }
+
+  /** Reset the in-flight turn stash. */
+  protected resetTurnState(): void {
+    this.pendingTurn = undefined;
+  }
+
+  /**
+   * Clear the actor transcript (transcript only — mas_messages
+   * audit rows are untouched). Dual store (#1952): the port
+   * transcript is cleared authoritatively, and Think's tree session
+   * is cleared best-effort behind it — a port-only clear would
+   * leave pre-reset history in the next turn's model context.
+   * The tree clear is best-effort (a failure warns, it never fails
+   * the reset the port clear already performed); the lifecycle
+   * boot covers RPC-only instances whose session is not started.
+   * Public because Think's clearMessages is public; the override
+   * keeps that contract and extends it to both stores.
+   */
+  async clearMessages(): Promise<void> {
+    await this.getActorSession().clear();
+    try {
+      await (
+        this as unknown as { lifecycle?: { start?: () => Promise<unknown> } }
+      ).lifecycle?.start?.();
+      await super.clearMessages();
+    } catch (err) {
+      structuredLog.warn("orchestrator.think_session_clear_failed", {
+        message: "[OrchestratorAgent] Think session clear failed; port transcript is cleared:",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  /**
+   * Issue #1738: Agent-native replacement for Think's
+   * waitUntilStable. Polls the in-flight turn stash — the only
+   * in-flight work this class tracks — until it clears or the
+   * timeout elapses. Best-effort: the single caller already
+   * catches and continues on timeout.
+   * Issue #1952: renamed — Think owns waitUntilStable with
+   * turn-queue-drain semantics; this polls the class's own stash.
+   * The scheduled-callbacks context bag keeps the waitUntilStable
+   * property name.
+   */
+  private async waitForPendingTurn(options?: { timeout?: number }): Promise<boolean> {
+    const timeout = options?.timeout ?? 30_000;
+    const deadline = Date.now() + timeout;
+    while (this.pendingTurn !== undefined) {
+      if (Date.now() >= deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------------
+  // Issue #992: context builders for the modules extracted under
+  // ./orchestrator/. Each builder assembles the explicit ports one
+  // module's functions receive; DO storage, locks and identity stay
+  // owned by this class — the builders only bind its own members.
+  // ---------------------------------------------------------------------
+
+  private scheduleMaintenanceContext(): ScheduleMaintenanceDeps {
+    return {
+      agentCtx: this.ctx,
+      env: this.env,
+      listSchedules: () => this.listSchedules(),
+      cancelSchedule: (id) => this.cancelSchedule(id),
+      schedule: (when, callback, payload, options) => this.schedule(when, callback as keyof this, payload, options),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+    };
+  }
+
+  // Issue #3391: ports for the Stock Copilot cycle declaration
+  // (./orchestrator/scheduledTasksCopilot.ts). The declaration itself
+  // gates on the STOCK_COPILOT_PAPER_ENABLED flag + this instance's
+  // screener execution context, so flag-off instances declare nothing.
+  // Issue #3121 (SupraTik phase 1, item 4) — the declaration moved to
+  // ScheduledAgent; this builder stays: the `executeCopilotCycle`
+  // entry point below runs the cycle core through it.
+  private scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps {
+    return {
+      env: this.env,
+      agentCtx: this.ctx,
+      getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      getOrm: () => this.getOrm(),
+      readSettingRaw: (key) => this.readSettingRawD1(key),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+    };
+  }
+
+  // #8628 — executeScheduleCallback / executeCopilotCycle /
+  // executeOptionsAnalysisRun / sweepStaleLedgerTasksUnrecorded are
+  // retired from this class: the SupraTik Worker runtime executes
+  // them direct over D1 (executeScheduleCallbackDirect,
+  // executeCopilotCycleDirect, autonomousOptionsAnalysis module,
+  // core/ledgerSweep.ts). No DO execution entry remains.
+  private scheduledCallbacksContext(): ScheduledCallbacksDeps {
+    return {
+      env: this.env,
+      agentCtx: this.ctx,
+      self: this,
+      getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      removeUnownedBaselineSchedules: () => this.removeUnownedBaselineSchedules(),
+      getOrm: () => this.getOrm(),
+      sessionKey: () => this.sessionKey(),
+      waitUntilStable: (options) => this.waitForPendingTurn(options),
+      scheduledDiscoverySlots: (this.scheduledDiscoverySlots ??= new Set<string>()),
+      scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string, chainReport?: boolean) =>
+        scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, userLogin, chainReport),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+      serviceMembershipStore: wiredMembershipStore(this.env),
+    };
+  }
+
+  /**
+   * Issue #6798 (slice A3) — the firing dispatches through
+   * `dispatchResearchEngineRun` with this DO's env as the durable env,
+   * the SAME seam the manual route uses: with the JOB_PIPELINE_WORKFLOW
+   * and AGENT_DB bindings present the run executes as a
+   * `research:<runId>` engine job on the workflow residency (R2, one
+   * durable step per stage) and this callback awaits its settlement,
+   * preserving the ordering below (the #1096 Phase 6 steps run after
+   * a successful awaited run). The direct `runResearchAndPublish`
+   * call survives only as the execute seam the engine's analyze stage
+   * calls back into — the pre-existing Orchestrator-DO door seam for
+   * research stage bodies, recorded in the #6798 design notes; a
+   * deployment without the workflow bindings keeps the in-process
+   * sync invocation (the engine's own fallback, not a second path
+   * this slice owns). Routing through `runPipelineJobSchedule`
+   * instead would land on the ScheduledAgent door, whose research
+   * deps are the fail-closed defaults and would stop at
+   * `FAILURE_RESEARCH_DEPS_MISSING` — a hollow run, which is the
+   * outcome #6029 forbids.
+   *
+   * The payload carries the owner (`userLogin`, resolved by ScheduledAgent
+   * from its stored screener context) and the ledger job id —
+   * `nightly-research` — so a scheduled run keeps the run ledger join
+   * an operator already reads. An unowned firing is skipped, never
+   * run as "default": `dispatchResearchEngineRun` refuses that login anyway.
+   */
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — the `runResearchSchedule`
+   * execution core, extracted unchanged from the method's `run` closure
+   * so `executeScheduleCallback` can run it without the recording
+   * wrapper. The owner login arrives resolved in the payload
+   * (ScheduledAgent resolves it from its stored screener context);
+   * an unowned firing is skipped here, never run as "default".
+   *
+   * Issue #6926 — OODA runs the ONE way: the scheduled research run
+   * dispatches through the engine (`dispatchResearchEngineRun`, the
+   * same entry the manual route uses), so its checkpoints + run
+   * record land in D1. The direct `runResearchAndPublish` call is
+   * gone: it is the engine's `execute` leg now (sync fallback) or
+   * the residency's analyze leg (durable branch). D1 only — no `sql`
+   * is passed, so the sync fallback builds D1 stores, never DO
+   * stores; the owner's stored stage modes + limits resolve the
+   * same way as the manual dispatch. A failed dispatch throws; it
+   * is caught here and returned as the failure outcome (the
+   * callback wrapper records it) instead of throwing out of the
+   * callback. The outcome derivation covers both dispatch
+   * shapes: the publish envelope carries `success` (sync fallback),
+   * the durable branch carries only `state`
+   * (`completed` = success; its report id is not in the outcome, so
+   * the descriptor falls back to "research run published").
+   */
+  private async executeResearchScheduleRun(payload: {
+    userLogin?: string;
+    jobId?: string;
+    trigger?: string;
+  }): Promise<ScheduledCallbackOutcome> {
+    let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
+    const userLogin = typeof payload?.userLogin === "string" ? payload.userLogin : "";
+    if (!userLogin) {
+      structuredLog.warn("orchestrator.unowned_scheduled_research_skipped", {
+        message: "[OrchestratorAgent] Skipping unowned scheduled research run.",
+      });
+      return (outcome = { outcome: "skipped", detail: "unowned scheduled research run" });
+    }
+    // The publish entry, bound once: the engine's execute leg and the
+    // step deps both call it. The trigger contract carries
+    // `publication?: unknown`; the method narrows it — the runtime
+    // forwards selection verbatim, so the cast only bridges the types.
+    const publish = (
+      trigger: "manual" | "scheduled",
+      login?: string,
+      selection?: {
+        brokerId?: string;
+        mode?: string;
+        runId?: string;
+        feed?: ResearchFeedStageOutput;
+        enrich?: ResearchEnrichStageOutput;
+        stage?: "analyze" | "generate" | "deliver";
+        report?: ResearchReport;
+        publication?: unknown;
+      },
+    ) =>
+      this.runResearchAndPublish(
+        trigger,
+        login,
+        selection as Parameters<typeof this.runResearchAndPublish>[2],
+      );
+    let success = false;
+    let reportId: string | null = null;
+    let failureError: string | undefined;
+    try {
+      // Issue #5975 / #6466 — the owner's stored stage modes + limits
+      // win over the deployment carriers for this dispatch, same rule
+      // as the manual route. (getResearchExecutor is private on this
+      // class, so the source is the one-method wrapper, not `this`.)
+      const researchConfigSource = {
+        getResearchExecutor: (login: string) => this.getResearchExecutor(login),
+      };
+      const storedStageModes = await storedStageModesFor(researchConfigSource, userLogin);
+      const storedLimits = await storedResearchLimitsFor(researchConfigSource, userLogin);
+      const dispatched = await dispatchResearchEngineRun({
+        userLogin,
+        trigger: "scheduled",
+        ...(storedStageModes ? { stageModes: storedStageModes } : {}),
+        ...(storedLimits ?? {}),
+        d1: this.env.AGENT_DB,
+        env: this.env as unknown as Record<string, string | undefined>,
+        // Issue #6035 (b) — the full env, so a deployment hosting the
+        // job-pipeline workflow executes the run durably, one step per stage.
+        durableEnv: this.env as unknown as Env,
+        researchDeps: createAgentResearchStepDeps({
+          getResearchExecutor: (login) => this.getResearchExecutor(login),
+          runResearchAndPublish: publish,
+          trigger: "scheduled",
+        }),
+        execute: (runCtx) =>
+          runCtx
+            ? runWithResearchRunId(runCtx.runId, () =>
+                triggerScheduledResearch(
+                  publish,
+                  userLogin,
+                  runCtx.feed,
+                  runCtx.enrich,
+                  runCtx.deferPublication,
+                  runCtx.runId,
+                ),
+              )
+            : triggerScheduledResearch(publish, userLogin),
+      });
+      const dispatchedOutcome = dispatched.outcome as {
+        success?: unknown;
+        reportId?: unknown;
+        state?: unknown;
+      };
+      success =
+        typeof dispatchedOutcome.success === "boolean"
+          ? dispatchedOutcome.success
+          : dispatchedOutcome.state === "completed";
+      reportId =
+        typeof dispatchedOutcome.reportId === "string" ? dispatchedOutcome.reportId : null;
+    } catch (err) {
+      failureError = err instanceof Error ? err.message : String(err);
+    }
+    // Issue #6503 — the #1096 Phase 6 autonomous steps rode the
+    // retired scheduled-tick route; they are the nightly research
+    // job's work, so they run here after a successful scheduled
+    // run — the same ordering the route had (a failed run never
+    // ran them). A Run-now click (payload trigger "triggered") is
+    // not a scheduled firing, so it never runs them either, exactly
+    // as a manual research run never did. Best-effort: the steps
+    // never fail the callback run.
+    if (success && payload?.trigger !== "triggered") {
+      try {
+        await runScheduledScreeningSteps({
+          userLogin,
+          agent: this.getResearchExecutor(userLogin),
+          orm: this.getOrm(),
+          // #7577 named exception: screening-flags pair stays DO (own slice).
+          readSetting: (key) => this.readSettingRaw(key),
+          writeSetting: async (key, value) => this.writeSetting(key, value),
+          env: this.env as unknown as Record<string, string | undefined>,
+        });
+      } catch {
+        // Phase 6 steps are best-effort; the research run already succeeded.
+      }
+    }
+    return (outcome = success
+      ? {
+          outcome: "success",
+          descriptor: reportId ?? "research run published",
+        }
+      : { outcome: "failure", error: failureError ?? "research run failed" });
+  }
+
+  private nlqPortsContext(): NlqPortsDeps {
+    // Issue #3121 (SupraTik phase 1, item 7) — the arming binding
+    // moved to ScheduledAgent: NLQ-created schedules arm on the
+    // scheduler host, where the callbacks resolve (item 2). The
+    // screen execution below stays here (domain logic: workflow +
+    // this host's mas_reports read-back).
+    const schedule = this.scheduledAgentSchedule();
+    return {
+      schedule: (when, callback, payload, options) =>
+        schedule.schedule(when, callback, payload, options),
+      scheduleEvery: (intervalSeconds, callback, payload) =>
+        schedule.scheduleEvery(intervalSeconds, callback, payload),
+      cancelSchedule: (id) => schedule.cancelSchedule(id),
+      listSchedules: () => schedule.listSchedules(),
+      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.env),
+      getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
+      // Issue #2369: env + this instance's SQL for the chat
+      // screen's workflow start and mas_reports read-back.
+      env: this.env,
+      // Issue #2428 (Agent Mesh S17): the chat screen's workflow
+      // command is stamped with the in-flight turn's traceparent
+      // (the same lazy mint the turn tools read), so the run
+      // joins the turn's trace.
+      traceparent: () => this.turnTraceparent(),
+    };
+  }
+
+  /**
+   * Issue #2428 (Agent Mesh S17): the in-flight turn's mesh
+   * traceparent. Minted lazily on first read (one trace per
+   * turn, shared by the turn tools, the door calls, the queued
+   * jobs, and the NLQ screen port) and the turn hop is recorded
+   * once, best-effort, at mint time. No in-flight turn → no
+   * trace (undefined): consumers outside a turn record nothing
+   * rather than fabricating an ingress.
+   */
+  private turnTraceparent(): string | undefined {
+    return this.chatContext().turnTraceparent();
+  }
+
+  /**
+   * Issue #6554 (F1) — the orchestrator's async-capability engine:
+   * one control per instance: its stores and run recorder live in
+   * D1 (#6101),
+   * built through the one factory so the OTel run-settled observers
+   * wire exactly once (#6250). Construction does no I/O — the stores
+   * ensure their schema on first use.
+   */
+  private asyncCapabilityEngineControl?: JobPipelineControl;
+
+  private asyncCapabilityEngine(): JobPipelineControl {
+    if (this.asyncCapabilityEngineControl) return this.asyncCapabilityEngineControl;
+    const d1 = this.env.AGENT_DB;
+    if (!d1) {
+      throw new Error(
+        "Orchestrator async-capability engine requires the AGENT_DB D1 binding",
+      );
+    }
+    const control = createJobPipelineControl(
+      {
+        stores: createJobPipelineStoresFromD1(d1),
+        runRecorder: jobRunRecorderFromEnv(this.env),
+        publisher: null,
+        steps: createAsyncCapabilityStepRegistry(ASYNC_CAPABILITY_HANDLERS),
+      },
+      { env: this.env },
+    );
+    this.asyncCapabilityEngineControl = control;
+    return control;
+  }
+
+  private asyncJobsContext(): AsyncJobsDeps {
+    // Issue #7506 — arming lives on ScheduledAgent/SupraTik (item-7 NLQ
+    // precedent); retirement lives in the SupraTik service.
+    return {
+      env: this.env,
+      agentCtx: this.ctx,
+      // Issue #6554 (F1) — the engine the async capability executes
+      // through (D1 run recorder; see asyncCapabilityEngine above).
+      engine: this.asyncCapabilityEngine(),
+      // Issue #3922: the instance's settings reader, forwarded
+      // into mcp.tool executions (the ND gate's stored layer).
+      // #7577 named exception: ND gate stays DO (own slice).
+      readSettingRaw: async (key) => this.readSettingRaw(key),
+      ensureTables: () => this.ensureTables(),
+      sessionKey: () => this.sessionKey(),
+      schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),
+      // Issue #6100: forward the caller's resolved envelope.
+      audit: (type, agent, payload, envelope) => this.audit(type, agent, payload, envelope),
+      getOrm: () => this.getOrm(),
+      routeRequest: (request) => this.routeRequest(request),
+      nlqSchedulingPort: () => this.nlqSchedulingPort(),
+      nlqStockScreenPort: () => this.nlqStockScreenPort(),
+      followupReportPort: () => ({
+        getStockPdf: async (userLogin: string, key: string) => {
+          const pdf = await this.getScreenerDoors(userLogin).getPdfByKey(key);
+          return pdf ? { fileName: pdf.fileName } : null;
+        },
+        getOptionsPdf: async (userLogin: string, key: string) => {
+          const pdf = await this.getScreenerDoors(userLogin).getOptionsPdfByKey(key);
+          return pdf ? { fileName: pdf.fileName } : null;
+        },
+      }),
+      followupDeliveryPort: () => createFollowupDeliveryPort({
+        env: this.env,
+        getOrm: () => this.getOrm(),
+        getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
+      }),
+      deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
+      serviceMembershipStore: wiredMembershipStore(this.env),
+      notifyStuckRun: async (info) => {
+        // Issue #5083 (S4) — the stuck-running alert routes
+        // through the one alerting port (Slack + email). Text
+        // renders from the outcome catalog (#2975); detection +
+        // the exactly-once claim live in
+        // asyncJobs.maybeAlertStuckRunning.
+        const text = renderChannelText("stuck_run_alert", "slack", {
+          jobId: info.jobId, label: info.label, ageMin: Math.round(info.ageMs / 60000),
+          thresholdMin: Math.round(info.thresholdMs / 60000), capability: info.capability,
+          ownerLogin: info.ownerLogin, startedAt: info.startedAt,
+          // Issue #3811: the stall evidence rides the alert text.
+          lastActivityAt: info.lastActivityAt ?? info.startedAt,
+          lastActivityMin: Math.round((info.heartbeatAgeMs ?? info.ageMs) / 60000),
+        }, "legacy_stuck_run_alert");
+        const result = await createAlertingPort({ env: this.env }).reportAlert({
+          source: "sweep", code: OBS_ALERTING_STUCK_RUN,
+          // S7 (#5086): real catalog rule; severity resolves from the catalog.
+          ruleId: "rule:stuck-run",
+          title: `Stuck run: ${info.jobId}`, text, runId: info.jobId,
+        });
+        this.audit(result.delivered ? "async_job.stuck_alert" : "async_job.stuck_alert_failed", "orchestrator", {
+          jobId: info.jobId, capability: info.capability,
+          ownerLogin: info.ownerLogin, ageMs: info.ageMs,
+          ...(result.delivered
+            ? { slack: result.slack.ok ? "ok" : "failed", email: result.email.ok ? "ok" : "failed" }
+            : { error: result.slack.error ?? result.email.error ?? result.code }),
+        });
+      },
+    };
+  }
+
+  reportDispatchContext(): ReportDispatchDeps {
+    return {
+      env: this.env,
+      getOrm: () => this.getOrm(),
+      // #7884: D1 is the only confirmation store; null when
+      // AGENT_DB is unbound fails closed by name.
+      reportConfirmationStore: createReportConfirmationAdapter(this.env),
+      sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
+        this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
+      sendReportWebhook: (title, query, sheets, userLogin) =>
+        this.sendReportWebhook(title, query, sheets, userLogin),
+    };
+  }
+
+  private chatTurnHelpersContext(): ChatTurnHelpersDeps {
+    return {
+      env: this.env,
+      // Issue #3922: the ND gate's stored layer read through the
+      // instance's settings reader; that reader is D1-backed and
+      // async (#7530), while this context's reader slot is sync,
+      // so the gate resolves env-only here until the slot is
+      // asyncified (its documented unset behaviour).
+      getOrm: () => this.getOrm(),
+      // Issue #1686: the DO blob handle, so chat-turn tool screens
+      // (etrade_market_scan) capture fully instead of outcome-only.
+      storage: this.ctx.storage,
+      sessionKey: () => this.sessionKey(),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+      submitAsyncJob: (job) => this.submitAsyncJob(job),
+      getAsyncJob: (jobId) => this.getAsyncJob(jobId),
+      listAsyncJobs: (limit) => this.listAsyncJobs(limit),
+      getMessages: () => this.getPortMessages(),
+      // Issue #2341: the mesh doors' acting identity — the in-flight
+      // turn's userLogin from the turn stash (filled by the HTTP
+      // driver before runTurn, or by portBeforeTurn for WS turns).
+      turnUserLogin: () => this.pendingTurn?.userLogin,
+      agentScheduleExecute: async (request: AgentScheduleActionRequest) =>
+        executeAgentScheduleAction(await this.agentScheduleExecutorDeps(), request),
+      // Issue #2428 (Agent Mesh S17): the mesh doors' and jobs'
+      // trace carrier — the in-flight turn's traceparent, minted
+      // lazily on the turn stash (see turnTraceparent()).
+      turnTraceparent: () => this.turnTraceparent(),
+    };
+  }
+
+  private httpEntryContext(): HttpEntryDeps {
+    return {
+      sessionKey: () => this.sessionKey(),
+      recordMessage: (role, content, agent) => this.recordMessage(role, content, agent),
+      addMessages: (messages) => this.addPortMessages(messages),
+      submitAsyncJob: (job) => this.submitAsyncJob(job),
+    };
+  }
+
+  private researchPublishContext(): ResearchPublishDeps {
+    return {
+      env: this.env,
+      readSettingRaw: (key) => this.readSettingRawD1(key),
+      getOrm: () => this.getOrm(),
+      getResearchExecutor: (userLogin?: string) => this.getResearchExecutor(userLogin),
+      getReportDispatchHitl: async () => {
+        const services = resolveSupraSet(this.env);
+        return services ? services.getReportDispatchHitl() : true;
+      },
+      createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
+        this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
+    };
+  }
+
+  /**
+   * Screener doors (#5828) — SupraRes/SupraDoc/SupraRec doors over
+   * D1/R2; no ScreenerAgent DO. Identity is the bound user login.
+   */
+  private getScreenerDoors(userLogin?: string): ScreenerDoors {
+    return createScreenerDoors(this.env as never, { userLogin });
+  }
+
+  // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (getScreenerExecutionContext);
+  private async getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined> {
+    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY);
+  }
+
+  // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (migrateLegacyScreenSchedules);
+  private async migrateLegacyScreenSchedules(context: ScreenerExecutionContext): Promise<void> {
+    return migrateLegacyScreenSchedules(undefined, undefined, this.scheduleMaintenanceContext(), LEGACY_SCHEDULE_MIGRATION_KEY, context);
+  }
+
+  // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (removeUnownedBaselineSchedules);
+  private async removeUnownedBaselineSchedules(): Promise<void> {
+    return removeUnownedBaselineSchedules(undefined, undefined, this.scheduleMaintenanceContext());
+  }
+
+  /**
+   * ResearchExecutor stub (issue #319) — one agent owns options research.
+   * Per-tenant instance id: research:<userLogin>.
+   */
+  /** #5976/#7577: research config via SupraSet D1 door (login kept for MCP callers). */
+  async researchConfigForMcp(userLogin: string | undefined, patch?: Record<string, unknown>) {
+    void userLogin;
+    if (patch === undefined) return readResearchConfigD1(this.env);
+    const result = await writeResearchConfigD1(this.env, patch as Partial<import("../services/researchConfig").ResearchConfig>);
+    return { config: result.config as unknown as Record<string, unknown>, errors: result.errors };
+  }
+
+  private getResearchExecutor(userLogin?: string): ResearchExecutor | null {
+    // #8468 DO exit: SupraRes Worker executor, composed in-process.
+    // #2327 identity rule preserved by the factory (null = fail closed).
+    return researchExecutorForLogin(this.env, userLogin);
+  }
+
+  async runResearchAndPublish(
+    trigger: "manual" | "scheduled",
+    userLogin?: string,
+    selection?: {
+      brokerId?: string;
+      mode?: string;
+      runId?: string;
+      /** Issue #6926 — the engine dispatch threads the persisted feed/enrich outputs through here; the method forwards selection verbatim to the standalone publish entry, which already accepts them. */
+      feed?: ResearchFeedStageOutput;
+      enrich?: ResearchEnrichStageOutput;
+      stage?: "analyze" | "generate" | "deliver";
+      report?: ResearchReport;
+      publication?: { reportId: string | null; created: boolean; artifacts: ResearchReportArtifactOutcome };
+    }
+  ): Promise<{
+    success: boolean;
+    error?: string;
+    reportId?: string | null;
+    created?: boolean;
+    emailed?: boolean;
+    report?: unknown;
+    taskId?: string | null;
+    executionPath?: ResearchExecutionPath;
+  }> {
+    return runResearchAndPublish(undefined, undefined, this.researchPublishContext(), RESEARCH_TASK_HEARTBEAT_MS, trigger, userLogin, selection);
+  }
+
+  /**
+   * Issue #6092 - the workflow residency's stage door: feed/enrich run on the
+   * owning ResearchExecutor (its history/universe/account deps are bound there),
+   * not rebuilt in the workflow host.
+   */
+  async runResearchStage(input: {
+    stage: "feed" | "enrich";
+    runId: string;
+    userLogin?: string;
+    trigger?: "manual" | "scheduled";
+    feed?: ResearchFeedStageOutput;
+    brokerId?: string;
+    mode?: string;
+  }): Promise<ResearchFeedStageOutput | ResearchEnrichStageOutput> {
+    const agent = this.getResearchExecutor(input.userLogin);
+    if (!agent) {
+      throw new Error("research_stage_unavailable: research identity required.");
+    }
+    const req = {
+      trigger: input.trigger ?? "manual",
+      userLogin: input.userLogin,
+      runId: input.runId,
+      ...(input.brokerId ? { brokerId: input.brokerId } : {}),
+      ...(input.mode ? { mode: input.mode } : {}),
+    };
+    if (input.stage === "feed") return agent.runFeedStage(req);
+    if (!input.feed) {
+      throw new Error("research_stage_input_missing: enrich requires the feed output.");
+    }
+    return agent.runEnrichStage(input.feed, req);
+  }
+
+  /** Issue #6092 - the evaluate stage through the owning ResearchExecutor. */
+  async runResearchEvaluate(input: {
+    runId: string;
+    userLogin?: string;
+  }): Promise<unknown> {
+    const agent = this.getResearchExecutor(input.userLogin);
+    if (!agent) {
+      throw new Error("research_stage_unavailable: research identity required.");
+    }
+    return agent.evaluateRun(input.runId, input.userLogin ?? "");
+  }
+  // Issue #992: extracted to ./orchestrator/researchPublish.ts (deliverResearchReport);
+  private async deliverResearchReport(
+    agent: { getResearchPdfByKey(k: string): Promise<{ bytes: Uint8Array; fileName: string } | null>; refreshIdeaQuotes(r: unknown, u?: string): Promise<Array<{ symbol: string; status: string; detail: string }>>; getResearchConfig(): Promise<{ autoEmail?: boolean; emailTo?: string }> },
+    report: {
+      runId: string;
+      trigger: string;
+      createdAt: string;
+      summary: string;
+      ideas: Array<{ rank: number; symbol: string; outlook: string; structure: string; score: number; thesis: string }>;
+      watchlist: Array<{ symbol: string }>;
+      rejected: Array<unknown>;
+      userLogin?: string;
+    },
+    opts: { reportId: string | null; pdfKey: string | null; trigger: string; userLogin: string }
+  ): Promise<{ emailed: boolean; slack: boolean; webhook: boolean; held: boolean }> {
+    return deliverResearchReport(undefined, undefined, this.researchPublishContext(), agent, report, opts);
+  }
+
+  // Issue #992: extracted to ./orchestrator/researchPublish.ts (sendResearchSummaryEmail);
+  private async sendResearchSummaryEmail(
+    recipient: string,
+    summary: string,
+    ideaCount: number,
+    reportId: string | null,
+    userLogin: string
+  ): Promise<boolean> {
+    return sendResearchSummaryEmail(undefined, undefined, this.researchPublishContext(), recipient, summary, ideaCount, reportId, userLogin);
+  }
+
+  /** Issue #1676 — thin wrapper; execution in SupraLin core (#7790). */
+  async reconcileShardJobProjection(tenantId: string): Promise<ReconcileShardJobsReport> {
+    return runShardJobReconcile(undefined, undefined, { env: this.env, listRailsJobs: () => this.listAsyncJobs(100) }, tenantId, Date.now());
+  }
+
+  private usageEventsCtx(): UsageEventsDoorsDeps { return { env: this.env, sessionKey: () => this.sessionKey() }; }
+  async reconcileUsageEventsProjection(args?: { limit?: number }) { return reconcileUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
+  async pruneUsageEvents(args?: { nowMs?: number }) { return pruneUsageEvents(undefined, undefined, this.usageEventsCtx(), args); }
+  async eraseUsageEventsData(userLogin: string) { return eraseUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
+  async countUsageEventsData(userLogin: string) { return countUsageEvents(undefined, undefined, this.usageEventsCtx(), userLogin); }
+  /**
+   * Issue #2223 (slice 1): A2A door, cfpay signature — the edge
+   * dispatcher (src/a2a) resolves the orchestrator-family names to
+   * this class on the SHARED_ORCHESTRATOR_INSTANCE instance and
+   * calls this with the parsed body + origin (a Request cannot
+   * cross the DO RPC boundary). Thin delegation to the dispatch
+   * module (./orchestrator/a2aDispatch), which serves the MAS tools;
+   * the NLQ executor is injected here because its ports are
+   * class-bound. Returns the collected { text, data } outcome.
+   *
+   * Issue #2421 (Agent Mesh S15): RESTORED. #2178 (eff48958)
+   * removed this method as collateral of the mas_events
+   * audit-chain rework, leaving the five surfaces resolving at the
+   * edge to a class with no handleA2A (every POST 500'd) and the
+   * dispatch module with no production caller. The wiring below is
+   * the #2223 original; tests/mesh_every_door_s15_2421.test.ts
+   * pins its presence so a future refactor cannot unwire it
+   * silently again.
+   */
+  /**
+   * Issue #4366 — a schedule's dispatch of one engine job
+   * (`runPipelineJobSchedule` is the schedule callback name). The job was
+   * defined from an externalized spec; this method only runs it, through
+   * the ScheduledAgent door, with the schedule's owner as the acting
+   * login. A payload without a job id throws: a dispatch never guesses.
+   */
+  /** Issue #8473 — SupraTik Worker runtime: schedule surfaces execute in-process over D1, no ScheduledAgent DO RPC. */
+  private lazyScheduledAgentStub<T>(): T {
+    return createWorkerScheduledRuntime(this.env) as unknown as T;
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — the moved schedule-callback
+   * methods, as a typed stub to ScheduledAgent "default". The shims
+   * below forward through it; the run is recorded once, on
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub):
+   * the capability is built eagerly for operations that never call
+   * a schedule callback.
+   */
+  private scheduledAgentCallbacks(): ScheduledAgentScheduleCallbackStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleCallbackStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 7) — the SDK scheduler
+   * surface on ScheduledAgent "default", as a typed stub. The NLQ
+   * scheduling port arms through it, and the capability's alarms
+   * port lists/gets/cancels through it. The alarms land on the
+   * scheduler host, where the callbacks resolve (item 2). Lazily
+   * resolved (see lazyScheduledAgentStub).
+   */
+  private scheduledAgentSchedule(): ScheduledAgentScheduleStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentScheduleStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 6) — the moved maintenance
+   * methods, as a typed stub to ScheduledAgent "default". The shim
+   * below forwards through it; the arm is recorded once, on
+   * ScheduledAgent. Lazily resolved (see lazyScheduledAgentStub).
+   */
+  private scheduledAgentMaintenance(): ScheduledAgentMaintenanceStub {
+    return this.lazyScheduledAgentStub<ScheduledAgentMaintenanceStub>();
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (`runPipelineJobSchedule` there records the
+   * run and calls `runPipelineJob` directly), superseded by ScheduledAgent.runPipelineJobSchedule. This method is a thin
+   * forwarding shim so an alarm armed on this host keeps firing; the
+   * run is recorded once, on ScheduledAgent. See the #6482 note on the
+   * ScheduledAgent method for why the firing is recorded.
+   */
+  async runPipelineJobSchedule(payload: unknown, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().runPipelineJobSchedule(payload, schedule);
+  }
+
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The #6298 OODA note lives on the ScheduledAgent
+   * method now.
+   */
+  async runResearchSchedule(
+    payload?: { userLogin?: string; jobId?: string; trigger?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void> {
+    await this.scheduledAgentCallbacks().runResearchSchedule(payload, schedule);
+  }
+
+  async handleA2A(body: unknown, origin: string): Promise<OrchestratorA2AOutcome> {
+    void origin; // reserved for per-origin policy (cfpay parity); unused in v1
+    this.ensureTables();
+    const sessionId = this.sessionKey();
+    // A2A and direct Think tools share the same adapters and executor.
+    // A2A still refuses when its envelope has no trusted principal.
+    const agentScheduleCapability = await this.agentScheduleExecutorDeps();
+    const data = await dispatchOrchestratorA2A(this.env, body, {
+      sessionId,
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+      agentScheduleExecute: (request) => executeAgentScheduleAction(agentScheduleCapability, request),
+      nlqExecute: async (query: string) => {
+        const plan = await planNLQ(this.env, query);
+        return executeNLQQueryAsync(this.getOrm(), sessionId, plan, this.env, undefined, undefined, {
+          schedulingPort: this.nlqSchedulingPort(),
+          // Issue #3122 — NLQ schedule actions route through the agent
+          // schedule capability (PDP, classification, approval, ledger).
+          agentScheduleCapability,
+          stockScreenPort: this.nlqStockScreenPort(),
+          socialBriefPort: this.nlqSocialBriefPort() ?? undefined,
+        });
+      },
+    });
+    return orchestratorA2AOutcome(data);
+  }
+
+  private async agentScheduleExecutorDeps(): Promise<AgentScheduleExecutorDeps> {
+    // Issue #3121 (SupraTik phase 1, item 7) — the capability's
+    // arming inputs are remote now: the sdk adapter arms through
+    // the NLQ scheduling port (remote, see nlqPortsContext), the
+    // alarms port lists/cancels on ScheduledAgent, and the
+    // runCallback resolves the callback methods on ScheduledAgent.
+    // Goal CRUD rides the D1 goal service now (issue #7320 slice 2);
+    // only trigger still rides the door (firing). The stage
+    // registry rides the pipeline dispatcher. The floor +
+    // pending approvals still read this host's sql (known
+    // limitation — see the build log); the ledger is D1 either way.
+    const alarms = makeScheduleAlarmsPort(this.scheduledAgentSchedule(), {
+      resolveFloor: async () =>
+        (await resolveEffectiveScheduleFloor(this.env)).seconds,
+    });
+    return createOrchestratorAgentScheduleExecutorDeps({
+      env: this.env,
+      audit: (type, payload) => this.audit(type, "orchestrator", payload),
+      schedulingPort: this.nlqSchedulingPort(),
+      alarms,
+      runCallback: makeRunScheduleCallback(this.scheduledAgentCallbacks()),
+      resolveAgentScheduleLoopSettings: async (login) =>
+        (await this.getAgentScheduleLoopSettings(login)).settings,
+    });
+  }
+
+  /**
+   * Issue #7481 (#6861) — per-login settings read from D1
+   * (`agent_schedule_loop_settings`, one row per login), not from
+   * this instance's DO `mas_settings`. The DO read is deprecated
+   * in place: the key `agent_schedule_loop_settings` in the
+   * instance's settings is never read anymore, and pre-cutover DO
+   * rows do not carry over (NO-COPY — owners re-enter via the
+   * `/api/copilot-channels/config` door). An unbound AGENT_DB fails
+   * closed with the D1-unavailable issue, never a DO read.
+   */
+  async getAgentScheduleLoopSettings(
+    login: string,
+  ): Promise<AgentScheduleLoopSettingsResolution> {
+    try {
+      const adapter = createD1AgentScheduleLoopSettingsAdapter({
+        d1: this.env.AGENT_DB,
+      });
+      const resolution = await resolveAgentConfigAsync(
+        AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
+        { className: "ScheduledAgent" },
+        {
+          readSettingRawAsync: () => adapter.getRaw(login),
+          env: this.env,
+        },
+      );
+      return {
+        settings: resolution.value as AgentScheduleLoopSettingsResolution["settings"],
+        issues: resolution.issues,
+      };
+    } catch (error) {
+      return {
+        settings: null,
+        issues: [
+          `Unable to read owner-managed agentic-loop settings: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        ],
+      };
+    }
+  }
+
+  /**
+   * Issue #7893 — onStart is empty, by design. Mars 2026-12-17:
+   * "get rid of this on start activity we don't want anything in
+   * on start. at all." The nine deterministic legs that ran here
+   * on every instance wake now live where they belong:
+   * - table ensure: lazy request-time ensure (ensureTables) for
+   *   the DO-backed doors that remain (slices 6/7/9); every table
+   *   family already has a D1 home in the Drizzle schema.
+   * - async-job queued/stale recovery + stale sweep: SupraFlo
+   *   functions on the stored-schedule sweep trigger (#6503).
+   * - legacy screen-schedule migration + IV adoption: the
+   *   authenticated maintenance path in onRequest; unowned
+   *   baseline cleanup: the scheduled callbacks.
+   * - copilot reconcile + declared-task prune: config-change
+   *   reconcile (reconcileScheduledTasks + context-change path).
+   * - alarm retirement + legacy chat lift: no zero-inventory
+   *   proof yet, so gated behind the managed setting
+   *   `orchestrator.legacyOnStartLegsEnabled` (default OFF) in
+   *   runLegacyOnStartLegs; removal tracked in #7897.
+   * - framework queue indexes: the lazy table ensure.
+   * Pinned by tests/agent_onstart_empty_7893.test.ts.
+   */
+  override async onStart(): Promise<void> {}
+
+  /**
+   * Issue #7893 — the gated legacy legs (see onStart above).
+   * Runs only when an operator explicitly enables the managed
+   * setting (default OFF); called from the authenticated request
+   * path, never on wake. Each leg best-effort, isolated.
+   * Removal after zero-inventory proof: #7897.
+   */
+  private async runLegacyOnStartLegs(): Promise<void> {
+    const enabled = resolveLegacyOnStartLegsEnabled({
+      managed: await readScheduleManagedSetting(
+        this.env,
+        LEGACY_ONSTART_LEGS_SETTING_KEY,
+      ),
+      env: (this.env as unknown as Record<string, unknown>)[
+        LEGACY_ONSTART_LEGS_ENV_VAR
+      ],
+    });
+    if (!enabled) return;
+    try {
+      // Issue #7506 — retirement lives in the SupraTik service.
+      await retireAsyncJobAlarmsOnStart({
+        recoverQueued: () => this.recoverQueuedAsyncJobs(),
+        listSchedules: () => this.listSchedules(),
+        cancelSchedule: (id) => this.cancelSchedule(id),
+      });
+    } catch (error) {
+      structuredLog.error("orchestrator.legacy_async_job_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] Legacy async-job alarm retirement failed:",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    try {
+      const retired = await retireSystemScheduleAlarms({
+        store: createD1UnifiedSchedulePorts({
+          d1: this.env.AGENT_DB,
+        }).unifiedSchedules,
+        alarms: makeScheduleAlarmsPort(
+          {
+            listSchedules: () => this.listSchedules(),
+            getScheduleById: (id) => this.getScheduleById(id),
+            cancelSchedule: (id) => this.cancelSchedule(id),
+            schedule: (when, callback, payload, options) =>
+              this.schedule(when, callback as keyof this, payload, options),
+            scheduleEvery: (intervalSeconds, callback, payload) =>
+              this.scheduleEvery(intervalSeconds, callback as keyof this, payload),
+          },
+          { resolveFloor: async () => (await resolveEffectiveScheduleFloor(this.env)).seconds },
+        ),
+      });
+      structuredLog.info("orchestrator.legacy_system_schedule_alarms_retired", {
+        message: "[OrchestratorAgent] System schedule alarms retired.",
+        cancelled: retired.cancelled,
+      });
+    } catch (retireErr) {
+      structuredLog.warn("orchestrator.legacy_system_schedule_alarm_retirement_failed", {
+        message: "[OrchestratorAgent] System schedule alarm retirement failed:",
+        error: retireErr instanceof Error ? retireErr.message : String(retireErr),
+      });
+    }
+    // #7530 DO-exit: no legacy cf_ai_chat_agent_messages lift — the
+    // transcript lives in D1 (getActorSession); pre-SDK DO rows are
+    // not carried over (no data migration).
+  }
+
+
+  /**
+   * Issue #3121 #4242: the sweep records its own run (recordScheduleCallbackRun, the #3394 wrapper, mirroring the internal-only callbacks) — before this slice, SDK firings of the sweep left no per-run ledger record, so the home could not show its last run. The sweep-result object maps to an outcome through staleLedgerSweepOutcome (counts in detail); the wrapper's schedule is the normalized record id, never the SDK alarm id (a substrate id that changes on re-arm). The execution stays in sweepStaleLedgerTasksUnrecorded below.
+   */
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The unrecorded sweep stays below — the execute
+   * entry point runs it on this host, where its stores live.
+   */
+  async sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }> {
+    return this.scheduledAgentCallbacks().sweepStaleLedgerTasks(payload);
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 6) — DEPRECATED: the
+  // strategy-scan arm moved to ScheduledAgent with the dispatch (superseded by ScheduledAgent.ensureStrategyScanSchedule).
+  // This method is a thin forwarding shim so an existing caller keeps
+  // working; the arm is recorded once, on ScheduledAgent. The
+  // onStart leg that called it moved with it.
+  async ensureStrategyScanSchedule(context: ScreenerExecutionContext): Promise<void> {
+    return this.scheduledAgentMaintenance().ensureStrategyScanSchedule(context);
+  }
+
+  // Issue #3121 #4238 — record-only adoption of the armed IV history
+  // collection alarm into the unified store (never arms or cancels).
+  async ensureIvHistoryCollectionRecord(context: ScreenerExecutionContext): Promise<void> {
+    return ensureIvHistoryCollectionRecord(undefined, undefined, this.scheduleMaintenanceContext(), context);
+  }
+
+  /**
+   * Issue #3899 (RC1): re-reconcile the Think scheduled-task
+   * declaration after app-owned data it reads changed. The SDK's
+   * own hook for this exact case — `internal_reconcileScheduledTasks`
+   * ("call this after changing app-owned data that
+   * `getScheduledTasks()` reads"). Best-effort by design: a
+   * reconcile failure is logged, never thrown — a request must
+   * never fail, and startup must never block, because the scheduler
+   * could not be re-armed.
+   */
+  private async reconcileCopilotScheduledTasks(): Promise<void> {
+    try {
+      await this.internal_reconcileScheduledTasks();
+    } catch (reconcileError) {
+      structuredLog.warn("orchestrator.copilot_schedule_reconcile_failed", {
+        message: "[OrchestratorAgent] Could not reconcile the Stock Copilot scheduled task:",
+        error: reconcileError instanceof Error ? reconcileError.message : String(reconcileError),
+      });
+    }
+  }
+
+  /**
+   * Issue #4351 — re-reconcile the declared scheduled tasks after a user's
+   * pause/resume/delete changed the state the declaration reads. The schedules
+   * route calls this on resume, so a declared task the owner paused is armed
+   * again the moment they resume it. Best-effort by the same rule as every
+   * reconcile: a failure is logged, never thrown — a resume must not fail
+   * because the scheduler could not re-arm.
+   */
+  async reconcileScheduledTasks(): Promise<void> {
+    try {
+      await this.internal_reconcileScheduledTasks();
+    } catch (reconcileError) {
+      structuredLog.warn("orchestrator.declared_schedule_reconcile_failed", {
+        message: "[OrchestratorAgent] Could not reconcile the declared scheduled tasks:",
+        error: reconcileError instanceof Error ? reconcileError.message : String(reconcileError),
+      });
+    }
+    // Issue #5890 — the reconcile just ran, so the tracked alarm for
+    // each task exists again: now cancel any superseded twin the
+    // racing reconciles left behind.
+    await this.pruneSupersededDeclaredTaskAlarms();
+  }
+
+  /**
+   * Issue #5890 — cancel superseded declared-task occurrence alarms:
+   * the same (taskId, scheduledFor) armed twice by racing reconciles
+   * leaves two SDK ids for one occurrence. Best-effort by the same
+   * rule as every reconcile: a list or cancel failure never throws —
+   * the list collapse hides any transient duplicate, and the next
+   * reconcile retries the prune.
+   */
+  private async pruneSupersededDeclaredTaskAlarms(): Promise<void> {
+    let existing: Schedule<unknown>[];
+    try {
+      existing = await this.listSchedules();
+    } catch {
+      return;
+    }
+    const ids = supersededDeclaredTaskAlarmIds(
+      existing as unknown as Array<{
+        id: string;
+        callback?: unknown;
+        payload?: unknown;
+        time?: unknown;
+      }>,
+    );
+    for (const id of ids) {
+      try {
+        await this.cancelSchedule(id);
+      } catch {
+        // Best-effort: the next reconcile retries.
+      }
+    }
+  }
+
+  // Issue #2693 (#2494 Think adoption, screener slice 1) + #3391:
+  // the observe + copilot Think declarations lived here.
+  // Issue #3121 (SupraTik phase 1, item 4) — DEPRECATED: the
+  // declarations moved to ScheduledAgent's getScheduledTasks (superseded by ScheduledAgent.getScheduledTasks). This
+  // host declares nothing now: Think cancels the schedule of a task
+  // it no longer sees, so the old per-user copilot/observe tasks
+  // retire when each orchestrator instance reconciles (the
+  // config-change reconcile drives that; #7893 removed the
+  // onStart reconcile leg). The
+  // cycle/observe execution never moved — it runs through the
+  // orchestrator's `executeCopilotCycle` entry point (copilot) and
+  // the observe handler on ScheduledAgent.
+  override async getScheduledTasks(): Promise<ThinkScheduledTasks> {
+    return {};
+  }
+
+  // Issue #2705 (Agents SDK Skills enablement, slice 1):
+  // extracted to ./orchestrator/skillPacks.ts
+  // (buildOrchestratorSkillSources). The class serves ONE
+  // in-repo code-manifest source — the chat-screening door
+  // playbook pack; Think re-lists sources before every turn
+  // and, with a non-empty catalog, adds activate_skill /
+  // read_skill_resource to the turn's tool set. No other fleet
+  // class overrides this hook in this slice.
+  override getSkills(): SkillSource[] {
+    return buildOrchestratorSkillSources();
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #3788 recording note lives on the
+  // ScheduledAgent method now.
+  async autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().autoRenewETradeTokens(payload, schedule);
+  }
+
+  // Issue #6503 — the retention firing callback: a stored
+  // `retention` schedule fires through the SDK alarm plane like
+  // every other stored schedule. The retention pass's single
+  // implementation is the trigger-retention route; this method
+  // dispatches through it exactly like runRetentionEntryPoint
+  // does (same URL, same background headers) — no second pass
+  // implementation. The run is recorded once, by the
+  // recordScheduleCallbackRun wrapper keyed by schedule id, so
+  // the method never calls the entry point (which would record
+  // a second dispatch row for the same firing).
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #6503 note (the pass's single implementation
+  // is the trigger-retention route) lives on the ScheduledAgent method
+  // now.
+  async retention(payload?: { userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().retention(payload, schedule);
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #3310 recording note lives on the
+  // ScheduledAgent method now.
+  async runWorkflowStage(payload?: {
+    jobId?: string;
+    nodePath?: string;
+    stageId?: string;
+    scheduleId?: string;
+    trigger?: "manual" | "scheduled";
+    userLogin?: string;
+  }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().runWorkflowStage(payload, schedule);
+  }
+
+  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
+  /**
+   * Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
+   * enforcement point for the four account-scoped schedule callbacks.
+   * The stamped tuple on the firing payload is re-validated against
+   * the broker's current account list before the service runs:
+   *
+   * - no stamped tuple (a pre-F3 schedule) → refused, skipped with
+   *   FAILURE_ACCOUNT_BINDING_MISSING as the detail reason;
+   * - a stamped account that no longer resolves (closed, re-bound,
+   *   wrong asset class, another broker) → refused, skipped with the
+   *   mapped failure code as the detail reason;
+   * - the broker's account list cannot be enumerated → the guard
+   *   THROWS, so the run records a failure (not a skip) and the SDK
+   *   retry policy applies — an unverifiable run is not a refusal.
+   *
+   * Callers return `{ outcome: "skipped", detail: code }` on a
+   * refusal and never call the service. `runPipelineJobSchedule` is
+   * deliberately NOT guarded here: pipeline jobs carry no broker
+   * targeting (see the note at CREATABLE_SCHEDULE_CALLBACKS).
+   */
+  /** Issue #6301 — stamp the guard's resolved binding onto a callback
+   *  outcome so the runs ledger records the run's broker/mode. */
+  /**
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the guard now
+   * lives in ../supra/supratik/core/scheduleBindingGuard.ts as the one
+   * implementation both schedule hosts use (superseded by outcomeWithBinding in ../supra/supratik/core/scheduleBindingGuard.ts). This wrapper stays so the
+   * method keeps working; ScheduledAgent's callback methods call the
+   * module directly.
+   */
+  private outcomeWithBinding(
+    outcome: ScheduledCallbackOutcome,
+    binding: ScheduledCallbackBroker,
+  ): ScheduledCallbackOutcome {
+    return outcomeWithBindingGuard(outcome, binding);
+  }
+
+  /** Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: see outcomeWithBinding above. */
+  private async enforceScheduleBinding(
+    payload: {
+      brokerId?: unknown;
+      mode?: unknown;
+      accountType?: unknown;
+      accountId?: unknown;
+      userLogin?: unknown;
+      environment?: unknown;
+    } | undefined,
+    /** The firing callback — selects the callback's asset-class default for a blank accountType. */
+    callback?: string,
+  ): Promise<
+    | { ok: true; tuple: AccountBindingTuple; modeSource?: ScheduledCallbackBroker["modeSource"] }
+    | {
+        ok: false;
+        code: string;
+        error: string;
+        /** The broker/mode resolved before the failure, when known — so a refused run still records which broker it tried. */
+        resolved?: ScheduledCallbackBroker;
+      }
+  > {
+    return enforceScheduleBindingGuard(
+      {
+        env: this.env,
+        getOrm: () => this.getOrm(),
+        getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      },
+      payload,
+      callback,
+    );
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #2964 firing-shape note and the #5100/#6301
+  // guard notes live on the ScheduledAgent method and the guard module
+  // now.
+  async autonomousMarketScreen(payload?: {
+    sector?: string;
+    universe?: string;
+    maxItems?: number;
+    broadcast?: boolean;
+    trigger?: JobRunTrigger;
+    userLogin?: string;
+    environment?: ETradeEnvironment;
+    emailTo?: string;
+    slackChannel?: string;
+    webhookUrl?: string;
+    pushToSlack?: boolean;
+    filters?: import("../types").StockScreenerFilter;
+    provider?: import("../trading").StockScreenProvider;
+    stageChain?: import("../types").StageChainConfig;
+    /** Issue #2373 (slice C): schedule kind + submission
+     *  authorization, forwarded to the scheduled callback. */
+    scheduleKind?: "one_off" | "recurring";
+    authorizedAtSubmission?: boolean;
+    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+     *  creation; the fire-time guard re-validates it. */
+    brokerId?: string;
+    mode?: "live" | "paper";
+    accountType?: string;
+    accountId?: string;
+  }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().autonomousMarketScreen(payload, schedule);
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent. The #2964 recording note lives on the
+  // ScheduledAgent method now.
+  async autonomousGoalScreen(payload?: {
+    goalKind?: string;
+    direction?: string;
+    scenarioId?: string;
+    symbols?: string[];
+    assetClasses?: ("stocks" | "options")[];
+    trigger?: "manual" | "scheduled";
+    userLogin?: string;
+    environment?: ETradeEnvironment;
+    emailTo?: string;
+    slackChannel?: string;
+    pushToSlack?: boolean;
+    /** Issue #2373 (slice C): schedule kind + submission
+     *  authorization, forwarded to the scheduled callback. */
+    scheduleKind?: "one_off" | "recurring";
+    authorizedAtSubmission?: boolean;
+    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+     *  creation; the fire-time guard re-validates it. */
+    brokerId?: string;
+    mode?: "live" | "paper";
+    accountType?: string;
+    accountId?: string;
+  }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().autonomousGoalScreen(payload, schedule);
+  }
+
+  /**
+   * Cloudflare Agents Scheduled Callback: Autonomous Options Intelligence
+   * Runs cross-symbol options discovery and dispatches omnichannel push alerts
+   *
+   * Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+   * moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+   * an alarm armed on this host keeps firing; the run is recorded once,
+   * on ScheduledAgent. The inline execution (service + orchestrator-run
+   * record + broadcast) now runs through `executeScheduleCallback`.
+   */
+  async autonomousOptionsAnalysis(payload?: AutonomousOptionsAnalysisOptions, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().autonomousOptionsAnalysis(payload, schedule);
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
+  async autonomousStrategyDiscovery(payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().autonomousStrategyDiscovery(payload, schedule);
+  }
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
+  async collectIvHistory(payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().collectIvHistory(payload, schedule);
+  }
+
+  // Issue #686: the AIChatAgent-era submitMessages wrapper — an
+  // emulation of the documented autonomous-admission API over
+  // saveMessages — is removed. Think provides submitMessages
+  // natively as the durable submissions queue (its own signature
+  // and acceptance result). Issue #2566: the chat-turn driver
+  // (runAgenticChatTurn) now submits through that native queue —
+  // see ./orchestrator/durableTurnSubmission.ts — and channel
+  // admissions reach the same driver through the route context, so
+  // this is now the one submission path for programmatic turns.
+
+  // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+  // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+  // an alarm armed on this host keeps firing; the run is recorded once,
+  // on ScheduledAgent.
+  async expireStaleOrderDraft(payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+    await this.scheduledAgentCallbacks().expireStaleOrderDraft(payload, schedule);
+  }
+
+  // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (sendScheduledReminder);
+  // Issue #4186: records its own run — see the token-renewal wrapper above
+  // (the #3394 carried gap — the NLQ-armed reminder callback).
+  // The SDK fires this as method.call(this, payload, schedule), so the
+  // schedule object arrives as the second argument and the wrapper records
+  // the run against schedule.id (manual triggers resolve via the payload's
+  // stamped scheduleId instead). The delegate reports no outcome, so a
+  // completed invocation records success; a throw records failure and rethrows.
+  async sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void> {
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent.
+    await this.scheduledAgentCallbacks().sendScheduledReminder(payload, schedule);
+  }
+
+  // #7406 slice B: nlqSchedulingPort lives in SupraTik ports behind the @supra/tik Facade barrel;
+  private nlqSchedulingPort(): NLQSchedulingPort {
+    return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
+  }
+
+  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqStockScreenPort);
+  private nlqStockScreenPort(): NLQStockScreenPort {
+    return nlqStockScreenPort(undefined, undefined, this.nlqPortsContext());
+  }
+
+  // #1077 Phase 5b slice 2: extracted to ./orchestrator/nlqPorts.ts
+  // (nlqSocialBriefPort); null when AGENT_DB is unavailable, so
+  // NLQ brief writes fail honestly instead of writing to nowhere.
+  private nlqSocialBriefPort(): NLQSocialBriefPort | null {
+    return nlqSocialBriefPort(undefined, undefined, this.nlqPortsContext());
+  }
+
+  private ensureTables() {
+    const sql = ensureOrchestratorTables(this.ctx.storage.sql, this.env);
+    // Issue #7893: the framework queue seek indexes (#2280) moved
+    // here from onStart — lazy request-time DDL beside the table
+    // ensure, best-effort (the framework creates cf_agents_jobs
+    // lazily; until it exists this throws and is ignored, the
+    // next ensure retries). Dies with the DO alarm queue.
+    try {
+      ensureFrameworkQueueIndexes(sql);
+    } catch {
+      // Framework queue table absent yet; retry on next ensure.
+    }
+    return sql;
+  }
+
+  /**
+   * Issue #3530 slice B: the feed-outcome door. The ScheduledAgent
+   * host's settled feed runs fold directly onto the D1 run ledger
+   * (#6101) — the store the Autopilot Control Center's job feed
+   * reads (GET /autopilot/jobs) — keys + outcome codes only. Never
+   * throws: a sink failure is logged, and the feed run stands on
+   * its own records (run record + dataset artifact).
+   */
+  async recordFeedJobOutcome(input: JobOutcomeInput): Promise<void> {
+    try {
+      // Issue #6101 — the outcome folds directly onto D1 (no DO
+      // row, no projection); an unbound ledger is the named error,
+      // logged by the catch below.
+      const ledgerStore = createJobRunRecordAdapter(this.env);
+      if (!ledgerStore) {
+        throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
+      }
+      await ledgerStore.foldJobOutcome(input, resolveIaaaTenant(this.env), resolvePlatformId(this.env.PLATFORM_ID), Date.now());
+    } catch (err) {
+      structuredLog.warn("orchestrator.feed_job_outcome_record_failed", {
+        message:
+          "Feed job outcome record failed; the feed run stands on its own records.",
+        runId: input.id,
+        kind: input.kind,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (submitAsyncJob);
+  private async submitAsyncJob(
+    job: AsyncJobSubmission,
+  ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
+    return submitAsyncJob(undefined, undefined, this.asyncJobsContext(), job);
+  }
+
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (recoverQueuedAsyncJobs);
+  private async recoverQueuedAsyncJobs() {
+    return recoverQueuedAsyncJobs(undefined, undefined, this.asyncJobsContext());
+  }
+
+  // Issue #7893: stale-running recovery is SupraFlo's, folded
+  // into the stored-schedule sweep (sweepStaleAsyncJobs) — the
+  // onStart wrapper is deleted, nothing recovers on wake.
+
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (getAsyncJob);
+  private getAsyncJob(jobId: string): Promise<AsyncJobRecord | undefined> {
+    return getAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
+  }
+
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (listAsyncJobs);
+  private listAsyncJobs(limit = 50): Promise<AsyncJobRecord[]> {
+    return listAsyncJobs(undefined, undefined, this.asyncJobsContext(), limit);
+  }
+
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
+  // Issue #3788: records its own run — see the token-renewal wrapper above
+  // (the #2964 carried gap for internal-only callbacks). Every
+  // invocation of this method is a firing (SDK schedule or manual
+  // trigger route), so recording here cannot double-record: the
+  // trigger route treats recorded callbacks as self-recording.
+  async executeAsyncJob(payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void> {
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent.
+    await this.scheduledAgentCallbacks().executeAsyncJob(payload, schedule);
+  }
+
+  // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
+  // (sweepStaleAsyncJobs) — the scheduled callback that applies the
+  // read path's reap + stuck alert to stale `running` rows without
+  // a read. Fired by the stored schedule (#6503); #7893 folded
+  // queued/stale recovery into that sweep — nothing arms or
+  // recovers on wake.
+  // Issue #3121 #4242: the method records its own run
+  // (recordScheduleCallbackRun, the #3394 wrapper, mirroring the
+  // ledger sweep) — before this slice, SDK firings of the sweep left
+  // no per-run ledger record, so the home could not show its last
+  // run. The sweep-result object maps to an outcome through
+  // staleAsyncJobSweepOutcome (counts in detail); the wrapper's
+  // schedule is the normalized record id, never the SDK alarm id.
+  async sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
+    // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
+    // moved to ScheduledAgent (superseded by ScheduledAgent's dispatch). This method is a thin forwarding shim so
+    // an alarm armed on this host keeps firing; the run is recorded once,
+    // on ScheduledAgent. Arming moved there in #7506.
+    return this.scheduledAgentCallbacks().sweepStaleAsyncJobs(payload);
+  }
+
+  // Issue #3788: extracted to ../supra/supratik/core/scheduleWatchdog.ts
+  // (watchdogMissedSchedules) — the scheduled callback that flags
+  // durable schedules whose last callback run is older than their
+  // expected tick + grace. Fired by the stored schedule on the
+  // same tick as the #3784 sweep: one tick implementation, two
+  // consumers.
+  /**
+   * Issue #3121 (SupraTik phase 1, item 3) — DEPRECATED: the
+   * missed-schedule watchdog moved to ScheduledAgent (same method
+   * there, with its own watchdog context; superseded by ScheduledAgent.watchdogMissedSchedules). This method is a thin
+   * shim forwarding to ScheduledAgent "default", so an old watchdog
+   * alarm armed on a per-user orchestrator instance keeps sweeping
+   * until item 3's retirement cancels it — a missed sweep is worse
+   * than a duplicate (the #992 thin-wrapper pattern). NOT a
+   * recorded callback: it returns its sweep result directly.
+   */
+  async watchdogMissedSchedules(): Promise<ScheduleWatchdogSweepResult> {
+    return createWorkerScheduledRuntime(this.env).watchdogMissedSchedules();
+  }
+
+  // Consolidation C3 (#1277): extracted to ../supra/supraflo/core/asyncJobs.ts (retryAsyncJob);
+  private async retryAsyncJob(jobId: string): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
+    return retryAsyncJob(undefined, undefined, this.asyncJobsContext(), jobId);
+  }
+
+  /** Issue #4416: one action retries every failed shard of a chain. */
+  private async retryChainJobs(chainId: string) {
+    return retryFailedChainJobs(undefined, undefined, this.asyncJobsContext(), chainId);
+  }
+
+  private sessionKey(): string {
+    return this.ctx.id.toString();
+  }
+
+  private getOrm(): DatabaseORM {
+    this.ensureTables();
+    // #7530 DO-exit: D1 (AGENT_DB) only, fail-closed; DDL pre-deploy.
+    return new DatabaseORM(resolveAgentDbBinding(this.env));
+  }
+
+  /** #7790: audit execution lives in the SupraLin audit door; this
+   * stays sync and fire-and-forgets, registering the settled
+   * promise on waitUntil — a failed write never fails execution. */
+  /** #7790: one-line delegation; route deps bind this name. */
+  private recordAudit(type: string, agent: string, payload: Record<string, unknown>, envelope?: AttributionEnvelopeOverride) {
+    return recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, type, agent, payload, envelope);
+  }
+
+  private audit(
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+    envelope?: AttributionEnvelopeOverride,
+  ) {
+    const settled = this.recordAudit(type, agent, payload, envelope).catch(
+      () => undefined,
+    );
+    this.ctx.waitUntil?.(settled);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Autopilot policy envelope (autopilot Phase 1)
+  //
+  // The Durable Object owns run state, limits, and the kill switch so that one
+  // envelope governs every client and channel, and so the kill switch survives
+  // a page reload. Policy decisions are recorded with a server-side signature.
+  // ---------------------------------------------------------------------------
+
+  // #7577 named exceptions only: screening-flags, ND/NLQ gates (own slices).
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
+  private readSettingRaw(key: string): Promise<string | null> {
+    return readSettingRaw(undefined, undefined, this.reportDispatchContext(), key);
+  }
+
+  // #7577: deterministic settings logic lives in SupraSet; delegate only.
+  private readSettingRawD1(key: string, login?: string): Promise<string | null> {
+    return readActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, login);
+  }
+
+  private writeSettingD1(key: string, value: string, login?: string): Promise<void> {
+    return writeActingLoginSetting(this.env, async () => (await this.getScreenerExecutionContext())?.userLogin, key, value, login);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (writeSetting);
+  private writeSetting(key: string, value: string): Promise<void> {
+    return writeSetting(undefined, undefined, this.reportDispatchContext(), key, value);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation);
+  // Issue #7146 (Gap 4b): async — the D1 store write awaits.
+  private createReportConfirmation(
+    kind: "email" | "webhook" | "screener",
+    payloadJson: string,
+    reportId?: string | null,
+    createdBy?: string | null
+  ): Promise<string> {
+    return createReportConfirmation(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (storeResearchReportCanonicalAsync);
+  private async storeResearchReportCanonicalAsync(
+    bodyJson: string,
+    meta: { title: string; summary: string; userLogin?: string }
+  ): Promise<{ reportId: string; generationId: string } | null> {
+    return storeResearchReportCanonicalAsync(undefined, undefined, this.reportDispatchContext(), bodyJson, meta);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (confirmationDeliveryMeta);
+  private confirmationDeliveryMeta(row: any): { recipient?: string } {
+    return confirmationDeliveryMeta(row);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (deliverStoredReportEmail);
+  private async deliverStoredReportEmail(
+    reportId: string,
+    recipient: string,
+    userLogin: string
+  ): Promise<"sent" | "missing" | "failed"> {
+    return deliverStoredReportEmail(undefined, undefined, this.reportDispatchContext(), reportId, recipient, userLogin);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (deliverStoredReportWebhook);
+  private async deliverStoredReportWebhook(
+    reportId: string,
+    userLogin: string
+  ): Promise<{ outcome: "sent" | "missing" | "failed"; result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean } }> {
+    return deliverStoredReportWebhook(undefined, undefined, this.reportDispatchContext(), reportId, userLogin);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (persistScreenerReportCanonical);
+  private persistScreenerReportCanonical(result: {
+    timestamp: string;
+    universe?: unknown;
+    sector?: unknown;
+    provider?: unknown;
+    success: boolean;
+    totalScanned: number;
+    matchedCount: number;
+    opportunities: unknown[];
+    allStocks: unknown[];
+    pdfKey?: string;
+    xlsxKey?: string;
+    xlsxStatus?: unknown;
+    csvKey?: string;
+    csvStatus?: unknown;
+    runSource?: unknown;
+    error?: string;
+    trigger?: unknown;
+    userLogin?: string;
+    /** Issue #2863: replay criteria/refs (additive). */
+    criteria?: unknown;
+    patternRef?: unknown;
+    presetRef?: unknown;
+    /** Issue #2773: Pareto evaluation (additive). */
+    pareto?: unknown;
+  }): Promise<void> {
+    return persistScreenerReportCanonical(undefined, undefined, this.reportDispatchContext(), result);
+  }
+
+  /**
+   * Issue #1737: workflow doors. Thin PUBLIC wrappers over the
+   * same two functions the synchronous routes use, so the
+   * async path stores and delivers through identical code —
+   * no new delivery path, no duplicated logic. Called by
+   * JobPipelineWorkflow via the shared orchestrator stub.
+   */
+  async recordWorkflowScreenReport(result: {
+    timestamp: string;
+    universe?: unknown;
+    sector?: unknown;
+    provider?: unknown;
+    success: boolean;
+    totalScanned: number;
+    matchedCount: number;
+    opportunities: unknown[];
+    allStocks: unknown[];
+    pdfKey?: string;
+    xlsxKey?: string;
+    xlsxStatus?: unknown;
+    csvKey?: string;
+    csvStatus?: unknown;
+    runSource?: unknown;
+    error?: string;
+    trigger?: unknown;
+    userLogin?: string;
+    /** Issue #2863 (S3): replay criteria — stamped by the store stage, recorded in the body by the writer. Additive. */
+    criteria?: unknown;
+  }): Promise<void> {
+    return this.persistScreenerReportCanonical(result);
+  }
+
+  /** #2869: door over the one recorder's PDF refresh (update-only, monotonic, owner re-checked). */
+  async refreshCanonicalPdfFields(input: Parameters<typeof refreshCanonicalPdfFields>[3]) { return refreshCanonicalPdfFields(undefined, undefined, this.reportDispatchContext(), input); }
+
+  /** #2910 (G3): door — owner rides on the input; id or null, never delivers. */
+  async recordWorkflowParentScreenReport(input: Parameters<typeof persistParentScreenReportCanonical>[3]): Promise<{ reportId: string } | null> { return persistParentScreenReportCanonical(undefined, undefined, this.reportDispatchContext(), input); }
+
+  /** #3940 (#3550 precondition (a)): door — the J generate
+   *  stage's tenant-aware canonical leg stores its canonical
+   *  copy through this door, so the row lands in this (the
+   *  report-owning tenant's) Orchestrator DO's mas_reports in
+   *  both pipeline residencies. Thin wrapper over the one
+   *  seam, like the screener doors above. */
+  async recordPipelineGenerateReport(
+    input: ScheduledReportInput,
+  ): Promise<CanonicalStoreResult | null> {
+    return persistPipelineGenerateReportCanonical(undefined, undefined, this.reportDispatchContext(), input);
+  }
+
+  /** #5170: door — write the serve-record summary row for the engine options chain. */
+  async recordOptionsServeSummary(
+    outcome: Parameters<typeof persistOptionsServeReport>[3],
+  ): Promise<boolean> {
+    return persistOptionsServeReport(undefined, undefined, this.reportDispatchContext(), outcome);
+  }
+
+  // #7884: claims DO door deleted — D1 mas_delivery_claims only.
+
+  async deliverWorkflowScreenOutcome(
+    outcome: ScreenerRunOutcome,
+    userLogin: string,
+    deliveryId?: string,
+    /**
+     * Issue #4280 ([One engine] #3550 S5): the engine job id for a
+     * chained run — the bridge uses it as the run's chain id instead
+     * of minting a fresh one, so the follow-up chain groups under
+     * the engine job in Workflow Runs. Absent = the bridge mints
+     * one, as before.
+     */
+    chainId?: string,
+  ): Promise<void> {
+    // A caller-supplied deterministic deliveryId lets a
+    // retried deliver step converge in the outcome sink
+    // instead of forking a second tracked record.
+    await scheduleScreenerFollowups(undefined, undefined, 
+      this.asyncJobsContext(),
+      deliveryId ? { ...outcome, deliveryId } : outcome,
+      userLogin,
+      undefined,
+      chainId,
+    );
+  }
+
+  /**
+   * Issue #1996 (#1972 slice 1): workflow doors for goal
+   * screens. Thin PUBLIC wrappers over the goal dispatch
+   * module — the same canonical seams the synchronous goal
+   * path uses, so a workflow run and a direct run are
+   * indistinguishable downstream. Called by
+   * JobPipelineWorkflow via the shared orchestrator stub.
+   */
+  async recordWorkflowGoalScreenReport(
+    envelope: WorkflowGoalScreenEnvelope,
+    userLogin: string,
+  ): Promise<string> {
+    return persistWorkflowGoalScreenReport(
+      undefined,
+      undefined,
+      { env: this.env, getOrm: () => this.getOrm() },
+      envelope,
+      userLogin,
+    );
+  }
+
+  async deliverWorkflowGoalScreenOutcome(
+    envelope: WorkflowGoalScreenEnvelope,
+    userLogin: string,
+    channels: ScreeningChannel[],
+    emailTo?: string,
+  ): Promise<void> {
+    return deliverGoalScreenOutcome(
+      undefined,
+      undefined,
+      { env: this.env, getOrm: () => this.getOrm() },
+      envelope,
+      userLogin,
+      channels,
+      emailTo,
+    );
+  }
+
+  /**
+   * Issue #2530: the non-deterministic mode's interpretation
+   * audit door. Called by the screen dispatch seam (#6836,
+   * via the shared orchestrator stub) from the ND head's
+   * audit step: the prompt (the run's screenIntent), the raw
+   * artifact the interpreter produced, and the deterministic
+   * validator's verdict land in mas_events. Deliberately
+   * built on the SupraLin audit door, NOT the swallowing audit() helper:
+   * the workflow's contract is no-audit-no-execution, so a
+   * failed insert must throw back into the audit step (which
+   * retries, then fails the run before any shard executes).
+   * The insert still funnels through the #270 single owner (SupraLin audit door, #7790).
+   */
+  async recordWorkflowScreenInterpretationAudit(record: {
+    jobId: string;
+    userLogin: string;
+    intent: string;
+    artifact: unknown;
+    validation: { ok: boolean; reasons?: string[] };
+    effectiveFilters?: Record<string, unknown>;
+  }): Promise<void> {
+    await this.recordAudit("screener.interpretation", "orchestrator", {
+      jobId: record.jobId,
+      userLogin: record.userLogin,
+      mode: "non-deterministic",
+      intent: record.intent,
+      artifact: record.artifact ?? null,
+      validation: record.validation,
+      ...(record.effectiveFilters ? { effectiveFilters: record.effectiveFilters } : {}),
+    });
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportEmail);
+  private async sendReportEmail(
+    recipient: string,
+    title: string,
+    fileName: string,
+    attachmentBase64: string,
+    userLogin: string
+  ): Promise<boolean> {
+    return sendReportEmail(undefined, undefined, this.reportDispatchContext(), recipient, title, fileName, attachmentBase64, userLogin);
+  }
+
+  // Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportWebhook);
+  private async sendReportWebhook(
+    title: string,
+    query: string,
+    sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
+    userLogin: string
+  ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
+    return sendReportWebhook(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
+  }
+
+  private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
+    // #7977: message log lives in D1 mas_messages (same row shape);
+    // fire-and-forget so a failed write never fails execution, and
+    // unbound AGENT_DB fails closed inside requireMessageDb.
+    try {
+      void recordMessageD1(requireMessageDb(this.env), {
+        id: crypto.randomUUID(),
+        sessionId: this.sessionKey(),
+        role,
+        content: content.slice(0, 30000),
+        agent,
+        createdAt: new Date().toISOString(),
+      }).catch(() => undefined);
+    } catch {
+      // Don't fail execution if record insertion fails
+    }
+  }
+
+  // Issue #992: extracted to ./orchestrator/chatTurnHelpers.ts (extractMessageText);
+  private extractMessageText(message: unknown): string {
+    return extractMessageText(message);
+  }
+
+  /**
+   * Issue #8480: the turn stash + hooks live in ChatTurnContext
+   * (./orchestrator/chatTurnContext.ts), shared with the Worker
+   * chat terminus — one implementation. This host binds its
+   * instance members; pendingTurn delegates to the context so
+   * existing readers (audit principal, turn tools) are unchanged.
+   */
+  private chatTurnContext?: ChatTurnContext;
+
+  private chatContext(): ChatTurnContext {
+    return (this.chatTurnContext ??= new ChatTurnContext({
+      env: this.env,
+      maxSteps: this.maxSteps ?? resolveShadowMaxSteps(this.env),
+      audit: (type, agent, payload) => this.audit(type, agent, payload),
+      recordMessage: (role, content, agent) => this.recordMessage(role, content, agent),
+      submitAsyncJob: (job) => this.submitAsyncJob(job as never),
+      getMessages: () => this.getPortMessages(),
+      deleteMessages: (ids) => this.getActorSession().deleteMessages(ids),
+      deriveTurn: (ctx) => this.deriveTurn(ctx),
+      assembleGrounding: (userText) => this.assembleGrounding(userText),
+      readSettingRawD1: (key, login) => this.readSettingRawD1(key, login),
+      getTools: () => this.getTools(),
+      ensureTables: () => { this.ensureTables(); },
+      submittedTurnRoutes: this.submittedTurnRoutes,
+    }));
+  }
+
+  private get pendingTurn(): PendingChatTurn | undefined {
+    return this.chatTurnContext?.pendingTurn;
+  }
+
+  private set pendingTurn(turn: PendingChatTurn | undefined) {
+    this.chatContext().pendingTurn = turn;
+  }
+
+  /**
+   * Issue #2566: route outcomes of driver-submitted turns, keyed by
+   * the turn request id the driver stamps into the user message's
+   * metadata (portBeforeTurn adopts the id and records the route
+   * here when the submitted turn executes; the wait half of the
+   * driver reads it back once the submission settles). Bounded by
+   * the capture site (FIFO at 64 — submissions are user-paced and
+   * each entry is one small route record).
+   */
+  private submittedTurnRoutes = new Map<string, RouteDecision>();
+
+  /** Issue #2566: the driver's in-flight submission, so a memory
+   *  reset (abortAllRequests) can cancel it in the SDK queue the
+   *  same way the epoch gates the facet drive. */
+  private activeSubmittedTurn?: { submissionId: string; epoch: number };
+
+  /** Actor configuration: the constructed model arm (step-2 decision). */
+  getModel() {
+    return this.chatContext().getModel();
+  }
+
+  /** Actor configuration: fallback system prompt (ChatTurnContext). */
+  getSystemPrompt(): string {
+    return this.chatContext().getSystemPrompt();
+  }
+
+  /** Actor configuration: the live per-turn tool factory (#312 single owner). */
+  getTools(): ToolSet {
+    return this.createTurnTools(crypto.randomUUID());
+  }
+
+  // Issue #992: extracted to ./orchestrator/chatTurnHelpers.ts (createTurnTools);
+  private createTurnTools(requestId: string): ToolSet {
+    return createTurnTools(undefined, undefined, this.chatTurnHelpersContext(), requestId);
+  }
+
+  /**
+   * Actor configuration: the session-memory context block (top-8
+   * mas_memory facts). Under the actor turn runner (#1738) nothing
+   * merged it; under PortThink (#1952) Think resolves it into
+   * every turn again — the same facts assembleGrounding already
+   * inlines into the prompt, so the block is live but redundant,
+   * not new content. The method stays as the block's resolver
+   * (pinned by the actor-cutover suite).
+   */
+  configureContext() {
+    return [
+      {
+        label: "session-memory",
+        description: "Persistent session facts recorded by earlier turns (mas_memory).",
+        resolve: async () => {
+          this.ensureTables();
+          // #7530 DO-exit: memory port over D1 (AGENT_DB), async.
+          const rows = await createOrmPorts(resolveAgentDbBinding(this.env)).memory.listRecent(8);
+          if (rows.length === 0) return null;
+          return rows.map((m) => `- ${m.key}: "${m.value}"`).join("\n");
+        },
+      },
+      { label: "final-reply-contract", description: "Standing final-reply completeness contract (#5899).", resolve: async () => FINAL_REPLY_CONTRACT },
+    ];
+  }
+
+  // Issue #992: extracted to ./orchestrator/chatTurnHelpers.ts (deriveTurn);
+  private async deriveTurn(ctx: TurnContext): Promise<{
+    userText: string;
+    userLogin: string;
+    sourceTab?: string;
+    isAutoOptionsResearchRequest: boolean;
+    recentTurns: Array<{ role?: string; content: string }>;
+  }> {
+    return deriveTurn(undefined, undefined, this.chatTurnHelpersContext(), undefined, ctx);
+  }
+
+  // Issue #992: extracted to ./orchestrator/chatTurnHelpers.ts (assembleGrounding);
+  private async assembleGrounding(userText: string): Promise<{ memoryContext: string; vectorContext: string }> {
+    return assembleGrounding(undefined, undefined, this.chatTurnHelpersContext(), userText);
+  }
+
+  /** Issue #8480: hooks delegate to the shared ChatTurnContext. */
+  async portBeforeTurn(ctx: TurnContext): Promise<TurnConfig | void> {
+    return this.chatContext().beforeTurn(ctx);
+  }
+
+  async portOnChatResponse(result: ChatResponseResult): Promise<void> {
+    return this.chatContext().onChatResponse(result);
+  }
+
+  portOnChatError(error: unknown): string {
+    return this.chatContext().onChatError(error);
+  }
+
+  /**
+   * Issue #312: the single-owner agentic chat turn. Judge routing, sub-agent
+   * tools, memory/vector grounding, and the model call live here and only here.
+   * POST /api/chat awaits the final text via this driver. Never duplicate
+   * this pipeline. Issue #1952: the HTTP driver is the supported chat
+   * entry (no in-repo client uses Think's native WebSocket transport).
+   * Issue #686: the driver runs the turn through the Think turn facet
+   * and returns the adapter shape the routes expect, {result,
+   * route}. The user message enters the session through the factory
+   * input (delta-by-id), so an HTTP re-send of the history tail does
+   * not duplicate it.
+   * Issue #2566: the driver now SUBMITS the turn through Think's
+   * durable submission queue instead of driving the facet in wait
+   * mode (see ./orchestrator/durableTurnSubmission.ts and ADR
+   * 0024); the {result, route} shape is unchanged. The executed
+   * turn derives its inputs from the session (deriveTurn — the
+   * direct-turn derivation), and the inputs the facet drive
+   * received directly from the caller — identity, source tab, the
+   * Judge's recent-turns context, the auto-research flag — ride
+   * the submitted message's metadata and are adopted by
+   * portBeforeTurn, so no caller input is lost in the move.
+   */
+  private async runAgenticChatTurn(opts: {
+    userText: string;
+    recentTurns: Array<{ role?: string; content: string }>;
+    userLogin: string;
+    isAutoOptionsResearchRequest: boolean;
+    /** WS chat only: the originating UI tab, for options-research audit context. */
+    sourceTab?: string;
+    /** Issue #2566: explicit idempotency key for the submission —
+     *  a re-submission with the same key collects the original
+     *  submission's outcome instead of executing a second turn. */
+    submissionKey?: string;
+  }) {
+    const handle = await this.submitChatTurn(opts);
+    return this.awaitChatTurnSubmission(handle);
+  }
+
+  // Issue #2566: extracted to ./orchestrator/durableTurnSubmission.ts
+  // (submitChatTurn) — the submit half of the driver above: the user
+  // message lands in the canonical port transcript and the turn in
+  // Think's durable submission queue, so a submitted turn survives
+  // an instance restart and completes afterwards (ADR 0024).
+  private async submitChatTurn(opts: {
+    userText: string;
+    recentTurns?: Array<{ role?: string; content: string }>;
+    userLogin: string;
+    isAutoOptionsResearchRequest?: boolean;
+    sourceTab?: string;
+    submissionKey?: string;
+  }): Promise<SubmittedTurnHandle> {
+    return submitChatTurn(undefined, undefined, this.durableTurnContext(), opts);
+  }
+
+  // Issue #2566: extracted to ./orchestrator/durableTurnSubmission.ts
+  // (awaitChatTurnSubmission) — the wait half: block on the durable
+  // submission until it settles, then shape the {result, route} the
+  // routes have always returned from this driver.
+  private async awaitChatTurnSubmission(handle: SubmittedTurnHandle) {
+    return awaitChatTurnSubmission(undefined, undefined, this.durableTurnContext(), handle);
+  }
+
+  /** Issue #2566: the this-bound context for the durable-turn
+   *  submission helpers (src/agents/orchestrator/
+   *  durableTurnSubmission.ts). Session/identity ownership stays
+   *  with the class; the builder only binds its own members — note
+   *  getMessages binds Think's own session (where a submitted turn
+   *  persists its reply), while the port transcript stays canonical
+   *  for reads through getPortMessages. */
+  private durableTurnContext(): DurableTurnDeps {
+    return {
+      getPortMessages: () => this.getPortMessages(),
+      addPortMessages: (messages) => this.addPortMessages(messages),
+      extractMessageText: (message) => this.extractMessageText(message),
+      submitMessages: (messages, options) =>
+        this.submitMessages(messages as any, options as any),
+      waitForSubmission: (submissionId) => this.waitForSubmission(submissionId),
+      inspectSubmission: (submissionId) => this.inspectSubmission(submissionId),
+      getThinkMessages: async () => (await this.getMessages()) as unknown[],
+      turnEpoch: () => this.turnEpoch,
+      submittedTurnRoutes: this.submittedTurnRoutes,
+      markSubmittedTurnActive: (active) => {
+        this.activeSubmittedTurn = active;
+      },
+      markSubmittedTurnSettled: (submissionId) => {
+        if (this.activeSubmittedTurn?.submissionId === submissionId) {
+          this.activeSubmittedTurn = undefined;
+        }
+      },
+    };
+  }
+
+  /** Issue #669: the this-bound context for the shared fallback
+   * (src/agents/chatErrorFallback.ts), so the Think shadow builds the
+   * identical degraded answer from the same implementation.
+   * Issue #686: the shadow is gone; the context now serves the
+   * production class alone. */
+  private async chatErrorFallbackContext(): Promise<ChatErrorFallbackDeps> {
+    return {
+      env: this.env,
+      orm: this.getOrm(),
+      audit: (type, payload) => this.audit(type, "orchestrator", payload),
+      scanRunStore: (await buildOptionsDiscoveryPorts(this.env)).scanRuns,
+      profileStore: (await buildOptionsDiscoveryPorts(this.env)).strategyProfiles,
+      schedulingPort: this.nlqSchedulingPort(),
+      // Issue #3122 — NLQ schedule actions in the chat fallback route
+      // through the agent schedule capability.
+      agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(
+        this.env,
+        (type, payload) => this.audit(type, "orchestrator", payload),
+        {
+          sdk: nlqPortToAgentSdkAdapter(
+            this.nlqSchedulingPort(),
+            // Issue #3122 (store integration, #3123): the armed alarm is
+            // adopted into the unified store (record id = alarm id).
+            createD1UnifiedSchedulePorts({ d1: this.env.AGENT_DB }).unifiedSchedules,
+            {
+              // Issue #6503 — the start-paused control, resolved here so
+              // a schedule created through chat/NLQ starts active when
+              // the control is off (resume arms it through the NLQ
+              // port's alarms).
+              startPaused: (await resolveEffectiveScheduleStartPaused(this.env)).paused,
+              // Issue #6722 — the paused-trigger switch, resolved here
+              // so a paused record can be triggered through chat/NLQ
+              // when the switch is on (default OFF keeps the 409).
+              allowPausedTrigger:
+                (await resolveEffectiveSchedulePausedTriggerEnabled(this.env)).enabled,
+              alarms: nlqPortToScheduleAlarms(this.nlqSchedulingPort(), async () =>
+                (await resolveEffectiveScheduleFloor(this.env)).seconds,
+              ),
+            },
+          ),
+        },
+      ),
+      stockScreenPort: this.nlqStockScreenPort(),
+    };
+  }
+
+  /**
+   * Issue #312: shared degraded-answer builder for chat turns. Runs the
+   * deterministic NLQ fallback and returns the same diagnostic text the
+   * WebSocket chat streams; POST /api/chat returns it as JSON instead.
+   * Issue #669: the implementation lives in ./chatErrorFallback,
+   * shared with the Think shadow; this method only binds the context.
+   */
+  private async buildChatErrorFallback(
+    streamErr: unknown,
+    userText: string,
+    userLogin: string
+  ): Promise<string> {
+    return buildChatErrorFallback(undefined, undefined, await this.chatErrorFallbackContext(), this.sessionKey(), streamErr, userText, userLogin);
+  }
+
+  async onRequest(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    this.ensureTables();
+
+    // Scheduled callbacks have no request headers. Remember the authenticated
+    // owner/environment on every authenticated app request, not only the
+    // schedules panel, so all existing cron records gain the right context.
+    const userLogin = request.headers.get("x-user-login") || "";
+    const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
+    const storage = this.ctx?.storage;
+    if (isLoginShaped(userLogin) && storage && typeof storage.put === "function") {
+      const previous = await this.getScreenerExecutionContext();
+      const context: ScreenerExecutionContext = {
+        userLogin,
+        environment: rawEnvironment === "paper" || rawEnvironment === "live"
+          ? rawEnvironment
+          : previous?.environment,
+      };
+      await storage.put(SCREENER_EXECUTION_CONTEXT_KEY, context);
+      try {
+        await this.migrateLegacyScreenSchedules(context);
+        // Issue #7893: IV history record adoption moved here from
+        // onStart — the authenticated maintenance path is its
+        // documented home (record-only, never arms or cancels).
+        await this.ensureIvHistoryCollectionRecord(context);
+        // Issue #7893: gated legacy legs (default OFF, #7897).
+        await this.runLegacyOnStartLegs();
+      } catch (scheduleError) {
+        // Authentication-context persistence must not make unrelated API
+        // routes fail if Durable Object schedule registration is unavailable.
+        structuredLog.warn("orchestrator.authenticated_baseline_schedule_reconcile_failed", {
+          message: "[OrchestratorAgent] Could not reconcile authenticated baseline schedules:",
+          error: scheduleError instanceof Error ? scheduleError.message : String(scheduleError),
+        });
+      }
+      // Issue #3899 (RC1): the Think task declaration reads this
+      // stored context, and its first evaluation (cold start) always
+      // predates it — re-reconcile exactly when the stored context
+      // changed, so the first authenticated request arms the
+      // `stock-copilot-paper-cycle` task instead of waiting for a
+      // cold start that may never come. Best-effort (see
+      // reconcileCopilotScheduledTasks): the reconcile never fails
+      // the request.
+      const contextChanged =
+        previous?.userLogin !== context.userLogin ||
+        previous?.environment !== context.environment;
+      if (contextChanged) {
+        await this.reconcileCopilotScheduledTasks();
+      }
+    }
+
+    // Phase 4 (#6714) — the DO route shell resolves the composed pair
+    // (ExecutionContext + UniversalEnvContext) once per request, in
+    // observe mode: a resolved pair is carried on the request for the
+    // route handlers; an absent/denied pair leaves the request
+    // exactly as today (the routes keep working off the
+    // ScreenerExecutionContext). Best-effort — the establishment
+    // never fails the request. In enforce mode a denial refuses
+    // before routing, the same staging as the API/MCP boundaries.
+    try {
+      const { refusal } = await establishDoRoutePlatformContext(request, this.env, {
+        sessionKey: () => this.sessionKey(),
+      });
+      if (refusal) return refusal;
+    } catch (establishError) {
+      // The establishment is best-effort at this shell: a store or
+      // resolver outage must not make unrelated DO routes fail.
+      structuredLog.warn("orchestrator.do_route_platform_context_failed", {
+        message: "[OrchestratorAgent] Could not resolve the DO route platform context:",
+        error: establishError instanceof Error ? establishError.message : String(establishError),
+      });
+    }
+
+    if (/(?:^|\/api)\/jobs$/.test(path) && request.method === "GET") {
+      const jobs = (await this.listAsyncJobs(Number(url.searchParams.get("limit")) || 50)).map((job) => {
+        const { result: _result, ...summary } = job;
+        return summary;
+      });
+      // #1724: JOB_LIST_ENVELOPE over the list envelope only (run =
+      // `?envelope=`, session/user = scoped carriers, env = Worker
+      // var, builtin = REST legacy "nocount"). List rows stay
+      // result-stripped in both modes; the single-job full record is
+      // untouched. An invalid winning value fails closed to nocount,
+      // logged + audited as jobs.config_error.
+      const resolvedEnvelope = resolveJobListEnvelope(
+        levelsForJobListEnvelope(
+          this.scopedJobListModes,
+          url.searchParams.get("envelope"),
+          (this.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH]
+        ),
+        "nocount"
+      );
+      if (resolvedEnvelope.invalid) {
+        structuredLog.error("orchestrator.jobs_list_envelope_invalid", {
+          message: `[jobs] invalid ${JOB_LIST_ENVELOPE_SWITCH} value ${JSON.stringify(resolvedEnvelope.raw)} — failing closed to "nocount"`,
+          setting: JOB_LIST_ENVELOPE_SWITCH,
+          rawValue: resolvedEnvelope.raw,
+        });
+        this.audit(jobsConfigErrorEvent(), "orchestrator", {
+          setting: JOB_LIST_ENVELOPE_SWITCH,
+          value: resolvedEnvelope.raw ?? "",
+          resolved: "nocount",
+        });
+      }
+      return Response.json(applyJobListEnvelope(jobs, resolvedEnvelope.mode));
+    }
+
+    // Issue #4361 — the stage read: the whole-job roll-up and one sub-job.
+    // Both read the engine's own status view through the ScheduledAgent
+    // door (one stage source); a missing job refuses by name, a door
+    // outage is a 503 rather than a pretend 404.
+    // Issue #4366 — the definition catalogue and the define half of the
+    // UX flow. The schedule half is the existing POST /api/schedules with
+    // the runPipelineJobSchedule callback.
+    const definitionsRoute = await handleJobDefinitionsRoutes(undefined, undefined, {
+      defineJobFromSpec: (specId, jobId, params, overrides) =>
+        definePipelineJobFromSpecViaDoor(
+          this.env,
+          request.headers.get("x-user-login"),
+          specId,
+          jobId,
+          params,
+          overrides,
+        ),
+    }, request, url, path);
+    if (definitionsRoute) return definitionsRoute;
+
+    const statusRoute = await handleJobStatusRoutes(undefined, undefined, jobStatusRouteContext(this.env, request), request, url, path);
+    if (statusRoute) return statusRoute;
+
+    const jobMatch = path.match(/(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})$/i);
+    if (jobMatch && request.method === "GET") {
+      const job = await this.getAsyncJob(decodeURIComponent(jobMatch[1]));
+      return job
+        ? Response.json(job)
+        : Response.json({ error: "Async job not found." }, { status: 404 });
+    }
+
+    // Consolidation C3 (#1277): per-stage retry — resubmit a failed
+    // job (e.g. a chain's failed deliver stage) from its recorded
+    // payload; upstream stages are never re-executed.
+    // Issue #4416: chain-level bulk retry — every failed shard of the chain in
+    // one action, the retried rows keeping the chain identity for the advance
+    // hook. Completed shards are counted, never re-executed.
+    const jobChainRetryMatch = path.match(/(?:^|\/api)\/job-chains\/([^/]+)\/retry$/i);
+    if (jobChainRetryMatch && request.method === "POST") {
+      try {
+        const result = await this.retryChainJobs(decodeURIComponent(jobChainRetryMatch[1]));
+        return Response.json({ success: true, ...result });
+      } catch (err: any) {
+        return Response.json(
+          { success: false, error: err?.message || "Chain retry failed." },
+          { status: 500 },
+        );
+      }
+    }
+
+    const jobRetryMatch = path.match(/(?:^|\/api)\/jobs\/((?:job(?::|%3A))?[0-9a-f-]{36})\/retry$/i);
+    if (jobRetryMatch && request.method === "POST") {
+      try {
+        const retried = await this.retryAsyncJob(decodeURIComponent(jobRetryMatch[1]));
+        return Response.json({ success: true, ...retried });
+      } catch (err: any) {
+        const message = err?.message || "Retry failed.";
+        const status = /not found/i.test(message) ? 404 : /already retried|Only a failed/i.test(message) ? 409 : 500;
+        return Response.json({ success: false, error: message }, { status });
+      }
+    }
+
+    if (/(?:^|\/api)\/chat-activity$/.test(path) && request.method === "POST") {
+      return this.logChatActivity(request);
+    }
+
+    if (path.endsWith("/scheduled-job-outcome") && request.method === "POST") // #2037: dispatch-failure records land here (background-gated in handler).
+      return handleScheduledJobOutcomeRoute(undefined, undefined, { audit: (type, agent, payload) => this.audit(type, agent as "orchestrator", payload), getOrm: () => this.getOrm(), env: this.env as unknown as Record<string, unknown> }, request);
+
+    // Issue #2457: cross-tenant admin queue actions run synchronously
+    // through routeRequest, before the queue decision below. The
+    // generic /api/ forwarder marks these queue-eligible and "admin"
+    // is not an immediate prefix, so without this branch a
+    // preview-confirm-verify admin call would queue as an async job
+    // and return 202 instead of its result. Same early-branch pattern
+    // as chat-activity above; no shared queue semantics change.
+    if (/(?:^|\/api)\/admin\/tenants(?:\/|$)/.test(path)) {
+      return this.routeRequest(request);
+    }
+
+    // Issue #2489: same trap for the KV wipe route — "maintenance"
+    // is not an immediate prefix, so without this branch a
+    // preview-confirm KV wipe would queue as an async job and return
+    // 202 instead of its per-row result. Same pattern as above.
+    if (/(?:^|\/api)\/maintenance\/kv-wipe(?:\/|$)/.test(path)) {
+      return this.routeRequest(request);
+    }
+
+    // Issue #2501: same trap for the service-user provision route:
+    // "admin" is not an immediate prefix, so a provision POST would
+    // queue as an async job and return 202. Same pattern as above.
+    if (/(?:^|\/api)\/admin\/service-user\/provision(?:\/|$)/.test(path) && request.method === "POST") {
+      return this.routeRequest(request);
+    }
+
+    // Issue #2681: same trap for the service-token admin routes:
+    // "admin" is not an immediate prefix, so without this branch a
+    // token mint/rotate/revoke POST would queue as an async job and
+    // return 202 instead of its per-request result (a 202 mint would
+    // strand the shown-once secret in a job payload).
+    // Method-agnostic, like the tenants branch above: reads on
+    // these paths are sync either way. (#8628: the
+    // orchestrator-migration routes are retired.)
+    if (/(?:^|\/api)\/admin\/service-user\/tokens(?:\/|$)/.test(path)) {
+      return this.routeRequest(request);
+    }
+
+    // Issue #6224: same trap for the manual goal-screen submission:
+    // "screening" is not an immediate prefix, so without this branch
+    // a manual goal screen queues as an http.request async job and
+    // the workflow start dies stillborn in the replay (the executor
+    // dies before the first heartbeat) instead of returning the 202
+    // workflow acceptance. The route handler already completes
+    // binding.create synchronously; only the entry decision changes.
+    // POST only — reads on these paths never queue anyway (#2456).
+    // Same pattern as #2457/#2489/#2501/#2681 above.
+    if (path.endsWith("/screening/goal-screen") && request.method === "POST") {
+      return this.routeRequest(request);
+    }
+
+    // The Worker strips the /api prefix when forwarding and marks queue-eligible requests.
+    const isMcpEndpoint = false;
+    const isScheduleEndpoint = /(?:^|\/)(?:api\/)?schedules(?:\/|$)/i.test(path);
+    // Issue #6293 — the Opportunity Hunt run seam is a seconds-long pure
+    // computation over persisted bars (the route runs it synchronously
+    // and returns the full result), so it is immediate like the other
+    // fast seams. Without this prefix the DO entry queued every panel
+    // Run as an `http.request` async job behind a 10-minute poll, and
+    // an orphaned or slow job left the hunt with no result at all.
+    // Issue #6604 — the catalog seams are the same shape: seconds-fast
+    // D1 writes the routes run synchronously. Without this prefix the
+    // DO entry queued every panel Load / create / PUT as an
+    // `http.request` async job behind a 10-minute poll, and the load
+    // hung with no result at all (live 2026-11-29).
+    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i.test(path);
+    const isJobsEndpoint = /(?:^|\/api)\/jobs(?:\/|$)/.test(path);
+    const isApiRequest = path.startsWith("/api/") || request.headers.get("x-async-eligible") === "1";
+    // #1724: HTTP_DELIVERY_MODE over the queue decision (run =
+    // `x-delivery-mode` header, session/user = scoped carriers, env =
+    // Worker var, builtin = the per-prefix legacy: immediate → sync,
+    // otherwise queued). An explicitly set level overrides the prefix
+    // rule in both directions. An invalid winning value fails closed
+    // to legacy, logged + audited as jobs.config_error. The jobs /
+    // MCP / schedules exclusions stand in every mode (see
+    // shouldQueueApiRequest); the /jobs branches above already
+    // returned, so isJobsEndpoint here is belt-and-braces.
+    const deliveryLegacy = isImmediateEndpoint ? "sync" : "queued";
+    const resolvedDelivery = resolveHttpDeliveryMode(
+      levelsForHttpDelivery(
+        this.scopedHttpDeliveryModes,
+        request.headers.get("x-delivery-mode"),
+        (this.env as unknown as Record<string, unknown> | undefined)?.[HTTP_DELIVERY_MODE_SWITCH]
+      ),
+      deliveryLegacy
+    );
+    if (resolvedDelivery.invalid) {
+      structuredLog.error("orchestrator.http_delivery_mode_invalid", {
+        message: `[jobs] invalid ${HTTP_DELIVERY_MODE_SWITCH} value ${JSON.stringify(resolvedDelivery.raw)} — failing closed to "${deliveryLegacy}"`,
+        setting: HTTP_DELIVERY_MODE_SWITCH,
+        rawValue: resolvedDelivery.raw,
+      });
+      this.audit(jobsConfigErrorEvent(), "orchestrator", {
+        setting: HTTP_DELIVERY_MODE_SWITCH,
+        value: resolvedDelivery.raw ?? "",
+        resolved: deliveryLegacy,
+      });
+    }
+    const queueDecision = shouldQueueApiRequest({
+      isApiRequest,
+      isJobsEndpoint,
+      isMcpEndpoint,
+      isScheduleEndpoint,
+      deliveryMode: resolvedDelivery.mode,
+      method: request.method,
+    });
+    // Issue #6715 — queued delivery keeps the async job as the
+    // durable outcome wrapper, but a feed dispatch start must
+    // not wait for that wrapper's executor to survive claim.
+    // The selection remains the existing HTTP_DELIVERY_MODE
+    // resolution above: sync delivery falls through to the
+    // direct route path; queued delivery starts the dispatch
+    // in its configured residency first and stamps the
+    // dispatch id + residency into the wrapper.
+    if (queueDecision && this.isFeedDispatchRequest(path, request.method)) {
+      return this.startFeedDispatchBeforeEnqueue(request, url);
+    }
+    if (queueDecision) {
+      return this.enqueueHttpRequest(request, url);
+    }
+
+    const directRequest = this.isFeedDispatchRequest(path, request.method)
+      ? await this.stripFeedDispatchInternalHeaders(request)
+      : request;
+    // #2037: the three job paths get the DO dispatch wrap; the rest keep today's path.
+    return observeDoRouteDispatch(path, request.method, request.headers, this.env, () => this.routeRequest(directRequest));
+  }
+
+  // Issue #992: extracted to ./orchestrator/httpEntry.ts (logChatActivity);
+  private async logChatActivity(request: Request): Promise<Response> {
+    return logChatActivity(undefined, undefined, this.httpEntryContext(), request);
+  }
+
+  // Issue #992: extracted to ./orchestrator/httpEntry.ts (enqueueHttpRequest);
+  private async enqueueHttpRequest(
+    request: Request,
+    url: URL,
+    extraPayload: Record<string, unknown> = {},
+  ): Promise<Response> {
+    return enqueueHttpRequest(undefined, undefined, this.httpEntryContext(), request, url, extraPayload);
+  }
+
+  private isFeedDispatchRequest(path: string, method: string): boolean {
+    if (method !== "POST") return false;
+    return (
+      /(?:^|\/api)\/data-providers\/[^/]+\/feed-run$/.test(path) ||
+      /(?:^|\/api)\/data-providers\/[^/]+\/feed-jobs\/[^/]+\/(run|resume|retry)$/.test(path)
+    );
+  }
+
+  private async stripFeedDispatchInternalHeaders(request: Request): Promise<Request> {
+    if (
+      !request.headers.has("x-feed-dispatch-start-only") &&
+      !request.headers.has("x-feed-dispatch-id") &&
+      !request.headers.has("x-feed-residency") &&
+      !request.headers.has("x-feed-workflow-instance-id")
+    ) {
+      return request;
+    }
+    const bodyText = await request.clone().text().catch(() => "");
+    const headers = new Headers(request.headers);
+    headers.delete("x-feed-dispatch-start-only");
+    headers.delete("x-feed-dispatch-id");
+    headers.delete("x-feed-residency");
+    headers.delete("x-feed-workflow-instance-id");
+    return new Request(request.url, {
+      method: request.method,
+      headers,
+      body: bodyText ? bodyText : undefined,
+    });
+  }
+
+  private async startFeedDispatchBeforeEnqueue(request: Request, url: URL): Promise<Response> {
+    const bodyText = await request.clone().text().catch(() => "");
+    const headers = new Headers(request.headers);
+    headers.delete("x-feed-dispatch-id");
+    headers.delete("x-feed-residency");
+    headers.delete("x-feed-workflow-instance-id");
+    headers.set("x-feed-dispatch-start-only", "1");
+    const startRequest = new Request(request.url, {
+      method: request.method,
+      headers,
+      body: bodyText ? bodyText : undefined,
+    });
+    const started = await this.routeRequest(startRequest);
+    if (started.status !== 202) return started;
+    const body = (await started.clone().json().catch(() => null)) as {
+      dispatchId?: unknown;
+      residency?: unknown;
+    } | null;
+    const dispatchId =
+      typeof body?.dispatchId === "string" ? body.dispatchId.trim() : "";
+    const residency =
+      typeof body?.residency === "string" ? body.residency.trim() : "";
+    if (!dispatchId) return started;
+    return this.enqueueHttpRequest(request, url, {
+      feedDispatchId: dispatchId,
+      ...(residency ? { feedResidency: residency } : {}),
+    });
+  }
+
+  private routeRequest(request: Request): Promise<Response> {
+    return routeRequest(this as unknown as RouteRequestDeps, request);
+  }
+}

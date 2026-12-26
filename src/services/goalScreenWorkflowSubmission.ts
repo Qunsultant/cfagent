@@ -21,13 +21,13 @@ import type { TradingMode } from "../config/modeSwitch";
 import {
   createWorkflowPorts,
   type WorkflowEnv,
-} from "../workflows/createWorkflowPorts";
+} from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   WorkflowError,
   type WorkflowErrorCode,
   type WorkflowHandle,
   type WorkflowJobCommand,
-} from "../workflows/workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import {
   withObservability,
 } from "../observability/aspects";
@@ -41,7 +41,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/goalScreenWorkflowSubmission",
 });
-
 
 /** Inputs to a goal-screen workflow submission (both entries build the same shape). */
 export interface GoalScreenSubmissionInput {

@@ -22,7 +22,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 import { SUPRASEC_FAMILIES, suprasecFamily } from "@supra/sec";
-import { buildPostLoginRedirect, validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { buildPostLoginRedirect, validateReturnTarget } from "@supra/exp/doors";
 import { isTier, parseEmailPrincipals } from "@supra/sec/identity/emailPrincipals";
 import { requireSeedingDispatchIdentity } from "@supra/sec";
 import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
@@ -80,7 +80,7 @@ describe("SupraSec home (#7666 slice 1)", () => {
     expect(
       existsSync("src/supra/suprasec/core/identity/emailPrincipals.ts"),
     ).toBe(true);
-    expect(existsSync("src/supra/suprasec/core/identity/returnTarget.ts")).toBe(
+    expect(existsSync("src/supra/supraexp/doors/returnTarget.ts")).toBe(
       true,
     );
     expect(existsSync("src/config/sessionLimits.ts")).toBe(false);
@@ -118,8 +118,6 @@ describe("SupraSec home (#7666 slice 1)", () => {
       "suprasecFamily",
       "SESSION_LIMITS",
       "resolveIdleTimeoutMs",
-      "validateReturnTarget",
-      "buildPostLoginRedirect",
       "parseEmailPrincipals",
       "isTier",
       "requireSeedingDispatchIdentity",
@@ -191,21 +189,22 @@ describe("SupraSec doors (#7780 PR 2)", () => {
     "resolveApiCaller.ts", "serviceUser.ts",
   ];
   const OLD_LOCATIONS = [
-    "src/api/v2/routes/iaaaRoutes.ts",
-    "src/api/v2/routes/authPublicRoutes.ts",
-    "src/api/v2/routes/identityRoutes.ts",
-    "src/api/v2/routes/oauthRoutes.ts",
-    "src/api/v2/authMiddleware.ts",
-    "src/server/routes/auth.ts",
-    "src/server/routes/handlers/serviceUser.ts",
-    "src/server/routes/handlers/delegations.ts",
-    "src/server/routes/handlers/platformUsers.ts",
-    "src/server/auth.ts",
-    "src/server/resolveApiCaller.ts",
-    "src/mcps/openaimp/mcpPermissionPorts.ts",
+    "archive/src/api/v2/routes/iaaaRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/authPublicRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/identityRoutes.deprecated.ts",
+    "archive/src/api/v2/routes/oauthRoutes.deprecated.ts",
+    "archive/src/api/v2/authMiddleware.deprecated.ts",
+    "archive/src/api/v2/routes/securitySettingsRoutes.deprecated.ts",
+    "archive/src/server/routes/auth.deprecated.ts",
+    "archive/src/server/routes/handlers/serviceUser.deprecated.ts",
+    "archive/src/server/routes/handlers/delegations.deprecated.ts",
+    "archive/src/server/routes/handlers/platformUsers.deprecated.ts",
+    "archive/src/server/auth.deprecated.ts",
+    "archive/src/server/resolveApiCaller.deprecated.ts",
+    "archive/src/mcps/openaimp/mcpPermissionPorts.deprecated.ts",
   ];
 
-  it("doors landed in the home, old locations are deprecated markers", () => {
+  it("doors landed in the home, old locations archived path-mirrored", () => {
     for (const f of DOOR_FILES) {
       expect(existsSync(`src/supra/suprasec/doors/${f}`), f).toBe(true);
     }

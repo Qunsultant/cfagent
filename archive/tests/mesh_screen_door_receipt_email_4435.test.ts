@@ -35,16 +35,15 @@ import {
   runStockScreenViaDoor,
   type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
-import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../src/agents/orchestrator/nlqPorts";
-import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
+import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
+const screenerScreenRunDoor = () =>
+  screenerMcpDoors().find((d) => d.name === "mcp_screener_screen_run")!;
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { PaidScreenStorePorts } from "../src/services/paidScreenSubmission";
@@ -103,11 +102,13 @@ interface PaidDoorHarness {
   paymentCreates: Array<{ id: string; params: PaymentWorkflowEventParams }>;
 }
 
-function makePaidDoorHarness(opts: {
-  monetizationOn?: boolean;
-  seamEmail?: string | null;
-  budgetVerdict?: { allowed: boolean; reason?: string };
-} = {}): PaidDoorHarness {
+function makePaidDoorHarness(
+  opts: {
+    monetizationOn?: boolean;
+    seamEmail?: string | null;
+    budgetVerdict?: { allowed: boolean; reason?: string };
+  } = {},
+): PaidDoorHarness {
   const sql = new MockSqlStorage();
   const started: WorkflowJobCommand[] = [];
   const budgetCalls: PaidDoorHarness["budgetCalls"] = [];
@@ -208,7 +209,7 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
 }
 
 describe("issue #4435 — mcp_screener_screen_run schema (receiptEmail)", () => {
-  const command = new ScreenerScreenRunCommand();
+  const command = screenerScreenRunDoor();
 
   it("accepts receiptEmail alongside universe and filters", () => {
     const parsed = command.zodSchema.parse({
@@ -219,8 +220,11 @@ describe("issue #4435 — mcp_screener_screen_run schema (receiptEmail)", () => 
   });
 
   it("exposes receiptEmail on the JSON schema and tells the agent to ask for it", () => {
-    const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, { description?: string }> })
-      .properties;
+    const props = (
+      zodSchemaToJsonSchema(command.zodSchema) as any as {
+        properties: Record<string, { description?: string }>;
+      }
+    ).properties;
     expect(Object.keys(props)).toContain("receiptEmail");
     expect(props.receiptEmail.description).toMatch(/ask the user for it/);
     expect(command.description).toMatch(/ask the user for it in the chat turn/);
@@ -251,7 +255,9 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("uses the composed seam when no in-turn email is supplied, stamped seam", async () => {
     const h = makePaidDoorHarness({ seamEmail: SEAM_EMAIL });
-    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100" });
+    const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
+      universe: "NASDAQ100",
+    });
     expect(h.paymentCreates).toHaveLength(1);
     expect(h.paymentCreates[0].params.email).toBe(SEAM_EMAIL);
     expect(result.receiptEmailSource).toBe("seam");
@@ -283,9 +289,9 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
 
   it("refuses with the action when no email is supplied anywhere — zero starts", async () => {
     const h = makePaidDoorHarness({ seamEmail: null });
-    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100" }).catch(
-      (e: unknown) => e,
-    );
+    const err = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
+      universe: "NASDAQ100",
+    }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect((err as MeshDoorError).code).toBe("checkout_email_required");
     expect((err as MeshDoorError).message).toMatch(/reply with the receipt email address/);
@@ -297,7 +303,10 @@ describe("issue #4435 — mesh door paid path (in-turn receipt email)", () => {
   it("a blank in-turn email is treated as missing, not as an address", async () => {
     const h = makePaidDoorHarness({ seamEmail: null });
     await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, { universe: "NASDAQ100", receiptEmail: "   " }),
+      runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
+        universe: "NASDAQ100",
+        receiptEmail: "   ",
+      }),
     ).rejects.toMatchObject({ code: "checkout_email_required" });
     expect(h.paymentCreates).toHaveLength(0);
   });

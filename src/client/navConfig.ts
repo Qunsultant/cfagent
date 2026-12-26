@@ -1,7 +1,15 @@
-import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta, type SurfaceAudience } from "./routes";
+import {
+  ROUTES,
+  hasNavEntry,
+  getNavGroup,
+  type RouteCategory,
+  type RouteBadgeType,
+  type NavEntryMeta,
+  type SurfaceAudience,
+} from "./routes";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { PLATFORM_ADMIN_NAV_ITEMS } from "./platformAdminConfig";
-import { navConfigData } from "@supra/exp";
+import { navConfigData } from "@supra/exp/config";
 
 export interface NavSubMenuItemConfig {
   id: string;
@@ -94,9 +102,7 @@ export function sandboxNavHrefFromNavId(id: string): string | undefined {
 }
 
 /** Items whose primary navigation home is inside a sub-menu, so they do not repeat as top-level main items */
-const SUB_MENU_HOSTED_IDS = new Set<string>(
-  navConfigData.hostedIds as unknown as string[],
-);
+const SUB_MENU_HOSTED_IDS = new Set<string>(navConfigData.hostedIds as unknown as string[]);
 
 /**
  * A synthetic (non-route) left-nav item, externalized in the nav
@@ -139,7 +145,7 @@ const SYNTHETIC_NAV_ITEMS: SyntheticNavItemConfig[] =
 
 export function buildDefaultLeftNavConfig(): LeftNavConfig {
   const navRoutes = ROUTES.filter(hasNavEntry).sort(
-    (a, b) => a.navEntry.navOrder - b.navEntry.navOrder
+    (a, b) => a.navEntry.navOrder - b.navEntry.navOrder,
   );
 
   const sections: NavSectionConfig[] = SECTION_METADATA.map((sec) => {
@@ -228,14 +234,8 @@ export function buildDefaultLeftNavConfig(): LeftNavConfig {
     } else if (placement.insertAtStart) {
       section.items.unshift(item);
     } else if (placement.insertBefore !== undefined) {
-      const anchorIndex = section.items.findIndex(
-        (i) => i.id === placement.insertBefore,
-      );
-      section.items.splice(
-        anchorIndex === -1 ? section.items.length : anchorIndex,
-        0,
-        item,
-      );
+      const anchorIndex = section.items.findIndex((i) => i.id === placement.insertBefore);
+      section.items.splice(anchorIndex === -1 ? section.items.length : anchorIndex, 0, item);
     } else {
       section.items.push(item);
     }
@@ -267,10 +267,7 @@ export type NavPersona = "platform-admin" | "tenant-admin" | "paid" | "non-paid"
  * the persona compositions below: platform-admin → admin,
  * tenant-admin → tenant, paid/non-paid → consumer.
  */
-const PERSONA_DEFAULTS = navConfigData.personaDefaults as unknown as Record<
-  NavPersona,
-  string
->;
+const PERSONA_DEFAULTS = navConfigData.personaDefaults as unknown as Record<NavPersona, string>;
 
 export function personaDefaultPresetKey(persona: NavPersona): string {
   const key = PERSONA_DEFAULTS?.[persona];
@@ -291,53 +288,72 @@ export function builtinPresetKeys(): string[] {
 }
 
 /**
- * A persona composition key (#7838): one menu composition per
- * surface audience. The composition named by an audience is the
- * menu that audience sees by default; compositions nest
- * (consumer ⊆ tenant ⊆ platform ⊆ admin) by registry data, not
- * by derivation here.
+ * A persona profile key (#7838): persona is a profile driven by
+ * roles — consumer role -> consumer (research and trading only),
+ * tenant-admin -> tenant (everything except platform-specific),
+ * platform-admin/admin -> admin (everything). See design doc
+ * docs/architecture/solution/supraexp-solution.md and supraexp-SW-6.
  */
 export type PersonaCompositionKey = SurfaceAudience;
 
-/**
- * The persona compositions, externalized in the nav config data
- * (nav-config.json `personaCompositions`): per composition key,
- * the exact availability ids (top-level ids and
- * `<parentId>:<subId>` sub-item keys, the
- * enumerateNavAvailabilityIds format) that composition contains —
- * sub-item granularity, so a parent can be present while some of
- * its sub-items are not. navPresets.ts exposes each composition
- * as a preset; the preset key for the platform composition is
- * `platform-composition`, because `platform` already names the
- * Platform-section preset.
- */
-export const PERSONA_COMPOSITIONS: Record<PersonaCompositionKey, string[]> =
-  navConfigData.personaCompositions as unknown as Record<
-    PersonaCompositionKey,
-    string[]
-  >;
+export const PERSONA_PROFILE_ORDER: readonly PersonaCompositionKey[] = [
+  "consumer",
+  "tenant",
+  "platform",
+  "admin",
+];
 
-export function isPersonaCompositionKey(
-  value: unknown,
-): value is PersonaCompositionKey {
-  return (
-    typeof value === "string" &&
-    Object.prototype.hasOwnProperty.call(PERSONA_COMPOSITIONS, value)
-  );
+/**
+ * Composition DERIVED by rule (suprahub-SW-23, owner 2026-12-23:
+ * no hand lists, no manual pin management). Each surface declares
+ * its minimum audience once in the registry; a profile sees every
+ * built-nav availability id whose audience rank is at or below it.
+ * There is no personaCompositions list anywhere to maintain.
+ */
+function derivePersonaCompositions(): Record<PersonaCompositionKey, string[]> {
+  const rank = new Map(PERSONA_PROFILE_ORDER.map((key, i) => [key, i]));
+  const compositions: Record<PersonaCompositionKey, string[]> = {
+    consumer: [],
+    tenant: [],
+    platform: [],
+    admin: [],
+  };
+  const seen = new Set<string>();
+  for (const section of buildDefaultLeftNavConfig().sections) {
+    for (const item of section.items) {
+      const entries: [string, SurfaceAudience | undefined][] = [
+        [item.id, item.audience],
+        ...(item.subItems ?? []).map(
+          (sub) =>
+            [navSubItemAvailabilityKey(item.id, sub.id), sub.audience ?? item.audience] as [
+              string,
+              SurfaceAudience | undefined,
+            ],
+        ),
+      ];
+      for (const [id, audience] of entries) {
+        if (seen.has(id) || audience === undefined) continue;
+        seen.add(id);
+        for (const profile of PERSONA_PROFILE_ORDER) {
+          if (rank.get(audience)! <= rank.get(profile)!) compositions[profile].push(id);
+        }
+      }
+    }
+  }
+  return compositions;
 }
 
-/**
- * The exact availability ids of one persona composition, in
- * registry order (a copy; mutating it cannot corrupt the
- * registry). An unknown key at runtime yields no ids.
- */
-export function compositionAvailabilityIds(
-  key: PersonaCompositionKey,
-): string[] {
+export const PERSONA_COMPOSITIONS: Record<PersonaCompositionKey, string[]> =
+  derivePersonaCompositions();
+
+export function isPersonaCompositionKey(value: unknown): value is PersonaCompositionKey {
+  return typeof value === "string" && (PERSONA_PROFILE_ORDER as readonly string[]).includes(value);
+}
+
+/** Derived availability ids of one persona profile (a copy). */
+export function compositionAvailabilityIds(key: PersonaCompositionKey): string[] {
   const ids = PERSONA_COMPOSITIONS?.[key];
-  return Array.isArray(ids)
-    ? ids.filter((id): id is string => typeof id === "string")
-    : [];
+  return Array.isArray(ids) ? [...ids] : [];
 }
 
 /**
@@ -377,9 +393,7 @@ export interface ProductMenuMappingEntry {
  * function, and productMenuMapping() below is this over the
  * shipped config.
  */
-export function normalizeProductMenuMapping(
-  raw: unknown,
-): ProductMenuMappingEntry[] {
+export function normalizeProductMenuMapping(raw: unknown): ProductMenuMappingEntry[] {
   if (!Array.isArray(raw)) return [];
   const known = new Set(enumerateNavAvailabilityIds());
   const byProduct = new Map<string, Set<string>>();
@@ -389,9 +403,7 @@ export function normalizeProductMenuMapping(
     const navIds = (entry as { navIds?: unknown }).navIds;
     if (typeof productId !== "string" || productId.trim().length === 0) continue;
     if (!Array.isArray(navIds)) continue;
-    const kept = navIds.filter(
-      (id): id is string => typeof id === "string" && known.has(id),
-    );
+    const kept = navIds.filter((id): id is string => typeof id === "string" && known.has(id));
     if (kept.length === 0) continue;
     const set = byProduct.get(productId) ?? new Set<string>();
     for (const id of kept) set.add(id);
@@ -453,9 +465,7 @@ export const DEFAULT_LEFT_NAV_CONFIG: LeftNavConfig = buildDefaultLeftNavConfig(
  * or undefined when the id names no built item. A sub-item with
  * no audience of its own reads as its parent's.
  */
-export function navAudienceForAvailabilityId(
-  id: string,
-): SurfaceAudience | undefined {
+export function navAudienceForAvailabilityId(id: string): SurfaceAudience | undefined {
   for (const section of DEFAULT_LEFT_NAV_CONFIG.sections) {
     for (const item of section.items) {
       if (item.id === id) return item.audience;
@@ -474,7 +484,7 @@ export function navAudienceForAvailabilityId(
  */
 export function findNavItemConfig(
   config: LeftNavConfig,
-  id: string
+  id: string,
 ): NavMenuItemConfig | undefined {
   for (const section of config.sections) {
     for (const item of section.items) {
@@ -504,10 +514,7 @@ export function findNavItemConfig(
 /**
  * Check if a menu item or any of its sub-items matches the current active tab.
  */
-export function isNavItemOrSubItemActive(
-  item: NavMenuItemConfig,
-  currentTab: string
-): boolean {
+export function isNavItemOrSubItemActive(item: NavMenuItemConfig, currentTab: string): boolean {
   if (item.id === currentTab) return true;
   if (item.id === "goal-screen") {
     if (typeof window !== "undefined") {

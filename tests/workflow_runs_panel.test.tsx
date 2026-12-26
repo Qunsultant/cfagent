@@ -16,7 +16,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
-import type { WorkflowRun } from "../src/services/workflowRuns";
+import type { WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -80,7 +80,9 @@ function run(over: Partial<WorkflowRun> = {}): WorkflowRun {
     ],
     inputs: { method: "POST", trigger: "scheduled" },
     outputs: { outcome: { status: "completed", scanned: 100, matched: 12 } },
-    artifacts: [{ kind: "pdf", label: "PDF report", url: "/api/screener/report.pdf?key=report" }],
+    artifacts: [
+      { kind: "pdf", label: "PDF report", url: "/api/v2/screener/reports.pdf?key=report" },
+    ],
     deliveryStates: { slack: "failed" },
     error: "[SLACK_002] channel not configured",
     fanoutCapReason: null,
@@ -200,7 +202,7 @@ describe("WorkflowRunsPanel", () => {
     expect(text).toContain("Scheduled — recorded on the run's job tree");
     expect(text).toContain("matchedCount");
     const pdf = [...document.querySelectorAll("a")].find((a) => a.textContent === "PDF report");
-    expect(pdf?.getAttribute("href")).toBe("/api/screener/report.pdf?key=report");
+    expect(pdf?.getAttribute("href")).toBe("/api/v2/screener/reports.pdf?key=report");
     expect(text).toContain("slack: failed");
   });
 
@@ -310,7 +312,13 @@ describe("WorkflowRunsPanel", () => {
           triggerDetail: "Manual — recorded by the operator",
           status: "completed",
           lifecycle: "done",
-          schedule: { mechanism: "manual", identity: null, reason: null, nextFiringAt: null, delaySeconds: null },
+          schedule: {
+            mechanism: "manual",
+            identity: null,
+            reason: null,
+            nextFiringAt: null,
+            delaySeconds: null,
+          },
           failedStages: 0,
           stages: [],
           stageCount: 0,

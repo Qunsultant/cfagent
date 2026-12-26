@@ -1,7 +1,7 @@
 {
   "generated": "2026-12-01",
   "main": "39faa3d",
-  "auditor": "scripts/wcag-audit.mjs",
+  "auditor": "scripts/qa/wcag-audit.mjs",
   "gate": "tests/wcag_gate_3830.test.ts",
   "auditDoc": "docs/plans/UX/baseline/wcag-3830-audit.md",
   "inventory": {
@@ -18,7 +18,7 @@
   },
   "contrast": {
     "owner": "tests/ux_token_contrast_drift.test.ts",
-    "script": "scripts/token-contrast.mjs",
+    "script": "scripts/qa/token-contrast.mjs",
     "pairs": 75,
     "failAa": 0,
     "manualReview": [
@@ -377,11 +377,11 @@
     },
     {
       "rule": "unnamed-input",
-      "file": "src/client/SocialPostingPanel.tsx",
+      "file": "src/supra/suprapub/client/SocialPostingPanel.tsx",
       "line": 193,
       "element": "<TextInput type=? className=?>>",
       "namedBy": "none",
-      "key": "src/client/SocialPostingPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
+      "key": "src/supra/suprapub/client/SocialPostingPanel.tsx::unnamed-input::<TextInput type=? className=?>>"
     },
     {
       "rule": "unnamed-button",
@@ -1072,7 +1072,7 @@
       "rule": "contrast",
       "severity": "high",
       "source": "manual",
-      "file": "src/client/styles.deprecated.css:9981 (.nav-trade-btn) + src/client/components/NavigationMenu.tsx:908-915 + src/client/Chat.tsx:1666",
+      "file": "src/client/styles.css:9981 (.nav-trade-btn) + src/client/components/NavigationMenu.tsx:908-915 + src/client/Chat.tsx:1666",
       "element": "Trade button (white-on-white in light mode)",
       "evidence": "Bespoke class sets color var(--color-on-gradient)!important (#fff in light) while the primitive supplies a white background in light mode. Rendered-color gap the token audit cannot see. Owner: #6938 item 3 (later PR) \u2014 recorded here, NOT fixed in this slice.",
       "key": "manual::contrast::nav-trade-btn"
@@ -1082,7 +1082,7 @@
       "rule": "focus-suppression",
       "severity": "low",
       "source": "manual",
-      "file": "docs/architecture/UX/consistent-ux-standards-and-patterns.md \u00a72.1 vs src/client/tokens.css:202,429,615",
+      "file": "docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md \u00a72.1 vs src/client/tokens.css:202,429,615",
       "element": "focus-ring token name",
       "evidence": "\u00a72.1 cites token `ring-focus` (rgba(59,130,246,0.5), 2px ring, offset 2px); the code uses --shadow-focus-ring (3px; dark 3.80:1, light 3.31:1 vs card, #3606). Doc stale; implementation is stronger. Fix: update \u00a72.1 to name --shadow-focus-ring.",
       "key": "manual::focus-suppression::doc-drift-ring-focus"

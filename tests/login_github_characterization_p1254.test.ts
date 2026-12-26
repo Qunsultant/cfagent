@@ -58,7 +58,7 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "@supra/sec/sessions/session";
+import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "@supra/sec";
 import { createWiredBindingStore } from "@supra/sec/identity/iaaaLogin";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { MockD1Database } from "./mock-d1";

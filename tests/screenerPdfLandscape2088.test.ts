@@ -7,7 +7,7 @@ import { PDFDocument } from "pdf-lib";
 import {
   generateScreenerPdf,
   formatReportTimestamp,
-} from "../src/trading/screenerReportPdf";
+} from "@supra/doc";
 
 function mockRun(): any {
   const row = (symbol: string, gapDirection: string, score: number) => ({

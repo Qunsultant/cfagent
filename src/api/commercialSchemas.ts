@@ -38,6 +38,7 @@
  * `validateRequestShape` + documented-shape acceptance checks.
  */
 import { z } from "zod";
+import { accountProfileResponseSchema } from "../supra/suprasec/doors/profileSchemas";
 import {
   accountLookupQuerySchema,
   channelPatchBodySchema,
@@ -89,13 +90,26 @@ const code = z.string();
 const unknown = z.unknown();
 const unknownArray = z.array(z.unknown());
 
-function entry(
-  request: z.ZodType,
-  response: z.ZodType,
-  successStatus?: number,
-): CboRouteSchemas {
+function entry(request: z.ZodType, response: z.ZodType, successStatus?: number): CboRouteSchemas {
   return successStatus === undefined ? { request, response } : { request, response, successStatus };
 }
+
+/** #8569: one referral-rules view, reused by balance + rules GET/POST.
+ * Door projection strips undeclared fields, so every handler field
+ * must be declared here or the client parser fails generic. */
+const referralRulesView = z.object({
+  earnAmountUSD: z.number(),
+  vestingDelayMs: z.number(),
+  redemptionScope: z.string(),
+  expiryPeriodMs: z.number(),
+  extensionDays: z.number(),
+  referredTrialDays: z.number(),
+  maxExtensionsPerDay: z.number(),
+  maxExtensionsPerMonth: z.number(),
+  referralTrialPlanId: z.string().nullable(),
+  shareMessageTemplate: z.string(),
+});
+const referralRulesResponse = z.object({ code, rules: referralRulesView });
 
 /**
  * Convert a zod schema to JSON Schema for the OpenAPI document, reusing
@@ -169,7 +183,24 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   identity: {
-    GET: entry(empty, z.object({ code })),
+    // #8261: declare the full identity view the handler returns
+    // (toPlatformIdentityView + code, in handler order) — door
+    // projection strips undeclared fields, so { code } alone made
+    // the /api spelling lose the identity the bare spelling keeps.
+    GET: entry(
+      empty,
+      z.object({
+        userLogin: z.string(),
+        tenantId: z.string().nullable(),
+        currentTenantId: z.string().nullable(),
+        currentTenantSource: z.string(),
+        hasAccount: z.boolean(),
+        tier: z.string(),
+        creditsUSD: z.number(),
+        includedRunsRemaining: z.number(),
+        code,
+      }),
+    ),
   },
   accountCredits: {
     POST: entry(
@@ -254,10 +285,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   plansDeactivate: {
-    POST: entry(
-      z.object({ planId: z.string() }),
-      z.object({ code, plan: unknown }),
-    ),
+    POST: entry(z.object({ planId: z.string() }), z.object({ code, plan: unknown })),
   },
   bundles: {
     GET: entry(empty, z.object({ bundles: unknownArray })),
@@ -280,10 +308,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   bundlesDeactivate: {
-    POST: entry(
-      z.object({ bundleId: z.string() }),
-      z.object({ bundle: unknown }),
-    ),
+    POST: entry(z.object({ bundleId: z.string() }), z.object({ bundle: unknown })),
   },
   bundleCheckout: {
     POST: entry(
@@ -298,7 +323,11 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   },
   bundlePurchase: {
     POST: entry(
-      z.object({ bundleId: z.string(), checkoutRequestId: z.string(), checkoutSessionId: z.string() }),
+      z.object({
+        bundleId: z.string(),
+        checkoutRequestId: z.string(),
+        checkoutSessionId: z.string(),
+      }),
       z.object({ purchase: unknown, entitlements: unknown, code, message: z.string() }),
     ),
   },
@@ -316,7 +345,11 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   },
   subscriptionPurchase: {
     POST: entry(
-      z.object({ planId: z.string(), checkoutRequestId: z.string(), checkoutSessionId: z.string() }),
+      z.object({
+        planId: z.string(),
+        checkoutRequestId: z.string(),
+        checkoutSessionId: z.string(),
+      }),
       z.object({ code, subscription: unknown, account: unknown, effectiveTier: z.string() }),
     ),
   },
@@ -385,14 +418,23 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   },
   subscriptionBillingPurchase: {
     POST: entry(
-      z.object({ planId: z.string(), checkoutRequestId: z.string(), checkoutSessionId: z.string() }),
+      z.object({
+        planId: z.string(),
+        checkoutRequestId: z.string(),
+        checkoutSessionId: z.string(),
+      }),
       z.object({ code, subscription: unknown, account: unknown, effectiveTier: z.string() }),
     ),
   },
   billingWebhook: {
     POST: entry(
       unknown,
-      z.object({ code, applied: z.boolean(), reason: z.string(), subscriptionId: z.string().optional() }),
+      z.object({
+        code,
+        applied: z.boolean(),
+        reason: z.string(),
+        subscriptionId: z.string().optional(),
+      }),
     ),
   },
   billingPolicy: {
@@ -419,10 +461,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   channelPurchases: {
-    GET: entry(
-      z.object({ userId: z.string().optional() }),
-      z.object({ purchases: unknownArray }),
-    ),
+    GET: entry(z.object({ userId: z.string().optional() }), z.object({ purchases: unknownArray })),
   },
   channelReconcile: {
     POST: entry(
@@ -473,7 +512,15 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         code,
         monetizationEnabled: z.boolean(),
         prices: unknown,
-        network: z.string().optional(),
+        // #8261: handler returns topUpLimits (null when the policy
+        // store is unavailable) between prices and network; declare
+        // it in handler order or door projection strips it.
+        topUpLimits: z.object({ minUSD: z.number(), maxUSD: z.number() }).nullable(),
+        network: z.object({
+          stripeMode: z.string(),
+          x402Network: z.string().nullable(),
+          acceptsMainnet: z.boolean(),
+        }),
         browserPaymentScope: unknown.optional(),
         failurePolicy: unknown.optional(),
       }),
@@ -494,16 +541,10 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     GET: entry(empty, z.object({ code, operators: unknownArray })),
   },
   operatorsAdd: {
-    POST: entry(
-      z.object({ login: z.string() }),
-      z.object({ code, operator: unknown }),
-    ),
+    POST: entry(z.object({ login: z.string() }), z.object({ code, operator: unknown })),
   },
   operatorsRemove: {
-    POST: entry(
-      z.object({ login: z.string() }),
-      z.object({ code, removed: z.string() }),
-    ),
+    POST: entry(z.object({ login: z.string() }), z.object({ code, removed: z.string() })),
   },
   refunds: {
     GET: entry(
@@ -531,17 +572,11 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   refundsExecute: {
-    POST: entry(
-      z.object({ refundId: z.string() }),
-      z.object({ code, refund: unknown }),
-    ),
+    POST: entry(z.object({ refundId: z.string() }), z.object({ code, refund: unknown })),
   },
   refundPolicy: {
     GET: entry(empty, z.object({ code, policy: unknown, disclosure: unknown })),
-    POST: entry(
-      z.record(z.string(), unknown),
-      z.object({ code, policy: unknown }),
-    ),
+    POST: entry(z.record(z.string(), unknown), z.object({ code, policy: unknown })),
   },
   refundPolicyApprove: {
     POST: entry(
@@ -585,7 +620,31 @@ Object.assign(COMMERCIAL_SCHEMAS, {
   referralBalance: {
     GET: entry(
       z.object({ userId: z.string() }),
-      z.object({ code, userId: z.string(), redeemableUSD: z.number() }),
+      z.object({
+        code,
+        userId: z.string(),
+        redeemableUSD: z.number(),
+        expiredUSD: z.number(),
+        totalEarnedUSD: z.number(),
+        attribution: z
+          .object({
+            referredUserId: z.string(),
+            referrerUserId: z.string(),
+            tenantId: z.string(),
+            source: z.string(),
+            createdAtMs: z.number(),
+          })
+          .nullable(),
+        extension: z.object({
+          referredCount: z.number(),
+          totalExtensionDays: z.number(),
+          appliedDays: z.number(),
+          bankedDays: z.number(),
+          expiredDays: z.number(),
+          trialEndsAtMs: z.number().nullable(),
+        }),
+        rules: referralRulesView,
+      }),
     ),
   },
   referralRecordEarn: {
@@ -595,25 +654,8 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralRules: {
-    GET: entry(
-      z.object({ productId: z.string() }),
-      z.object({ productId: z.string(), rules: unknownArray }),
-    ),
-    POST: entry(
-      z.object({
-        productId: z.string(),
-        issuer: z.string().optional(),
-        runsPerCode: z.number().optional(),
-        reusable: z.boolean().optional(),
-        expiryDays: z.number().optional(),
-        attributionMode: z.string().optional(),
-        maxRedemptionsPerCode: z.number().optional(),
-        maxRedemptionsPerLogin: z.number().optional(),
-        globalCap: z.number().optional(),
-        active: z.boolean().optional(),
-      }),
-      z.object({ rule: unknown }),
-    ),
+    GET: entry(empty, referralRulesResponse),
+    POST: entry(referralRulesView, referralRulesResponse),
   },
   referralAttribute: {
     POST: entry(
@@ -661,10 +703,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   lifecycleUnsubscribe: {
-    POST: entry(
-      z.object({ token: z.string() }),
-      z.object({ code, preferences: unknown }),
-    ),
+    POST: entry(z.object({ token: z.string() }), z.object({ code, preferences: unknown })),
   },
   usageBilling: {
     GET: entry(
@@ -736,10 +775,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralCodeRules: {
-    GET: entry(
-      z.object({ productId: z.string() }),
-      z.object({ productId: z.string(), rules: unknownArray }),
-    ),
+    GET: entry(z.object({ productId: z.string() }), referralRulesResponse),
     POST: entry(
       z.object({
         productId: z.string(),
@@ -753,7 +789,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         globalCap: z.number().optional(),
         active: z.boolean().optional(),
       }),
-      z.object({ rule: unknown }),
+      referralRulesResponse,
     ),
   },
   referralCodeIssue: {
@@ -775,10 +811,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralCodeRevoke: {
-    POST: entry(
-      z.object({ codeId: z.string() }),
-      z.object({ code: unknown }),
-    ),
+    POST: entry(z.object({ codeId: z.string() }), z.object({ code: unknown })),
   },
   referralCodeRedeem: {
     POST: entry(
@@ -799,10 +832,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralCodesMineRevoke: {
-    POST: entry(
-      z.object({ codeId: z.string() }),
-      z.object({ code: unknown }),
-    ),
+    POST: entry(z.object({ codeId: z.string() }), z.object({ code: unknown })),
   },
   referralCodesBalance: {
     GET: entry(
@@ -931,10 +961,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   productRank: {
-    POST: entry(
-      z.object({ rank: unknown }),
-      z.object({ product: unknown }),
-    ),
+    POST: entry(z.object({ rank: unknown }), z.object({ product: unknown })),
   },
   productVersions: {
     GET: entry(
@@ -986,10 +1013,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   versionDeactivate: {
-    POST: entry(
-      empty,
-      z.object({ version: unknown.optional(), plan: unknown.optional() }),
-    ),
+    POST: entry(empty, z.object({ version: unknown.optional(), plan: unknown.optional() })),
   },
   productBulkMove: {
     POST: entry(
@@ -1063,32 +1087,12 @@ Object.assign(PLATFORM_SCHEMAS, {
   },
   onboardingState: {
     GET: entry(empty, z.object({ state: unknown })),
-    POST: entry(
-      onboardingSaveBodySchema,
-      z.object({ state: unknown }),
-    ),
+    POST: entry(onboardingSaveBodySchema, z.object({ state: unknown })),
   },
   accountProfile: {
-    GET: entry(
-      empty,
-      z.object({
-        code,
-        message: z.string(),
-        displayName: z.string().optional(),
-        phone: z.string().optional(),
-        email: z.string().optional(),
-      }),
-    ),
-    POST: entry(
-      profileSaveBodySchema,
-      z.object({
-        code,
-        message: z.string(),
-        displayName: z.string().optional(),
-        phone: z.string().optional(),
-        email: z.string().optional(),
-      }),
-    ),
+    // #8456: SupraSec-owned, drizzle-zod-derived full view.
+    GET: entry(empty, accountProfileResponseSchema),
+    POST: entry(profileSaveBodySchema, accountProfileResponseSchema),
   },
   tenants: {
     GET: entry(empty, z.object({ tenants: unknownArray })),
@@ -1102,10 +1106,7 @@ Object.assign(PLATFORM_SCHEMAS, {
     GET: entry(empty, z.object({ tenant: unknown })),
   },
   tenantSettings: {
-    PATCH: entry(
-      tenantSettingsBodySchema,
-      z.object({ tenant: unknown }),
-    ),
+    PATCH: entry(tenantSettingsBodySchema, z.object({ tenant: unknown })),
   },
   channelRead: {
     GET: entry(

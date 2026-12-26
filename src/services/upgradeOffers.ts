@@ -105,14 +105,14 @@ import {
 import {
   approvedFreeQuotaPeriodKey,
   type ApprovedFreeQuota,
-} from "../data/approvedFreeQuotaPorts";
+} from "@supra/sec";
 import type { ReferralCreditPort } from "../data/lifecyclePorts";
 import type { BillingPolicyStore } from "../data/billingPolicyPorts";
 import type {
   RunsPackBalancePort,
   RunsPackVersionStore,
 } from "../data/runsPackPorts";
-import type { FreeAccessGrantPort } from "../data/freeAccessGrantPorts";
+import type { FreeAccessGrantPort } from "@supra/sec";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 /** The offer payload (§2.4): one shape, returned by both offer routes. */

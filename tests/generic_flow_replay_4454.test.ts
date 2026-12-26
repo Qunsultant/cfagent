@@ -34,13 +34,13 @@ import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { JobPipelineError } from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobPipelineError } from "../src/supra/supraflo/core/jobPipelineConfig";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 
 /** A journal that records every step name + result and executes the handler. */
 function recordingJournal() {

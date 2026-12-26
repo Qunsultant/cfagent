@@ -131,7 +131,7 @@ describe("4565-P03 the decisions: close open, skip the rest", () => {
 
 describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
   const workflow = readFileSync(".github/workflows/pr-closed.yml", "utf8");
-  const gitops = readFileSync("docs/agents/gitops.md", "utf8");
+  const gitops = readFileSync("docs/agents/gitops.md", "utf8") + readFileSync("docs/agents/supraops/release.md", "utf8");
 
   it("runs on a merged PR and on a replay, and never on an unmerged close", () => {
     expect(workflow).toContain("pull_request_target:");

@@ -21,7 +21,7 @@ import { runSeedingJob } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { dedupeWorkflowRuns, type WorkflowRun } from "../src/services/workflowRuns";
+import { dedupeWorkflowRuns, type WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
 
 describe("#7654 migration DDL-only", () => {
   it("no INSERT/UPDATE/DELETE in any migration", () => {
@@ -116,8 +116,9 @@ describe("#7654 provider x dataset ids + routes in SupraReg", () => {
 });
 
 describe("#7654 SupraFlo §4 structure", () => {
-  it("config/core/ports/adapters/doors + barrel only at root", () => {
-    for (const d of ["config", "core", "ports", "adapters", "doors"]) {
+  it("core/ports/adapters/doors/seeds + barrel only at root (#8208 directed shape)", () => {
+    expect(existsSync("src/supra/supraflo/config")).toBe(false);
+    for (const d of ["core", "ports", "adapters", "doors", "seeds"]) {
       expect(existsSync(`src/supra/supraflo/${d}`), d).toBe(true);
     }
     const rootFiles = readdirSync("src/supra/supraflo").filter((f) => f.endsWith(".ts"));
@@ -126,7 +127,7 @@ describe("#7654 SupraFlo §4 structure", () => {
 });
 
 describe("#7654 seeding all 34 jobs, empty->insert, counts", () => {
-  it("seeds 53 definitions (52 catalogue + migration) + 5 providers + 5 routes; re-run inserts 0", async () => {
+  it("seeds 53 definitions (51 catalogue + seeding + clean-reseed #8436; migration job removed #8439) + 5 providers + 5 routes; re-run inserts 0", async () => {
     const deps = {
       providerConfigStore: new InMemoryProviderConfigAdapter(),
       definitionsStore: createInMemoryJobPipelineStores().definitions,
@@ -166,10 +167,10 @@ describe("#7654 ledger dedupe", () => {
 describe("#7654 all jobs + Yahoo all stages proof counts", () => {
   it("catalogue carries every family; Yahoo chain ids present; stage kinds complete", async () => {
     const { buildJobDefinitionSeedRows } = await import(
-      "../src/supra/supraflo/core/catalogueDefinitions"
+      "../src/supra/supraflo/seeds/catalogueDefinitions"
     );
     const { listJobDefinitionSpecs, addressableStages } = await import(
-      "../src/config/jobDefinitionCatalog"
+      "../src/supra/supraflo/core/jobDefinitionCatalog"
     );
     const ids = buildJobDefinitionSeedRows().map((r) => r.jobId);
     // Yahoo all stages: feed -> enrich -> analyze -> generate ->

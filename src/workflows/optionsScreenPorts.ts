@@ -33,7 +33,7 @@ import type { ETradeOptionChain, OptionScreenFetchError, OptionScreenerFilter } 
 import type { OptionsCanonicalStore, UnifiedOptionsRunRecord } from "../services/optionsServeRecord";
 import { recordUnifiedOptionsRun } from "../services/optionsServeRecord";
 import { normalizeJobRunTrigger } from "../data/jobRunRecordPorts";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import {
   OPTIONS_CANONICAL_LEG_REASONS,
   recordUnifiedOptionsRunThroughLeg,
@@ -56,12 +56,12 @@ import {
   optionsPlanBlock,
   type PlannerInput,
   type PlannerPort,
-} from "./blocks/plannerPort";
+} from "../supra/supraflo/ports/plannerPort";
 import type {
   OptionsStageInput,
   OptionsStagePort,
 } from "./optionsScreenWorkflow";
-import type { OptionsPipelineStage } from "./stageRuntimeIds";
+import type { OptionsPipelineStage } from "../supra/supraflo/core/stageRuntimeIds";
 
 export function optionsArtifactKey(runId: string, stageId: string): string {
   return `options:${runId}:${stageId}`;

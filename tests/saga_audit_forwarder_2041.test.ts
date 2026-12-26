@@ -11,7 +11,8 @@
  * instantiates under Node; run() only touches this.env) through
  * payment → completed screen → journey gate, queues one refused
  * answer of each kind, and asserts the FORWARDED payloads — the
- * JSON bodies the ORCHESTRATOR_AGENT stub received — carry the reason.
+ * mas_events rows the SupraLin audit door stored (#8482) — carry
+ * the reason.
  *
  * The distinct `reason` field keeps its own mapping: a refused
  * row must not gain a spurious `reason` from the refusalReason.
@@ -33,9 +34,10 @@ vi.mock("agents", () => {
   };
 });
 
-import { CrossDomainSagaWorkflow } from "../src/workflows/sagaWorkflow";
+import { CrossDomainSagaWorkflow } from "../src/supra/supraflo/adapters/sagaWorkflow";
 import type { SagaParams } from "../src/workflows/sagaWorkflowFlow";
 import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 type CapturedBody = {
   type: string;
@@ -44,13 +46,7 @@ type CapturedBody = {
 };
 
 function runRefusedGate(): Promise<{ outcomeStatus: string; bodies: CapturedBody[] }> {
-  const bodies: CapturedBody[] = [];
-  const auditStub = {
-    fetch: async (req: Request): Promise<Response> => {
-      bodies.push((await req.json()) as CapturedBody);
-      return new Response("{}", { status: 200 });
-    },
-  };
+  const db = new MockD1Database();
   const paymentBinding = {
     create: async ({ id }: { id: string }) => ({ id }),
     get: async () => ({
@@ -76,10 +72,7 @@ function runRefusedGate(): Promise<{ outcomeStatus: string; bodies: CapturedBody
   };
   const env = {
     SERVICE_USER_LOGIN: "svclogin",
-    ORCHESTRATOR_AGENT: {
-      idFromName: () => "shared",
-      get: () => auditStub,
-    },
+    AGENT_DB: db,
     PAYMENT_WORKFLOW: paymentBinding,
     JOB_PIPELINE_WORKFLOW: screenerBinding,
   } as unknown as Env;
@@ -136,7 +129,19 @@ function runRefusedGate(): Promise<{ outcomeStatus: string; bodies: CapturedBody
   const workflow = new CrossDomainSagaWorkflow({}, env);
   return workflow
     .run({ payload: params } as never, step as never)
-    .then((outcome) => ({ outcomeStatus: outcome.status, bodies }));
+    .then((outcome) => {
+      const rows = db.sqlite
+        .prepare(
+          "SELECT type, agent, payload FROM mas_events WHERE agent = 'saga' ORDER BY created_at, rowid",
+        )
+        .all() as Array<{ type: string; agent: string; payload: string }>;
+      const bodies: CapturedBody[] = rows.map((row) => ({
+        type: row.type,
+        agent: row.agent,
+        payload: JSON.parse(row.payload) as Record<string, unknown>,
+      }));
+      return { outcomeStatus: outcome.status, bodies };
+    });
 }
 
 describe("saga audit forwarder refusalReason mapping (#2041 follow-up)", () => {

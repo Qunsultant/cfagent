@@ -1,0 +1,2 @@
+### Changed
+- **SupraVia Phase B batch 1 (#7388):** the commercial/billing/payments API family non-soc split moves 120 of 144 operations from `src/api/v2/routes/commercialRoutes.ts` into existing capability doors — SupraSku (27), SupraSub (21), SupraPay (24), SupraMkt (10), SupraRev (1), SupraSec (37); SupraSoc (24) remains in the remainder module pending CLO #8008 direct soc doors — categorized by owning capability in the catalogue, with response projection enforced at the door (declared fields only, undeclared stripped; supravia-SW-9).

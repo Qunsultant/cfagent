@@ -13,7 +13,7 @@
  * older failed row the refresh reveals the healed latest run instead.
  * The button text never claims more than the endpoint does.
  *
- * Compliance (docs/architecture/UX/ux-architecture.md): built only from
+ * Compliance (docs/architecture/domains/UX/ux-architecture.md): built only from
  * src/client/components/ui/ primitives; server state is authoritative
  * (the parent refresh re-reads the list); failures render a business
  * error notice, never a technical message.
@@ -36,25 +36,30 @@ export function RegeneratePdfButton({ onRegenerated }: RegeneratePdfButtonProps)
     setLoading(true);
     setError(null);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/screener/report:regenerate", {
-        headers: { Accept: "application/json" },
-      });
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/v2/screener/reports:regenerate",
+        {
+          headers: { Accept: "application/json" },
+        },
+      );
       if (response.status === 404) {
         setError("No stored run to regenerate.");
         return;
       }
-      const body = (response.ok ? data : error) as {
-        pdfStatus?: unknown;
-        pdfError?: unknown;
-        error?: unknown;
-      } | undefined;
+      const body = (response.ok ? data : error) as
+        | {
+            pdfStatus?: unknown;
+            pdfError?: unknown;
+            error?: unknown;
+          }
+        | undefined;
       if (!response.ok || body?.pdfStatus !== "generated") {
         setError(
           typeof body?.pdfError === "string" && body.pdfError
             ? body.pdfError
             : typeof body?.error === "string" && body.error
               ? body.error
-              : "Regeneration failed. The PDF was not generated."
+              : "Regeneration failed. The PDF was not generated.",
         );
         return;
       }

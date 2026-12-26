@@ -53,7 +53,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { MockD1Database } from "./mock-d1";
 import { strategyScanBaselineToRecord } from "../src/services/unifiedScheduleManagement";
 

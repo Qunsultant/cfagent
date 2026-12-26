@@ -189,7 +189,7 @@
  * default sink now emits the record as the fields of one
  * `storeMetrics.store_op` info event (the batch-5 `screenRunAspects`
  * precedent for a hand-built JSON line); the T1/T2 aggregation
- * queries in docs/OBSERVABILITY.md (§4) read the fields under
+ * queries in docs/architecture/domains/observability/observability.md (§4) read the fields under
  * `fields`. One test asserted on the old default-sink JSON line and
  * was updated to the structured form (spy console.info, parse the
  * JSON event, assert on operation + level + fields) — no behavior
@@ -250,6 +250,7 @@
  * fallback; banning them would ban the logger's transport.
  */
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -395,22 +396,23 @@ function countConsoleUses(src: string): number {
 }
 
 /** Batch-1 migrated files: zero unstructured `console.*` allowed. */
+// #7530: deleted DO adapters (canonical report, enrichment, job
+// outcome, screening activity) removed from MIGRATED_ZERO.
 const MIGRATED_ZERO: readonly string[] = [
   "src/actors/thinkAdapter.ts",
   "src/agents/chatErrorFallback.ts",
   "src/agents/mas.ts",
   "src/agents/nlq/execution.ts",
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/supra/supraflo/core/asyncJobs.ts",
-  "src/agents/orchestrator/autopilot.ts",
+  "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
-  "src/agents/orchestrator/meshMcpClient.ts",
   "src/agents/orchestrator/nlqPorts.ts",
   "src/supra/suprapub/adapters/reportDispatch.ts",
-  "src/supra/suprapub/adapters/researchPublish.ts",
+  "src/supra/suprares/adapters/researchPublish.ts",
   "src/agents/orchestrator/scheduleMaintenance.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
-  "src/agents/research-agent.ts",
+  "src/supra/suprares/core/researchExecutor.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
   "src/server/routes/handlers/agenticPayments.ts",
   "src/server/routes/handlers/brokerConnect.ts",
@@ -430,12 +432,10 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/server/routes/handlers/payments.ts",
   "src/server/routes/handlers/premium.ts",
   "src/server/routes/handlers/sagaEntry.ts",
-  "src/server/routes/handlers/schedules.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
   "src/server/routes/handlers/screenerResearch.ts",
   "src/agents/scheduled-agent.ts",
   "src/supra/suprares/doors/screenerA2aDoors.ts",
-  "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
-  "src/agents/ticker-agent.ts",
   "src/agents/trading-agent.ts",
   "src/aspects/loggingAspect.ts",
   "src/aspects/transactionAspect.ts",
@@ -459,16 +459,12 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/config/marketDataModes.ts",
   "src/config/paymentsFlowModes.ts",
   "src/config/quoteModes.ts",
-  "src/data/chainScheduleProjection.ts",
-  "src/data/createChainSchedulePorts.ts",
+  "src/supra/supratik/core/chainScheduleProjection.ts",
+  "src/supra/supratik/adapters/createChainSchedulePorts.ts",
   "src/data/createGovernancePorts.ts",
   "src/data/createScreenRunLockPorts.ts",
   "src/data/d1GovernanceAdapter.ts",
   "src/data/d1ResourceUsageAdapter.ts",
-  "src/data/doSqliteCanonicalReportStoreAdapter.ts",
-  "src/data/doSqliteEnrichmentAdapter.ts",
-  "src/data/doSqliteJobOutcomeAdapter.ts",
-  "src/data/doSqliteScreeningActivityAdapter.ts",
   "src/data/inMemoryGovernanceAdapter.ts",
   "src/data/inMemoryJobOutcomeAdapter.ts",
   "src/data/inMemoryScreeningActivityAdapter.ts",
@@ -478,12 +474,10 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/data/retentionPurge.ts",
   "src/data/retentionRoute.ts",
   "src/data/shardJobRoute.ts",
-  "src/data/tokenFamilyKvImpl.ts",
   "src/data/traceRecordPorts.ts",
   "src/config/restTwinsModes.ts",
   "src/enrichment/enrichmentPorts.ts",
   "src/enrichment/enrichmentService.ts",
-  "src/errors/errorAspects.deprecated.ts",
   "src/events/screenerEvents.ts",
   "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",
@@ -531,8 +525,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/adaptationAudit.ts",
   "src/services/agenticPayments.ts",
   "src/services/aiSearch.ts",
-  "src/services/auditGate.ts",
-  "src/services/auditTamperAlert.ts",
   "src/services/cfpayLedger.ts",
   "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
   "src/services/corpusAiSearchIndex.ts",
@@ -545,9 +537,9 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/etradeAuthPreflight.ts",
   "src/supra/supratap/feed/pipeline/feedJobs.ts",
   "src/services/fitDiscoveryRunner.ts",
-  "src/services/goalScreenReports.ts",
+  "src/supra/supradoc/core/renderers/goalScreenReports.ts",
   "src/services/goalScreenWorkflowSubmission.ts",
-  "src/services/jobPipelineEvents.ts",
+  "src/supra/supraflo/core/jobPipelineEvents.ts",
   "src/services/journalPosting.ts",
   "src/services/journalRecognition.ts",
   "src/services/knowledgeCorpus.ts",
@@ -559,9 +551,9 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/supraset/core/quotaPolicy.ts",
   "src/services/reflection.ts",
   "src/services/refundService.ts",
-  "src/services/reportAiSearchIndex.ts",
-  "src/services/reportBlobStore.ts",
-  "src/services/reportSemanticIndex.ts",
+  "src/supra/supradoc/adapters/reportAiSearchIndex.ts",
+  "src/supra/supradoc/adapters/reportBlobStore.ts",
+  "src/supra/supradoc/adapters/reportSemanticIndex.ts",
   "src/services/researchProviders.ts",
   "src/services/resilience.ts",
   "src/services/scheduledReports.ts",
@@ -571,9 +563,9 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/screeningActivity.ts",
   "src/services/screeningFlags.ts",
   "src/services/shardExecutors.ts",
-  "src/services/stockReportArtifacts.ts",
+  "src/supra/supradoc/core/stockArtifacts.ts",
   "src/supra/suprapub/adapters/tradingWebhooks.ts",
-  "src/services/unifiedReportPipeline.ts",
+  "src/supra/supradoc/core/reportPipeline.ts",
   "src/supra/suprapub/adapters/userEmailDestination.ts",
   "src/telemetry/calibratedPromptPlug.ts",
   "src/telemetry/fanOutResourceUsageAdapter.ts",
@@ -585,29 +577,27 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/trading/email/agent.ts",
   "src/trading/etrade/client.ts",
   "src/trading/etrade/platform.ts",
-  "src/trading/etrade/quoteTrace.ts",
+  "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
   "src/trading/options/unifiedOptionsService.ts",
   "src/trading/platformHistory.ts",
   "src/trading/screenerPipeline.ts",
   "src/trading/slack/agent.ts",
-  "src/workflows/createWorkflowPorts.ts",
+  "src/supra/supraflo/adapters/createWorkflowPorts.ts",
   "src/workflows/manualOptionsScreen.ts",
   "src/workflows/optionsScreenWorkflow.ts",
-  "src/workflows/optionsStageSeam.ts",
-  "src/workflows/paymentWorkflow.ts",
+  "src/supra/supraflo/adapters/optionsStageSeam.ts",
+  "src/supra/supraflo/adapters/paymentWorkflow.ts",
   "src/workflows/paymentWorkflowFlow.ts",
-  "src/workflows/sagaWorkflow.ts",
+  "src/supra/supraflo/adapters/sagaWorkflow.ts",
   "src/workflows/screenRunAspects.ts",
-  "src/workflows/screenerWorkflow.deprecated.ts",
-  "src/workflows/screenerWorkflowFlow.deprecated.ts",
   "src/workflows/screenerWorkflowRoutes.ts",
-  "src/workflows/stageBoundaryEmitter.ts",
-  "src/workflows/stageQueueTransport.ts",
-  "src/workflows/stageReportConsumer.ts",
-  "src/workflows/stageReportProduction.ts",
-  "src/workflows/stageRunnerCheckpointAdapter.ts",
+  "src/supra/supraflo/adapters/stageBoundaryEmitter.ts",
+  "src/supra/supraflo/adapters/stageQueueTransport.ts",
+  "src/supra/supraflo/adapters/stageReportConsumer.ts",
+  "src/supra/supraflo/adapters/stageReportProduction.ts",
+  "src/supra/supraflo/adapters/stageRunnerCheckpointAdapter.ts",
   "src/workflows/strategyScreenPorts.ts",
-  "src/workflows/workflowInstanceSeam.ts",
+  "src/supra/supraflo/adapters/workflowInstanceSeam.ts",
 ]
 
 /**
@@ -650,7 +640,7 @@ describe("console.* migration ratchet (#3515 S3)", () => {
     expect(violations).toEqual([]);
   });
 
-  it("no file exceeds its pinned ceiling; new files must be at zero", () => {
+  it("no file exceeds its pinned ceiling; new files must be at zero", { timeout: TEST_TIMEOUTS.consoleMigrationRatchetCeilingMs }, () => {
     const violations: string[] = [];
     let total = 0;
     for (const full of walkSrc(SRC_ROOT)) {

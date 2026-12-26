@@ -3,7 +3,7 @@
  *
  * One scheduled goal whose executor runs ordered stages back-to-back
  * in a single firing, reusing the generic pipeline executor
- * (src/agents/pipeline.ts) and the existing social machinery:
+ * (src/supra/supraflo/core/pipeline.ts) and the existing social machinery:
  *
  *   social.feed → social.generate → social.deliver
  *
@@ -38,7 +38,7 @@
  *
  * Store is the durable seam each stage reads/writes, plus the
  * pipeline-run ledger (stage → completed/skipped/failed) on D1
- * (`social_pipeline_runs`, src/data/d1SocialAdapter.ts, #7385;
+ * (`social_pipeline_runs`, src/supra/suprapub/adapters/d1SocialAdapter.ts, #7385;
  * a corrupt ledger value reads as absent, never as a minted run —
  * re-running stages is idempotent, so the next firing self-heals).
  * Serve is NOT a stage: the routes/dashboard stay the always-on
@@ -67,7 +67,7 @@ import {
   type PipelineRunRecord,
   type PipelineRunResult,
   type PipelineStageFn,
-} from "../../../agents/pipeline";
+} from "../../supraflo/core/pipeline";
 
 export const SOCIAL_DAILY_PIPELINE_ID = "pipeline:social-daily";
 export const SOCIAL_DAILY_PIPELINE_STAGES = ["social.feed", "social.generate", "social.deliver"] as const;

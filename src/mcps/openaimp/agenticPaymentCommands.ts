@@ -444,7 +444,7 @@ export class AgenticWalletStatusCommand implements IMcpToolCommand<{
         if (raw === undefined || !Number.isFinite(limit) || limit < 0) {
           throw new Error("Invalid limitUSD. Must be non-negative number.");
         }
-        paymentService.setAutoApproveLimit(limit);
+        await paymentService.setAutoApproveLimit(limit);
         context.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
         return {
           success: true,
@@ -452,7 +452,7 @@ export class AgenticWalletStatusCommand implements IMcpToolCommand<{
         };
       }
       if (input.limitUSD !== undefined) {
-        paymentService.setAutoApproveLimit(input.limitUSD);
+        await paymentService.setAutoApproveLimit(input.limitUSD);
         return {
           success: true,
           message: `Agentic payment auto-approval limit set to $${input.limitUSD.toFixed(2)} USD.`,

@@ -33,7 +33,7 @@
  *     on the TradingAgent chat door, no raw paid request on the
  *     PaymentsAgent chat door.
  *  7. The agent-as-a-tool column against the only runAgentTool
- *     facet call site in src/ (ResearchAgent, researchPublish.ts).
+ *     facet call site in src/ (ResearchExecutor, researchPublish.ts).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -53,6 +53,10 @@ import {
   getToolFamily,
 } from "../src/agents/registry";
 import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import {
+  SCREENER_OPERATION_NAMES,
+  screenerMcpToolName,
+} from "../src/supra/suprares/doors/screenerNames";
 import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
 import { ORCHESTRATOR_A2A_OPERATIONS } from "../src/agents/orchestrator/a2aDispatch";
@@ -66,8 +70,8 @@ import {
   REPORT_ASSET_A2A_OPERATIONS,
   dispatchReportAssetA2A,
   type ReportAssetA2AExecutor,
-} from "../src/a2a/reportAssetDispatch";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+} from "../src/supra/supradoc/doors/a2aDispatch";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -107,8 +111,9 @@ describe("capability × door census (#2421)", () => {
 
   it("accessors answer the S20/S16 questions: doors for a class, classes on a door", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
-    expect(capabilityDoor("TickerAgent", "a2a")?.status).toBe("not-exposed");
-    expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
+    // #8143 — TickerAgent retired: no door rows remain.
+    expect(capabilityDoor("TickerAgent", "a2a")).toBeUndefined();
+    expect(classesExposedOn("agent-as-a-tool")).toEqual([]);
     expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
 });
@@ -124,11 +129,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
       // #5828: the screener surface is capability-owned (SupraRes
       // thin shell, no class); its census row stays under the
       // retired ScreenerAgent class name.
-      const ownerClass =
-        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
-      const ownsSurface = MESH_SURFACES.some(
-        (s) => s.ownerClass === ownerClass && s.dispatch,
-      );
+      const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
+      const ownsSurface = MESH_SURFACES.some((s) => s.ownerClass === ownerClass && s.dispatch);
       expect(entry.status === "exposed", agent.className).toBe(ownsSurface);
     }
   });
@@ -154,31 +156,31 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
         // the full set and the other cards are subsets; nlq has no
         // card. The dispatch constant is the union.
         expect(entry.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
-        expect(getAgentCard("orchestrator")!.operations).toEqual([
-          ...ORCHESTRATOR_A2A_OPERATIONS,
-        ]);
+        expect(getAgentCard("orchestrator")!.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
         continue;
       }
-      const ownerClass =
-        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
+      const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
       const surfaces = MESH_SURFACES.filter(
         (s) => s.ownerClass === ownerClass && s.dispatch && s.card,
       );
       expect(surfaces.length, agent.className).toBe(1);
-      expect(entry.operations, agent.className).toEqual(
-        getAgentCard(surfaces[0].name)!.operations,
-      );
+      expect(entry.operations, agent.className).toEqual(getAgentCard(surfaces[0].name)!.operations);
     }
   });
 
   it("every A2A-exposed class implements handleA2A; every not-exposed class does not (the #2178 pin)", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
-      const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
+      const src =
+        read(agent.sourceFile) +
+        (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
-        expect(src, `${agent.className} must wire handleA2A`).toContain(
-          "async handleA2A",
-        );
+        // #8470: TradingAgent retired to Worker free function handleTradingA2A.
+        const needle =
+          agent.className === "TradingAgent"
+            ? "export async function handleTradingA2A"
+            : "async handleA2A";
+        expect(src, `${agent.className} must wire handleA2A`).toContain(needle);
       } else {
         expect(src, `${agent.className} must not grow an unwired door`).not.toContain(
           "async handleA2A",
@@ -188,7 +190,7 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   });
 
   it("the orchestrator wiring delegates to the surviving dispatch module (restoration, not a parallel implementation)", () => {
-    const src = read("src/agents/orchestrator.ts");
+    const src = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(src).toContain("dispatchOrchestratorA2A");
     expect(src).toContain("orchestratorA2AOutcome");
     expect(src).toContain("nlqExecute");
@@ -241,9 +243,13 @@ function fakeSandboxExecutor(): SandboxA2AExecutor & {
 
 describe("sandbox A2A dispatch (#2421)", () => {
   it("sandbox.status returns the class's status verbatim, degraded posture in the text", async () => {
-    const data = await dispatchSandboxA2A({} as Env, { operation: "sandbox.status" }, {
-      executor: fakeSandboxExecutor(),
-    });
+    const data = await dispatchSandboxA2A(
+      {} as Env,
+      { operation: "sandbox.status" },
+      {
+        executor: fakeSandboxExecutor(),
+      },
+    );
     expect(data.ok).toBe(true);
     expect(data.result).toEqual(DEGRADED_STATUS);
     const outcome = sandboxA2AOutcome(data);
@@ -322,9 +328,9 @@ describe("sandbox A2A dispatch (#2421)", () => {
   it("card, resolution, and registry surface agree with the dispatch constant", () => {
     expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
     const resolution = resolveA2AAgent("sandbox")!;
-    expect(resolution.binding).toBe("SANDBOX_AGENT");
-    // Stateless/env-driven like browser: the URL name is the instance.
-    expect(resolveA2AInstanceName(resolution, "sandbox", {} as Env)).toBe("sandbox");
+    // #8143: Worker surface, no binding/instance.
+    expect(resolution.binding).toBeUndefined();
+    expect(resolution.workerHandler).toBe("sandbox");
     expect(getSurface("sandbox")).toEqual({
       name: "sandbox",
       ownerClass: "SandboxAgent",
@@ -380,11 +386,11 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     expect(stubCalls).toEqual([]);
   });
 
-  it("a valid token reaches the sandbox stub and returns its outcome", async () => {
+  it("a valid token reaches the Worker sandbox dispatch and returns its outcome (#8143)", async () => {
     const { env, stubCalls } = makeSandboxEnv();
     const res = await handleA2A(post("/a2a/sandbox", "test-token"), env as Env);
     expect(res.status).toBe(200);
-    expect(stubCalls.length).toBe(1);
+    expect(stubCalls.length).toBe(0);
     const payload = (await res.json()) as { result?: { artifacts?: unknown[] } };
     expect(payload.result?.artifacts).toBeDefined();
   });
@@ -441,10 +447,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
 
   it("an unknown operation is refused as unknown_operation", async () => {
     const agent = seedAgent();
-    const outcome = await agent.handleA2A(
-      { operation: "bogus.op" },
-      "https://agent.example",
-    );
+    const outcome = await agent.handleA2A({ operation: "bogus.op" }, "https://agent.example");
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("unknown_operation");
   });
@@ -482,9 +485,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
         id: 3,
         params: {
           message: {
-            parts: [
-              { kind: "data", data: { operation: "tasks.create", title: "Env task" } },
-            ],
+            parts: [{ kind: "data", data: { operation: "tasks.create", title: "Env task" } }],
           },
         },
       },
@@ -496,10 +497,7 @@ describe("OrchestratorAgent.handleA2A restored wiring (#2421)", () => {
 
   it("nlq.execute without a query is an input refusal, not a fabricated plan", async () => {
     const agent = seedAgent();
-    const outcome = await agent.handleA2A(
-      { operation: "nlq.execute" },
-      "https://agent.example",
-    );
+    const outcome = await agent.handleA2A({ operation: "nlq.execute" }, "https://agent.example");
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("invalid_input");
   });
@@ -530,9 +528,7 @@ describe("report_asset.list A2A operation (#2421)", () => {
 
   it("is in the dispatch constant and the card, in parity", () => {
     expect(REPORT_ASSET_A2A_OPERATIONS).toContain("report_asset.list");
-    expect(getAgentCard("report-asset")!.operations).toEqual([
-      ...REPORT_ASSET_A2A_OPERATIONS,
-    ]);
+    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_OPERATIONS]);
   });
 
   it("lists the service instance's asset metadata (no bytes ride a listing)", async () => {
@@ -625,12 +621,8 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "get_trade_approval_status",
     ],
     SupraDoc: ["generate_report_asset", "list_report_assets", "get_report_asset"],
-    BrowserAgent: [
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
-    ],
-    SlackAgent: ["slack_send_pre_trade_approval", "slack_dispatch_transaction_snap"],
+    BrowserAgent: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -641,37 +633,49 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
   it("the union over the door classes equals the registry's mesh-door family, each command under exactly one class", () => {
     const family = getToolFamily("mesh-door-mcp-commands")!;
-    const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
-      (className) => capabilityDoor(className, "chat-turn")!.operations,
-    );
+    // #7884: SlackAgent's two operations are SupraPub registry
+    // operations (pub_slack_*), not mesh-door commands — they
+    // are recorded on the census cell but excluded from the
+    // mesh-door family union.
+    const union = Object.keys(EXPECTED_CHAT_OPS)
+      .flatMap((className) => capabilityDoor(className, "chat-turn")!.operations)
+      .filter((op) => !op.startsWith("pub_slack_"));
     // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute
     // capability, which is not a mesh-door command. #2581 added
     // run_options_strategy_screen to the same cell and family.
-    // #3513: Stock Copilot chat door added stock_copilot_status and
-    // stock_copilot_control to the mesh-door family. #3588 added stock_copilot_introspect.
-    // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
+    // #3513/#3588/#3514: Stock Copilot tools joined the mesh-door
+    // family; #8129 (6d-1) they are direct SupraRes doors now — out
+    // of this family, exactly like the Options doors (#8127).
     // #7838: mcp_screener_screen_run is a generated SupraRes door now,
     // no longer a mesh-door command — out of this family.
-    expect([
-      ...union,
-      "run_options_strategy_screen",
-      // #4066: Options Copilot stage-control door — the new command
-      // joins the mesh-door family as a standalone (no census door
-      // class of its own; it routes on the OrchestratorAgent).
-      "options_copilot_stage_control",
-      // #5976: the OODA config door — one command on the OrchestratorAgent
-      // (researchConfigForMcp), no census door class of its own, so it joins
-      // this family as a standalone exactly like #4066's stage-control door.
-      "research_config",
-      "stock_copilot_status",
-      "stock_copilot_control",
-      "stock_copilot_introspect",
-      "stock_copilot_learnings",
-      "stock_copilot_evaluate",
-      "stock_copilot_remediate_gaps",
-    ].sort()).toEqual([...family.commands].sort());
+    // #8127: run_options_strategy_screen + options_copilot_stage_control
+    // are direct SupraRes doors now, no longer mesh-door commands —
+    // out of this family, exactly like the screener door (#7838).
+    // #8340/#8358: Trading + SupraDoc report tools are Declared
+    // Doors in their capability homes — out of this family.
+    const directDoorOps = new Set([
+      ...EXPECTED_CHAT_OPS.TradingAgent,
+      ...EXPECTED_CHAT_OPS.SupraDoc,
+      // #8388 Mars ruling: snap/capture/scrape SupraRSI +
+      // dispatch SupraPub + ticket SupraExe Declared Doors.
+      "browser_snap_transaction",
+      "browser_capture_page",
+      "browser_scrape_tables",
+      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
+    ]);
+    expect(
+      [
+        ...union.filter((op) => !directDoorOps.has(op)),
+        // #5976: the OODA config door — one command on the OrchestratorAgent
+        // (researchConfigForMcp), no census door class of its own, so it joins
+        // this family as a standalone exactly like #4066's stage-control door.
+        "research_config",
+        "stock_copilot_remediate_gaps",
+      ].sort(),
+    ).toEqual([...family.commands].sort());
     expect(new Set(union).size).toBe(union.length);
     // AiSearchAgent's chat reach is a catalog command, not a mesh-door
     // command — recorded on its own census entry, outside this family.
@@ -685,7 +689,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // reaches exactly. #2581 added the options-strategy door
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
-      "mcp_screener_screen_run",
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
       "run_options_strategy_screen",
       "nlq.execute",
     ]);
@@ -719,7 +723,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 // ---------------------------------------------------------------------------
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
-  it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
+  it("no class is exposed after #8468: zero runAgentTool call sites in src/", () => {
     const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
@@ -727,13 +731,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
     for (const rel of srcFiles) {
       const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
-        callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
+        callSites.push(`${rel}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual([]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
-    expect(entry.status).toBe("exposed");
-    expect(entry.operations).toEqual(["runAgentTool"]);
+    expect(entry.status).toBe("not-exposed");
+    expect(entry.operations).toEqual([]);
   });
 });
 
@@ -742,16 +746,13 @@ describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () 
 // ---------------------------------------------------------------------------
 
 describe("deliberate non-exposures carry their real reasons (#2421)", () => {
-  it("TickerAgent on A2A: the public streaming tape cannot be carried by an authenticated request/response door", () => {
-    const entry = capabilityDoor("TickerAgent", "a2a")!;
-    expect(entry.status).toBe("not-exposed");
-    expect(entry.reason).toContain("WebSocket");
-    expect(entry.reason).toContain("public");
-    // Its one exposed door is the WS route, with its no-auth posture
-    // recorded rather than silently inherited.
-    const http = capabilityDoor("TickerAgent", "http-routes")!;
-    expect(http.status).toBe("exposed");
-    expect(http.gate).toContain("public");
+  it("TickerAgent is retired on every door (#8143)", () => {
+    // Record control is D1-direct (unifiedScheduleManagement helpers via
+    // schedulesHandler); the tape is the Worker WS accept. No registry
+    // entry, no door rows — the SessionQuota precedent.
+    for (const door of DOOR_IDS) {
+      expect(capabilityDoor("TickerAgent", door), door).toBeUndefined();
+    }
   });
 
   it("SessionQuota is not exposed on any door — the credential boundary", () => {

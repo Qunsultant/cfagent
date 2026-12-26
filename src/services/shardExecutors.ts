@@ -30,7 +30,7 @@ import { isBrokerId } from "./tenantProviders";
 import { TradingPlatformRegistry, platformChainSource } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
 import {
   awaitOptionsWorkflowRun,
@@ -38,14 +38,14 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
-import type { ShardPayload, ShardRow } from "./shardJobs";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
+import type { ShardPayload, ShardRow } from "../supra/supraflo/core/shardJobs";
 import {
   assessFeedGate,
   chainRowsFromSql,
   SHARD_RETRY_BUCKET,
   shardProvenanceIds,
-} from "./shardJobs";
+} from "../supra/supraflo/core/shardJobs";
 import { resolvePipelinePolicy } from "@supra/set";
 import {
   buildDataProviderPorts,
@@ -74,7 +74,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import type { StageQueueSend } from "../workflows/stageQueueTransport";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -167,7 +167,7 @@ function shardPorts(deps: ShardExecutorDeps): Promise<DataProviderPorts> {
 
 async function shardBootstrap(deps: ShardExecutorDeps): Promise<DataProviderPorts> {
   const ports = await shardPorts(deps);
-  if (ports.config) await ports.config.bootstrapDataProviders();
+  await ports.config.bootstrapDataProviders();
   return ports;
 }
 
@@ -289,12 +289,11 @@ async function symbolsForUniverse(chain: ShardChainContext, listings: any[]): Pr
 async function feedNasdaq(deps: ShardExecutorDeps, chain: ShardChainContext): Promise<{ listings: unknown }> {
   const policy = resolvePipelinePolicy(deps.env).retry[SHARD_RETRY_BUCKET.feed];
   if (deps.fetchListings) {
-    const { bootstrapDataProviders, createNasdaqDataProvider } = await import("../trading");
+    const { createNasdaqDataProvider } = await import("../trading");
     const ports = await shardPorts(deps);
-    if (ports.config) await ports.config.bootstrapDataProviders();
-    else bootstrapDataProviders(deps.sql as any);
+    await ports.config.bootstrapDataProviders();
     const adapter = createNasdaqDataProvider(deps.fetchListings as never, {
-      capture: { sql: deps.sql as any, blobStorage: deps.storage as any, env: deps.env as any, ...(ports.captures ? { capturePort: ports.captures } : {}) },
+      capture: { blobStorage: deps.storage as any, env: deps.env as any, capturePort: ports.captures },
     });
     const listings = await withRetry(
       () =>
@@ -313,13 +312,12 @@ async function feedNasdaq(deps: ShardExecutorDeps, chain: ShardChainContext): Pr
   } = await import("../trading");
   const bundlePorts = await shardPorts(deps);
   const bundle = await nasdaqUniverseRouteBundle({
-    sql: deps.sql as any,
     storage: deps.storage as any,
     env: deps.env as any,
     userLogin: chain.userLogin,
     runId: chain.chainId,
-    ...(bundlePorts.config ? { configPort: bundlePorts.config } : {}),
-    ...(bundlePorts.captures ? { capturePort: bundlePorts.captures } : {}),
+    configPort: bundlePorts.config,
+    capturePort: bundlePorts.captures,
   });
   const provider = nasdaqUniverseProviderFromRoute(
     bundle.registry,
@@ -348,26 +346,22 @@ async function feedEtrade(
   // The chain id is the run id, so every quote the shard acquires
   // is captured under the chain's run.
   const {
-    bootstrapDataProviders,
     createETradeDataProvider,
     DataProviderRegistry,
     etradeQuoteProviderFromRoute,
-    listProviderConfigs,
-    listCapabilityRoutes,
     bindEtradeQuoteDeps,
   } = await import("../trading");
   const ports = await shardBootstrap(deps);
-  if (!ports.config) bootstrapDataProviders(deps.sql as any);
   const service = deps.createETradeService(chain.userLogin, chain.environment);
   const adapter = createETradeDataProvider(service as any, {
-    capture: { sql: deps.sql, blobStorage: deps.storage, env: deps.env, ...(ports.captures ? { capturePort: ports.captures } : {}) } as any,
+    capture: { blobStorage: deps.storage, env: deps.env, capturePort: ports.captures } as any,
   });
   const registry = new DataProviderRegistry();
   registry.register(adapter);
   const provider = etradeQuoteProviderFromRoute(
     registry,
-    ports.config ? await ports.config.listProviderConfigs() : listProviderConfigs(deps.sql as any),
-    ports.config ? await ports.config.listCapabilityRoutes() : listCapabilityRoutes(deps.sql as any)
+    await ports.config.listProviderConfigs(),
+    await ports.config.listCapabilityRoutes()
   );
   const quoteDeps = bindEtradeQuoteDeps(provider, {
     runId: chain.chainId,
@@ -393,7 +387,6 @@ async function feedYahoo(
   const symbols = await symbolsForUniverse(chain, nasdaq.listings);
   const { YahooFinanceProvider } = await import("./marketDataResearch");
   const {
-    bootstrapDataProviders,
     createYahooDataProvider,
     bindYahooHistoryDeps,
     fetchPlatformTechnicalsBatch,
@@ -410,9 +403,8 @@ async function feedYahoo(
   let historyDeps;
   try {
     const ports = await shardBootstrap(deps);
-    if (!ports.config) bootstrapDataProviders(deps.sql as any);
     const historyAdapter = createYahooDataProvider(new YahooFinanceProvider(deps.env as any), deps.env as any, {
-      capture: { sql: deps.sql as any, blobStorage: deps.storage as any, env: deps.env as any, ...(ports.captures ? { capturePort: ports.captures } : {}) },
+      capture: { blobStorage: deps.storage as any, env: deps.env as any, capturePort: ports.captures },
       // Issue #1745: shard Yahoo history runs behind the yahoo breaker.
       breaker: defaultBreakerRegistry().breakerFor("yahoo"),
     });
@@ -923,15 +915,14 @@ async function generatePdf(
 ): Promise<{ format: string; key: string; fileName: string } | { format: string; status: "failed"; error: string }> {
   const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
   if (!dataset) throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
-  const { runReportPipeline } = await import("./unifiedReportPipeline");
-  const { screenerPdfFileName, optionsPdfFileName } = await import("../trading");
+  const { runReportPipeline } = await import("@supra/doc");
+  const { screenerPdfFileName, optionsPdfFileName } = await import("@supra/doc");
   // PDF generation is owned by the pipeline's ONE dispatch
   // (#680/#914, in-process since #6935 S1): this shard
   // delegates to runReportPipeline, it never calls the
   // generator directly.
   const out = await runReportPipeline(
     deps.env as { REPORTS_BUCKET?: unknown },
-    deps.storage as any,
     {
       type: chain.screenType === "options" ? "options" : "screener",
       trigger: chain.trigger ?? "scheduled",
@@ -977,8 +968,8 @@ async function storeFormat(
   // Serve-side honesty: the blob must read back, or the store
   // shard fails — a mas_reports row must never point at bytes
   // that are not there.
-  const { getReportPdf } = await import("./reportBlobStore");
-  const stored = await getReportPdf(deps.env as any, deps.storage as any, key);
+  const { getReportPdf } = await import("@supra/doc/storage");
+  const stored = await getReportPdf(deps.env as any, key);
   if (!stored) {
     // Issue #2621 P0 (options only): an unverifiable blob
     // downgrades its format instead of stopping the chain — the
@@ -1074,7 +1065,7 @@ export async function executeShardJob(
     const prefix = chain.screenType === "options"
       ? (format === "xlsx" ? "options:xlsx:" : "options:csv:")
       : (format === "xlsx" ? "screener:xlsx:" : "screener:csv:");
-    const { putReportPdf } = await import("./reportBlobStore");
+    const { putReportPdf } = await import("@supra/doc/storage");
     // Issue #2869 slice 3: the tabular leg runs through the
     // tabular-aware stage consumer (src/workflows/
     // stageTabularConsumer.ts) — persisted assemble dataset
@@ -1097,7 +1088,7 @@ export async function executeShardJob(
     // per-run key. The mas_reports row is the store shard's
     // job. Content type follows the goal-screen pattern
     // (explicit per format), not persistRun's PDF default.
-    const { consumeTabularGenerate } = await import("../workflows/stageTabularConsumer");
+    const { consumeTabularGenerate } = await import("../supra/supraflo/adapters/stageTabularConsumer");
     let outcome: Awaited<ReturnType<typeof consumeTabularGenerate>>;
     try {
       outcome = await consumeTabularGenerate({
@@ -1115,27 +1106,27 @@ export async function executeShardJob(
               // (#2621), not a second stock path.
               if (fmt === "xlsx") {
                 if (chain.screenType === "options") {
-                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                   const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                   return { fileName: optionsXlsxFileName(adapted), bytes: generateOptionsXlsx(adapted) };
                 }
-                const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+                const { generateStockTabularBytes } = await import("@supra/doc");
                 return generateStockTabularBytes("xlsx", ds as never);
               }
               if (chain.screenType === "options") {
-                const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
-                const { adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
+                const { adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                 const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                 return { fileName: optionsCsvFileName(adapted), bytes: new TextEncoder().encode(generateOptionsCsv(adapted)) };
               }
-              const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+              const { generateStockTabularBytes } = await import("@supra/doc");
               return generateStockTabularBytes("csv", ds as never);
             },
             policy,
             retryWithHistory(deps, { label: `shard.generate.${fmt}` }),
           ),
         store: async ({ key, fileName, bytes, contentType }) => {
-          await putReportPdf(deps.env as any, deps.storage as any, key, fileName, bytes, contentType);
+          await putReportPdf(deps.env as any, key, fileName, bytes, contentType);
         },
         deadLetter: async ({ reason }) => {
           structuredLog.warn("shard.tabular_generate_dead_lettered", {

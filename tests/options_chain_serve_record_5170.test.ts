@@ -3,7 +3,7 @@ import { persistOptionsServeReport } from "@supra/pub/research";
 import {
   createOptionsChainStepRegistry,
   type OptionsChainStepDeps,
-} from "../src/services/optionsChainPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsChainPipelineJobs";
 import { OPTIONS_CHAIN_SERVE_STEP } from "../src/services/optionsChainJobDefinition";
 import * as optionsServeRecord from "../src/services/optionsServeRecord";
 

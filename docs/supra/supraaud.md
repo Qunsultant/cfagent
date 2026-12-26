@@ -2,6 +2,7 @@
 
 **Status:** Capability document, 2026-12-01. Issue: #7033.
 **Capability map:** [`supralab.md`](supralab.md).
+**Identity:** `src/supra/supraaud/core/identity.ts` is the capability identity record; its allocation fields conform to [`suprahub.md`](suprahub.md) §1.
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
@@ -76,3 +77,17 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/domains/security/sechub-architecture.md) · [design](../architecture/solution/sechub-solution.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm
+## Residency (#8125 slice 2, 2026-12-22)
+Security-audit units live in the SupraAud home (`src/supra/supraaud/`):
+audit log and audit policy ports in `ports/`, store adapters and their
+composition factories in `adapters/`, and the audit gate, chain
+verification, and tamper alert in `core/`. Consumers import the one
+`@supra/aud` barrel; no deep imports into capability internals. The former
+data/services locations are archived path-mirrored with zero callers,
+pinned by `tests/supra/supraaud/static/supraaud-residency.static-pin.small.i3.test.ts`. Audit-report
+projection and adaptation-audit units remain with their owning
+capabilities (reporting and lineage) and are not security-audit store
+code. #CISO-bhdm

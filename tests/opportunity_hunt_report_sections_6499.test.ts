@@ -15,8 +15,8 @@ import { describe, it, expect } from "vitest";
 import { inflateSync } from "node:zlib";
 import type { OpportunityHuntResult } from "../src/services/opportunityHunt";
 import { buildOpportunityHuntReportModel } from "../src/client/opportunityHuntReportModel";
-import { generateOpportunityHuntPdf } from "../src/trading/opportunityHuntReportPdf";
-import { renderTable, type PdfCtx } from "../src/trading/pdfDrawing";
+import { generateOpportunityHuntPdf } from "@supra/doc";
+import { renderTable, type PdfCtx } from "@supra/doc";
 
 const levels = { entryLow: 9.5, entryHigh: 10.5, stopLoss: 9, takeProfit: 11 };
 

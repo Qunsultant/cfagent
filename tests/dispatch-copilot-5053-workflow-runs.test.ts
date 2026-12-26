@@ -10,7 +10,7 @@
  *  - a canonical report carrying "copilot" renders "copilot".
  *
  * LOCAL-LOAD NOTE (verified, not assumed): this file imports
- * src/services/workflowRuns, whose import graph reaches
+ * src/supra/supraflo/core/workflowRuns, whose import graph reaches
  * src/observability/otelLogs.ts, which imports
  * @opentelemetry/sdk-logs — absent from the stale local
  * node_modules (installed 2026-10-25; the whole @opentelemetry
@@ -30,7 +30,7 @@ import {
   triggerLabel,
   type WorkflowRunJobRow,
   type WorkflowRunOutcomeRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {
   return {

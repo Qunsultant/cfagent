@@ -18,17 +18,21 @@ Verified 2026-12-03 (#7152): §1 holds 30 names under SupraHub (29 ownable
 capabilities + the SupraWay catalogue); §2, §4, the Capability × W matrix,
 and the Cloudflare-stack mapping each hold 30 rows on the same 30 names;
 SupraDoc is seated in all of them (TekHub, the 29th ownable capability).
+Updated 2026-12-17 (owner ruling): hub reallocation — SupraAud/SupraIVV
+SecHub → GRCHub, SupraDoc/SupraPub TekHub → OpsHub (TekHub keeps runtime
+stewardship); allocation is stated in [`suprahub.md`](suprahub.md) §1/§3
+and each hub's own document, not restated in capability documents.
 **Owner direction 2026-11-30 (#6947):** name the UX capability **SupraExp** — the UX
 platform, agentic, independently deployable, highly cohesive, loosely coupled,
 composable — and make it prominent in this record. Its account lives in
 [`supraexp.md`](supraexp.md).
 **Docs home:** `docs/supra/` is the home for Supra capability docs going forward
 (moved here from `docs/architecture/enterprise/` and `docs/operations/` by #6947);
-the agentic engine accounts stay in `docs/architecture/agentic/` as linked neighbours.
+the agentic engine accounts stay in `docs/architecture/domains/agentic/` as linked neighbours.
 **Governing neighbours (linked, never duplicated):** the IROS target system and its
 technology needs live in [`agentic-IROS.md`](../architecture/enterprise/agentic-IROS.md); the execution engine
-account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md);
-the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/agentic/job-system.md).
+account lives in [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md);
+the one-engine job doctrine lives in [`../architecture/agentic/job-system.md`](../architecture/domains/agentic/job-system.md).
 This document owns only the SupraLab/SupraHub capability naming, the capability map,
 and how the capabilities relate.
 
@@ -136,7 +140,7 @@ maintainable.
 | SupraVia | Platform Core | One ingress discipline: explicit Worker routes, mesh doors, chat/MCP/API doors, schedule/event doors, fail-closed unmatched API paths (see [`supravia.md`](supravia.md)) | Entry gates, route explicitness, caller resolution at ingress, origin naming | Admits and dispatches; does not execute (SupraFlo), carry identity policy (SupraWho/SupraSec), decide cadence (SupraTik), or carry in-flight signals as its record (SupraQue) |
 | SupraWay | Platform Core | Ways of working in SupraHub: named operating patterns combining SupraStack capabilities — determinism, dispatch, residency, exec-mode, attendance, agent-backed/HITL, paid/saga variations (see [`supraway.md`](supraway.md)) | The operating-pattern catalogue and validity rule for claimed ways | Catalogues How; does not execute the chosen way (SupraFlo), register selections (SupraReg), resolve values (SupraSet), or record evidence (SupraRec) |
 | SupraLin | Safety & Audit | Lineage, observability, audit trace over SupraRec records | The trace from decision to record | Observes and traces; never executes and does not own the run ledger (SupraRec) |
-| SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (platforms.md §2, CISO) |
+| SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (hubs/README.md §2, CISO) |
 | SupraExp | Experience | The UX platform: the human-facing surface of SupraHub — GUI, Chat, Voice, Notifications — composed from one shell, one primitive set, one token system, under one control plane (see [`supraexp.md`](supraexp.md)) | Products (compositions), channels, the agentic UX surface, the approvals queue as human-in-the-loop | Renders and gathers; executes nothing (SupraFlo), decides nothing about when work fires (SupraTik) or allocation (SupraCap); risk refusals are SupraPre's, shown by name, never overridden |
 | SupraSoc | Experience | Growth through people: the referral program and the social pipeline — referrals earn trial extensions; the social pipeline publishes the daily social post and carries the rewards program (see [`suprasoc.md`](suprasoc.md)) | Referral rules, reward accounting, social pipeline | Owns the program and its pipeline; does not execute jobs (SupraFlo), publish run outputs (SupraPub), or render UX (SupraExp) |
 | SupraSku | Product Management | Products as managed items: product master, product codes, lifecycle (propose/build/optimize/retire), product↔capability mapping (see [`suprasku.md`](suprasku.md), [`product-master.md`](product-master.md)) | The product master and product codes | Executes nothing; answers what products exist and which capabilities each exercises |
@@ -312,7 +316,7 @@ sessions/credentials live in SessionStore DO and report bodies in R2.
 | SupraSec | Workers identity/policy enforcement; D1 non-secret policy/membership state; secret bindings for key material; DO/Think SessionStore for sessions/credentials; no KV binding declared |
 | SupraExp | ASSETS client bundle served by single Worker today; standalone UX Worker target (#6946 in progress); Workers routes/chat/MCP doors; DO/Think agent surfaces behind SupraVia |
 | SupraSoc | Workers social routes/services (`socialPostingApi`); `src/agents/social/` agent surfaces; D1 referral/reward ledger entries; cron trigger for the daily-social-post goal (paused, `enabled: false`) |
-| SupraSku | Repository docs: product master (`docs/supra/product-master.md`, edited by PR); Worker routes + job catalogue (`src/config/jobDefinitionCatalog.ts`) and D1 job stores for product evidence; D1 definitions/schedules for runtime product state; R2 report bodies; no separate runtime — a future registry surface ships as Worker routes under SupraVia discipline, reading the same master |
+| SupraSku | Repository docs: product master (`docs/supra/product-master.md`, edited by PR); Worker routes + job catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) and D1 job stores for product evidence; D1 definitions/schedules for runtime product state; R2 report bodies; no separate runtime — a future registry surface ships as Worker routes under SupraVia discipline, reading the same master |
 | SupraMkt | ASSETS client bundle (Marketing Hub); Workers marketing routes; affiliate/ad-unit cards (`AssociatesAdCard`, `AmazonAdUnit`, `GoogleAdUnit`, `HouseAdCard`); no separate runtime |
 | SupraRev | ASSETS client bundle (Revenue Analytics tab); Workers read (`fetchRevenueSummary`) over SupraRec records and payment facts; no separate runtime |
 
@@ -389,7 +393,7 @@ Divergences flagged by name, not silently adopted:
 ## 5. SupraFlo execution model (summary)
 
 The full capability account is [`supraflo.md`](supraflo.md); the engine account is
-[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/agentic/j-stack-workflow-engine.md).
+[`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 This is the naming-level summary.
 
 - **j-stack core:** `JobPipelineControl` (engine) + stage runner + journal ports +

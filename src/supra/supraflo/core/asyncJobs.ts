@@ -1,6 +1,6 @@
 /** #7654 — single implementation in core (§4 layout); cataloged errors, config ports. */
 
-import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../doors/pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
@@ -23,13 +23,14 @@ import {
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
 } from "../../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
 import {
-  isFeedDispatchShape,
-  parseRowPayload,
-  resolveFeedDispatchJobId,
-} from "@supra/tap";
+  resolveEffectiveScheduleFloor,
+  resolveEffectiveSchedulePausedTriggerEnabled,
+  resolveEffectiveScheduleStartPaused,
+} from "../../../services/scheduleControls";
+import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
+import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveUniversalContext } from "../../../config/environment";
@@ -43,13 +44,13 @@ import {
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
-import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { wiredAliasKv } from "@supra/sec";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
 import "../../../services/platformDomainCommands";
@@ -72,9 +73,9 @@ import {
   STALE_SWEEP_BATCH_LIMIT_ENV_VAR,
   STALE_SWEEP_BATCH_LIMIT_SETTING_KEY,
   resolveStaleAsyncJobReapPolicy,
-} from "../../../config/staleAsyncJobReap";
+} from "@supra/tik/config";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";
-import { postSlackText } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import {
   fetchSlackPost,
   type SlackDeliveryEnv,
@@ -88,11 +89,8 @@ import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipeli
 import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
-import {
-  jobRunRecorderFromStore,
-  type JobPipelineControl,
-} from "../../../services/jobPipelineEngine";
+import { createJobPipelineControl } from "./jobPipelineControlFactory";
+import { jobRunRecorderFromStore, type JobPipelineControl } from "./jobPipelineEngine";
 import {
   createAsyncCapabilityStepRegistry,
   type AsyncCapability,
@@ -100,10 +98,37 @@ import {
   type AsyncCapabilityStepHandler,
   type AsyncCapabilityStepResult,
 } from "../../../services/asyncCapabilitySteps";
-import { inferTenantFromDeliveryId, resolveAndVerifySlackRecipientAtDelivery, resolveAndVerifyWebhookRecipientAtDelivery, resolveEnvChannelRecipientBinding, verifyEmailRecipientAtDelivery, recordKeylessOptionsServeWith, runFollowupDeliver, runFollowupNotify, runFollowupReport, type FollowupChainPorts } from "@supra/pub/delivery";
-import { followupChannelLabel, formatLifecycleNotification, formatUndeliverableNotification, isEmailAllowed, planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveHttpJobChain, resolveScreenerFollowupConfig, screenerKindForPath, screenerKindLabel, screenerOutcomeFromHttpJob, type FollowupLifecycleEvent, type FollowupReportResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import {
+  inferTenantFromDeliveryId,
+  resolveAndVerifySlackRecipientAtDelivery,
+  resolveAndVerifyWebhookRecipientAtDelivery,
+  resolveEnvChannelRecipientBinding,
+  verifyEmailRecipientAtDelivery,
+  recordKeylessOptionsServeWith,
+  runFollowupDeliver,
+  runFollowupNotify,
+  runFollowupReport,
+  type FollowupChainPorts,
+} from "@supra/pub/delivery";
+import {
+  followupChannelLabel,
+  formatLifecycleNotification,
+  formatUndeliverableNotification,
+  isEmailAllowed,
+  planDeliveryFollowups,
+  planInitialFollowups,
+  planLifecycleNotifications,
+  plannedDeliveryChannels,
+  resolveHttpJobChain,
+  resolveScreenerFollowupConfig,
+  screenerKindForPath,
+  screenerKindLabel,
+  screenerOutcomeFromHttpJob,
+  type FollowupLifecycleEvent,
+  type FollowupReportResult,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
@@ -128,7 +153,11 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 
 /** #7654: cataloged async-job refusal (ADD.md AOP). */
-function asyncJobError(code: string, detail: string, context: Record<string, unknown> = {}): BusinessError {
+function asyncJobError(
+  code: string,
+  detail: string,
+  context: Record<string, unknown> = {},
+): BusinessError {
   const resolved = resolveOutcome(code).resolved ? code : "FAILURE_ASYNC_JOB_FAILED";
   const error = new BusinessError(resolved, { ...context, detail });
   error.message = codedMessage(resolved, detail);
@@ -148,7 +177,12 @@ export interface AsyncJobsDeps {
   readSettingRaw?: (key: string) => Promise<string | null>;
   ensureTables: () => AgentContext["storage"]["sql"];
   sessionKey: () => string;
-  schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
+  schedule: (
+    when: Date | number | string,
+    callback: string,
+    payload?: unknown,
+    options?: ScheduleOptions,
+  ) => Promise<unknown>;
   audit: (
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
@@ -304,7 +338,8 @@ function jobGraphFields(row: Record<string, unknown>): {
   const channel = ASYNC_JOB_CHANNELS.find((c) => c === row.channel);
   const stage = PIPELINE_STAGES.find((s) => s === row.stage);
   return {
-    parentJobId: typeof row.parent_job_id === "string" && row.parent_job_id ? row.parent_job_id : undefined,
+    parentJobId:
+      typeof row.parent_job_id === "string" && row.parent_job_id ? row.parent_job_id : undefined,
     jobKind: kind ?? "main",
     channel,
     stage,
@@ -323,7 +358,13 @@ function jobGraphFields(row: Record<string, unknown>): {
 }
 
 /** Issue #3810: the closed run-level trigger domain for provenance. */
-const ASYNC_JOB_TRIGGERS: readonly AsyncJobTrigger[] = ["manual", "scheduled", "autopilot", "webhook", "agent"];
+const ASYNC_JOB_TRIGGERS: readonly AsyncJobTrigger[] = [
+  "manual",
+  "scheduled",
+  "autopilot",
+  "webhook",
+  "agent",
+];
 
 /**
  * Issue #7009: normalize a stored async-job trigger onto the
@@ -365,8 +406,10 @@ export function resolveJobProvenance(job: AsyncJobSubmission): {
   scheduleId: string | null;
 } {
   const explicit = asyncJobTriggerFromStored(job.trigger);
-  const triggeredBy = typeof job.triggeredBy === "string" && job.triggeredBy ? job.triggeredBy : null;
-  const explicitScheduleId = typeof job.scheduleId === "string" && job.scheduleId ? job.scheduleId : null;
+  const triggeredBy =
+    typeof job.triggeredBy === "string" && job.triggeredBy ? job.triggeredBy : null;
+  const explicitScheduleId =
+    typeof job.scheduleId === "string" && job.scheduleId ? job.scheduleId : null;
   if (explicit) {
     return { trigger: explicit, triggeredBy, scheduleId: explicitScheduleId };
   }
@@ -414,19 +457,23 @@ function recordStageTransition(
   void universal;
   const userLogin = input.userLogin || deps.sessionKey();
   const reasonText = input.reason ? `: ${input.reason}` : "";
-  recordScreeningActivity(deps.agentCtx.storage.sql, {
-    userLogin,
-    kind: "stage",
-    summary: `Stage ${input.stage} ${input.status}${reasonText}`,
-    detail: {
-      chainId: input.chainId ?? null,
-      jobId: input.jobId,
-      stage: input.stage,
-      status: input.status,
-      reason: input.reason ?? null,
+  void recordScreeningActivity(
+    deps.agentCtx.storage.sql,
+    {
+      userLogin,
+      kind: "stage",
+      summary: `Stage ${input.stage} ${input.status}${reasonText}`,
+      detail: {
+        chainId: input.chainId ?? null,
+        jobId: input.jobId,
+        stage: input.stage,
+        status: input.status,
+        reason: input.reason ?? null,
+      },
+      refId: input.jobId,
     },
-    refId: input.jobId,
-  });
+    deps.env as { AGENT_DB?: unknown },
+  ).catch(() => null);
 }
 
 /**
@@ -481,9 +528,8 @@ async function resolveSubmissionTenant(
   let tenantId: string | null = null;
   let accountStoreAbsent = false;
   try {
-    const { createCommercialAdapter, ensureCommercialSchema } = await import(
-      "../../../data/createCommercialPorts"
-    );
+    const { createCommercialAdapter, ensureCommercialSchema } =
+      await import("../../../data/createCommercialPorts");
     const { resolveTickTenant } = await import("../../../services/paidScreenSubmission");
     const commercial = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (commercial) {
@@ -541,7 +587,10 @@ export async function submitAsyncJob(
   // linkage, restamping only the id to the retry's own job.
   const payloadJson = JSON.stringify(restampLedgerLinkageAsyncJobId(job.payload, jobId));
   if (new TextEncoder().encode(payloadJson).byteLength > 17_000_000) {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job payload exceeds the 17 MB serialized storage limit.");
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      "Async job payload exceeds the 17 MB serialized storage limit.",
+    );
   }
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   await queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
@@ -553,25 +602,37 @@ export async function submitAsyncJob(
   // present). An explicit stage/chainId on the submission wins; a job
   // without stageChain is untouched (the degenerate case).
   const payloadStageChain = (job.payload as Record<string, unknown> | undefined)?.stageChain;
-  const httpChainStage = job.capability === "http.request" && payloadStageChain && !job.stage ? "generate" : job.stage;
-  const httpChainId = job.capability === "http.request" && payloadStageChain && !job.chainId ? crypto.randomUUID() : job.chainId;
-  const displayName = job.displayName ?? (job.capability === "http.request"
-    ? `${job.payload.method} ${job.payload.pathAndQuery.split("?")[0]}`
-    : job.capability === "mcp.tool"
-      ? `MCP: ${job.payload.toolName}`
-      : job.capability === "nlq.execute"
-        ? `NLQ: ${job.payload.query.slice(0, 100)}`
-        : job.capability === "followup.report"
-          ? "Generate report"
-          : job.capability === "followup.deliver"
-            ? "Deliver report"
-            : job.capability === "followup.notify"
-              ? "Notify"
-              : job.capability === "shard.execute"
-                ? `Shard: ${(job.payload as { shard: { stage: string; key: string } }).shard.stage}/${(job.payload as { shard: { stage: string; key: string } }).shard.key}`
-                : job.capability === "feed.snapshot"
-                  ? `Feed snapshot: ${((job.payload as { symbols?: Array<{ symbol?: string }> }).symbols ?? []).map((s) => s.symbol).filter(Boolean).join(", ").slice(0, 100) || "universe"}`
-                  : `Task: ${(job.payload as { title?: string }).title ?? job.capability}`);
+  const httpChainStage =
+    job.capability === "http.request" && payloadStageChain && !job.stage ? "generate" : job.stage;
+  const httpChainId =
+    job.capability === "http.request" && payloadStageChain && !job.chainId
+      ? crypto.randomUUID()
+      : job.chainId;
+  const displayName =
+    job.displayName ??
+    (job.capability === "http.request"
+      ? `${job.payload.method} ${job.payload.pathAndQuery.split("?")[0]}`
+      : job.capability === "mcp.tool"
+        ? `MCP: ${job.payload.toolName}`
+        : job.capability === "nlq.execute"
+          ? `NLQ: ${job.payload.query.slice(0, 100)}`
+          : job.capability === "followup.report"
+            ? "Generate report"
+            : job.capability === "followup.deliver"
+              ? "Deliver report"
+              : job.capability === "followup.notify"
+                ? "Notify"
+                : job.capability === "shard.execute"
+                  ? `Shard: ${(job.payload as { shard: { stage: string; key: string } }).shard.stage}/${(job.payload as { shard: { stage: string; key: string } }).shard.key}`
+                  : job.capability === "feed.snapshot"
+                    ? `Feed snapshot: ${
+                        ((job.payload as { symbols?: Array<{ symbol?: string }> }).symbols ?? [])
+                          .map((s) => s.symbol)
+                          .filter(Boolean)
+                          .join(", ")
+                          .slice(0, 100) || "universe"
+                      }`
+                    : `Task: ${(job.payload as { title?: string }).title ?? job.capability}`);
   // Issue #3810: provenance stamped at submission — explicit fields
   // win, else the payload's §4 ledgerLinkage; NULL when neither
   // names a trigger (the read model renders "Not recorded", never
@@ -632,7 +693,6 @@ export async function submitAsyncJob(
     tenantId,
   });
 
-
   try {
     // Consolidation C3 (#1277): a job with a not-before time is armed
     // at the remaining delay instead of immediately — the executor
@@ -640,10 +700,15 @@ export async function submitAsyncJob(
     // Issue #3121 S1 — the executeAsyncJob arming is framework
     // machinery, not a user schedule: it carries origin system /
     // async-job-arm provenance in its payload.
-    await deps.schedule(delaySecondsUntil(job.runAt, Date.now()), "executeAsyncJob", { jobId, provenance: systemProvenance("async-job-arm") } satisfies AsyncJobPayload, {
-      idempotent: true,
-      retry: { maxAttempts: 1 },
-    });
+    await deps.schedule(
+      delaySecondsUntil(job.runAt, Date.now()),
+      "executeAsyncJob",
+      { jobId, provenance: systemProvenance("async-job-arm") } satisfies AsyncJobPayload,
+      {
+        idempotent: true,
+        retry: { maxAttempts: 1 },
+      },
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await queue.failQueued(
@@ -689,7 +754,10 @@ export async function recoverQueuedAsyncJobs(
       // restarted and recovered its queue. Issue #3121 S1 — a
       // recovery re-arm carries origin system / recovery provenance.
       await deps.schedule(
-        delaySecondsUntil(typeof row.not_before === "string" ? row.not_before : undefined, Date.now()),
+        delaySecondsUntil(
+          typeof row.not_before === "string" ? row.not_before : undefined,
+          Date.now(),
+        ),
         "executeAsyncJob",
         { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload,
         {
@@ -753,7 +821,10 @@ export function hostVersionFromEnv(env: unknown): string | null {
  *  not a deploy. "unknown" — either side reported no version, so
  *  the class stays unnamed (the #4418 fallback). */
 type OrphanRestartClass = "deploy" | "same-version" | "unknown";
-function restartClassFor(claimVersion: string | null | undefined, reapVersion: string | null): OrphanRestartClass {
+function restartClassFor(
+  claimVersion: string | null | undefined,
+  reapVersion: string | null,
+): OrphanRestartClass {
   if (!claimVersion || !reapVersion) return "unknown";
   return claimVersion === reapVersion ? "same-version" : "deploy";
 }
@@ -971,7 +1042,8 @@ export async function emitOrphanRunSettled(
 function isResumableShardChain(capability: string, payload: Record<string, unknown>): boolean {
   if (capability !== "shard.execute") return false;
   const chain = payload.chain;
-  const chainId = chain && typeof chain === "object" ? (chain as Record<string, unknown>).chainId : undefined;
+  const chainId =
+    chain && typeof chain === "object" ? (chain as Record<string, unknown>).chainId : undefined;
   if (typeof chainId !== "string" || chainId.trim() === "") return false;
   const signature = payload.paymentSignature;
   if (typeof signature === "string" && signature.trim() !== "") return false;
@@ -1046,9 +1118,9 @@ async function countRecoveryRearms(
 ): Promise<number> {
   void execution;
   void universal;
-  const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<
-    Record<string, unknown>
-  >;
+  const prior = (await ports(execution, universal, deps).read.listSessionPayloads(
+    deps.sessionKey(),
+  )) as unknown as Array<Record<string, unknown>>;
   let count = 0;
   for (const candidate of prior) {
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
@@ -1093,7 +1165,10 @@ export async function recoverStaleRunningAsyncJobs(
   // Issue #6503 step 13 — the batch cap is the managed
   // `asyncJob.staleSweepBatchLimit` (default 100 rows per tick).
   const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
-  const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const rows = (await ports(execution, universal, deps).read.listRunning(
+    deps.sessionKey(),
+    reapPolicy.batchLimit,
+  )) as unknown as Array<Record<string, unknown>>;
   const nowMs = Date.now();
   let failed = 0;
   let rearmed = 0;
@@ -1104,8 +1179,14 @@ export async function recoverStaleRunningAsyncJobs(
       // #3784 invariant, now load-bearing in the sweep (#7893):
       // a row whose clock cannot be parsed is skipped, never
       // reaped — recovery must not fail a row the sweep skipped.
-      if (!Number.isFinite(Date.parse(row.started_at)) &&
-          !(typeof row.last_activity_at === "string" && Number.isFinite(Date.parse(row.last_activity_at)))) continue;
+      if (
+        !Number.isFinite(Date.parse(row.started_at)) &&
+        !(
+          typeof row.last_activity_at === "string" &&
+          Number.isFinite(Date.parse(row.last_activity_at))
+        )
+      )
+        continue;
       if (!isHeartbeatStale(row, nowMs, reapPolicy.reapMs)) continue;
       const lastActivityAt =
         typeof row.last_activity_at === "string" && row.last_activity_at
@@ -1121,7 +1202,11 @@ export async function recoverStaleRunningAsyncJobs(
       // inside the resumable branch below.
       const hostId = hostVersionFromEnv(deps.env);
       const rearmDecision = shouldRearmOrphanedRow(
-        row as { started_at: string | null; last_activity_at: string | null; host_version?: string | null },
+        row as {
+          started_at: string | null;
+          last_activity_at: string | null;
+          host_version?: string | null;
+        },
         hostId,
       );
       // Issue #4002: re-arm a resumable feed dispatch before
@@ -1134,9 +1219,7 @@ export async function recoverStaleRunningAsyncJobs(
       let rearmCount = 0;
       let notRearmedReason: string | undefined;
       const payload = parseRowPayload(row);
-      const isFeedDispatch = payload
-        ? isFeedDispatchShape(String(row.capability), payload)
-        : false;
+      const isFeedDispatch = payload ? isFeedDispatchShape(String(row.capability), payload) : false;
       if (
         payload &&
         (isResumableFeedDispatch(String(row.capability), payload) ||
@@ -1153,7 +1236,10 @@ export async function recoverStaleRunningAsyncJobs(
         // message so the failure is named.
         if (!rearmDecision.rearm) {
           notRearmedReason = rearmDecision.notRearmedReason;
-        } else if (ownRearmCount + await countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
+        } else if (
+          ownRearmCount + (await countRecoveryRearms(execution, universal, deps, jobId)) <
+          RECOVERY_REARM_CAP
+        ) {
           try {
             const graph = jobGraphFields(row);
             const submission = {
@@ -1333,7 +1419,10 @@ export async function maybeAlertStuckRunning(
   const ageMs = nowMs - Date.parse(row.started_at);
   if (!(ageMs > thresholdMs)) return false;
   const jobId = String(row.job_id);
-  const claimed = await ports(execution, universal, deps).queue.markStuckAlerted(jobId, new Date(nowMs).toISOString());
+  const claimed = await ports(execution, universal, deps).queue.markStuckAlerted(
+    jobId,
+    new Date(nowMs).toISOString(),
+  );
   if (claimed !== 1) return false;
   // Issue #3811: the stall evidence rides the alert — the executor's
   // last recorded activity (heartbeat, falling back to the claim
@@ -1391,7 +1480,8 @@ export async function getAsyncJob(
   void execution;
   void universal;
   deps.ensureTables();
-  const row = await ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey()) as Record<string, unknown> | undefined;
+  const row = (await ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey())) as
+    Record<string, unknown> | undefined;
   if (!row) return undefined;
   // Issue #3784: a stale running job is failed on READ (the
   // requester path cannot wait for the 15-minute sweep; the
@@ -1402,9 +1492,12 @@ export async function getAsyncJob(
   // reap backstop) is failed. Issue #6503 step 13 — the backstop
   // is the managed `asyncJob.staleRunningReapMs` (default 2h).
   const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
-  if (row.status === "running" && typeof row.started_at === "string" &&
+  if (
+    row.status === "running" &&
+    typeof row.started_at === "string" &&
     Date.now() - Date.parse(row.started_at) > reapPolicy.reapMs &&
-    isHeartbeatStale(row, Date.now(), reapPolicy.reapMs)) {
+    isHeartbeatStale(row, Date.now(), reapPolicy.reapMs)
+  ) {
     const completedAt = new Date().toISOString();
     await ports(execution, universal, deps).queue.reapStaleRunning(
       jobId,
@@ -1425,7 +1518,10 @@ export async function getAsyncJob(
     try {
       result = JSON.parse(row.result_json);
     } catch (error) {
-      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      throw asyncJobError(
+        "FAILURE_ASYNC_JOB_FAILED",
+        `Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
   return {
@@ -1460,7 +1556,7 @@ export async function getAsyncJob(
  * Issue #6503 step 13 — the reap's backstop (2h) and batch cap
  * (100) are externalized, not literals here: managed settings
  * `asyncJob.staleRunningReapMs` / `asyncJob.staleSweepBatchLimit`
- * (see src/config/staleAsyncJobReap.ts; defaults ARE these
+ * (see src/supra/supratik/config/staleAsyncJobReap.ts; defaults ARE these
  * literals, unchanged), resolved per call by
  * resolveStaleReapPolicy below.
  */
@@ -1488,9 +1584,10 @@ export async function resolveStaleReapPolicy(
   void universal;
   const envRecord = deps.env as unknown as Record<string, unknown> | undefined;
   return resolveStaleAsyncJobReapPolicy({
-    managedReapMs: await deps.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY) ?? undefined,
+    managedReapMs: (await deps.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY)) ?? undefined,
     envReapMs: envRecord?.[STALE_RUNNING_REAP_ENV_VAR],
-    managedBatchLimit: await deps.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY) ?? undefined,
+    managedBatchLimit:
+      (await deps.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY)) ?? undefined,
     envBatchLimit: envRecord?.[STALE_SWEEP_BATCH_LIMIT_ENV_VAR],
   });
 }
@@ -1576,9 +1673,10 @@ export const ASYNC_JOB_MAX_RUNTIME_ENV_VAR = "ASYNC_JOB_MAX_RUNTIME_MINUTES";
 export const DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS = 90 * 60 * 1000;
 export const FAILURE_ASYNC_JOB_TIMEOUT_CODE = "FAILURE_ASYNC_JOB_TIMEOUT";
 export function resolveAsyncJobMaxRuntimeMs(env: Record<string, unknown>): number {
-  const raw = typeof env[ASYNC_JOB_MAX_RUNTIME_ENV_VAR] === "string"
-    ? (env[ASYNC_JOB_MAX_RUNTIME_ENV_VAR] as string).trim()
-    : "";
+  const raw =
+    typeof env[ASYNC_JOB_MAX_RUNTIME_ENV_VAR] === "string"
+      ? (env[ASYNC_JOB_MAX_RUNTIME_ENV_VAR] as string).trim()
+      : "";
   if (raw === "") return DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS;
   const minutes = Number(raw);
   if (!Number.isFinite(minutes)) return DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS;
@@ -1669,7 +1767,12 @@ export async function heartbeatAsyncJob(
   void execution;
   void universal;
   try {
-    return (await ports(execution, universal, deps).queue.heartbeat(jobId, new Date(nowMs).toISOString())) === 1;
+    return (
+      (await ports(execution, universal, deps).queue.heartbeat(
+        jobId,
+        new Date(nowMs).toISOString(),
+      )) === 1
+    );
   } catch (error) {
     structuredLog.warn("asyncJobs.heartbeat_failed", {
       message: `[OrchestratorAgent] Async job heartbeat failed for job ${jobId}:`,
@@ -1755,7 +1858,11 @@ async function settleStaleFeedDispatch(
   // OR unknown).
   const hostId = hostVersionFromEnv(deps.env);
   const rearmDecision = shouldRearmOrphanedRow(
-    row as { started_at: string | null; last_activity_at: string | null; host_version?: string | null },
+    row as {
+      started_at: string | null;
+      last_activity_at: string | null;
+      host_version?: string | null;
+    },
     hostId,
   );
   if (isResumableFeedDispatch(String(row.capability), payload)) {
@@ -1763,7 +1870,10 @@ async function settleStaleFeedDispatch(
       typeof payload.recoveryRearmCount === "number" ? payload.recoveryRearmCount : 0;
     if (!rearmDecision.rearm) {
       notRearmedReason = rearmDecision.notRearmedReason;
-    } else if (ownRearmCount + await countRecoveryRearms(execution, universal, deps, jobId) < RECOVERY_REARM_CAP) {
+    } else if (
+      ownRearmCount + (await countRecoveryRearms(execution, universal, deps, jobId)) <
+      RECOVERY_REARM_CAP
+    ) {
       try {
         const graph = jobGraphFields(row);
         const submitted = await submitAsyncJob(execution, universal, deps, {
@@ -1871,7 +1981,10 @@ export async function sweepStaleAsyncJobs(
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).
   const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
-  const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
+  const rows = (await ports(execution, universal, deps).read.listRunning(
+    deps.sessionKey(),
+    reapPolicy.batchLimit,
+  )) as unknown as Array<Record<string, unknown>>;
   let alerted = 0;
   let reaped = 0;
   for (const row of rows) {
@@ -1982,47 +2095,49 @@ export async function listAsyncJobs(
   void execution;
   void universal;
   deps.ensureTables();
-  const rows = await ports(execution, universal, deps).read.listRows(
+  const rows = (await ports(execution, universal, deps).read.listRows(
     deps.sessionKey(),
     Math.max(1, Math.min(100, Math.floor(limit))),
-  ) as unknown as Array<Record<string, unknown>>;
-  return Promise.all(rows.map(async (row) => {
-    if (row.status === "running") {
-      const updated = await getAsyncJob(execution, universal, deps, String(row.job_id));
-      if (updated?.status === "failed") return updated;
-    }
-    // Consolidation C3 (#1277): the parsed result rides the list
-    // record so stage projections can read a stage's terminal state
-    // (skipped / held + reason). Wire consumers strip it before
-    // responding, exactly as they already do for getAsyncJob-shaped
-    // records. Lenient parse: one corrupt result must not take the
-    // whole list down (the per-job read stays strict).
-    let result: unknown;
-    if (typeof row.result_json === "string") {
-      try {
-        result = JSON.parse(row.result_json);
-      } catch {
-        result = undefined;
+  )) as unknown as Array<Record<string, unknown>>;
+  return Promise.all(
+    rows.map(async (row) => {
+      if (row.status === "running") {
+        const updated = await getAsyncJob(execution, universal, deps, String(row.job_id));
+        if (updated?.status === "failed") return updated;
       }
-    }
-    return {
-      jobId: String(row.job_id),
-      sessionId: String(row.session_id),
-      capability: String(row.capability),
-      label: String(row.display_name),
-      status: row.status as AsyncJobStatus,
-      ...jobGraphFields(row),
-      result,
-      error: typeof row.error === "string" ? row.error : undefined,
-      createdAt: String(row.created_at),
-      updatedAt: String(row.updated_at),
-      startedAt: typeof row.started_at === "string" ? row.started_at : undefined,
-      completedAt: typeof row.completed_at === "string" ? row.completed_at : undefined,
-      // Issue #3811: the execution telemetry.
-      lastActivityAt: typeof row.last_activity_at === "string" ? row.last_activity_at : undefined,
-      errorCode: typeof row.error_code === "string" ? row.error_code : undefined,
-    };
-  }));
+      // Consolidation C3 (#1277): the parsed result rides the list
+      // record so stage projections can read a stage's terminal state
+      // (skipped / held + reason). Wire consumers strip it before
+      // responding, exactly as they already do for getAsyncJob-shaped
+      // records. Lenient parse: one corrupt result must not take the
+      // whole list down (the per-job read stays strict).
+      let result: unknown;
+      if (typeof row.result_json === "string") {
+        try {
+          result = JSON.parse(row.result_json);
+        } catch {
+          result = undefined;
+        }
+      }
+      return {
+        jobId: String(row.job_id),
+        sessionId: String(row.session_id),
+        capability: String(row.capability),
+        label: String(row.display_name),
+        status: row.status as AsyncJobStatus,
+        ...jobGraphFields(row),
+        result,
+        error: typeof row.error === "string" ? row.error : undefined,
+        createdAt: String(row.created_at),
+        updatedAt: String(row.updated_at),
+        startedAt: typeof row.started_at === "string" ? row.started_at : undefined,
+        completedAt: typeof row.completed_at === "string" ? row.completed_at : undefined,
+        // Issue #3811: the execution telemetry.
+        lastActivityAt: typeof row.last_activity_at === "string" ? row.last_activity_at : undefined,
+        errorCode: typeof row.error_code === "string" ? row.error_code : undefined,
+      };
+    }),
+  );
 }
 
 /** Issue #1123 S4: plan + submit the lifecycle notifications for one
@@ -2043,7 +2158,15 @@ async function submitLifecycleNotifications(
   void execution;
   void universal;
   const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
-  for (const spec of planLifecycleNotifications(event, outcome, config, mainJobId, userLogin, detail, { suppressChannels })) {
+  for (const spec of planLifecycleNotifications(
+    event,
+    outcome,
+    config,
+    mainJobId,
+    userLogin,
+    detail,
+    { suppressChannels },
+  )) {
     await submitAsyncJob(execution, universal, deps, spec);
   }
 }
@@ -2137,7 +2260,7 @@ export async function recordScreenerRunMainJob(
       csvKey: outcome.csvKey,
       bridged: true,
     }),
-    error: outcome.success ? null : outcome.error ?? null,
+    error: outcome.success ? null : (outcome.error ?? null),
     nowIso: now,
     jobKind: "main",
     stage: chainId ? "generate" : null,
@@ -2147,7 +2270,11 @@ export async function recordScreenerRunMainJob(
     trigger: outcome.trigger,
     scheduleId: outcome.scheduleId ?? null,
   });
-  deps.audit("screener.run_bridged", "orchestrator", { jobId, kind: outcome.kind, success: outcome.success });
+  deps.audit("screener.run_bridged", "orchestrator", {
+    jobId,
+    kind: outcome.kind,
+    success: outcome.success,
+  });
   // Issue #1333: every bridged run lands in the job-outcome sink
   // Autopilot Control renders as its job feed. The id is the run's
   // deliveryId when one exists (shared with any bus re-record, so a
@@ -2159,7 +2286,10 @@ export async function recordScreenerRunMainJob(
     // ledger is the named error, logged by the catch below.
     const ledgerStore = createJobRunRecordAdapter(deps.env);
     if (!ledgerStore) {
-      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
+      throw asyncJobError(
+        "FAILURE_ASYNC_JOB_FAILED",
+        "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).",
+      );
     }
     await ledgerStore.foldJobOutcome(
       {
@@ -2169,7 +2299,7 @@ export async function recordScreenerRunMainJob(
         status: outcome.success ? "completed" : "failed",
         scanned: outcome.totalScanned,
         matched: outcome.matchedCount,
-        codedError: outcome.success ? undefined : outcome.error ?? undefined,
+        codedError: outcome.success ? undefined : (outcome.error ?? undefined),
         reportUrl: outcome.reportUrl,
         pdfKey: outcome.pdfKeys?.[0],
         xlsxKey: outcome.xlsxKey,
@@ -2220,7 +2350,17 @@ export async function recordScreenerRunMainJob(
   // 'completed' notify on the delivery channels. Unchained runs
   // (scheduled options) keep theirs: it is their only notice.
   const suppressChannels = reportChained ? plannedDeliveryChannels(outcome, config) : undefined;
-  await submitLifecycleNotifications(execution, universal, deps, outcome.success ? "completed" : "failed", outcome, jobId, userLogin, undefined, suppressChannels);
+  await submitLifecycleNotifications(
+    execution,
+    universal,
+    deps,
+    outcome.success ? "completed" : "failed",
+    outcome,
+    jobId,
+    userLogin,
+    undefined,
+    suppressChannels,
+  );
   return jobId;
 }
 
@@ -2285,10 +2425,14 @@ export async function retryFailedChainJobs(
   void execution;
   void universal;
   deps.ensureTables();
-  const rows = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  const rows = (await ports(execution, universal, deps).read.listSessionPayloads(
+    deps.sessionKey(),
+  )) as unknown as Array<Record<string, unknown>>;
   const chainOf = (row: Record<string, unknown>): string => {
     try {
-      const payload = JSON.parse(String(row.payload_json ?? "{}")) as { chain?: { chainId?: unknown } };
+      const payload = JSON.parse(String(row.payload_json ?? "{}")) as {
+        chain?: { chainId?: unknown };
+      };
       return typeof payload?.chain?.chainId === "string" ? payload.chain.chainId : "";
     } catch {
       return "";
@@ -2349,14 +2493,13 @@ async function startFeedDispatchForHttpRetry(
   } catch {
     parsed = null;
   }
-  const dispatchId =
-    typeof parsed?.dispatchId === "string" ? parsed.dispatchId.trim() : "";
-  const residency =
-    typeof parsed?.residency === "string" ? parsed.residency.trim() : "";
+  const dispatchId = typeof parsed?.dispatchId === "string" ? parsed.dispatchId.trim() : "";
+  const residency = typeof parsed?.residency === "string" ? parsed.residency.trim() : "";
   if (response.status === 202 && dispatchId) {
     return { dispatchId, ...(residency ? { residency } : {}) };
   }
-  const code = typeof parsed?.code === "string" && parsed.code ? parsed.code : "feed_dispatch_start_refused";
+  const code =
+    typeof parsed?.code === "string" && parsed.code ? parsed.code : "feed_dispatch_start_refused";
   const error =
     typeof parsed?.error === "string" && parsed.error
       ? parsed.error
@@ -2374,23 +2517,33 @@ export async function retryAsyncJob(
   void execution;
   void universal;
   deps.ensureTables();
-  const row = await ports(execution, universal, deps).read.getRetrySource(jobId, deps.sessionKey()) as unknown as
-    | Record<string, unknown>
-    | undefined;
+  const row = (await ports(execution, universal, deps).read.getRetrySource(
+    jobId,
+    deps.sessionKey(),
+  )) as unknown as Record<string, unknown> | undefined;
   if (!row) {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} was not found in this session.`);
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      `Async job ${jobId} was not found in this session.`,
+    );
   }
   if (row.status !== "failed") {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      `Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`,
+    );
   }
-  const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
+  const prior = (await ports(execution, universal, deps).read.listSessionPayloads(
+    deps.sessionKey(),
+  )) as unknown as Array<Record<string, unknown>>;
   for (const candidate of prior) {
     if (candidate.job_id === jobId) continue;
     if (!["queued", "running", "completed"].includes(String(candidate.status))) continue;
     try {
       const parsed = JSON.parse(String(candidate.payload_json)) as { retryOf?: unknown };
       if (parsed?.retryOf === jobId) {
-        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
+        throw asyncJobError(
+          "FAILURE_ASYNC_JOB_FAILED",
           `Job ${jobId} was already retried as job ${String(candidate.job_id)} (status ${String(candidate.status)}); refusing a duplicate retry.`,
         );
       }
@@ -2403,7 +2556,10 @@ export async function retryAsyncJob(
   try {
     payload = JSON.parse(String(row.payload_json)) as Record<string, unknown>;
   } catch {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`);
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      `Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`,
+    );
   }
   // Issue #3907: a paid job cannot be retried from its recorded
   // payload — the x402 paymentSignature it carries was consumed
@@ -2421,7 +2577,8 @@ export async function retryAsyncJob(
       ? (retryArgs as Record<string, unknown>).paymentSignature
       : undefined;
   if (typeof retrySignature === "string" && retrySignature.trim() !== "") {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
       "This paid job cannot be retried from its recorded payload: its payment was already consumed. Submit a new call with a fresh payment.",
     );
   }
@@ -2452,7 +2609,11 @@ export async function retryAsyncJob(
     scheduleId: graph.scheduleId ?? undefined,
   } as unknown as AsyncJobSubmission;
   const submitted = await submitAsyncJob(execution, universal, deps, submission);
-  deps.audit("async_job.retried", "orchestrator", { jobId, retryJobId: submitted.jobId, capability: String(row.capability) });
+  deps.audit("async_job.retried", "orchestrator", {
+    jobId,
+    retryJobId: submitted.jobId,
+    capability: String(row.capability),
+  });
   return submitted;
 }
 
@@ -2508,31 +2669,38 @@ async function executeHttpRequestCapability(
   const executionDeadline = execution.deadline;
   let result: unknown;
   let responseStatus: number | undefined;
-// Issue #1123 S4: a screener main job announces its start on Slack
-// + email as tracked notification sub-jobs. Planned exactly once —
-// only the executor that won the claim reaches this point.
-if (job.capability === "http.request") {
-  const kind = screenerKindForPath(typeof payload.pathAndQuery === "string" ? payload.pathAndQuery : "");
-  if (kind) {
-    try {
-      const startHeaders = (payload.headers ?? {}) as Record<string, unknown>;
-      const startUserLogin = typeof startHeaders["x-user-login"] === "string" ? startHeaders["x-user-login"] : ctx.sessionKey();
-      await submitLifecycleNotifications(
-        undefined, undefined, ctx,
-        "started",
-        { kind, trigger: "manual", success: true, pdfKeys: [] },
-        jobId,
-        startUserLogin,
-      );
-    } catch (notifyError) {
-      structuredLog.error("asyncJobs.start_notification_schedule_failed", {
-        message: `[OrchestratorAgent] Start notification scheduling failed for job ${jobId}:`,
-        jobId,
-        error: notifyError instanceof Error ? notifyError.message : String(notifyError),
-      });
+  // Issue #1123 S4: a screener main job announces its start on Slack
+  // + email as tracked notification sub-jobs. Planned exactly once —
+  // only the executor that won the claim reaches this point.
+  if (job.capability === "http.request") {
+    const kind = screenerKindForPath(
+      typeof payload.pathAndQuery === "string" ? payload.pathAndQuery : "",
+    );
+    if (kind) {
+      try {
+        const startHeaders = (payload.headers ?? {}) as Record<string, unknown>;
+        const startUserLogin =
+          typeof startHeaders["x-user-login"] === "string"
+            ? startHeaders["x-user-login"]
+            : ctx.sessionKey();
+        await submitLifecycleNotifications(
+          undefined,
+          undefined,
+          ctx,
+          "started",
+          { kind, trigger: "manual", success: true, pdfKeys: [] },
+          jobId,
+          startUserLogin,
+        );
+      } catch (notifyError) {
+        structuredLog.error("asyncJobs.start_notification_schedule_failed", {
+          message: `[OrchestratorAgent] Start notification scheduling failed for job ${jobId}:`,
+          jobId,
+          error: notifyError instanceof Error ? notifyError.message : String(notifyError),
+        });
+      }
     }
   }
-}
 
   const pathAndQuery = String(payload.pathAndQuery || "");
   const method = String(payload.method || "GET");
@@ -2562,21 +2730,26 @@ if (job.capability === "http.request") {
   }
   const body = typeof payload.body === "string" ? payload.body : undefined;
   const response = await Promise.race([
-    ctx.routeRequest(new Request(new URL(pathAndQuery, "https://agent.internal"), {
-      method,
-      headers,
-      body: method === "GET" || method === "HEAD" ? undefined : body,
-      // Issue #6558: the deadline signal rides the Request — a
-      // handler that fetches with request.signal (or checks it)
-      // stops when the deadline fires instead of running on
-      // after the row is terminal.
-      signal: executionDeadline.signal,
-    })),
+    ctx.routeRequest(
+      new Request(new URL(pathAndQuery, "https://agent.internal"), {
+        method,
+        headers,
+        body: method === "GET" || method === "HEAD" ? undefined : body,
+        // Issue #6558: the deadline signal rides the Request — a
+        // handler that fetches with request.signal (or checks it)
+        // stops when the deadline fires instead of running on
+        // after the row is terminal.
+        signal: executionDeadline.signal,
+      }),
+    ),
     executionDeadline.promise,
   ]);
   const responseBody = await response.text();
   if (new TextEncoder().encode(responseBody).byteLength > 5_000_000) {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async API response exceeds the 5 MB job-result limit.");
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      "Async API response exceeds the 5 MB job-result limit.",
+    );
   }
   responseStatus = response.status;
   result = {
@@ -2606,8 +2779,7 @@ async function executeMcpToolCapability(
       kind: "job-execute",
       operation: String(payload.toolName || ""),
       timestampMs: Date.now(),
-      caller:
-        typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
+      caller: typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
       jobId,
     };
     await recordTraceHopBestEffort(ctx.env, executeHop);
@@ -2618,43 +2790,43 @@ async function executeMcpToolCapability(
     executePlatformCommand(toolName, args, {
       env: ctx.env,
       orm: ctx.getOrm(),
-    sessionId: ctx.sessionKey(),
-    // Issue #4357 — the join key: this job's id, so doors
-    // that open a bridge row stamp it as the bridge row's
-    // parent (wrapper ↔ bridge link).
-    asyncJobId: jobId,
-    // Issue #6558: the deadline signal rides the tool context
-    // (McpToolContext.signal) — a tool that fetches with it
-    // stops when the deadline fires; per-tool consumption is
-    // follow-up work, not this slice.
-    signal: executionDeadline.signal,
-    audit: (type, agent, detail) => ctx.audit(type, agent, detail),
-    // #1744: job-executor call — the external gate already ran
-    // at queue time for /mcp-queued jobs; this gate is the
-    // second layer at execution time.
-    principal: { kind: "system", login: null },
-    // #2341 (Agent Mesh S5): re-supply the acting identity the
-    // turn adapter stamped into this job's payload at queue
-    // time (server-side only — a payload without the stamp
-    // resolves to no identity, and identity-gated tools fail
-    // closed). The stamp is payload data, so it is re-read per
-    // call rather than captured.
-    actingLogin: () =>
-      typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
-    // #2428 (Agent Mesh S17): re-supply the traceparent the
-    // turn adapter stamped into this job's payload at queue
-    // time (server-side only — a payload without the stamp
-    // resolves to no trace, and the execution records no
-    // trace hops rather than fabricating one).
-    traceparent: () =>
-      typeof payload.traceparent === "string" ? payload.traceparent : undefined,
-    // Issue #1686: async-job MCP scans capture like turn-tool scans.
-    // The scan mechanism itself is executing-pinned via the MCP leg
-    // pin; this literal is source-pinned below (see the pin file).
-    storage: ctx.agentCtx.storage,
-    // Issue #3922: the settings reader carrier (see the
-    // AsyncJobsContext field) for the ND gate's stored layer.
-    ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
+      sessionId: ctx.sessionKey(),
+      // Issue #4357 — the join key: this job's id, so doors
+      // that open a bridge row stamp it as the bridge row's
+      // parent (wrapper ↔ bridge link).
+      asyncJobId: jobId,
+      // Issue #6558: the deadline signal rides the tool context
+      // (McpToolContext.signal) — a tool that fetches with it
+      // stops when the deadline fires; per-tool consumption is
+      // follow-up work, not this slice.
+      signal: executionDeadline.signal,
+      audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+      // #1744: job-executor call — the external gate already ran
+      // at queue time for /mcp-queued jobs; this gate is the
+      // second layer at execution time.
+      principal: { kind: "system", login: null },
+      // #2341 (Agent Mesh S5): re-supply the acting identity the
+      // turn adapter stamped into this job's payload at queue
+      // time (server-side only — a payload without the stamp
+      // resolves to no identity, and identity-gated tools fail
+      // closed). The stamp is payload data, so it is re-read per
+      // call rather than captured.
+      actingLogin: () =>
+        typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
+      // #2428 (Agent Mesh S17): re-supply the traceparent the
+      // turn adapter stamped into this job's payload at queue
+      // time (server-side only — a payload without the stamp
+      // resolves to no trace, and the execution records no
+      // trace hops rather than fabricating one).
+      traceparent: () =>
+        typeof payload.traceparent === "string" ? payload.traceparent : undefined,
+      // Issue #1686: async-job MCP scans capture like turn-tool scans.
+      // The scan mechanism itself is executing-pinned via the MCP leg
+      // pin; this literal is source-pinned below (see the pin file).
+      storage: ctx.agentCtx.storage,
+      // Issue #3922: the settings reader carrier (see the
+      // AsyncJobsContext field) for the ND gate's stored layer.
+      ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
     }),
     executionDeadline.promise,
   ]);
@@ -2714,7 +2886,10 @@ function followupChainPortsFor(
     get deliveryPort() {
       return deps.followupDeliveryPort();
     },
-    findCanonicalReport: async (id: string) => { const { getCanonicalReport } = await import("../../../services/scheduledReports"); return getCanonicalReport(deps.env as never, id); }, // #7893 D1 only
+    findCanonicalReport: async (id: string) => {
+      const { getCanonicalReport } = await import("../../../services/scheduledReports");
+      return getCanonicalReport(deps.env as never, id);
+    }, // #7893 D1 only
     recordOptionsServeReport: async (outcome) => {
       const { recordOptionsServeReport } = await import("../../../services/optionsServeRecord");
       return recordOptionsServeReport(
@@ -2722,7 +2897,8 @@ function followupChainPortsFor(
         outcome,
       );
     },
-    recordKeylessOptionsServe: (outcome, reason) => recordKeylessOptionsServe(execution, universal, deps, outcome, reason),
+    recordKeylessOptionsServe: (outcome, reason) =>
+      recordKeylessOptionsServe(execution, universal, deps, outcome, reason),
     deadline,
   };
 }
@@ -2731,11 +2907,14 @@ async function executeFollowupReportCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, jobId, payload } = execution;
-  const result = await runFollowupReport(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
-    outcome: payload.outcome as ScreenerRunOutcome,
-    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
-    jobId,
-  });
+  const result = await runFollowupReport(
+    followupChainPortsFor(undefined, undefined, ctx, execution.deadline),
+    {
+      outcome: payload.outcome as ScreenerRunOutcome,
+      userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+      jobId,
+    },
+  );
   return { result };
 }
 
@@ -2743,17 +2922,24 @@ async function executeFollowupDeliverCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const result = await runFollowupDeliver(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
-    channel: payload.channel as AsyncJobChannel,
-    outcome: payload.outcome as ScreenerRunOutcome,
-    artifacts: (payload.artifacts ?? []) as Array<{ key: string; fileName: string; kind?: "pdf" | "xlsx" | "csv" }>,
-    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
-    jobId,
-    tenantId: job.tenant_id ?? null,
-    ...(typeof payload.skipReason === "string" && payload.skipReason
-      ? { skipReason: payload.skipReason }
-      : {}),
-  });
+  const result = await runFollowupDeliver(
+    followupChainPortsFor(undefined, undefined, ctx, execution.deadline),
+    {
+      channel: payload.channel as AsyncJobChannel,
+      outcome: payload.outcome as ScreenerRunOutcome,
+      artifacts: (payload.artifacts ?? []) as Array<{
+        key: string;
+        fileName: string;
+        kind?: "pdf" | "xlsx" | "csv";
+      }>,
+      userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+      jobId,
+      tenantId: job.tenant_id ?? null,
+      ...(typeof payload.skipReason === "string" && payload.skipReason
+        ? { skipReason: payload.skipReason }
+        : {}),
+    },
+  );
   return { result };
 }
 
@@ -2761,15 +2947,18 @@ async function executeFollowupNotifyCapability(
   execution: AsyncCapabilityExecution,
 ): Promise<AsyncCapabilityStepResult> {
   const { ctx, job, jobId, payload } = execution;
-  const result = await runFollowupNotify(followupChainPortsFor(undefined, undefined, ctx, execution.deadline), {
-    channel: payload.channel as AsyncJobChannel,
-    event: payload.event as FollowupLifecycleEvent,
-    outcome: payload.outcome as ScreenerRunOutcome,
-    userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
-    jobId,
-    tenantId: job.tenant_id ?? null,
-    ...(typeof payload.detail === "string" ? { detail: payload.detail } : {}),
-  });
+  const result = await runFollowupNotify(
+    followupChainPortsFor(undefined, undefined, ctx, execution.deadline),
+    {
+      channel: payload.channel as AsyncJobChannel,
+      event: payload.event as FollowupLifecycleEvent,
+      outcome: payload.outcome as ScreenerRunOutcome,
+      userLogin: typeof payload.userLogin === "string" ? payload.userLogin : undefined,
+      jobId,
+      tenantId: job.tenant_id ?? null,
+      ...(typeof payload.detail === "string" ? { detail: payload.detail } : {}),
+    },
+  );
   return { result };
 }
 
@@ -2789,16 +2978,18 @@ async function executeShardExecuteCapability(
   // completing a scan the new path never sees. Stock rows execute
   // below, unchanged. The refusal runs before any import or
   // executor touch, so it needs nothing but the payload.
-  const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+  const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
   if (shardPayload?.chain?.screenType === "options") {
-    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
       `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
     );
   }
   // Issue #1355: one shard of a sharded scheduled screen. The
   // executor owns policy + job state; the handler owns the
   // shard's work (providers, pipeline, store seams).
-  const { executeShardJob, resolveShardChainSource } = await import("../../../services/shardExecutors");
+  const { executeShardJob, resolveShardChainSource } =
+    await import("../../../services/shardExecutors");
   const { ETradeService } = await import("../../../services/etrade");
   // Issue #3655: one E*TRADE factory closure, shared by the legacy
   // executor seam and the broker-aware chain-source resolver
@@ -2808,45 +2999,47 @@ async function executeShardExecuteCapability(
     new ETradeService(ctx.getOrm(), ctx.env, userLogin, environment);
   result = await Promise.race([
     executeShardJob(
-    {
-      sql: ctx.agentCtx.storage.sql,
-      env: ctx.env as unknown as Record<string, unknown>,
-      orm: ctx.getOrm(),
-      storage: ctx.agentCtx.storage,
-      createETradeService,
-      // Issue #3655: broker-aware chain source (tenant broker →
-      // Alpaca platform chain source / etrade client /
-      // provider_unsupported). Without this the sharded options
-      // executor would fetch E*TRADE chains for every tenant.
-      resolveChainSource: (chain) =>
-        resolveShardChainSource(
-          {
-            env: ctx.env as unknown as Record<string, unknown>,
-            orm: ctx.getOrm(),
-            createETradeService,
-          },
-          chain
-        ),
-      sessionId: ctx.sessionKey(),
-      // Issue #6558: the deadline signal rides the shard deps;
-      // the internal provider fetches (engine/agents/screener)
-      // do not consume it yet — follow-up work, not this slice.
-      signal: executionDeadline.signal,
-      // Issue #4417: persist each failed shard attempt on the job row —
-      // durable across a host restart, best-effort by contract.
-      recordAttempt: (attempt: number, error: unknown) => {
-        try {
-          void execution.queue.appendAttempt(jobId, {
-            attempt,
-            error: error instanceof Error ? error.message : String(error),
-            at: new Date().toISOString(),
-          }).catch(() => {});
-        } catch {
-          // History is evidence; it never fails the shard.
-        }
+      {
+        sql: ctx.agentCtx.storage.sql,
+        env: ctx.env as unknown as Record<string, unknown>,
+        orm: ctx.getOrm(),
+        storage: ctx.agentCtx.storage,
+        createETradeService,
+        // Issue #3655: broker-aware chain source (tenant broker →
+        // Alpaca platform chain source / etrade client /
+        // provider_unsupported). Without this the sharded options
+        // executor would fetch E*TRADE chains for every tenant.
+        resolveChainSource: (chain) =>
+          resolveShardChainSource(
+            {
+              env: ctx.env as unknown as Record<string, unknown>,
+              orm: ctx.getOrm(),
+              createETradeService,
+            },
+            chain,
+          ),
+        sessionId: ctx.sessionKey(),
+        // Issue #6558: the deadline signal rides the shard deps;
+        // the internal provider fetches (engine/agents/screener)
+        // do not consume it yet — follow-up work, not this slice.
+        signal: executionDeadline.signal,
+        // Issue #4417: persist each failed shard attempt on the job row —
+        // durable across a host restart, best-effort by contract.
+        recordAttempt: (attempt: number, error: unknown) => {
+          try {
+            void execution.queue
+              .appendAttempt(jobId, {
+                attempt,
+                error: error instanceof Error ? error.message : String(error),
+                at: new Date().toISOString(),
+              })
+              .catch(() => {});
+          } catch {
+            // History is evidence; it never fails the shard.
+          }
+        },
       },
-    },
-    shardPayload
+      shardPayload,
     ),
     executionDeadline.promise,
   ]);
@@ -2865,22 +3058,23 @@ async function executeFeedSnapshotCapability(
   // (providers, producer, store seams) — the shard.execute idiom.
   const { executeFeedSnapshotJob } = await import("../../../services/feedSnapshotJob");
   const { ETradeService } = await import("../../../services/etrade");
-  const feedPayload = payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+  const feedPayload =
+    payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
   result = await Promise.race([
     executeFeedSnapshotJob(
-    {
-      sql: ctx.agentCtx.storage.sql,
-      env: ctx.env as unknown as Record<string, unknown>,
-      orm: ctx.getOrm(),
-      createETradeService: (userLogin, environment) =>
-        new ETradeService(ctx.getOrm(), ctx.env, userLogin, environment),
-      sessionId: ctx.sessionKey(),
-      // Issue #6558: the deadline signal rides the feed deps;
-      // the internal provider fetches do not consume it yet —
-      // follow-up work, not this slice.
-      signal: executionDeadline.signal,
-    },
-    feedPayload
+      {
+        sql: ctx.agentCtx.storage.sql,
+        env: ctx.env as unknown as Record<string, unknown>,
+        orm: ctx.getOrm(),
+        createETradeService: (userLogin, environment) =>
+          new ETradeService(ctx.getOrm(), ctx.env, userLogin, environment),
+        sessionId: ctx.sessionKey(),
+        // Issue #6558: the deadline signal rides the feed deps;
+        // the internal provider fetches do not consume it yet —
+        // follow-up work, not this slice.
+        signal: executionDeadline.signal,
+      },
+      feedPayload,
     ),
     executionDeadline.promise,
   ]);
@@ -2895,7 +3089,8 @@ async function executeNlqExecuteCapability(
   let result: unknown;
   let responseStatus: number | undefined;
   const query = String(payload.query || "").trim();
-  if (!query) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "NLQ job requires a non-empty query.");
+  if (!query)
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "NLQ job requires a non-empty query.");
   // #1722: NLQ_MODE, run (payload `mode`) > session > user
   // (payload scopedNlqModes, set by the job submitter) > global
   // env > built-in "rest". An invalid winning value fails closed
@@ -2907,13 +3102,14 @@ async function executeNlqExecuteCapability(
   // MCP-direct shape — the full function with NO options (no
   // ports, no stores, no runners). Identity is not switched:
   // payload userLogin / session key in both modes.
-  const jobUserLoginForNlq = typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
+  const jobUserLoginForNlq =
+    typeof payload.userLogin === "string" ? payload.userLogin : ctx.sessionKey();
   const resolvedNlqMode = resolveNlqMode(
     levelsForNlq(
       (payload as { scopedNlqModes?: { session?: unknown; user?: unknown } }).scopedNlqModes,
       (payload as { mode?: unknown }).mode,
-      (ctx.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH]
-    )
+      (ctx.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH],
+    ),
   );
   if (resolvedNlqMode.invalid) {
     structuredLog.error("asyncJobs.nlq_mode_invalid", {
@@ -2929,45 +3125,81 @@ async function executeNlqExecuteCapability(
   }
   // #2303: ports for the REST-mode discovery runner (the
   // mcp mode takes no options, unchanged).
-  const nlqDpPorts =
-    resolvedNlqMode.mode === "mcp" ? null : await buildDataProviderPorts(ctx.env);
+  const nlqDpPorts = resolvedNlqMode.mode === "mcp" ? null : await buildDataProviderPorts(ctx.env);
   result = await Promise.race([
     resolvedNlqMode.mode === "mcp"
-    ? executeNaturalLanguageQuery(
-        ctx.getOrm(),
-        ctx.sessionKey(),
-        query,
-        ctx.env,
-        jobUserLoginForNlq,
-        getUserDid(ctx.sessionKey()),
-      )
-    : executeNaturalLanguageQuery(
-        ctx.getOrm(),
-        ctx.sessionKey(),
-        query,
-        ctx.env,
-        jobUserLoginForNlq,
-        getUserDid(ctx.sessionKey()),
-        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
-            // Issue #6503 — the start-paused control, resolved here so
-            // a schedule created through chat/NLQ starts active when
-            // the control is off (resume arms it through the NLQ
-            // port's alarms).
-            startPaused: resolveEffectiveScheduleStartPaused(ctx.agentCtx.storage.sql, ctx.env).paused,
-            // Issue #6722 — the paused-trigger switch, resolved here
-            // so a paused record can be triggered through chat/NLQ
-            // when the switch is on (default OFF keeps the 409).
-            allowPausedTrigger:
-              resolveEffectiveSchedulePausedTriggerEnabled(ctx.agentCtx.storage.sql, ctx.env).enabled,
-            alarms: nlqPortToScheduleAlarms(ctx.nlqSchedulingPort(), () =>
-              resolveEffectiveScheduleFloor(ctx.agentCtx.storage.sql, ctx.env).seconds,
+      ? executeNaturalLanguageQuery(
+          ctx.getOrm(),
+          ctx.sessionKey(),
+          query,
+          ctx.env,
+          jobUserLoginForNlq,
+          getUserDid(ctx.sessionKey()),
+        )
+      : executeNaturalLanguageQuery(
+          ctx.getOrm(),
+          ctx.sessionKey(),
+          query,
+          ctx.env,
+          jobUserLoginForNlq,
+          getUserDid(ctx.sessionKey()),
+          {
+            scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns,
+            profileStore: (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles,
+            schedulingPort: ctx.nlqSchedulingPort(),
+            agentScheduleCapability: await createAgentScheduleExecutorDepsForDo(
+              ctx.env,
+              (type, payload) => ctx.audit(type, "orchestrator", payload),
+              {
+                sdk: nlqPortToAgentSdkAdapter(
+                  ctx.nlqSchedulingPort(),
+                  createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules,
+                  {
+                    // Issue #6503 — the start-paused control, resolved here so
+                    // a schedule created through chat/NLQ starts active when
+                    // the control is off (resume arms it through the NLQ
+                    // port's alarms).
+                    startPaused: (await resolveEffectiveScheduleStartPaused(ctx.env)).paused,
+                    // Issue #6722 — the paused-trigger switch, resolved here
+                    // so a paused record can be triggered through chat/NLQ
+                    // when the switch is on (default OFF keeps the 409).
+                    allowPausedTrigger: (
+                      await resolveEffectiveSchedulePausedTriggerEnabled(ctx.env)
+                    ).enabled,
+                    alarms: nlqPortToScheduleAlarms(
+                      ctx.nlqSchedulingPort(),
+                      async () => (await resolveEffectiveScheduleFloor(ctx.env)).seconds,
+                    ),
+                  },
+                ),
+              },
             ),
-          }) }), stockScreenPort: ctx.nlqStockScreenPort(), discoveryRunner: createDiscoveryService({ env: ctx.env, userLogin: jobUserLoginForNlq, orm: ctx.getOrm(), sql: ctx.agentCtx.storage.sql, blobStorage: ctx.agentCtx.storage, platform: TradingPlatformRegistry.getPlatform(await resolveTenantBroker(ctx.env), ctx.env, ctx.getOrm(), jobUserLoginForNlq), ...(nlqDpPorts?.config ? { configPort: nlqDpPorts.config } : {}), ...(nlqDpPorts?.captures ? { capturePort: nlqDpPorts.captures } : {}) }), fitDiscoveryRunner: createFitDiscoveryRunner({ env: ctx.env, userLogin: jobUserLoginForNlq, sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage }),
+            stockScreenPort: ctx.nlqStockScreenPort(),
+            discoveryRunner: createDiscoveryService({
+              env: ctx.env,
+              userLogin: jobUserLoginForNlq,
+              orm: ctx.getOrm(),
+              blobStorage: ctx.agentCtx.storage,
+              platform: TradingPlatformRegistry.getPlatform(
+                await resolveTenantBroker(ctx.env),
+                ctx.env,
+                ctx.getOrm(),
+                jobUserLoginForNlq,
+              ),
+              configPort: nlqDpPorts!.config,
+              capturePort: nlqDpPorts!.captures,
+            }),
+            fitDiscoveryRunner: createFitDiscoveryRunner({
+              env: ctx.env,
+              userLogin: jobUserLoginForNlq,
+              storage: ctx.agentCtx.storage,
+            }),
             // Issue #6558: the deadline signal rides the NLQ
             // options; the runners do not consume it yet —
             // follow-up work, not this slice.
-            signal: executionDeadline.signal },
-    ),
+            signal: executionDeadline.signal,
+          },
+        ),
     executionDeadline.promise,
   ]);
   return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
@@ -2999,8 +3231,12 @@ export const ASYNC_CAPABILITY_HANDLERS: Record<AsyncCapability, AsyncCapabilityS
  * engine counterpart and read as the normalizer's manual default —
  * never an invented trigger.
  */
-export function asyncJobTriggerToRunTrigger(trigger: AsyncJobTrigger | null | undefined): JobRunTrigger | undefined {
-  return trigger === "scheduled" || trigger === "manual" || trigger === "autopilot" ? trigger : undefined;
+export function asyncJobTriggerToRunTrigger(
+  trigger: AsyncJobTrigger | null | undefined,
+): JobRunTrigger | undefined {
+  return trigger === "scheduled" || trigger === "manual" || trigger === "autopilot"
+    ? trigger
+    : undefined;
 }
 
 /**
@@ -3030,7 +3266,6 @@ export function createAsyncCapabilityEngine(): {
   return { control, runStore, stores };
 }
 
-
 export async function executeAsyncJob(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
@@ -3052,10 +3287,15 @@ export async function executeAsyncJob(
     if (remainingSeconds > 0) {
       // Issue #3121 S1 — an early-fire re-arm is framework machinery:
       // origin system / recovery provenance, as on the recovery path.
-      await deps.schedule(remainingSeconds, "executeAsyncJob", { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload, {
-        idempotent: true,
-        retry: { maxAttempts: 1 },
-      });
+      await deps.schedule(
+        remainingSeconds,
+        "executeAsyncJob",
+        { jobId, provenance: recoveryProvenance() } satisfies AsyncJobPayload,
+        {
+          idempotent: true,
+          retry: { maxAttempts: 1 },
+        },
+      );
       return;
     }
   }
@@ -3074,7 +3314,11 @@ export async function executeAsyncJob(
   if (!(await family.queue.claim(jobId, deps.sessionKey(), now, hostVersion))) return;
 
   const job = await family.read.getClaimed(jobId, deps.sessionKey());
-  if (!job) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} disappeared after it was claimed.`);
+  if (!job)
+    throw asyncJobError(
+      "FAILURE_ASYNC_JOB_FAILED",
+      `Async job ${jobId} disappeared after it was claimed.`,
+    );
   // #3309 (15-factor F14 Telemetry): the claim is the point the live
   // job's trail went dark — queued was audited at submit, completed /
   // failed at the end, but nothing marked the start. Audit the start
@@ -3118,7 +3362,9 @@ export async function executeAsyncJob(
   // also aborts its signal on fire, and every leg below
   // receives it — a leg that observes the signal stops instead
   // of running on after the row is terminal.
-  const executionDeadline = createExecutionDeadline(resolveAsyncJobMaxRuntimeMs(deps.env as unknown as Record<string, unknown>));
+  const executionDeadline = createExecutionDeadline(
+    resolveAsyncJobMaxRuntimeMs(deps.env as unknown as Record<string, unknown>),
+  );
   // Consolidation C3 (#1277): stage identity for transition recording
   // (in scope for both the completion and failure paths below).
   const jobStage = PIPELINE_STAGES.find((s) => s === job.stage);
@@ -3159,7 +3405,10 @@ export async function executeAsyncJob(
         capability: job.capability,
         reason: identity.reason,
       });
-      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${identity.reason}`);
+      throw asyncJobError(
+        "FAILURE_ASYNC_JOB_FAILED",
+        `Async job dispatch denied: ${identity.reason}`,
+      );
     }
     if (identity.kind === "service") {
       const store = deps.serviceMembershipStore;
@@ -3181,7 +3430,10 @@ export async function executeAsyncJob(
           reason: decision.reason,
           ...(decision.detail ? { detail: decision.detail } : {}),
         });
-        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${decision.reason}`);
+        throw asyncJobError(
+          "FAILURE_ASYNC_JOB_FAILED",
+          `Async job dispatch denied: ${decision.reason}`,
+        );
       }
     }
     // #3154 (Q6): revocation-mid-run consumer — an owner job
@@ -3214,7 +3466,10 @@ export async function executeAsyncJob(
           reason: owner.reason,
           ...(owner.detail ? { detail: owner.detail } : {}),
         });
-        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${owner.reason}`);
+        throw asyncJobError(
+          "FAILURE_ASYNC_JOB_FAILED",
+          `Async job dispatch denied: ${owner.reason}`,
+        );
       }
     }
 
@@ -3243,7 +3498,9 @@ export async function executeAsyncJob(
       // engine unit: a capability step observing the step
       // context's signal stops when the deadline fires.
       signal: executionDeadline.signal,
-      trigger: asyncJobTriggerToRunTrigger((await getAsyncJob(execution, universal, deps, jobId))?.trigger),
+      trigger: asyncJobTriggerToRunTrigger(
+        (await getAsyncJob(execution, universal, deps, jobId))?.trigger,
+      ),
     });
     if (unit.state === "failed") {
       // Issue #6558 — render the unit's cataloged code into the
@@ -3257,9 +3514,7 @@ export async function executeAsyncJob(
         unit.error ?? `Async capability ${job.capability} failed.`,
       );
     }
-    const stepOutput = unit.output as
-      | { result?: unknown; responseStatus?: number }
-      | undefined;
+    const stepOutput = unit.output as { result?: unknown; responseStatus?: number } | undefined;
     result = stepOutput?.result;
     responseStatus = stepOutput?.responseStatus;
 
@@ -3273,7 +3528,10 @@ export async function executeAsyncJob(
       stampLedgerLinkageIntoResult(payload, result, jobId),
     );
     if (new TextEncoder().encode(serializedResult).byteLength > 12_000_000) {
-      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job result exceeds the 12 MB serialized result limit.");
+      throw asyncJobError(
+        "FAILURE_ASYNC_JOB_FAILED",
+        "Async job result exceeds the 12 MB serialized result limit.",
+      );
     }
     const completedAt = new Date().toISOString();
     await family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
@@ -3284,7 +3542,11 @@ export async function executeAsyncJob(
     if (jobStage) {
       const stageResult = (result ?? {}) as { status?: unknown; reason?: unknown };
       const stageStatus =
-        stageResult.status === "skipped" ? "skipped" : stageResult.status === "held" ? "held" : "completed";
+        stageResult.status === "skipped"
+          ? "skipped"
+          : stageResult.status === "held"
+            ? "held"
+            : "completed";
       recordStageTransition(execution, universal, deps, {
         userLogin: jobUserLogin,
         stage: jobStage,
@@ -3302,8 +3564,8 @@ export async function executeAsyncJob(
     // never fail the completed shard.
     if (job.capability === "shard.execute" && jobStage && jobChainId) {
       try {
-        const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
-        const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
+        const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
+        const shardPayload = payload as unknown as import("./shardJobs").ShardPayload;
         if (shardPayload?.chain) {
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
@@ -3314,9 +3576,7 @@ export async function executeAsyncJob(
             completedKey: shardPayload.shard.key,
             rootJobId: completed?.parentJobId ?? jobId,
             assembleJobId:
-              shardPayload.shard.key === "assemble"
-                ? jobId
-                : (completed?.parentJobId ?? jobId),
+              shardPayload.shard.key === "assemble" ? jobId : (completed?.parentJobId ?? jobId),
             nowIso: completedAt,
           });
           for (const spec of specs) {
@@ -3352,12 +3612,17 @@ export async function executeAsyncJob(
     if (job.capability === "feed.snapshot" && jobStage === "feed" && jobChainId) {
       try {
         const { planFeedGenerateJobs } = await import("../../../services/feedSnapshotJob");
-        const feedResult = result as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobResult;
-        const feedPayload = payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+        const feedResult =
+          result as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobResult;
+        const feedPayload =
+          payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
         const specs = planFeedGenerateJobs({
           feedJobId: jobId,
           chainId: jobChainId,
-          userLogin: typeof feedPayload?.userLogin === "string" ? feedPayload.userLogin : (jobUserLogin ?? deps.sessionKey()),
+          userLogin:
+            typeof feedPayload?.userLogin === "string"
+              ? feedPayload.userLogin
+              : (jobUserLogin ?? deps.sessionKey()),
           environment: feedPayload?.environment,
           result: feedResult,
         });
@@ -3390,9 +3655,14 @@ export async function executeAsyncJob(
           typeof httpResult?.body === "string" ? httpResult.body : "",
         );
         if (outcome) {
-          const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
+          const config = resolveScreenerFollowupConfig(
+            deps.env as unknown as Record<string, unknown>,
+          );
           const headers = (payload.headers || {}) as Record<string, string>;
-          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : deps.sessionKey();
+          const userLogin =
+            typeof headers["x-user-login"] === "string"
+              ? headers["x-user-login"]
+              : deps.sessionKey();
           // Consolidation C4 (#1329): a staged http.request job plans
           // its serve/deliver stages with per-stage delays instead of
           // the legacy immediate chain. The job row carries the stage
@@ -3409,7 +3679,9 @@ export async function executeAsyncJob(
             config,
             jobId,
             userLogin,
-            httpChain ? { chainId: httpChain.chainId, nowIso: new Date().toISOString() } : undefined,
+            httpChain
+              ? { chainId: httpChain.chainId, nowIso: new Date().toISOString() }
+              : undefined,
           );
           for (const spec of initialSpecs) {
             await submitAsyncJob(execution, universal, deps, spec);
@@ -3418,8 +3690,11 @@ export async function executeAsyncJob(
           // the same completion point — Slack + email, tracked.
           // Issue #1228: with the report chain planned, the delivery
           // is the completion message on its channels (see bridge).
-          const suppressChannels = initialSpecs.length > 0 ? plannedDeliveryChannels(outcome, config) : undefined;
-          await submitLifecycleNotifications(execution, universal, 
+          const suppressChannels =
+            initialSpecs.length > 0 ? plannedDeliveryChannels(outcome, config) : undefined;
+          await submitLifecycleNotifications(
+            execution,
+            universal,
             deps,
             outcome.success ? "completed" : "failed",
             outcome,
@@ -3446,13 +3721,18 @@ export async function executeAsyncJob(
     // (parented to the MAIN job, not the report). Same never-fail rule.
     if (job.capability === "followup.report") {
       try {
-        const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
-        const outcome = (payload as { outcome?: import("@supra/pub/delivery").ScreenerRunOutcome }).outcome;
-        const userLogin = typeof (payload as { userLogin?: unknown }).userLogin === "string"
-          ? (payload as { userLogin: string }).userLogin
-          : deps.sessionKey();
+        const config = resolveScreenerFollowupConfig(
+          deps.env as unknown as Record<string, unknown>,
+        );
+        const outcome = (payload as { outcome?: import("@supra/pub/delivery").ScreenerRunOutcome })
+          .outcome;
+        const userLogin =
+          typeof (payload as { userLogin?: unknown }).userLogin === "string"
+            ? (payload as { userLogin: string }).userLogin
+            : deps.sessionKey();
         if (outcome) {
-          const mainJobId = (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
+          const mainJobId =
+            (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
           // Consolidation C3 (#1277): in chain mode the completed
           // serve stage's payload carries the chain config + id, so
           // the deliver stages planned here inherit their own delay
@@ -3489,14 +3769,21 @@ export async function executeAsyncJob(
 
     // Issue #1123 S4: a delivery that actually sent announces itself —
     // 'delivered' notifications parented to the MAIN job.
-    if (job.capability === "followup.deliver" && (result as { status?: string } | undefined)?.status === "sent") {
+    if (
+      job.capability === "followup.deliver" &&
+      (result as { status?: string } | undefined)?.status === "sent"
+    ) {
       try {
         const outcome = (payload as { outcome?: ScreenerRunOutcome }).outcome;
         const channel = payload.channel as AsyncJobChannel;
-        const userLogin = typeof payload.userLogin === "string" ? payload.userLogin : deps.sessionKey();
+        const userLogin =
+          typeof payload.userLogin === "string" ? payload.userLogin : deps.sessionKey();
         if (outcome) {
-          const mainJobId = (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
-          await submitLifecycleNotifications(execution, universal,
+          const mainJobId =
+            (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId;
+          await submitLifecycleNotifications(
+            execution,
+            universal,
             deps,
             "delivered",
             outcome,
@@ -3538,7 +3825,12 @@ export async function executeAsyncJob(
     // stuck row.
     const errorCode = resolveJobFailureCode(error);
     await family.queue.failRunning(jobId, message, completedAt, errorCode);
-    deps.audit("async_job.failed", "orchestrator", { jobId, capability: job.capability, error: message, errorCode });
+    deps.audit("async_job.failed", "orchestrator", {
+      jobId,
+      capability: job.capability,
+      error: message,
+      errorCode,
+    });
     // Consolidation C3 (#1277): a failed stage is the chain's stop
     // point — recorded per stage with its reason; nothing downstream
     // was scheduled (the completion hooks above never ran).
@@ -3593,7 +3885,11 @@ export async function executeAsyncJob(
             // assignable to SlackDeliveryEnv's string index
             // (same cast as server.ts); delivery reads only the
             // string Slack fields at runtime.
-            postSlackText({ post: fetchSlackPost, env: deps.env as unknown as SlackDeliveryEnv, text }),
+            postSlackText({
+              post: fetchSlackPost,
+              env: deps.env as unknown as SlackDeliveryEnv,
+              text,
+            }),
         },
       ).catch(() => {
         // maybeAlertServeFailure never throws by contract; this
@@ -3605,9 +3901,9 @@ export async function executeAsyncJob(
     // partial report is never silently produced downstream.
     if (job.capability === "shard.execute" && jobStage === "feed" && jobChainId) {
       let shardKey = "unknown";
-      let failedPayload: import("../../../services/shardJobs").ShardPayload | undefined;
+      let failedPayload: import("./shardJobs").ShardPayload | undefined;
       try {
-        const parsed = JSON.parse(job.payload_json) as import("../../../services/shardJobs").ShardPayload;
+        const parsed = JSON.parse(job.payload_json) as import("./shardJobs").ShardPayload;
         failedPayload = parsed;
         if (typeof parsed?.shard?.key === "string") shardKey = parsed.shard.key;
       } catch {
@@ -3624,7 +3920,7 @@ export async function executeAsyncJob(
         // reached a terminal state, assemble the qualified results even
         // when one or more symbols exhausted their retries.
         try {
-          const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
+          const { planShardAdvance, chainRowsFromSql } = await import("./shardJobs");
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,
@@ -3633,9 +3929,14 @@ export async function executeAsyncJob(
             completedKey: shardKey,
             rootJobId: (await getAsyncJob(execution, universal, deps, jobId))?.parentJobId ?? jobId,
             nowIso: completedAt,
-          })) await submitAsyncJob(execution, universal, deps, spec);
+          }))
+            await submitAsyncJob(execution, universal, deps, spec);
         } catch (hookError) {
-          deps.audit("shard.advance_failed", "orchestrator", { jobId, chainId: jobChainId, error: hookError instanceof Error ? hookError.message : String(hookError) });
+          deps.audit("shard.advance_failed", "orchestrator", {
+            jobId,
+            chainId: jobChainId,
+            error: hookError instanceof Error ? hookError.message : String(hookError),
+          });
         }
       } else {
         structuredLog.error("asyncJobs.sharded_chain_blocked", {
@@ -3662,12 +3963,19 @@ export async function executeAsyncJob(
       } catch {
         failurePayload = {};
       }
-      const kind = screenerKindForPath(typeof failurePayload.pathAndQuery === "string" ? failurePayload.pathAndQuery : "");
+      const kind = screenerKindForPath(
+        typeof failurePayload.pathAndQuery === "string" ? failurePayload.pathAndQuery : "",
+      );
       if (kind) {
         try {
           const headers = (failurePayload.headers ?? {}) as Record<string, unknown>;
-          const userLogin = typeof headers["x-user-login"] === "string" ? headers["x-user-login"] : deps.sessionKey();
-          await submitLifecycleNotifications(execution, universal, 
+          const userLogin =
+            typeof headers["x-user-login"] === "string"
+              ? headers["x-user-login"]
+              : deps.sessionKey();
+          await submitLifecycleNotifications(
+            execution,
+            universal,
             deps,
             "failed",
             { kind, trigger: "manual", success: false, pdfKeys: [], error: message },

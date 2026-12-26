@@ -26,7 +26,6 @@ export {
   publishDocumentByReference,
 } from "./adapters/documentPublish";
 export {
-  type DiscoveryReportStorage,
   generateAndStoreDiscoveryReport,
   buildDiscoveryCanonicalBody,
 } from "./adapters/discoveryReportPublish";

@@ -10,3 +10,17 @@
  * no deep imports into capability internals.
  */
 export { SUPRAEXE_IDENTITY } from "./core/identity";
+export { createD1LadderStateStore } from "./adapters/d1LadderStateAdapter";
+export {
+  proposeStockTradeViaDoor,
+  startTradeApprovalViaDoor,
+} from "./doors/tradingDoor";
+export {
+  TRADING_DOORS,
+  TRADING_OPERATIONS,
+  TRADING_MCP_TOOL_METADATA,
+  executeTradingTool,
+  isTradingTool,
+  registerTradingMcpTools,
+} from "./doors/tradingMcpTools";
+export { sendPreTradeApprovalTicketViaDoor } from "./doors/approvalTicketDoor";

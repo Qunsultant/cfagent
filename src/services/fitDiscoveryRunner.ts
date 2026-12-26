@@ -69,10 +69,11 @@ import {
 import {
   isNlqFitDiscoveryEnabled,
   isWeightsV2RankingEnabled,
-  settingReadFromSql,
+  settingReadFromEnv,
   type ScreeningSettingRead,
 } from "./screeningFlags";
 import { recordScreeningActivity } from "./screeningActivity";
+import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -97,8 +98,6 @@ const STATUS_RANK: Record<string, number> = {
   unverified: 2,
   rejected: 3,
 };
-
-type SqlExec = { exec: (q: string, ...a: unknown[]) => Iterable<unknown> };
 
 /**
  * Pure re-ranking: apply v2 weights (keyed by weightsV2Key) to a
@@ -192,8 +191,6 @@ export interface FitDiscoveryRunner {
 export function createFitDiscoveryRunner(deps: {
   env?: Env;
   userLogin: string;
-  /** Store for flags, weights, and the activity log (DO SqlStorage or DatabaseORM). */
-  sql?: SqlExec;
   settingRead?: ScreeningSettingRead;
   /** Test seam: supply a provider instead of the live E*TRADE-backed one. */
   provider?: ResearchDataProvider;
@@ -206,7 +203,7 @@ export function createFitDiscoveryRunner(deps: {
   storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> };
 }): FitDiscoveryRunner {
   const settingRead =
-    deps.settingRead ?? (deps.sql ? settingReadFromSql(deps.sql) : null);
+    deps.settingRead ?? (deps.env ? settingReadFromEnv(deps.env) : null);
   return {
     async run(request: DiscoveryModeRequest): Promise<FitDiscoveryRunOutcome> {
       if (settingRead && !await isNlqFitDiscoveryEnabled(settingRead)) {
@@ -227,13 +224,17 @@ export function createFitDiscoveryRunner(deps: {
       // deps (honestly-null technicals) instead of failing the run
       // — the old yahooHistory contract. See
       // resolveYahooHistoryDeps.
+      const providerPorts = deps.env
+        ? await buildDataProviderPorts(deps.env).catch(() => null)
+        : null;
       const historyDeps =
-        deps.sql && deps.env
+        providerPorts && deps.env
           ? await resolveYahooHistoryDeps({
-              sql: deps.sql,
               env: deps.env,
               userLogin: deps.userLogin,
               runId: crypto.randomUUID(),
+              configPort: providerPorts.config,
+              capturePort: providerPorts.captures,
               ...(deps.storage ? { blobStorage: deps.storage as never } : {}),
             })
           : undefined;
@@ -244,13 +245,14 @@ export function createFitDiscoveryRunner(deps: {
       // with honestly-empty universes (listings degrade to []), never
       // a direct fetch. Decision D2: captures use a generated run id.
       let universeDeps: NasdaqUniverseDeps | undefined;
-      if (deps.sql && deps.env) {
+      if (providerPorts && deps.env) {
         try {
           const universeBundle = await nasdaqUniverseRouteBundle({
-            sql: deps.sql,
             env: deps.env,
             userLogin: deps.userLogin,
             runId: crypto.randomUUID(),
+            configPort: providerPorts.config,
+            capturePort: providerPorts.captures,
             ...(deps.storage ? { storage: deps.storage as never } : {}),
           });
           const universeProvider = nasdaqUniverseProviderFromRoute(
@@ -362,27 +364,27 @@ export function createFitDiscoveryRunner(deps: {
       let result = raw;
       let weightsApplied = false;
       let notes: string[] = [];
-      if (deps.sql && settingRead && await isWeightsV2RankingEnabled(settingRead)) {
+      if (deps.env && settingRead && await isWeightsV2RankingEnabled(settingRead)) {
         const regime = OUTLOOK_TO_WEIGHTS_REGIME[request.outlook];
-        const weights = getStrategyWeightsV2(deps.sql);
+        const weights = await getStrategyWeightsV2(deps.env);
         const blended = applyWeightsV2Ranking(raw, weights, regime);
         result = blended.result;
         notes = blended.notes;
         weightsApplied = notes.length > 0;
       }
 
-      if (deps.sql) {
+      if (deps.env) {
         const summary =
           result.direction === "name_to_strategies"
             ? `Fit discovery (NLQ) for ${result.result.symbol}: ${result.result.candidates.length} candidate(s), ${result.result.rejected.length} rejected${weightsApplied ? "; ranking adjusted by weights v2" : ""}.`
             : `Fit discovery (NLQ) for ${result.result.structure}: ${result.result.ranked.length} name(s) ranked, ${result.result.rejected.length} not scored${weightsApplied ? "; ranking adjusted by weights v2" : ""}.`;
-        recordScreeningActivity(deps.sql, {
+        await recordScreeningActivity(undefined as never, {
           userLogin: deps.userLogin,
           kind: "discovery_run",
           summary,
           detail: { direction: result.direction, weightsApplied, notes },
           actor: "nlq-fit-discovery",
-        });
+        }, deps.env);
       }
 
       return { ok: true, result, weightsApplied, notes };

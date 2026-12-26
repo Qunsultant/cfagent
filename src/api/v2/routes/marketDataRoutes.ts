@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Market Data, Reports & Retrieval routes (stock-screener operations: SupraRes doors, #7835)
- * (Domain #1 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #1 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import {
@@ -78,6 +78,7 @@ import {
 } from "./domainBridge";
 import type { Env } from "../../../types";
 import { registerScreenerRoutes } from "../../../supra/suprares/doors/screenerRoutes";
+import { registerOptionsRoutes } from "../../../supra/suprares/doors/optionsRoutes";
 
 const TAG = "Market data & screens";
 
@@ -429,6 +430,8 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
   // SupraRes doors and registered from that definition — no
   // bridged wrapper or prefix dispatch serves them here.
   registerScreenerRoutes(app);
+  // #8031: options operations defined once in SupraRes doors.
+  registerOptionsRoutes(app);
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG });
   }

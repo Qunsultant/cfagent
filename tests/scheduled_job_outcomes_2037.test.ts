@@ -23,7 +23,7 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
 } from "../src/observability/scheduledJobOutcomes";
-import { resolveScheduledJobAlertThreshold } from "../src/config/scheduledJobAlert";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
@@ -32,7 +32,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 // #6102: static import, not a dynamic import inside the tests —
 // the screenerResearch graph takes 15–22s to load the first time
 // (measured 2026-11-25), which exceeds the 25s per-test timeout
@@ -349,7 +349,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,
-        getResearchAgent: () => null,
+        getResearchExecutor: () => null,
         runResearchAndPublish: vi.fn(async () => ({ success: true })),
         getOrm: () => ({}),
         readSettingRaw: () => null,
@@ -394,7 +394,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,
-        getResearchAgent: () => ({
+        getResearchExecutor: () => ({
           getTrackRecord: async () => ({ ideas: [] }),
           getResearchConfig: async () => null,
         }),

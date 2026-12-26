@@ -34,10 +34,10 @@ vi.mock("../src/orchestrate", () => ({
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { SlackPostFn } from "@supra/pub";
-import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
+import { createSocialStoresFromEnv } from "../src/supra/suprapub/adapters/d1SocialAdapter";
 
 const MON_0900 = "2026-10-26T13:00:00Z";
 const TUE_0900 = "2026-10-27T13:00:00Z";

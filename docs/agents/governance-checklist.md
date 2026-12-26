@@ -1,4 +1,4 @@
-# Governance checklist — daily lead duty
+# Governance checklist — daily lead duty (sole duty: prove SupraOne today)
 
 Status: Active, 2026-12-13 (#7724). Home:
 `docs/agents/governance-checklist.md`, indexed from the process index
@@ -31,12 +31,19 @@ Counting detects; it never substitutes for fixing.
 | 10 | Capability no movement, no blocker | Daily governance: movement or named blocker | Each capability program: moved yesterday or blocker named; silence is a finding |
 | 11 | Duplicate implementation | suprahub-SW-1; One-Way Building suprahub-SW-5 | Second implementation of a responsibility; register/census evidence |
 | 12 | Legacy API surface not V2 | V2 api/mcp/services: one zod schema, parallel doors | Touched surfaces not converged to `/api/v2/` + MCP door; legacy-only endpoints named |
+| 13 | Guard workflow silently not running (startup_failure, blocked trigger, dead schedule) | Anti-work-loss (gitops §11, §24); a guard that does not run is a finding, not a pass | Actions: any run concluding `startup_failure` since yesterday; each `pull_request_target` workflow (register via process index) has an Active event policy and a successful run within 7 days; review everything the watchdog filed since yesterday (`self-heal` label: new issues named by class, duplicates merged, stale open ones aged with owner lane); startup-failure issues triaged same day |
+| 14 | Shared/duplicated table, projection or read-model copy | suprasec-SW-3 table-ownership way (owner ruling 2026-12-17: no projections) | Table-ownership registry census (#7911): table claimed by two schemas, non-owner direct table access, synced local copy of another hub's data |
 
 ## Duty outcome
 
-A duty day produces: failures named by class, root causes, mechanism
-fixes made or filed, improvement sub-issues filed under capability
-programs. A run producing none reports itself as failed duty. Lead
+Canonical duty definition: [`../supra/supraone.md`](../supra/supraone.md) §5. This checklist is the lead's mechanical instrument for that duty; it does not define a competing duty.
+
+A duty day produces mechanically generated SupraOne proof: gate
+results, census deltas, dispositions, archive-review convergence
+(94 successor-less baseline to zero by 2026-12-30), failures named by
+class, root causes, mechanism fixes made or filed, improvement
+sub-issues only for verified gaps under capability programs. A run
+producing no proof reports itself as failed duty. Lead
 posts morning, confirms evening; co-lead 1 checks by midday, co-lead 2
 by evening; owner only for decisions. Measurement is daily by failure
 class, target zero, no monthly rollup.
@@ -126,7 +133,7 @@ flowchart TD
 - **Speculative Head Testing**: PRs are never tested in isolation. The Merge Queue rebases the PR onto the current tip of `main` (along with preceding queued PRs) into a transient branch before executing the full suite.
 - **Auto-Eviction on Race**: If `main` advances while tests run, the queued PR is automatically evicted, rebased, and re-tested, eliminating race-condition regressions.
 
-### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/verify-superseded.sh`)
+### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/ci/verify-superseded.sh`)
 - **Diff-Before-Close Rule (§11, §24)**: Before an agent or developer closes any PR as "superseded" or "duplicate", they must run:
   ```bash
   python3 scripts/ci/verify_pr_closure.py <branch>
@@ -383,7 +390,7 @@ PR updates — or explicitly states no-change for — each of:
 2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
    plus the catalogue `docs/supra/supraway.md` when a way is added,
    changed, or renumbered.
-3. **Design document** — `docs/architecture/design/` (capability design
+3. **Design document** — `docs/architecture/solution/` (capability design
    record) and `docs/architecture/adr/` when the PR makes or reverses a
    hard-to-reverse decision; a PR with no design change says so.
 4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
@@ -401,10 +408,12 @@ documents in `docs/supra/` (one per capability, plus `suprahub.md`,
 has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
 exists of 11 hubs (remaining hubs follow as their programs reach
 slice 1 — gap, named); design records: 15 in
-`docs/architecture/design/`, 37 ADRs in `docs/architecture/adr/`;
+`docs/architecture/solution/`, 37 ADRs in `docs/architecture/adr/`;
 process: `docs/agents/` (gitops, skills, governance, deprecation,
 documentation-promotion). A missing document in this inventory is a
 named gap filed under its capability program, never silently absent.
 Moved here from the archived governance-v2 on the #7749 rebase onto
 post-#7724 main, per that note — not lost in the consolidation.
 
+
+| 14 | Unindexed document, flat ADR, RCA/verification in architecture folder, PR without document update/no-change statement | document-index.md (#8003) | Not in docs/index.md/hub index; ADR outside docs/architecture/adr/<domain>/; evidence not on issue; PR body missing document matrix |

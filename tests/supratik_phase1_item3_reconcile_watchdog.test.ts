@@ -61,7 +61,7 @@ vi.mock("agents", () => ({
 
 import { DatabaseSync } from "node:sqlite";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
@@ -72,7 +72,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 // through the real Agent).
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

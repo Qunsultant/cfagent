@@ -25,10 +25,7 @@ import {
   OptionsCriteriaPanel,
   type OptionsCriteriaState,
 } from "../src/client/OptionsCriteriaPanel";
-import {
-  ScreenerPresetManager,
-  type ScreenerPreset,
-} from "../src/client/ScreenerPresetManager";
+import { ScreenerPresetManager, type ScreenerPreset } from "../src/client/ScreenerPresetManager";
 import { parseOptionScreenerFilter } from "../src/trading/screeningSchemas";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,14 +35,18 @@ let root: Root;
 
 function renderPanel(
   criteria: OptionsCriteriaState,
-  lastSentFilters: Record<string, unknown> | null = null
+  lastSentFilters: Record<string, unknown> | null = null,
 ): HTMLDivElement {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   act(() => {
     root.render(
-      <OptionsCriteriaPanel criteria={criteria} onChange={() => {}} lastSentFilters={lastSentFilters} />
+      <OptionsCriteriaPanel
+        criteria={criteria}
+        onChange={() => {}}
+        lastSentFilters={lastSentFilters}
+      />,
     );
   });
   return container;
@@ -70,7 +71,7 @@ const presetOptions: ScreenerPreset = {
 beforeEach(() => {
   (globalThis as any).fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (url.includes("/api/v2/screener/presets") && method === "GET") {
+    if (url === "/api/v2/screener/presets" && method === "GET") {
       return jsonResponse(200, {
         presets: [
           {
@@ -105,7 +106,7 @@ describe("Issue #1498 — optionsCriteriaToFilter", () => {
       moneyness: { enabled: true, value: "OTM" },
       minDelta: { enabled: true, value: "0.2" },
       maxSpreadPct: { enabled: true, value: "5" },
-      minIvPct: { enabled: true, value: "25" },
+      minImpliedVolatility: { enabled: true, value: "25" },
       maxDelta: { enabled: true, value: "" },
       minVolume: { enabled: false, value: "100" },
     };
@@ -140,7 +141,7 @@ describe("Issue #1498 — optionsCriteriaToFilter", () => {
       minDte: { enabled: true, value: "7" },
       maxDte: { enabled: true, value: "45" },
       minDelta: { enabled: true, value: "0.2" },
-      maxIvPct: { enabled: true, value: "60" },
+      maxImpliedVolatility: { enabled: true, value: "60" },
       moneyness: { enabled: true, value: "OTM" },
     };
     const parsed = parseOptionScreenerFilter(optionsCriteriaToFilter(criteria));
@@ -186,8 +187,9 @@ describe("Issue #1498 — optionsFilterToCriteria", () => {
         maxRho: 0.1,
         minImpliedVolatility: 0.25,
         maxImpliedVolatility: 0.6,
-      })
+      }),
     ).toEqual({
+      ...defaultOptionsCriteria,
       contractType: { enabled: true, value: "PUT" },
       moneyness: { enabled: true, value: "ITM" },
       minVolume: { enabled: true, value: "100" },
@@ -208,8 +210,8 @@ describe("Issue #1498 — optionsFilterToCriteria", () => {
       maxVega: { enabled: true, value: "0.3" },
       minRho: { enabled: true, value: "0.01" },
       maxRho: { enabled: true, value: "0.1" },
-      minIvPct: { enabled: true, value: "25" },
-      maxIvPct: { enabled: true, value: "60" },
+      minImpliedVolatility: { enabled: true, value: "25" },
+      maxImpliedVolatility: { enabled: true, value: "60" },
     });
   });
 
@@ -249,7 +251,11 @@ describe("Issue #1498 — OptionsCriteriaPanel", () => {
     root = createRoot(container);
     act(() => {
       root.render(
-        <OptionsCriteriaPanel criteria={defaultOptionsCriteria} onChange={onChange} lastSentFilters={null} />
+        <OptionsCriteriaPanel
+          criteria={defaultOptionsCriteria}
+          onChange={onChange}
+          lastSentFilters={null}
+        />,
       );
     });
     const toggle = container.querySelector('button[aria-label="Toggle Min delta"]');
@@ -293,13 +299,13 @@ describe("Issue #1498 — ScreenerPresetManager (options)", () => {
           currentFilter={{ minDelta: 0.3 }}
           filterToCriteria={optionsFilterToCriteria}
           onApplyPreset={onApplyPreset}
-        />
+        />,
       );
     });
     await act(async () => {});
     expect(container.textContent).toContain("Near-dated calls");
     const load = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent === "Load"
+      (b) => b.textContent === "Load",
     );
     expect(load).toBeDefined();
     await act(async () => {

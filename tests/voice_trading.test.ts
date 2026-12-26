@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import {
@@ -164,7 +166,7 @@ class FakeVoiceSchedulingPort implements NLQSchedulingPort {
 }
 
 describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "voice_test_trader";
 
@@ -198,9 +200,10 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       changePercent: stock.changePercent,
       marketCap: (stock.marketCap || 0) * 1e9,
     })));
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    (mockEnv as any).AGENT_DB = sql;
+    await seedVoiceBindings(mockEnv, sessionId);
   });
 
   afterEach(() => {
@@ -584,7 +587,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.spokenText).toContain("Confirm order");
 
       // Verify order ledger state in SQLite ORM
-      const savedTrade = orm.trades.findById(res.orderId!);
+      const savedTrade = await orm.trades.findById(res.orderId!);
       expect(savedTrade).toBeDefined();
       expect(savedTrade?.status).toBe("previewed");
       expect(savedTrade?.symbol).toBe("AAPL");
@@ -619,7 +622,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.spokenText).toContain("Confirm order");
 
       // Verify SQLite state
-      const savedTrade = orm.trades.findById(res.orderId!);
+      const savedTrade = await orm.trades.findById(res.orderId!);
       expect(savedTrade).toBeDefined();
       expect(savedTrade?.symbol).toBe("NVDA");
       expect(savedTrade?.quantity).toBe(1);
@@ -631,7 +634,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       const service = new ETradeVoiceTradingService(mockEnv, orm, sessionId);
 
       const orderId = "ord_6d737343";
-      orm.trades.create({
+      await orm.trades.create({ updatedAt: new Date().toISOString(),
         id: orderId,
         sessionId,
         symbol: "NVDA",
@@ -659,7 +662,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.orderStatus).toBe("executed");
       expect(res.spokenText).toMatch(/successfully executed/i);
 
-      const executedTrade = orm.trades.findById(orderId);
+      const executedTrade = await orm.trades.findById(orderId);
       expect(executedTrade?.status).toBe("executed");
     });
 
@@ -669,7 +672,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
 
       // Stage an order in SQLite
       const orderId = "ord_voice_exec_789";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: orderId,
         sessionId,
         symbol: "NVDA",
@@ -700,7 +703,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.displayMarkdown).toContain("Order Executed on E*TRADE");
 
       // Verify status transitioned to 'executed' in SQLite
-      const updated = orm.trades.findById(orderId);
+      const updated = await orm.trades.findById(orderId);
       expect(updated?.status).toBe("executed");
       expect(updated?.authorizerDid).toBe(`did:user:voice:${sessionId}`);
     });
@@ -710,7 +713,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       const service = new ETradeVoiceTradingService(mockEnv, orm, sessionId);
 
       const orderId = "ord_recent_preview_555";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: orderId,
         sessionId,
         symbol: "MSFT",
@@ -736,7 +739,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.orderStatus).toBe("executed");
       expect(res.orderId).toBe(orderId);
 
-      const updated = orm.trades.findById(orderId);
+      const updated = await orm.trades.findById(orderId);
       expect(updated?.status).toBe("executed");
     });
 
@@ -744,7 +747,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       const service = new ETradeVoiceTradingService(mockEnv, orm, sessionId);
 
       const orderId = "ord_voice_cancel_111";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: orderId,
         sessionId,
         symbol: "TSLA",
@@ -772,7 +775,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(res.spokenText).toContain("no funds or equities were moved");
 
       // Verify status transitioned to 'rejected' in SQLite
-      const updated = orm.trades.findById(orderId);
+      const updated = await orm.trades.findById(orderId);
       expect(updated?.status).toBe("rejected");
     });
 
@@ -860,7 +863,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
       expect(execMsg.spokenText).toMatch(/successfully executed on E\*?TRADE/i);
 
       // Verify in SQLite
-      const trade = orm.trades.findById(orderId);
+      const trade = await orm.trades.findById(orderId);
       expect(trade?.status).toBe("executed");
     });
 

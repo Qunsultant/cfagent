@@ -136,6 +136,7 @@
  * decides which mail is agent mail (src/actors/
  * agentEmailRouting.ts); the NLQ pipeline is untouched.
  */
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { Think } from "@cloudflare/think";
 import type {
   ChatErrorContext as ThinkChatErrorContext,
@@ -177,7 +178,7 @@ export type {
 // hook.)
 export type { SkillSource } from "@cloudflare/think";
 // Issue #4924: the Think base-class type, re-exported here so the
-// workflow-side port (src/workflows/portThinkWorkflow.ts) can carry
+// workflow-side port (src/supra/supraflo/adapters/portThinkWorkflow.ts) can carry
 // ThinkWorkflow's agent-type constraint through the foundation
 // adapter only — the agent-conformance pin forbids direct
 // "@cloudflare/think" imports outside the adapter files.
@@ -260,19 +261,8 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * inherits the enforcement and no state-dependent work starts
  * silently on an ephemeral instance.
  */
-export class PortCapabilityRefusalError extends Error {
-  readonly code: string;
-  readonly capability: CapabilityId;
-  constructor(refusal: string, className: string, capability: CapabilityId) {
-    super(
-      `${refusal}: ${className} cannot serve "${capability}" while state is ` +
-        "disabled by config (fully ephemeral instance)",
-    );
-    this.name = "PortCapabilityRefusalError";
-    this.code = refusal;
-    this.capability = capability;
-  }
-}
+export { PortCapabilityRefusalError } from "./capabilityManifest";
+import { PortCapabilityRefusalError } from "./capabilityManifest";
 
 /**
  * Think base for port-backed agents. A migrating agent class extends
@@ -1112,18 +1102,11 @@ export const createThinkActorSession = createCfActorSession;
 /**
  * Bind an ActorWorkspacePort to a PortThink instance: delegates to
  * Think's built-in `_hostReadFile` / `_hostWriteFile` /
- * `_hostDeleteFile` / `_hostListFiles` methods + DO storage SQLite/KV.
+ * `_hostDeleteFile` / `_hostListFiles` methods + the D1 workspace table.
  */
 export function createThinkActorWorkspace(think: PortThink): ActorWorkspacePort {
   const rawThink = think as unknown as {
-    ctx?: {
-      storage?: {
-        get?(key: string): Promise<unknown>;
-        put?(key: string, value: unknown): Promise<void>;
-        delete?(key: string): Promise<unknown>;
-        sql?: { exec(sql: string, ...params: unknown[]): Iterable<unknown> };
-      };
-    };
+    env?: { AGENT_DB?: D1Database };
     _hostReadFile?: (path: string) => Promise<string | null>;
     _hostWriteFile?: (path: string, content: string) => Promise<void>;
     _hostDeleteFile?: (path: string) => Promise<boolean>;
@@ -1147,7 +1130,8 @@ export function createThinkActorWorkspace(think: PortThink): ActorWorkspacePort 
         ? (d) => rawThink._hostListFiles!(d)
         : undefined,
   };
-  return createCfActorWorkspace(rawThink.ctx?.storage, hostWorkspace);
+  // #7530 DO-exit: workspace (db, host?) — D1 AGENT_DB, fail-closed on use.
+  return createCfActorWorkspace(resolveAgentDbBinding(rawThink.env) ?? undefined, hostWorkspace);
 }
 
 /**

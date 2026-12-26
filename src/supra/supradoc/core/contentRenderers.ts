@@ -16,7 +16,7 @@
  * Formats with no renderer yet fail BY NAME with the reason (the
  * engine records them as failed outcomes, never silent):
  * - research xlsx/csv: the workbook seam is DO-resident in the
- *   ResearchAgent (#2167) — the OODA slice owns moving it to Workers.
+ *   ResearchExecutor (#2167) — the OODA slice owns moving it to Workers.
  *   No clean import exists; restructuring the agent's files to fake
  *   one is out of this slice.
  * - opportunity-hunt/discovery xlsx/csv/markdown, goal-screen/options
@@ -46,8 +46,8 @@ import {
   buildReportDocument,
   renderReportFormat,
   type GenerateReportDocument,
-} from "../../../services/generateJobs";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+} from "./generateJobs";
+import { base64ToBytes } from "../adapters/reportBlobStore";
 import {
   SUPRADOC_UNSUPPORTED_FORMAT,
   SupraDocError,
@@ -221,9 +221,14 @@ function baseContent(
 ): SupraDocContent {
   const result = request.result ?? request.analyzedArtifact;
   const document = buildDocument(request);
-  const title =
-    request.config?.title ?? document?.title ?? defaultTitle(type, result);
   const summaryRecord = asRecord(result);
+  const title =
+    request.config?.title ??
+    (typeof summaryRecord["title"] === "string" && summaryRecord["title"]
+      ? (summaryRecord["title"] as string)
+      : undefined) ??
+    document?.title ??
+    defaultTitle(type, result);
   const summary =
     request.config?.summary ??
     document?.summary ??
@@ -322,7 +327,7 @@ function pdfThunk(
     // consolidation slice owns widening that parameter to the
     // registry type.
     const { getReportFileName } = await import(
-      "../../../services/unifiedReportPipeline"
+      "./reportPipeline"
     );
     return {
       bytes: normalized,
@@ -340,7 +345,7 @@ async function screenerContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (result) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("screener", result, request.config?.pdfOptions);
   }));
 }
@@ -352,18 +357,18 @@ async function optionsContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("options", r);
   }), {
     renderTabularCsv: async () => {
-      const { generateOptionsCsv, optionsCsvFileName } = await import("../../../trading/screenerReportCsv");
+      const { generateOptionsCsv, optionsCsvFileName } = await import("./renderers/screenerReportCsv");
       return {
         text: generateOptionsCsv(result as never),
         fileName: optionsCsvFileName(result as never),
       };
     },
     renderTabularXlsx: async () => {
-      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../../../trading/optionsReportXlsx");
+      const { generateOptionsXlsx, optionsXlsxFileName } = await import("./renderers/optionsReportXlsx");
       return {
         bytes: generateOptionsXlsx(result as never),
         fileName: optionsXlsxFileName(result as never),
@@ -378,7 +383,7 @@ async function researchContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("research", r);
   }));
 }
@@ -389,7 +394,7 @@ async function opportunityHuntContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("opportunity-hunt", r);
   }));
 }
@@ -401,12 +406,12 @@ async function goalScreenContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("goal-screen", r);
   }), {
     renderTabularCsv: async () => {
       const { generateGoalScreenCsv, goalScreenFileName } = await import(
-        "../../../services/goalScreenReports"
+        "./renderers/goalScreenReports"
       );
       return {
         text: generateGoalScreenCsv(result as never),
@@ -415,7 +420,7 @@ async function goalScreenContent(
     },
     renderTabularXlsx: async () => {
       const { generateGoalScreenXlsx, goalScreenFileName } = await import(
-        "../../../services/goalScreenReports"
+        "./renderers/goalScreenReports"
       );
       return {
         bytes: generateGoalScreenXlsx(result as never),
@@ -431,7 +436,7 @@ async function discoveryContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("discovery", r);
   }));
 }
@@ -555,7 +560,7 @@ const xlsxRenderer: SupraDocFormatRenderer = async (content, request) => {
     return unsupportedFormat(
       request.type,
       "xlsx",
-      `the research workbook seam is DO-resident in the ResearchAgent (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
+      `the research workbook seam is DO-resident in the ResearchExecutor (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
     );
   }
   return unsupportedFormat(
@@ -575,7 +580,7 @@ const csvRenderer: SupraDocFormatRenderer = async (content, request) => {
     return unsupportedFormat(
       request.type,
       "csv",
-      `the research workbook seam is DO-resident in the ResearchAgent (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
+      `the research workbook seam is DO-resident in the ResearchExecutor (#2167) — the OODA slice owns moving it to Workers; no clean import exists`,
     );
   }
   return unsupportedFormat(
@@ -599,11 +604,25 @@ const jsonRenderer: SupraDocFormatRenderer = async (content, request) => {
 
 const markdownRenderer: SupraDocFormatRenderer = async (content, request) => {
   if (content.document) return renderDocumentFormat(content, request, "markdown");
-  return unsupportedFormat(
-    request.type,
-    "markdown",
-    `no markdown renderer exists for this type (only the document model renders markdown)`,
-  );
+  // Issue #7800 live fix: markdown is an advertised selectable format
+  // for every type, so the canonical payload renders as markdown
+  // (title + summary + the one canonical artifact) instead of failing
+  // SUPRADOC_UNSUPPORTED_FORMAT after the door accepted the format.
+  const body = [
+    `# ${content.title}`,
+    "",
+    content.summary,
+    "",
+    "```json",
+    stableJsonStringify(canonicalPayload(request.type, request, content)),
+    "```",
+    "",
+  ].join("\n");
+  return {
+    body,
+    contentType: "text/markdown",
+    fileName: documentFileName(request.type, "markdown", request.generationId),
+  };
 };
 
 const uxRenderer: SupraDocFormatRenderer = async (content, request, deps) => {

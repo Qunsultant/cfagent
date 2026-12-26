@@ -1,7 +1,7 @@
 /**
  * new-page scaffold generator test (issues #3080, #3137).
  *
- * Runs scripts/new-page.mjs against temp copies of the files it edits
+ * Runs scripts/scaffold/new-page.mjs against temp copies of the files it edits
  * and asserts every write — never the real repo tree. Proves the
  * generator keeps a scaffolded page conformant by construction:
  * route sorted + wired to TAB_CONTENT + gate entries + pin test +
@@ -141,7 +141,7 @@ describe("new-page scaffold (issues #3080, #3137)", () => {
       expect(register.template["scaffold-probe"]).toEqual({
         state: "template",
         file: "src/client/ScaffoldProbePanel.tsx",
-        reason: "Scaffolded by scripts/new-page.mjs; renders PageTemplate.",
+        reason: "Scaffolded by scripts/scaffold/new-page.mjs; renders PageTemplate.",
       });
       expect(Object.keys(register.template)).toHaveLength(
         BASELINE_TEMPLATE_ENTRIES + 1,

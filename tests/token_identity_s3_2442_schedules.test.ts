@@ -13,12 +13,12 @@ import { randomBytes } from "node:crypto";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../src/data/d1CredentialAdapter";
+} from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   D1LoginAliasStore,
   createD1SessionDb,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 
 /**
  * #7126 (#6803 Credentials family): token and alias seeds land in

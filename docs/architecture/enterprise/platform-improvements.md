@@ -55,7 +55,7 @@ Rank | Issue (parent) | Title | State (checked 2026-11-23) | Size / Priority | W
 31 | #5219 (#1819) | Read surface for the resource comparison report | open | — | The daily resource comparison the system already writes becomes readable — the user can see what it found instead of only "comparison complete".
 32 | #5221 (#5199) | List / inspect surface for synthesized goal chains | open | — | Synthesized goal chains (legs, firing state) become listable and inspectable instead of visible only as ledger rows.
 33 | #2773 (#2764) | Pareto-frontier evaluation for stock screening | open | — | Screens show real multi-objective tradeoffs (no single-score ranker in disguise), so the user picks by tradeoff instead of by one hidden number.
-34 | #3698 (#3695) | UX harmonization S3 — platforms.md conformance audit | open | — | Presets, left nav, and top nav get audited against the platform doc so the navigation the user sees stays honest and consistent.
+34 | #3698 (#3695) | UX harmonization S3 — hubs/README.md conformance audit | open | — | Presets, left nav, and top nav get audited against the platform doc so the navigation the user sees stays honest and consistent.
 35 | #3998 (#3695) | Enable the remaining GitHub templates & community capabilities | open | — | CONTRIBUTING, issue forms, discussion templates, and releases land — the repo accepts outside contributions cleanly instead of by ad-hoc issues.
 36 | #2772 (#2764) | FINRA/SEC applicability assessment and NextGenTP legal platform | open | — | **BLOCKED, do not build:** needs a named human legal authority and qualified counsel review. Listed last for that reason.
 

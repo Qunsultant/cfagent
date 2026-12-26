@@ -34,7 +34,6 @@ import type { TradePort } from "../data/tradePorts";
 import { MarketDataResearchService } from "./marketDataResearch";
 import { CANCEL_ALL_PREVIEW_TTL_MS, type CancelPreviewStore } from "./cancelPreviewStore";
 import { recordTradingRunOutcome, alpacaModeFromEnv } from "./tradingRunOutcome";
-import type { SqlStorage } from "../orm";
 import { defaultBrokerId, type ITradingPlatform } from "../trading";
 import {
   type CancelableOrder,
@@ -702,7 +701,7 @@ export async function cancelAllOrders(
   const token = String(request.token ?? "").trim();
 
   if (token) {
-    const record = store.find(token);
+    const record = await store.find(token);
     const now = Date.now();
     if (!record) {
       return {
@@ -728,7 +727,7 @@ export async function cancelAllOrders(
     }
 
     // Mark used BEFORE any cancel: a crash mid-loop must not allow a replay.
-    store.markUsed(token, new Date(now).toISOString());
+    await store.markUsed(token, new Date(now).toISOString());
 
     // Re-read the live state so each target is cancelled with its real class
     // and role; an id that is no longer open is refused, not guessed at.
@@ -846,7 +845,7 @@ export async function cancelAllOrders(
 
   const freshToken = newPreviewToken();
   if (!request.dryRun) {
-    store.save({
+    await store.save({
       token: freshToken,
       ids: preview.ids,
       createdAt: new Date().toISOString(),
@@ -889,7 +888,6 @@ export async function cancelAllOrders(
  * never turns a confirmed cancel into a failure.
  */
 export async function recordCancelOutcome(
-  sql: SqlStorage | null | undefined,
   receipt: CancelReceipt,
   origin: string,
   env?: Partial<Env>,
@@ -903,7 +901,7 @@ export async function recordCancelOutcome(
 ): Promise<void> {
   const orderId = receipt.target?.orderId;
   if (!orderId) return;
-  await recordTradingRunOutcome(sql, {
+  await recordTradingRunOutcome({
     orderId,
     status: receipt.success ? "completed" : "failed",
     action: "cancel",
@@ -928,7 +926,6 @@ export async function recordCancelOutcome(
  * for single-order cancels; a batch is its own run.
  */
 export async function recordScopedCancelOutcome(
-  sql: SqlStorage | null | undefined,
   receipt: ScopedCancelReceipt,
   origin: string,
   env?: Partial<Env>,
@@ -937,7 +934,7 @@ export async function recordScopedCancelOutcome(
   ledger?: { broker?: string; mode?: "live" | "paper" },
 ): Promise<void> {
   const id = runId ?? `${receipt.action}:${new Date().toISOString()}`;
-  await recordTradingRunOutcome(sql, {
+  await recordTradingRunOutcome({
     orderId: id,
     status: receipt.success ? "completed" : "failed",
     action: receipt.action,

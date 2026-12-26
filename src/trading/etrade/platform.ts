@@ -15,13 +15,12 @@ import { ETradeRestClient } from "./client";
 import { isStubQuote } from "../quotePolicies";
 import { DynamicMarketScreener } from "../screener";
 import {
-  nasdaqUniverseSeamFromSql,
+  nasdaqUniverseSeamFromPorts,
   type NasdaqUniverseSeam,
 } from "../screenerPipeline";
 import type { DataProviderPorts } from "../../data/buildDataProviderPorts";
 import { buildRegisteredDataProviderPorts } from "../../data/dataProviderPortsProvider";
 import type { TradePort } from "../../data/tradePorts";
-import { SyncTradePortAdapter } from "../../data/tradePorts";
 import { buildRegisteredTradePorts } from "../../data/tradePortsProvider";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import {
@@ -170,8 +169,8 @@ export class ETradeTradingPlatform implements ITradingPlatform {
    * dataProviderPorts above and for the same reason (this
    * module is reachable from the client bundle through the
    * trading barrel; the D1 graph is server-only). Memoized per
-   * instance; unregistered contexts fall back to the DO
-   * adapter over this instance's own sync trades handle when
+   * instance; unregistered contexts fall back to this
+   * instance's own async trades port (`orm.trades`) when
    * present (tests, which never load the worker entry — the
    * pre-move behaviour), else undefined, and the draft persist
    * / execute read keep their legacy no-persist behaviour.
@@ -187,11 +186,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
         this.env,
         this.orm,
       ).then(
-        (ports) =>
-          ports ??
-          (this.orm?.trades
-            ? new SyncTradePortAdapter(this.orm.trades)
-            : undefined),
+        (ports) => ports ?? this.orm?.trades,
       );
     }
     return this.tradePortsPromise;
@@ -410,7 +405,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
   ): Promise<StockScreenResult> {
     const resolved =
       seam ??
-      (await nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
+      (await nasdaqUniverseSeamFromPorts(this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
     return this.screener.screenLive(filter, resolved);
   }
 
@@ -608,7 +603,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     const source = remoteRes.success ? ("etrade_api" as const) : ("local_durable_sqlite" as const);
     const watchlistId = remoteRes.success && remoteRes.watchlistId ? remoteRes.watchlistId : `wl_${crypto.randomUUID().slice(0, 10)}`;
     if (this.orm) {
-      this.orm.saveWatchlist({
+      await this.orm.saveWatchlist({
         id: String(watchlistId),
         name: cleanName,
         userLogin: this.userLogin,
@@ -632,7 +627,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
     if (cleanSymbols.length === 0) {
       throw new Error("Cannot save empty watchlist: no valid symbols provided.");
     }
-    const existing = this.orm ? this.orm.getWatchlistByName(cleanName, this.userLogin) : null;
+    const existing = this.orm ? await this.orm.getWatchlistByName(cleanName, this.userLogin) : null;
     let watchlistId = existing?.id;
     let source: "etrade_api" | "local_durable_sqlite" = "local_durable_sqlite";
     const remoteRes = await this.client.createWatchlist({ name: cleanName, symbols: cleanSymbols });
@@ -647,7 +642,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
       : cleanSymbols;
     const savedId = watchlistId || `wl_${crypto.randomUUID().slice(0, 10)}`;
     const savedRecord = this.orm
-      ? this.orm.saveWatchlist({
+      ? await this.orm.saveWatchlist({
           id: savedId,
           name: cleanName,
           userLogin: this.userLogin,
@@ -667,7 +662,7 @@ export class ETradeTradingPlatform implements ITradingPlatform {
 
   async deleteWatchlist(id: string | number): Promise<{ success: boolean }> {
     await this.client.deleteWatchlist(id).catch(() => {});
-    return { success: this.orm ? this.orm.deleteWatchlist(String(id)) : true };
+    return { success: this.orm ? await this.orm.deleteWatchlist(String(id)) : true };
   }
 
   async previewOrder(params: OrderPreviewParams): Promise<ETradeOrderDraft> {

@@ -1433,10 +1433,28 @@
     "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE": {
       "code": "FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE",
       "outcome": "failure",
-      "businessMessage": "This schedule action needs the live agent host, which is not available in the Worker schedules handler. Live alarms still live with SupraTik on the Durable Object \u2014 this action runs there, not here.",
-      "technicalDetail": "Worker schedules handler has no agent context: live alarms and DO-backed stores still live with SupraTik on the Durable Object; a route that touches agentCtx.storage or a live-alarm stub fails closed (#7491).",
+      "businessMessage": "This schedule action needs a host leg that is not available on the SupraTik Worker host. It fails closed by name instead of fabricating a result.",
+      "technicalDetail": "SupraTik Worker host has no Think turn, sync DO SQL, or declared-task reconcile leg (#8473); a path that touches one fails closed by name.",
       "category": "system",
       "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_CORPUS_SYNC_NO_WORKER_HOME": {
+      "code": "FAILURE_CORPUS_SYNC_NO_WORKER_HOME",
+      "outcome": "failure",
+      "businessMessage": "CORPUS_SYNC_NO_WORKER_HOME (#8559): corpus-sync has no Worker home yet; the sync did not run.",
+      "technicalDetail": "Knowledge record store (knowledge:<category>:<sha256>) is DO blob KV with no D1 record-store adapter (#8559, blocker #8622); tick rider fails closed by name.",
+      "category": "system",
+      "retryable": false,
+      "httpStatus": 503
+    },
+    "FAILURE_ADAPTATION_ROUTE_UNAVAILABLE": {
+      "code": "FAILURE_ADAPTATION_ROUTE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "adaptation route unavailable (#8559)",
+      "technicalDetail": "Tick adaptation rider dispatched in process to the Worker research route and it threw; cause preserved on the BusinessError (#8559).",
+      "category": "system",
+      "retryable": true,
       "httpStatus": 503
     },
     "FAILURE_SCREENER_AUDIENCE_FORBIDDEN": {
@@ -1519,6 +1537,15 @@
       "category": "screener",
       "retryable": false,
       "httpStatus": 501
+    },
+    "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE": {
+      "code": "FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The payment workflow could not start, so no screener started; try again later.",
+      "technicalDetail": "Paid seam (#2373/#8711): submitPaidScreen start failure that is not a quota-counter failure; coded 503 with the exact cause in detail, never mislabelled quota.",
+      "category": "screener",
+      "retryable": true,
+      "httpStatus": 503
     },
     "FAILURE_SCREENER_QUOTA_EXCEEDED": {
       "code": "FAILURE_SCREENER_QUOTA_EXCEEDED",
@@ -3152,7 +3179,7 @@
   },
   "channelTemplates": {
     "legacy_missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "legacy_resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
@@ -3170,7 +3197,7 @@
       "slack": "\u26a0\ufe0f Stuck run detected: job {jobId} ({label}) has been running for ~{ageMin} min (alert threshold {thresholdMin} min; the 2h reap is the backstop).\nCapability: {capability} \u00b7 Owner: {ownerLogin} \u00b7 Started: {startedAt}\nLast activity: {lastActivityAt} (~{lastActivityMin} min ago)\nDiagnosis + safe intervention: docs/operations/runbook/stuck-runs.md"
     },
     "missed_schedule_alert": {
-      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
+      "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md"
     },
     "resource_cap_alert": {
       "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
@@ -3203,9 +3230,7 @@
       "level": "error",
       "template": "No stored data capture was recorded for this run{capture}. Analysis reads stored captures only; without one, the analysis stage cannot be evidenced.",
       "action": "Re-run the screen so feed/gather captures are recorded before analysis.",
-      "params": [
-        "capture"
-      ]
+      "params": ["capture"]
     },
     "RUN_CONNECTOR_UNAVAILABLE": {
       "code": "RUN_CONNECTOR_UNAVAILABLE",
@@ -3213,9 +3238,7 @@
       "level": "error",
       "template": "A connector was unavailable for enriching data during this run{connector}. The stage that needed it could not complete its enrichment.",
       "action": "Check the connector's availability and re-run; the stage trace names the connector and capability.",
-      "params": [
-        "connector"
-      ]
+      "params": ["connector"]
     },
     "RUN_CSV_FAILED": {
       "code": "RUN_CSV_FAILED",
@@ -3223,9 +3246,7 @@
       "level": "error",
       "template": "CSV generation failed for this run{error}. The CSV leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the CSV for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     },
     "RUN_DTE_EXCLUDED_ALL": {
       "code": "RUN_DTE_EXCLUDED_ALL",
@@ -3265,9 +3286,7 @@
       "level": "info",
       "template": "This field predates provenance/lineage recording for this run's store ({store}), so its value is unknown \u2014 it was not recorded, and it is not guessed here.",
       "action": "No action: newer runs for the same family record this field.",
-      "params": [
-        "store"
-      ]
+      "params": ["store"]
     },
     "RUN_NEVER_ATTEMPTED": {
       "code": "RUN_NEVER_ATTEMPTED",
@@ -3275,9 +3294,7 @@
       "level": "info",
       "template": "The {format} leg was never attempted for this run: it is not part of this run type's path, so its absence is by construction, not a failure.",
       "action": "No action: this run type does not produce this format.",
-      "params": [
-        "format"
-      ]
+      "params": ["format"]
     },
     "RUN_NO_ARTIFACT_RECORDED": {
       "code": "RUN_NO_ARTIFACT_RECORDED",
@@ -3285,9 +3302,7 @@
       "level": "error",
       "template": "No {format} artifact was recorded for this run. The run record carries no {format} key, so Docs cannot link a file that was never recorded \u2014 this does not by itself prove the file was never generated.",
       "action": "Re-run the screen, or use a regenerate path for this run once one exists for its family.",
-      "params": [
-        "format"
-      ]
+      "params": ["format"]
     },
     "RUN_PARTIAL_COVERAGE": {
       "code": "RUN_PARTIAL_COVERAGE",
@@ -3303,9 +3318,7 @@
       "level": "error",
       "template": "PDF generation failed for this run{error}. The PDF leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the PDF for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     },
     "RUN_PROVIDER_FETCH_FAILED": {
       "code": "RUN_PROVIDER_FETCH_FAILED",
@@ -3313,9 +3326,7 @@
       "level": "error",
       "template": "A provider data fetch failed during this run{provider}. The stage that needed that data could not complete.",
       "action": "Check the provider's availability and re-run; the stage trace names the provider.",
-      "params": [
-        "provider"
-      ]
+      "params": ["provider"]
     },
     "RUN_QUEUE_DROPPED": {
       "code": "RUN_QUEUE_DROPPED",
@@ -3339,10 +3350,7 @@
       "level": "error",
       "template": "The {stage} stage failed for this run{error}. Later stages were not planned after this failure.",
       "action": "Check the stage trace for the failing stage's error, then resume from the last completed stage or re-run.",
-      "params": [
-        "stage",
-        "error"
-      ]
+      "params": ["stage", "error"]
     },
     "RUN_XLSX_FAILED": {
       "code": "RUN_XLSX_FAILED",
@@ -3350,9 +3358,7 @@
       "level": "error",
       "template": "XLSX generation failed for this run{error}. The XLSX leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the XLSX for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     }
   }
 }

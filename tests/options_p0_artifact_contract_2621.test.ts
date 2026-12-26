@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assembleOptionsResult,
   assembleOptionsResultForServe,
-} from "../src/services/unifiedReportPipeline";
+} from "@supra/doc";
 
 const dataset = { scanned: 2, withTrades: 1, coverage: { considered: 2, evaluated: 2 } };
 

@@ -27,8 +27,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
+vi.mock("@supra/tap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/tap")>()),
   fetchAllUsStockListings: async () => {
     if (listingsState.fail) throw new Error("listings upstream down");
     return Array.from({ length: listingsState.size }, (_, i) => ({

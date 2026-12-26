@@ -28,7 +28,7 @@ import type {
   GoalTickEnginePorts,
 } from "../src/supra/supratik/ports/tick";
 import type { ScheduledGoal } from "../src/schedule";
-import type { JobRunRecord } from "../src/services/jobRunRecords";
+import type { JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 const NOW = new Date("2026-12-12T12:00:00.000Z");
 

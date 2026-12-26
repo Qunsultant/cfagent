@@ -3,7 +3,7 @@
  *
  * Pins:
  *  (a) No production file outside the unified report pipeline
- *      (src/services/unifiedReportPipeline.ts) and the generator
+ *      (src/supra/supradoc/core/reportPipeline.ts) and the generator
  *      definition modules (src/trading/*ReportPdf.ts) CALLS a direct PDF
  *      generator (generateOptionsPdf / generateScreenerPdf /
  *      generateResearchPdf). Call-level pins — comments do not satisfy
@@ -56,7 +56,7 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock("agents", () => ({ Agent: class {} }));
 
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+vi.mock("@supra/doc", () => ({
   runReportPipeline: vi.fn(async (_env: any, _storage: any, input: any) => {
     hoisted.pipelineCalls.push(input);
     return hoisted.pipelineResult;
@@ -441,10 +441,10 @@ const listTs = (dir: string): string[] =>
 const rel = (p: string) => p.slice(SRC_ROOT.length + 1).replace(/\\/g, "/");
 
 const ALLOWED_GENERATOR_CALLERS = new Set([
-  "services/unifiedReportPipeline.ts", // the pipeline — the ONE dispatch (C4 #1329)
-  "trading/optionsReportPdf.ts", // generator definitions
-  "trading/screenerReportPdf.ts",
-  "trading/researchReportPdf.ts",
+  "supra/supradoc/core/reportPipeline.ts", // the pipeline — the ONE dispatch (C4 #1329)
+  "supra/supradoc/core/renderers/optionsReportPdf.ts", // generator definitions
+  "supra/supradoc/core/renderers/screenerReportPdf.ts",
+  "supra/supradoc/core/renderers/researchReportPdf.ts",
 ]);
 const GENERATOR_CALL = /\bgenerate(?:Options|Screener|Research)Pdf\s*\(/;
 
@@ -467,7 +467,7 @@ describe("#1023 one PDF path — source pins", () => {
     // the pipeline must still be the place that renders, and the agent
     // (the generate step's owner, #680) must reach the generators only
     // through the pipeline's dispatch (C4 #1329).
-    const pipeline = readFileSync(join(SRC_ROOT, "services/unifiedReportPipeline.ts"), "utf8");
+    const pipeline = readFileSync(join(SRC_ROOT, "supra/supradoc/core/reportPipeline.ts"), "utf8");
     expect(pipeline).toMatch(/generateOptionsPdf\s*\(/);
     expect(pipeline).toMatch(/generateScreenerPdf\s*\(/);
     expect(pipeline).toMatch(/generateResearchPdf\s*\(/);
@@ -499,7 +499,7 @@ describe("#1023 one PDF path — source pins", () => {
     );
     expect(doors).toContain("await generateReport({");
     expect(doors).not.toMatch(/generateScreenerPdf\s*\(/);
-    const module = readFileSync(join(SRC_ROOT, "services/stockReportArtifacts.ts"), "utf8");
+    const module = readFileSync(join(SRC_ROOT, "supra/supradoc/core/stockArtifacts.ts"), "utf8");
     expect(module).toContain("runReportPipeline(");
     expect(module).toContain('result.pdfStatus = "failed"');
     // Exact assignment of the pipeline's own error — ctrl's fallback

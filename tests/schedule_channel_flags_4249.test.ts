@@ -15,7 +15,8 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { MockD1Database } from "./mock-d1";
 import {
   ALL_FEATURE_FLAGS,
   DEFAULT_SCHEDULE_CHAT_FLAG_VALUE,
@@ -315,9 +316,8 @@ describe("NLQ entry point: NLQ schedule intents are gated on schedule_nlq (#4249
   }
 
   function makeOrmEnv() {
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("nlq-4249-user");
-    const env = { APP_ENV: "TEST" } as Env;
+    const orm = new DatabaseORM(new FakeD1Database() as never);
+    const env = { APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as unknown as Env; // #7977 conversation history is D1
     return { orm, env };
   }
 

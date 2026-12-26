@@ -25,7 +25,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serviceMessage } from "../src/client/jobsApi";
 import { triggerUnifiedSchedule } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 
 function read(rel: string): string {
   return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
@@ -137,7 +137,7 @@ describe("SchedulesPanel renders no err.message and no client-composed outcome c
 });
 
 describe("schedules handler carries the service outcome (#7320)", () => {
-  const handler = read("../src/server/routes/handlers/schedules.ts");
+  const handler = read("../src/supra/supratik/doors/schedulesHandler.ts");
 
   it("bulk response carries code + message from the summary", () => {
     expect(handler).toContain("code: summary.code,");

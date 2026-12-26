@@ -4,7 +4,7 @@
  * This module is a LEAF: it has no runtime imports at all (only
  * `import type`), so any module may import it without dragging a
  * server graph along. That matters because the chain's start seam
- * (startOptionsChainWorkflow in src/workflows/optionsWorkflowHost.ts)
+ * (startOptionsChainWorkflow in src/supra/supraflo/adapters/optionsWorkflowHost.ts)
  * needs the definition builder and the job id, and the host module
  * is imported by client code — importing the builder from the
  * step-implementation module (optionsChainPipelineJobs.ts) dragged

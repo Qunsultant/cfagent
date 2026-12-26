@@ -59,6 +59,7 @@
  *      never monetized). Card and workflow are named separately.
  */
 
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 import type { PriceEntry, PriceFamily } from "./priceCataloguePorts";
 import type { ProductEntry, ProductTier } from "./productCatalogue";
 
@@ -87,9 +88,8 @@ export interface ChatRoute {
 
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
-    command: "mcp_screener_screen_run",
-    doorService:
-      "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
+    command: SCREENER_SCREEN_RUN_MCP_TOOL,
+    doorService: "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
     servingAgent: "screener",
     workflow: "JobPipelineWorkflow",
     workflowBinding: "JOB_PIPELINE_WORKFLOW",
@@ -111,12 +111,11 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     paidPath: "x402 OPTIONS_SCREENER gate",
     paidPriceSource: "catalogue-approved (options-scan premium price)",
     apiOperationAgrees: true,
-    operationNote:
-      "chat paid command returns exactly the REST options-scan envelope",
+    operationNote: "chat paid command returns exactly the REST options-scan envelope",
     freeForm: {
       command: "run_options_strategy_screen",
       doorService:
-        "runOptionsStrategyScreenViaDoor (src/agents/orchestrator/meshOptionsStrategyDoor.ts, #2581)",
+        "runOptionsStrategyScreenViaDoor (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
       durable: false,
       note: "inline scan via the runOptionsStrategyAction seam; no workflow/job",
     },
@@ -145,8 +144,7 @@ export const PRODUCT_PANEL_SURFACES: Record<PriceFamily, PanelSurface> = {
     runStatusSurface: RUN_STATUS_SURFACE,
   },
   options: {
-    trigger:
-      "POST /api/trading/options/screen + POST /api/premium/options-scan (WorkflowsHub)",
+    trigger: "POST /api/trading/options/screen + POST /api/premium/options-scan (WorkflowsHub)",
     runStatusSurface: RUN_STATUS_SURFACE,
   },
   goal: {
@@ -268,9 +266,7 @@ export function resolveProductAccess(
   catalogueEntries: PriceEntry[],
 ): ProductAccess {
   const panel =
-    entry.family === null
-      ? CREATED_PRODUCT_PANEL_SURFACE
-      : PRODUCT_PANEL_SURFACES[entry.family];
+    entry.family === null ? CREATED_PRODUCT_PANEL_SURFACE : PRODUCT_PANEL_SURFACES[entry.family];
   const api: ApiSurface = {
     gateEndpoint: entry.gateEndpoint,
     priceUSD: entry.priceUSD,
@@ -318,8 +314,7 @@ export function resolveProductAccess(
       routable: false,
       nonRoutableReasons: [...entry.unlistedReasons],
       chat: null,
-      chatReachabilityNote:
-        entry.family === "goal" ? GOAL_CHAT_REACHABILITY : null,
+      chatReachabilityNote: entry.family === "goal" ? GOAL_CHAT_REACHABILITY : null,
       parity: {
         verdict: "not-routable",
         dimensions: {
@@ -378,46 +373,38 @@ export function resolveProductAccess(
           verdict: "divergent",
           note: `chat door serves ${route.servingAgent}, catalog names ${entry.servingAgent}`,
         };
-  const gate: DimensionVerdict =
-    route.paidPath.startsWith("x402")
-      ? {
-          verdict: "agree",
-          note: "chat paid path uses the same x402 gate as the API route",
-        }
-      : {
-          verdict: "divergent",
-          note:
-            "chat paid path is the PaymentWorkflow budget path, not the x402 gate the API route enforces",
-        };
+  const gate: DimensionVerdict = route.paidPath.startsWith("x402")
+    ? {
+        verdict: "agree",
+        note: "chat paid path uses the same x402 gate as the API route",
+      }
+    : {
+        verdict: "divergent",
+        note: "chat paid path is the PaymentWorkflow budget path, not the x402 gate the API route enforces",
+      };
   // Chat paid price: options charges the APPROVED catalogue price
   // for "options-scan" (#5609); stock charges the RAW operator
   // catalogue price (F3 — no approval check).
   const rawStockRow = catalogueEntries.find((e) => e.family === "stock");
-  const rawStockPrice =
-    typeof rawStockRow?.priceUSD === "number" ? rawStockRow.priceUSD : null;
+  const rawStockPrice = typeof rawStockRow?.priceUSD === "number" ? rawStockRow.priceUSD : null;
   const approvedOptionsScanRow = catalogueEntries.find(
     (e) => e.family === "options-scan" && e.approvalStatus === "approved",
   );
   const approvedOptionsScanPrice =
     typeof approvedOptionsScanRow?.priceUSD === "number" ? approvedOptionsScanRow.priceUSD : null;
-  const chatPaidPrice =
-    entry.family === "stock"
-      ? rawStockPrice
-      : approvedOptionsScanPrice;
+  const chatPaidPrice = entry.family === "stock" ? rawStockPrice : approvedOptionsScanPrice;
   let price: DimensionVerdict;
   if (chatPaidPrice === null) {
     price = {
       verdict: "divergent",
-      note:
-        "no approved catalogue price — both paid paths fail closed",
+      note: "no approved catalogue price — both paid paths fail closed",
     };
   } else if (entry.priceUSD !== null && chatPaidPrice === entry.priceUSD) {
     price =
       entry.family === "stock"
         ? {
             verdict: "agree",
-            note:
-              "values agree; sources differ (raw operator catalogue vs approved catalogue price) — an operator price change diverges them",
+            note: "values agree; sources differ (raw operator catalogue vs approved catalogue price) — an operator price change diverges them",
           }
         : {
             verdict: "agree",
@@ -449,9 +436,7 @@ export function resolveProductAccess(
         "the PayPerUse route is the envelope-parity path, not the free-form door.",
     );
   }
-  const allAgree = [agent, gate, price, operation].every(
-    (d) => d.verdict === "agree",
-  );
+  const allAgree = [agent, gate, price, operation].every((d) => d.verdict === "agree");
   return {
     ...base,
     workflow: route.workflow,

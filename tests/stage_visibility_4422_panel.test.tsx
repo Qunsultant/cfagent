@@ -19,7 +19,7 @@ import type {
   ShardSymbolEvidence,
   WorkflowRun,
   WorkflowRunStage,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -27,7 +27,7 @@ import { buildOrderPreviewBody, orderPreviewRefusalMessage } from "./trading/ord
 import { PortfolioRiskPanel } from "./PortfolioRiskPanel";
 import { brokerSectionNav } from "./brokerSectionNav";
 import type { RiskBroker } from "./portfolioRiskApi";
-import { brokerSupports, defaultBrokerId, isBrokerId } from "../trading";
+import { brokerSupports, defaultBrokerId, isBrokerId } from "../trading/client";
 // Issue #4649: the one live-mode rule set shared with the settings menu.
 import { needsLiveModeForBroker, liveOnlyNoticeCopy } from "./trading/liveMode";
 import { submitVoiceTurn } from "./voiceDeskClient";
@@ -40,7 +40,7 @@ import {
   fetchVoiceSurfaceBackend,
   TRADING_DESK_VOICE_SURFACE,
 } from "./copilotChannelsApi";
-import { brokerModeBadge, brokerPresentation } from "../trading";
+import { brokerModeBadge, brokerPresentation } from "../trading/client";
 import {
   accountsFromPayload,
   formatMoney,

@@ -14,7 +14,7 @@
  *    outside the chart.
  */
 import { describe, it, expect } from "vitest";
-import { levelLabelYs } from "../src/trading/opportunityHuntReportPdf";
+import { levelLabelYs } from "@supra/doc";
 
 const Y_BOTTOM = 100;
 const Y_TOP = 300;

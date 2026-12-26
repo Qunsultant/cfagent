@@ -20,7 +20,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-// Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+// Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
 // Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.
@@ -44,9 +44,9 @@ vi.mock("agents", () => {
     },
   };
 });
-import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
+import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/supra/supratik/doors/schedulesHandler";
 import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
@@ -64,7 +64,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import {
   createD1DiscoveryRunDb,
   D1DiscoveryRunStore,

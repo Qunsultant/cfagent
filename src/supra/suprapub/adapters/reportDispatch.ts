@@ -7,17 +7,21 @@
  * ReportDispatchContext.
  */
 
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import { appBaseUrl } from "../../../config/envBindings";
 import { createReportConfirmationInD1 } from "../../../data/createReportConfirmationPorts";
-import { createSettingsPort } from "../../../data/createSettingsPorts";
-import type { SettingsPort } from "../../../data/settingsReadPorts";
+import {
+  createSettingsPort,
+  type AsyncSettingsFamilyPort,
+} from "../../../data/createSettingsPorts";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../../trading";
 import { ETradeWebhookService } from "./tradingWebhooks";
-import type { ParentScreenReportInput } from "../../../workflows/workflowPorts";
-import { resolveStockReportFormatStatus } from "../../../services/stockReportFormatStatus";
+
+import { resolveStockReportFormatStatus } from "@supra/doc/storage";
+import type { ParentScreenReportInput } from "../../supraflo/ports/workflowPorts";
+
 import {
   getCanonicalReport,
   isCanonicalReportOwnedBy,
@@ -33,9 +37,10 @@ import {
   type ScheduledReportInput,
 } from "../../../services/scheduledReports";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { recordOptionsServeReport } from "../../../services/optionsServeRecord";
-import { storeParentScreenReportCanonical } from "../../../services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerRunOutcome } from "../core/screenerFollowups";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
@@ -63,20 +68,14 @@ export const REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
  */
 export interface ReportDispatchDeps {
   env: Env;
-  ensureTables: () => SqlStorage;
   getOrm: () => DatabaseORM;
-  storage?: { sql: SqlStorage };
   /**
-   * Issue #7146 (Gap 4b) — the D1 report-confirmation store
-   * (migration 0110). When composed, createReportConfirmation
-   * writes the hold here (new holds land in D1 from cutover
-   * forward); when absent, the DO port is the fallback (old
-   * callers/tests that compose no D1 store). The DO table is
-   * frozen and unread — the fallback is a composition seam, not
-   * a runtime DO dependency in production, where the context
-   * always composes the D1 store.
+   * #7884 one job — the D1 report-confirmation store is the
+   * ONLY store. The DO fallback is deleted: an uncomposed
+   * store fails closed by name, never a DO write/read.
    */
-  reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
+  reportConfirmationStore?:
+    import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
   /**
    * The two delivery legs stay class-boundary calls: the class's
    * sendReportEmail is the observed #308 delivery seam (tests spy on
@@ -85,8 +84,19 @@ export interface ReportDispatchDeps {
    * own sendReportEmail/sendReportWebhook functions below are what
    * the class wrappers delegate to.
    */
-  sendReportEmail: (recipient: string, title: string, fileName: string, attachmentBase64: string, userLogin: string) => Promise<boolean>;
-  sendReportWebhook: (title: string, query: string, sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>, userLogin: string) => Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
+  sendReportEmail: (
+    recipient: string,
+    title: string,
+    fileName: string,
+    attachmentBase64: string,
+    userLogin: string,
+  ) => Promise<boolean>;
+  sendReportWebhook: (
+    title: string,
+    query: string,
+    sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
+    userLogin: string,
+  ) => Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }>;
 }
 
 /**
@@ -104,39 +114,39 @@ function settingsPort(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
-): SettingsPort {
+): AsyncSettingsFamilyPort {
   void execution;
   void universal;
-  return createSettingsPort(deps.ensureTables() as never);
+  return createSettingsPort(resolveAgentDbBinding(deps.env));
 }
 
-export function readSettingRaw(
+export async function readSettingRaw(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
-): string | null {
+): Promise<string | null> {
   void execution;
   void universal;
   try {
-    return settingsPort(execution, universal, deps).get(key);
+    return await settingsPort(execution, universal, deps).get(key);
   } catch {
     return null;
   }
 }
 
-export function writeSetting(
+export async function writeSetting(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   key: string,
   value: string,
-): void {
+): Promise<void> {
   void execution;
   void universal;
-  settingsPort(execution, universal, deps).set(key, value);
+  await settingsPort(execution, universal, deps).set(key, value);
 }
 
 /**
@@ -159,23 +169,19 @@ export async function createReportConfirmation(
 ): Promise<string> {
   void execution;
   void universal;
-  // Issue #7146 (Gap 4b) — D1-first: a composed D1 store takes
-  // the hold (same sweep + insert as the DO path below). The DO
-  // fallback runs only for callers that compose no D1 store.
-  if (deps.reportConfirmationStore) {
-    return createReportConfirmationInD1(
-      deps.reportConfirmationStore,
-      reportConfirmationTtlMs,
-      kind,
-      payloadJson,
-      reportId,
-      createdBy,
-    );
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: hold refused (fail-closed, no DO fallback)",
+    });
   }
-  // #7893 D1 only: no DO fallback.
-  throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
-    reason: "report confirmations D1 AGENT_DB unbound, no DO fallback (#7893)",
-  });
+  return createReportConfirmationInD1(
+    deps.reportConfirmationStore,
+    reportConfirmationTtlMs,
+    kind,
+    payloadJson,
+    reportId,
+    createdBy,
+  );
 }
 
 export async function getReportConfirmation(
@@ -206,24 +212,21 @@ export async function decideReportConfirmation(
 ): Promise<void> {
   void execution;
   void universal;
+  // #7884/#7893: D1 only — unbound store refuses by name
+  // (fail-closed, no DO fallback, no silent drop).
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: decision refused (fail-closed, no DO fallback)",
+    });
+  }
   try {
-    if (!deps.reportConfirmationStore) {
-      structuredLog.warn("reportDispatch.report_confirmation_decide_unbound", {
-        message: "[OrchestratorAgent] Report confirmation decide refused: D1 AGENT_DB unbound, no DO fallback (#7893).",
-      });
-      return;
-    }
-    await deps.reportConfirmationStore.decide(
-      id,
-      status,
-      new Date().toISOString(),
-      decidedBy
-    );
+    await deps.reportConfirmationStore.decide(id, status, new Date().toISOString(), decidedBy);
   } catch (err) {
     structuredLog.warn("reportDispatch.report_confirmation_decide_failed", {
       message: "[OrchestratorAgent] Failed to decide report confirmation:",
       error: err instanceof Error ? err.message : String(err),
     });
+    throw err;
   }
 }
 
@@ -278,8 +281,7 @@ export function confirmationDeliveryMeta(row: any): { recipient?: string } {
     const payload = JSON.parse(String(row.payload_json)) as any;
     if (payload && typeof payload === "object") {
       return {
-        recipient:
-          typeof payload.recipient === "string" ? payload.recipient : undefined,
+        recipient: typeof payload.recipient === "string" ? payload.recipient : undefined,
       };
     }
   } catch {
@@ -323,7 +325,7 @@ export async function deliverStoredReportEmail(
     delivery.title,
     delivery.fileName,
     delivery.attachmentBase64,
-    userLogin
+    userLogin,
   );
   return sent ? "sent" : "failed";
 }
@@ -339,13 +341,17 @@ export async function deliverStoredReportWebhook(
   deps: ReportDispatchDeps,
   reportId: string,
   userLogin: string,
-): Promise<{ outcome: "sent" | "missing" | "failed"; result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean } }> {
+): Promise<{
+  outcome: "sent" | "missing" | "failed";
+  result?: { success: boolean; status?: number; error?: string; notConfigured?: boolean };
+}> {
   void execution;
   void universal;
   const stored = await getCanonicalReport(deps.env, reportId);
   if (!stored) return { outcome: "missing" };
   // Issue #2664: same owner rule as the email leg (see above).
-  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin))) return { outcome: "missing" };
+  if (!(await isCanonicalReportOwnedBy(deps.env, reportId, userLogin)))
+    return { outcome: "missing" };
   // Issue #338 S2+S4: resolve the body through the pointer (see email leg).
   const body = await resolveCanonicalReportBodyWithBackfill(deps.env, stored);
   if (body === null) return { outcome: "missing" };
@@ -357,7 +363,7 @@ export async function deliverStoredReportWebhook(
     delivery.title,
     delivery.query,
     delivery.sheets,
-    userLogin
+    userLogin,
   );
   return { outcome: result.success ? "sent" : "failed", result };
 }
@@ -377,60 +383,60 @@ export async function persistScreenerReportCanonical(
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   result: {
-  timestamp: string;
-  universe?: unknown;
-  sector?: unknown;
-  /** Issue #1007: data provider provenance (#5516: absent → the externalized default). */
-  provider?: unknown;
-  success: boolean;
-  totalScanned: number;
-  matchedCount: number;
-  opportunities: unknown[];
-  allStocks: unknown[];
-  /**
-   * Issue #2369: the run's narrative fields, carried so the
-   * canonical body is a complete read-back source (the chat
-   * workflow path reads its results back from this body).
-   * Additive: older readers ignore them.
-   */
-  discoveryMessage?: string;
-  filterSummary?: string;
-  rejections?: Array<{ symbol: string; reason: string }>;
-  pdfKey?: string;
-  /** Issue #2062: the workbook/CSV artifacts this run recorded. */
-  xlsxKey?: string;
-  xlsxStatus?: unknown;
-  xlsxError?: unknown;
-  csvKey?: string;
-  csvStatus?: unknown;
-  csvError?: unknown;
-  /** Issue #2062: the screener-workflow family that produced the run. */
-  runSource?: unknown;
-  error?: string;
-  trigger?: unknown;
-  userLogin?: string;
-  /** Issue #2863: replay criteria/refs — recorded in the body so future replays can show them. Additive: older readers ignore. */
-  criteria?: unknown;
-  patternRef?: unknown;
-  presetRef?: unknown;
-  /** Issue #2908 (G1): spec provenance — recorded in the body when the caller carries it. Additive: older readers ignore. */
-  scheduleId?: unknown;
-  jobId?: unknown;
-  goalId?: unknown;
-  /** Issue #2909 (G2): run qualifications for unmapped pattern guardrails — recorded in the body when the caller carries them. Additive: older readers ignore. */
-  patternQualifications?: unknown;
-  /** Issue #2773: post-screening Pareto evaluation, recorded in the body when the run computed one. Additive. */
-  pareto?: unknown;
-  /** Issue #6762: broker/mode provenance the result already carries, widened so the store seam stamps it. */
-  broker?: unknown;
-  mode?: unknown;
-  modeSource?: unknown;
-  environment?: unknown;
-  /** Issue #6762: feed capture linkage, when the caller carries it. */
-  captureIds?: unknown;
-  /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
-  resolvedRunContext?: ResolvedRunContext;
-},
+    timestamp: string;
+    universe?: unknown;
+    sector?: unknown;
+    /** Issue #1007: data provider provenance (#5516: absent → the externalized default). */
+    provider?: unknown;
+    success: boolean;
+    totalScanned: number;
+    matchedCount: number;
+    opportunities: unknown[];
+    allStocks: unknown[];
+    /**
+     * Issue #2369: the run's narrative fields, carried so the
+     * canonical body is a complete read-back source (the chat
+     * workflow path reads its results back from this body).
+     * Additive: older readers ignore them.
+     */
+    discoveryMessage?: string;
+    filterSummary?: string;
+    rejections?: Array<{ symbol: string; reason: string }>;
+    pdfKey?: string;
+    /** Issue #2062: the workbook/CSV artifacts this run recorded. */
+    xlsxKey?: string;
+    xlsxStatus?: unknown;
+    xlsxError?: unknown;
+    csvKey?: string;
+    csvStatus?: unknown;
+    csvError?: unknown;
+    /** Issue #2062: the screener-workflow family that produced the run. */
+    runSource?: unknown;
+    error?: string;
+    trigger?: unknown;
+    userLogin?: string;
+    /** Issue #2863: replay criteria/refs — recorded in the body so future replays can show them. Additive: older readers ignore. */
+    criteria?: unknown;
+    patternRef?: unknown;
+    presetRef?: unknown;
+    /** Issue #2908 (G1): spec provenance — recorded in the body when the caller carries it. Additive: older readers ignore. */
+    scheduleId?: unknown;
+    jobId?: unknown;
+    goalId?: unknown;
+    /** Issue #2909 (G2): run qualifications for unmapped pattern guardrails — recorded in the body when the caller carries them. Additive: older readers ignore. */
+    patternQualifications?: unknown;
+    /** Issue #2773: post-screening Pareto evaluation, recorded in the body when the run computed one. Additive. */
+    pareto?: unknown;
+    /** Issue #6762: broker/mode provenance the result already carries, widened so the store seam stamps it. */
+    broker?: unknown;
+    mode?: unknown;
+    modeSource?: unknown;
+    environment?: unknown;
+    /** Issue #6762: feed capture linkage, when the caller carries it. */
+    captureIds?: unknown;
+    /** Issue #6762: caller-built resolved context; merged over the writer-built one. */
+    resolvedRunContext?: ResolvedRunContext;
+  },
 ): Promise<void> {
   void execution;
   void universal;
@@ -454,7 +460,7 @@ export async function persistScreenerReportCanonical(
         (result.allStocks ?? [])
           .map((s) =>
             s && typeof s === "object" && typeof (s as { symbol?: unknown }).symbol === "string"
-              ? ((s as { symbol: string }).symbol)
+              ? (s as { symbol: string }).symbol
               : null,
           )
           .filter((s): s is string => s !== null),
@@ -469,9 +475,7 @@ export async function persistScreenerReportCanonical(
         ...(typeof result.universe === "string" && result.universe
           ? { universe: result.universe }
           : {}),
-        ...(typeof result.sector === "string" && result.sector
-          ? { sector: result.sector }
-          : {}),
+        ...(typeof result.sector === "string" && result.sector ? { sector: result.sector } : {}),
       },
       defaultsApplied:
         result.provider === undefined || result.provider === null
@@ -486,16 +490,10 @@ export async function persistScreenerReportCanonical(
         ...(typeof result.scheduleId === "string" && result.scheduleId
           ? { scheduleId: result.scheduleId }
           : {}),
-        ...(typeof result.goalId === "string" && result.goalId
-          ? { goalId: result.goalId }
-          : {}),
+        ...(typeof result.goalId === "string" && result.goalId ? { goalId: result.goalId } : {}),
         jobType: "screener",
-        ...(typeof result.broker === "string" && result.broker
-          ? { brokerId: result.broker }
-          : {}),
-        ...(typeof result.mode === "string" && result.mode
-          ? { tradingMode: result.mode }
-          : {}),
+        ...(typeof result.broker === "string" && result.broker ? { brokerId: result.broker } : {}),
+        ...(typeof result.mode === "string" && result.mode ? { tradingMode: result.mode } : {}),
         ...(typeof result.modeSource === "string" && result.modeSource
           ? { bindingSource: result.modeSource }
           : {}),
@@ -569,11 +567,13 @@ export async function persistScreenerReportCanonical(
         ...(result.jobId !== undefined ? { jobId: result.jobId } : {}),
         ...(result.goalId !== undefined ? { goalId: result.goalId } : {}),
         // Issue #2909 (G2): pattern qualifications ride the body.
-        ...(result.patternQualifications !== undefined ? { patternQualifications: result.patternQualifications } : {}),
+        ...(result.patternQualifications !== undefined
+          ? { patternQualifications: result.patternQualifications }
+          : {}),
         // Issue #2773: Pareto evaluation rides the body when present.
         ...(result.pareto !== undefined ? { pareto: result.pareto } : {}),
         reportUrl: result.pdfKey
-          ? `${appBaseUrl(deps.env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
+          ? `${appBaseUrl(deps.env)}/api/v2/screener/reports.pdf?key=${encodeURIComponent(result.pdfKey)}`
           : undefined,
         error: result.error,
       },
@@ -597,7 +597,7 @@ export async function persistScreenerReportCanonical(
       result.allStocks.length > 0 &&
       result.userLogin
     ) {
-      const { publishAnalysisDone } = await import("../../../workflows/stageQueueTransport");
+      const { publishAnalysisDone } = await import("../../supraflo/adapters/stageQueueTransport");
       await publishAnalysisDone({
         queue: deps.env.SCREENER_EVENTS as never,
         timestamp: result.timestamp,
@@ -632,8 +632,7 @@ export async function persistPipelineGenerateReportCanonical(
   void universal;
   if (!input?.userLogin) {
     structuredLog.error("reportDispatch.pipeline_generate_report_store_refused", {
-      message:
-        "[reportDispatch] Pipeline generate report store refused: no owning userLogin.",
+      message: "[reportDispatch] Pipeline generate report store refused: no owning userLogin.",
     });
     return null;
   }
@@ -643,8 +642,9 @@ export async function persistPipelineGenerateReportCanonical(
 
 /**
  * Issue #5170 — door for the engine options chain's serve step to write the
- * `recordOptionsServeReport` summary row through this DO's `DatabaseORM`
- * and `storage`. Never throws (`recordOptionsServeReport` warns and continues).
+ * `recordOptionsServeReport` summary row through this host's `DatabaseORM`.
+ * The DO history leg records nothing (storage undefined, #7530).
+ * Never throws (`recordOptionsServeReport` warns and continues).
  */
 export async function persistOptionsServeReport(
   // #6983: the composed pair leads every handler signature (see settingsPort).
@@ -662,7 +662,7 @@ export async function persistOptionsServeReport(
     return false;
   }
   return recordOptionsServeReport(
-    { orm: deps.getOrm() as never, storage: deps.storage, env: deps.env },
+    { orm: deps.getOrm() as never, storage: undefined, env: deps.env },
     outcome,
   );
 }
@@ -682,9 +682,7 @@ export function envOnlyReportDispatchContext(env: Env): ReportDispatchDeps {
   };
   return {
     env,
-    ensureTables: refuse,
     getOrm: refuse,
-    storage: undefined,
     sendReportEmail: refuse,
     sendReportWebhook: refuse,
   };
@@ -695,7 +693,12 @@ export async function recordPipelineGenerateReportFromEnv(
   env: Env,
   input: ScheduledReportInput,
 ): Promise<CanonicalStoreResult | null> {
-  return persistPipelineGenerateReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), input);
+  return persistPipelineGenerateReportCanonical(
+    undefined,
+    undefined,
+    envOnlyReportDispatchContext(env),
+    input,
+  );
 }
 
 /** Issue #6699 — recordWorkflowScreenReport without the door. */
@@ -703,7 +706,12 @@ export async function persistScreenerReportCanonicalFromEnv(
   env: Env,
   result: Parameters<typeof persistScreenerReportCanonical>[3],
 ): Promise<void> {
-  return persistScreenerReportCanonical(undefined, undefined, envOnlyReportDispatchContext(env), result);
+  return persistScreenerReportCanonical(
+    undefined,
+    undefined,
+    envOnlyReportDispatchContext(env),
+    result,
+  );
 }
 
 /**
@@ -809,7 +817,7 @@ export async function persistParentScreenReportCanonical(
   void execution;
   void universal;
   // Issue #6835: the implementation lives in the D1 service
-  // seam (services/parentScreenReportStore); this door-facing
+  // seam (supra/supradoc/adapters/parentScreenReportStore); this door-facing
   // wrapper keeps the ctx-shaped signature for the
   // Orchestrator surface.
   return storeParentScreenReportCanonical(deps.env, input);
@@ -839,7 +847,7 @@ export async function sendReportEmail(
       fileName,
       contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       contentBase64: attachmentBase64,
-    }
+    },
   );
 }
 
@@ -856,7 +864,11 @@ export async function sendReportWebhook(
 ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
   void execution;
   void universal;
-  const reportData = JSON.stringify({ title: title || "Research report", query: query || "", sheets });
+  const reportData = JSON.stringify({
+    title: title || "Research report",
+    query: query || "",
+    sheets,
+  });
   if (reportData.length > 512_000) {
     return { success: false, error: "The recommendation report exceeds the 512 KB webhook limit." };
   }
@@ -864,7 +876,8 @@ export async function sendReportWebhook(
     return {
       success: false,
       notConfigured: true,
-      error: "Configure OUTBOUND_WEBHOOK_URL and OUTBOUND_WEBHOOK_SECRET to publish recommendations.",
+      error:
+        "Configure OUTBOUND_WEBHOOK_URL and OUTBOUND_WEBHOOK_SECRET to publish recommendations.",
     };
   }
   const webhook = new ETradeWebhookService(deps.getOrm(), deps.env, userLogin);

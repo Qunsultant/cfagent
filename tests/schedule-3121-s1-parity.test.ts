@@ -100,14 +100,14 @@ import { createJob } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
   buildJobRunRecord,
   normalizeJobRunRecord,
   resolveScheduleRunJobId,
   type JobRunRecord,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -139,7 +139,7 @@ import {
   carryScheduleProvenance,
   provenanceFromPayload,
 } from "../src/services/consolidatedScheduling";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   isDue as scheduleIsDue,
   isValidCron as scheduleIsValidCron,
@@ -467,7 +467,6 @@ describe("S1-P05 write site — SDK firings and manual triggers (#3121)", () => 
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       {},
       { id: "sdk-9" },
@@ -488,7 +487,6 @@ describe("S1-P05 write site — SDK firings and manual triggers (#3121)", () => 
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       { trigger: "manual", scheduleId: "manual-4" },
       { id: "sched-9" },
@@ -507,7 +505,6 @@ describe("S1-P05 write site — SDK firings and manual triggers (#3121)", () => 
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "collectIvHistory",
       {},
       undefined,
@@ -529,7 +526,6 @@ describe("S1-P05 write site — SDK firings and manual triggers (#3121)", () => 
     const { d1, store } = ledgerD1();
     await expect(
       recordScheduleCallbackRun(
-        storage.sql as never,
         "autonomousMarketScreen",
         { trigger: "manual", scheduleId: "manual-4" },
         { id: "sched-9" },
@@ -691,7 +687,7 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     // wires through this file.
     expect(agent).toContain("postScheduleAuditEventDirect");
     expect(agent).toContain("async auditGoalLifecycle(");
-    const service = source("src/services/goalScheduleService.ts");
+    const service = source("src/supra/supratik/core/goalScheduleService.ts");
     for (const event of [
       "schedule.goal.added",
       "schedule.goal.enabled",
@@ -798,7 +794,7 @@ describe("S1-P09 provenance — origin travels in the payload (#3121, #2366)", (
   });
 
   it("stamping is wired at the create route, the re-arms, and addGoal", () => {
-    expect(source("src/server/routes/handlers/schedules.ts")).toContain(
+    expect(source("src/supra/supratik/doors/schedulesHandler.ts")).toContain(
       "stampScheduleProvenance",
     );
     expect(source("src/supra/supraflo/core/asyncJobs.ts")).toContain(
@@ -1070,7 +1066,6 @@ describe("S1-P15 joinability — correlation ID (#3121, owner decision 665935204
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       {},
       { id: "sdk-9" },
@@ -1088,7 +1083,6 @@ describe("S1-P15 joinability — correlation ID (#3121, owner decision 665935204
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "autonomousMarketScreen",
       { trigger: "manual", scheduleId: "manual-4" },
       { id: "sched-9" },
@@ -1145,7 +1139,6 @@ describe("S1-P15 joinability — correlation ID (#3121, owner decision 665935204
     const storage = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      storage.sql as never,
       "collectIvHistory",
       {},
       undefined,
@@ -1238,7 +1231,7 @@ describe("S1-P17 one of everything — hexagonal core + one firing contract (#31
   });
 
   it("the doc records the reconciliation onto the §3 answers with no open owner decision", () => {
-    const doc = source("docs/architecture/scheduling/3121-s0-inventory.md");
+    const doc = source("docs/architecture/solution/supratik-solution.md");
     expect(doc).toContain("S1 reconciliation — one of everything");
     expect(doc).toContain("6660031391");
     expect(doc).toContain("No genuine conflict exists");

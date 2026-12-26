@@ -70,13 +70,13 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import { handlePaymentsRoutes } from "../src/server/routes/handlers/payments";
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";

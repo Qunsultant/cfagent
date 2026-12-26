@@ -1,3 +1,4 @@
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { tool } from "ai";
 import { z } from "zod";
 import type { AgentName, Env } from "../types";
@@ -41,12 +42,12 @@ export interface MASOptions {
   env: Env;
   sessionId: string;
   requestId: string;
-  sql: { exec: (query: string, ...args: unknown[]) => Iterable<unknown> };
   audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
 }
 
-export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions) {
-  const ormPorts = createOrmPorts(sql);
+export function createMAS({ env, sessionId, requestId, audit }: MASOptions) {
+  // #7530 DO-exit: ORM ports over D1 (AGENT_DB), fail-closed.
+  const ormPorts = createOrmPorts(resolveAgentDbBinding(env));
   const searchKnowledge = tool({
     description: "Search the organization's knowledge base using Cloudflare AI Search RAG. Use for factual inquiries, documented product features, release notes, or policies.",
     inputSchema: z.object({
@@ -198,7 +199,7 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
 
       let inserted = false;
       try {
-        ormPorts.transactions.replace({
+        await ormPorts.transactions.replace({
           id: draftId,
           sessionId,
           action: input.action,
@@ -287,9 +288,9 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
       const now = new Date().toISOString();
 
       if (isPayment) {
-        let existingTx: ReturnType<typeof ormPorts.transactions.findById>;
+        let existingTx: Awaited<ReturnType<typeof ormPorts.transactions.findById>>;
         try {
-          existingTx = ormPorts.transactions.findById(draftId);
+          existingTx = await ormPorts.transactions.findById(draftId);
         } catch (err) {
           const errorMsg = err instanceof Error ? err.message : String(err);
           audit("payment.confirm_failed", "payments", {
@@ -348,7 +349,7 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
           }
 
           try {
-            ormPorts.transactions.update(draftId, {
+            await ormPorts.transactions.update(draftId, {
               status: "completed",
               gatewayRef,
               checkoutUrl,
@@ -392,7 +393,7 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
           return payload;
         } else {
           try {
-            ormPorts.transactions.update(draftId, {
+            await ormPorts.transactions.update(draftId, {
               status: "rejected",
               authorizerDid: userDid,
               note: note || "Rejected by human reviewer",
@@ -454,7 +455,7 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
     execute: async ({ key, value }) => {
       const normalizedKey = key.trim().toLowerCase();
       const now = new Date().toISOString();
-      ormPorts.memory.upsert({ key: normalizedKey, value, updatedAt: now });
+      await ormPorts.memory.upsert({ key: normalizedKey, value, updatedAt: now });
       audit("memory.remembered", "memory", { key: normalizedKey, value });
       return { stored: true, key: normalizedKey, value, updatedAt: now };
     },
@@ -468,8 +469,8 @@ export function createMAS({ env, sessionId, requestId, sql, audit }: MASOptions)
     execute: async ({ filter }) => {
       const records =
         filter && filter.trim()
-          ? ormPorts.memory.search(filter, 50)
-          : ormPorts.memory.listRecent(50);
+          ? await ormPorts.memory.search(filter, 50)
+          : await ormPorts.memory.listRecent(50);
       const facts: Array<{ key: string; value: string; updated_at: string }> =
         records.map((r) => ({ key: r.key, value: r.value, updated_at: r.updatedAt }));
       audit("memory.recalled", "memory", { count: facts.length, filter });

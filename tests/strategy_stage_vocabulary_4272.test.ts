@@ -31,8 +31,8 @@ import {
   strategyVocabularyStageForNodeKind,
   vocabularyStageNodePath,
   type JobPipelineControl,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
@@ -40,7 +40,7 @@ import {
   OPTIONS_PIPELINE_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
   STRATEGY_PIPELINE_STAGES,
-} from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 import {
   optionsEngineStoresFromD1,
   optionsStageStorageFromArtifactsDeferred,
@@ -60,9 +60,9 @@ import {
 import {
   controlOptionsStage,
   OptionsStageControlError,
-} from "../src/workflows/optionsStageControl";
-import { controlOptionsStageViaDoor } from "../src/agents/orchestrator/meshOptionsStageControlDoor";
-import { OptionsCopilotStageControlCommand } from "../src/mcps/openaimp/meshDoorCommands";
+} from "../src/supra/supraflo/core/optionsStageControl";
+import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
+import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";
 import type { ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
@@ -464,7 +464,9 @@ describe("strategy per-stage control (#4272)", () => {
   });
 
   it("the stage-control tool description covers strategy runs", () => {
-    const command = new OptionsCopilotStageControlCommand();
+    const command = OPTIONS_COPILOT_OPERATIONS.find(
+      (op) => op.name === "options_copilot_stage_control",
+    )!;
     expect(command.name).toBe("options_copilot_stage_control");
     expect(command.description).toContain("strategy-screen:<runId>");
     expect(command.description).toContain("strategy run");

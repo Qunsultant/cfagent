@@ -29,15 +29,20 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
-import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
+import {
+  getPublicAccessToken,
+  getPublicConnectionStatus,
+  getPublicCredentialSource,
+  storePublicPersonalToken,
+} from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
-import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
+import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const LOGIN = "owner@example.com";
@@ -70,7 +75,14 @@ const TOOL_SCHEMAS: Record<string, { properties: Record<string, unknown>; requir
 
 const TOOL_RESULTS: Record<string, unknown> = {
   get_accounts: {
-    accounts: [{ account_id: "acc-1", account_number: "P-1234", account_type: "individual", cash_available: 4200 }],
+    accounts: [
+      {
+        account_id: "acc-1",
+        account_number: "P-1234",
+        account_type: "individual",
+        cash_available: 4200,
+      },
+    ],
   },
   get_portfolio: {
     positions: [
@@ -84,39 +96,35 @@ const TOOL_RESULTS: Record<string, unknown> = {
 };
 
 function installFakeMcp(calls: RpcCall[]) {
-  vi.stubGlobal(
-    "fetch",
-    async (url: string, init?: { body?: string }): Promise<Response> => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as {
-        method: string;
-        params?: { name?: string; arguments?: Record<string, unknown> };
-      };
-      if (body.method === "tools/list") {
-        calls.push({ method: "tools/list" });
-        return Response.json({
-          result: {
-            tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
-              name,
-              inputSchema: { type: "object", ...schema },
-            })),
-          },
-        });
-      }
-      if (body.method === "tools/call") {
-        const name = body.params?.name ?? "";
-        calls.push({ method: "tools/call", tool: name });
-        return Response.json({
-          result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULTS[name] ?? {}) }] },
-        });
-      }
-      return Response.json({}, { status: 404 });
+  vi.stubGlobal("fetch", async (url: string, init?: { body?: string }): Promise<Response> => {
+    const body = JSON.parse(String(init?.body ?? "{}")) as {
+      method: string;
+      params?: { name?: string; arguments?: Record<string, unknown> };
+    };
+    if (body.method === "tools/list") {
+      calls.push({ method: "tools/list" });
+      return Response.json({
+        result: {
+          tools: Object.entries(TOOL_SCHEMAS).map(([name, schema]) => ({
+            name,
+            inputSchema: { type: "object", ...schema },
+          })),
+        },
+      });
     }
-  );
+    if (body.method === "tools/call") {
+      const name = body.params?.name ?? "";
+      calls.push({ method: "tools/call", tool: name });
+      return Response.json({
+        result: { content: [{ type: "text", text: JSON.stringify(TOOL_RESULTS[name] ?? {}) }] },
+      });
+    }
+    return Response.json({}, { status: 404 });
+  });
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema(LOGIN);
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -190,10 +198,26 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
       cashAvailableForInvestment: 4200,
     };
     const positions = [
-      { symbol: "AAPL", quantity: 10, marketValue: 3423.7, pricePaid: 300, costBasis: 3000, costBasisKnown: true, totalGain: 423.7 },
+      {
+        symbol: "AAPL",
+        quantity: 10,
+        marketValue: 3423.7,
+        pricePaid: 300,
+        costBasis: 3000,
+        costBasisKnown: true,
+        totalGain: 423.7,
+      },
       // basis the broker did not send: the derived fields must be dropped, not
       // reported as marketValue − 0 (the #4048 rule in the command)
-      { symbol: "MSFT", quantity: 2, marketValue: 800, pricePaid: 400, costBasis: 800, costBasisKnown: false, totalGain: 0 },
+      {
+        symbol: "MSFT",
+        quantity: 2,
+        marketValue: 800,
+        pricePaid: 400,
+        costBasis: 800,
+        costBasisKnown: false,
+        totalGain: 0,
+      },
     ];
     const platformStub = {
       getPositions: vi.fn(async () => ({ account, positions })),
@@ -227,7 +251,12 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "deployment", login: LOGIN, accountId: "acc-1", positions: 2 })
+      expect.objectContaining({
+        source: "deployment",
+        login: LOGIN,
+        accountId: "acc-1",
+        positions: 2,
+      }),
     );
 
     // read-only: the read reached the platform, and no trade path did
@@ -271,7 +300,12 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "deployment", login: LOGIN, accountId: "acc-1", positions: 2 })
+      expect.objectContaining({
+        source: "deployment",
+        login: LOGIN,
+        accountId: "acc-1",
+        positions: 2,
+      }),
     );
 
     // read-only: the two account reads, and no preflight, placement or cancel
@@ -293,7 +327,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     expect(context.audit).toHaveBeenCalledWith(
       "public.account_read",
       "trading",
-      expect.objectContaining({ source: "user" })
+      expect.objectContaining({ source: "user" }),
     );
   });
 
@@ -311,7 +345,9 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     };
     for (const [name, input] of Object.entries(inputs)) {
       const tool = McpToolFactory.getTool(name)!;
-      await expect(tool.execute(input, context)).rejects.toThrow(/PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/);
+      await expect(tool.execute(input, context)).rejects.toThrow(
+        /PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/,
+      );
     }
     // nothing reached the broker: no preflight, no placement, no cancel
     expect(calls.filter((c) => c.method === "tools/call")).toEqual([]);
@@ -322,23 +358,38 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     const platform = new PublicTradingPlatform(env, makeOrm(), LOGIN, "PROD");
     const refusal = /PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/;
     await expect(
-      platform.previewOrder({ symbol: "AAPL", quantity: 1, action: "BUY", orderType: "MARKET" } as any)
+      platform.previewOrder({
+        symbol: "AAPL",
+        quantity: 1,
+        action: "BUY",
+        orderType: "MARKET",
+      } as any),
     ).rejects.toThrow(refusal);
     await expect(platform.executeOrder("draft-1", "did:test", "approved")).rejects.toThrow(refusal);
-    await expect(platform.placeOrderRemote({ orderId: "draft-1", symbol: "AAPL", action: "BUY", quantity: 1 } as any)).rejects.toThrow(
-      refusal
-    );
+    await expect(
+      platform.placeOrderRemote({
+        orderId: "draft-1",
+        symbol: "AAPL",
+        action: "BUY",
+        quantity: 1,
+      } as any),
+    ).rejects.toThrow(refusal);
     await expect(platform.cancelOrderRemote("ord-1")).rejects.toThrow(refusal);
   });
 });
 
 describe("Issue #4048 — the declaration surfaces the new tool touches", () => {
   it("registers public_account in the mesh family, the scope map and the attribution audit", () => {
-    const family = MESH_TOOL_FAMILIES.find((entry: any) => entry.commands?.includes("public_get_quote"));
+    const family = MESH_TOOL_FAMILIES.find((entry: any) =>
+      entry.commands?.includes("public_get_quote"),
+    );
     expect(family, "the Public family is registered").toBeTruthy();
     expect(family!.commands).toContain("public_account");
     expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
-    const audit = readFileSync("docs/architecture/security/tool-attribution-audit-1763.md", "utf8");
+    const audit = readFileSync(
+      "docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
+      "utf8",
+    );
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
@@ -347,30 +398,15 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 });
 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
-  const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
+  const doc = readFileSync("docs/architecture/domains/agentic/mcp-server-inventory.md", "utf8");
 
-  // #7838 census: the inventory doc still accounts for 158 tools.
-  // The 13 generated mcp_screener_* tools joined MCP_TOOL_SCOPES
-  // directly (not McpToolFactory commands); mcp_screener_screen_run
-  // was already in the doc's 158, so exactly these 12 are the
-  // delta to the scope map's 170 — 9 mcp:read, 3 mcp:write, all
-  // queued. The pins below account doc + this exact delta; when
-  // the inventory doc is updated to 170, this census must go.
-  const GENERATED_SCREENER_DELTA: Record<string, string> = {
-    mcp_screener_screen_read: "mcp:read",
-    mcp_screener_presets_list: "mcp:read",
-    mcp_screener_presets_create: "mcp:write",
-    mcp_screener_presets_delete: "mcp:write",
-    mcp_screener_report_regenerate_run: "mcp:write",
-    mcp_screener_report_pdf_download: "mcp:read",
-    mcp_screener_report_xlsx_download: "mcp:read",
-    mcp_screener_report_csv_download: "mcp:read",
-    mcp_screener_latest_read: "mcp:read",
-    mcp_screener_history_list: "mcp:read",
-    mcp_screener_tasks_list: "mcp:read",
-    mcp_screener_run_read: "mcp:read",
-  };
-  const deltaNames = Object.keys(GENERATED_SCREENER_DELTA);
+  // Derived invariant (pin discipline): every count in the inventory
+  // doc is checked against the single-source scope map
+  // (MCP_TOOL_SCOPES) and the synchronous-tool predicate, never
+  // against a hand-maintained literal. Adding a tool updates the
+  // doc's rows; this suite proves the doc still accounts for the
+  // whole catalogue, by domain, by scope, and by execution mode.
+  const total = Object.keys(MCP_TOOL_SCOPES).length;
 
   function between(startHeading: string, endHeading: string): string {
     const start = doc.indexOf(startHeading);
@@ -390,14 +426,11 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(stated, "the table states a total").not.toBeNull();
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
-    expect(sum).toBe(158);
-    // #7838: doc 158 + the exact 12 generated-tool delta = 170.
-    for (const name of deltaNames) {
-      expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
-      expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
+    expect(sum).toBe(total);
+    // Every scoped tool is named in the domain accounting.
+    for (const name of Object.keys(MCP_TOOL_SCOPES)) {
+      expect(body, `${name} named in the inventory domain rows`).toContain(`\`${name}\``);
     }
-    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(170);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -408,13 +441,10 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     }));
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
-    expect(sum).toBe(158);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(total);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      // #7838 delta by scope: mcp:read 70 + 9 = 79, mcp:write 36 + 3 = 39.
-      const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
-      expect(row.count + delta, `scope ${row.scope}`).toBe(actual);
+      expect(row.count, `scope ${row.scope}`).toBe(actual);
     }
   });
 
@@ -428,17 +458,10 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(queuedInBody).not.toBeNull();
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
-    const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue, so the doc's 104 synchronous
-    // still matches and its 54 queued + 12 = 66.
-    for (const name of deltaNames) {
-      expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
-    }
-    expect(sync).toBe(104);
-    expect(total - sync).toBe(66);
+
     expect(Number(headings![1])).toBe(sync);
-    expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
+    expect(Number(headings![2])).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);
-    expect(Number(queuedInBody![1]) + deltaNames.length).toBe(total - sync);
+    expect(Number(queuedInBody![1])).toBe(total - sync);
   });
 });

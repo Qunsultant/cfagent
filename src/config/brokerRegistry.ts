@@ -12,7 +12,7 @@ import {
   type BrokerCredentialKind,
   type BrokerOperation,
   type TradingType,
-} from "../trading";
+} from "../trading/client";
 
 export interface BrokerRegistryEntry {
   readonly id: string;

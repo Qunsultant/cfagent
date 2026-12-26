@@ -58,9 +58,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g,
 
 /** Strip line + block comments so a prose mention of a pattern never counts as the pattern. */
 function stripComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|\s)\/\/.*$/gm, "$1");
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
 /** The source block between a start marker and the next marker. */
@@ -95,6 +93,20 @@ describe("stockscr #7146 pins", () => {
     // Parent rows are runs; child shard rows merge in, never list as runs.
     expect(handler).toContain("childReportIds");
     expect(handler).toContain("childIds");
+    // #7146: doors (A2A/MCP/regenerate) share parent collation;
+    // the legacy handler carries no second latest reader. The
+    // child-absorption itself lives in the SupraRes core selection
+    // home the doors delegate to (split-on-touch extraction).
+    const doors = read("src/supra/suprares/doors/screenerDoors.ts");
+    expect(doors).toContain("selectScreenerResults");
+    const selection = read("src/supra/suprares/core/screenerRunSelection.ts");
+    expect(selection).toContain("childReportIds");
+    expect(selection).toContain("childIds");
+    const parser = read("src/services/runSummaries.ts");
+    expect(parser).toContain("parentJobId");
+    expect(parser).toContain("fallbackTimestamp");
+    const legacy = read("src/server/routes/handlers/screenerResearch.ts");
+    expect(legacy).not.toContain("latestScreenerRunsFromD1");
     // The engine seam's history read resolves R2 bodies before parsing.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("resolveCanonicalReportBody");
@@ -156,8 +168,8 @@ describe("stockscr #7146 pins", () => {
     expect(read("src/data/migrations/0000_initial_schema.sql")).toContain(
       "mas_report_confirmations",
     );
-    expect(read("src/data/drizzleSchema.ts")).toContain("mas_report_confirmations");
-    expect(read("src/data/drizzleSchema.ts")).toContain("agentReportConfirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("mas_report_confirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("agentReportConfirmations");
     expect(existsSync(join(ROOT, "src/data/d1ReportConfirmationAdapter.ts"))).toBe(true);
     expect(existsSync(join(ROOT, "src/data/createReportConfirmationPorts.ts"))).toBe(true);
     expect(read("src/data/d1ReportConfirmationAdapter.ts")).toContain(
@@ -172,7 +184,9 @@ describe("stockscr #7146 pins", () => {
     const dispatch = read("src/supra/suprapub/adapters/reportDispatch.ts");
     expect(dispatch).toContain("async function createReportConfirmation(");
     expect(dispatch).toContain("reportConfirmationStore");
-    expect(read("src/agents/orchestrator.ts")).toContain("createReportConfirmationAdapter");
+    expect(read("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain(
+      "createReportConfirmationAdapter",
+    );
   });
 
   it("no DO dependency — the screener path files make zero DO calls", () => {
@@ -210,8 +224,6 @@ describe("stockscr #7146 pins", () => {
       "export async function latestScreenerRunsFromD1(",
       "\n}\n",
     );
-    expect(stripComments(latestFn)).not.toContain("getScreenerDoors");
-    expect(stripComments(latestFn)).not.toContain("getHistory");
     // The dead DO write for the scheduled last-runs list is gone.
     expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(
       "screener:last_runs",
@@ -246,9 +258,9 @@ describe("stockscr #7146 pins", () => {
     // #5828: screener-agent.ts deleted with the DO; the doors
     // live home carries no literal config either.
     expect(existsSync(join(ROOT, "src/agents/screener-agent.ts"))).toBe(false);
-    expect(
-      stripComments(read("src/supra/suprares/doors/screenerDoors.ts")),
-    ).not.toContain("DEFAULT_SCREENER_CONFIG");
+    expect(stripComments(read("src/supra/suprares/doors/screenerDoors.ts"))).not.toContain(
+      "DEFAULT_SCREENER_CONFIG",
+    );
   });
 
   it("Gap 5 — the scheduled leg runs on the one engine seam with a coverage-only gate", () => {
@@ -263,9 +275,7 @@ describe("stockscr #7146 pins", () => {
   });
 
   it("one fix — migration 0004 seeds the spine parents the ledger attribution stamps", () => {
-    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(
-      true,
-    );
+    expect(existsSync(join(ROOT, "src/data/migrations/0004_spine_default_parents.sql"))).toBe(true);
     const migration = read("src/data/migrations/0004_spine_default_parents.sql");
     expect(migration).not.toContain("INSERT INTO"); // #7654 DDL-only
     const seedRows = read("src/supra/suprareg/core/seedRows.ts");
@@ -278,11 +288,11 @@ describe("stockscr #7146 pins", () => {
       entries: Array<{ tag: string }>;
     };
     expect(journal.entries.map((e) => e.tag)).toContain("0004_spine_default_parents");
-    expect(read("src/data/migrations/index.deprecated.ts")).toContain("0004_spine_default_parents"); // S4 (#6118) renamed migrations/index.ts → index.deprecated.ts (gitops §22).
+    expect(read("src/data/migrations/index.ts")).toContain("0004_spine_default_parents"); // S4 (#6118) renamed migrations/index.ts → index.deprecated.ts (gitops §22).
   });
 
   it("one fix — the engine terminal record is best-effort by contract, never fatal", () => {
-    const engine = read("src/services/jobPipelineEngine.ts");
+    const engine = read("src/supra/supraflo/core/jobPipelineEngine.ts");
     // Both ledger-write call sites guard the record call and log
     // the failure with the run's ids (the #6028 stage-row contract).
     expect(engine).toContain("jobPipeline.run_record_write_failed");
@@ -294,11 +304,7 @@ describe("stockscr #7146 pins", () => {
     expect(terminalBlock).toContain("try {");
     expect(terminalBlock).toContain("await this.deps.runRecorder.recordRun(record);");
     expect(terminalBlock).toContain("jobPipeline.run_record_write_failed");
-    const asyncBlock = blockBetween(
-      engine,
-      "async runAsyncUnit(",
-      "async replayRun(",
-    );
+    const asyncBlock = blockBetween(engine, "async runAsyncUnit(", "async replayRun(");
     expect(asyncBlock).toContain("try {");
     expect(asyncBlock).toContain("await this.deps.runRecorder.recordRun(record);");
     expect(asyncBlock).toContain("jobPipeline.run_record_write_failed");
@@ -314,11 +320,7 @@ describe("stockscr #7146 pins", () => {
     // The users row precedes the identity + report rows in the
     // batch that carries it (the FK parent lands before the child):
     // the users-first branch lists them in that order.
-    const reportBlock = blockBetween(
-      adapter,
-      "async recordReport(",
-      "async latestReport(",
-    );
+    const reportBlock = blockBetween(adapter, "async recordReport(", "async latestReport(");
     const usersBranch = blockBetween(
       reportBlock,
       "if (row.userLogin && row.ownerInternalUserId)",

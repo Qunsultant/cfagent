@@ -28,12 +28,13 @@
  *   baselines are shrink-only — clear entries zero-tolerance,
  *   live-duplicate counts may fall, never rise, without a recorded
  *   disposition in the same PR.
- * - Drift: docs/architecture/one-way-register.md's tables must match
+ * - Drift: docs/architecture/enterprise/one-way-register.md's tables must match
  *   the JSON.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 interface CensusRule {
   pattern: string;
@@ -239,7 +240,7 @@ describe("One-Way register — canonical slots (#7610)", () => {
   });
 
   it("doc tables match the JSON (drift test)", () => {
-    const doc = read("docs/architecture/one-way-register.md");
+    const doc = read("docs/architecture/enterprise/one-way-register.md");
     for (const c of register.capabilities) {
       const row = `| ${c.name} | ${c.classification} | ${c.ownerHub} | ${c.home ?? "not-yet-homed"} |`;
       expect(doc, `missing capability row for ${c.name}`).toContain(row);
@@ -307,7 +308,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
     }
   });
 
-  it("capability descriptors validate against the one SupraReg Zod schema", async () => {
+  it("capability descriptors validate against the one SupraReg Zod schema", { timeout: TEST_TIMEOUTS.oneWayCapabilityDescriptorsMs }, async () => {
     const { CapabilityDescriptorSchema } = await import("@supra/reg");
     for (const c of caps) {
       const parsed = CapabilityDescriptorSchema.parse({

@@ -48,7 +48,7 @@ import {
   tryStartScreenerWorkflow,
   workflowTenantId,
 } from "./screenerWorkflowRoutes";
-import type { WorkflowHandle, WorkflowJobCommand, WorkflowShard } from "./workflowPorts";
+import type { WorkflowHandle, WorkflowJobCommand, WorkflowShard } from "../supra/supraflo/ports/workflowPorts";
 import type { StockScreenDelivery, StockScreenRunSpec } from "./stockScreenRunSpec";
 import { workflowTriggerForSpec } from "./stockScreenRunSpec";
 
@@ -345,5 +345,5 @@ export async function startStockScreenWorkflowOrNull(args: {
  * `ScheduledTasksService.autonomousMarketScreenSharded` with
  * `jobId = chainId`. The chain start itself is frozen, not deleted
  * (see the deprecation ledger:
- * `docs/architecture/transition/deprecations.md`).
+ * `docs/architecture/planning/transition/deprecations.md`).
  */

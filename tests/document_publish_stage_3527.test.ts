@@ -51,11 +51,11 @@ vi.mock("../src/actors/thinkAdapter", () => ({
 }));
 
 import { publishDocument, type PublishDeps, type PublishDocumentInput, type PublishTargetOutcome } from "@supra/doc/publish";
-import type { CanonicalReportForIndex } from "../src/services/reportSemanticIndex";
+import type { CanonicalReportForIndex } from "@supra/doc/storage";
 import type {
   CanonicalReportForAiSearchIndex,
   ReportAiSearchIndexOutcome,
-} from "../src/services/reportAiSearchIndex";
+} from "@supra/doc/storage";
 
 const DOC: PublishDocumentInput = {
   kind: "report",

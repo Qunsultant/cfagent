@@ -25,7 +25,7 @@ import {
   mintScannerReceiptToken,
   verifyScannerReceiptToken,
 } from "../../data/d1McpStore";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { newAsyncJobId } from "../../services/executionTreeIds";
@@ -33,7 +33,7 @@ import {
   getSupraFloMcpJob,
   listSupraFloMcpJobs,
   submitSupraFloMcpJob,
-} from "../../services/supraFloJobs";
+} from "../../supra/supraflo/doors/supraFloJobs";
 import { dispatchHonoMcpRequest } from "../v2/mcpHonoBridge";
 import { verifyOnChainClaim } from "../../services/x402Verifier";
 import { resolveX402Network, usdToAtomic } from "../../services/x402Networks";

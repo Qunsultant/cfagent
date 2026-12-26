@@ -1,7 +1,7 @@
 # ExpHub — Experience platform (CPO lane)
 
 Owner lane: CPO-dhmp (`lane:cpo-dhmp`). Companion to the fleet operating plan
-(`docs/agents/operating-plan.md`); this doc holds the CPO lane's substance so the
+(`docs/plans/agentic-fleet-operating-plan.md`); this doc holds the CPO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
@@ -9,8 +9,8 @@ overall plan holds no lane's work.
 **The Experience platform (ExpHub).** The owned capability is **SupraExp**
 (`docs/supra/supraexp.md`): the UX platform — shell, primitives, tokens,
 control plane, every surface a person sees, steers, and approves through.
-Plan: `docs/plans/supraexp-platform-plan.md`. Design:
-`docs/architecture/design/supraexp-design.md`. Ways:
+Plan: `docs/plans/supraexp-plan.md`. Design:
+`docs/architecture/solution/supraexp-solution.md`. Ways:
 `docs/supra/supraways/supraexp-supraway.md`. SupraSku is BizHub/CBO-owned;
 ExpHub consumes it. No other capability is owned by this lane.
 
@@ -40,7 +40,7 @@ Durable Objects; agents thin with every slice.
 
 ## 4. Gaps and prioritized plan
 
-Sequence and status live in `docs/plans/supraexp-platform-plan.md`, updated
+Sequence and status live in `docs/plans/supraexp-plan.md`, updated
 every slice PR. Standing gaps: library adoption decision after Wave 2;
 #6946 slices to file, build awaits owner go; deploy freeze #7431 holds
 merged work from deploying.

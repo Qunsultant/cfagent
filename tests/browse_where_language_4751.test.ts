@@ -22,6 +22,7 @@ import { Repository } from "../src/data/ormRepositoryCore";
 import { InMemoryRepository } from "../src/data/inMemoryOrmAdapters";
 import type { RepositoryPort, SqlStorage } from "../src/data/repositoryPorts";
 import { DatabaseORM } from "../src/orm";
+import { MockD1Database } from "./mock-d1";
 
 /** Real-SQLite SqlStorage (the conformance files' shape). */
 class SqliteTestStorage implements SqlStorage {
@@ -220,7 +221,13 @@ describe("where-language $or / $like (#4751)", () => {
 
 describe("browse SELECT on the shared where-language (#4751)", () => {
   function makeOrm(): DatabaseORM {
-    const storage = new SqliteTestStorage();
+    // #7530 DO-exit: DatabaseORM is D1-backed and getTableData is
+    // async over prepare(); seed the same rows in a mock D1.
+    const db = new MockD1Database({ empty: true });
+    const storage = {
+      exec: (query: string, ...params: unknown[]) =>
+        db.sqlite.prepare(query).run(...(params as never[])),
+    };
     storage.exec(
       "CREATE TABLE browse_with_created (id TEXT PRIMARY KEY, name TEXT, note TEXT, is_active INTEGER, created_at TEXT)",
     );
@@ -239,12 +246,12 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
     insert("browse_no_created", "n1", "Alpha Cloud", "first note", 1);
     insert("browse_no_created", "n2", "beta CLOUD", "second note", 0);
     insert("browse_no_created", "n3", "Gamma", "plain", 1);
-    return new DatabaseORM(storage);
+    return new DatabaseORM(db as never);
   }
 
-  it("a table with created_at reads newest-first, byte-identical to the inline SELECT", () => {
+  it("a table with created_at reads newest-first, byte-identical to the inline SELECT", async () => {
     const orm = makeOrm();
-    expect(orm.getTableData("browse_with_created", {})).toEqual({
+    expect(await orm.getTableData("browse_with_created", {})).toEqual({
       tableName: "browse_with_created",
       total: 4,
       rows: [
@@ -254,7 +261,7 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
         { id: "r1", name: "Alpha Cloud", note: "first note", is_active: 1, created_at: "2026-01-01T00:00:00.000Z" },
       ],
     });
-    expect(orm.getTableData("browse_with_created", { limit: 2, offset: 1 })).toEqual({
+    expect(await orm.getTableData("browse_with_created", { limit: 2, offset: 1 })).toEqual({
       tableName: "browse_with_created",
       total: 4,
       rows: [
@@ -264,9 +271,9 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
     });
   });
 
-  it("search is case-insensitive across TEXT columns, newest-first within matches", () => {
+  it("search is case-insensitive across TEXT columns, newest-first within matches", async () => {
     const orm = makeOrm();
-    expect(orm.getTableData("browse_with_created", { search: "CLOUD" })).toEqual({
+    expect(await orm.getTableData("browse_with_created", { search: "CLOUD" })).toEqual({
       tableName: "browse_with_created",
       total: 4,
       rows: [
@@ -275,16 +282,16 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
         { id: "r1", name: "Alpha Cloud", note: "first note", is_active: 1, created_at: "2026-01-01T00:00:00.000Z" },
       ],
     });
-    expect(orm.getTableData("browse_with_created", { search: "zzz" })).toEqual({
+    expect(await orm.getTableData("browse_with_created", { search: "zzz" })).toEqual({
       tableName: "browse_with_created",
       total: 4,
       rows: [],
     });
   });
 
-  it("a table without created_at keeps insertion order", () => {
+  it("a table without created_at keeps insertion order", async () => {
     const orm = makeOrm();
-    expect(orm.getTableData("browse_no_created", {})).toEqual({
+    expect(await orm.getTableData("browse_no_created", {})).toEqual({
       tableName: "browse_no_created",
       total: 3,
       rows: [
@@ -293,7 +300,7 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
         { id: "n3", name: "Gamma", note: "plain", is_active: 1 },
       ],
     });
-    expect(orm.getTableData("browse_no_created", { search: "cloud" })).toEqual({
+    expect(await orm.getTableData("browse_no_created", { search: "cloud" })).toEqual({
       tableName: "browse_no_created",
       total: 3,
       rows: [
@@ -301,12 +308,12 @@ describe("browse SELECT on the shared where-language (#4751)", () => {
         { id: "n2", name: "beta CLOUD", note: "second note", is_active: 0 },
       ],
     });
-    expect(orm.getTableData("browse_no_created", { search: "zzz" })).toEqual({
+    expect(await orm.getTableData("browse_no_created", { search: "zzz" })).toEqual({
       tableName: "browse_no_created",
       total: 3,
       rows: [],
     });
-    expect(orm.getTableData("browse_no_created", { limit: 2, offset: 1 })).toEqual({
+    expect(await orm.getTableData("browse_no_created", { limit: 2, offset: 1 })).toEqual({
       tableName: "browse_no_created",
       total: 3,
       rows: [

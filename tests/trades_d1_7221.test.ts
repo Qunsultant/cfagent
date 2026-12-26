@@ -19,8 +19,8 @@
  *    tenancy key — rows created under one session are invisible to
  *    another session's findMany and count.
  *  - The composition root resolves D1 by default when AGENT_DB is
- *    bound, the DO wrapper only when the lever is off, and
- *    undefined when neither handle exists.
+ *    bound, the host's async trades port only when the lever is
+ *    off, and undefined when neither handle exists.
  *  - The in-memory twin satisfies the same CRUD + tenancy
  *    behaviour as the D1 leg.
  *  - No backfill: the table starts empty; only rows written from
@@ -37,19 +37,13 @@ import {
   type TradeDb,
 } from "../src/data/d1TradeAdapter";
 import { TRADES_IN_MEMORY_SETTING_KEY } from "../src/config/tradesInMemoryMode";
-import {
-  createInMemoryTradePorts,
-} from "../src/data/createTradePorts";
+import { createInMemoryTradePorts } from "../src/data/createTradePorts";
 import { InMemoryTradeAdapter } from "../src/data/inMemoryTradeAdapter";
-import {
-  createTradePorts,
-  SyncTradePortAdapter,
-} from "../src/data/createTradePorts";
-import { InMemoryRepository } from "../src/data/inMemoryOrmAdapters";
+import { createTradePorts } from "../src/data/createTradePorts";
 import { masTrades } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import type { TradeRecord } from "../src/types";
 import type { TradePort } from "../src/data/tradePorts";
 import { sessionScopeWhere } from "../src/data/tradePorts";
@@ -138,9 +132,7 @@ const TRADE_COLUMNS = [
   "updated_at",
 ];
 
-function trade(
-  overrides: Partial<TradeRecord> & { id: string },
-): TradeRecord {
+function trade(overrides: Partial<TradeRecord> & { id: string }): TradeRecord {
   return {
     sessionId: "sess-A",
     symbol: "AAPL",
@@ -250,53 +242,42 @@ async function coreBehaviour(port: TradePort): Promise<void> {
     limit: 2,
   });
   expect(newest.map((row) => row.id)).toEqual(["tr-c", "tr-b"]);
-  expect(
-    await port.findOne({ sessionId: "sess-A", status: "previewed" }),
-  ).toMatchObject({ id: "tr-c" });
+  expect(await port.findOne({ sessionId: "sess-A", status: "previewed" })).toMatchObject({
+    id: "tr-c",
+  });
 
   // Tenancy at the port boundary: rows created under sess-A are
   // invisible to sess-B reads and counts.
-  await port.create(
-    trade({ id: "tr-other", sessionId: "sess-B", symbol: "TSLA" }),
-  );
-  expect(
-    await port.findMany({ where: { sessionId: "sess-B" } }),
-  ).toHaveLength(1);
-  expect(
-    await port.findMany({ where: { sessionId: "sess-A" } }),
-  ).toHaveLength(3);
+  await port.create(trade({ id: "tr-other", sessionId: "sess-B", symbol: "TSLA" }));
+  expect(await port.findMany({ where: { sessionId: "sess-B" } })).toHaveLength(1);
+  expect(await port.findMany({ where: { sessionId: "sess-A" } })).toHaveLength(3);
   expect(await port.count({ sessionId: "sess-B" })).toBe(1);
   expect(await port.count({ sessionId: "sess-A" })).toBe(3);
   expect(await port.count({ sessionId: "sess-C" })).toBe(0);
 
   // updateWhere / deleteWhere refuse an empty predicate and return
   // verified counts.
-  await expect(
-    port.updateWhere({}, { status: "previewed" }),
-  ).rejects.toThrow(/empty predicate/);
+  await expect(port.updateWhere({}, { status: "previewed" })).rejects.toThrow(/empty predicate/);
   await expect(port.deleteWhere({})).rejects.toThrow(/empty predicate/);
   expect(
-    await port.updateWhere(
-      { sessionId: "sess-A", status: "draft" },
-      { status: "previewed" },
-    ),
+    await port.updateWhere({ sessionId: "sess-A", status: "draft" }, { status: "previewed" }),
   ).toBe(1);
   expect(
-    (await port.findMany({
-      where: { sessionId: "sess-A", status: "previewed" },
-    })).map((row) => row.id).sort(),
+    (
+      await port.findMany({
+        where: { sessionId: "sess-A", status: "previewed" },
+      })
+    )
+      .map((row) => row.id)
+      .sort(),
   ).toEqual(["tr-a", "tr-c"]);
-  expect(
-    await port.deleteWhere({ sessionId: "sess-A", status: "previewed" }),
-  ).toBe(2);
+  expect(await port.deleteWhere({ sessionId: "sess-A", status: "previewed" })).toBe(2);
   expect(await port.count({ sessionId: "sess-A" })).toBe(1);
 
   // createOrIgnore is first-write-wins; createOrReplace replaces.
   const first = trade({ id: "tr-keep", symbol: "AAPL" });
   expect(await port.createOrIgnore(first)).toBe(true);
-  expect(
-    await port.createOrIgnore(trade({ id: "tr-keep", symbol: "MSFT" })),
-  ).toBe(false);
+  expect(await port.createOrIgnore(trade({ id: "tr-keep", symbol: "MSFT" }))).toBe(false);
   expect((await port.findById("tr-keep"))!.symbol).toBe("AAPL");
   const replaced = await port.createOrReplace(
     trade({ id: "tr-keep", symbol: "MSFT", status: "executed" }),
@@ -310,23 +291,21 @@ describe("trade drafts D1 home (#7221)", () => {
     const mock = new MockD1Database(true);
     const db = makeD1TradeDb(mock);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const columns = mock.sqlite
       .prepare("PRAGMA table_info(mas_trades)")
       .all()
       .map((row: any) => row.name);
     expect(columns).toEqual(TRADE_COLUMNS);
     const indexes = mock.sqlite
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='mas_trades'",
-      )
+      .prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='mas_trades'")
       .all()
       .map((row: any) => row.name);
     expect(indexes).toContain("mas_trades_created_at_idx");
     expect(indexes).toContain("mas_trades_status_idx");
-    expect(d1MigrationSql(1)).toContain(
-      "mas_trades",
-    );
+    expect(d1MigrationSql(1)).toContain("mas_trades");
   });
 
   it("the Drizzle schema maps migration 0111's DDL column for column", async () => {
@@ -334,16 +313,12 @@ describe("trade drafts D1 home (#7221)", () => {
     const rawColumns = getTableConfig(masTrades as any).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const ddl = externalTableSql("mas_trades");
     const ddlColumns = [...ddl.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
     expect(ddlColumns).toEqual([...TRADE_COLUMNS].sort());
-    expect(d1MigrationSql(1)).toContain(
-      "mas_trades",
-    );
+    expect(d1MigrationSql(1)).toContain("mas_trades");
   });
 
   it("the D1 adapter satisfies the port behaviour core", async () => {
@@ -357,44 +332,37 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(await port.findMany()).toEqual([]);
   });
 
-  it("the composition root resolves D1 by default, the DO wrapper on the lever, undefined with neither handle", async () => {
+  it("the composition root resolves D1 by default, the host port on the lever, undefined with neither handle", async () => {
     const mock = new MockD1Database();
     const d1 = await createTradePorts({ AGENT_DB: mock as any }, undefined);
     expect(d1).toBeInstanceOf(D1TradeAdapter);
     expect(d1!.tableName).toBe("mas_trades");
 
-    const ormTrades = new InMemoryRepository<TradeRecord>(
-      "mas_trades",
-      "id",
-    );
-    const wrapped = await createTradePorts(
+    const ormTrades = new InMemoryTradeAdapter();
+    const hostPort = await createTradePorts(
       { AGENT_DB: mock as any, TRADES_D1_ENABLED: "false" },
       { trades: ormTrades },
     );
-    expect(wrapped).toBeInstanceOf(SyncTradePortAdapter);
-    expect(wrapped!.tableName).toBe("mas_trades");
-    // The wrapper is the DO leg, usable through the port.
-    await wrapped!.create(trade({ id: "tr-do", symbol: "AMZN" }));
-    expect((await wrapped!.findById("tr-do"))!.symbol).toBe("AMZN");
+    expect(hostPort).toBe(ormTrades);
+    expect(hostPort!.tableName).toBe("mas_trades");
+    // The host's async port is returned as-is, usable directly.
+    await hostPort!.create(trade({ id: "tr-host", symbol: "AMZN" }));
+    expect((await hostPort!.findById("tr-host"))!.symbol).toBe("AMZN");
 
     expect(await createTradePorts({}, undefined)).toBeUndefined();
-    expect(
-      await createTradePorts({ TRADES_D1_ENABLED: "false" }, undefined),
-    ).toBeUndefined();
+    expect(await createTradePorts({ TRADES_D1_ENABLED: "false" }, undefined)).toBeUndefined();
   });
 
   it("the in-memory mode is OFF by default and only an explicit enable selects the twin (#7224)", async () => {
     const mock = new MockD1Database();
     // Default: no silent fallback — unbound D1 + no DO handle → undefined.
     expect(await createTradePorts({}, undefined)).toBeUndefined();
-    expect(
-      await createTradePorts({ AGENT_DB: mock as any }, undefined),
-    ).toBeInstanceOf(D1TradeAdapter);
+    expect(await createTradePorts({ AGENT_DB: mock as any }, undefined)).toBeInstanceOf(
+      D1TradeAdapter,
+    );
     // Non-"true" values do not enable the mode.
     for (const v of ["1", "yes", "on", "false", ""]) {
-      expect(
-        await createTradePorts({ TRADES_IN_MEMORY_ENABLED: v }, undefined),
-      ).toBeUndefined();
+      expect(await createTradePorts({ TRADES_IN_MEMORY_ENABLED: v }, undefined)).toBeUndefined();
     }
     // Explicit env enable selects the twin, even with D1 bound (the mode wins).
     const viaEnv = await createTradePorts(
@@ -411,8 +379,7 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(managedOff).toBeInstanceOf(D1TradeAdapter);
     // Managed "true" selects the twin with no env carrier at all.
     const viaManaged = await createTradePorts({}, undefined, {
-      readSetting: (key) =>
-        key === TRADES_IN_MEMORY_SETTING_KEY ? "true" : null,
+      readSetting: (key) => (key === TRADES_IN_MEMORY_SETTING_KEY ? "true" : null),
     });
     expect(viaManaged).toBeInstanceOf(InMemoryTradeAdapter);
   });
@@ -429,15 +396,14 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(sessionScopeWhere(undefined, "login-1")).toEqual({
       sessionId: "login-1",
     });
-    expect(
-      sessionScopeWhere("sess-A", undefined, { status: "draft" }),
-    ).toEqual({ sessionId: "sess-A", status: "draft" });
+    expect(sessionScopeWhere("sess-A", undefined, { status: "draft" })).toEqual({
+      sessionId: "sess-A",
+      status: "draft",
+    });
 
     // (b) Two distinct identities → $or with both branches, plus
     // the extra where keys.
-    expect(
-      sessionScopeWhere("sess-A", "sess-B", { status: "draft" }),
-    ).toEqual({
+    expect(sessionScopeWhere("sess-A", "sess-B", { status: "draft" })).toEqual({
       $or: [{ sessionId: "sess-A" }, { sessionId: "sess-B" }],
       status: "draft",
     });
@@ -446,24 +412,17 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(sessionScopeWhere("sess-A", "sess-A")).toEqual({
       sessionId: "sess-A",
     });
-    expect(
-      sessionScopeWhere("sess-A", "sess-A", { status: "executed" }),
-    ).toEqual({ sessionId: "sess-A", status: "executed" });
+    expect(sessionScopeWhere("sess-A", "sess-A", { status: "executed" })).toEqual({
+      sessionId: "sess-A",
+      status: "executed",
+    });
 
     // (d) No identity at all → throws fail-closed (an unscoped
     // trades read must never run).
-    expect(() => sessionScopeWhere()).toThrow(
-      /needs a session id or a login/,
-    );
-    expect(() => sessionScopeWhere(undefined, undefined)).toThrow(
-      /needs a session id or a login/,
-    );
-    expect(() => sessionScopeWhere(null, null)).toThrow(
-      /needs a session id or a login/,
-    );
-    expect(() => sessionScopeWhere("", "")).toThrow(
-      /needs a session id or a login/,
-    );
+    expect(() => sessionScopeWhere()).toThrow(/needs a session id or a login/);
+    expect(() => sessionScopeWhere(undefined, undefined)).toThrow(/needs a session id or a login/);
+    expect(() => sessionScopeWhere(null, null)).toThrow(/needs a session id or a login/);
+    expect(() => sessionScopeWhere("", "")).toThrow(/needs a session id or a login/);
   });
 
   it("the two-identity scope composes with the port's $or reads", async () => {

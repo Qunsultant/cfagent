@@ -51,7 +51,25 @@ import type {
   SandboxExecutionRequest,
   SandboxExecutionResult,
 } from "../types";
-import type { SandboxAgentStatus } from "./sandbox-agent";
+import { SandboxService } from "../services/sandboxAgent";
+import { fetchWebPage, WebFetchError } from "../services/webFetch";
+import { executeWebSearch, WebSearchError, type WebSearchEnv } from "../services/webSearch";
+import { isSurfaceCapabilityEnabled } from "../actors/capabilityManifest";
+
+/** The status surface's answer (moved from sandbox-agent.ts, #8143). */
+export interface SandboxAgentStatus {
+  agent: "SandboxAgent";
+  backendConfigured: boolean;
+  degraded: boolean;
+  detail: string;
+}
+
+const SANDBOX_DEGRADED_DETAIL =
+  "Degraded: no container backend is bound, so commands are NOT executed " +
+  "(executed:false, exitCode:null). Shell execution is not emulated and no " +
+  "output is fabricated. Enablement is an owner step: add a Cloudflare " +
+  "Containers configuration for SandboxAgent in wrangler.jsonc (owner-chosen " +
+  "image) and construct SandboxService with the bound container.";
 import type { WebFetchResult } from "../services/webFetch";
 import type { WebSearchOutcome } from "../services/webSearch";
 
@@ -397,4 +415,97 @@ export function sandboxA2AOutcome(data: SandboxA2ADataResult): SandboxA2AOutcome
     };
   }
   return { text: successText(data), data };
+}
+
+/**
+ * Issue #8143 — Worker executor: the SandboxAgent DO class is
+ * retired (wrangler v21 deleted_classes). No container backend was
+ * ever bound, so the Worker executor constructs SandboxService with
+ * no container exactly as the class did; runs return the honest
+ * not-executed shape. No chat surface existed, so none is re-homed.
+ */
+export function createSandboxWorkerExecutor(env: Env): SandboxA2AExecutor {
+  const service = new SandboxService(undefined, env);
+  return {
+    sandboxStatus: () => ({
+      agent: "SandboxAgent",
+      backendConfigured: false,
+      degraded: true,
+      detail: SANDBOX_DEGRADED_DETAIL,
+    }),
+    runCommand: (request) => service.runCommand(request),
+    fetchWeb: async (url) => {
+      if (!isSurfaceCapabilityEnabled("SandboxAgent", "SANDBOX_AGENT", "webFetch", env as unknown as Record<string, unknown>)) {
+        throw new SandboxA2ACapabilityDisabledError(
+          'Operation "sandbox.web_fetch" refused: capability "webFetch" is disabled by configuration for SandboxAgent (AGENT_CAPABILITIES_DISABLED).',
+        );
+      }
+      try {
+        return await fetchWebPage(url);
+      } catch (err) {
+        if (err instanceof WebFetchError) {
+          return { ok: false, error: err.code, message: err.message, status: err.status ?? null };
+        }
+        throw err;
+      }
+    },
+    searchWeb: async (query, count) => {
+      if (!isSurfaceCapabilityEnabled("SandboxAgent", "SANDBOX_AGENT", "webSearch", env as unknown as Record<string, unknown>)) {
+        throw new SandboxA2ACapabilityDisabledError(
+          'Operation "sandbox.web_search" refused: capability "webSearch" is disabled by configuration for SandboxAgent (AGENT_CAPABILITIES_DISABLED).',
+        );
+      }
+      try {
+        return await executeWebSearch(env as unknown as WebSearchEnv, query, count);
+      } catch (err) {
+        if (err instanceof WebSearchError) {
+          return { ok: false, error: err.code, message: err.message, provider: err.provider ?? "" };
+        }
+        throw err;
+      }
+    },
+  };
+}
+
+/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+export async function handleSandboxA2A(env: Env, body: unknown): Promise<SandboxA2AOutcome> {
+  const data = await dispatchSandboxA2A(env, body, { executor: createSandboxWorkerExecutor(env) });
+  return sandboxA2AOutcome(data);
+}
+
+/** Issue #8143 — HTTP surface unchanged from SandboxAgent.onRequest, Worker-served. */
+export async function handleSandboxHttpRequest(env: Env, request: Request): Promise<Response> {
+  const executor = createSandboxWorkerExecutor(env);
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-user-id",
+      },
+    });
+  }
+  if (path.endsWith("/health") || path === "/") {
+    return Response.json({
+      ...executor.sandboxStatus(),
+      status: "active",
+      capabilities: ["sandbox_status", "run_command"],
+      timestamp: new Date().toISOString(),
+    });
+  }
+  if (path.endsWith("/run") && request.method === "POST") {
+    try {
+      const body = (await request.json().catch(() => ({}))) as any;
+      if (!body || typeof body.command !== "string" || body.command === "") {
+        return Response.json({ error: "A command string is required." }, { status: 400 });
+      }
+      const result = await executor.runCommand({ command: body.command, timeoutMs: body.timeoutMs });
+      return Response.json(result);
+    } catch (err: any) {
+      return Response.json({ success: false, error: err.message }, { status: 500 });
+    }
+  }
+  return Response.json({ error: `Not Found: ${path}` }, { status: 404 });
 }

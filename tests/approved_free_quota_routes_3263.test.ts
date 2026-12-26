@@ -29,9 +29,9 @@ import {
 } from "../src/data/d1CommercialAdapter";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import type { DatabaseORM } from "../src/orm";
-import { approvedFreeQuotaPeriodKey } from "../src/data/approvedFreeQuotaPorts";
+import { approvedFreeQuotaPeriodKey } from "@supra/sec";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
-import { createD1ApprovedFreeQuotaDb, ensureApprovedFreeQuotaSchema } from "../src/data/d1ApprovedFreeQuotaAdapter";
+import { createD1ApprovedFreeQuotaDb, ensureApprovedFreeQuotaSchema } from "@supra/sec";
 import { agentApprovedFreeQuotaCounts } from "../src/data/drizzleSchema";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

@@ -20,7 +20,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const MOCK_CKEY = "ckey_4659";
@@ -174,8 +174,8 @@ describe("#4659 — the HITL path forwards the draft's stored trigger", () => {
   beforeEach(() => vi.restoreAllMocks());
   afterEach(() => vi.unstubAllGlobals());
 
-  function seedStopDraft(orm: DatabaseORM, id: string, stopPrice?: number): string {
-    orm.trades.create({
+  async function seedStopDraft(orm: DatabaseORM, id: string, stopPrice?: number): string {
+    await orm.trades.create({
       id,
       sessionId: "sess_4659",
       symbol: "NVDA",
@@ -199,9 +199,8 @@ describe("#4659 — the HITL path forwards the draft's stored trigger", () => {
 
   it("sends the draft's stop_price on the place body", async () => {
     const calls = installPlaceFetch();
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("sess_4659");
-    const id = seedStopDraft(orm, "ord_4659_platform_stop", 94.25);
+    const orm = new DatabaseORM(new FakeD1Database() as never);
+    const id = await seedStopDraft(orm, "ord_4659_platform_stop", 94.25);
     const platform = new ETradeTradingPlatform(SANDBOX_ENV, orm, "boss");
     const res = await platform.executeOrder(id, HUMAN_DID, "approved");
     expect(res.success).toBe(true);

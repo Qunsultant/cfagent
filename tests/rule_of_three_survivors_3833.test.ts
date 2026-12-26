@@ -7,7 +7,7 @@ import { stripComments } from "./template_route_tree";
  * Rule-of-Three survivor register gate (#3833, S10 of #3695).
  *
  * The Rule of Three caps each recurring treatment at three
- * (docs/architecture/UX/consistent-ux-standards-and-patterns.md §6.1),
+ * (docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md §6.1),
  * pinned by name in tests/template_rule_of_three_4913.test.ts. Most
  * families sit at or under three and need no entry here. The families
  * that deviate from a strict reading of "three" — a family over the

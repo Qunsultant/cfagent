@@ -10,7 +10,7 @@
  * with the exports they justify; nothing here is blanket-copied.
  */
 
-export { OrchestratorAgent } from "../agents/orchestrator";
+// Issue #8485 — OrchestratorAgent DO retired (v25 deleted_classes); no DO export remains. Zero DO bindings.
 
 // Issue #1387 — the agents SDK resolves sub-agent roots through
 // ctx.exports by constructor.name, so OrchestratorAgent is exported
@@ -34,45 +34,29 @@ export { OrchestratorAgent } from "../agents/orchestrator";
 // Issue #2230 — wrangler requires every bound DO class to be exported from
 // the entrypoint, otherwise `wrangler deploy` fails.
 
-export { TickerAgent, TICKER_INSTANCE_NAME } from "../agents/ticker-agent";
-
-export { BrowserAgent } from "../agents/browserAgent";
-
-export { SlackAgent } from "../agents/slackAgent";
-
-export { AiSearchAgent } from "../agents/aiSearchAgent";
-
-// Issue #2253 — SandboxAgent DO: wrangler binds SANDBOX_AGENT to this
-// class, so it must be exported from the entrypoint (same rule as the
-// #2230 note above).
-
-export { SandboxAgent } from "../agents/sandbox-agent";
-
-// Issue #197: wrangler.jsonc binds PAYMENTS_AGENT/SCHEDULED_AGENT as Durable
-// Objects — wrangler requires every bound DO class to be exported from the
-// entrypoint, otherwise `wrangler deploy` fails.
-
-export { PaymentsAgent } from "../agents/payments-agent";
-
-export { ScheduledAgent } from "../agents/scheduled-agent";
+// Issue #8143 — TickerAgent retired to archive; no DO export remains.
 
 
-// Issue #319 — wrangler requires every bound DO class to be exported from
-// the entrypoint, otherwise `wrangler deploy` fails.
 
-export { ResearchAgent } from "../agents/research-agent";
 
-export { TradingAgent } from "../agents/trading-agent";
 
+// Issue #8143 — Browser/Slack/AiSearch/Sandbox/Payments DO classes retired
+// (wrangler v21 deleted_classes); Worker executors serve their doors.
+// Issue #8494 — ScheduledAgent DO retired (v24 deleted_classes);
+// Worker SupraTik runtime serves scheduling.
+
+
+// Issue #8470 — TradingAgent DO retired (v22); no export remains.
+// Issue #8468 — ResearchAgent DO retired (v23 deleted_classes); SupraRes Worker executor serves research.
 export { TradingTradeWorkflow } from "../agents/trading-trade-workflow";
 
 
-export { PaymentWorkflow } from "../workflows/paymentWorkflow";
+export { PaymentWorkflow } from "../supra/supraflo/adapters/paymentWorkflow";
 
-export { CrossDomainSagaWorkflow } from "../workflows/sagaWorkflow";
+export { CrossDomainSagaWorkflow } from "../supra/supraflo/adapters/sagaWorkflow";
 
-export { JobPipelineWorkflow } from "../workflows/jobPipelineWorkflow";
-export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
+export { JobPipelineWorkflow } from "../supra/supraflo/adapters/jobPipelineWorkflow";
+export { DiscreteJobWorkflow } from "../supra/supraflo/adapters/discreteJobWorkflow";
 
 // Issue #7153 — ReportAssetAgent retired; SupraDoc doors serve report assets.
 

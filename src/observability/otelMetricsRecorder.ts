@@ -66,7 +66,7 @@
 import type { Counter, Gauge, Histogram, Meter } from "@opentelemetry/api";
 import type { OtelMetricsSettings } from "./otelMetrics";
 import type { ApiRequestDimensions } from "./observabilityPorts";
-import type { JobRunSettledInfo } from "../services/jobPipelineEngine";
+import type { JobRunSettledInfo } from "../supra/supraflo/core/jobPipelineEngine";
 import { FREE_TIER_BUDGETS, type DailyRollupRow } from "../telemetry/resourceRollup";
 
 /** The J1–J7 component the recorder gates on (the OTel gate maps it to j1j7). */

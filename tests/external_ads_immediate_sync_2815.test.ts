@@ -37,7 +37,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { buildWorkflowRuns, type WorkflowRunJobRow } from "../src/services/workflowRuns";
+import { buildWorkflowRuns, type WorkflowRunJobRow } from "../src/supra/supraflo/core/workflowRuns";
 
 const LOGIN = "test-alice-2815";
 const SESSION_ID = "28150000-1c2b-4e3f-8a5b-281500000001";

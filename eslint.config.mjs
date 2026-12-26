@@ -7,7 +7,7 @@
  *
  *   - this config enables only defect-class rules — never style, never naming,
  *     never formatting — so a finding is always something worth fixing;
- *   - the gate lints **only the files a PR changes** (scripts/lint-changed.mjs),
+ *   - the gate lints **only the files a PR changes** (scripts/ci/lint-changed.mjs),
  *     so untouched legacy files never block anyone;
  *   - new code must be clean; the backlog is paid down by touching it.
  *
@@ -18,6 +18,8 @@
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import drizzlePlugin from "eslint-plugin-drizzle";
+import boundariesPlugin from "eslint-plugin-boundaries";
+import importXPlugin from "eslint-plugin-import-x";
 
 /** Defect-class rules only. A rule belongs here if a finding is a bug. */
 const DEFECT_RULES = {
@@ -199,12 +201,7 @@ const FEED_BOUNDARY_PATTERNS = [
       "Feed boundary (#7412): no deep imports through the @supra/tap alias — use the @supra/tap barrel, @supra/tap/commands, or @supra/tap/registry.",
   },
 ];
-const FEED_BOUNDARY_FILES = [
-  "src/**/*.ts",
-  "src/**/*.tsx",
-  "tests/**/*.ts",
-  "tests/**/*.tsx",
-];
+const FEED_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx"];
 
 /**
  * #7534 (+ #7188, SupraExp boundary) — the SupraExp barrel boundary.
@@ -217,8 +214,8 @@ const FEED_BOUNDARY_FILES = [
  * changing one registry entry. This is the #7412 enforcement pattern
  * for this boundary; platform-wide enforcement stays open on #7188.
  *
- * Deep imports through the alias (@supra/exp/<directory>/…) are banned
- * the same way — use the barrel, never a directory under the alias.
+ * Deep imports through the alias are banned the same way, except the
+ * declared @supra/exp/doors entry (#8514 sign-in experience door).
  */
 const SUPRAEXP_BOUNDARY_PATTERNS = [
   {
@@ -227,9 +224,15 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
       "SupraExp boundary (#7534): import SupraExp only through the @supra/exp barrel; no deep imports into src/supra/supraexp/.",
   },
   {
-    group: ["@supra/exp/*"],
+    // Leaf exceptions only: @supra/exp/config (nav registry data —
+    // module-init consumers must not read it through the barrel, whose
+    // resident surfaces chain back into navConfig, startup cycle
+    // #7838) and @supra/exp/doors (sign-in vocabulary, #8514; expires
+    // when doors deprecation #8523 lands). Every other alias subpath
+    // stays banned.
+    regex: "^@supra/exp/(?!(config|doors)$)",
     message:
-      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel.",
+      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel (leaf exceptions: @supra/exp/config, @supra/exp/doors).",
   },
 ];
 /**
@@ -270,25 +273,44 @@ const PUB_BOUNDARY_PATTERNS = [
 const STRUCTURE_BOUNDARY_PATTERNS = [
   {
     group: [
-      "**/supra/suprarec", "**/supra/suprarec/**",
-      "**/supra/suprawho", "**/supra/suprawho/**",
-      "**/supra/suprapay", "**/supra/suprapay/**",
-      "**/supra/suprasku", "**/supra/suprasku/**",
-      "**/supra/supraque", "**/supra/supraque/**",
-      "**/supra/supracap", "**/supra/supracap/**",
-      "**/supra/suprasim", "**/supra/suprasim/**",
-      "**/supra/suprabox", "**/supra/suprabox/**",
-      "**/supra/suprakno", "**/supra/suprakno/**",
-      "**/supra/supralin", "**/supra/supralin/**",
-      "**/supra/suprarev", "**/supra/suprarev/**",
-      "**/supra/suprasub", "**/supra/suprasub/**",
-      "**/supra/suprasoc", "**/supra/suprasoc/**",
-      "**/supra/supramkt", "**/supra/supramkt/**",
-      "**/supra/supraexe", "**/supra/supraexe/**",
-      "**/supra/suprasyn", "**/supra/suprasyn/**",
-      "**/supra/suprapre", "**/supra/suprapre/**",
-      "**/supra/supraaud", "**/supra/supraaud/**",
-      "**/supra/supradoc", "**/supra/supradoc/**",
+      "**/supra/suprarec",
+      "**/supra/suprarec/**",
+      "**/supra/suprawho",
+      "**/supra/suprawho/**",
+      "**/supra/suprapay",
+      "**/supra/suprapay/**",
+      "**/supra/suprasku",
+      "**/supra/suprasku/**",
+      "**/supra/supraque",
+      "**/supra/supraque/**",
+      "**/supra/supracap",
+      "**/supra/supracap/**",
+      "**/supra/suprasim",
+      "**/supra/suprasim/**",
+      "**/supra/suprabox",
+      "**/supra/suprabox/**",
+      "**/supra/suprakno",
+      "**/supra/suprakno/**",
+      "**/supra/supralin",
+      "**/supra/supralin/**",
+      "**/supra/suprarev",
+      "**/supra/suprarev/**",
+      "**/supra/suprasub",
+      "**/supra/suprasub/**",
+      "**/supra/suprasoc",
+      "**/supra/suprasoc/**",
+      "**/supra/supramkt",
+      "**/supra/supramkt/**",
+      "**/supra/supraexe",
+      "**/supra/supraexe/**",
+      "**/supra/suprasyn",
+      "**/supra/suprasyn/**",
+      "**/supra/suprapre",
+      "**/supra/suprapre/**",
+      "**/supra/supraaud",
+      "**/supra/supraaud/**",
+      "**/supra/supradoc",
+      "**/supra/supradoc/**",
     ],
     message:
       "Capability boundary (#7631): import a capability only through its @supra/<alias> barrel; no deep imports into src/supra/<capability>/.",
@@ -319,6 +341,8 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",
+      // @supra/doc/client is a named light entry (#7800): browser
+      // export helpers without the server graph.
       // @supra/doc/publish is a named composition entry (#7579
       // slice 5, @supra/pub/edge precedent), not a deep import.
       "@supra/doc/core/*",
@@ -435,7 +459,11 @@ export default [
       "no-restricted-imports": [
         "error",
         {
-          patterns: [DO_BOUNDARY_AGENT_ROUTES, DO_BOUNDARY_AGENT_CLASSES, DO_BOUNDARY_AGENT_ROUTE_HANDLERS],
+          patterns: [
+            DO_BOUNDARY_AGENT_ROUTES,
+            DO_BOUNDARY_AGENT_CLASSES,
+            DO_BOUNDARY_AGENT_ROUTE_HANDLERS,
+          ],
         },
       ],
     },
@@ -451,7 +479,13 @@ export default [
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [...FEED_BOUNDARY_PATTERNS, ...SUPRAEXP_BOUNDARY_PATTERNS, ...STRUCTURE_BOUNDARY_PATTERNS] },
+        {
+          patterns: [
+            ...FEED_BOUNDARY_PATTERNS,
+            ...SUPRAEXP_BOUNDARY_PATTERNS,
+            ...STRUCTURE_BOUNDARY_PATTERNS,
+          ],
+        },
       ],
     },
   },
@@ -464,14 +498,37 @@ export default [
       // so this entry carries the feed patterns as well.
       "no-restricted-imports": [
         "error",
-        { patterns: [
-          ...FEED_BOUNDARY_PATTERNS,
-          ...SUPRAEXP_BOUNDARY_PATTERNS,
-          ...PUB_BOUNDARY_PATTERNS,
-          ...SET_BOUNDARY_PATTERNS,
-          ...STRUCTURE_BOUNDARY_PATTERNS,
-        ] },
+        {
+          patterns: [
+            ...FEED_BOUNDARY_PATTERNS,
+            ...SUPRAEXP_BOUNDARY_PATTERNS,
+            ...PUB_BOUNDARY_PATTERNS,
+            ...SET_BOUNDARY_PATTERNS,
+            ...STRUCTURE_BOUNDARY_PATTERNS,
+          ],
+        },
       ],
+    },
+  },
+  {
+    // Architectural conformance (#8163): boundaries + import-x own
+    // layer/import rules; dependency-cruiser owns graph rules.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    plugins: { boundaries: boundariesPlugin, "import-x": importXPlugin },
+    settings: {
+      "boundaries/elements": [
+        { type: "capability", pattern: "src/supra/*" },
+        { type: "data", pattern: "src/data" },
+        { type: "server", pattern: "src/server" },
+        { type: "client", pattern: "src/client" },
+      ],
+    },
+    rules: {
+      "boundaries/element-types": [
+        "warn",
+        { default: "allow", rules: [{ from: "client", disallow: ["data", "server"] }] },
+      ],
+      "import-x/no-cycle": ["warn", { maxDepth: 1 }],
     },
   },
 ];

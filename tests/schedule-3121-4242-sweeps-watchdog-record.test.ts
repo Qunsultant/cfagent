@@ -32,7 +32,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { UNIFIED_SCHEDULE_KINDS, type UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { UNIFIED_SCHEDULE_KINDS, type UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import {
   STALE_LEDGER_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_DISPATCH_CRON,
@@ -58,26 +58,26 @@ import {
   updateUnifiedSchedule,
   reconcileSystemScheduleRecords,
 } from "../src/services/unifiedScheduleManagement";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1 } from "../src/data/createJobRunRecordPorts";
-import { scheduleIdToLedgerJobId } from "../src/services/jobRunRecords";
+import { scheduleIdToLedgerJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { classifyScheduleKind } from "../src/services/scheduleKinds";
 import { scheduleTitle } from "../src/client/scheduledOptionsManager/scheduleDetail";
-import { recordScheduleCallbackRun } from "../src/agents/orchestrator/scheduleCallbackRunRecords";
+import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   watchdogMissedSchedules,
   type ScheduleWatchdogDeps,
-} from "../src/agents/orchestrator/scheduleWatchdog";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../src/agents/orchestrator/scheduleCallbacks";
+} from "../src/supra/supratik/core/scheduleWatchdog";
+import { RECORDED_SCHEDULE_CALLBACKS } from "../src/supra/supratik/core/scheduleCallbacks";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,
-} from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/doors/schedulesHandler";
 
 function source(rel: string): string {
   return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
@@ -296,7 +296,7 @@ describe("4242 stored sweep + watchdog records", () => {
   });
 
   it("the stored rows run monthly; the old firing intervals are retired", () => {
-    const orchestrator = source("src/agents/orchestrator.ts");
+    const orchestrator = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(orchestrator).not.toContain("STALE_SWEEP_INTERVAL_SECONDS = 6 * 60 * 60");
     expect(orchestrator).not.toContain("STALE_ASYNC_JOB_SWEEP_INTERVAL_SECONDS = 15 * 60");
     expect(orchestrator).not.toContain(
@@ -598,7 +598,6 @@ describe("4242 the #3394 wrapper records a sweep run under the record id", () =>
       screenerPruned: 0,
     };
     await recordScheduleCallbackRun(
-      sql.sql as never,
       "sweepStaleLedgerTasks",
       {},
       { id: STALE_LEDGER_SWEEP_RECORD_ID },
@@ -622,7 +621,6 @@ describe("4242 the #3394 wrapper records a sweep run under the record id", () =>
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
     await recordScheduleCallbackRun(
-      sql.sql as never,
       "sweepStaleAsyncJobs",
       {},
       { id: STALE_ASYNC_JOB_SWEEP_RECORD_ID },
@@ -709,7 +707,7 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
     // The delegation itself runs on the orchestrator behind the
     // item-2 execute RPC — the ScheduledAgent method records, then
     // RPCs; the switch below is where the async-jobs context runs.
-    const orch = source("src/agents/orchestrator.ts");
+    const orch = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     const start = orch.indexOf("async executeScheduleCallback(");
     expect(start).toBeGreaterThanOrEqual(0);
     expect(orch.slice(start)).toContain("sweepStaleAsyncJobs(undefined, undefined, this.asyncJobsContext())");
@@ -722,7 +720,7 @@ describe("4242 orchestrator methods record through the #3394 wrapper (source pin
   });
 
   it("the three duties fire from their stored schedules, not SDK arms", () => {
-    const text = source("src/agents/orchestrator.ts");
+    const text = source("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     // The methods still exist (as @deprecated shims forwarding to
     // ScheduledAgent, where the #3394 recording now lives — pinned
     // above); the onStart scheduleEvery arms are retired — the

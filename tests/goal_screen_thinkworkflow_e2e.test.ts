@@ -17,8 +17,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import * as XLSX from "@e965/xlsx";
-import { JobPipelineWorkflow } from "../src/workflows/jobPipelineWorkflow";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { JobPipelineWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import {
   collateShards,
@@ -29,7 +29,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowCollation,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { buildGoalScreenCommand } from "../src/services/goalScreenWorkflowSubmission";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import {
@@ -37,7 +37,7 @@ import {
   generateGoalScreenCsv,
   generateGoalScreenPdf,
   generateGoalScreenXlsx,
-} from "../src/services/goalScreenReports";
+} from "@supra/doc";
 import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import { getScheduledReportById } from "../src/services/scheduledReports";
@@ -347,9 +347,9 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
 
     const screenerAgent = {
       getGoalScreenArtifactByKey: vi.fn(async (key: string) => {
-        const { isGoalScreenArtifactKey } = await import("../src/services/goalScreenReports");
+        const { isGoalScreenArtifactKey } = await import("@supra/doc");
         if (!isGoalScreenArtifactKey(key)) return null;
-        const { getReportPdf } = await import("../src/services/reportBlobStore");
+        const { getReportPdf } = await import("@supra/doc/storage");
         return getReportPdf(env, blobStorage, key);
       }),
     };
@@ -357,7 +357,7 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
     const ctx = {
       getScreenerDoors: vi.fn(() => screenerAgent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-      getResearchAgent: vi.fn(() => null),
+      getResearchExecutor: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),
       getOrm: vi.fn(),
       readSettingRaw: vi.fn(),
@@ -447,7 +447,7 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
     const ctx = {
       getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-      getResearchAgent: vi.fn(() => null),
+      getResearchExecutor: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),
       getOrm: vi.fn(() => orm),
       readSettingRaw: vi.fn(() => null),

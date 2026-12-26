@@ -64,13 +64,13 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import {
   decodeBrokerStageInput,
   decodeUniverseDepsStageInput,
@@ -78,8 +78,8 @@ import {
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
@@ -93,7 +93,7 @@ import {
   type ShardExecutorDeps,
   type ShardHostSeams,
 } from "../src/services/shardExecutors";
-import type { ShardPayload } from "../src/services/shardJobs";
+import type { ShardPayload } from "../src/supra/supraflo/core/shardJobs";
 import {
   collateScanResult,
   enrichScanSnapshots,

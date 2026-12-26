@@ -12,7 +12,7 @@ import { join } from "node:path";
  *      is retired by rename (never deleted, never re-added); the
  *      catalog carries exactly one `job:screener` definition; the
  *      SCREENER_WORKFLOW binding stays retired.
- *   2. Run records live in SupraRec D1 only: GET /api/screener/latest
+ *   2. Run records live in SupraRec D1 only: GET /api/v2/screener/runs?view=latest
  *      reads the D1 canonical rows (source "screener"), never the
  *      ScreenerAgent DO history; the engine seam reads its history
  *      back from the same D1 rows.
@@ -43,25 +43,28 @@ function blockBetween(src: string, startMarker: string, endMarker: string): stri
 
 /** Strip line + block comments so a prose mention of a pattern never counts as the pattern. */
 function stripComments(src: string): string {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|\s)\/\/.*$/gm, "$1");
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 }
 
 describe("stockscr runtime invariants (#7131)", () => {
   it("one implementation: the bespoke screener host is retired by rename, never re-added", () => {
     expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.ts"))).toBe(false);
-    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
-    const stub = read("src/workflows/screenerWorkflow.deprecated.ts");
+    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(
+      true,
+    );
+    const stub = read("archive/src/workflows/screenerWorkflow.deprecated.ts");
     expect(stub).toContain("DEPRECATED");
     expect(stub).toContain("#7131");
     // The binding stays retired (#6836): no SCREENER_WORKFLOW binding.
     expect(read("wrangler.jsonc")).not.toContain("SCREENER_WORKFLOW");
     // Exactly one job:screener definition in the catalogue.
-    const catalog = read("src/config/jobDefinitionCatalog.ts");
+    const catalog = read("src/supra/supraflo/core/jobDefinitionCatalog.ts");
     expect(catalog.match(/id: "screener"/g)?.length ?? 0).toBe(1);
     // No live reference to the retired class anywhere in the seam or dispatch.
-    expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain("ScreenerScreenWorkflow");
+    expect(read("src/workflows/runStockScreenViaEngine.ts")).not.toContain(
+      "ScreenerScreenWorkflow",
+    );
     expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
@@ -77,8 +80,9 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(latest).not.toContain("getScreenerDoors");
     expect(latest).not.toContain("getHistory");
     // The D1 reader is the canonical-report adapter, source "screener".
-    expect(handler).toContain("createAuditReportAdapter");
-    expect(handler).toContain('source: "screener"');
+    const collation = read("src/supra/suprares/core/screenerCollation.ts");
+    expect(collation).toContain("createAuditReportAdapter");
+    expect(collation).toContain('source: "screener"');
     // The seam reads its history back from the same D1 rows.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("readScreenerRunHistoryFromD1");
@@ -113,20 +117,17 @@ describe("stockscr runtime invariants (#7131)", () => {
   });
 
   it("full deps, no `as never`: the Worker dispatchers pass typed deps for the screener + reports routes", () => {
+    // #7949: no screener prefix branch in the broker router — the
+    // generated door dispatch is the one path.
     const broker = read("src/server/routes/brokerScreenerWorkerApi.ts");
-    const screenerBranch = stripComments(blockBetween(
-      broker,
-      'subPath === "/screener"',
-      'subPath === "/market-data"',
-    ));
-    expect(screenerBranch).not.toContain("as never");
-    expect(screenerBranch).toContain("handleScreenerResearchRoutes");
+    expect(broker).not.toContain('subPath === "/screener"');
+    expect(read("src/supra/suprares/doors/screenerRoutes.ts")).toContain(
+      "dispatchScreenerOperation",
+    );
     const copilot = read("src/server/routes/copilotSchedulesWorkerApi.ts");
-    const reportsBranch = stripComments(blockBetween(
-      copilot,
-      'subPath === "/reports"',
-      'subPath === "/knowledge"',
-    ));
+    const reportsBranch = stripComments(
+      blockBetween(copilot, 'subPath === "/reports"', 'subPath === "/knowledge"'),
+    );
     expect(reportsBranch).not.toContain("as never");
     expect(reportsBranch).toContain("handleReportsRoutes");
     // The handlers' DO-bound deps are optional (mount-provided), so a

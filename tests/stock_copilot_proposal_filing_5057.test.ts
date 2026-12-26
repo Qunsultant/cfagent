@@ -19,11 +19,11 @@ import {
   resolveCopilotProposalFiler,
 } from "../src/services/stockCopilotProposalFiling";
 import type { CapabilityImprovementProposal } from "../src/services/stockCopilotIntrospection";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   fileStockCopilotProposalViaDoor,
   type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+} from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { MeshProposalFiler } from "../src/services/meshProposalPipeline";
 
 function proposal(

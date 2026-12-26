@@ -417,7 +417,7 @@ export async function handleCatalogRoutes(
 // ---------------------------------------------------------------------------
 // v2 registration (#7558): catalog routes exist ONLY as v2
 // Hono/Zod/OpenAPI routes. The legacy Worker handler
-// (src/server/routes/handlers/catalog.deprecated.ts) has zero
+// (archive/src/server/routes/handlers/catalog.deprecated.ts) has zero
 // importers and no bridge/delegation route points at it. Auth is
 // resolved here (session / api-key / service-token via
 // resolveApiCaller, the same resolver the ops dispatch used);

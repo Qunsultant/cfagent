@@ -41,7 +41,7 @@ import {
 } from "./components/ui";
 import type { BadgeTone } from "./components/ui/Badge";
 import { navigateToTab } from "./router";
-import { downloadTextFile } from "./runExport";
+import { downloadTextFile } from "@supra/doc/client";
 import { apiTyped } from "./jobsApi";
 import { platformApiClientArchived } from "./v2/apiClient";
 import {

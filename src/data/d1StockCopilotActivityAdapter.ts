@@ -47,6 +47,8 @@ export async function appendStockCopilotActivityD1(
     exitsJson: JSON.stringify(record.exits),
     detail: record.detail ?? null,
     session: record.session ?? null,
+    mode: record.mode ?? null,
+    criticVerdictJson: record.criticVerdict ? JSON.stringify(record.criticVerdict) : null,
     tenantId: null,
   });
   const rows = await db

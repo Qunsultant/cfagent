@@ -32,7 +32,7 @@ import {
   type ChallengerCriteria,
   type ScoringSpec,
 } from "./championChallenger";
-import type { WeightsV2Regime } from "./strategyWeightsV2";
+import type { StrategyClusterEnv, WeightsV2Regime } from "./strategyWeightsV2";
 import { listReselectionProposals } from "./strategyBankReselection";
 
 export const CHALLENGER_GENERATION_DEFAULTS = {
@@ -114,13 +114,13 @@ export function verdictReasons(evaluation: {
  * and would only add noise to the inbox. Returns created + skipped
  * so the route can report both.
  */
-export function generateChallengersFromProposals(
-  sql: any,
-  userLogin: string
-): GeneratedChallengerOutcome {
-  const proposals = listReselectionProposals(sql, userLogin);
+export async function generateChallengersFromProposals(
+  env: StrategyClusterEnv,
+  userLogin: string,
+): Promise<GeneratedChallengerOutcome> {
+  const proposals = await listReselectionProposals(env, userLogin, 20);
   const existing = new Set(
-    listChallengers(sql, userLogin)
+    (await listChallengers(env, userLogin))
       .map((c) => c.sourceProposalId)
       .filter((id): id is string => id !== null)
   );
@@ -137,7 +137,7 @@ export function generateChallengersFromProposals(
       continue;
     }
     created.push(
-      createChallenger(sql, userLogin, {
+      await createChallenger(env, userLogin, {
         kind: "active_set",
         title: `Reselection ${p.regime} active set (${strategies.length} strategies)`,
         regime: p.regime as WeightsV2Regime,

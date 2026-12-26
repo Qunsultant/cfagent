@@ -56,7 +56,7 @@ describe("#4164 — state questions are answered from stock_copilot_status", () 
   });
 
   it("the payload type still carries the fields the prompt promises", () => {
-    const src = read("src/agents/orchestrator/meshStockCopilotDoor.ts");
+    const src = read("src/supra/suprares/doors/stockCopilotDoor.ts");
     const iface = src.slice(src.indexOf("export interface StockCopilotStatusResult"));
     const body = iface.slice(0, iface.indexOf("\n}"));
     expect(body).toContain("strategies: string[];");

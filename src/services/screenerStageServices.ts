@@ -53,8 +53,8 @@ import {
 import { buildDataProviderPorts } from "../data/buildDataProviderPorts";
 import { createFeedDatasetAdapter } from "@supra/tap";
 import { createD1ScreenerTaskStore } from "../data/d1ScreenerTaskStoreAdapter";
-import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
-import { createD1QuotaPort } from "../data/d1QuotaAdapter";
+import { createD1DeliveryClaims } from "@supra/pub";
+import { createD1QuotaPort } from "@supra/sec";
 import {
   buildFeedJobRegistry,
   readPersistedSentiment,
@@ -65,9 +65,9 @@ import {
 } from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
-import { generateStockReportArtifacts } from "./stockReportArtifacts";
-import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
-import { getReportPdf } from "./reportBlobStore";
+import { generateStockReportArtifacts } from "@supra/doc";
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
+import { getReportPdf } from "@supra/doc/storage";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
 import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
@@ -79,13 +79,6 @@ import type { GoalDrivenScreenResult } from "./goalDrivenScreen";
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/screenerStageServices",
 });
-
-/** The R2-only blob-meta shim: meta writes no-op, reads fall through to R2. */
-const r2OnlyBlobMetaStorage = {
-  get: async () => undefined,
-  put: async () => undefined,
-  delete: async () => false,
-};
 
 interface StageState {
   userLogin: string;
@@ -590,11 +583,9 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
 
       await generateStockReportArtifacts({
         env,
-        storage: r2OnlyBlobMetaStorage,
         result,
         userLogin: state.userLogin,
         formats: ["pdf", "xlsx", "csv"],
-        residencyStorage: r2OnlyBlobMetaStorage,
       });
       if (state.taskId) {
         try {
@@ -670,7 +661,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
         }
         for (const entry of formats) {
           if (!entry.key) continue;
-          const artifact = await getReportPdf(env, r2OnlyBlobMetaStorage as never, entry.key);
+          const artifact = await getReportPdf(env, entry.key);
           if (!artifact) {
             throw new Error(
               `SCREENER_SERVE_ARTIFACT_MISSING: served ${entry.format} artifact "${entry.key}" is absent from agent storage for run ${runId} — refusing to claim it served.`,
@@ -764,7 +755,7 @@ export function createScreenerStageServices(env: Env): (userLogin: string) => Sc
           csvError: error,
         };
       }
-      return generateAndStoreGoalScreenArtifacts(env, r2OnlyBlobMetaStorage, result);
+      return generateAndStoreGoalScreenArtifacts(env, result);
     },
   });
 }

@@ -39,7 +39,7 @@ import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import {
   assertExecutionModeSupported,
   resolveExecutionMode,
-} from "../../supraflo/config/jobPipelineConfig";
+} from "../../supraflo/core/jobPipelineConfig";
 import { ScreenerServiceError } from "./screenerServiceError";
 import type { ScreenerPresetService } from "./screenerPresetService";
 
@@ -121,16 +121,12 @@ export function createScreenerScreenService(
   deps: ScreenerScreenServiceDeps,
   presets: ScreenerPresetService,
 ) {
-  async function screenRun(
-    input: ScreenRunInput,
-    userLogin: string,
-  ): Promise<ScreenRunOutcome> {
+  async function screenRun(input: ScreenRunInput, userLogin: string): Promise<ScreenRunOutcome> {
     if (!userLogin) {
-      throw new ScreenerServiceError(
-        401,
-        "An authenticated E*TRADE account is required.",
-        { code: "FAILURE_AUTH_NO_SESSION", details: { success: false } },
-      );
+      throw new ScreenerServiceError(401, "An authenticated E*TRADE account is required.", {
+        code: "FAILURE_AUTH_NO_SESSION",
+        details: { success: false },
+      });
     }
     const method = input.method ?? "POST";
     const filters: Record<string, unknown> = { ...(input.filters ?? {}) };
@@ -172,32 +168,30 @@ export function createScreenerScreenService(
         executionMode = resolveExecutionMode(input.executionMode);
         assertExecutionModeSupported(executionMode);
       } catch (err) {
-        throw new ScreenerServiceError(
-          400,
-          err instanceof Error ? err.message : String(err),
-          { code: "FAILURE_SCREENER_REQUEST_INVALID" },
-        );
+        throw new ScreenerServiceError(400, err instanceof Error ? err.message : String(err), {
+          code: "FAILURE_SCREENER_REQUEST_INVALID",
+        });
       }
     }
 
     const asyncRequested =
-      input.async === true ||
-      filters.async === true ||
-      executionMode?.delivery === "async";
+      input.async === true || filters.async === true || executionMode?.delivery === "async";
     delete filters.async;
     // #2373/#4435: the checkout contact, stripped before the
     // strict schema; required only when the paid gate demands it.
-    const checkoutEmail = (input.receiptEmail ?? input.email ??
-      (typeof filters.email === "string" ? filters.email : "")).trim();
+    const checkoutEmail = (
+      input.receiptEmail ??
+      input.email ??
+      (typeof filters.email === "string" ? filters.email : "")
+    ).trim();
     delete filters.email;
 
     try {
       // #4431 (S5/N3): providerId/brokerId claims validated
       // against the tenant-resolved values; the tenant-resolved
       // provider rides the spec — never a per-route hardcode.
-      const { resolveManualScreenProviders, dataProviderIdentity } = await import(
-        "../../../services/tenantProviders"
-      );
+      const { resolveManualScreenProviders, dataProviderIdentity } =
+        await import("../../../services/tenantProviders");
       const screenProviders = await resolveManualScreenProviders(env, {
         providerId: filters.providerId,
         brokerId: filters.brokerId,
@@ -220,7 +214,9 @@ export function createScreenerScreenService(
         readSettingRaw: deps.readSettingRaw,
       });
       if (!specResult.ok) {
-        throw new ScreenerServiceError(400, specResult.error, { code: "FAILURE_SCREENER_REQUEST_INVALID" });
+        throw new ScreenerServiceError(400, specResult.error, {
+          code: "FAILURE_SCREENER_REQUEST_INVALID",
+        });
       }
       const universe = specResult.spec.universe;
       const spec = {
@@ -268,15 +264,25 @@ export function createScreenerScreenService(
         // #4278: the sharded sync screen through the one engine
         // seam; FAILED shards keep the #2861 persist-only
         // finalizer (market-data has no deliver step).
-        const { results: shards } = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)({
-          env,
-          spec,
-          userLogin,
-          readSettingRaw: deps.readSettingRaw,
-        });
+        const { results: shards } = await (deps.runStockScreenViaEngine ?? runStockScreenViaEngine)(
+          {
+            env,
+            spec,
+            userLogin,
+            readSettingRaw: deps.readSettingRaw,
+          },
+        );
         await persistThenDeliverAll({
           results: shards.filter((r) => !r.success),
-          persist: (r) => deps.persistScreenerReportCanonical ? deps.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
+          persist: (r) =>
+            deps.persistScreenerReportCanonical
+              ? deps.persistScreenerReportCanonical({
+                  ...r,
+                  userLogin,
+                  criteria: spec.filters,
+                  ...specCanonicalFields(spec),
+                })
+              : Promise.resolve(),
         });
         const failedShards = shards.filter((r) => !r.success);
         deps.audit("market_data.screener.executed", "research", {
@@ -307,7 +313,9 @@ export function createScreenerScreenService(
               results: r.allStocks,
               discoveryMessage: r.discoveryMessage,
               scannedAt: r.timestamp,
-              reportUrl: r.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(r.pdfKey)}` : undefined,
+              reportUrl: r.pdfKey
+                ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(r.pdfKey)}`
+                : undefined,
               success: r.success,
               error: r.error,
             })),
@@ -331,7 +339,12 @@ export function createScreenerScreenService(
           const details = screenAlreadyRunningDetails(screenErr);
           throw new ScreenerServiceError(429, "Screen already running", {
             code: "FAILURE_SCREENER_ALREADY_RUNNING",
-            details: { message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
+            details: {
+              message: error,
+              retryable: true,
+              runId: details?.runId ?? null,
+              status: details?.status ?? "running",
+            },
           });
         }
         // #2842: quota refusal / counter failure — never a run
@@ -340,7 +353,15 @@ export function createScreenerScreenService(
           const details = quotaExceededDetails(screenErr);
           throw new ScreenerServiceError(429, "Request quota exceeded", {
             code: "FAILURE_SCREENER_QUOTA_EXCEEDED",
-            details: { message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
+            details: {
+              message: error,
+              retryable: true,
+              limit: details?.limit ?? null,
+              usage: details?.usage ?? null,
+              window: details?.window ?? null,
+              resetAt: details?.resetAtIso ?? null,
+              resetAtMs: details?.resetAtMs ?? null,
+            },
           });
         }
         if (error.includes("quota unavailable")) {
@@ -356,7 +377,15 @@ export function createScreenerScreenService(
       if (!result.success) {
         await persistThenDeliverAll({
           results: [result],
-          persist: (r) => deps.persistScreenerReportCanonical ? deps.persistScreenerReportCanonical({ ...r, userLogin, criteria: spec.filters, ...specCanonicalFields(spec) }) : Promise.resolve(),
+          persist: (r) =>
+            deps.persistScreenerReportCanonical
+              ? deps.persistScreenerReportCanonical({
+                  ...r,
+                  userLogin,
+                  criteria: spec.filters,
+                  ...specCanonicalFields(spec),
+                })
+              : Promise.resolve(),
         });
       }
       deps.audit("market_data.screener.executed", "research", {
@@ -366,11 +395,9 @@ export function createScreenerScreenService(
         success: result.success,
       });
       if (!result.success) {
-        throw new ScreenerServiceError(
-          502,
-          result.error || `${tenantProviderLabel} unavailable`,
-          { code: "FAILURE_SCREEN_RUN_FAILED" },
-        );
+        throw new ScreenerServiceError(502, result.error || `${tenantProviderLabel} unavailable`, {
+          code: "FAILURE_SCREEN_RUN_FAILED",
+        });
       }
       return {
         status: 200,
@@ -389,10 +416,14 @@ export function createScreenerScreenService(
           pdfKey: result.pdfKey,
           pdfStatus: result.pdfStatus,
           pdfError: result.pdfError,
-          reportUrl: result.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}` : undefined,
+          reportUrl: result.pdfKey
+            ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(result.pdfKey)}`
+            : undefined,
           xlsxKey: result.xlsxKey,
           xlsxStatus: result.xlsxStatus,
-          xlsxUrl: result.xlsxKey ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(result.xlsxKey)}` : undefined,
+          xlsxUrl: result.xlsxKey
+            ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(result.xlsxKey)}`
+            : undefined,
         },
       };
     } catch (err) {
@@ -405,10 +436,7 @@ export function createScreenerScreenService(
     }
   }
 
-  async function screenRead(
-    input: ScreenReadInput,
-    userLogin: string,
-  ): Promise<ScreenRunOutcome> {
+  async function screenRead(input: ScreenReadInput, userLogin: string): Promise<ScreenRunOutcome> {
     const filters: Record<string, unknown> = {};
     if (input.sector) filters.sector = input.sector;
     if (input.search) filters.search = input.search;

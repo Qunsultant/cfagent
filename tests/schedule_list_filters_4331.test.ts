@@ -18,7 +18,7 @@ import {
   DEFAULT_SCHEDULE_LIST_FILTERS,
   resolveScheduleListDefaultFilter,
   resolveScheduleListFilters,
-} from "../src/config/scheduleListModes";
+} from "@supra/tik/config";
 import { classifyScheduleKind, countSchedulesByKind } from "../src/services/scheduleKinds";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -9,7 +9,7 @@
  *
  * Finding rules (shared by both consumers):
  * - Disabled schedules never alert; a grace of 0 disables the
- *   watchdog outright (the config seam, src/config/missedScheduleAlert.ts).
+ *   watchdog outright (the config seam, src/supra/supratik/config/missedScheduleAlert.ts).
  * - The most recent expected tick comes from previousCronTickMs, which
  *   mirrors isDue's matching rules — a schedule the firing predicate
  *   can never fire (the opportunity-hunt step-hour quirk, a
@@ -59,7 +59,7 @@ export const SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID = "schedule-watchdog-heartbeat";
  *   (src/agents/scheduled-agent.ts `runScheduleWatchdog`).
  * - `schedule.watchdog_sweep`: the Orchestrator durable-schedule
  *   sweep's heartbeat, one row per sweep
- *   (src/agents/orchestrator/scheduleWatchdog.ts).
+ *   (src/supra/supratik/core/scheduleWatchdog.ts).
  * A plain latest-by-job read returns whichever wrote most
  * recently — a fresh row of one operation masks a stale row of
  * the other. The outer observation (step 12) reads the heartbeat

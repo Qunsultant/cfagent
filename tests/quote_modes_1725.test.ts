@@ -59,7 +59,7 @@ import {
 import { ETradeService } from "../src/services/etrade";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import { fetchQuoteLiveStrict, isStubQuote } from "../src/trading/quotePolicies";
-import { mapPublicQuoteRow } from "../src/services/publicData";
+import { mapPublicQuoteRow } from "@supra/tap";
 import {
   createAlpacaDataProvider,
   createYahooDataProvider,

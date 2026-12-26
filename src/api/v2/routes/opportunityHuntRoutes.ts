@@ -16,11 +16,12 @@ import {
   type HuntBarsMeta,
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
+import { huntPlatformContextFor } from "@supra/res/doors";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
-import { runReportPipeline } from "../../../services/unifiedReportPipeline";
+import { getReportPdf } from "@supra/doc/storage";
+import { runReportPipeline } from "@supra/doc";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";
 import {
   OpportunityHuntErrorSchema,
@@ -230,6 +231,9 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
         actorId: caller.userLogin,
       });
       const recorder = jobRunRecorderFromEnv(c.env);
+      // #7743: hunt consumes the one PlatformContext/catalogue
+      // (SupraRes home); this route delegates only.
+      const huntSelection = huntPlatformContextFor({ userLogin: caller.userLogin });
       const { holdings, status: holdingsStatus } = await loadHuntHoldings(stamped, ctx);
       try {
         const { result, bars } = await executeOpportunityHunt({
@@ -261,6 +265,11 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
             500,
           );
         }
+        logger.info("opportunity_hunt.platform_context", {
+          serviceId: huntSelection.platformContext.identity.serviceId,
+          universeId: huntSelection.universeId,
+          providerIds: huntSelection.platformContext.providers.map((x) => x.providerId),
+        });
         return Response.json({ ok: true, ...result });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -305,11 +314,7 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
       const userLogin = caller.userLogin;
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(
-        c.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
-        null as unknown as {
-          put: (key: string, value: unknown) => Promise<void>;
-          get: (key: string) => Promise<unknown>;
-        },
+        c.env as { REPORTS_BUCKET?: unknown },
         {
           type: "opportunity-hunt",
           trigger: "manual",
@@ -378,7 +383,6 @@ export function registerOpportunityHuntRoutes(app: OpenAPIHono<HuntHonoEnv>): vo
     try {
       const pdf = await getReportPdf(
         c.env as { REPORTS_BUCKET?: R2Bucket },
-        r2OnlyBlobMetaStorage as never,
         key,
       );
       if (!pdf) {

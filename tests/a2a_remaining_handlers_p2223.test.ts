@@ -61,19 +61,19 @@ import {
   dispatchScheduledA2A,
   scheduledA2AOutcome,
   type ScheduledA2AExecutor,
-} from "../src/agents/scheduledA2aDispatch";
+} from "../src/supra/supratik/doors/scheduledA2aDispatch";
 import {
   RESEARCH_A2A_OPERATIONS,
   dispatchResearchA2A,
   researchA2AOutcome,
   type ResearchA2AExecutor,
-} from "../src/agents/researchA2aDispatch";
+} from "../src/supra/suprares/core/researchA2aDispatch";
 import {
   REPORT_ASSET_A2A_OPERATIONS,
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
   type ReportAssetA2AExecutor,
-} from "../src/a2a/reportAssetDispatch";
+} from "../src/supra/supradoc/doors/a2aDispatch";
 import {
   BROWSER_A2A_OPERATIONS,
   dispatchBrowserA2A,
@@ -85,7 +85,7 @@ import {
   dispatchSlackA2A,
   slackA2AOutcome,
   type SlackA2AExecutor,
-} from "../src/agents/slackA2aDispatch";
+} from "../src/supra/suprapub/doors/slackA2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";
 import {
   resolveA2AAgent,

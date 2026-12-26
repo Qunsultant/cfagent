@@ -24,6 +24,7 @@
  */
 import type { Env } from "../types";
 import { getActiveLearnings, recordLearning, type Learning } from "./learnings";
+import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 
 /** The domain judge-score learnings live in. */
 export const JUDGE_SCORE_DOMAIN = "judge";
@@ -139,9 +140,8 @@ export function judgeScoreLearning(
  * threshold, the `judge` learning. The orchestrator calls this once, so the
  * agent class carries the decision, not the wiring.
  */
-export function recordTurnEvaluation(params: {
+export async function recordTurnEvaluation(params: {
   env: Env | undefined | null;
-  sql: any;
   quality: {
     score: number;
     grounded: boolean;
@@ -151,14 +151,14 @@ export function recordTurnEvaluation(params: {
   agent: string;
   requestId: string;
   audit: (type: string, agent: "judge", payload: Record<string, unknown>) => void;
-}): void {
+}): Promise<void> {
   params.audit("response.evaluated", "judge", {
     score: params.quality.score,
     grounded: params.quality.grounded,
     safe: params.quality.safe,
     issues: params.quality.issues,
   });
-  recordJudgeScoreForTurn(params.env, params.sql, {
+  await recordJudgeScoreForTurn(params.env, {
     score: params.quality.score,
     grounded: params.quality.grounded,
     safe: params.quality.safe,
@@ -168,30 +168,29 @@ export function recordTurnEvaluation(params: {
   });
 }
 
-export function recordJudgeScoreForTurn(
+export async function recordJudgeScoreForTurn(
   env: Env | undefined | null,
-  sql: any,
   input: JudgeScoreInput,
-): string | null {
+): Promise<string | null> {
   return recordJudgeScoreLearning(
-    sql,
+    resolveAgentDbBinding(env) ?? undefined,
     input,
     resolveJudgeScoreFeedbackPolicy(env),
   );
 }
 
-export function recordJudgeScoreLearning(
-  sql: any,
+export async function recordJudgeScoreLearning(
+  db: D1Database | undefined,
   input: JudgeScoreInput,
   policy: JudgeScoreFeedbackPolicy,
-): string | null {
+): Promise<string | null> {
   try {
     const candidate = judgeScoreLearning(input, policy);
     if (!candidate) return null;
-    const existing = getActiveLearnings(sql, JUDGE_SCORE_DOMAIN);
+    const existing = await getActiveLearnings(db, JUDGE_SCORE_DOMAIN);
     const ref = candidate.evidenceRefs[0];
     if (existing.some((l) => l.evidenceRefs.includes(ref))) return null;
-    return recordLearning(sql, {
+    return await recordLearning(db, {
       ...candidate,
       // The judge is an automated reflection instrument; the store's source
       // vocabulary has no dedicated value and adding one would change every
@@ -215,11 +214,11 @@ export interface JudgeScoreSummary {
 const SCORE_PATTERN = /scored an? ([a-z-]+) turn (\d+)\/100/;
 
 /** Aggregate the recent judge-score learnings. Pure read + arithmetic. */
-export function summarizeJudgeScoreLearnings(
-  sql: any,
+export async function summarizeJudgeScoreLearnings(
+  db: D1Database | undefined,
   options: { windowDays: number; now?: () => Date },
-): JudgeScoreSummary {
-  const learnings: Learning[] = getActiveLearnings(sql, JUDGE_SCORE_DOMAIN);
+): Promise<JudgeScoreSummary> {
+  const learnings: Learning[] = await getActiveLearnings(db, JUDGE_SCORE_DOMAIN);
   const nowMs = (options.now ?? (() => new Date()))().getTime();
   const cutoff = nowMs - options.windowDays * 86_400_000;
   const agents = new Set<string>();

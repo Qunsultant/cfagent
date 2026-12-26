@@ -1,6 +1,6 @@
 # RSI-CEO — Cycle Record: Broker Parity, 2026-11-05
 
-_Author: `#ceo-aimp` · Domain: [`platforms.md`](../agentic-org/platforms.md) §1 (CEO — organization and strategy platform), §5 (governed RSI) · Extends: [`rsi-ceo-portfolio-plan-2026-11-05.md`](rsi-ceo-portfolio-plan-2026-11-05.md) · Mission contract: [`mission.md`](../agentic-org/mission.md) §4, §6_
+_Author: `#ceo-aimp` · Domain: [`hubs/README.md`](../supra/hubs/README.md) §1 (CEO — organization and strategy platform), §5 (governed RSI) · Extends: [`rsi-ceo-portfolio-plan-2026-11-05.md`](rsi-ceo-portfolio-plan-2026-11-05.md) · Mission contract: [`mission.md`](../agentic-org/mission.md) §4, §6_
 
 Status: **cycle complete, register evidence collected**. This record is the second of the three records mission §6 requires: `cycle 1 result → explains cycle 2 selection`. It does not replace the register (the plan's candidate 1); it is the evidence that candidate needs.
 
@@ -63,7 +63,7 @@ The plan's rule: choose the row `blocked` longest with a named blocker, else the
 By that rule the next cycle is:
 
 1. **Account-panel parity** (#3359) — the only surface where a broker still silently lacks what the other has. `proposed`, no blocker.
-2. **C2 promotion** — an outcome field on the §15 report, now argued by a concrete example rather than a principle. This is a governance-template change and remains a human-approval item (platforms.md §5); this record supplies the evidence, it does not approve it.
+2. **C2 promotion** — an outcome field on the §15 report, now argued by a concrete example rather than a principle. This is a governance-template change and remains a human-approval item (hubs/README.md §5); this record supplies the evidence, it does not approve it.
 
 Nothing else is promoted. The parity program's remaining rows are behind those two, and inventing a third would be the busy-and-unverifiable outcome the plan names as worse than idle.
 

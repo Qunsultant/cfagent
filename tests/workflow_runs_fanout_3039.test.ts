@@ -4,7 +4,7 @@
  * these pins hold the projection (model) and the render (panel).
  */
 import { describe, expect, it } from "vitest";
-import { runFromJobs, type WorkflowRunJobRow } from "../src/services/workflowRuns";
+import { runFromJobs, type WorkflowRunJobRow } from "../src/supra/supraflo/core/workflowRuns";
 
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {
   return {

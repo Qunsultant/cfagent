@@ -9,7 +9,7 @@
  * non-matching paths return null (the orchestrator keeps routing).
  *
  * The policy-verdict pipeline stays behind the context's
- * evaluateAndRecordAutopilotVerdict() (owner: OrchestratorAgent) — the route
+ * evaluateAndRecordAutopilotVerdict() (owner: src/services/autopilotPolicy.ts) — the route
  * shell never inlines the policy engine, the balance snapshot, or the
  * mas_policy_verdicts insert.
  */
@@ -49,17 +49,6 @@ async function boundEnv(): Promise<Record<string, unknown>> {
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
-const makeSql = (tables: Record<string, any[]>, opts: { throwOn?: string[] } = {}) =>
-  ({
-    exec: (query: string, ..._params: unknown[]) => {
-      for (const t of opts.throwOn ?? []) if (query.includes(t)) throw new Error(`no such table: ${t}`);
-      for (const [table, rows] of Object.entries(tables)) {
-        if (query.includes(table)) return rows;
-      }
-      return [];
-    },
-  }) as any;
-
 const state0: AutopilotState = {
   running: false,
   killSwitch: false,
@@ -73,7 +62,6 @@ const state0: AutopilotState = {
 
 const baseCtx = (overrides: Partial<AutopilotRouteDeps> = {}): AutopilotRouteDeps =>
   ({
-    ensureTables: () => makeSql({}),
     audit: vi.fn(),
     getAutopilotState: async () => ({ ...state0 }),
     writeAutopilotState: vi.fn(async (patch: Record<string, unknown>) => ({ ...state0, ...patch })),
@@ -159,8 +147,8 @@ describe("handleAutopilotRoutes behavior", () => {
     expect(body.recentVerdicts[0]).toMatchObject({ id: "v9", symbol: "NVDA", action: "BUY" });
   });
 
-  it("GET /autopilot tolerates a missing verdicts table (empty list)", async () => {
-    const ctx = baseCtx({ ensureTables: () => makeSql({}, { throwOn: ["mas_policy_verdicts"] }) });
+  it("GET /autopilot tolerates an unbound verdicts store (empty list)", async () => {
+    const ctx = baseCtx({ env: {} as never });
     const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     const body = await res!.json();
     expect(body.recentVerdicts).toEqual([]);

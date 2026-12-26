@@ -8,7 +8,7 @@
  * through the one schedule store with payloads built by the one
  * shared builder (buildSchedulePayload, src/trading/screeningSchemas):
  *
- *   1. REST create route        src/server/routes/handlers/schedules.ts
+ *   1. REST create route        src/supra/supratik/doors/schedulesHandler.ts
  *   2. NLQ executor             src/agents/nlq/execution.ts (via the
  *                               scheduling port in nlqPorts.ts)
  *   3. UI (ScheduledOptionsManager / StrategyDiscoveryPanel) — via
@@ -94,7 +94,7 @@ const ARMING_PATTERN = /\.(schedule|scheduleEvery)\s*\(/;
 
 /** Post-C3 enumeration: file → number of arming call sites + role. */
 const ARMING_SITES: Record<string, { count: number; role: string }> = {
-  "src/agents/orchestrator.ts": {
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts": {
     count: 6,
     role: "context binding arrows for the remaining class-owned modules + the #6503 onStart reconcile's makeScheduleAlarmsPort binding arrows (schedule/scheduleEvery bound into the reconcile context; actual arming happens in the alarms port, not inline). #6503 retired the three inline sweep arms as arms — the stale-ledger sweep (#618, 6h), the stale-async-job sweep (#3784, 15m) and the schedule-watchdog sweep (#3788, 15m) are stored schedules now, seeded/reconciled on start by reconcileSystemScheduleRecords (all-monthly per #6489); the six dispatcher arrows moved to supra/supravia/routeDispatch.ts by #2942 (12 = 6 + 6: the move's 11 plus the #3784 arm)",
   },
@@ -106,7 +106,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "migration re-arm: re-arms exported schedules on the target instance from the migration payload (#2681)",
   },
-  "src/server/routes/handlers/schedules.ts": {
+  "src/supra/supratik/doors/schedulesHandler.ts": {
     count: 3,
     role: "the alarms adapter arm only (makeScheduleAlarmsPort, 3: cron/interval/delayed, #3123 unified-store alarms port) — the create route and the approve path write paused records instead of arming (#6482 P12), and resume/update re-arm through the adapter; payloads arrive builder-validated",
   },
@@ -162,9 +162,12 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 3,
     role: "async-job substrate arming executeAsyncJob (submit, recovery, not-before re-arm) — job execution, not schedule creation",
   },
-  "src/agents/orchestrator/scheduleMaintenance.ts": {
+  // #7406: arming lifecycle moved to the SupraTik home; payload
+  // still built by buildSchedulePayload in the orchestrator's
+  // product binding Strategy, supplied to the lifecycle.
+  "src/supra/supratik/core/scheduleMaintenance.ts": {
     count: 2,
-    role: "strategy-scan baseline arm; payload built by buildSchedulePayload (#1277) + the #6301 blank-broker repair re-stamp (a re-arm, not a new creation: it overlays the resolved binding tuple onto the existing payload and preserves its cron)",
+    role: "strategy-scan baseline arm (#1277 payload via product binding Strategy) + the #6301 blank-broker repair re-stamp (a re-arm, not a new creation: it overlays the resolved binding tuple onto the existing payload and preserves its cron)",
   },
   "src/server/routes/handlers/etradeBrokerOrders.ts": {
     count: 1,
@@ -178,7 +181,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "PortThink base schedule/scheduleEvery overrides: the fleet's single arming funnel, delegating to the SDK methods after the #3923 state-off enforcement check (delegation, not arming — the choke point that refuses capability_requires_state:scheduler on ephemeral instances, #3741/#3923)",
   },
-  "src/services/jobPipelineEngine.ts": {
+  "src/supra/supraflo/core/jobPipelineEngine.ts": {
     count: 3,
     role: "job pipeline schedule arming through the JobScheduleHost port (#3534): the definition registration at defineJob + the stage control plane's schedule / re-schedule operations (#3549); payloads are validated job configs and arming is host-mediated, never an inline SDK call",
   },
@@ -211,7 +214,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
 
   it("every screening creation/validation path routes through buildSchedulePayload", () => {
     for (const file of [
-      "src/server/routes/handlers/schedules.ts",
+      "src/supra/supratik/doors/schedulesHandler.ts",
       "src/agents/nlq/execution.ts",
       "src/services/unifiedScheduleManagement.ts",
       "src/agents/orchestrator/scheduleMaintenance.ts",
@@ -221,7 +224,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
   });
 
   it("the three trigger routes are run-now paths validated by the builder (not creation paths)", () => {
-    const src = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
+    const src = readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8");
     const occurrences = src.split("applyCreationDefaults: false").length - 1;
     expect(occurrences).toBe(3);
   });

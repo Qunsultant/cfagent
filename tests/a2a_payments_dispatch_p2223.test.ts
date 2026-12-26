@@ -44,12 +44,20 @@ import {
 import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
 import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 import { handleA2A } from "../src/a2a/index";
-import { PaymentsAgent } from "../src/agents/payments-agent";
-import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
+import { FakeD1Database } from "./helpers/fakeD1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -57,24 +65,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -329,28 +319,14 @@ describe("payments card anti-drift (#2223 payments)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Entrypoint: the dispatcher reaches the payments stub on the URL-name
-// instance (slice 1 resolution parity)
+// Entrypoint: the dispatcher reaches the payments Worker handler
 // ---------------------------------------------------------------------------
 
 describe("A2A entrypoint reaches PaymentsAgent (#2223 payments)", () => {
-  it("POST /a2a/payments resolves PAYMENTS_AGENT with idFromName('payments')", async () => {
-    const idFromNameCalls: string[] = [];
-    const stubCalls: unknown[] = [];
+  it("POST /a2a/payments dispatches in the Worker over D1 (no PAYMENTS_AGENT stub, #8143/#8482)", async () => {
     const env = {
       A2A_API_TOKEN: "test-token",
-      PAYMENTS_AGENT: {
-        idFromName: (name: string) => {
-          idFromNameCalls.push(name);
-          return name;
-        },
-        get: (_id: unknown) => ({
-          handleA2A: async (body: unknown, origin: string) => {
-            stubCalls.push({ body, origin });
-            return { text: "ok", data: { ok: true } };
-          },
-        }),
-      },
+      ...makeLedgerEnv(),
     };
     const req = new Request("https://agent.test/a2a/payments", {
       method: "POST",
@@ -364,16 +340,16 @@ describe("A2A entrypoint reaches PaymentsAgent (#2223 payments)", () => {
     });
     const res = await handleA2A(req, env as any);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual(["payments"]);
-    expect(stubCalls).toHaveLength(1);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(JSON.stringify(body)).toContain('"ok":true');
   });
 });
 
 // ---------------------------------------------------------------------------
 // Money path: the REAL PaymentsAgent through its real handleA2A.
 // Harness mirrors tests/payments_guard.test.ts (#896): a real ledger
-// owner (DatabaseORM over MockSqlStorage) served through the REAL
-// agentic-payments routes, bound as ORCHESTRATOR_AGENT. Only the
+// owner (DatabaseORM over FakeD1Database) served through the REAL
+// agentic-payments routes, bound as AGENT_DB (#8482 in-process dispatch). Only the
 // facilitator's HTTP transport is stubbed — the class's own
 // verification logic (proof parsing, simulated-proof rejection,
 // isValid check) runs for real.
@@ -392,28 +368,14 @@ function makeCtx() {
 }
 
 function makeLedgerEnv(): any {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
-  const routeCtx = {
-    env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
-    getOrm: () => orm,
-    audit: () => {},
-    executionContextMembershipStore: provisionedGateStore(),
-  };
+  // #8482: clients dispatch in-process over D1; bind AGENT_DB
+  // and seed the ledger gate's service binding on it.
+  const sql = new FakeD1Database();
+  seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
   return {
     CF_WALLET_FACILITATOR: "https://facilitator.test",
     SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const url = new URL(req.url);
-          const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-          return res ?? Response.json({ error: "no such route" }, { status: 404 });
-        },
-      }),
-    },
+    AGENT_DB: sql,
   };
 }
 

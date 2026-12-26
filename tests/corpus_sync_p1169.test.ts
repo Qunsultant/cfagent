@@ -45,7 +45,7 @@ import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowl
 import {
   runCanonicalIndexBackfillAll,
   runCanonicalIndexBackfillPage,
-} from "../src/services/reportSemanticIndex";
+} from "@supra/doc/storage";
 import { SearchAgentTab } from "../src/client/search/tabs/SearchAgentTab";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

@@ -1,0 +1,2 @@
+### Changed
+- SupraFlo slice 5 (#7948): pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks move to src/supra/supraflo/core, pipelineDispatcher/scheduledTasksPipelineDoors/pipelineTick to doors, workflow residency adapters (cf/inMemory/createWorkflowPorts/workflowInstanceSeam/runBridge) to adapters, workflowPorts/workflowEventWait/workflowCommandEnvelope/legRegistry/plannerPort to ports; imports rewired, barrel exports added. Legacy runLedgerQueueTransport/runLedgerReconcile stubs archived path-mirrored as .deprecated.ts (zero callers).

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   generateResearchPdf,
   researchPdfFileName,
-} from "../src/trading/researchReportPdf";
+} from "@supra/doc";
 import type { ResearchReport } from "../src/services/researchPipeline";
 
 function fixtureReport(overrides: Partial<ResearchReport> = {}): ResearchReport {

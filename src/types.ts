@@ -153,19 +153,16 @@ export interface Env {
   // #6720 unread (kept for reference): FEATURE_PAYMENTS?: string;
   // #6720 unread (kept for reference): FEATURE_SCHEDULES?: string;
   FEATURE_FLAGS?: string;
-  // The OrchestratorAgent Durable Object binding. Issue #2570
-  // finished the G0 rename on the binding side: this is the one
-  // binding every orchestrator dispatch reads (env.ORCHESTRATOR_AGENT).
-  // Sub-agent root resolution (issue #1387) goes through ctx.exports
-  // by constructor.name, not through env; the stale optional
-  // declaration for the never-rebound v9 root namespace is removed.
-  ORCHESTRATOR_AGENT: DurableObjectNamespace;
-  // Issue #2230 — TickerAgent DO (market quotes WebSocket, PortThink)
-  TICKER_AGENT: DurableObjectNamespace;
-  // PR #3 — x402 PaymentsAgent DO (issue #161)
-  PAYMENTS_AGENT: DurableObjectNamespace;
-  // PR #4 — ScheduledAgent DO (issue #166)
-  SCHEDULED_AGENT: DurableObjectNamespace;
+  // Issue #8485 — OrchestratorAgent DO retired (wrangler v25
+  // deleted_classes); no ORCHESTRATOR_AGENT binding: the Worker host
+  // composition (src/supra/supravia/adapters/orchestratorWorkerHost.ts)
+  // serves over D1/R2. Zero Durable Object bindings remain.
+  // Issue #8143 — TickerAgent DO retired (wrangler v20 deleted_classes);
+  // no TICKER_AGENT binding: quotes WS is a Worker accept, record is D1.
+  // Issue #8143 — PaymentsAgent DO retired (v21); Worker executor
+  // over the mas_transactions ledger serves payments doors.
+  // Issue #8494 — ScheduledAgent DO retired (v24); no SCHEDULED_AGENT
+  // binding: scheduling is the Worker SupraTik runtime over D1.
   // PR #6 — Vectorize binding for VectorMemory (issue #164)
   VECTOR_MEMORY: any; // Vectorize binding (type varies by workers-types version)
   // Issue #2223 (AiSearchAgent): the ai_search_namespaces binding —
@@ -667,7 +664,7 @@ export interface Env {
   // Any other value FAILS CLOSED to the surface legacy and is logged
   // + audited as jobs.config_error. Resolution order (run > session
   // > user > global env > built-in) lives in
-  // src/config/asyncJobModes.ts.
+  // src/supra/supraflo/core/asyncJobModes.ts.
   // #6720 unread (kept for reference): HTTP_DELIVERY_MODE?: string;
   // #4171/#6715 — feed-job residency selection (non-secret,
   // owner-set). FEED_JOB_RESIDENCY: "workflow" (R2, the
@@ -681,7 +678,7 @@ export interface Env {
   // owner-set). PIPELINE_JOB_RESIDENCY: "workflow" (R2, the
   // default) | "host" (R1) | "in-memory" (R3), case-insensitive
   // with padded values accepted. Resolution lives in
-  // src/services/pipelineJobResidency.ts; an undeclared value
+  // src/supra/supraflo/core/pipelineJobResidency.ts; an undeclared value
   // refuses by name. Feed jobs never read this var (#4171/#6715
   // resolver reads FEED_ only). No production value is set here:
   // unset resolves to workflow.
@@ -1073,16 +1070,10 @@ export interface Env {
   // #6720 unread (kept for reference): VECTORIZE?: any;
   // Optional / backward-compatible bindings
   // #6720 unread (kept for reference): KV?: KVNamespace;
-  BROWSER_AGENT?: DurableObjectNamespace;
-  SLACK_AGENT?: DurableObjectNamespace;
-  // Issue #2253 — SandboxAgent DO (fleet registration; no production
-  // caller yet — bindings first, the #2215 posture).
-  SANDBOX_AGENT?: DurableObjectNamespace;
+  // Issue #8143 — Browser/Slack/Sandbox DO bindings retired (v21).
   // #6720 unread (kept for reference): TASKS_AGENT?: DurableObjectNamespace;
   // #6720 unread (kept for reference): MEMORY_AGENT?: DurableObjectNamespace;
-  RESEARCH_AGENT?: DurableObjectNamespace;
   REPORT_ASSET_AGENT?: DurableObjectNamespace;
-  TRADING_AGENT?: DurableObjectNamespace;
   /** Bearer token required on A2A dispatch POSTs (#291 A5). Unset = dispatch disabled (fail closed). Since S16 (#2426) this is the TRANSITIONAL shared fallback: it authenticates only surfaces whose per-agent credential (below) is unset, and is removed once every surface carries its own. */
   // #6720 unread (kept for reference): A2A_API_TOKEN?: string;
   /** Outbound cfpay A2A bearer token (#2053): cfagent as A2A client to
@@ -1952,7 +1943,6 @@ export interface OptionsChainCacheRecord {
   chainsJson: string; // JSON string of ETradeOptionChain[]
   fetchedAt: number; // timestamp in ms
   expiresAt: number; // timestamp in ms
-  contractCount: number;
 }
 
 /**

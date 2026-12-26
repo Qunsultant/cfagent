@@ -42,7 +42,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
-// src/agents/orchestrator.ts pulls in `cloudflare:`-adjacent SDK entry
+// src/supra/supravia/adapters/orchestratorWorkerHost.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/payment_webhook_default_deny.test.ts).
 vi.mock("@cloudflare/ai-chat", () => {
@@ -58,7 +58,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 vi.mock("agents", () => {
-  // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+  // Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
   // Agents SDK actors now, so the mock must export the Agent base
   // the classes extend (previously Think, aliased to a stub).
   return {
@@ -89,13 +89,13 @@ vi.mock("agents/x402", () => {
 });
 
 import { PaymentGatewayService, type SupportedGateway } from "../src/services/payments";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 import type { Env } from "../src/types";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo root).
@@ -390,7 +390,7 @@ describe("PaymentGatewayService.createCheckout — validation at the service sea
 describe("Source pins (#156)", () => {
   it("the create route validates the gateway before the draft_payment call (row write moved into the command, #1690)", () => {
     // Slice 07 (#370): the /payments/create route moved from
-    // src/agents/orchestrator.ts to src/server/routes/handlers/payments.ts — the pin
+    // src/supra/supravia/adapters/orchestratorWorkerHost.ts to src/server/routes/handlers/payments.ts — the pin
     // follows the ownership. #1690 moved the row write from a route
     // INSERT into the draft_payment command (ORM), so the pin now
     // anchors validation before the executeMCPTool("draft_payment")

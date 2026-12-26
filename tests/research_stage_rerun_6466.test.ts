@@ -19,7 +19,7 @@ import {
 } from "../src/workflows/researchScreenEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
+import { jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
 
 describe("#6466 — a failed research stage restarts through the stage control", () => {
   it("rerun re-executes a failed feed stage and records it completed", async () => {

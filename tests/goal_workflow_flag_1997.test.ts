@@ -26,7 +26,7 @@ import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
 } from "../src/services/goalScreenWorkflowSubmission";
-import { WorkflowError } from "../src/workflows/workflowPorts";
+import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
@@ -178,7 +178,7 @@ describe("POST /screening/goal-screen flag gate (#1997, retired by #4279)", () =
     const ctx = {
       getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
-      getResearchAgent: vi.fn(() => null),
+      getResearchExecutor: vi.fn(() => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true })),
       getOrm: vi.fn(() => orm),
       readSettingRaw: vi.fn((key: string) => settings.get(key) ?? null),

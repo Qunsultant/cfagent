@@ -28,8 +28,8 @@ import { createJobPipelineStageCheckpointStore } from "../src/data/jobPipelineSt
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const JOB_ID = "stuckable";
 const RUN = "run-stuck";

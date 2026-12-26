@@ -17,6 +17,14 @@ configuration consolidation is programme #6899, and the pipeline-policy
 resolver still carries recorded code defaults today. This document states the
 boundary and the current state without claiming the programme is complete.
 
+## Ownership (owner decision 2026-12-22)
+
+| Owns | Does not own |
+|---|---|
+| Configuration and the one platform context composition | Catalogue definitions, adapters, data |
+
+Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
+
 **Foundation home landed (#7627, sub-issue of #7313):**
 `src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
 `@supra/set` barrel; pipeline-policy and quota-policy resolvers moved
@@ -26,7 +34,12 @@ one settings-family contract (`core/settingsContract.ts`); V2 doors
 `set_settings_write` (supravia-SW-2, registered in the SupraVia door
 catalogue) over the existing D1 settings store; SupraPub
 manual-delivery configuration resolves through SupraSet core.
-Design: [`../architecture/design/supraset-design.md`](../architecture/design/supraset-design.md).
+The `pub` family (#7885, owner SupraPub) joins `pipeline`/`quota`
+on the one contract: deliver-job cadence/stale/channels +
+destination defaults (`core/pubDeliverJobSettings.ts`), resolved
+settings > per-job env > recorded default by the SupraPub
+deliver-job resolvers; destination keys carry no recorded default.
+Design: [`../architecture/solution/supraset-solution.md`](../architecture/solution/supraset-solution.md).
 Still open: #6899 consolidation of remaining families, #7313 matrix,
 settings-key registration into SupraReg (after CIO #7625), SupraPub
 webhook config (after PR #7623).
@@ -102,7 +115,7 @@ safety, but a write that would read back differently is an error, not
 a silent clamp. A key no layer provides refuses by name
 (`Missing quota config: quota.<key>`). Effective limits are unchanged
 (daily 10, weekly 70, monthly 300); the tier → quota mapping is pending
-CBO/owner decision and is not built here.
+deferred decision and is not built here.
 
 The Quota Policy panel (`src/client/QuotaPolicyPanel.tsx`) reads and
 writes through explicit Worker routes
@@ -167,9 +180,9 @@ owns the configuration resolution that made the outcome determinate.
 Parts of the platform already follow the data-first pattern:
 
 - job definition specs and parameters are data validated on load
-  (`src/config/jobDefinitionCatalog.ts`);
+  (`src/supra/supraflo/core/jobDefinitionCatalog.ts`);
 - the job catalogue and vocabulary are config JSON read through validating
-  readers (`config/job-catalogue.json`, `config/vocabulary.json`);
+  readers (`src/supra/supratik/config/job-catalogue.json`, `config/vocabulary.json`);
 - many mode/default families live under `config/` and `src/config/` rather
   than inside execution logic.
 
@@ -282,6 +295,8 @@ that reader's validation, not copied into this document as a second list.
 | Persona settings keys | All 4 keys: `persona.consumer.surfaces`, `persona.tenant.surfaces`, `persona.platform.surfaces`, `persona.admin.surfaces` | `PERSONA_SETTING_KEYS` |
 | Persona settings validation | Unknown-key refusal; empty-value refusal; non-JSON refusal; non-string-array refusal; unknown surface id refused by name (known ids are the union of the default compositions) | `validatePersonaSetting` |
 | Persona settings surface | `GET/POST /api/v2/set/settings/persona` + MCP `set_settings_read`/`set_settings_write` through the settings-family contract; stored values scope per-caller until the Slice 3 scope/write-gate enforcement, recorded defaults govern until then | `SUPRASET_SETTING_FAMILIES` (`persona`, owner SupraExp) |
+| Pub deliver-job settings keys | All 6 keys: `pub.deliverJob.cadenceMinutes` (default 60), `pub.deliverJob.staleAfterMinutes` (default 180), `pub.deliverJob.channels` (default `slack,email,webhook,ux`), `pub.deliverJob.slackChannel`, `pub.deliverJob.emailTo`, `pub.deliverJob.webhookUrl` (destinations: no recorded default) | `PUB_DELIVER_JOB_SETTING_KEYS`, #7885 |
+| Pub settings validation + surface | Unknown-key/empty refusal; minutes whole-number >= 1; channels subset of `slack,email,webhook,ux`; read/write through the existing settings door (`GET/POST /api/v2/set/settings/pub`, MCP `set_settings_read`/`set_settings_write`, family enum derived from the contract) | `validatePubDeliverJobSetting`, `tests/pub_deliver_job_settings_7885.test.ts` |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
 | Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 closed (shard keys settable from the Define view); quota policy externalized (#7322, settings > env > recorded default, UX panel); census pin + duplicated-default removal still open | #6899, #6755, #7322 |
@@ -301,3 +316,60 @@ SupraPub failed-send retry policy on the one settings contract
 settings door (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
+
+
+**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener doors and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
+
+## #8128 6c-0 config retirement (2026-12-23)
+
+`config/pin-registry.json` drops the trigger row for the archived
+Orchestrator mesh client (`meshMcpClient.ts`, archived path-mirrored
+under `archive/src/agents/orchestrator/`). Config data only: no
+setting, default, or limit changes; the pin-registry mechanism itself
+is legacy retiring under the generated-census programme.
+
+## Login OOM bounding, minimal (#7916)
+
+Settings store port carries single-key `getSetting(scopeId, key)` beside `listSettings` for bounded one-key reads (#7916).
+
+## #8129 6d-1 Stock Copilot config (2026-12-23)
+
+`config/pin-registry.json` repoints its Stock Copilot trigger row from
+the archived agent-folder door to
+`src/supra/suprares/doors/stockCopilotDoor.ts`. The door reads no
+environment configuration directly: chat execution mode resolves
+through the SupraSet per-login settings reader and the autopilot
+envelope, and the legacy `STOCK_COPILOT_CHAT_EXECUTION_MODE` env
+fallback retired with the move. No setting key, default, or limit
+changes.
+
+## #8303 SupraTik move slice C (2026-12-23)
+
+`config/pin-registry.json` repoints its schedule-module row to the
+moved SupraTik core home. Config data only: no setting, default, or
+limit changes.
+
+Folder-move slice A: SupraTik-owned schedule configuration (job catalogue, built-in goals, system schedules, schedule modes, firing guards) moved from `src/config/` + `config/` into `src/supra/supratik/config/` behind `@supra/tik/config`; SupraSet remains the externalized-configuration capability for platform config, capability data lives with its capability.
+
+DO batch extraction (#8143): `src/config/envBindings.ts` gains `slackWebhookUrl`/`slackSigningSecret` resolvers — the one config port for Slack runtime values, consumed by the Worker Slack dispatch; values still env-sourced, never in code.
+Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).
+
+Env binding port (#8479): `scheduledAgentBinding` in
+`src/config/envBindings.ts` resolves the SupraTik scheduler host
+binding for Worker-side Slack ingress NLQ arming; no direct env
+reads outside the port.
+
+## SupraPub conformance (#8446)
+
+Email domain allowlist binding read lives in src/config/emailAllowedDomains.ts (config port, Policy Gate m4); adapters consume it, never env directly.
+- #8534: `mcpProtocolVersion` externalized in `defaults.v2Foundation` for the served MCP catalogue. #COO-spr9
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+Env binding port (#8473): `scheduledAgentBinding` resolver deleted — Slack scheduling arms through the Worker SupraTik runtime; `src/config/envBindings.ts` remains the one place runtime bindings resolve from env (AOP).
+- #8628: `orchestratorAgentBinding` deleted from envBindings (zero consumers after the residual derefs exit); no configuration surface changes.
+
+- #8042: Tastytrade/IBKR config defaults live in SupraTap seeds
+  (`src/supra/supratap/seeds/{tastytradeConfig,ibkrConfig}.ts`);
+  `src/config/{tastytrade,ibkr}.ts` are delegate-only re-exports,
+  externalized defaults and env overrides unchanged.

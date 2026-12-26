@@ -8,21 +8,21 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { nameLedgerWriteFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
-import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
-import { getScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import { nameLedgerWriteFailure } from "./scheduleCallbackRunRecords";
+import { RECORDED_SCHEDULE_CALLBACKS } from "./scheduleCallbacks";
+import { getStoredExecutionContext as getScreenerExecutionContext } from "./scheduleMaintenance";
 import {
   formatMissedScheduleAlertDetail,
   watchdogMissedSchedules,
   type ScheduleWatchdogDeps,
   type ScheduleWatchdogSweepResult,
-} from "../../../agents/orchestrator/scheduleWatchdog";
-import { postSlackText } from "../../../agents/resourceGoals";
+} from "./scheduleWatchdog";
+import { postSlackText } from "@supra/pub";
 import { fetchSlackPost } from "@supra/pub";
-import { resolveMissedScheduleGraceMs } from "../../../config/missedScheduleAlert";
+import { resolveMissedScheduleGraceMs } from "../config/missedScheduleAlert";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";
 import type { ScheduledGoal } from "../../../schedule";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import {
   findMissedGoalFiring,
   missedFiringDetail,
@@ -239,7 +239,6 @@ export const scheduledAgentWatchdogService = {
       // its ledger/paused-state stores from the D1 binding, which
       // the string-only Slack env alone would strip.
       env: { ...this.host.slackEnv(), AGENT_DB: this.host.bindings.agentDb },
-      sql: this.host.sql,
       storage: this.host.storage,
       // Issue #7424 — the first-seen map lives in D1 now; the sweep
       // prefers this store and only falls back to `storage` (the

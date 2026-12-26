@@ -759,8 +759,7 @@ commercial-improvement proposal.
 
 ### Capability programs owned
 
-CBO owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraSoc #7668, SupraMkt #7670, SupraSku #7671 (BizHub); SupraSec home #7577**.
+CBO owns, under the Composable Platform Program (parent #7665; capability programs filed and linked (counts in `docs/supra/suprahub.md` only)): **SupraSoc #7668, SupraMkt #7670, SupraSku #7671 (BizHub); SupraSec home #7577**.
 
 Coordinates with: CISO (SupraSec), CPO (experience surfaces). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
@@ -774,7 +773,9 @@ over APIs; this role owns no other lane's internals and reaches into no other
 home — consumption is through doors and ports only. Full mapping:
 `docs/plans/composable-platform-program.md`.
 
-### Daily products
+### Daily products — sole duty: prove SupraOne today
+
+Canonical definition: [`docs/supra/supraone.md`](../supra/supraone.md) §5 (programme #8287). This section points there; it does not restate a competing duty. Every day this lane also reviews `archive/` and everything it archived (restore-or-equivalent per file, 94 successor-less baseline to zero by 2026-12-30) and carries SupraOne identification on every issue and PR.
 
 Every day this role produces, not reports:
 
@@ -782,7 +783,7 @@ Every day this role produces, not reports:
 2. **Improvement sub-issues filed** under owned capability programs — recursive optimization as routine work. Shape: problem, platform improvement, how verified. Deployment improvement is a slice of each capability program, not a separate track.
 3. **The daily post** in #agentic-org proving both happened.
 
-A day with no failures named and no improvement sub-issues filed is a failed duty day, by definition. Counting exists only to detect failures daily — no monthly measurements, no monthly rollup.
+No mechanically generated SupraOne proof, or failures unnamed/unowned/without a same-day mechanism fix made or filed, is a failed duty day, by definition. Improvement sub-issues are filed only for verified gaps, never to fill a quota; a clean proof is a passed day. Counting exists only to detect failures daily — no monthly measurements, no monthly rollup.
 
 ### Rotation duty
 
@@ -793,11 +794,11 @@ Daily governance of the Composable Platform Program rotates through all 11 lanes
 2. **Lead, morning:** name yesterday's failures by class, root-cause each, mechanism fix made/filed same day; evaluate fleet work (yesterday's PRs/issues/merges) for improvement opportunities, filed under the owning capability program or SupraPod #7697 when cross-cutting; movement check — every capability program moved or blocker named; post in #agentic-org.
 3. **Lead, evening:** confirm fixes landed or escalate, naming the blocker.
 4. **Co-lead, by midday:** check the lead posted; act if absent. Escalation: lead morning → co-lead 1 midday → co-lead 2 evening → owner for decisions only.
-5. Duty outcome: failures named + fixes filed + improvement issues filed; a run producing none is a failed duty, reported as such. Measured daily by failure class, target zero, no monthly rollup; improvement ensured by sub-issues tracked to merged PRs under #7665.
+5. Duty outcome: SupraOne proof generated (gate/census/dispositions/archive convergence) + failures named + mechanism fixes made or filed + verified-gap improvement issues filed; a run producing no proof is a failed duty, reported as such. Measured daily by failure class, target zero, no monthly rollup; improvement ensured by sub-issues tracked to merged PRs under #7665.
 
 ### Deprecation as standard exit
 
-Anything this role supersedes exits by the deprecation process (`docs/agents/deprecation-process.md`): extract all deterministic ownership (code, data, configuration, schemas) to the successor home, prove zero callers both ways, deprecate in place (`.deprecated.ts` + successor marker), move to repo-root `archive/` path-mirrored as pure renames. Deprecated code never sits in `src/` as a final state, archive is the record not a fallback, and no bridges back are built. Agents this role owns are thin think wrappers delegating to deterministic APIs/MCPs; deterministic work never runs in an agent or Durable Object.
+Anything this role supersedes exits by SupraOne Deprecate/Archive (`docs/supra/supraone.md`; process `docs/agents/deprecation-process.md` §9/§10): successor proven better-or-equivalent and consumed, extract all deterministic ownership (code, data, configuration, schemas) to the successor home, prove zero callers both ways, evidence record recorded, deprecate in place (`.deprecated.ts` + successor marker), move to repo-root `archive/` path-mirrored as pure renames. Deprecated code never sits in `src/` as a final state, archive is the record not a fallback, and no bridges back are built. Agents this role owns are thin think wrappers delegating to deterministic APIs/MCPs; deterministic work never runs in an agent or Durable Object.
 
 ### RSI loop on owned capabilities
 

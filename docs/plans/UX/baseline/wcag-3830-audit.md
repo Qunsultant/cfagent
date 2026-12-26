@@ -1,8 +1,8 @@
 # WCAG 2.2 AA audit — baseline (#3830, S7 of #3695)
 
-**Date:** 2026-12-01 · **Main audited:** `39faa3d` · **Auditor:** `node scripts/wcag-audit.mjs`
-**Standard:** `docs/architecture/UX/consistent-ux-standards-and-patterns.md` §2.1,
-enforced by the definition of done (`docs/architecture/UX/ux-architecture.md` §20:
+**Date:** 2026-12-01 · **Main audited:** `39faa3d` · **Auditor:** `node scripts/qa/wcag-audit.mjs`
+**Standard:** `docs/architecture/domains/UX/consistent-ux-standards-and-patterns.md` §2.1,
+enforced by the definition of done (`docs/architecture/domains/UX/ux-architecture.md` §20:
 "Keyboard and relevant assistive-technology flows are tested").
 
 ## Method
@@ -25,7 +25,7 @@ removes it from the baseline in the fixing PR.
 
 | Dimension (§2.1) | Result | Verdict |
 |---|---|---|
-| Contrast (token pairs) | 75 pairs, 0 below AA 4.5:1, 2 manual-review (translucent bg) | PASS — owned by `scripts/token-contrast.mjs` + `tests/ux_token_contrast_drift.test.ts`; recorded here by pointer only |
+| Contrast (token pairs) | 75 pairs, 0 below AA 4.5:1, 2 manual-review (translucent bg) | PASS — owned by `scripts/qa/token-contrast.mjs` + `tests/ux_token_contrast_drift.test.ts`; recorded here by pointer only |
 | Focus appearance (2.4.11/2.4.13) | 18 `outline: none` sites; 10 paired with a visible indicator, 8 unpaired | 8 findings (F1–F8) |
 | Focus order | 0 positive tabindex | PASS |
 | Keyboard reachability | 30 clickable non-interactive elements without role + tabIndex + onKeyDown | 30 findings (K1–K30) |

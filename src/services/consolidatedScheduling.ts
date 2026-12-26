@@ -13,7 +13,7 @@
  * fetch except through an injected function (the goal-audit poster).
  * The ledger shape it resolves onto lives in
  * `src/data/jobRunRecordPorts.ts`; the builder that enforces it at
- * write time lives in `src/services/jobRunRecords.ts`.
+ * write time lives in `src/supra/supraflo/core/jobRunRecords.ts`.
  *
  * No behavior change in this slice: every resolver below reproduces
  * the semantics its call site already had (the trigger derivation

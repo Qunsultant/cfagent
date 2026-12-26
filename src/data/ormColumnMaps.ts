@@ -4,7 +4,7 @@
  * pre-port ORM constructor.
  *
  * Moved here from doSqliteOrmAdapters.ts so the DO DML catalogue
- * entries (src/data/schemaComponent/doDmlEntries.ts) can import
+ * entries (archived: archive/src/data/schemaComponent/doDmlEntries.deprecated.ts) could import
  * them without a load-order cycle: the entries module is loaded
  * by the catalogue, which the adapters module imports — had the
  * maps stayed in the adapters module, the entries' top-level
@@ -206,5 +206,4 @@ export const OPTIONS_CHAIN_CACHE_COLUMN_MAP = {
   chainsJson: "chains_json",
   fetchedAt: "fetched_at",
   expiresAt: "expires_at",
-  contractCount: "contract_count",
 } as const;

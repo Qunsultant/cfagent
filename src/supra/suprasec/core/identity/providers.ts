@@ -46,14 +46,14 @@
  * exact /auth/login + /auth/callback routes: every provider,
  * GitHub included, is served only by the generic registry routes.
  * No PDP, delegation, or audit wiring lives here. To onboard
- * another provider, see docs/architecture/security/apple-login-2686.md
+ * another provider, see docs/architecture/solution/sechub-solution.md
  * for the worked Apple example (the generic onboarding shape).
  */
 import type { Env } from "../../../../types";
 import { resolveEnvironmentConfig } from "../../../../config/environment";
 import type { AuditStore } from "../audit/iaaaAudit";
 import { mintAppleClientSecret } from "./appleClientSecret";
-import { authOutcomeLoginUrl } from "./authOutcome";
+import { authOutcomeLoginUrl } from "@supra/exp/doors";
 import { createOidcProvider } from "./oidcProvider";
 
 /**

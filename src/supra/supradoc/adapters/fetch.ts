@@ -2,7 +2,7 @@
  * SupraDoc fetch (#7152) — the one fetch by key: R2 bytes + D1 row.
  *
  * Thin seam over the existing R2 fetch (`getReportPdf`,
- * src/services/reportBlobStore.ts) and a caller-supplied canonical-row
+ * src/supra/supradoc/adapters/reportBlobStore.ts) and a caller-supplied canonical-row
  * lookup (the caller owns the D1 port — the engine never reads D1
  * directly). Reuse, don't rewrite: the blob layout, the R2-first
  * read, and the legacy-DO lazy migration inside getReportPdf are
@@ -23,14 +23,13 @@
  * (record at write), the writer (record on the row), and serve
  * (verify) all use — WebCrypto, Workers/workerd-safe.
  */
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf } from "./reportBlobStore";
 
 /**
  * The blob meta storage shape (reportBlobStore's local BlobStorage,
  * not exported — inferred from getReportPdf's parameter instead of
  * re-declaring it or touching that file).
  */
-type ReportBlobStorage = Parameters<typeof getReportPdf>[1];
 
 const TEXT_ENCODER = new TextEncoder();
 
@@ -53,8 +52,6 @@ export interface SupraDocFetchDeps {
     key: string,
   ) => Promise<{ bytes: Uint8Array; fileName: string } | null>;
   env?: { REPORTS_BUCKET?: unknown };
-  /** Blob meta storage for getReportPdf (the caller's residency storage). */
-  storage?: ReportBlobStorage;
   /** Canonical-row lookup by id (the caller's D1 port). */
   findCanonicalReport?: (id: string) => unknown | null | Promise<unknown | null>;
 }
@@ -75,7 +72,6 @@ export async function fetchSupraDocArtifact(
     ((k: string) =>
       getReportPdf(
         (deps.env ?? {}) as { REPORTS_BUCKET?: never },
-        (deps.storage ?? r2OnlyBlobMetaStorage) as unknown as ReportBlobStorage,
         k,
       ));
   const found = await getReport(key);

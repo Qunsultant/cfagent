@@ -1,6 +1,6 @@
 /**
  * Issue #2361 (#1976 step 4e) — the in-memory implementations
- * of the ResearchAgent-private store ports (test doubles for
+ * of the ResearchExecutor-private store ports (test doubles for
  * the conformance suite; the inMemoryOrchestratorTableAdapters.ts
  * grouping precedent). Semantics mirror the DO adapters exactly:
  * fail-soft KV reads, DELETE+INSERT overwrite (a rewritten key
@@ -17,7 +17,6 @@ import type {
   ResearchRunPort,
   ResearchRunRef,
   ResearchSettingsPort,
-  ResearchTaskStorePort,
 } from "./researchStorePorts";
 
 export class InMemoryResearchSettingsStore implements ResearchSettingsPort {
@@ -30,28 +29,6 @@ export class InMemoryResearchSettingsStore implements ResearchSettingsPort {
     // DELETE+INSERT: the key's scan position is its latest write.
     this.values.delete(key);
     this.values.set(key, value);
-  }
-}
-
-export class InMemoryResearchTaskStore implements ResearchTaskStorePort {
-  private readonly values = new Map<string, string>();
-  ensureSchema(): void {}
-  get(key: string): string | null {
-    return this.values.get(key) ?? null;
-  }
-  set(key: string, value: string): void {
-    this.values.delete(key);
-    this.values.set(key, value);
-  }
-  delete(key: string): void {
-    this.values.delete(key);
-  }
-  list(prefix: string): Array<{ key: string; value: string }> {
-    const out: Array<{ key: string; value: string }> = [];
-    for (const [key, value] of this.values) {
-      if (key.startsWith(prefix)) out.push({ key, value });
-    }
-    return out;
   }
 }
 
@@ -70,7 +47,7 @@ export class InMemoryResearchRunStore implements ResearchRunPort {
   listReportJsonValues(): unknown[] {
     return [...this.rows]
       .sort((a, b) =>
-        a.createdAt === b.createdAt ? a.seq - b.seq : a.createdAt < b.createdAt ? 1 : -1
+        a.createdAt === b.createdAt ? a.seq - b.seq : a.createdAt < b.createdAt ? 1 : -1,
       )
       .map((r) => r.reportJson);
   }
@@ -99,11 +76,7 @@ export class InMemoryResearchEvaluationStore implements ResearchEvaluationPort {
   listEvaluationJsonValues(): unknown[] {
     return [...this.rows]
       .sort((a, b) =>
-        a.evaluatedAt === b.evaluatedAt
-          ? a.seq - b.seq
-          : a.evaluatedAt < b.evaluatedAt
-            ? -1
-            : 1
+        a.evaluatedAt === b.evaluatedAt ? a.seq - b.seq : a.evaluatedAt < b.evaluatedAt ? -1 : 1,
       )
       .map((r) => r.evaluationJson);
   }

@@ -43,7 +43,7 @@
  * dispatch exactly as before).
  */
 
-import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
+import type { UnifiedScheduleRecord } from "@supra/tik";
 
 /** A Durable Object stub as the gateway sees it: at minimum, `fetch`. */
 export interface DoStubLike {
@@ -89,23 +89,6 @@ export interface PaymentsAgentStub {
 /** The ScreenerAgent PDF RPC used by `fetchScreenerPdf`. */
 export interface ScreenerPdfStub {
   getPdfByKey(key: string): Promise<{ bytes: Uint8Array; fileName: string } | null>;
-}
-
-/**
- * The TickerAgent RPC used by the Schedules home list read (issue
- * #3121 #4237): the one ticker-push record, or null when the feed
- * was never armed. Typed RPC through `actorGateway.stub`, the
- * `budgetCheck` / `getPdfByKey` precedent — no new addressing.
- */
-export interface TickerPushRecordStub {
-  getTickerPushRecord(): Promise<UnifiedScheduleRecord | null>;
-  /** Issue #4352 — the feed is schedulable: pause, resume, set the cadence. */
-  pauseTickerPush(): Promise<{ ok: true }>;
-  resumeTickerPush(): Promise<{ ok: true }>;
-  setTickerPushInterval(intervalSeconds: number): Promise<{ ok: true; intervalSeconds: number }>;
-  // Issue #6935 slice 2 — triggerTickerPush is REMOVED with the agent's
-  // WS loop: Trigger Now is a D1 flag (`requestTickerPushTrigger`),
-  // picked up by the Worker's next tick cycle, not an immediate push.
 }
 
 /**

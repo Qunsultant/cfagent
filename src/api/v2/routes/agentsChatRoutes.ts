@@ -1,6 +1,6 @@
 /**
  * Unified OpenAPIHono Agents, Chat, Search & Enrichment routes
- * (Domain #7 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
+ * (Domain #7 of docs/architecture/domains/application/api-domains.md; #7347 / #7352 Wave 3B).
  *
  * #7388 slice 4: every route carries strict per-field z.object request
  * and response schemas from src/api/v2/domainSchemas.ts (responses
@@ -16,12 +16,13 @@
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { handleCopilotSchedulesWorkerRoutes } from "../../../server/routes/copilotSchedulesWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "../../../server/routes/enrichmentWorkerApi";
 import { handlePrivacyChainsRoutes } from "../../../server/routes/privacy";
 import { handleSearchCopilotWorkerRoutes } from "../../../server/routes/searchCopilotWorkerApi";
+import { createWorkerChatContext } from "../../../server/routes/handlers/workerChatContext";
+import { handleMcpChatNlqRoutes } from "../../../server/routes/handlers/mcpChatNlq";
 import type { Env } from "../../../types";
 import {
   AgentCardsResponseSchema,
@@ -29,6 +30,7 @@ import {
   AiSearchAgentResponseSchema,
   AiSearchQueryResponseSchema,
   ChatBodySchema,
+  ChatHistoryResponseSchema,
   ChatResponseSchema,
   EnrichmentCalibrationResponseSchema,
   EnrichmentKillswitchBodySchema,
@@ -69,6 +71,10 @@ const wrapA2A: DomainHandlerFn = async (req, env) => {
   return handleA2A(req, env as never);
 };
 
+// Issue #8480: POST /api/chat runs the direct Worker turn — D1
+// transcript keyed by the verified login, shared ChatTurnContext
+// hooks, AgentChatTurnRunner. No Durable Object dispatch; the
+// durable Think submission is lost (disclosed in the PR).
 const wrapAgentChat: DomainHandlerFn = async (req, env, url) => {
   const caller = await resolveApiCaller(req, env);
   if (!caller) return unauthorizedJson();
@@ -78,7 +84,27 @@ const wrapAgentChat: DomainHandlerFn = async (req, env, url) => {
   forwardReq.headers.delete("x-principal-kind");
   forwardReq.headers.set("x-user-login", caller.userLogin);
   forwardReq.headers.set("x-principal-kind", caller.principalKind);
-  return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, caller.userLogin, forwardReq);
+  const workerChat = createWorkerChatContext(env, caller.userLogin);
+  const res = await handleMcpChatNlqRoutes(
+    undefined,
+    undefined,
+    workerChat.mcpChatNlqDeps,
+    forwardReq,
+    targetUrl,
+    "/chat",
+    caller.userLogin,
+  );
+  return res ?? Response.json({ error: "Chat handler unavailable" }, { status: 500 });
+};
+
+// Issue #8480: GET /api/chat/history — the caller's D1 transcript
+// (sessionKey = login). The chat tab loads this on mount; live
+// turns arrive over the permanent Worker WebSocket.
+const wrapChatHistory: DomainHandlerFn = async (req, env) => {
+  const caller = await resolveApiCaller(req, env);
+  if (!caller) return unauthorizedJson();
+  const workerChat = createWorkerChatContext(env, caller.userLogin);
+  return Response.json({ messages: await workerChat.history() });
 };
 
 export function registerAgentsChatRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
@@ -127,6 +153,13 @@ export function registerAgentsChatRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       // messages (mcpChatNlq.ts).
       requestBody: ChatBodySchema.partial(),
       responseSchema: ChatResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/chat/history",
+      summary: "Read caller chat transcript history",
+      handler: wrapChatHistory,
+      responseSchema: ChatHistoryResponseSchema,
     },
     {
       method: "post",

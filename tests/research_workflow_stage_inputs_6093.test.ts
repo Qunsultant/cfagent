@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { createD1ResearchStoreDb } from "../src/data/d1ResearchStoreAdapter";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
 import { createProviderConfigAdapter, ensureProviderConfigTables } from "../src/data/createProviderConfigPorts";
 import { createProviderCaptureAdapter, ensureProviderCaptureTables } from "../src/data/createProviderCapturePorts";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { registerResearchSteps } from "../src/services/researchPipelineJobs";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { registerResearchSteps } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 import type { ResearchFeedStageOutput } from "../src/services/researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "../src/services/researchEnrichHandoff";
 import {
   createDoorResearchStepDeps,
   createWorkflowResearchStepDeps,
-} from "../src/workflows/researchWorkflowStageDeps";
+} from "../src/supra/supraflo/adapters/researchWorkflowStageDeps";
 import type { Env } from "../src/types";
 
 function ctx(over: Record<string, unknown>) {

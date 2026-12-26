@@ -49,9 +49,9 @@ describe("Issue #4602 — login-as-tenant namespace marker", () => {
     expect(body.error).toContain("login:");
   });
 
-  it("documents the marker and legacy row migration note in docs/architecture/business/platform-entity-capability-map.md §7.10", () => {
+  it("documents the marker and legacy row migration note in docs/architecture/domains/business/platform-entity-capability-map.md §7.10", () => {
     const doc = readFileSync(
-      new URL("../docs/architecture/business/platform-entity-capability-map.md", import.meta.url),
+      new URL("../docs/architecture/domains/business/platform-entity-capability-map.md", import.meta.url),
       "utf-8",
     );
     expect(doc).toContain("LOGIN_TENANT_PREFIX");

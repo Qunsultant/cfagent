@@ -97,10 +97,10 @@ import {
   FEED_PULL_STEP,
   resolveFeedJob,
 } from "@supra/tap";
-import { buildPipelineChainRegistry } from "../src/services/pipelineChains";
+import { buildPipelineChainRegistry } from "../src/supra/supraflo/core/pipelineChains";
 import {
   buildAllChainPipelineJobDefinitions,
-} from "../src/services/chainPipelineJobs";
+} from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
@@ -109,7 +109,7 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   attachPersistedSentiment,
   attachTechnicals,

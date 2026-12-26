@@ -28,7 +28,7 @@ import {
   triggerLabel,
   type WorkflowRunJobRow,
   type WorkflowRunOutcomeRow,
-} from "../src/services/workflowRuns";
+} from "../src/supra/supraflo/core/workflowRuns";
 import {
   recordUnifiedOptionsRun,
   unifiedOptionsRunRecordToStoreInput,
@@ -36,11 +36,11 @@ import {
 import {
   registerScreenerSteps,
   SCREENER_FEED_STEP,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 import { documentRunType } from "../src/client/docsAndReports";
 
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {

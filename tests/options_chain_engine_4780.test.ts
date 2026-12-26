@@ -34,9 +34,9 @@ import {
 import {
   createOptionsChainStepRegistry,
   type OptionsChainStepDeps,
-} from "../src/services/optionsChainPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsChainPipelineJobs";
 import type { ShardChainContext } from "../src/types";
-import type { JobStepContext } from "../src/services/jobPipelineSteps";
+import type { JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (rel: string) => readFileSync(join(here, "..", "src", rel), "utf8");
@@ -135,7 +135,7 @@ describe("options sharded chain on the one engine (#4780)", () => {
     expect(scheduled).not.toContain("planOptionsFeedShards");
     expect(scheduled).not.toContain("planFeedStart");
     expect(scheduled).not.toContain("applyShardPacing");
-    const shardJobs = src("services/shardJobs.ts");
+    const shardJobs = src("supra/supraflo/core/shardJobs.ts");
     expect(shardJobs).not.toContain("export function planOptionsFeedShards");
     expect(shardJobs).not.toContain("export function applyShardPacing");
     // planFeedStart stays: its only caller is the frozen deprecated

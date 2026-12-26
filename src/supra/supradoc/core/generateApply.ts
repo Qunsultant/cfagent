@@ -14,7 +14,7 @@
  * step: a step naming a generateJobId runs the generate-job contract
  * through the engine (runGenerateJobStep below); a type-only step
  * runs the SupraDoc engine directly. registerGenerateStep
- * (src/services/generatePipelineJobs.ts) is deprecated in place,
+ * (src/supra/supraflo/adapters/generatePipelineJobs.ts) is deprecated in place,
  * superseded by registerSupraDocGenerateStep
  * (src/supra/supradoc/core/generateApply.ts) — it has no live caller in
  * the composition; the direct-test callers (tests 5825/5885/5886)
@@ -78,7 +78,7 @@
  * Research tabular renderers (OODA slice, #7152): the research
  * content renderer is wrapped here with renderTabularCsv /
  * renderTabularXlsx from the workbook seam's move off the
- * ResearchAgent DO (#2167) — see researchContentWithTabular
+ * ResearchExecutor DO (#2167) — see researchContentWithTabular
  * below. The wrapper lives here (not contentRenderers.ts) so the
  * OODA slice owns the move without touching the engine's files.
  *
@@ -92,7 +92,7 @@
 import {
   GENERATE_APPLY_STEP,
   generateNotConfigured,
-} from "../../../services/generatePipelineJobs";
+} from "./generateJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call
@@ -109,8 +109,8 @@ import {
   type GenerateFormat,
   type GenerateJobDefinition,
   type GenerateJobRegistry,
-} from "../../../services/generateJobs";
-import { bytesToBase64 } from "../../../services/reportBlobStore";
+} from "./generateJobs";
+import { bytesToBase64 } from "../adapters/reportBlobStore";
 import type {
   GeneratedCanonicalRecord,
   GeneratedDatasetStore,
@@ -125,20 +125,14 @@ import {
   type JobStepContext,
   type JobStepHandler,
   type JobStepResult,
-} from "../../../services/jobPipelineSteps";
+} from "../../supraflo/core/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
-import { scrubFailureMessage, type ScreenerPdfOptions } from "../../../trading";
+import { scrubFailureMessage } from "../../../trading";
+import { type ScreenerPdfOptions } from "../index";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import {
-  RESEARCH_CSV_COLUMNS,
-  RESEARCH_IDEA_COLUMNS,
-  RESEARCH_SYMBOL_EVALUATION_COLUMNS,
-  generateResearchReportXlsx,
-  researchIdeaRows,
-  researchReportFileName,
-  researchSymbolEvaluationRows,
-} from "../../../trading";
+import { RESEARCH_CSV_COLUMNS, RESEARCH_IDEA_COLUMNS, RESEARCH_SYMBOL_EVALUATION_COLUMNS, researchIdeaRows, researchReportFileName, researchSymbolEvaluationRows } from "../../../trading";
+import { generateResearchReportXlsx } from "../index";
 import { generateReport } from "./engine";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
 import { renderTabularCsv, type TabularTable } from "./tabular";
@@ -200,7 +194,7 @@ function stringParams(value: unknown): string[] | undefined {
 
 /**
  * The workbook seam's move, stated once: generateAndStoreResearchArtifacts
- * (ResearchAgent, #2167) generated the run's XLSX + CSV on the agent DO
+ * (ResearchExecutor, #2167) generated the run's XLSX + CSV on the agent DO
  * and stored them under the research key family. The seam now lives in
  * the SupraDoc engine's research content renderer, on Workers: the CSV
  * renders through the ONE tabular renderer (renderTabularCsv —

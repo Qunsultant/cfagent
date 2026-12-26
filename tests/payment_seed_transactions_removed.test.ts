@@ -46,7 +46,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 vi.mock("agents", () => {
-  // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+  // Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
   // Agents SDK actors now, so the mock must export the Agent base
   // the classes extend (previously Think, aliased to a stub).
   return {
@@ -76,7 +76,7 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 
@@ -233,7 +233,7 @@ describe("seed transactions removed (#175)", () => {
       // the ids exist only as purge targets, never as seeds.
       expect(orchestrator).toContain(`transactions.delete("${id}")`);
     }
-    const samples = readFileSync("src/client/mcpEndpointsData.deprecated.ts", "utf8");
+    const samples = readFileSync("archive/src/client/mcpEndpointsData.deprecated.ts", "utf8");
     expect(samples).not.toContain(SEED_ID_STRIPE);
     expect(samples).not.toContain(SEED_ID_PAYPAL);
   });

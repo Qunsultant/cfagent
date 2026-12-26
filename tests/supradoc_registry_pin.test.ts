@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { GENERATE_FORMATS, GENERATE_REPORT_KINDS } from "../src/services/generateJobs";
+import { GENERATE_FORMATS, GENERATE_REPORT_KINDS } from "@supra/doc";
 import {
   GENERATE_REPORT_KIND_TO_SUPRADOC_TYPE,
   SUPRADOC_FORMATS,
@@ -25,7 +25,7 @@ const read = (relativePath: string) =>
 // fails this pin. A renderer added without registration fails too.
 
 const supradocDoc = read("docs/supra/supradoc.md");
-const unifiedPipeline = read("src/services/unifiedReportPipeline.ts");
+const unifiedPipeline = read("src/supra/supradoc/core/reportPipeline.ts");
 
 function section(doc: string, startMarker: string, endMarker: string): string {
   const start = doc.indexOf(startMarker);
@@ -203,12 +203,12 @@ describe("registration completeness", () => {
   // without a dispatch branch fails this pin.
   it("names every existing PDF generator in the one dispatch — a generator added without a dispatch branch fails this pin", () => {
     const generatorFiles = [
-      "src/trading/screenerReportPdf.ts",
-      "src/trading/researchReportPdf.ts",
-      "src/trading/optionsReportPdf.ts",
-      "src/trading/opportunityHuntReportPdf.ts",
-      "src/trading/discoveryReportPdf.ts",
-      "src/services/goalScreenReports.ts",
+      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
+      "src/supra/supradoc/core/renderers/researchReportPdf.ts",
+      "src/supra/supradoc/core/renderers/optionsReportPdf.ts",
+      "src/supra/supradoc/core/renderers/opportunityHuntReportPdf.ts",
+      "src/supra/supradoc/core/renderers/discoveryReportPdf.ts",
+      "src/supra/supradoc/core/renderers/goalScreenReports.ts",
     ];
     const generators = new Set<string>();
     for (const file of generatorFiles) {

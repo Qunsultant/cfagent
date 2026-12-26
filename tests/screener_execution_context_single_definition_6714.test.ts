@@ -36,14 +36,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const CANONICAL_FILE = "src/agents/orchestrator/scheduleMaintenance.ts";
 
 /** Every former mirror/shadow site — each must import the canonical type. */
 const FORMER_MIRROR_FILES: string[] = [
-  "src/agents/orchestrator.ts",
+  "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
   "src/server/routes/handlers/screenerResearch.ts",
-  "src/server/routes/handlers/schedules.ts",
+  "src/supra/supratik/doors/schedulesHandler.ts",
   "src/server/routes/handlers/copilotChannels.ts",
   "src/server/routes/handlers/stockCopilot.ts",
   "src/server/routes/handlers/reports.ts",
@@ -176,7 +177,7 @@ function definitionsIn(file: string): string[] {
 }
 
 describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
-  it("exactly one ScreenerExecutionContext definition exists in src/, at the canonical file, exported", () => {
+  it("exactly one ScreenerExecutionContext definition exists in src/, at the canonical file, exported", { timeout: TEST_TIMEOUTS.screenerExecutionContextSingleDefinitionMs }, () => {
     const files: string[] = [];
     walk("src", files);
     const found: Array<{ file: string; line: string }> = [];

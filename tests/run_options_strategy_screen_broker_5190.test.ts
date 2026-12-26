@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { RunOptionsStrategyScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { RunOptionsStrategyScreenInputSchema } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 
-const command = new RunOptionsStrategyScreenCommand();
+const command = { zodSchema: RunOptionsStrategyScreenInputSchema };
 
 describe("run_options_strategy_screen run target (#5190)", () => {
   it("accepts broker, mode and account", () => {

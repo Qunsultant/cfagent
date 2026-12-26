@@ -180,18 +180,18 @@ describe("characterization 4b: reselection proposal persistence", () => {
     });
   }
 
-  it("record/list round-trips tenant-scoped with the governance marker intact", () => {
+  it("record/list round-trips tenant-scoped with the governance marker intact", async () => {
     const sql = new SqliteTestStorage();
     const p = proposal();
-    const id = recordReselectionProposal(sql as never, "alice", p);
+    const id = await recordReselectionProposal(sql as never, "alice", p);
     expect(id).toMatch(/^sbp-/);
-    const listed = listReselectionProposals(sql as never, "alice");
+    const listed = await listReselectionProposals(sql as never, "alice");
     expect(listed).toHaveLength(1);
     expect(listed[0].id).toBe(id);
     expect(listed[0].regime).toBe("chop");
     expect(listed[0].proposal.governance).toBe("proposal_only_not_promoted");
     expect(listed[0].proposal.activeSet.map((a) => a.strategy)).toEqual(["iron_condor"]);
-    expect(listReselectionProposals(sql as never, "bob")).toEqual([]);
+    expect(await listReselectionProposals(sql as never, "bob")).toEqual([]);
   });
 });
 

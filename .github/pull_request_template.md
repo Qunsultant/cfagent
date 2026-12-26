@@ -60,8 +60,8 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 
 ## Checklist
 - [ ] Required checks green on the current merge with `main`
-- [ ] Pins my change alters are updated in this PR (gitops §7)
-- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/UX/ux-architecture.md §20)
+- [ ] No new pin/census tests; hand lists my change touches are deleted/derived from the generated census in this PR (legacy pins retiring, issue 8168 — gitops §7)
+- [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
 - [ ] CHANGELOG fragment added (changelog.d/, preferred) or entry added (additive, under Unreleased)
 - [ ] No file deleted in this PR (pure renames only; deprecate in place instead — gitops §22, gate check (i))
 - [ ] Any new deprecation names what superseded it (gitops §22, gate check (j))
@@ -70,17 +70,17 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] Related issues recorded above (parent epic, blocks/blocked-by, related, supersedes — or none)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
-- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
-- [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
+- [ ] Every legacy pin/census surface this change affects is deleted or derived in this PR — never a hand-edited frozen count/list to go green, including surfaces the slice did not otherwise touch (nav, panels, route inventory, budgets — legacy retiring under issue 8168, gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
 - [ ] Mark ready with auto-merge on as soon as PR CI is green, and let the merge queue validate (merge_group) against current main and merge — do NOT hold the PR as a draft while main moves. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
-- [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
+- [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, re-derive invariants/census, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
 - [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
@@ -88,7 +88,7 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
-Systemic check: <existing machinery reused/enhanced; census/pin named>
+Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>
 
 ## Loose-ends register
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
@@ -102,11 +102,28 @@ Live verification: <non-cloud browser production-surface evidence with expected-
 ## Process documentation impact
 Process documentation impact: <none, or what process docs this PR changes>
 
+## Relevant documents
+Relevant documents: <every relevant document beyond the minimum four (capability + SupraWay + plan + solution) updated in this PR, docs/…md paths | none beyond minimum — reason>
+
 ## Out of scope
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
 ## Reuse class
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
 
+## Generation
+Generation: <generated — derived from the one definition, evidence named | behavior — generation does not cover this surface, reason named | not-applicable — reason>; no new manual pin/census
+
+## Decision documentation
+Decision documentation: <docs/…md updated in this PR recording the decision | none — reason no decision was made>
+
 ## Dependencies
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
+
+## SupraOne identification (required — every PR, from 2026-12-23)
+SupraOne: <create | consolidate | deprecate | archive | none — reason>
+Existing implementation searched: <what was searched, where, result>
+Survivor: <the one implementation that survives, or n/a with reason>
+Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
+Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.

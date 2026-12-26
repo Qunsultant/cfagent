@@ -89,7 +89,7 @@ import {
   type WatchlistsRouteDeps,
 } from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
@@ -215,8 +215,7 @@ async function makeAuthedEnv(): Promise<Env> {
 }
 
 function makeOrm(): DatabaseORM {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_243");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return orm;
 }
 
@@ -451,7 +450,7 @@ describe("GET /etrade/watchlists — failure vs genuine empty (#243)", () => {
 
   it("remote failure + a local durable watchlist → 200 serving the local data, as before", async () => {
     const orm = makeOrm();
-    orm.saveWatchlist({ name: "Local One", userLogin: USER, symbols: ["AAPL"] });
+    await orm.saveWatchlist({ name: "Local One", userLogin: USER, symbols: ["AAPL"] });
     failAllFetches(400);
     const res = await handleWatchlistsRoutes(undefined, undefined, watchlistsCtx(await makeAuthedEnv(), orm), req(path), urlOf(path), path, USER);
     expect(res!.status).toBe(200);

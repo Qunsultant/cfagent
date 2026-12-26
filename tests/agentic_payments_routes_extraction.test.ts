@@ -46,6 +46,9 @@ vi.mock("../src/services/agenticPayments", () => ({
       return { address: "0xabc", balanceUSD: 1.5 };
     });
     getAutoApproveLimit = vi.fn(() => 0.05);
+    // #7530: GET auto-approve-limit refreshes the persisted
+    // (D1-async) limit on the fresh per-request service first.
+    refreshPersistedAutoApproveLimit = vi.fn(async () => 0.05);
     setAutoApproveLimit = vi.fn();
     constructor(...args: unknown[]) {
       this.args = args;

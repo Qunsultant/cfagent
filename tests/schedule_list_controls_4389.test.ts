@@ -25,8 +25,8 @@ import {
   DEFAULT_SCHEDULE_LIST_STATUSES,
   SCHEDULE_LIST_STATUS_LABELS,
   resolveScheduleListStatusFilters,
-} from "../src/config/scheduleListModes";
-import { resolveScheduleRowColumns } from "../src/config/scheduleRowModes";
+} from "@supra/tik/config";
+import { resolveScheduleRowColumns } from "@supra/tik/config";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const panel = readFileSync(join(here, "..", "src/client/SchedulesPanel.tsx"), "utf8");
@@ -34,7 +34,7 @@ const dialog = readFileSync(
   join(here, "..", "src/client/scheduledOptionsManager/CadenceModal.tsx"),
   "utf8",
 );
-const route = readFileSync(join(here, "..", "src/server/routes/handlers/schedules.ts"), "utf8");
+const route = readFileSync(join(here, "..", "src/supra/supratik/doors/schedulesHandler.ts"), "utf8");
 
 describe("4389-P01 one button set, every kind", () => {
   it("renders the five controls in one cell, with no per-kind branch", () => {

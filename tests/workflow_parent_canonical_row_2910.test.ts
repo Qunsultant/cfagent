@@ -51,16 +51,13 @@ import { MockD1Database } from "./mock-d1";
 
 type D1Database = any;
 import { type ReportDispatchDeps, persistParentScreenReportCanonical } from "@supra/pub/research";
-import {
-  getCanonicalReport,
-  listScheduledReports,
-} from "../src/services/scheduledReports";
+import { getCanonicalReport, listScheduledReports } from "../src/services/scheduledReports";
 import {
   mergeRunSummaries,
   runSummaryFromReport,
   type RunSummary,
 } from "../src/services/runSummaries";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   asShardScreenResult,
   finalizeScreenerCollation,
@@ -72,7 +69,7 @@ import {
   type ParentScreenReportInput,
   type WorkflowCollation,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 /* ------------------------------------------------------------------ */
 /* Adapter fakes (mirrors tests/screener_workflows.test.ts)           */
@@ -218,9 +215,7 @@ describe("adapter: parent canonical row (#2910)", () => {
       stored: true,
       reportId: "parent-report-1",
     });
-    expect(b.parentStored[0]!.collation.childRunIds).toEqual(
-      b.parentStored[0]!.childRunIds,
-    );
+    expect(b.parentStored[0]!.collation.childRunIds).toEqual(b.parentStored[0]!.childRunIds);
     // The projected parent row carries the same collation.
     const parentRow = await latestParentRow(b.store, "job-1");
     expect(parentRow?.status).toBe("completed");
@@ -258,10 +253,7 @@ describe("adapter: parent canonical row (#2910)", () => {
       "goal-child-report-2",
     ]);
     const projected = await collationFor(b.store, "job-1");
-    expect(projected.childReportIds).toEqual([
-      "goal-child-report-1",
-      "goal-child-report-2",
-    ]);
+    expect(projected.childReportIds).toEqual(["goal-child-report-1", "goal-child-report-2"]);
     expect(asShardScreenResult(okResult({ reportId: "r-1" }))).toMatchObject({
       reportId: "r-1",
     });
@@ -443,7 +435,7 @@ function screenerSummary(overrides: Partial<RunSummary>): RunSummary {
     status: "completed",
     resultCount: 2,
     pdfKey: "pdf-tech",
-    reportUrl: "/api/screener/report.pdf?key=pdf-tech",
+    reportUrl: "/api/v2/screener/reports.pdf?key=pdf-tech",
     xlsxKey: null,
     xlsxUrl: null,
     csvKey: null,
@@ -471,7 +463,10 @@ describe("mergeRunSummaries parent absorption (#2910)", () => {
       lifecycle: "Completed",
       qualified: true,
       coverage: { evaluated: 10, considered: 20, ratio: 0.5 },
-      shards: [{ shardId: "TECH", status: "completed" }, { shardId: "HEALTH", status: "failed" }],
+      shards: [
+        { shardId: "TECH", status: "completed" },
+        { shardId: "HEALTH", status: "failed" },
+      ],
       childRunIds: ["screener:2026-10-26T12:00:00.000Z", "screener:2026-10-26T12:05:00.000Z"],
       childReportIds: [],
       reportKeys: ["pdf-tech"],
@@ -542,7 +537,15 @@ function testCollation(): WorkflowCollation {
     qualified: true,
     coverage: { evaluated: 10, considered: 20, ratio: 0.5 },
     shards: [
-      { shardId: "TECH", status: "completed", totalScanned: 10, expectedCount: 10, matchedCount: 2, pdfKey: "pdf-tech", stored: true },
+      {
+        shardId: "TECH",
+        status: "completed",
+        totalScanned: 10,
+        expectedCount: 10,
+        matchedCount: 2,
+        pdfKey: "pdf-tech",
+        stored: true,
+      },
       { shardId: "HEALTH", status: "failed", error: "boom" },
     ],
     lifecycleTransitions: [],
@@ -659,21 +662,22 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
     expect(body.opportunityCount).toBe(3);
     expect(body.universe).toBe("Nasdaq-100");
     expect(body.generatedArtifactIds).toEqual(["gen-art-1"]);
-    // Canonical generic formats are generated inline — the
-    // status says generated, the key stays null (#6087 owns
-    // per-format download keys; never fabricated here).
+    // #7146: generated only with a stored key. Formats rendered
+    // inline with no key are named failures, never keyless
+    // "generated" whose download cannot resolve.
     expect(body.pdfKey).toBeNull();
     expect(body.formatsGenerated).toEqual(expect.arrayContaining(["pdf", "csv"]));
-    expect(body.pdfStatus).toBe("generated");
-    // The generic chain renders no XLSX — missing stays
-    // truthful; per-format downloads are #6087, not faked.
+    expect(body.pdfStatus).toBe("failed");
+    expect(body.pdfError).toMatch(/ARTIFACT_KEY_MISSING/);
+    // The generic chain renders no XLSX — missing stays truthful.
     expect(body.xlsxStatus).toBe("missing");
-    expect(body.csvStatus).toBe("generated");
+    expect(body.csvStatus).toBe("failed");
+    expect(body.csvError).toMatch(/ARTIFACT_KEY_MISSING/);
     expect(body.stages.map((s: { stage: string; status: string }) => [s.stage, s.status])).toEqual([
       ["feed", "completed"],
       ["gather", "completed"],
       ["analysis", "completed"],
-      ["generation", "completed"],
+      ["generation", "failed"],
       ["recording", "completed"],
       ["delivery", "completed"],
     ]);
@@ -689,7 +693,7 @@ describe("persistParentScreenReportCanonical (#2910)", () => {
       fanoutOutcome: null,
     });
     expect(summary.resultCount).toBe(3);
-    expect(summary.pdfStatus).toBe("generated");
+    expect(summary.pdfStatus).toBe("failed");
   });
 
   it("refuses a row without an owning userLogin, without throwing", async () => {

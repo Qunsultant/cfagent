@@ -1,7 +1,7 @@
 # SupraDoc SupraWays — how to build, optimize, and consume SupraDoc
 
-Capability: SupraDoc (TekHub-owned, `docs/supra/suprahub.md`).
-Design record: [`docs/architecture/design/supradoc-design.md`](../../../architecture/design/supradoc-design.md).
+Capability: SupraDoc.
+Design record: [`docs/architecture/solution/supradoc-solution.md`](../../../architecture/solution/supradoc-solution.md).
 Capability definition: [`docs/supra/supradoc.md`](../supradoc.md).
 Catalogue: [`docs/supra/supraway.md`](../supraway.md).
 
@@ -118,7 +118,7 @@ leave ScreenerAgent in the #5828 deprecation and run on the one
 report engine in `src/supra/supradoc/` — parameterized generation
 from persisted stage outputs, canonical writer to R2, one fetch, one
 serve/verify seam (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 A report is complete only when its canonical row and artifact keys
 are stored; generation fails closed by name when the R2 bucket
 binding is absent — never a silent skip, never a DO fallback, no
@@ -152,7 +152,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs report generation in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraDoc.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated
@@ -160,3 +160,22 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+**Storage residency evidence (#7800):** supradoc-SW-5's "never calls an
+R2 key directly" is enforced by `tests/supradoc_singularity_7800.test.ts`:
+storage symbols are defined only inside `src/supra/supradoc/`, moved
+storage/index/config modules are gone live and archived path-mirrored
+with successor markers, and outside consumers import only through
+`@supra/doc/storage` / `@supra/doc/client`.
+
+## Reports Declared Doors (#8358)
+
+Declared Doors pattern applied to the three report tools: name/scope/HITL/execution parity pinned in tests/report_doors_supradoc.test.ts.
+
+Way (#7800 live fix): a format the door advertises must render from the
+canonical payload or refuse by name with per-format outcomes — never a
+generic swallowed failure after acceptance.
+
+Way (#7800 amendment): API/MCP/OpenAPI/client/SupraReg registration is
+generated from the one Zod operation definition — never a manual
+catalogue or dual catalogue shape beside it.

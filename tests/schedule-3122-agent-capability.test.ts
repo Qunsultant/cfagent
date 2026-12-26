@@ -3,8 +3,8 @@ import { OPERATION_CATALOG } from "../src/orchestrate";
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   INTERNAL_RECORDED_SCHEDULE_CALLBACKS,
-} from "../src/agents/orchestrator/scheduleCallbacks";
-import { makeRunScheduleCallback } from "../src/server/routes/handlers/schedules";
+} from "../src/supra/supratik/core/scheduleCallbacks";
+import { makeRunScheduleCallback } from "../src/supra/supratik/doors/schedulesHandler";
 import {
   AGENT_APPROVAL_BOUND_GOAL_OPERATIONS,
   AGENT_EXCLUDED_CALLBACKS,

@@ -35,10 +35,9 @@
  * with the collation's error — never a fabricated result.
  */
 import type { Env } from "../types";
-import type { SqlStorage } from "../data/repositoryPorts";
 import type { ShardJobRow } from "../data/shardJobPorts";
 import { readJobHistory } from "../data/createShardJobPorts";
-import { createWorkflowPorts } from "./createWorkflowPorts";
+import { createWorkflowPorts } from "../supra/supraflo/adapters/createWorkflowPorts";
 import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
@@ -52,14 +51,14 @@ import { workflowTenantId } from "./screenerWorkflowRoutes";
 import {
   resolveGoalScreenAwaitDeadlineMs,
   resolveStageTimeoutMs,
-} from "../services/stageTimeouts";
+} from "../supra/supraflo/core/stageTimeouts";
 import {
   workflowStatusUrl,
   WorkflowError,
   type WorkflowCollation,
   type WorkflowHandle,
   type WorkflowPort,
-} from "./workflowPorts";
+} from "../supra/supraflo/ports/workflowPorts";
 import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -70,8 +69,6 @@ export interface RunGoalScreenViaEngineInput {
   env: Env;
   /** The goal submission (jobId IS the idempotencyKey). */
   submission: GoalScreenSubmissionInput;
-  /** @deprecated #5828 — superseded by D1 canonical read-back in this module; DO SQL read-back retired. Kept optional for legacy callers, unused. */
-  getSql?: () => SqlStorage;
   /** The goal run's ledger task, by idempotencyKey. */
   readTask: (idempotencyKey: string) => Promise<ScreenerTask | null>;
   /** Injectable for tests; defaults to startGoalScreenWorkflow. */

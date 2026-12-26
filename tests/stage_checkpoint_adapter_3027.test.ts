@@ -5,14 +5,14 @@
  * with no row is `never-attempted`, never "failed".
  */
 import { describe, expect, it } from "vitest";
-import type { ShardRow } from "../src/services/shardJobs";
+import type { ShardRow } from "../src/supra/supraflo/core/shardJobs";
 import {
   STAGE_CHECKPOINT_WRITE_UNSUPPORTED,
   checkpointFromChainRows,
   createAsyncJobStageCheckpointStore,
-} from "../src/workflows/stageRunnerCheckpointAdapter";
-import { planRun } from "../src/workflows/stageRunnerPlan";
-import type { StageRunnerPlan } from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/adapters/stageRunnerCheckpointAdapter";
+import { planRun } from "../src/supra/supraflo/core/stageRunnerPlan";
+import type { StageRunnerPlan } from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 function plan(): StageRunnerPlan {
   return planRun({

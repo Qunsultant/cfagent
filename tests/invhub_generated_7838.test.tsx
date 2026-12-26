@@ -50,8 +50,11 @@ const FIXTURE_DOC = {
                     title: "Data mode",
                     enum: ["broker-yahoo", "yahoo-only"],
                   },
+                  pushToSlack: { type: "boolean", title: "Push to Slack" },
+                  generatePdf: { type: "boolean", title: "Generate PDF" },
                   internalOnlyField: { type: "string" },
                 },
+                additionalProperties: false,
                 required: ["universe"],
               },
             },
@@ -122,7 +125,6 @@ describe("InvHub generated registry (#7838)", () => {
     expect(EQUITY_GENERATED_SECTIONS.map((section) => section.id)).toEqual([
       "invhub.equity.stocks",
       "invhub.equity.new-screen",
-      "invhub.equity.run-screen",
       "invhub.equity.research",
       "invhub.equity.patterns",
       "invhub.equity.opportunity-hunt",
@@ -142,7 +144,11 @@ describe("InvHub generated registry (#7838)", () => {
     });
     const properties = derived.formSchema?.properties as Record<string, any>;
     // Presentation subset of the operation schema; nothing invented.
-    expect(Object.keys(properties)).toEqual(["universe", "providerId", "dataMode"]);
+    // #8103: delivery selection presented too — omitting it made
+    // AJV refuse the page form data as additional properties.
+    expect(Object.keys(properties)).toEqual([
+      "universe", "providerId", "dataMode", "pushToSlack", "generatePdf",
+    ]);
     const universeLabels = properties.universe.oneOf.map((o: any) => o.title);
     const providerLabels = properties.providerId.oneOf.map((o: any) => o.title);
     expect(universeLabels).toContain("Nasdaq-100");
@@ -184,6 +190,11 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     }
     expect(html).toContain("Nasdaq-100");
     expect(html).toContain("Yahoo Finance");
+    // No duplicate sections: run-screen alias must not render a
+    // second "Run a New Screen" tab (tab + active h2 = 2 mentions).
+    expect(html.split("Run a New Screen").length - 1).toBe(2);
+    const titles = EQUITY_GENERATED_SECTIONS.map((section) => section.title);
+    expect(new Set(titles).size).toBe(titles.length);
   });
 
   it("renders stocks table rows + typed digest/KPI placeholders", () => {

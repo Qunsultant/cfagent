@@ -39,7 +39,7 @@ import type {
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";
-import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
+import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { resetSharedOutboundLimiters } from "@supra/sec/throttle/outboundRateLimiter";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
@@ -140,14 +140,27 @@ describe("turn step timeout config (#5423)", () => {
   });
 
   it("rejects zero, negative, fractional, over-max, and non-numeric values", () => {
-    for (const bad of [0, -1, 1.5, TURN_STEP_TIMEOUT_MAX_MS + 1, "abc", "", null, undefined, {}, NaN]) {
+    for (const bad of [
+      0,
+      -1,
+      1.5,
+      TURN_STEP_TIMEOUT_MAX_MS + 1,
+      "abc",
+      "",
+      null,
+      undefined,
+      {},
+      NaN,
+    ]) {
       expect(() => parseTurnStepTimeoutMs(bad)).toThrow();
     }
   });
 
   it("unconfigured (absent) is a named refusal, not a default", () => {
     expect(() => resolveTurnStepTimeoutMs(null)).toThrowError(TurnStepTimeoutUnconfiguredError);
-    expect(() => resolveTurnStepTimeoutMs(undefined)).toThrowError(TurnStepTimeoutUnconfiguredError);
+    expect(() => resolveTurnStepTimeoutMs(undefined)).toThrowError(
+      TurnStepTimeoutUnconfiguredError,
+    );
     try {
       resolveTurnStepTimeoutMs(null);
     } catch (err) {
@@ -171,87 +184,99 @@ describe("turn step timeout config (#5423)", () => {
 });
 
 describe("AI SDK stepMs mechanism through generateTextModelTurn (#5423)", () => {
-  it("a step that exceeds stepMs aborts with a named TimeoutError", async () => {
-    const model = new MockLanguageModelV4({ doGenerate: hangingDoGenerate() });
-    const opts: ModelTurnOptions = {
-      model,
-      system: "sys",
-      messages: [{ role: "user", content: "hi" }],
-      tools: {},
-      stepTimeoutMs: 50,
-    };
-    const start = Date.now();
-    const err = await generateTextModelTurn(opts).then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect(err).not.toBeNull();
-    expect((err as Error).name).toBe("TimeoutError");
-    expect((err as Error).message).toContain("Step timeout of 50ms exceeded");
-    expect(Date.now() - start).toBeLessThan(5000);
-  }, TEST_TIMEOUTS.turnStepExceedsStepMs);
+  it(
+    "a step that exceeds stepMs aborts with a named TimeoutError",
+    async () => {
+      const model = new MockLanguageModelV4({ doGenerate: hangingDoGenerate() });
+      const opts: ModelTurnOptions = {
+        model,
+        system: "sys",
+        messages: [{ role: "user", content: "hi" }],
+        tools: {},
+        stepTimeoutMs: 50,
+      };
+      const start = Date.now();
+      const err = await generateTextModelTurn(opts).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(err).not.toBeNull();
+      expect((err as Error).name).toBe("TimeoutError");
+      expect((err as Error).message).toContain("Step timeout of 50ms exceeded");
+      expect(Date.now() - start).toBeLessThan(5000);
+    },
+    TEST_TIMEOUTS.turnStepExceedsStepMs,
+  );
 
-  it("the timer is per-step: a fast first step does not consume the second step's budget", async () => {
-    let calls = 0;
-    const model = new MockLanguageModelV4({
-      doGenerate: async (options: { abortSignal?: AbortSignal }) => {
-        calls += 1;
-        if (calls === 1) {
-          await sleep(80);
+  it(
+    "the timer is per-step: a fast first step does not consume the second step's budget",
+    async () => {
+      let calls = 0;
+      const model = new MockLanguageModelV4({
+        doGenerate: async (options: { abortSignal?: AbortSignal }) => {
+          calls += 1;
+          if (calls === 1) {
+            await sleep(80);
+            return toolCallResult();
+          }
+          return hangingDoGenerate()(options);
+        },
+      });
+      const start = Date.now();
+      const err = await generateTextModelTurn({
+        model,
+        system: "sys",
+        messages: [{ role: "user", content: "hi" }],
+        tools: {
+          echo: tool({
+            description: "echo",
+            parameters: z.object({}),
+            execute: async () => "ok",
+          }),
+        },
+        maxSteps: 5,
+        stepTimeoutMs: 100,
+      }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect((err as Error).name).toBe("TimeoutError");
+      // Step 1 took ~80ms; step 2's own 100ms budget fired: total must
+      // exceed 150ms. A TOTAL timeout would have fired at 100ms.
+      expect(Date.now() - start).toBeGreaterThanOrEqual(150);
+    },
+    TEST_TIMEOUTS.turnStepPerStepTimerMs,
+  );
+
+  it(
+    "the step-count cap still binds alongside the timeout",
+    async () => {
+      let calls = 0;
+      const model = new MockLanguageModelV4({
+        doGenerate: async () => {
+          calls += 1;
           return toolCallResult();
-        }
-        return hangingDoGenerate()(options);
-      },
-    });
-    const start = Date.now();
-    const err = await generateTextModelTurn({
-      model,
-      system: "sys",
-      messages: [{ role: "user", content: "hi" }],
-      tools: {
-        echo: tool({
-          description: "echo",
-          parameters: z.object({}),
-          execute: async () => "ok",
-        }),
-      },
-      maxSteps: 5,
-      stepTimeoutMs: 100,
-    }).then(
-      () => null,
-      (e: unknown) => e,
-    );
-    expect((err as Error).name).toBe("TimeoutError");
-    // Step 1 took ~80ms; step 2's own 100ms budget fired: total must
-    // exceed 150ms. A TOTAL timeout would have fired at 100ms.
-    expect(Date.now() - start).toBeGreaterThanOrEqual(150);
-  }, TEST_TIMEOUTS.turnStepPerStepTimerMs);
-
-  it("the step-count cap still binds alongside the timeout", async () => {
-    let calls = 0;
-    const model = new MockLanguageModelV4({
-      doGenerate: async () => {
-        calls += 1;
-        return toolCallResult();
-      },
-    });
-    const result = await generateTextModelTurn({
-      model,
-      system: "sys",
-      messages: [{ role: "user", content: "hi" }],
-      tools: {
-        echo: tool({
-          description: "echo",
-          parameters: z.object({}),
-          execute: async () => "ok",
-        }),
-      },
-      maxSteps: 2,
-      stepTimeoutMs: 5000,
-    });
-    expect(calls).toBe(2);
-    expect(result.text).toBeDefined();
-  }, TEST_TIMEOUTS.turnStepCountCapMs);
+        },
+      });
+      const result = await generateTextModelTurn({
+        model,
+        system: "sys",
+        messages: [{ role: "user", content: "hi" }],
+        tools: {
+          echo: tool({
+            description: "echo",
+            parameters: z.object({}),
+            execute: async () => "ok",
+          }),
+        },
+        maxSteps: 2,
+        stepTimeoutMs: 5000,
+      });
+      expect(calls).toBe(2);
+      expect(result.text).toBeDefined();
+    },
+    TEST_TIMEOUTS.turnStepCountCapMs,
+  );
 
   it("an unconfigured timeout refuses before any model call", async () => {
     const model = new MockLanguageModelV4({
@@ -362,7 +387,9 @@ describe("migration 0078: tenant turn-step timeout column (#5423)", () => {
     const ddl = externalTableSql("agent_tenant_settings");
     expect(ddl).toContain("turn_step_timeout_ms");
     const versions = DRIZZLE_MIGRATIONS.map((m) => m.version);
-    expect(versions).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(versions).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]); // Issue #7353 — version 3 is the 0002 stock-screen restore. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
     expect(new Set(versions).size).toBe(versions.length);
   });
 });

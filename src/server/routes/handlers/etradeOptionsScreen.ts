@@ -17,23 +17,11 @@ import {
   createLazySupraPubSuppressor,
 } from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
-import {
-  DynamicOptionsScreener,
-  UnifiedOptionsService,
-  parseOptionsScreenRequest,
-  buildStrategyReportInput,
-  strategyReportArtifactLinks,
-  buildOpportunityScanSummary,
-  bodyPresentFields,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  resolveStrategyMode,
-  type OpportunityScanResult,
-} from "../../../trading";
+import { DynamicOptionsScreener, UnifiedOptionsService, parseOptionsScreenRequest, buildOpportunityScanSummary, bodyPresentFields, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, resolveStrategyMode, type OpportunityScanResult } from "../../../trading";
+import { buildStrategyReportInput, strategyReportArtifactLinks } from "@supra/doc";
 // Issue #7213: the options report adapter is imported directly, not through
 // the trading barrel — the barrel no longer re-exports it.
-import { adaptOpportunityScanToOptionScreenResult } from "../../../trading/optionsReportXlsx";
+import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
@@ -55,29 +43,56 @@ import { createOptionsScreenPorts, optionsArtifactKey } from "../../../workflows
 import { createManualOptionsCanonicalLeg } from "../../../workflows/optionsCanonicalLeg";
 import {
   optionsEngineStoresFromEnv,
+  optionsEngineStoresIfAvailable,
   optionsEngineStoresInMemory,
   optionsStageStorageFromArtifacts,
   runOptionsScreenViaEngine,
 } from "../../../workflows/optionsScreenEngine";
+import type { OptionsStageStorage } from "../../../workflows/optionsScreenPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
   startOptionsScreenWorkflow,
-} from "../../../workflows/optionsWorkflowHost";
+} from "../../../supra/supraflo/adapters/optionsWorkflowHost";
 import {
   createManualOptionsRecordBuilder,
   createManualOptionsScreenDelivery,
 } from "../../../workflows/manualOptionsScreen";
-import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
+import { createD1StageClaimStore } from "../../../data/stageClaimsStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/routes/etradeOptionsScreen",
 });
+
+/**
+ * Issue #8483 — stage checkpoint storage for the sync/unified
+ * screen legs. On the DO mount the agent context storage is the
+ * checkpoint home, unchanged. On the Worker mount there is no
+ * agentCtx: checkpoints land in the D1 job-artifact store scoped
+ * by the run id (the same artifact home the workflow-host leg
+ * reads back through optionsStageStorageFromArtifacts), so the
+ * read-back below resolves the artifacts the stages wrote.
+ * Unbound AGENT_DB (local/ephemeral runs) keeps the checkpoints
+ * in an in-memory map for this request only — the read-back is
+ * same-request, and the durable record is the canonical write.
+ */
+function optionsStageStorage(ctx: EtradeOptionsRouteDeps, runId: string): OptionsStageStorage {
+  const doStorage = ctx.agentCtx?.storage as OptionsStageStorage | undefined;
+  if (doStorage) return doStorage;
+  const stores = optionsEngineStoresIfAvailable(ctx.env);
+  if (stores) return optionsStageStorageFromArtifacts(stores.stores.artifacts, runId);
+  const memory = new Map<string, unknown>();
+  return {
+    put: async (key, value) => { memory.set(key, value); },
+    get: async <T>(key: string): Promise<T | undefined> => memory.get(key) as T | undefined,
+  };
+}
 
 type OptionsScreenValue = Extract<ReturnType<typeof parseOptionsScreenRequest>, { ok: true }>["value"];
 
@@ -205,16 +220,17 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
   // / deliver stages; the #3072 end-of-run emitter retires for this
   // entry (the pipeline publishes per-stage messages instead - and
   // this was its only caller, so the legacy phases retire with it).
-  const claims = createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql);
+  const claims = createD1StageClaimStore(resolveAgentDbBinding(ctx.env));
   // Issue #4060: the manual entry's canonical write rides the
   // engine's tenant-aware leg (the orchestrator door) — the route no
   // longer writes mas_reports directly. One seam instance serves
   // the persist stage and the shapeReport re-record, so the row has
   // one transport.
   const canonicalLeg = createManualOptionsCanonicalLeg(ctx.env);
+  const stageStorage = optionsStageStorage(ctx, generationId);
   const ports = createOptionsScreenPorts({
     screener,
-    storage: (ctx.agentCtx?.storage as any),
+    storage: stageStorage,
     canonicalLeg,
     ...createManualOptionsScreenDelivery({
       ctx: ctx as never,
@@ -226,11 +242,10 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       deferDelivery,
       canonicalLeg,
       // Issue #4064: the durable duplicate-delivery suppressor
-      // for this entry — the ONE module, backed by
-      // mas_delivery_claims in this DO's SQLite (the same table
-      // and key space the followup.deliver executor claims into,
+      // for this entry — the ONE module, backed by D1
+      // mas_delivery_claims (#7893/#7884, lazy + fail-closed; the
+      // same table and key space other delivery paths claim into,
       // so a re-run/replay of the same run never re-sends).
-      // Same store handle shape as the stage claims above.
       suppressor: createLazySupraPubSuppressor(ctx.env), // #7893 D1 only
     }),
     record: createManualOptionsRecordBuilder(ctx as never),
@@ -272,10 +287,10 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       `options screen failed at ${outcome.failedStage}: ${outcome.reason ?? "unknown reason"}`,
     );
   }
-  const screened = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<{ result: Record<string, unknown> }>(
+  const screened = await stageStorage.get<{ result: Record<string, unknown> }>(
     optionsArtifactKey(generationId, "screen"),
   );
-  const shaped = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<{ report: Record<string, unknown> }>(
+  const shaped = await stageStorage.get<{ report: Record<string, unknown> }>(
     optionsArtifactKey(generationId, "shapeReport"),
   );
   if (!screened || screened.result === undefined || !shaped || shaped.report === undefined) {
@@ -492,6 +507,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
     });
     return service.formatResponse(reqData, shaped, buildOpportunityScanSummary(shaped), false);
   }
+  const stageStorage = optionsStageStorage(ctx, runId);
   const outcome = await runOptionsScreenViaEngine(
     {
       runId,
@@ -506,10 +522,10 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
           risk: new StrategyRiskAgent(),
           recommender: new RecommendationAgent(),
         },
-        storage: (ctx.agentCtx?.storage as any),
+        storage: stageStorage,
         scanRunStore: discoveryPorts.scanRuns,
       }),
-      claims: createSqlStageClaimStore(() => (ctx.agentCtx?.storage as any).sql),
+      claims: createD1StageClaimStore(resolveAgentDbBinding(ctx.env)),
       queue: (ctx.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS ?? null,
       // Issue #4068 (fix): the engine's SQL stores run DDL (sql.exec) at
       // defineJob time, and SqlStorage declares exec — a handle without it
@@ -530,7 +546,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   if (outcome.outcome !== "completed") {
     throw new Error(`Unified options scan failed at ${outcome.failedStage}: ${outcome.reason}`);
   }
-  const shaped = await (ctx.agentCtx?.storage as DurableObjectStorage | undefined)?.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
+  const shaped = await stageStorage.get<OpportunityScanResult & { scanRunId?: string; persisted?: boolean }>(
     optionsArtifactKey(runId, "shapeReport"),
   );
   if (!shaped) {
@@ -562,11 +578,12 @@ export async function executeUnifiedOptions(args: {
   // #2303: the platform ports for the service's platform block
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
-  const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }); // #7893 D1
+  const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env); // #7893 D1
   // Issue #7402 (S3) + #7893: profile store and scanRuns both come
   // from the env-aware D1 build; the sync DO root is retired.
-  const profileStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).strategyProfiles;
-  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
+  const profileStore = (await buildOptionsDiscoveryPorts(ctx.env)).strategyProfiles;
+  // #8483: Worker mount has no blob handle — capture is outcome-only (#1661 contract).
+  const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, { blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env, capturePort: dpPorts.captures }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any
   // client-supplied calendar, then fetch coverage for the
   // actions that run the strategy engine. The calendar service
@@ -623,10 +640,9 @@ export async function executeUnifiedOptions(args: {
     // scheduled path in ScheduledTasksService — no direct-generator
     // fallback; on failure pdfKey/reportUrl stay undefined.
     try {
-      const { runReportPipeline } = await import("../../../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as any,
-        null as any, // Storage handled by ReportAssetAgent internally
         {
           type: "options",
           trigger: "manual",
@@ -669,7 +685,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -729,7 +745,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env)).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }
@@ -807,9 +823,6 @@ export async function executeUnifiedOptions(args: {
     // record. Without it the run never appears in Workflow Runs and its
     // artifacts (PDF/XLSX/CSV) have nothing to attach to.
     await recordOptionsRunOutcome(
-      typeof (orm as { getSql?: () => unknown }).getSql === "function"
-        ? ((orm as { getSql: () => unknown }).getSql() as any)
-        : undefined,
       {
         id: `options-unified:${rowGenerationId}`,
         trigger: "manual",
@@ -898,9 +911,6 @@ export async function executeUnifiedOptions(args: {
       userLogin,
     });
     await recordOptionsRunOutcome(
-      typeof (orm as { getSql?: () => unknown }).getSql === "function"
-        ? ((orm as { getSql: () => unknown }).getSql() as any)
-        : undefined,
       {
         id: ctx.asyncJobId ?? strategyGenerationId,
         trigger: "manual",

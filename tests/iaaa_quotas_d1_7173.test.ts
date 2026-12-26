@@ -47,11 +47,11 @@ import {
   D1QuotaStore,
   ensureIaaaQuotasSchema,
   quotaWindowId,
-} from "../src/data/d1QuotaAdapter";
+} from "@supra/sec";
 import {
   applyMigrations,
   type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/data/migrationRunner";
 import {
   iaaaIdentityAliases,
   iaaaUserQuotas,

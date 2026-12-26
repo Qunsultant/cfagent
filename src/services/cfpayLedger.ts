@@ -1,8 +1,8 @@
 /**
  * Issue #2019 (Goal 1 Phase 4) — the durable cfpay ledger.
  *
- * cfpay payments live in `mas_transactions`, the ledger of record owned
- * by the OrchestratorAgent's SQLite store — exactly like PaymentsAgent
+ * cfpay payments live in `mas_transactions` in D1 (AGENT_DB) — exactly
+ * like PaymentsAgent
  * rows, but with a DIFFERENT attribution, which is why
  * `recordLedgerPayment` (src/payments/ledger.ts) is deliberately NOT
  * reused here: it builds PaymentsAgent-origin x402 rows only, and
@@ -23,15 +23,16 @@
  *   orchestrator is both the ledger owner and the workflow's caller.
  *   The payer is `customer` (the verified user id).
  *
- * Transport mirrors src/payments/ledger.ts: the workflow reaches the
- * ledger owner over the ORCHESTRATOR_AGENT Durable Object channel, forwarding
- * under the configured service identity (#1185). Ledger writes FAIL
+ * Transport mirrors src/payments/ledger.ts (#8482): the workflow
+ * reaches the ledger handler in-process in the Worker over D1,
+ * presenting the configured service identity (#1185) so the
+ * handler's ledger gate runs unchanged. Ledger writes FAIL
  * LOUD — a payment must never be recorded into the void — and are
  * deduped server-side (one charge row and one credit row per run), so
  * a retried workflow step can never double-record.
  *
- * Audit rows (mas_events) are a different contract: like the
- * orchestrator's own audit(), the audit client here is best-effort
+ * Audit rows (mas_events) are a different contract: written through
+ * the SupraLin audit door (recordSupraLinAudit), best-effort here
  * with a loud Workers Logs fallback. An audit write must never fail a
  * paid run's workflow — the ledger row is the durable record, the
  * audit row is the readable trail.
@@ -46,8 +47,10 @@ import type { Env, TransactionRecord } from "../types";
 import { AGENT_DIDS } from "../agents/did";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { resolveLedgerWriteContextHeader } from "@supra/sec/doors/commercialExecutionContext";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
-import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import { recordSupraLinAudit } from "@supra/lin";
+import { handleMeterRoutes } from "../server/routes/handlers/meter";
+import { wiredMembershipStore } from "@supra/sec";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -211,51 +214,16 @@ export function reconcileCfpayRun(
 }
 
 // ---------------------------------------------------------------------------
-// Client: PaymentWorkflow -> ledger owner (OrchestratorAgent) over ORCHESTRATOR_AGENT
+// Client: PaymentWorkflow -> ledger handler, in-process Worker/D1 (#8482)
 // ---------------------------------------------------------------------------
 
-interface LedgerStub {
-  fetch: (req: Request) => Promise<Response>;
-}
-
-function cfpayLedgerStub(env: Env): LedgerStub {
-  const ns = (env as unknown as Record<string, unknown>)?.ORCHESTRATOR_AGENT as
-    | { idFromName: (name: string) => unknown; get: (id: unknown) => LedgerStub }
-    | undefined;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    throw new Error(
-      "cfpay ledger unavailable: ORCHESTRATOR_AGENT (the mas_transactions ledger owner) is not bound",
-    );
-  }
-  return ns.get(ns.idFromName(SHARED_ORCHESTRATOR_INSTANCE));
-}
-
 async function cfpayLedgerFetch(env: Env, path: string, init?: RequestInit): Promise<Response> {
-  const stub = cfpayLedgerStub(env);
-  // Issue #1185: the forward's identity is the configured service
-  // identity — the instance constant above is only the address.
-  const serviceLogin = getServiceUserLogin(env);
-  if (!serviceLogin) {
-    throw new Error(
-      "cfpay ledger unavailable: no service identity configured (SERVICE_USER_LOGIN) to forward under",
-    );
-  }
-  try {
-    return await stub.fetch(
-      new Request(new URL(path, "https://agent.internal"), {
-        ...init,
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-login": serviceLogin,
-          ...(init?.headers as Record<string, string> | undefined),
-        },
-      }),
-    );
-  } catch (err) {
-    throw new Error(
-      `cfpay ledger unavailable: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
+  // Dynamic import breaks the cycle: the handler imports this
+  // module's pure builders above.
+  const { dispatchPaymentsLedgerInProcess } = await import(
+    "../server/routes/paymentsLedgerDispatch"
+  );
+  return dispatchPaymentsLedgerInProcess(env, "cfpay ledger", path, init);
 }
 
 /**
@@ -405,7 +373,7 @@ export interface CfpayAuditEvent {
 
 /**
  * Append one mas_events audit row for a payment-lifecycle event.
- * Best-effort by design (mirrors the orchestrator's audit()): on any
+ * Best-effort by design: on any
  * failure the event is logged loudly to Workers Logs and `false` is
  * returned — an audit write must never fail a paid run's workflow.
  * The ledger row, not this audit row, is the durable record.
@@ -415,32 +383,33 @@ export async function recordCfpayAuditEvent(
   event: CfpayAuditEvent,
 ): Promise<boolean> {
   try {
-    const res = await cfpayLedgerFetch(env, "/api/audit/event", {
-      method: "POST",
-      body: JSON.stringify({
-        type: event.type,
-        agent: "payments",
-        payload: {
-          runRequestId: event.runRequestId,
-          tenantId: event.tenantId,
-          ...(event.priceUSD !== undefined ? { priceUSD: event.priceUSD } : {}),
-          ...(event.checkoutId ? { checkoutId: event.checkoutId } : {}),
-          ...(event.claimTxHash ? { claimTxHash: event.claimTxHash } : {}),
-          ...(event.paymentIntentId ? { paymentIntentId: event.paymentIntentId } : {}),
-          ...(event.family ? { family: event.family } : {}),
-          ...(event.paidVia ? { paidVia: event.paidVia } : {}),
-        },
-      }),
-    });
-    if (!res.ok) {
-      structuredLog.error("cfpay.audit_write_failed", {
-        message: `[payment-workflow] audit write failed: HTTP ${res.status} for ${event.type} run=${event.runRequestId}`,
-        status: res.status,
-        eventType: event.type,
-        runRequestId: event.runRequestId,
-      });
-      return false;
+    // #8482: the SupraLin audit door is the single mas_events
+    // writer; awaited here, best-effort at this call site (the
+    // ledger row is the durable record). The service identity is
+    // the session/principal, exactly as the retired forward
+    // presented it (#1185) — never a shared-instance address.
+    const serviceLogin = getServiceUserLogin(env);
+    if (!serviceLogin) {
+      throw new Error(
+        "cfpay audit unavailable: no service identity configured (SERVICE_USER_LOGIN)",
+      );
     }
+    await recordSupraLinAudit(
+      env,
+      { sessionId: serviceLogin, principalId: serviceLogin },
+      event.type,
+      "payments",
+      {
+        runRequestId: event.runRequestId,
+        tenantId: event.tenantId,
+        ...(event.priceUSD !== undefined ? { priceUSD: event.priceUSD } : {}),
+        ...(event.checkoutId ? { checkoutId: event.checkoutId } : {}),
+        ...(event.claimTxHash ? { claimTxHash: event.claimTxHash } : {}),
+        ...(event.paymentIntentId ? { paymentIntentId: event.paymentIntentId } : {}),
+        ...(event.family ? { family: event.family } : {}),
+        ...(event.paidVia ? { paidVia: event.paidVia } : {}),
+      },
+    );
     return true;
   } catch (err) {
     structuredLog.error("cfpay.audit_write_failed", {
@@ -469,8 +438,8 @@ export interface MeterUsageInput {
 
 /**
  * #2041 G-METERING: record one usage_event for a saga paid run
- * via the meter route (same ORCHESTRATOR_AGENT stub channel as the
- * audit forwarder above). THROWS on any failure (fail-closed):
+ * via the meter handler in-process in the Worker over D1 (#8482).
+ * THROWS on any failure (fail-closed):
  * the flow's record-usage step fails and retries durably rather
  * than completing unmetered — the deliberate opposite of the
  * best-effort audit write. A 201 duplicate is informational
@@ -482,12 +451,36 @@ export async function recordMeterUsageEvent(
   env: Env,
   usage: MeterUsageInput,
 ): Promise<{ duplicate: boolean }> {
-  const res = await cfpayLedgerFetch(env, "/api/meter/event", {
-    method: "POST",
-    body: JSON.stringify({ ...usage, category: "saga" }),
-  });
-  if (!res.ok) {
-    throw new Error(`meter usage record failed: HTTP ${res.status} for receipt=${usage.receiptId}`);
+  // Preserve the retired stub channel's service-identity gate:
+  // only a configured service identity may meter, even though the
+  // handler itself attributes the row from the validated body.
+  const serviceLogin = getServiceUserLogin(env);
+  if (!serviceLogin) {
+    throw new Error(
+      "meter usage unavailable: no service identity configured (SERVICE_USER_LOGIN)",
+    );
+  }
+  const url = new URL("/meter/event", "https://worker.internal");
+  const res = await handleMeterRoutes(
+    undefined,
+    undefined,
+    { env },
+    new Request(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-user-login": serviceLogin,
+      },
+      body: JSON.stringify({ ...usage, category: "saga" }),
+    }),
+    url,
+    url.pathname,
+    serviceLogin,
+  );
+  if (!res || !res.ok) {
+    throw new Error(
+      `meter usage record failed: HTTP ${res?.status ?? "no-route"} for receipt=${usage.receiptId}`,
+    );
   }
   const body = (await res.json()) as { duplicate?: boolean };
   return { duplicate: body.duplicate ?? false };

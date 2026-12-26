@@ -13,9 +13,9 @@ import {
   createD1StoreOperatorsDb,
   D1StoreOperatorsAdapter,
   ensureStoreOperatorsSchema,
-} from "../src/data/d1StoreOperatorsAdapter";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
-import type { StoreOperators } from "../src/data/storeOperatorsPorts";
+} from "@supra/sec";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
+import type { StoreOperators } from "@supra/sec";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {

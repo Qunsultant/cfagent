@@ -25,7 +25,7 @@ import {
   projectFormulaAppendixRows,
   wrapCellText,
   type ScreenerPdfRowInput,
-} from "../src/trading/screenerReportTemplate";
+} from "@supra/doc";
 
 function stock(over: Partial<ScreenerPdfRowInput> = {}): ScreenerPdfRowInput {
   return {

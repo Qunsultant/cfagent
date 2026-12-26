@@ -16,10 +16,10 @@ import {
   createD1ApiKeyKv,
   createD1BrokerKv,
   createD1CredentialDb,
-} from "../src/data/d1CredentialAdapter";
+} from "@supra/sec";
 import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import { seedD1Session } from "./d1-session-seed";
-import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
+import { createD1MembershipDb, D1MembershipStore } from "@supra/sec";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -45,7 +45,7 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { createMembership } from "@supra/sec/authz/authorization";
-import { getSession } from "@supra/sec/sessions/session";
+import { getSession } from "@supra/sec";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import type { Env } from "../src/types";
 

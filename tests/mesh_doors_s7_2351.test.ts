@@ -36,22 +36,25 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  MeshDoorError,
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
-  sendPreTradeApprovalTicketViaDoor,
-  dispatchTransactionSnapViaDoor,
   type TransactionSnapDoorInput,
-  type PreTradeApprovalDraftDoorInput,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/suprarsi/doors/browserToolDoor";
+import { executeSupraRsiBrowserTool, SUPRARSI_BROWSER_OPERATIONS } from "../src/supra/suprarsi/doors/browserToolMcpTools";
+import { dispatchTransactionSnapViaDoor } from "../src/supra/suprapub/doors/snapDoor";
 import {
-  BrowserSnapTransactionCommand,
-  BrowserCapturePageCommand,
-  BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+  sendPreTradeApprovalTicketViaDoor,
+  type PreTradeApprovalDraftDoorInput,
+} from "../src/supra/supraexe/doors/approvalTicketDoor";
+import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+function pubSlackOp(name: string) {
+  const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name);
+  if (!op) throw new Error(`missing registry operation ${name}`);
+  return op;
+}
+import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
+import { MeshDoorError } from "@supra/via/door-identity";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -63,6 +66,18 @@ import {
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { McpToolContext } from "../src/patterns/interfaces";
+
+// Worker-executor seam (#8143/#8388): doors lazy-import the
+// Browser/Slack Worker executors; fake them at that seam.
+const executorSeam = vi.hoisted(() => ({ browser: null as any, slack: null as any }));
+vi.mock("../src/agents/browserA2aDispatch", async (importOriginal) => ({
+  ...(await importOriginal<any>()),
+  createBrowserWorkerExecutor: () => executorSeam.browser,
+}));
+vi.mock("../src/supra/suprapub/doors/slackA2aDispatch", async (importOriginal) => ({
+  ...(await importOriginal<any>()),
+  createSlackWorkerExecutor: () => executorSeam.slack,
+}));
 
 // ---------------------------------------------------------------------------
 // Binding-seam fakes
@@ -163,26 +178,13 @@ function makeSlackStub() {
   };
 }
 
-function fakeNamespace<T>(stub: T, seen: string[]) {
-  return {
-    idFromName: (name: string) => {
-      seen.push(name);
-      return name;
-    },
-    get: (_id: unknown) => stub,
-  };
-}
-
 function makeDoorEnv() {
-  const browserSeen: string[] = [];
-  const slackSeen: string[] = [];
   const browser = makeBrowserStub();
   const slack = makeSlackStub();
-  const env = {
-    BROWSER_AGENT: fakeNamespace(browser, browserSeen),
-    SLACK_AGENT: fakeNamespace(slack, slackSeen),
-  } as any;
-  return { env, browser, slack, browserSeen, slackSeen };
+  executorSeam.browser = browser;
+  executorSeam.slack = slack;
+  const env = {} as any;
+  return { env, browser, slack, browserSeen: [] as string[], slackSeen: [] as string[] };
 }
 
 // ---------------------------------------------------------------------------
@@ -190,14 +192,13 @@ function makeDoorEnv() {
 // ---------------------------------------------------------------------------
 
 describe("mesh doors: BrowserAgent door (#2351)", () => {
-  it("sends a transaction snap through the fixed 'browser' instance, transaction built field-by-field", async () => {
-    const { env, browser, browserSeen } = makeDoorEnv();
+  it("sends a transaction snap through the Worker executor, transaction built field-by-field", async () => {
+    const { env, browser } = makeDoorEnv();
     const result = await sendTransactionSnapViaDoor(env, "alice", {
       transaction: TX,
       channel: "C123",
       caption: "AAPL fill",
     });
-    expect(browserSeen).toEqual(["browser"]);
     expect(browser.calls).toHaveLength(1);
     const [tx, options] = browser.calls[0].args as [Record<string, unknown>, Record<string, unknown>];
     expect(tx).toEqual(TX);
@@ -206,12 +207,11 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
   });
 
   it("captures a page snapshot with caption/channel options and returns the result verbatim", async () => {
-    const { env, browser, browserSeen } = makeDoorEnv();
+    const { env, browser } = makeDoorEnv();
     const result = await capturePageSnapshotViaDoor(env, "alice", {
       url: "https://example.com/quote/AAPL",
       caption: "quote page",
     });
-    expect(browserSeen).toEqual(["browser"]);
     expect(browser.calls[0].args[0]).toBe("https://example.com/quote/AAPL");
     expect(browser.calls[0].args[1]).toEqual({ caption: "quote page" });
     expect(result).toEqual(CAPTURE_RESULT);
@@ -235,11 +235,6 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
     expect(result.success).toBe(false);
   });
 
-  it("an unbound BROWSER_AGENT namespace fails honestly (door_unavailable)", async () => {
-    const err = await scrapePageTablesViaDoor({} as any, "alice", "https://example.com").catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
-    expect(err.code).toBe("door_unavailable");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -247,16 +242,15 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
 // ---------------------------------------------------------------------------
 
 describe("mesh doors: SlackAgent door (#2351)", () => {
-  it("dispatches a pre-trade approval ticket through the fixed 'slack' instance, draft built field-by-field", async () => {
-    const { env, slack, slackSeen } = makeDoorEnv();
+  it("dispatches a pre-trade approval ticket through the Worker executor, draft built field-by-field", async () => {
+    const { env, slack } = makeDoorEnv();
     const result = await sendPreTradeApprovalTicketViaDoor(env, "alice", {
       draft: DRAFT,
       channel: "C123",
       threadTs: "1729700000.000100",
     });
-    expect(slackSeen).toEqual(["slack"]);
     const [draft, options] = slack.calls[0].args as [Record<string, unknown>, Record<string, unknown>];
-    expect(draft).toEqual(DRAFT);
+    expect(draft).toEqual({ ...DRAFT, proposerDid: "did:user:github:alice" });
     expect(options).toEqual({ channel: "C123", threadTs: "1729700000.000100" });
     // The ticket is the service's own result — posting the HITL gate
     // is all this door does; it approves and executes nothing.
@@ -265,21 +259,15 @@ describe("mesh doors: SlackAgent door (#2351)", () => {
   });
 
   it("dispatches a transaction snap through SlackAgent verbatim", async () => {
-    const { env, slack, slackSeen } = makeDoorEnv();
+    const { env, slack } = makeDoorEnv();
     const result = await dispatchTransactionSnapViaDoor(env, "alice", {
       transaction: TX,
       caption: "fill receipt",
     });
-    expect(slackSeen).toEqual(["slack"]);
     expect(slack.calls[0].args[1]).toEqual({ caption: "fill receipt" });
     expect(result).toEqual(SNAP_RESULT);
   });
 
-  it("an unbound SLACK_AGENT namespace fails honestly (door_unavailable)", async () => {
-    const err = await dispatchTransactionSnapViaDoor({} as any, "alice", { transaction: TX }).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
-    expect(err.code).toBe("door_unavailable");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -306,25 +294,35 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
   });
 
   it("the door stub option types declare no webhookUrl field", () => {
-    const text = readFileSync(join(__dirname, "../src/agents/orchestrator/meshDoors.ts"), "utf8");
-    for (const iface of ["interface BrowserAgentDoorStub", "interface SlackAgentDoorStub"]) {
-      const start = text.indexOf(iface);
-      expect(start, iface).toBeGreaterThan(-1);
-      const block = text.slice(start, text.indexOf("\n}", start));
-      expect(block, iface).not.toContain("webhookUrl");
+    const homes: Array<[string, string[]]> = [
+      ["../src/supra/suprapub/doors/snapDoor.ts", ["interface SlackSnapDoorStub"]],
+      ["../src/supra/supraexe/doors/approvalTicketDoor.ts", ["interface SlackApprovalTicketDoorStub"]],
+      ["../src/supra/suprarsi/doors/browserToolDoor.ts", ["interface BrowserAgentDoorStub"]],
+    ];
+    for (const [file, ifaces] of homes) {
+      const text = readFileSync(join(__dirname, file), "utf8");
+      for (const iface of ifaces) {
+        const start = text.indexOf(iface);
+        expect(start, iface).toBeGreaterThan(-1);
+        const block = text.slice(start, text.indexOf("\n}", start));
+        expect(block, iface).not.toContain("webhookUrl");
+      }
     }
   });
 
-  it("no batch-C command schema declares a webhookUrl argument", () => {
-    const commands = [
-      new BrowserSnapTransactionCommand(),
-      new BrowserCapturePageCommand(),
-      new BrowserScrapeTablesCommand(),
-      new SlackSendPreTradeApprovalCommand(),
-      new SlackDispatchTransactionSnapCommand(),
-    ];
-    for (const cmd of commands) {
-      expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any)), cmd.name).not.toContain("webhookUrl");
+  it("no batch-C door schema declares webhookUrl/humanApproved/proposerDid", () => {
+    {
+      const op = pubSlackOp("pub_slack_transaction_snap");
+      const json = JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any));
+      expect(json, op.name).not.toContain("webhookUrl");
+      expect(json, op.name).not.toContain("humanApproved");
+      expect(() => op.inputSchema.parse({ webhookUrl: "https://hooks.example.invalid/x" })).toThrow();
+      expect(SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_pre_trade_approval")).toBeUndefined();
+    }
+    for (const op of SUPRARSI_BROWSER_OPERATIONS) {
+      const json = JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any));
+      expect(json, op.name).not.toContain("webhookUrl");
+      expect(json, op.name).not.toContain("humanApproved");
     }
   });
 });
@@ -338,7 +336,7 @@ describe("mesh doors batch C: identity fails closed before dispatch (#2351)", ()
 
   it("every batch-C door operation refuses a missing/blank/retired identity before resolving any stub", async () => {
     for (const bad of BAD_IDENTITIES) {
-      const { env, browser, slack, browserSeen, slackSeen } = makeDoorEnv();
+      const { env, browser, slack } = makeDoorEnv();
       const attempts: Array<() => Promise<unknown>> = [
         () => sendTransactionSnapViaDoor(env, bad, { transaction: TX }),
         () => capturePageSnapshotViaDoor(env, bad, { url: "https://example.com" }),
@@ -351,8 +349,6 @@ describe("mesh doors batch C: identity fails closed before dispatch (#2351)", ()
         expect(err).toBeInstanceOf(MeshDoorError);
         expect(err.code).toBe("identity_required");
       }
-      expect(browserSeen).toEqual([]);
-      expect(slackSeen).toEqual([]);
       expect(browser.calls).toEqual([]);
       expect(slack.calls).toEqual([]);
     }
@@ -377,10 +373,11 @@ describe("mesh door commands batch C (#2351)", () => {
   it("browser_snap_transaction dispatches through the door with the turn's acting identity and audits attribution", async () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    const result = await new BrowserSnapTransactionCommand().execute(
+    const result = await executeSupraRsiBrowserTool(
+      "browser_snap_transaction",
       { transaction: TX, channel: "C123" },
       ctx,
-    );
+    ) as typeof SNAP_RESULT;
     expect(result).toEqual(SNAP_RESULT);
     expect(browser.calls.map((c) => c.method)).toEqual(["sendTransactionSnapToSlack"]);
     expect(ctx.audit).toHaveBeenCalledWith(
@@ -393,13 +390,15 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a webhookUrl in command input is not forwarded to the agent", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    await new BrowserCapturePageCommand().execute(
-      { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" } as any,
+    await executeSupraRsiBrowserTool(
+      "browser_capture_page",
+      { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" },
       ctx,
     );
-    await new SlackDispatchTransactionSnapCommand().execute(
-      { transaction: TX, webhookUrl: "https://hooks.example.invalid/attacker" } as any,
-      ctx,
+    await pubSlackOp("pub_slack_transaction_snap").handler(
+      env,
+      { transaction: TX },
+      { userLogin: "alice", principalKind: "session" },
     );
     for (const call of [...browser.calls, ...slack.calls]) {
       expect(JSON.stringify(call.args)).not.toContain("hooks.example.invalid");
@@ -409,9 +408,11 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a command with no acting-identity carrier refuses before dispatch", async () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env);
-    const err = await new BrowserScrapeTablesCommand()
-      .execute({ url: "https://example.com" }, ctx)
-      .catch((e) => e);
+    const err = await executeSupraRsiBrowserTool(
+      "browser_scrape_tables",
+      { url: "https://example.com" },
+      ctx,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("identity_required");
     expect(browser.calls).toEqual([]);
@@ -420,21 +421,21 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a command whose turn identity is the retired 'default' literal refuses", async () => {
     const { env, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
-    const err = await new SlackSendPreTradeApprovalCommand().execute({ draft: DRAFT }, ctx).catch((e) => e);
+    const err = await executeTradingTool("slack_send_pre_trade_approval", { draft: DRAFT }, ctx).catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("identity_required");
     expect(slack.calls).toEqual([]);
   });
 
-  it("all five commands reach their door operations", async () => {
+  it("all five operations reach their door operations", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    await new BrowserSnapTransactionCommand().execute({ transaction: TX }, ctx);
-    await new BrowserCapturePageCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
-    const scrape = await new BrowserScrapeTablesCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
+    await executeSupraRsiBrowserTool("browser_snap_transaction", { transaction: TX }, ctx);
+    await executeSupraRsiBrowserTool("browser_capture_page", { url: "https://example.com/quote/AAPL" }, ctx);
+    const scrape = await executeSupraRsiBrowserTool("browser_scrape_tables", { url: "https://example.com/quote/AAPL" }, ctx) as any;
     expect(scrape.screenshotKind).toBe("placeholder");
-    await new SlackSendPreTradeApprovalCommand().execute({ draft: DRAFT }, ctx);
-    await new SlackDispatchTransactionSnapCommand().execute({ transaction: TX }, ctx);
+    await executeTradingTool("slack_send_pre_trade_approval", { draft: DRAFT }, ctx);
+    await pubSlackOp("pub_slack_transaction_snap").handler(env, { transaction: TX }, { userLogin: "alice", principalKind: "session" });
     expect(browser.calls.map((c) => c.method)).toEqual([
       "sendTransactionSnapToSlack",
       "capturePageSnapshot",
@@ -443,17 +444,17 @@ describe("mesh door commands batch C (#2351)", () => {
     expect(slack.calls.map((c) => c.method)).toEqual(["sendPreTradeApprovalTicket", "dispatchTransactionSnap"]);
   });
 
-  it("all five commands are factory-registered, each with exactly one declared scope", () => {
+  it("all five are capability doors, none factory-registered, each one declared scope", () => {
     const expected: Record<string, string> = {
       browser_snap_transaction: "mcp:write",
       browser_capture_page: "mcp:write",
       browser_scrape_tables: "mcp:read",
-      slack_send_pre_trade_approval: "mcp:trade",
-      slack_dispatch_transaction_snap: "mcp:write",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
+    }
+    for (const name of ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables", "slack_send_pre_trade_approval", "pub_slack_transaction_snap"]) {
+      expect(McpToolFactory.getTool(name), name).toBeUndefined();
     }
   });
 });
@@ -475,7 +476,14 @@ describe("mesh door identity carriage for batch C (#2351)", () => {
       principal: { kind: "agent-turn" as const, login: null },
       submitJob,
     } as McpToolContext;
-    const tool = McpAgentToolAdapter.adapt(new BrowserScrapeTablesCommand(), ctx);
+    const scrapeOp = SUPRARSI_BROWSER_OPERATIONS.find((o) => o.name === "browser_scrape_tables")!;
+    const tool = McpAgentToolAdapter.adapt({
+      name: scrapeOp.name,
+      description: scrapeOp.description,
+      zodSchema: scrapeOp.inputSchema as any,
+      inputSchema: { type: "object", properties: { url: { type: "string" } } },
+      execute: (input: any, c: any) => scrapeOp.execute(input, c),
+    } as any, ctx);
     await (tool as any).execute({ url: "https://example.com/quote/AAPL" }, { toolCallId: "t-1", messages: [] });
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];
@@ -597,7 +605,7 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
 describe("mesh doors batch C: queued turn call executes through the door (#2351)", () => {
   it("a job stamped with the acting identity completes with the door's real (degraded-labelled) scrape", async () => {
     const sql = new FakeJobSql();
-    const { env, browser, browserSeen } = makeDoorEnv();
+    const { env, browser } = makeDoorEnv();
     const ctx = makeExecutorCtx(sql, env);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
@@ -612,13 +620,12 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
     expect(row?.status).toBe("completed");
     const result = JSON.parse(String(row?.result_json));
     expect(result.screenshotKind).toBe("placeholder");
-    expect(browserSeen).toEqual(["browser"]);
     expect(browser.calls.map((c) => c.method)).toEqual(["scrapeTables"]);
   });
 
   it("a job without an acting identity fails closed and never reaches the agent", async () => {
     const sql = new FakeJobSql();
-    const { env, browser, browserSeen } = makeDoorEnv();
+    const { env, browser } = makeDoorEnv();
     const ctx = makeExecutorCtx(sql, env);
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",

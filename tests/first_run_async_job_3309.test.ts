@@ -35,7 +35,7 @@ import {
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
+import { InMemoryStoreOperatorsAdapter } from "@supra/sec";
 import { InMemoryOnboardingAdapter } from "../src/data/inMemoryOnboardingAdapter";
 import { resolveOutcome, codedMessage } from "../src/outcomes/outcomeAspects";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";

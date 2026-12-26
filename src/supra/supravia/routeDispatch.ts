@@ -18,12 +18,13 @@
  * same functions the inline body called). Nothing here reaches the class
  * itself, so there is no import cycle back to orchestrator.ts.
  */
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
 import { doRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
-import type { ResearchAgent } from "../../agents/research-agent";
+import type { ResearchExecutor } from "../suprares/core/researchExecutor";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
 import type { AsyncJobsDeps } from "../supraflo/index";
@@ -32,23 +33,21 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
-import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
+import type { SchedulesRouteDeps } from "@supra/tik";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
-import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
+import {
+  handleReportsRoutes,
+  makeSubmitFollowupDelivery,
+} from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
 import { createDirectSettingsChangeNotifier } from "../supraset/service/settingsService";
 import type { SettingsChangeNotifier } from "@supra/pub";
-import { createScreenerService } from "../suprares/core/screenerService";
-import {
-  handleMarketDataScreenServiceRoutes,
-  handleScreenerPresetServiceRoutes,
-  handleScreenerReportServiceRoutes,
-} from "../suprares/doors/legacyScreenerDispatch";
-import { getScreenerConfig } from "../../trading";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
-import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
+import {
+  handleAdsRevenueReferralsRoutes,
+  handleReferralsAdsRoutes,
+} from "../../server/routes/handlers/adsRevenueReferrals";
 import { handleAuditRoutes } from "../../server/routes/handlers/audit";
 import { handleIdResolveRoutes } from "../../server/routes/handlers/idResolve";
 import { handleMeterRoutes } from "../../server/routes/handlers/meter";
@@ -59,6 +58,13 @@ import { handleWorkflowRunsRoutes } from "../../server/routes/handlers/workflowR
 import { handleKnowledgeCorpusRoutes } from "../../server/routes/handlers/knowledgeCorpus";
 import { handleSearchHubRoutes } from "../../server/routes/handlers/searchHub";
 import { handleAutopilotRoutes } from "../../server/routes/handlers/autopilot";
+import {
+  AUTOPILOT_STATE_KEY,
+  evaluateAndRecordAutopilotVerdict as evaluateAutopilotVerdictService,
+  getAutopilotState as getAutopilotStateService,
+  incrementAutopilotOrdersToday as incrementAutopilotOrdersService,
+  writeAutopilotState as writeAutopilotStateService,
+} from "../../services/autopilotPolicy";
 import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryReset";
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
@@ -67,7 +73,10 @@ import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
-import { handleEtradeBrokerRoutes, handleEtradeBrokerActivityRoutes } from "../../server/routes/handlers/etradeBroker";
+import {
+  handleEtradeBrokerRoutes,
+  handleEtradeBrokerActivityRoutes,
+} from "../../server/routes/handlers/etradeBroker";
 import {
   BROKER_ENVIRONMENT_SETTING_KEY,
   readBrokerEnvironmentStored,
@@ -84,18 +93,26 @@ import { handleOptionsProviderGateRoutes } from "../../server/routes/handlers/op
 import { resolveBrokerEnvironmentFromSettings } from "../../server/routes/handlers/brokerEnvironment";
 import { handleWatchlistsRoutes } from "../../server/routes/handlers/watchlists";
 import { handleBrokerGateRoutes } from "../../server/routes/handlers/brokerGate";
-import { handleAlpacaMarketDataRoutes, handleAlpacaTradingRoutes } from "../../server/routes/handlers/alpaca";
-import { handleMarketDataQuoteResearchRoutes, handleMarketDataCompareScreenRoutes } from "../../server/routes/handlers/marketDataResearch";
+import {
+  handleAlpacaMarketDataRoutes,
+  handleAlpacaTradingRoutes,
+} from "../../server/routes/handlers/alpaca";
+import {
+  handleMarketDataQuoteResearchRoutes,
+  handleMarketDataCompareScreenRoutes,
+} from "../../server/routes/handlers/marketDataResearch";
 import { handleScreenerResearchRoutes } from "../../server/routes/handlers/screenerResearch";
 import { handleOpportunityHuntRoutes } from "../../server/routes/handlers/opportunityHunt";
-import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/routes/handlers/schedules";
+import { handleSchedulesRoutes, makeRunScheduleCallback } from "@supra/tik";
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
 import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
 import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
-import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
-import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
+import {
+  ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
+  CREATABLE_SCHEDULE_CALLBACKS,
+} from "../supratik/core/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
 import { getReportConfirmationTtlMsD1 } from "../supraset/core/settings/confirmationTtl";
 import { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "../supraset/core/settings/hitl";
@@ -111,11 +128,13 @@ export interface RouteRequestDeps {
   env: Env;
   ctx: AgentContext;
   sessionKey(): string;
-  ensureTables: NonNullable<ReportsRouteDeps["ensureTables"]>;
   getOrm: NonNullable<McpChatNlqRouteDeps["getOrm"]>;
-  getStorageSql: McpChatNlqRouteDeps["getStorageSql"];
   getStorage: McpChatNlqRouteDeps["getStorage"];
-  audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
+  audit(
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ): void;
   recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
   getScreenerDoors: NonNullable<ReportsRouteDeps["getScreenerDoors"]>;
   getScreenerExecutionContext: NonNullable<ReportsRouteDeps["getScreenerExecutionContext"]>;
@@ -125,15 +144,15 @@ export interface RouteRequestDeps {
   // read/write through it; the pipeline-policy settings route moved
   // to the Worker in #6914).
   reportDispatchContext(): ReportDispatchDeps;
-  getReportConfirmation: NonNullable<ReportsRouteDeps["getReportConfirmation"]>;
-  decideReportConfirmation: NonNullable<ReportsRouteDeps["decideReportConfirmation"]>;
   createReportConfirmation: NonNullable<ReportsRouteDeps["createReportConfirmation"]>;
   confirmationDeliveryMeta: NonNullable<ReportsRouteDeps["confirmationDeliveryMeta"]>;
   deliverStoredReportEmail: NonNullable<ReportsRouteDeps["deliverStoredReportEmail"]>;
   deliverStoredReportWebhook: NonNullable<ReportsRouteDeps["deliverStoredReportWebhook"]>;
   sendReportEmail: NonNullable<ReportsRouteDeps["sendReportEmail"]>;
   sendReportWebhook: NonNullable<ReportsRouteDeps["sendReportWebhook"]>;
-  storeResearchReportCanonicalAsync: NonNullable<ReportsRouteDeps["storeResearchReportCanonicalAsync"]>;
+  storeResearchReportCanonicalAsync: NonNullable<
+    ReportsRouteDeps["storeResearchReportCanonicalAsync"]
+  >;
   submitAsyncJob: NonNullable<SchedulesRouteDeps["submitAsyncJob"]>;
   getAsyncJob: McpChatNlqRouteDeps["getAsyncJob"];
   listAsyncJobs(limit?: number): Promise<AsyncJobRecord[]>;
@@ -143,10 +162,10 @@ export interface RouteRequestDeps {
   runAgenticChatTurn: McpChatNlqRouteDeps["runAgenticChatTurn"];
   buildChatErrorFallback: McpChatNlqRouteDeps["buildChatErrorFallback"];
   /** #3156 (Q7): audit-policy port for the money-path gate (null when unbound). */
-  auditPolicyPort(): Promise<import("../../data/auditPolicyPorts").AuditPolicyPort | null>;
+  auditPolicyPort(): Promise<import("@supra/aud").AuditPolicyPort | null>;
   nlqSchedulingPort: NonNullable<McpChatNlqRouteDeps["nlqSchedulingPort"]>;
   nlqSocialBriefPort: NonNullable<McpChatNlqRouteDeps["nlqSocialBriefPort"]>;
-  getResearchAgent(userLogin?: string): ResearchAgent | null;
+  getResearchExecutor(userLogin?: string): ResearchExecutor | null;
   runResearchAndPublish(
     trigger: "manual" | "scheduled",
     userLogin?: string,
@@ -179,10 +198,6 @@ export interface RouteRequestDeps {
    *  production notifier from env, deferred through the DO
    *  context's waitUntil (see below). */
   notifySettingsChanged?: SettingsChangeNotifier;
-  getAutopilotState: AutopilotRouteDeps["getAutopilotState"];
-  writeAutopilotState: AutopilotRouteDeps["writeAutopilotState"];
-  incrementAutopilotOrdersToday: EtradeBrokerRouteDeps["incrementAutopilotOrdersToday"];
-  evaluateAndRecordAutopilotVerdict: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   autonomousMarketScreen: SchedulesRouteDeps["autonomousMarketScreen"];
   autoRenewETradeTokens: SchedulesRouteDeps["autoRenewETradeTokens"];
   persistScreenerReportCanonical: EtradeBrokerRouteDeps["persistScreenerReportCanonical"];
@@ -208,28 +223,20 @@ export interface RouteRequestDeps {
 export async function routeRequest(deps: RouteRequestDeps, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
-  const sql = deps.ensureTables();
+  // Qunsultant/cfagent#7979: autopilot is a service, not agent
+  // surface — route dispatch calls it with env + audit only.
+  const autopilotDeps = {
+    env: deps.env,
+    audit: (
+      type: Parameters<RouteRequestDeps["audit"]>[0],
+      agent: Parameters<RouteRequestDeps["audit"]>[1],
+      payload: Record<string, unknown>,
+    ) => deps.audit(type, agent, payload),
+  };
   const sessionId = deps.sessionKey();
-  // #7838: the SupraRes screener service — legacy screener paths
-  // (presets, latest, report downloads/regenerate, market-data
-  // screen) invoke it directly; identity is the resolved login
-  // parameter, never a header read inside the service.
-  const screenerService = createScreenerService(deps.env, {
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    // Lazy doors: constructing the service must not require the
-    // screener doors on routes that never touch the screener.
-    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
-      get: (_target, prop) => {
-        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
-        const value = doors[prop];
-        return typeof value === "function" ? value.bind(doors) : value;
-      },
-    }),
-  });
-  const screenerIdentity = request.headers.get("x-user-login") || sessionId;
-  const screenerHistoryLimit = getScreenerConfig(deps.env).acquisition.historyLimit;
+  // The 12 screener operations serve only at the generated
+  // SupraRes doors (/api/v2/screener/*, #7949) — this DO-chain
+  // dispatch serves no screener operation and no legacy path.
 
   // Phase 5 (#6983) — the composed pair the DO shell resolved once per
   // request (carried on the Request). Absent/denied — or a direct
@@ -265,81 +272,91 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #359-01: reports + HITL routes are handled by
   // src/server/routes/handlers/reports.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
-  const reportsResponse = await handleReportsRoutes(execution, universal, {
-    env: deps.env,
-    notifySettingsChanged,
-    ensureTables: () => deps.ensureTables(),
-    // Issue #3527 S5: the sweep's outcome recording reads the ORM
-    // events port through this accessor (the #2037 idiom).
-    getOrm: () => deps.getOrm(),
-    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getReportDispatchHitl: supraSetSettings
-      ? () => getReportDispatchHitlD1(supraSetSettings)
-      : undefined,
-    setReportDispatchHitl: supraSetSettings
-      ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
-      : undefined,
-    getReportConfirmation: (id) => deps.getReportConfirmation(id),
-    decideReportConfirmation: (id, status, decidedBy) =>
-      deps.decideReportConfirmation(id, status, decidedBy),
-    // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
-    // 0110) is the single store: creation (reportDispatchContext)
-    // is D1-first, so the read/confirm routes must use the same
-    // store or the row is "not found". Null when AGENT_DB is
-    // unbound; the DO ports above are then the fallback.
-    reportConfirmationStore: createReportConfirmationAdapter(deps.env),
-    createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
-      deps.createReportConfirmation(kind, payloadJson, reportId, createdBy),
-    submitFollowupDelivery: makeSubmitFollowupDelivery((job) => deps.submitAsyncJob(job)),
-    confirmationDeliveryMeta: (row) => deps.confirmationDeliveryMeta(row),
-    deliverStoredReportEmail: (reportId, recipient, userLogin) =>
-      deps.deliverStoredReportEmail(reportId, recipient, userLogin),
-    deliverStoredReportWebhook: (reportId, userLogin) =>
-      deps.deliverStoredReportWebhook(reportId, userLogin),
-    sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
-      deps.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
-    sendReportWebhook: (title, query, sheets, userLogin) =>
-      deps.sendReportWebhook(title, query, sheets, userLogin),
-    storeResearchReportCanonicalAsync: (bodyJson, meta) =>
-      deps.storeResearchReportCanonicalAsync(bodyJson, meta),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    reportConfirmationTtlMs: supraSetSettings
-      ? () => getReportConfirmationTtlMsD1(supraSetSettings)
-      : undefined,
-  }, request, url, path, sessionId);
+  const reportsResponse = await handleReportsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      notifySettingsChanged,
+      // Issue #3527 S5: the sweep's outcome recording reads the ORM
+      // events port through this accessor (the #2037 idiom).
+      getOrm: () => deps.getOrm(),
+      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+      getReportDispatchHitl: supraSetSettings
+        ? () => getReportDispatchHitlD1(supraSetSettings)
+        : undefined,
+      setReportDispatchHitl: supraSetSettings
+        ? (enabled) => setReportDispatchHitlD1(supraSetSettings, enabled)
+        : undefined,
+      // Issue #7146 (Gap 4b) — the D1 confirmation store (migration
+      // 0110) is the single store: creation (reportDispatchContext)
+      // is D1-first, so the read/confirm routes must use the same
+      // store or the row is "not found". Null when AGENT_DB is
+      // unbound fails closed (#7884, no DO fallback).
+      reportConfirmationStore: createReportConfirmationAdapter(deps.env),
+      createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
+        deps.createReportConfirmation(kind, payloadJson, reportId, createdBy),
+      submitFollowupDelivery: makeSubmitFollowupDelivery((job) => deps.submitAsyncJob(job)),
+      confirmationDeliveryMeta: (row) => deps.confirmationDeliveryMeta(row),
+      deliverStoredReportEmail: (reportId, recipient, userLogin) =>
+        deps.deliverStoredReportEmail(reportId, recipient, userLogin),
+      deliverStoredReportWebhook: (reportId, userLogin) =>
+        deps.deliverStoredReportWebhook(reportId, userLogin),
+      sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
+        deps.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
+      sendReportWebhook: (title, query, sheets, userLogin) =>
+        deps.sendReportWebhook(title, query, sheets, userLogin),
+      storeResearchReportCanonicalAsync: (bodyJson, meta) =>
+        deps.storeResearchReportCanonicalAsync(bodyJson, meta),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      reportConfirmationTtlMs: supraSetSettings
+        ? () => getReportConfirmationTtlMsD1(supraSetSettings)
+        : undefined,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (reportsResponse) return reportsResponse;
 
-  // Issue #1495 (#940-A) / #7838: screener presets via the SupraRes
-  // service (D1 only), invoked at this exact position in the
-  // sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
-  if (presetsResponse) return presetsResponse;
-
+  // Issue #7949: screener presets are served only by the
+  // generated SupraRes door (D1 through the store port) — the
+  // Durable Object chain no longer serves any screener operation.
   // Issue #359-02: MCP + chat + NLQ routes are handled by
   // src/server/routes/handlers/mcpChatNlq.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.
-  const mcpChatNlqResponse = await handleMcpChatNlqRoutes(execution, universal, {
-    getOrm: () => deps.getOrm(),
-    // Issue #3922: the instance's settings reader, forwarded
-    // into the MCP tool context (the ND gate's stored layer).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    getStorageSql: () => deps.ctx.storage.sql,
-    // Issue #1661: DO blob handle for full capture on NLQ legs.
-    getStorage: () => deps.ctx.storage,
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    submitAsyncJob: (job) => deps.submitAsyncJob(job),
-    getAsyncJob: (jobId) => deps.getAsyncJob(jobId),
-    listAsyncJobs: async () => (await deps.listAsyncJobs()).map(({ result: _result, ...job }) => job),
-    extractMessageText: (message) => deps.extractMessageText(message),
-    getMessages: () => deps.getPortMessages(),
-    recordMessage: (role, content, agent) => deps.recordMessage(role, content, agent),
-    runAgenticChatTurn: (opts) => deps.runAgenticChatTurn(opts),
-    buildChatErrorFallback: (err, userText, userLogin) => deps.buildChatErrorFallback(err, userText, userLogin),
-    nlqSchedulingPort: () => deps.nlqSchedulingPort(),
-    nlqSocialBriefPort: () => deps.nlqSocialBriefPort(),
-  }, request, url, path, sessionId);
+  const mcpChatNlqResponse = await handleMcpChatNlqRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      // Issue #3922: the instance's settings reader, forwarded
+      // into the MCP tool context (the ND gate's stored layer).
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // Issue #1661: DO blob handle for full capture on NLQ legs.
+      getStorage: () => deps.ctx.storage,
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      submitAsyncJob: (job) => deps.submitAsyncJob(job),
+      getAsyncJob: (jobId) => deps.getAsyncJob(jobId),
+      listAsyncJobs: async () =>
+        (await deps.listAsyncJobs()).map(({ result: _result, ...job }) => job),
+      extractMessageText: (message) => deps.extractMessageText(message),
+      getMessages: () => deps.getPortMessages(),
+      recordMessage: (role, content, agent) => deps.recordMessage(role, content, agent),
+      runAgenticChatTurn: (opts) => deps.runAgenticChatTurn(opts),
+      buildChatErrorFallback: (err, userText, userLogin) =>
+        deps.buildChatErrorFallback(err, userText, userLogin),
+      nlqSchedulingPort: () => deps.nlqSchedulingPort(),
+      nlqSocialBriefPort: () => deps.nlqSocialBriefPort(),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (mcpChatNlqResponse) return mcpChatNlqResponse;
 
   // Issue #359-17: schema introspection routes (GET /schema/tables,
@@ -347,10 +364,18 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Invoked at this exact position in the sequential path.endsWith
   // matching sequence (between the MCP/chat/NLQ handler and the
   // ads/revenue/referrals handler); a non-null return matched.
-  const schemaResponse = await handleSchemaRoutes(execution, universal, {
-    getOrm: () => deps.getOrm(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const schemaResponse = await handleSchemaRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (schemaResponse) return schemaResponse;
 
   // Issue #359-03: ads / revenue / referrals (inventory group: categories,
@@ -358,12 +383,19 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // src/server/routes/handlers/adsRevenueReferrals.ts. Invoked at this exact
   // position in the sequential path.endsWith matching sequence (between
   // /schema/query and /audit); a non-null return matched.
-  const adsRevenueReferralsResponse = await handleAdsRevenueReferralsRoutes(execution, universal, {
-    getOrm: () => deps.getOrm(),
-    ensureTables: () => deps.ensureTables(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
-  }, request, url, path, sessionId);
+  const adsRevenueReferralsResponse = await handleAdsRevenueReferralsRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (adsRevenueReferralsResponse) return adsRevenueReferralsResponse;
 
   // Issue #359-04: audit routes (GET/POST /audit, POST /audit/event) are
@@ -371,13 +403,20 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // in the sequential path.endsWith matching sequence (between the
   // ads/revenue/referrals handler and the autopilot block); a non-null
   // return matched.
-  const auditResponse = await handleAuditRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
-    getOrm: () => deps.getOrm(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
-    env: deps.env, // #6983: raw-env seam for the AGENT_DB binding; modes come from the section.
-  }, request, url, path, sessionId);
+  const auditResponse = await handleAuditRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
+      env: deps.env, // #6983: raw-env seam for the AGENT_DB binding; modes come from the section.
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (auditResponse) return auditResponse;
 
   // Issue #5175 slice 5: id-resolve route (GET /api/ids/resolve) is
@@ -385,15 +424,39 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // position in the sequential path.endsWith matching sequence (after
   // the audit handler, before the meter handler); a non-null return
   // matched.
-  const idResolveResponse = await handleIdResolveRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
-  }, request, url, path, sessionId);
+  const idResolveResponse = await handleIdResolveRoutes(
+    execution,
+    universal,
+    {
+      db: resolveAgentDbBinding(deps.env) ?? undefined,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (idResolveResponse) return idResolveResponse;
 
-  const meter = await handleMeterRoutes(execution, universal, { sql: deps.ctx.storage.sql, env: deps.env }, request, url, path, sessionId);
+  const meter = await handleMeterRoutes(
+    execution,
+    universal,
+    { sql: deps.ctx.storage.sql, env: deps.env },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (meter) return meter;
 
-  const dlq = await handleDlqRoutes(execution, universal, { env: deps.env }, request, url, path, sessionId);
+  const dlq = await handleDlqRoutes(
+    execution,
+    universal,
+    { env: deps.env },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (dlq) return dlq;
 
   // Issue #1170 (E3): data-provider lifecycle routes are handled
@@ -402,34 +465,57 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // (set by src/server.ts from the session, #1156) gates mutations
   // and is the audit actor.
   const dataProviderPorts = await deps.dataProviderPorts();
-  const dataProvidersResponse = await handleDataProviderRoutes(execution, universal, {
-    env: deps.env,
-    sql: deps.ctx.storage.sql,
-    configPort: dataProviderPorts.config,
-    capturePort: dataProviderPorts.captures,
-    // #3530 S1 / #3578: feed surfaces read through the routes
-    // module's own env-built stores; feed RUNS dispatch through
-    // the pipeline host door (the ScheduledAgent), whose residency
-    // owns the capture-wired provider wiring — this DO wires none.
-    userLogin: request.headers.get("x-user-login") || "",
-    recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const dataProvidersResponse = await handleDataProviderRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      sql: deps.ctx.storage.sql,
+      configPort: dataProviderPorts.config,
+      capturePort: dataProviderPorts.captures,
+      // #3530 S1 / #3578: feed surfaces read through the routes
+      // module's own env-built stores; feed RUNS dispatch through
+      // the pipeline host door (the ScheduledAgent), whose residency
+      // owns the capture-wired provider wiring — this DO wires none.
+      userLogin: request.headers.get("x-user-login") || "",
+      recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (dataProvidersResponse) return dataProvidersResponse;
 
   // Issue #1888: enrichment routes (routes/enrichment.ts), after data-providers; non-null return matched.
-  const enrichmentResponse = await handleEnrichmentRoutes(execution, universal, {
-    env: deps.env,
-    sql: deps.ctx.storage.sql,
-    userLogin: request.headers.get("x-user-login") || "",
-    recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const enrichmentResponse = await handleEnrichmentRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      userLogin: request.headers.get("x-user-login") || "",
+      recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (enrichmentResponse) return enrichmentResponse;
 
   // Workflow Runs ledger (routes/workflowRuns.ts), after enrichment.
-  const workflowRunsResponse = await handleWorkflowRunsRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
-    userLogin: request.headers.get("x-user-login") || "", env: deps.env,
-  }, request, url, path, sessionId);
+  const workflowRunsResponse = await handleWorkflowRunsRoutes(
+    execution,
+    universal,
+    {
+      userLogin: request.headers.get("x-user-login") || "",
+      env: deps.env,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (workflowRunsResponse) return workflowRunsResponse;
 
   // Issue #1169 (S1): knowledge-corpus admin upload routes (POST
@@ -443,15 +529,23 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Issue #1169 (S4-4): the mount additionally passes the report
   // store (sql) so the weekly corpus-sync branch can read/write
   // its mas_settings marker and run the index backfill.
-  const knowledgeCorpusResponse = await handleKnowledgeCorpusRoutes(execution, universal, {
-    env: deps.env,
-    storage: deps.ctx.storage,
-    userLogin: request.headers.get("x-user-login") || "",
-    sql: deps.ctx.storage.sql,
-    // Issue #3527 S5: the sync's outcome recording reads the ORM
-    // events port through this accessor (the #2037 idiom).
-    getOrm: () => deps.getOrm(),
-  }, request, url, path, sessionId);
+  const knowledgeCorpusResponse = await handleKnowledgeCorpusRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      storage: deps.ctx.storage,
+      userLogin: request.headers.get("x-user-login") || "",
+      sql: deps.ctx.storage.sql,
+      // Issue #3527 S5: the sync's outcome recording reads the ORM
+      // events port through this accessor (the #2037 idiom).
+      getOrm: () => deps.getOrm(),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (knowledgeCorpusResponse) return knowledgeCorpusResponse;
 
   // Issue #2120 (slice 1): Search hub routes (POST /search/agent,
@@ -462,14 +556,22 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the orchestrator audit (its type accepts the MAS "search"
   // agent value), mirroring the autopilot mount's audit pattern.
   // Issue #3323: POST /search/ai-agent rides the same mount; it
-  // dispatches over deps.env's AI_SEARCH_AGENT Durable Object
-  // binding and threads this mount's session login as callerLogin.
-  const searchHubResponse = await handleSearchHubRoutes(execution, universal, {
-    env: deps.env,
-    userLogin: request.headers.get("x-user-login") || "",
-    sql: deps.ctx.storage.sql,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  // calls the Worker AI Search runner (#8143) and threads this
+  // mount's session login as callerLogin.
+  const searchHubResponse = await handleSearchHubRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      userLogin: request.headers.get("x-user-login") || "",
+      sql: deps.ctx.storage.sql,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (searchHubResponse) return searchHubResponse;
 
   // Issue #359-05: autopilot control center routes (GET /autopilot,
@@ -478,15 +580,31 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // by src/server/routes/handlers/autopilot.ts. Invoked at this exact position
   // in the sequential matching sequence (between the audit handler and
   // the Persistent Memory endpoint); a non-null return matched.
-  const autopilotResponse = await handleAutopilotRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
-    // #5061: verdict-trend thresholds come from the deployment env.
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getAutopilotState: () => deps.getAutopilotState(),
-    writeAutopilotState: (patch) => deps.writeAutopilotState(patch),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-  }, request, url, path, sessionId);
+  const autopilotResponse = await handleAutopilotRoutes(
+    execution,
+    universal,
+    {
+      // #5061: verdict-trend thresholds come from the deployment env.
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      getAutopilotState: () =>
+        getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      writeAutopilotState: (patch) =>
+        writeAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, patch),
+      evaluateAndRecordAutopilotVerdict: (params) =>
+        evaluateAutopilotVerdictService(
+          undefined,
+          undefined,
+          autopilotDeps,
+          AUTOPILOT_STATE_KEY,
+          params,
+        ),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (autopilotResponse) return autopilotResponse;
 
   // Issue #359-06: memory + reset routes (GET/POST/DELETE /memory,
@@ -495,30 +613,44 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // in the sequential path.endsWith matching sequence (between the
   // autopilot handler and the referrals+ads handler); a non-null
   // return matched.
-  const memoryResetResponse = await handleMemoryResetRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
-    getOrm: () => deps.getOrm(),
-    // #1723: env for the MEMORY_READ_MODE env level on GET /memory.
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    abortAllRequests: (_reason) => deps.abortAllRequests(),
-    resetTurnState: () => deps.resetTurnState(),
-    clearConversationMessages: async () => {
-      await deps.clearMessages();
+  const memoryResetResponse = await handleMemoryResetRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      // #1723: env for the MEMORY_READ_MODE env level on GET /memory.
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      abortAllRequests: (_reason) => deps.abortAllRequests(),
+      resetTurnState: () => deps.resetTurnState(),
+      clearConversationMessages: async () => {
+        await deps.clearMessages();
+      },
     },
-  }, request, url, path, sessionId);
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (memoryResetResponse) return memoryResetResponse;
 
   // Issue #359-03: referrals + sponsored ads (community group) are
   // handled by src/server/routes/handlers/adsRevenueReferrals.ts. Invoked at this
   // exact position in the sequential path.endsWith matching sequence
   // (between /memory and the payments block); a non-null return matched.
-  const referralsAdsResponse = await handleReferralsAdsRoutes(execution, universal, {
-    getOrm: () => deps.getOrm(),
-    ensureTables: () => deps.ensureTables(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
-  }, request, url, path, sessionId);
+  const referralsAdsResponse = await handleReferralsAdsRoutes(
+    execution,
+    universal,
+    {
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      env: deps.env, // #1721: global-env fallback for the ads/revenue switches.
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (referralsAdsResponse) return referralsAdsResponse;
 
   // Issue #359-07: payments routes (Multi-Gateway Payments & DID
@@ -526,13 +658,20 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Invoked at this exact position in the sequential path.endsWith
   // matching sequence (between the referrals+ads handler and the
   // Cloudflare Agentic Payments block); a non-null return matched.
-  const paymentsResponse = await handlePaymentsRoutes(execution, universal, {
-    env: deps.env,
-    ensureTables: () => deps.ensureTables(),
-    getOrm: () => deps.getOrm(),
-    getAuditPolicyPort: () => deps.auditPolicyPort(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const paymentsResponse = await handlePaymentsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      getAuditPolicyPort: () => deps.auditPolicyPort(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (paymentsResponse) return paymentsResponse;
 
   // Issue #2059: live PaymentWorkflow assurance routes (test the
@@ -543,9 +682,17 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // non-null return matched. The handler itself enforces the
   // payment_assurance flag, caller identity, and the
   // PAYMENT_ASSURANCE_LIVE_LOGINS allowlist.
-  const paymentAssuranceLiveResponse = await handlePaymentAssuranceLiveRoutes(execution, universal, {
-    env: deps.env,
-  }, request, url, path, sessionId);
+  const paymentAssuranceLiveResponse = await handlePaymentAssuranceLiveRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (paymentAssuranceLiveResponse) return paymentAssuranceLiveResponse;
 
   // Issue #359-17: Cloudflare Agentic Payments routes (x402 & MPP:
@@ -555,31 +702,55 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // position in the sequential path.endsWith matching sequence
   // (between the payments handler and the premium handler);
   // a non-null return matched.
-  const agenticPaymentsResponse = await handleAgenticPaymentsRoutes(execution, universal, {
-    env: deps.env,
-    // Issue #3922: the instance's settings reader (the ND
-    // backstop gate's stored layer on the redemption start).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    getOrm: () => deps.getOrm(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const agenticPaymentsResponse = await handleAgenticPaymentsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      // Issue #3922: the instance's settings reader (the ND
+      // backstop gate's stored layer on the redemption start).
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (agenticPaymentsResponse) return agenticPaymentsResponse;
 
   // Issue #2220 (program #2218 slice 2): user administration
   // routes live in src/supra/suprasec/doors/platformUsers.ts. Invoked
   // immediately after the agentic-payments handler, before
   // premium; a non-null return matched.
-  const platformUsersResponse = await handlePlatformUsersRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const platformUsersResponse = await handlePlatformUsersRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (platformUsersResponse) return platformUsersResponse;
   // Issue #2221 + #4605: tenant admin routes, after agentic-payments,
   // with the orchestrator audit funnel supplied.
-  const platformTenantResponse = await handlePlatformTenantRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const platformTenantResponse = await handlePlatformTenantRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (platformTenantResponse) return platformTenantResponse;
 
   // Issue #2222 (program #2218, slice 4): platform account
@@ -587,10 +758,18 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the agentic-payments handler; a non-null return matched.
   // The verified login (set by src/server.ts from the session)
   // is the identity and the audit actor.
-  const platformAccountResponse = await handlePlatformAccountRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const platformAccountResponse = await handlePlatformAccountRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (platformAccountResponse) return platformAccountResponse;
 
   // Issue #3169 (program #2218): platform channel
@@ -598,10 +777,18 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the account-admin handler and before premium; a non-null
   // return matched. Tenant-level delivery-channel enablement
   // flags, operator-gated like the tenant slice.
-  const platformChannelResponse = await handlePlatformChannelRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const platformChannelResponse = await handlePlatformChannelRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (platformChannelResponse) return platformChannelResponse;
 
   // Issue #359-08: premium paid-trading routes (Paid Trading Service:
@@ -610,70 +797,118 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // position in the sequential matching sequence (between the Cloudflare
   // Agentic Payments block and the Environment & E*TRADE Trading APIs
   // block); a non-null return matched.
-  const premiumResponse = await handlePremiumRoutes(execution, universal, makePremiumRouteContext(deps), request, url, path, sessionId);
+  const premiumResponse = await handlePremiumRoutes(
+    execution,
+    universal,
+    makePremiumRouteContext(deps),
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (premiumResponse) return premiumResponse;
 
   // Issue #3233 (program #3216): broker-neutral options reads. The selected
   // broker serves /broker/options/*; a capability it does not implement is a
   // coded 501 naming that broker. The legacy /etrade/options/* block below is
   // untouched (its route inventory is byte-pinned by #995).
-  const brokerOptionsResponse = await handleBrokerOptionsRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const brokerOptionsResponse = await handleBrokerOptionsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerOptionsResponse) return brokerOptionsResponse;
 
   // Issue #2853 (gap G2): the account/position reads the neutral broker
   // panels render. Gated by the broker_panel_contract flag; a broker that
   // cannot serve the read answers a coded 501 naming that broker.
-  const brokerReadsResponse = await handleBrokerReadsRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const brokerReadsResponse = await handleBrokerReadsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerReadsResponse) return brokerReadsResponse;
 
   // Issue #3324: portfolio risk for the selected broker. The model is the
   // platform's; the book, Greeks, and spot price come from the broker that
   // holds them. Declared per broker in the catalogue.
-  const brokerRiskResponse = await handleBrokerRiskRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const brokerRiskResponse = await handleBrokerRiskRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerRiskResponse) return brokerRiskResponse;
 
   // Issue #3272 S2: stock screening for the selected broker. The platform
   // does the math; only the quotes come from the broker, so a broker with
   // no screener API can still screen its own universe.
-  const brokerScreenResponse = await handleBrokerScreenRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-    // Issue #4433: the agent the engine seam gates + reads back through.
-    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
-  }, request, url, path, sessionId);
+  const brokerScreenResponse = await handleBrokerScreenRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+      // Issue #4433: the agent the engine seam gates + reads back through.
+      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerScreenResponse) return brokerScreenResponse;
 
   // Issue #3351: Alpaca sign-in. A credential surface, not a panel read: it is
   // the one place a pair is verified and stored, so it sits with the broker
   // routes rather than inside a broker-specific handler.
-  const brokerConnectResponse = await handleBrokerConnectRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const brokerConnectResponse = await handleBrokerConnectRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerConnectResponse) return brokerConnectResponse;
 
   // Issue #6257 — the binding route must key by the verified login, not the
@@ -684,9 +919,15 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // #6257 DO instance-id migration is gone with the DO seam (clean
   // cutover, no data migration).
   const bindingUserLogin = request.headers.get("x-user-login")?.trim() || sessionId;
-  const accountBindingResponse = await handleAccountBindingRoutes(request, url, path, bindingUserLogin, {
-    env: deps.env,
-  });
+  const accountBindingResponse = await handleAccountBindingRoutes(
+    request,
+    url,
+    path,
+    bindingUserLogin,
+    {
+      env: deps.env,
+    },
+  );
   if (accountBindingResponse) return accountBindingResponse;
 
   // Provider/broker slice 1: the broker gate delegation
@@ -697,9 +938,17 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // FAILURE_BROKER_UNAVAILABLE response for /etrade/ broker and
   // watchlist paths when the tenant broker is not etrade, and
   // null otherwise (including /etrade/options/* data paths).
-  const brokerGateResponse = await handleBrokerGateRoutes(execution, universal, {
-    env: deps.env,
-  }, request, url, path, sessionId);
+  const brokerGateResponse = await handleBrokerGateRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (brokerGateResponse) return brokerGateResponse;
 
   // Issue #359-09: E*TRADE broker routes (Environment & E*TRADE Trading
@@ -707,28 +956,52 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // (handleEtradeBrokerRoutes). Invoked at this exact position in the
   // sequential matching sequence (after the premium delegation);
   // a non-null return matched.
-  const etradeBrokerResponse = await handleEtradeBrokerRoutes(execution, universal, {
-    env: deps.env,
-    notifySettingsChanged,
-    traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
-    asyncJobId: request.headers.get("x-async-job-id") || undefined,
-    scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
-      scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader/writer for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-    writeSetting: (key, value) => deps.writeSetting(key, value),
-    writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
-    schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
-    cancelSchedule: (id) => deps.cancelSchedule(id),
-  }, request, url, path, sessionId);
+  const etradeBrokerResponse = await handleEtradeBrokerRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      notifySettingsChanged,
+      traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
+      asyncJobId: request.headers.get("x-async-job-id") || undefined,
+      scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
+        scheduleScreenerFollowups(
+          undefined,
+          undefined,
+          deps.asyncJobsContext(),
+          outcome,
+          userLogin,
+        ),
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader/writer for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+      writeSetting: (key, value) => deps.writeSetting(key, value),
+      writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+      evaluateAndRecordAutopilotVerdict: (params) =>
+        evaluateAutopilotVerdictService(
+          undefined,
+          undefined,
+          autopilotDeps,
+          AUTOPILOT_STATE_KEY,
+          params,
+        ),
+      getAutopilotState: () =>
+        getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      incrementAutopilotOrdersToday: () =>
+        incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      schedule: ((when, callback, payload) =>
+        deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
+      cancelSchedule: (id) => deps.cancelSchedule(id),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (etradeBrokerResponse) return etradeBrokerResponse;
 
   // Issue #3089: broker-routed order endpoints (preview/execute/
@@ -749,10 +1022,20 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
-    schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
+    evaluateAndRecordAutopilotVerdict: (params) =>
+      evaluateAutopilotVerdictService(
+        undefined,
+        undefined,
+        autopilotDeps,
+        AUTOPILOT_STATE_KEY,
+        params,
+      ),
+    getAutopilotState: () =>
+      getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () =>
+      incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    schedule: ((when, callback, payload) =>
+      deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   });
   if (brokerOrderResponse) return brokerOrderResponse;
@@ -767,11 +1050,10 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // #7577 (f): the stored env comes from D1 when the orchestrator
   // supplies the D1 reader; the sync resolver is fed the awaited value.
   const storedEnv = await readBrokerEnvironmentStored(deps);
-  const requestedEnv: TradingMode | undefined =
-    resolveBrokerEnvironmentFromSettings(
-      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
-      deps.env,
-    );
+  const requestedEnv: TradingMode | undefined = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
 
   // Issue #359-10: omnichannel trading channel routes (email / slack /
   // browser / voice trading integrations) are handled by
@@ -780,18 +1062,23 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // the sequential path.endsWith matching sequence (after the E*TRADE
   // broker routes block, before the broker activity delegation); a
   // non-null return matched.
-  const tradingIntegrationsResponse = await handleTradingIntegrationsRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    agentCtx: deps.ctx,
-    nlqSchedulingPort: () => deps.nlqSchedulingPort(),
-    // Issue #1262 Phase 4: channel NLQ deps need DO storage SQL
-    // for the scan/profile stores and discovery runners.
-    getStorageSql: () => deps.ctx.storage.sql,
-    // #7577: channel switches are D1-backed (SupraSet).
-    readSettingRaw: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const tradingIntegrationsResponse = await handleTradingIntegrationsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      agentCtx: deps.ctx,
+      nlqSchedulingPort: () => deps.nlqSchedulingPort(),
+      // #7577: channel switches are D1-backed (SupraSet).
+      readSettingRaw: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (tradingIntegrationsResponse) return tradingIntegrationsResponse;
 
   // Issue #359-09: E*TRADE broker account-activity routes (transactions,
@@ -800,21 +1087,39 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // Invoked at this exact position in the sequential matching sequence
   // (after the trading channels block, before the options block);
   // a non-null return matched.
-  const etradeBrokerActivityResponse = await handleEtradeBrokerActivityRoutes(execution, universal, {
-    env: deps.env,
-    traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    writeSetting: (key, value) => deps.writeSetting(key, value),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
-    schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
-    cancelSchedule: (id) => deps.cancelSchedule(id),
-  }, request, url, path, sessionId);
+  const etradeBrokerActivityResponse = await handleEtradeBrokerActivityRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      writeSetting: (key, value) => deps.writeSetting(key, value),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+      evaluateAndRecordAutopilotVerdict: (params) =>
+        evaluateAutopilotVerdictService(
+          undefined,
+          undefined,
+          autopilotDeps,
+          AUTOPILOT_STATE_KEY,
+          params,
+        ),
+      getAutopilotState: () =>
+        getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      incrementAutopilotOrdersToday: () =>
+        incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+      schedule: ((when, callback, payload) =>
+        deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
+      cancelSchedule: (id) => deps.cancelSchedule(id),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (etradeBrokerActivityResponse) return etradeBrokerActivityResponse;
 
   // Provider/broker slice 2 (issue #2598): the options feed gate
@@ -826,9 +1131,17 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // paths when the tenant's selected data provider does not declare
   // optionsChains, and null otherwise — including every stored-run
   // read, the catalog, and config, which read no live chain.
-  const optionsProviderGateResponse = await handleOptionsProviderGateRoutes(execution, universal, {
-    env: deps.env,
-  }, request, url, path, sessionId);
+  const optionsProviderGateResponse = await handleOptionsProviderGateRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (optionsProviderGateResponse) return optionsProviderGateResponse;
 
   // Issue #359-11: E*TRADE options routes (chains / expire-dates / scans /
@@ -841,17 +1154,30 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // return matched. The requestedEnv binding stays inline in the
   // dispatcher (shared with the watchlists delegation below) and is
   // passed through the context.
-  const etradeOptionsResponse = await handleEtradeOptionsRoutes(execution, universal, {
-    env: deps.env,
-    asyncJobId: request.headers.get("x-async-job-id") || undefined,
-    scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
-      scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
-    getOrm: () => deps.getOrm(),
-    agentCtx: deps.ctx,
-    ensureTables: () => deps.ensureTables(),
-    requestedEnv,
-    getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
-  }, request, url, path, sessionId);
+  const etradeOptionsResponse = await handleEtradeOptionsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      asyncJobId: request.headers.get("x-async-job-id") || undefined,
+      scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
+        scheduleScreenerFollowups(
+          undefined,
+          undefined,
+          deps.asyncJobsContext(),
+          outcome,
+          userLogin,
+        ),
+      getOrm: () => deps.getOrm(),
+      agentCtx: deps.ctx,
+      requestedEnv,
+      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (etradeOptionsResponse) return etradeOptionsResponse;
 
   // Issue #359-12: E*TRADE watchlists routes (list / details / create /
@@ -860,56 +1186,90 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // sequential path.endsWith matching sequence (after the E*TRADE options
   // delegation, before the Alpaca block); a non-null return matched. The
   // requestedEnv binding stays inline and is passed through the context.
-  const watchlistsResponse = await handleWatchlistsRoutes(execution, universal, {
-    env: deps.env,
-    getOrm: () => deps.getOrm(),
-    requestedEnv,
-  }, request, url, path, sessionId);
+  const watchlistsResponse = await handleWatchlistsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getOrm: () => deps.getOrm(),
+      requestedEnv,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (watchlistsResponse) return watchlistsResponse;
 
-  const alpacaTradingResponse = await handleAlpacaTradingRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const alpacaTradingResponse = await handleAlpacaTradingRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (alpacaTradingResponse) return alpacaTradingResponse;
 
   // ==========================================
   // Market Data Research & Quoting APIs (yfinance & Alpaca)
   // ==========================================
 
-  const marketDataResearchResponse = await handleMarketDataQuoteResearchRoutes(execution, universal, {
-    env: deps.env,
-    // Issue #3922: the instance's settings reader (the ND
-    // gate's stored layer for this route's mode admission).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-  }, request, url, path, sessionId);
+  const marketDataResearchResponse = await handleMarketDataQuoteResearchRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      // Issue #3922: the instance's settings reader (the ND
+      // gate's stored layer for this route's mode admission).
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (marketDataResearchResponse) return marketDataResearchResponse;
 
-  const alpacaMarketDataResponse = await handleAlpacaMarketDataRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const alpacaMarketDataResponse = await handleAlpacaMarketDataRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (alpacaMarketDataResponse) return alpacaMarketDataResponse;
 
-  const marketDataScreeningResponse = await handleMarketDataCompareScreenRoutes(execution, universal, {
-    env: deps.env,
-    // Issue #3922: the instance's settings reader (the ND
-    // gate's stored layer for this route's mode admission).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
-    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-  }, request, url, path, sessionId);
+  const marketDataScreeningResponse = await handleMarketDataCompareScreenRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      // Issue #3922: the instance's settings reader (the ND
+      // gate's stored layer for this route's mode admission).
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (marketDataScreeningResponse) return marketDataScreeningResponse;
-
-  // #7838: the market-data screen runs through the SupraRes
-  // service; identity is the server-set login only (no session
-  // fallback — an anonymous screen refuses 401, as before).
-  const screenResponse = await handleMarketDataScreenServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit, screenUserLogin: request.headers.get("x-user-login") ?? "" }, request, url, path, sessionId);
-  if (screenResponse) return screenResponse;
 
   // ==========================================
   // Cloudflare Agents Task Scheduling Management APIs
@@ -921,113 +1281,162 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // sequential path.endsWith sequence (after the market-data compare/screen
   // delegation, before the task schedules block); a non-null return
   // matched. Orchestrator-owned helpers arrive via the context object.
-  // #7838: /screener/latest + report downloads/regenerate via the
-  // SupraRes service (the #7146 collation read), at the position
-  // the handler branches occupied.
-  const screenerServiceResponse = await handleScreenerReportServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
-  if (screenerServiceResponse) return screenerServiceResponse;
-  const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
-    getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getResearchAgent: (userLogin?: string) => deps.getResearchAgent(userLogin),
-    runResearchAndPublish: (trigger, userLogin, selection) =>
-      deps.runResearchAndPublish(trigger, userLogin, selection),
-    getOrm: () => deps.getOrm(),
-    traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
-    // Issue #1661: DO blob handle for full capture on the backtest leg.
-    getStorage: () => deps.ctx.storage,
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    writeSetting: (key, value) => deps.writeSetting(key, value),
-    env: deps.env,
-  }, request, url, path, sessionId);
+  const screenerResearchResponse = await handleScreenerResearchRoutes(
+    execution,
+    universal,
+    {
+      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+      getResearchExecutor: (userLogin?: string) => deps.getResearchExecutor(userLogin),
+      runResearchAndPublish: (trigger, userLogin, selection) =>
+        deps.runResearchAndPublish(trigger, userLogin, selection),
+      getOrm: () => deps.getOrm(),
+      traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
+      // Issue #1661: DO blob handle for full capture on the backtest leg.
+      getStorage: () => deps.ctx.storage,
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      writeSetting: (key, value) => deps.writeSetting(key, value),
+      env: deps.env,
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (screenerResearchResponse) return screenerResearchResponse;
   // Issue 6273: Opportunity Hunt on-demand run (POST /opportunity-hunt/run)
   // lives in src/server/routes/handlers/opportunityHunt.ts
   // (handleOpportunityHuntRoutes), invoked at this exact position in the
   // sequential path.endsWith sequence (right after the screener + research
   // delegation, before the maintenance block); a non-null return matched.
-  const opportunityHuntResponse = await handleOpportunityHuntRoutes(execution, universal, {
-    env: deps.env,
-    // Issue 6406 — the hunt's holdings read reuses the broker-reads blocks.
-    getOrm: () => deps.getOrm(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577 (f): the D1 reader for the broker-environment key only.
-    readSettingRawD1: (key) => deps.readSettingRawD1(key),
-  }, request, url, path, sessionId);
+  const opportunityHuntResponse = await handleOpportunityHuntRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      // Issue 6406 — the hunt's holdings read reuses the broker-reads blocks.
+      getOrm: () => deps.getOrm(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577 (f): the D1 reader for the broker-environment key only.
+      readSettingRawD1: (key) => deps.readSettingRawD1(key),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (opportunityHuntResponse) return opportunityHuntResponse;
   // Issue #2280: maintenance routes run before the schedules routes.
-  const maintenanceResponse = await handleMaintenanceRoutes(execution, universal, {
-    agentCtx: deps.ctx,
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    // Issue #6503 step 8b — the clear-table gate's identity input:
-    // the same accessor the schedules routes resolve the caller
-    // through, so the gate sees the verified session identity.
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-  }, request, url, path, sessionId);
+  const maintenanceResponse = await handleMaintenanceRoutes(
+    execution,
+    universal,
+    {
+      agentCtx: deps.ctx,
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      // Issue #6503 step 8b — the clear-table gate's identity input:
+      // the same accessor the schedules routes resolve the caller
+      // through, so the gate sees the verified session identity.
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (maintenanceResponse) return maintenanceResponse;
   // Issue #2331 slice 1: service-user provisioning routes run after
   // maintenance, before schedules; the route logic itself lives in
   // routes/serviceUser.ts, the class gains no logic.
-  const serviceUserResponse = await handleServiceUserRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const serviceUserResponse = await handleServiceUserRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (serviceUserResponse) return serviceUserResponse;
 
   // Issue #3153: delegation management routes run after
   // service-user, before admin tenant queues; the route logic
   // itself lives in routes/delegations.ts, the class gains no
   // logic.
-  const delegationResponse = await handleDelegationRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const delegationResponse = await handleDelegationRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (delegationResponse) return delegationResponse;
 
   // Issue #2457: cross-tenant queue routes run after service-user,
   // before schedules; the route logic itself lives in
   // routes/adminTenantQueues.ts, the class gains no logic.
-  const adminTenantQueueResponse = await handleAdminTenantQueueRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const adminTenantQueueResponse = await handleAdminTenantQueueRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (adminTenantQueueResponse) return adminTenantQueueResponse;
 
   // Issue #2489: KV wipe routes run after admin tenant queues,
   // before schedules; the route logic itself lives in
   // routes/kvWipe.ts, the class gains no logic.
-  const kvWipeResponse = await handleKvWipeRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const kvWipeResponse = await handleKvWipeRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (kvWipeResponse) return kvWipeResponse;
 
   // Issue #3250: admin data lifecycle routes (clean state,
   // platform bootstrap, tenant bootstrap) run after kvWipe in
   // the admin neighbourhood; every default is resolved inside
   // routes/dataLifecycle.ts from env, the class gains no logic.
-  const dataLifecycleResponse = await handleDataLifecycleRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const dataLifecycleResponse = await handleDataLifecycleRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (dataLifecycleResponse) return dataLifecycleResponse;
 
-  // Issue #2681: orchestrator-migration routes run after kvWipe,
-  // before schedules; the route logic itself lives in
-  // routes/orchestratorMigration.ts, the class gains no logic.
-  const migrationResponse = await handleOrchestratorMigrationRoutes(execution, universal, {
-    env: deps.env,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    storage: deps.ctx.storage as never,
-    listSchedules: () => deps.listSchedules() as unknown as Promise<import("../../server/routes/handlers/orchestratorMigration").MigrationSchedule[]>,
-    schedule: (when, callback, payload, options) => deps.schedule(when, callback as string, payload, options),
-    scheduleEvery: (intervalSeconds, callback, payload) => deps.scheduleEvery(intervalSeconds, callback as string, payload),
-  }, request, url, path, sessionId);
-  if (migrationResponse) return migrationResponse;
+  // #8628 — orchestrator-migration routes retired (DO-to-DO copy;
+  // data migration never happens, old DO rows abandoned).
 
   // Issue #359-16: schedules task-scheduling routes (list/create/cancel/
-  // trigger-*) are handled by src/server/routes/handlers/schedules.ts
+  // trigger-*) are handled by src/supra/supratik/doors/schedulesHandler.ts
   // (handleSchedulesRoutes). Invoked at this exact position in the
   // sequential path.endsWith matching sequence (after the screener +
   // research delegation, before the Not-found fallthrough); a non-null
@@ -1042,32 +1451,55 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // SDK scheduling port, audit, getOrm, autonomousMarketScreen/
   // autoRenewETradeTokens, getScreenerExecutionContext, the #111
   // callback allow-list constants) arrive via the context object.
-  const schedulesResponse = await handleSchedulesRoutes(execution, universal, {
-    env: deps.env,
-    agentCtx: deps.ctx,
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    serveOnlyDelegatedExecutionPaths: true,
-    listSchedules: (criteria) => deps.listSchedules(criteria),
-    cancelSchedule: (id) => deps.cancelSchedule(id),
-    getScheduleById: (id) => deps.getScheduleById(id),
-    schedule: (when, callback, payload, options) => deps.schedule(when, callback as string, payload, options),
-    scheduleEvery: (intervalSeconds, callback, payload) => deps.scheduleEvery(intervalSeconds, callback as string, payload),
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    getOrm: () => deps.getOrm(),
-    scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string, chainReport?: boolean) =>
-      scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin, chainReport),
-    submitAsyncJob: (spec) => (deps as any).submitAsyncJob(spec),
-    autonomousMarketScreen: (payload) => deps.autonomousMarketScreen(payload),
-    autoRenewETradeTokens: (payload) => deps.autoRenewETradeTokens(payload),
-    // Issue #4351 — a resumed declared task must be declared again now, not
-    // on the next host start; the agent owns the SDK's reconcile hook.
-    reconcileScheduledTasks: async () => {
-      await (deps as unknown as { reconcileScheduledTasks?: () => Promise<void> }).reconcileScheduledTasks?.();
+  const schedulesResponse = await handleSchedulesRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      agentCtx: deps.ctx,
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+      serveOnlyDelegatedExecutionPaths: true,
+      listSchedules: (criteria) => deps.listSchedules(criteria),
+      cancelSchedule: (id) => deps.cancelSchedule(id),
+      getScheduleById: (id) => deps.getScheduleById(id),
+      schedule: (when, callback, payload, options) =>
+        deps.schedule(when, callback as string, payload, options),
+      scheduleEvery: (intervalSeconds, callback, payload) =>
+        deps.scheduleEvery(intervalSeconds, callback as string, payload),
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+      getOrm: () => deps.getOrm(),
+      scheduleScreenerFollowups: (
+        outcome: ScreenerRunOutcome,
+        userLogin: string,
+        chainReport?: boolean,
+      ) =>
+        scheduleScreenerFollowups(
+          undefined,
+          undefined,
+          deps.asyncJobsContext(),
+          outcome,
+          userLogin,
+          chainReport,
+        ),
+      submitAsyncJob: (spec) => (deps as any).submitAsyncJob(spec),
+      autonomousMarketScreen: (payload) => deps.autonomousMarketScreen(payload),
+      autoRenewETradeTokens: (payload) => deps.autoRenewETradeTokens(payload),
+      // Issue #4351 — a resumed declared task must be declared again now, not
+      // on the next host start; the agent owns the SDK's reconcile hook.
+      reconcileScheduledTasks: async () => {
+        await (
+          deps as unknown as { reconcileScheduledTasks?: () => Promise<void> }
+        ).reconcileScheduledTasks?.();
+      },
+      creatableScheduleCallbacks: CREATABLE_SCHEDULE_CALLBACKS,
+      accountScopedScheduleCallbacks: ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
+      runScheduleCallback: makeRunScheduleCallback(deps),
     },
-    creatableScheduleCallbacks: CREATABLE_SCHEDULE_CALLBACKS,
-    accountScopedScheduleCallbacks: ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
-    runScheduleCallback: makeRunScheduleCallback(deps),
-  }, request, url, path, sessionId);
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (schedulesResponse) return schedulesResponse;
 
   // Issue #3422: Stock Copilot status + pause/resume control
@@ -1076,21 +1508,29 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // context is the instance's own storage handle + acting
   // identity, so the panel reads and controls only the signed-in
   // user's own copilot loop.
-  const stockCopilotResponse = await handleStockCopilotRoutes(execution, universal, {
-    env: deps.env,
-    sql: deps.ctx.storage.sql,
-    // Issue #4001 (follow-up): the dispatch-probe read needs the
-    // instance's KV storage handle alongside the sql handle.
-    storage: deps.ctx.storage,
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    // #7577: the stock-copilot handler reads and writes its keys
-    // from D1 (SupraSet) — the same store the cycle and the status
-    // read resolve from. No DO copy: a control write that stayed on
-    // the DO store would be invisible to the D1 reads.
-    readSettingRaw: (key) => deps.readSettingRawD1(key),
-    writeSetting: (key, value) => deps.writeSettingD1(key, value),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const stockCopilotResponse = await handleStockCopilotRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      sql: deps.ctx.storage.sql,
+      // Issue #4001 (follow-up): the dispatch-probe read needs the
+      // instance's KV storage handle alongside the sql handle.
+      storage: deps.ctx.storage,
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+      // #7577: the stock-copilot handler reads and writes its keys
+      // from D1 (SupraSet) — the same store the cycle and the status
+      // read resolve from. No DO copy: a control write that stayed on
+      // the DO store would be invisible to the D1 reads.
+      readSettingRaw: (key) => deps.readSettingRawD1(key),
+      writeSetting: (key, value) => deps.writeSettingD1(key, value),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (stockCopilotResponse) return stockCopilotResponse;
 
   // Issue #3773: the chat surface's per-registration channel
@@ -1100,19 +1540,27 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // through the same projection the stock status read serves,
   // so the composer mic and the panel voice control can never
   // disagree about whether voice serves.
-  const copilotChannelsResponse = await handleCopilotChannelsRoutes(execution, universal, {
-    env: deps.env,
-    getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    readSettingRaw: (key) => deps.readSettingRaw(key),
-    // #7577: channel/voice entries are D1-backed (SupraSet).
-    readSettingRawAsync: (key) => deps.readSettingRawD1(key),
-    writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
-    // Issue #3741: the config write door writes through the
-    // instance's own settings machinery and audits through the
-    // instance's audit history (the stock-copilot idiom).
-    writeSetting: (key, value) => deps.writeSetting(key, value),
-    audit: (type, agent, payload) => deps.audit(type, agent, payload),
-  }, request, url, path, sessionId);
+  const copilotChannelsResponse = await handleCopilotChannelsRoutes(
+    execution,
+    universal,
+    {
+      env: deps.env,
+      getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
+      readSettingRaw: (key) => deps.readSettingRaw(key),
+      // #7577: channel/voice entries are D1-backed (SupraSet).
+      readSettingRawAsync: (key) => deps.readSettingRawD1(key),
+      writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
+      // Issue #3741: the config write door writes through the
+      // instance's own settings machinery and audits through the
+      // instance's audit history (the stock-copilot idiom).
+      writeSetting: (key, value) => deps.writeSetting(key, value),
+      audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    },
+    request,
+    url,
+    path,
+    sessionId,
+  );
   if (copilotChannelsResponse) return copilotChannelsResponse;
 
   return new Response("Not found", { status: 404 });

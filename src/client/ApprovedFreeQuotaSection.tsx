@@ -39,7 +39,7 @@
  * text, never color-only; focus rings come from the primitives.
  *
  * Built strictly with src/client/components/ui/ primitives and
- * token-only styling per docs/architecture/UX/ux-architecture.md §20.
+ * token-only styling per docs/architecture/domains/UX/ux-architecture.md §20.
  * All calls go through approvedFreeQuotaApi.ts (the #71 rule).
  */
 import { useCallback, useEffect, useState } from "react";
@@ -57,7 +57,6 @@ import {
   type ApprovedFreeQuotaWindowKind,
 } from "./approvedFreeQuotaApi";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { APPROVED_FREE_QUOTA_FAMILIES } from "../data/approvedFreeQuotaPorts";
 
 /** Display labels, same words as the price catalogue's family list. */
 const FAMILY_LABELS: Record<ApprovedFreeQuotaFamily, string> = {
@@ -287,7 +286,7 @@ export function ApprovedFreeQuotaSection() {
               <p>Viewing quota for: {viewedUserId}</p>
             </>
           )}
-          {APPROVED_FREE_QUOTA_FAMILIES.map((family) => {
+          {state.families.map(({ family }) => {
             const row = state.families.find((entry) => entry.family === family);
             const windowKind = state.settings ? WINDOW_LABELS[state.settings.windowKind] : "per period";
             return (

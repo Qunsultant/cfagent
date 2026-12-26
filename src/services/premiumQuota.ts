@@ -26,14 +26,14 @@
  * explicit `unattributed` segment rather than turned away.
  */
 import { checkAndChargeUserRequestQuota, checkAndChargeUserRequestQuotaAsync, quotaExceededDetails, resolveUserRequestQuota, UserRequestQuotaExceededError, type QuotaExceededDetails, type UserRequestQuotaPolicy } from "@supra/sec/throttle/userRequestQuota";
-import { createD1QuotaPort } from "../data/d1QuotaAdapter";
+import { createD1QuotaPort } from "@supra/sec";
 import { createD1McpStore } from "../data/d1McpStore";
 import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";
 import type { OtelMetricsRecorder } from "../observability/otelMetricsRecorder";
-import type { UserRequestQuotaPort } from "../data/userRequestQuotaPorts";
+import type { UserRequestQuotaPort } from "@supra/sec";
 import type { Env } from "../types";
 
 /** The two premium capabilities this gate covers (the #2842 kinds). */
@@ -112,7 +112,7 @@ export function premiumQuotaGate(input: {
  * outcome mapping as premiumQuotaGate, charging the one D1 pool.
  */
 export async function premiumQuotaGateAsync(input: {
-  port: import("../data/userRequestQuotaPorts").UserRequestQuotaAsyncPort;
+  port: import("@supra/sec").UserRequestQuotaAsyncPort;
   policy: UserRequestQuotaPolicy;
   tenantId: string;
   userLogin: string;

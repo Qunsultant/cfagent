@@ -10,9 +10,9 @@
  * instead of runParentFlow + ChildWorkflowOps, and the resume /
  * fan-out decisions the parent used to ask the contract are
  * pinned where they still live: the pure stage-runner planner
- * (src/workflows/stageRunnerPlan.ts), which the engine itself
+ * (src/supra/supraflo/core/stageRunnerPlan.ts), which the engine itself
  * consults on every run (planNext / planStageFanout /
- * fanoutCapExceeded in src/services/jobPipelineEngine.ts).
+ * fanoutCapExceeded in src/supra/supraflo/core/jobPipelineEngine.ts).
  * There is no virtual clock and no poll loop — the engine owns
  * pacing, retries, and fan-out. A throwing unit fails fast
  * (single-attempt policy).
@@ -27,7 +27,7 @@
 import { describe, expect, it } from "vitest";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import type { ShardJobStore } from "../src/data/shardJobPorts";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   collateShards,
   type ScreenerWorkflowDeps,
@@ -40,18 +40,18 @@ import {
   planRun,
   planStageFanout,
   resumeUnits,
-} from "../src/workflows/stageRunnerPlan";
+} from "../src/supra/supraflo/core/stageRunnerPlan";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
   workflowIdForJob,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   STAGE_RETRY_BUCKET,
   type StageRunnerCheckpoint,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 
 /* ------------------------------------------------------------------ */
 /* Adapter fakes (mirrors tests/screener_workflows.test.ts)            */

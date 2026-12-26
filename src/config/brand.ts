@@ -38,7 +38,7 @@ export interface BrandRoute {
   view?: string;
 }
 
-/** SupraStack mapping (proposed, derived from docs/agentic-org/platforms.md §§1–2). */
+/** SupraStack mapping (proposed, derived from docs/supra/hubs/README.md §§1–2). */
 export interface BrandStack {
   /** Executive/domain platform, e.g. `Technology platform`. */
   platform: string;
@@ -70,7 +70,7 @@ export interface BrandCapability {
   status: BrandCapabilityStatus;
   /** App surfaces, in display order; empty when map-only by design. */
   surfaces: BrandSurfaceLink[];
-  /** SupraStack platform + owner (proposed, platforms.md §§1–2). */
+  /** SupraStack platform + owner (proposed, hubs/README.md §§1–2). */
   supraStack: BrandStack;
 }
 

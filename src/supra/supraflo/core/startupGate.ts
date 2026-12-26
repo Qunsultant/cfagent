@@ -21,13 +21,19 @@
  *    overrides. Pre-DB knob: SupraSet/D1 settings cannot manage
  *    a gate that runs before seeding, so config file + env is
  *    the mechanism (named loose end in #7857).
+ * Issue #7146: the gate also covers the stock-screen entry
+ * surfaces (screen dispatch, latest/history reads, schedule
+ * trigger) and the scheduled/queue entry points
+ * (ensureStartupGate at handleScheduledEvent/handleQueueBatch) —
+ * a screen must never dispatch against an unmigrated/unseeded
+ * database because health was never probed first. The WeakMap
+ * promise is the once-per-isolate mechanism every entry shares.
  */
 import {
   resolveStartupGateConfig,
   startupGatePollDelayMs,
   type StartupGateConfig,
 } from "../../../config/startupGateConfig";
-import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
@@ -39,11 +45,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/startupGate",
 });
 
-export {
-  resolveStartupGateConfig,
-  startupGatePollDelayMs,
-  type StartupGateConfig,
-};
+export { resolveStartupGateConfig, startupGatePollDelayMs, type StartupGateConfig };
 
 export interface StartupStageTiming {
   stage: string;
@@ -100,7 +102,11 @@ const defaultRunner: StartupGateRunner = async (env) => {
   if (!agentDb) return { state: "skipped-unbound" };
   const cfg = resolveStartupGateConfig(env);
   const stages: StartupStageTiming[] = [];
-  const timed = async <T,>(stage: string, run: () => Promise<T>, counts: (r: T) => Record<string, number>): Promise<T> => {
+  const timed = async <T>(
+    stage: string,
+    run: () => Promise<T>,
+    counts: (r: T) => Record<string, number>,
+  ): Promise<T> => {
     const started = Date.now();
     const result = await withStageTimeout(stage, cfg.timeoutMs, run);
     const timing = { stage, durationMs: Date.now() - started, counts: counts(result) };
@@ -108,24 +114,34 @@ const defaultRunner: StartupGateRunner = async (env) => {
     logStartupStage({ ...timing, phase: "done" });
     return result;
   };
-  const migration = await timed("migration", () => runMigrationJob(env),
-    (r) => ({ migrations: r.migrations, statements: r.statements, applied: r.applied.length }));
   const stores = createJobPipelineStoresFromD1(agentDb as never);
   const envStrings = Object.fromEntries(
     Object.entries(env).filter(([, v]) => typeof v === "string"),
   ) as Record<string, string | undefined>;
-  const seeding = await timed("seeding",
+  const seeding = await timed(
+    "seeding",
     () => runSeedingJob(seedingStepDepsForHost(env, stores.definitions, envStrings)),
-    (r) => ({ providers: r.providersTotal, routes: r.routesTotal, definitions: r.definitionsTotal, retiredDisabled: r.retiredDisabled }));
+    (r) => ({
+      providers: r.providersTotal,
+      routes: r.routesTotal,
+      definitions: r.definitionsTotal,
+      retiredDisabled: r.retiredDisabled,
+    }),
+  );
   for (const area of seeding.areas as unknown as Array<Record<string, unknown>>) {
     logStartupStage({
-      stage: `seeding:${String(area.name)}`, phase: "done", durationMs: 0,
-      counts: { expected: Number(area.expected ?? 0), inserted: Number(area.inserted ?? 0), after: Number(area.after ?? 0) },
+      stage: `seeding:${String(area.name)}`,
+      phase: "done",
+      durationMs: 0,
+      counts: {
+        expected: Number(area.expected ?? 0),
+        inserted: Number(area.inserted ?? 0),
+        after: Number(area.after ?? 0),
+      },
     });
   }
   return {
     state: "ready",
-    appliedMigrations: migration.applied,
     definitionsTotal: seeding.definitionsTotal,
     areas: seeding.areas,
     stages,
@@ -163,7 +179,9 @@ async function recordState(
       STARTUP_STATE_KEY,
       JSON.stringify(gateState),
     );
-  } catch { /* state record is best-effort; in-memory state stands */ }
+  } catch {
+    /* state record is best-effort; in-memory state stands */
+  }
 }
 
 async function readRecordedState(
@@ -172,11 +190,11 @@ async function readRecordedState(
   const { AGENT_DB: agentDb } = env;
   if (gateState.state !== "pending" || !agentDb) return gateState;
   try {
-    const raw = await createSettingsD1(
-      createSettingsD1Db(agentDb as never),
-    ).get(STARTUP_STATE_KEY);
+    const raw = await createSettingsD1(createSettingsD1Db(agentDb as never)).get(STARTUP_STATE_KEY);
     if (raw) gateState = JSON.parse(raw) as StartupGateState;
-  } catch { /* unreadable record reads as pending */ }
+  } catch {
+    /* unreadable record reads as pending */
+  }
   return gateState;
 }
 
@@ -188,10 +206,15 @@ export async function startupGateEnabled(
   const { AGENT_DB: agentDb } = env;
   if (agentDb) {
     try {
-      const all = await createSupraSetSettingsStore(agentDb as never).listSettings("global");
-      const fromSettings = parseStartupGateEnabled(all["startupGate.enabled"]);
+      const value = await createSupraSetSettingsStore(agentDb as never).getSetting(
+        "global",
+        "startupGate.enabled",
+      );
+      const fromSettings = parseStartupGateEnabled(value ?? undefined);
       if (fromSettings !== null) return fromSettings;
-    } catch { /* pre-DB: env/file default stands */ }
+    } catch {
+      /* pre-DB: env/file default stands */
+    }
   }
   return cfg.enabled;
 }
@@ -227,7 +250,9 @@ export function runStartupJobsOnce(
     }
   })();
   gatePromise = gate;
-  gate.catch(() => { if (gatePromise === gate) gatePromise = null; });
+  gate.catch(() => {
+    if (gatePromise === gate) gatePromise = null;
+  });
   return gate;
 }
 
@@ -240,15 +265,37 @@ export function resetStartupGateForTests(): void {
   gateState = { state: "pending" };
 }
 
+/**
+ * Paths that must not answer before the gate passes: health and
+ * catalogue (the original surfaces) plus every stock-screen
+ * entry/read surface (#7146). Screen dispatch paths are the ones
+ * the screener handlers own.
+ */
+const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
+  "/api/workflow-runs/catalogue",
+  "/api/broker/screen",
+  "/api/foss/screen",
+  "/api/yfinance/screen",
+  // #7949 conforming screener doors (legacy spellings retired:
+  // gating a dead route would mask its 404 with a 503).
+  "/api/v2/screener/screens",
+  "/api/v2/screener/runs",
+  "/api/v2/screener/tasks",
+  // NOT /api/schedules/trigger-screen: legacy schedules routes are
+  // archived (404) — gating a dead route masks its 404 with a 503.
+  // The scheduled entry itself is gated at handleScheduledEvent.
+]);
+
+export function isStartupGatePath(path: string): boolean {
+  return path === FILE_DEFAULTS.readinessPath || STARTUP_GATE_PATHS.has(path);
+}
+
 /** Liveness is never gated (#7857). */
 export function isStartupGateLivenessPath(path: string): boolean {
   return path === FILE_DEFAULTS.livenessPath;
 }
 
-/** Paths that read startup state before answering (readiness + catalogue). */
-export function isStartupGatePath(path: string): boolean {
-  return path === FILE_DEFAULTS.readinessPath || path === "/api/workflow-runs/catalogue";
-}
+// (isStartupGatePath defined above: readiness/catalogue + screener paths)
 
 /**
  * Readiness/catalogue response from recorded state ONLY (#7882):
@@ -258,11 +305,32 @@ export function isStartupGatePath(path: string): boolean {
 export async function startupGateResponse(
   path: string,
   env: Record<string, unknown>,
+  request?: Request,
 ): Promise<Response | null> {
   if (!isStartupGatePath(path)) return null;
   const cfg = resolveStartupGateConfig(env);
+  // #7146 screener surfaces are authenticated: a request carrying
+  // no credentials never dispatches a screen, so the gate must not
+  // mask the handler's exact 401 with a 503. Likewise an unbound
+  // AGENT_DB is skipped-unbound by definition — there is no
+  // migration/seeding to wait for. Readiness/catalogue keep their
+  // recorded-state semantics unchanged.
+  const isScreenerGatePath = path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
+  if (isScreenerGatePath) {
+    const { AGENT_DB: agentDb } = env;
+    if (!agentDb) return null;
+    if (
+      request &&
+      !request.headers.get("cookie") &&
+      !request.headers.get("authorization") &&
+      !request.headers.get("x-api-key")
+    ) {
+      return null;
+    }
+  }
   const state = await readRecordedState(env);
-  const ready = state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
+  const ready =
+    state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
   if (ready) {
     return path === cfg.readinessPath
       ? Response.json({ ok: true, ...state }, { status: 200 })
@@ -294,10 +362,17 @@ export async function startupJobsTriggerResponse(
   }
   try {
     const result = await runStartupJobsOnce(env, runGate);
-    return Response.json({ ok: true, state: result.state, definitionsTotal: result.definitionsTotal }, { status: 200 });
+    return Response.json(
+      { ok: true, state: result.state, definitionsTotal: result.definitionsTotal },
+      { status: 200 },
+    );
   } catch (err) {
     return Response.json(
-      { ok: false, code: "STARTUP_GATE_FAILED", error: err instanceof Error ? err.message : String(err) },
+      {
+        ok: false,
+        code: "STARTUP_GATE_FAILED",
+        error: err instanceof Error ? err.message : String(err),
+      },
       { status: 503 },
     );
   }

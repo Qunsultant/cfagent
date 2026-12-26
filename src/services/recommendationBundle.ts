@@ -33,7 +33,7 @@
  *      explicit no-trade alternative with its scenario outcome.
  *
  * Draft-only: humanApprovalRequired is always true; nothing here places,
- * previews, or submits an order (docs/COMPLIANCE.md). Deterministic given
+ * previews, or submits an order (docs/compliance/compliance.md). Deterministic given
  * resolved inputs; missing inputs become named limitations, never
  * zero-filled numbers. Stock-leg candidates are Unverified (the Phase 2
  * limitation): researchEconomics prices option legs only.
@@ -665,12 +665,12 @@ export function normalizeBundleCandidates(body: {
  * the outcome to expiry; this records that the bundle was produced,
  * under its goal/scenario when they are known.
  */
-export function persistRecommendationBundle(
-  sql: any,
+export async function persistRecommendationBundle(
+  env: { AGENT_DB?: unknown } | undefined,
   bundle: RecommendationBundle,
   refs: { userLogin?: string; goalId?: string; scenarioId?: string },
-): OutcomeRecord | null {
-  return recordOutcome(sql, {
+): Promise<OutcomeRecord | null> {
+  return recordOutcome(undefined, {
     userLogin: refs.userLogin,
     goalId: refs.goalId,
     scenarioId: refs.scenarioId,
@@ -691,7 +691,7 @@ export function persistRecommendationBundle(
       repairOptions: bundle.repairs.options.length,
       asOf: bundle.asOf,
     },
-  });
+  }, env);
 }
 
 /**
@@ -712,7 +712,7 @@ export function buildBundleCanonicalReportInput(
   bundle: RecommendationBundle,
   primarySymbol: string,
   userLogin: string,
-): import("./unifiedReportPipeline").CanonicalReportInput {
+): import("@supra/doc").CanonicalReportInput {
   return {
     runId: bundle.id,
     generationId: bundle.id,

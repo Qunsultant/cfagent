@@ -27,8 +27,8 @@ import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createCommercialAdapter, ensureCommercialSchema } from "../src/data/createCommercialPorts";
-import { createProfileAdapter } from "../src/data/createProfilePorts";
-import { ensureUserProfileSchema } from "../src/data/d1ProfileAdapter";
+import { createProfileAdapter } from "@supra/sec";
+import { ensureUserProfileSchema } from "@supra/sec";
 
 /**
  * Issue #1149: RCA and fix "Connect E*Trade" and "Test & Sync API" flows.
@@ -55,7 +55,10 @@ async function makeEnv() {
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
-  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   // #6989: binding AGENT_DB also binds the commercial/profile D1
   // adapters the setup/profile routes read (pre-#6989 they were
   // null → 503). The fresh MockD1 has no tables, so ensure the
@@ -131,9 +134,9 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
     expect(forwarded[0].asyncEligible).toBeNull();
   });
 
-  it("GET /api/screener/stocks returns 404 in Worker with zero DO forwards (#6858)", async () => {
+  it("GET /api/v2/screener/stocks returns 404 in Worker with zero DO forwards (#6858)", async () => {
     const { env, forwarded } = await makeEnv();
-    const res = await worker.fetch(req("/api/screener/stocks"), env);
+    const res = await worker.fetch(req("/api/v2/screener/stocks"), env);
     expect(res.status).toBe(404);
     expect(forwarded).toHaveLength(0);
   });
@@ -146,7 +149,8 @@ describe("E*TRADE & Broker Immediate Sync Routing (#1149)", () => {
   });
 
   it("orchestrator immediate regex matches interactive broker/trading/options routes, the opportunity-hunt seam (issue 6293), and the catalog seams (issue 6604)", () => {
-    const isImmediateEndpoint = /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
+    const isImmediateEndpoint =
+      /(?:^|\/)(?:api\/)?(?:clear|reset|memory|audit|chat|chat-activity|screener|etrade\/options\/strategy|etrade|broker|trading|options|opportunity-hunt|catalog|research|workflow-runs|external-ads|categories|referrals|revenue|ads|platform|environment)(?:\/|$)/i;
 
     expect(isImmediateEndpoint.test("/etrade/status")).toBe(true);
     expect(isImmediateEndpoint.test("/etrade/positions")).toBe(true);

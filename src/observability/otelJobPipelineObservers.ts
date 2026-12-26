@@ -1,7 +1,7 @@
 /**
  * Issue #6179 — the shared OTel job-pipeline observer helper: the
  * "same helper, later slice" the ScheduledAgent host comment
- * promises (src/agents/scheduledTasksPipeline.ts, S1 #5081).
+ * promises (src/supra/supraflo/core/scheduledTasksPipeline.ts, S1 #5081).
  *
  * The S1/S2/S3 slices wired the logging + metrics + traces
  * observers (and the wrapped step journal) onto the ScheduledAgent
@@ -48,7 +48,7 @@ import {
   createOtelJobPipelineTracesStepJournal,
   type OtelJobPipelineTracesObserverDeps,
 } from "./otelJobPipelineTraces";
-import type { JobStepJournal } from "../services/jobPipelineEngine";
+import type { JobStepJournal } from "../supra/supraflo/core/jobPipelineEngine";
 
 /** The three per-signal observer deps, one set per host. */
 export interface OtelJobPipelineObserverSet {

@@ -40,7 +40,7 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 import { createStructuredLogger } from "../observability/structuredLogger";
 import type { OpportunityScanResult } from "../trading";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import type { JobRunRecorder } from "./jobPipelineEngine";
+import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
 import {
   readTenantBrokerSelection,
   type TenantBrokerSelectionRead,
@@ -52,7 +52,7 @@ import {
   startStrategyScreenWorkflow,
   type AwaitOptionsWorkflowRunOpts,
   type StartOptionsScreenWorkflowOpts,
-} from "../workflows/optionsWorkflowHost";
+} from "../supra/supraflo/adapters/optionsWorkflowHost";
 
 /** Issue #4893 — the module's structured logger (the #3515 ratchet pins new files at zero unstructured console.* uses). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

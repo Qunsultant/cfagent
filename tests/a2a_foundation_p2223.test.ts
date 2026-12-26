@@ -89,40 +89,41 @@ describe("A2A resolution map (#2223 slice 1)", () => {
     }
   });
 
-  it("orchestrator-family names all resolve to ORCHESTRATOR_AGENT on the shared instance", () => {
+  it("orchestrator-family names are Worker surfaces (#8481): workerHandler, no binding, no instance", () => {
     // SURVEY §6.4: five names on five instances would fragment
-    // mas_memory / mas_transactions / mas_reports. One instance —
-    // the shared orchestrator address — serves every orchestrator op.
+    // mas_memory / mas_transactions / mas_reports. Since #8481 the
+    // five surfaces dispatch in the Worker executor, which keeps
+    // the shared orchestrator address as its session identity —
+    // state stays unified and no DO instance is resolved.
     expect(SHARED_ORCHESTRATOR_INSTANCE).toBe("shared_orchestrator");
     for (const name of ORCHESTRATOR_FAMILY) {
       const resolution = resolveA2AAgent(name);
       expect(resolution, name).toBeDefined();
-      expect(resolution!.binding).toBe("ORCHESTRATOR_AGENT");
-      expect(resolveA2AInstanceName(resolution!, name, {} as never)).toBe(
-        SHARED_ORCHESTRATOR_INSTANCE,
-      );
+      expect(resolution!.binding, name).toBeUndefined();
+      expect(resolution!.workerHandler, name).toBe("orchestrator");
+      expect(resolution!.instanceName, name).toBeUndefined();
     }
   });
 
-  it("scheduled resolves to SCHEDULED_AGENT on the live \"default\" instance", () => {
-    // SURVEY §1.4: the bare name would seed DEFAULT_SCHEDULES in a
-    // virgin instance and serve plausible-looking wrong state.
+  it("scheduled is a Worker surface (#8473): workerHandler, no binding, no instance", () => {
     const resolution = resolveA2AAgent("scheduled");
-    expect(resolution!.binding).toBe("SCHEDULED_AGENT");
-    expect(resolveA2AInstanceName(resolution!, "scheduled", {} as never)).toBe("default");
-  });
-
-  it("trading resolution is preserved verbatim (TRADING_AGENT, instance \"trading\")", () => {
-    const resolution = resolveA2AAgent("trading");
-    expect(resolution!.binding).toBe("TRADING_AGENT");
-    expect(resolveA2AInstanceName(resolution!, "trading", {} as never)).toBe("trading");
-  });
-
-  it("payments carries no instance override — the URL name is the instance (parity)", () => {
-    const resolution = resolveA2AAgent("payments");
-    expect(resolution!.binding).toBe("PAYMENTS_AGENT");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("scheduled");
     expect(resolution!.instanceName).toBeUndefined();
-    expect(resolveA2AInstanceName(resolution!, "payments", {} as never)).toBe("payments");
+  });
+
+  it("trading is a Worker surface (#8470): workerHandler, no binding, no instance", () => {
+    const resolution = resolveA2AAgent("trading");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("trading");
+    expect(resolution!.instanceName).toBeUndefined();
+  });
+
+  it("payments is a Worker surface (#8143): workerHandler, no binding, no instance", () => {
+    const resolution = resolveA2AAgent("payments");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("payments");
+    expect(resolution!.instanceName).toBeUndefined();
   });
 
   it("unknown names do not resolve — including qa (no on-demand executor, SURVEY §6.5)", () => {
@@ -158,7 +159,6 @@ function makeA2aEnv() {
           : {},
     });
   const ns: Record<string, () => unknown> = {
-    ORCHESTRATOR_AGENT: namespace("ORCHESTRATOR_AGENT"),
     SCHEDULED_AGENT: namespace("SCHEDULED_AGENT"),
     TRADING_AGENT: namespace("TRADING_AGENT"),
     REPORT_ASSET_AGENT: namespace("REPORT_ASSET_AGENT"),
@@ -187,45 +187,60 @@ const postA2a = (path: string, token?: string) =>
   });
 
 describe("A2A dispatcher resolves through the map (#2223 slice 1)", () => {
-  it("orchestrator lands on ORCHESTRATOR_AGENT's shared instance and reaches the stub", async () => {
+  it("orchestrator dispatches in the Worker (#8481): no DO instance resolved", async () => {
     const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
+    env.SERVICE_USER_LOGIN = "svc-user";
     const res = await handleA2A(postA2a("/a2a/orchestrator", "test-token"), env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "ORCHESTRATOR_AGENT", name: "shared_orchestrator" }]);
-    expect(stubCalls).toHaveLength(1);
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
-  it("search and memory land on the SAME shared instance (no state fragmentation)", async () => {
-    const { env, idFromNameCalls } = makeA2aEnv();
+  it("search and memory dispatch in the Worker too (#8481): no DO instance resolved", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
+    env.SERVICE_USER_LOGIN = "svc-user";
     expect((await handleA2A(postA2a("/a2a/search", "test-token"), env)).status).toBe(200);
     expect((await handleA2A(postA2a("/a2a/memory", "test-token"), env)).status).toBe(200);
-    expect(idFromNameCalls).toEqual([
-      { binding: "ORCHESTRATOR_AGENT", name: "shared_orchestrator" },
-      { binding: "ORCHESTRATOR_AGENT", name: "shared_orchestrator" },
-    ]);
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
-  it("scheduled lands on the \"default\" instance, never the seeded bare name", async () => {
-    const { env, idFromNameCalls } = makeA2aEnv();
+  it("orchestrator family fails closed without a service login (#8481)", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
+    // Malformed service login resolves to no identity (fail closed).
+    env.SERVICE_USER_LOGIN = "not a login!";
+    for (const name of ORCHESTRATOR_FAMILY) {
+      const res = await handleA2A(postA2a(`/a2a/${name}`, "test-token"), env);
+      expect(res.status, name).toBe(500);
+      expect(await res.text(), name).toContain("Agent is not configured");
+    }
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
+  });
+
+  it("scheduled dispatches in the Worker (#8473): no DO instance resolved", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/scheduled", "test-token"), env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "SCHEDULED_AGENT", name: "default" }]);
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
-  it("trading resolution is byte-identical to the pre-map behavior", async () => {
+  it("trading dispatches in the Worker (#8470): no DO instance resolved", async () => {
     const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/trading", "test-token"), env);
     expect(res.status).toBe(200);
-    expect(idFromNameCalls).toEqual([{ binding: "TRADING_AGENT", name: "trading" }]);
-    expect(stubCalls).toHaveLength(1);
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
-  it("payments reaches the stub check and 500s exactly as today (handler is a later slice)", async () => {
-    const { env, idFromNameCalls } = makeA2aEnv();
+  it("payments dispatches in the Worker (#8143): no DO instance resolved, unknown op refused by name", async () => {
+    const { env, idFromNameCalls, stubCalls } = makeA2aEnv();
     const res = await handleA2A(postA2a("/a2a/payments", "test-token"), env);
-    expect(res.status).toBe(500);
-    expect(await res.text()).toContain("Agent does not expose handleA2A");
-    expect(idFromNameCalls).toEqual([{ binding: "PAYMENTS_AGENT", name: "payments" }]);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("unknown_operation");
+    expect(idFromNameCalls).toEqual([]);
+    expect(stubCalls).toHaveLength(0);
   });
 
   it("unknown name with a valid token 404s at resolution; with a wrong token it 401s first", async () => {

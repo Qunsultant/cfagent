@@ -29,7 +29,7 @@ import {
   type ResearchDispatchTarget,
 } from "../src/workflows/researchScreenEngine";
 import { researchEngineJobId } from "../src/workflows/researchDataPorts";
-import { RESEARCH_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { RESEARCH_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 const SRC = join(process.cwd(), "src");
 const REPO = process.cwd();
@@ -158,7 +158,7 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
     const ctx = {
       getScreenerDoors: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "trader@example.com" })),
-      getResearchAgent: vi.fn(() => researchAgent),
+      getResearchExecutor: vi.fn(() => researchAgent),
       runResearchAndPublish,
       getOrm: vi.fn(() => undefined),
       env: {},
@@ -188,7 +188,7 @@ describe("Issue #6040 — the MCP path and the manual route agree on the job id"
 });
 
 describe("Issue #6040 — the Copilot research door is retired, not left hollow", () => {
-  const retired = join(SRC, "agents/orchestrator/meshResearchDoor.deprecated.ts");
+  const retired = join(REPO, "archive/src/agents/orchestrator/meshResearchDoor.deprecated.ts");
 
   it("keeps the retired door as a .deprecated module that names its successor", () => {
     const source = readFileSync(retired, "utf8");
@@ -205,7 +205,7 @@ describe("Issue #6040 — the Copilot research door is retired, not left hollow"
 
   it("records the retirement in the single deprecation ledger", () => {
     const ledger = readFileSync(
-      join(REPO, "docs/architecture/transition/deprecations.md"),
+      join(REPO, "docs/architecture/planning/transition/deprecations.md"),
       "utf8",
     );
     expect(ledger).toContain("meshResearchDoor.deprecated.ts");

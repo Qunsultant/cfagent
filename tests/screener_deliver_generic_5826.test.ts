@@ -32,15 +32,15 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createPipelineStepRegistry } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   buildScreenerDeliveryPayload,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
@@ -54,12 +54,14 @@ import {
   SCREENER_STORE_STEP,
   screenerFamilyJobIds,
   type ScreenerStepDeps,
-} from "../src/services/screenerPipelineJobs";
+} from "../src/supra/supraflo/adapters/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
-import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
+
+import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
+import { JobStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
-import type { DataProvider,
+import type {
+  DataProvider,
   DataResult,
   MarketDataResearchCompanyFundamentals,
   MarketDataResearchHistoricalBar,
@@ -189,6 +191,8 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
 // the harness wires a writer stub returning the fixed row.
 function fakeCanonicalWriter(): SupraDocWriterDeps {
   return {
+    // #7146: generated only with a stored key — wire the blob seam.
+    putFormat: async () => {},
     storeReport: async () => ({
       reportId: "rep-5826",
       created: true,

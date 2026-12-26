@@ -81,7 +81,7 @@ export interface PanelAgents {
  * through the one engine-routed workflow over caller-owned agents.
  * This function is frozen: no production caller remains; tests that
  * pin the panel decomposition keep calling it. Recorded in
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export async function runPanelWithAgentsRetired4275(
   agents: PanelAgents,
@@ -141,7 +141,7 @@ export async function runPanelWithAgentsRetired4275(
  * which runs the same panel through the one engine-routed workflow.
  * This function is frozen: no production caller remains; tests that pin the
  * panel decomposition keep calling it. Recorded in
- * docs/architecture/transition/deprecations.md.
+ * docs/architecture/planning/transition/deprecations.md.
  */
 export async function runPanelPipelineRetired4068(
   screener: DynamicOptionsScreener,

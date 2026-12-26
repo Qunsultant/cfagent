@@ -13,8 +13,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createD1PendingScheduleApprovalPort } from "../src/data/d1PendingScheduleApprovalsAdapter";
-import { createD1ScheduleTickHistoryAdapter } from "../src/data/d1ScheduleTickHistoryAdapter";
+import { createD1PendingScheduleApprovalPort } from "../src/supra/supratik/adapters/d1PendingScheduleApprovalsAdapter";
+import { createD1ScheduleTickHistoryAdapter } from "../src/supra/supratik/adapters/d1ScheduleTickHistoryAdapter";
 import type { PendingScheduleApproval } from "../src/services/agentScheduleCapability";
 import type { ScheduleTick } from "../src/schedule";
 

@@ -53,7 +53,7 @@ import {
   TRADE_APPROVAL_TIMEOUT,
   type TradeApprovalStep,
 } from "../src/agents/trading-trade-workflow";
-import { TradingAgent, settleTradingOrder } from "../src/agents/trading-agent";
+import { startTradeApproval, decideTradeApproval } from "../src/agents/trading-agent";
 import { getTradingAgentConfig } from "../src/config/tradingAgentConfig";
 import { TradingPlatformRegistry } from "../src/trading";
 import type { Env } from "../src/types";
@@ -61,7 +61,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 const executions: any[] = [];
 TradingPlatformRegistry.register("fakeflow291" as any, () => ({
@@ -86,21 +86,7 @@ const coreEnv = {
 const env = {
   TRADING_AGENT_PROVIDERS: "fakeflow291",
   TRADING_AGENT_DEFAULT_PROVIDER: "fakeflow291",
-  // #2375 binding seam: the approval-door stub the flow's settle
-  // step reaches. It delegates to the shared settle core exactly as
-  // the real agent's executeApprovedOrder does.
-  TRADING_AGENT: {
-    idFromName: (name: string) => name,
-    get: (_id: unknown) => ({
-      executeApprovedOrder: (input: any) =>
-        settleTradingOrder(
-          coreEnv,
-          getTradingAgentConfig(coreEnv as unknown as Record<string, unknown>),
-          input,
-          "workflow",
-        ),
-    }),
-  },
+  AGENT_DB: new MockD1Database(),
 } as unknown as Env;
 
 function fakeStep(payload: unknown, opts: { timeout?: boolean } = {}): TradeApprovalStep {
@@ -188,31 +174,19 @@ describe("trade workflow wiring (#291 T3b)", () => {
   });
 
   it("the agent doors guard their inputs before touching the workflow runtime", async () => {
-    const agent: any = Object.create(TradingAgent.prototype);
-    agent.env = {} as Env;
-    const noOrder: any = await agent.startTradeApproval({}).catch((e: any) => e);
+    const noOrder: any = await startTradeApproval({} as Env, {} as any).catch((e: any) => e);
     expect(noOrder.code).toBe("invalid_input");
-    const unconfigured: any = await agent
-      .startTradeApproval({ orderId: "draft-flow" })
-      .catch((e: any) => e);
+    const unconfigured: any = await startTradeApproval({} as Env, { orderId: "draft-flow", userLogin: "alice" }).catch((e: any) => e);
     expect(unconfigured.code).toBe("internal_error");
-    const anon: any = await agent
-      .decideTradeApproval({ workflowId: "wf-1", decision: "approved" })
-      .catch((e: any) => e);
+    const anon: any = await decideTradeApproval({} as Env, { workflowId: "wf-1", decision: "approved" } as any).catch((e: any) => e);
     expect(anon.code).toBe("invalid_input");
   });
 
   it("startTradeApproval records a trade.approval_started audit carrying the workflow id (#2989)", async () => {
-    const agent: any = Object.create(TradingAgent.prototype);
-    // #6102: the start claim writes to D1 now (best-effort — a
-    // failed write only warns), resolved from env.AGENT_DB; the
-    // old getOrm fake is dead on this branch. Fresh mock per test.
     const d1Mock = new MockD1Database();
     const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
-    agent.env = { TRADE_WORKFLOW: {}, AGENT_DB: d1Mock };
-    agent.runWorkflow = async () => "trade-wf-1";
-    agent.instanceUserLogin = () => "alice";
-    const res = await agent.startTradeApproval({ orderId: "draft-1", provider: "fake", userLogin: "alice" });
+    const fakeBinding = { create: async () => ({ id: "trade-wf-1" }), get: async () => ({}) };
+    const res = await startTradeApproval({ TRADE_WORKFLOW: fakeBinding, AGENT_DB: d1Mock } as unknown as Env, { orderId: "draft-1", provider: "fake", userLogin: "alice" });
     expect(res).toEqual({ workflowId: "trade-wf-1", orderId: "draft-1", status: "awaiting_approval" });
     // startTradeApproval awaits the audit, so a direct read is settled.
     const startedRows = await d1Store.findMany({ where: { type: "trade.approval_started" } });
@@ -222,17 +196,13 @@ describe("trade workflow wiring (#291 T3b)", () => {
   });
 
   it("a failing start audit never fails the trade approval start (#2989)", async () => {
-    const agent: any = Object.create(TradingAgent.prototype);
-    agent.env = { TRADE_WORKFLOW: {} };
-    agent.runWorkflow = async () => "trade-wf-1";
-    agent.instanceUserLogin = () => "alice";
-    agent.getOrm = () => { throw new Error("orm down"); };
+    const fakeBinding = { create: async () => ({ id: "trade-wf-1" }), get: async () => ({}) };
     // Issue #3515 S3: the audit failure logs through the S2 structured
     // logger — one JSON event line via console.info. Assert on the
     // parsed event, not console.warn.
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     try {
-      const res = await agent.startTradeApproval({ orderId: "draft-1", provider: "fake", userLogin: "alice" });
+      const res = await startTradeApproval({ TRADE_WORKFLOW: fakeBinding } as unknown as Env, { orderId: "draft-1", provider: "fake", userLogin: "alice" });
       expect(res.workflowId).toBe("trade-wf-1");
       const events = info.mock.calls
         .flatMap((args) => args.map(String))

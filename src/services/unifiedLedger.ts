@@ -44,7 +44,7 @@ import {
   normalizeJobRunRecord,
   type JobRunRecord,
   type JobRunRecordInput,
-} from "./jobRunRecords";
+} from "../supra/supraflo/core/jobRunRecords";
 
 /** POST path for a ledger row on the shared orchestrator instance. */
 export const LEDGER_RECORD_ROUTE = "/schedules/runs/record";

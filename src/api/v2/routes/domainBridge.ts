@@ -15,6 +15,7 @@ export type DomainHonoEnv = {
   Variables: {
     rawSnapshot?: Request;
     domainHandler?: DomainHandlerFn;
+    domainSpec?: BridgeRouteSpec;
     inHandler?: boolean;
   };
 };
@@ -87,7 +88,7 @@ export function createDomainOpenApiApp(): OpenAPIHono<DomainHonoEnv> {
     // ran, delegate to the bridged handler with rawSnapshot so legacy 400/401 semantics hold.
     const matchedHandler = c.get("domainHandler");
     if (matchedHandler && !c.get("inHandler")) {
-      return invokeDomainHandler(c, matchedHandler);
+      return invokeDomainHandler(c, matchedHandler, c.get("domainSpec"));
     }
     const msg = err instanceof Error ? err.message : String(err);
     return c.json({ error: msg }, 500);
@@ -141,6 +142,7 @@ export async function dispatchOpenApiDomainApp(
 export async function invokeDomainHandler(
   c: Context<DomainHonoEnv>,
   handler: DomainHandlerFn,
+  spec?: BridgeRouteSpec,
 ): Promise<Response> {
   c.set("inHandler", true);
   const waiter = (p: Promise<unknown>) => {
@@ -159,7 +161,43 @@ export async function invokeDomainHandler(
     notFound.headers.set(UNMATCHED_HEADER, "1");
     return notFound;
   }
+  if (spec?.projectResponse) return projectResponse(spec.responseSchema, res);
   return res;
+}
+
+/**
+ * Response projection (SupraVia Phase B, #7388): a door returns only
+ * the fields its response schema declares. Undeclared top-level
+ * fields are stripped; declared fields keep the handler's values
+ * verbatim (projection, not validation — handler semantics stay
+ * authoritative). Nested declared shapes are the schema's own
+ * contract. Non-object payloads and non-object schemas pass through.
+ */
+export function projectJsonResponse(schema: z.ZodTypeAny, body: unknown): unknown {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const shape = (schema as { shape?: Record<string, unknown> }).shape;
+  if (!shape || typeof shape !== "object") return body;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(shape)) {
+    if (key in (body as Record<string, unknown>)) {
+      out[key] = (body as Record<string, unknown>)[key];
+    }
+  }
+  return out;
+}
+
+/** Apply {@link projectJsonResponse} to a handler's JSON 2xx response. */
+async function projectResponse(schema: z.ZodTypeAny, res: Response): Promise<Response> {
+  if (res.status < 200 || res.status >= 300) return res;
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) return res;
+  const body: unknown = await res.clone().json().catch(() => undefined);
+  if (body === undefined) return res;
+  const projected = projectJsonResponse(schema, body);
+  if (projected === body) return res;
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  return new Response(JSON.stringify(projected), { status: res.status, headers });
 }
 
 const GenericErrorSchema = z.object({
@@ -177,6 +215,8 @@ export interface BridgeRouteSpec {
   requestBody?: z.ZodTypeAny;
   responseSchema: z.ZodTypeAny;
   handler: DomainHandlerFn;
+  /** Phase B (#7388): strip undeclared response fields at the door. */
+  projectResponse?: boolean;
   security?: Array<Record<string, string[]>>;
   /** OpenAPI operationId (registry-derived door name, #7877). */
   operationId?: string;
@@ -242,11 +282,71 @@ export function registerBridgedDomainRoute(
   app.use(honoPath, async (c, next) => {
     if (c.req.method.toUpperCase() === spec.method.toUpperCase()) {
       c.set("domainHandler", spec.handler);
+      c.set("domainSpec", spec);
     }
     return next();
   });
 
   app.openapi(routeDef as never, (async (c: Context<DomainHonoEnv>) => {
-    return invokeDomainHandler(c, spec.handler);
+    return invokeDomainHandler(c, spec.handler, spec);
   }) as never);
+}
+
+/** One catalog entry a capability door registers (commercial/platform catalog shape). */
+export interface CatalogDoorEntry {
+  id: string;
+  methods: readonly string[];
+  bare: string;
+  params?: Array<{ name: string; after: string }>;
+}
+
+/**
+ * Register one capability's slice of a route catalog as projected
+ * doors (SupraVia Phase B, #7388): operations categorized under the
+ * owning capability's tag, response projection enforced, schemas
+ * from the one registry the caller names — never a second schema set.
+ * The catalog stays the single source of paths; the door names only
+ * the ids it owns.
+ */
+export function registerCatalogDoorRoutes(
+  app: OpenAPIHono<DomainHonoEnv>,
+  opts: {
+    tag: string;
+    kind: string;
+    entries: readonly CatalogDoorEntry[];
+    schemasFor: (
+      id: string,
+      method: string,
+    ) => { request: z.ZodTypeAny; response: z.ZodTypeAny };
+    emptyRequestSchema: z.ZodTypeAny;
+    handler: DomainHandlerFn;
+  },
+): void {
+  for (const route of opts.entries) {
+    for (const method of route.methods) {
+      const m = method.toLowerCase() as BridgeRouteSpec["method"];
+      const schemas = opts.schemasFor(route.id, method);
+      const path = `/api${route.bare.replace(/:([A-Za-z0-9_]+)/g, "{$1}")}`;
+      registerBridgedDomainRoute(app, {
+        method: m,
+        path,
+        tag: opts.tag,
+        summary: `${opts.kind} ${method} ${route.id}`,
+        requestParams: route.params?.length
+          ? z.object(Object.fromEntries(route.params.map((p) => [p.name, z.string()])))
+          : undefined,
+        // Registry request is the body for a write, the query for a
+        // GET; the shared empty schema means the handler reads no
+        // body, so no requestBody is declared.
+        requestBody:
+          m !== "get" && schemas.request !== opts.emptyRequestSchema
+            ? schemas.request
+            : undefined,
+        requestQuery: m === "get" ? schemas.request : undefined,
+        responseSchema: schemas.response,
+        handler: opts.handler,
+        projectResponse: true,
+      });
+    }
+  }
 }

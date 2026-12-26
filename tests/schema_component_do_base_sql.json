@@ -299,15 +299,6 @@
       ]
     },
     {
-      "adapter": "SqlPausedScheduleStore",
-      "file": "doSqlitePausedScheduleAdapter.deprecated.ts",
-      "trigger": "list()",
-      "queries": [
-        "CREATE TABLE IF NOT EXISTS paused_schedules (\n      id TEXT PRIMARY KEY,\n      callback TEXT NOT NULL,\n      payload_json TEXT,\n      sched_type TEXT NOT NULL,\n      cron TEXT,\n      interval_seconds INTEGER,\n      time INTEGER,\n      delay_seconds INTEGER,\n      paused_at TEXT NOT NULL\n    )",
-        "SELECT * FROM paused_schedules ORDER BY paused_at ASC"
-      ]
-    },
-    {
       "adapter": "SqlPendingScheduleApprovalStore",
       "file": "doSqlitePendingScheduleApprovalsAdapter.ts",
       "trigger": "loadAll()",
@@ -389,7 +380,7 @@
     },
     {
       "adapter": "DoSqliteResearchTaskStore",
-      "file": "doSqliteResearchStoreAdapter.ts",
+      "file": "doSqliteResearchTaskStore.deprecated.ts",
       "trigger": "ensureSchema()",
       "queries": [
         "CREATE TABLE IF NOT EXISTS research_task_store (\n      key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL\n    )"
@@ -449,14 +440,6 @@
       "trigger": "ensureSchema() [legacy]",
       "queries": [
         "CREATE TABLE IF NOT EXISTS screen_run_locks (\n      user_login TEXT NOT NULL,\n      universe TEXT NOT NULL,\n      token TEXT NOT NULL,\n      started_at INTEGER NOT NULL,\n      PRIMARY KEY (user_login, universe)\n    )"
-      ]
-    },
-    {
-      "adapter": "DoSqliteScreenerPresetStore",
-      "file": "doSqliteScreenerPresetAdapter.ts",
-      "trigger": "ensureSchema()",
-      "queries": [
-        "\n      CREATE TABLE IF NOT EXISTS mas_screener_presets (\n        id TEXT PRIMARY KEY,\n        user_login TEXT NOT NULL,\n        name TEXT NOT NULL,\n        asset_class TEXT NOT NULL,\n        criteria_json TEXT NOT NULL,\n        created_at TEXT NOT NULL,\n        updated_at TEXT NOT NULL\n      )\n    "
       ]
     },
     {

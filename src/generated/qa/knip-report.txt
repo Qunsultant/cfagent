@@ -1,0 +1,1678 @@
+Unused files (150)
+src/api/handlers/me.ts: src/api/handlers/me.ts
+src/api/v2/routes/workflowRunDoorRoutes.ts: src/api/v2/routes/workflowRunDoorRoutes.ts
+src/client/ETradeDynamicMenu.tsx: src/client/ETradeDynamicMenu.tsx
+src/client/JobsPanel.tsx: src/client/JobsPanel.tsx
+src/client/LlmOptionsIdeasPanel.tsx: src/client/LlmOptionsIdeasPanel.tsx
+src/client/SettingsMenu.tsx: src/client/SettingsMenu.tsx
+src/client/SetupCatalogPanel.tsx: src/client/SetupCatalogPanel.tsx
+src/client/StockCopilotVoiceControl.tsx: src/client/StockCopilotVoiceControl.tsx
+src/client/StrategyReviewPanel.tsx: src/client/StrategyReviewPanel.tsx
+src/client/options/OptionsResearchHost.tsx: src/client/options/OptionsResearchHost.tsx
+src/client/options/index.ts: src/client/options/index.ts
+src/client/scheduledOptionsManager/index.ts: src/client/scheduledOptionsManager/index.ts
+src/config/shardPacing.ts: src/config/shardPacing.ts
+src/config/tastytrade.ts: src/config/tastytrade.ts
+src/containerWorkerEntry.ts: src/containerWorkerEntry.ts
+src/data/createD1DoExitPorts.ts: src/data/createD1DoExitPorts.ts
+src/data/createQuoteSourcePorts.ts: src/data/createQuoteSourcePorts.ts
+src/data/inMemoryAdaptationAuditAdapter.ts: src/data/inMemoryAdaptationAuditAdapter.ts
+src/data/inMemoryCfpayChannelAdapter.ts: src/data/inMemoryCfpayChannelAdapter.ts
+src/data/inMemoryChallengerAdapter.ts: src/data/inMemoryChallengerAdapter.ts
+src/data/inMemoryReselectionAdapter.ts: src/data/inMemoryReselectionAdapter.ts
+src/data/inMemoryStrategyPolicyAdapter.ts: src/data/inMemoryStrategyPolicyAdapter.ts
+src/data/inMemoryStrategyWeightsAdapter.ts: src/data/inMemoryStrategyWeightsAdapter.ts
+src/data/runLedgerProjection.ts: src/data/runLedgerProjection.ts
+src/data/sectorIds.ts: src/data/sectorIds.ts
+src/gateway/gatewayModelTurn.ts: src/gateway/gatewayModelTurn.ts
+src/mcps/openaimp/bizCopilotAccountCommands.ts: src/mcps/openaimp/bizCopilotAccountCommands.ts
+src/mcps/openaimp/bizCopilotChannelCommands.ts: src/mcps/openaimp/bizCopilotChannelCommands.ts
+src/mcps/scanner/cloudflareWalletsScanner.ts: src/mcps/scanner/cloudflareWalletsScanner.ts
+src/qa/self-healing.ts: src/qa/self-healing.ts
+src/services/projectionCarriers.ts: src/services/projectionCarriers.ts
+src/services/runLedgerProjectionHooks.ts: src/services/runLedgerProjectionHooks.ts
+src/services/runLedgerProjectionPosting.ts: src/services/runLedgerProjectionPosting.ts
+src/supra/supraaud/adapters/index.ts: src/supra/supraaud/adapters/index.ts
+src/supra/supraaud/core/index.ts: src/supra/supraaud/core/index.ts
+src/supra/supraaud/doors/index.ts: src/supra/supraaud/doors/index.ts
+src/supra/supraaud/ports/index.ts: src/supra/supraaud/ports/index.ts
+src/supra/suprabox/adapters/index.ts: src/supra/suprabox/adapters/index.ts
+src/supra/suprabox/core/identity.ts: src/supra/suprabox/core/identity.ts
+src/supra/suprabox/doors/index.ts: src/supra/suprabox/doors/index.ts
+src/supra/suprabox/index.ts: src/supra/suprabox/index.ts
+src/supra/suprabox/ports/index.ts: src/supra/suprabox/ports/index.ts
+src/supra/supracap/adapters/index.ts: src/supra/supracap/adapters/index.ts
+src/supra/supracap/core/identity.ts: src/supra/supracap/core/identity.ts
+src/supra/supracap/doors/index.ts: src/supra/supracap/doors/index.ts
+src/supra/supracap/index.ts: src/supra/supracap/index.ts
+src/supra/supracap/ports/index.ts: src/supra/supracap/ports/index.ts
+src/supra/supradoc/adapters/index.ts: src/supra/supradoc/adapters/index.ts
+src/supra/supradoc/core/index.ts: src/supra/supradoc/core/index.ts
+src/supra/supraexe/adapters/index.ts: src/supra/supraexe/adapters/index.ts
+src/supra/supraexe/doors/index.ts: src/supra/supraexe/doors/index.ts
+src/supra/supraexe/ports/index.ts: src/supra/supraexe/ports/index.ts
+src/supra/supraexe/seeds/index.ts: src/supra/supraexe/seeds/index.ts
+src/supra/supraexp/adapters/index.ts: src/supra/supraexp/adapters/index.ts
+src/supra/supraexp/core/index.ts: src/supra/supraexp/core/index.ts
+src/supra/supraexp/hubs/equityhub/opportunity-hunt/index.ts: src/supra/supraexp/hubs/equityhub/opportunity-hunt/index.ts
+src/supra/supraexp/hubs/equityhub/patterns/index.ts: src/supra/supraexp/hubs/equityhub/patterns/index.ts
+src/supra/supraexp/hubs/equityhub/presets/index.ts: src/supra/supraexp/hubs/equityhub/presets/index.ts
+src/supra/supraexp/hubs/equityhub/research/index.ts: src/supra/supraexp/hubs/equityhub/research/index.ts
+src/supra/supraexp/ports/index.ts: src/supra/supraexp/ports/index.ts
+src/supra/supraexp/registry/index.ts: src/supra/supraexp/registry/index.ts
+src/supra/supraexp/shell/index.ts: src/supra/supraexp/shell/index.ts
+src/supra/supraflo/core/index.ts: src/supra/supraflo/core/index.ts
+src/supra/supraflo/doors/index.ts: src/supra/supraflo/doors/index.ts
+src/supra/supraflo/ports/index.ts: src/supra/supraflo/ports/index.ts
+src/supra/supraivv/index.ts: src/supra/supraivv/index.ts
+src/supra/suprakno/adapters/index.ts: src/supra/suprakno/adapters/index.ts
+src/supra/suprakno/core/index.ts: src/supra/suprakno/core/index.ts
+src/supra/suprakno/doors/index.ts: src/supra/suprakno/doors/index.ts
+src/supra/suprakno/ports/index.ts: src/supra/suprakno/ports/index.ts
+src/supra/supralin/adapters/index.ts: src/supra/supralin/adapters/index.ts
+src/supra/supralin/config/index.ts: src/supra/supralin/config/index.ts
+src/supra/supralin/core/index.ts: src/supra/supralin/core/index.ts
+src/supra/supralin/doors/index.ts: src/supra/supralin/doors/index.ts
+src/supra/supralin/ports/index.ts: src/supra/supralin/ports/index.ts
+src/supra/supramkt/adapters/index.ts: src/supra/supramkt/adapters/index.ts
+src/supra/supramkt/doors/index.ts: src/supra/supramkt/doors/index.ts
+src/supra/supramkt/ports/index.ts: src/supra/supramkt/ports/index.ts
+src/supra/suprapay/adapters/index.ts: src/supra/suprapay/adapters/index.ts
+src/supra/suprapay/doors/index.ts: src/supra/suprapay/doors/index.ts
+src/supra/suprapay/ports/index.ts: src/supra/suprapay/ports/index.ts
+src/supra/suprapod/index.ts: src/supra/suprapod/index.ts
+src/supra/suprapre/adapters/index.ts: src/supra/suprapre/adapters/index.ts
+src/supra/suprapre/core/identity.ts: src/supra/suprapre/core/identity.ts
+src/supra/suprapre/doors/index.ts: src/supra/suprapre/doors/index.ts
+src/supra/suprapre/index.ts: src/supra/suprapre/index.ts
+src/supra/suprapre/ports/index.ts: src/supra/suprapre/ports/index.ts
+src/supra/supraque/adapters/index.ts: src/supra/supraque/adapters/index.ts
+src/supra/supraque/doors/index.ts: src/supra/supraque/doors/index.ts
+src/supra/supraque/ports/index.ts: src/supra/supraque/ports/index.ts
+src/supra/suprarec/adapters/index.ts: src/supra/suprarec/adapters/index.ts
+src/supra/suprarec/doors/index.ts: src/supra/suprarec/doors/index.ts
+src/supra/suprareg/doors/index.ts: src/supra/suprareg/doors/index.ts
+src/supra/suprareg/mcp/index.ts: src/supra/suprareg/mcp/index.ts
+src/supra/suprareg/ports/index.ts: src/supra/suprareg/ports/index.ts
+src/supra/suprareg/seeds/index.ts: src/supra/suprareg/seeds/index.ts
+src/supra/suprareg/usage/index.ts: src/supra/suprareg/usage/index.ts
+src/supra/suprares/components/index.ts: src/supra/suprares/components/index.ts
+src/supra/suprares/core/index.ts: src/supra/suprares/core/index.ts
+src/supra/suprares/seeds/index.ts: src/supra/suprares/seeds/index.ts
+src/supra/suprarev/adapters/index.ts: src/supra/suprarev/adapters/index.ts
+src/supra/suprarev/doors/index.ts: src/supra/suprarev/doors/index.ts
+src/supra/suprarev/ports/index.ts: src/supra/suprarev/ports/index.ts
+src/supra/suprarsi/index.ts: src/supra/suprarsi/index.ts
+src/supra/suprasec/adapters/index.ts: src/supra/suprasec/adapters/index.ts
+src/supra/suprasec/config/index.ts: src/supra/suprasec/config/index.ts
+src/supra/suprasec/core/audit/index.ts: src/supra/suprasec/core/audit/index.ts
+src/supra/suprasec/core/authz/index.ts: src/supra/suprasec/core/authz/index.ts
+src/supra/suprasec/core/crypto/index.ts: src/supra/suprasec/core/crypto/index.ts
+src/supra/suprasec/core/membership/index.ts: src/supra/suprasec/core/membership/index.ts
+src/supra/suprasec/core/throttle/index.ts: src/supra/suprasec/core/throttle/index.ts
+src/supra/suprasec/data/drizzleSchema.ts: src/supra/suprasec/data/drizzleSchema.ts
+src/supra/suprasec/ports/index.ts: src/supra/suprasec/ports/index.ts
+src/supra/supraset/seeds/index.ts: src/supra/supraset/seeds/index.ts
+src/supra/suprasim/adapters/index.ts: src/supra/suprasim/adapters/index.ts
+src/supra/suprasim/core/identity.ts: src/supra/suprasim/core/identity.ts
+src/supra/suprasim/doors/index.ts: src/supra/suprasim/doors/index.ts
+src/supra/suprasim/index.ts: src/supra/suprasim/index.ts
+src/supra/suprasim/ports/index.ts: src/supra/suprasim/ports/index.ts
+src/supra/suprasku/adapters/index.ts: src/supra/suprasku/adapters/index.ts
+src/supra/suprasku/doors/index.ts: src/supra/suprasku/doors/index.ts
+src/supra/suprasku/ports/index.ts: src/supra/suprasku/ports/index.ts
+src/supra/suprasoc/adapters/index.ts: src/supra/suprasoc/adapters/index.ts
+src/supra/suprasoc/doors/index.ts: src/supra/suprasoc/doors/index.ts
+src/supra/suprasoc/ports/index.ts: src/supra/suprasoc/ports/index.ts
+src/supra/suprasrv/core/serve.ts: src/supra/suprasrv/core/serve.ts
+src/supra/suprasrv/index.ts: src/supra/suprasrv/index.ts
+src/supra/suprasub/adapters/index.ts: src/supra/suprasub/adapters/index.ts
+src/supra/suprasub/doors/index.ts: src/supra/suprasub/doors/index.ts
+src/supra/suprasub/ports/index.ts: src/supra/suprasub/ports/index.ts
+src/supra/suprasyn/adapters/index.ts: src/supra/suprasyn/adapters/index.ts
+src/supra/suprasyn/core/identity.ts: src/supra/suprasyn/core/identity.ts
+src/supra/suprasyn/doors/index.ts: src/supra/suprasyn/doors/index.ts
+src/supra/suprasyn/index.ts: src/supra/suprasyn/index.ts
+src/supra/suprasyn/ports/index.ts: src/supra/suprasyn/ports/index.ts
+src/supra/supratap/adapters/brokers/etrade/quoteConfig.ts: src/supra/supratap/adapters/brokers/etrade/quoteConfig.ts
+src/supra/supratap/adapters/brokers/tastytrade/index.ts: src/supra/supratap/adapters/brokers/tastytrade/index.ts
+src/supra/supratap/adapters/index.ts: src/supra/supratap/adapters/index.ts
+src/supra/supratap/core/index.ts: src/supra/supratap/core/index.ts
+src/supra/supratap/ports/index.ts: src/supra/supratap/ports/index.ts
+src/supra/supratik/adapters/index.ts: src/supra/supratik/adapters/index.ts
+src/supra/supravia/adapters/index.ts: src/supra/supravia/adapters/index.ts
+src/supra/supravia/core/index.ts: src/supra/supravia/core/index.ts
+src/supra/supravia/ports/index.ts: src/supra/supravia/ports/index.ts
+src/supra/supraway/index.ts: src/supra/supraway/index.ts
+src/supra/suprawho/adapters/index.ts: src/supra/suprawho/adapters/index.ts
+src/supra/suprawho/doors/index.ts: src/supra/suprawho/doors/index.ts
+src/supra/suprawho/ports/index.ts: src/supra/suprawho/ports/index.ts
+src/trading/dataSources.ts: src/trading/dataSources.ts
+src/trading/sectorIds.ts: src/trading/sectorIds.ts
+Unused dependencies (1)
+package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
+Unused devDependencies (1)
+package.json: @axe-core/playwright, dependency-cruiser
+Unlisted dependencies (3)
+src/observability/otelLogs.ts: @opentelemetry/core
+src/observability/otelMetrics.ts: @opentelemetry/core
+src/observability/otelTraces.ts: @opentelemetry/core
+Unresolved imports (70)
+archive/tests/ibkr_mcp_4676.test.ts: ./mock-d1, ../src/config/ibkr, ../src/agents/orchestrator/meshMcpClient, ../src/types
+archive/tests/mesh_mcp_client_2496.test.ts: ./mock-sql, ./mock-d1, ../src/agents/orchestrator/meshMcpClient, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/chatTurnHelpers, ../src/mcps/openaimp/commands, ../src/data/createMeshTracePorts, ../src/observability/observabilityPorts, ../src/types, ../src/mcps/openaimp/handler
+archive/tests/mesh_screen_door_2488.test.ts: ../src/agents/orchestrator/chatTurnHelpers, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/meshMcpClient, ./mesh-mcp-testkit, ../src/mcps/openaimp/commands, ../src/config/chatNlqModes, ../src/agents/chatPrompt, ../src/config/vocabulary, ../src/agents/orchestrator/meshDoors, ../src/services/meshGoldenTasks, ../src/data/inMemoryMeshEvalAdapter, ../src/workflows/inMemoryWorkflowAdapter, ../src/data/inMemoryShardJobAdapter, ../src/data/inMemoryMeshTraceAdapter, ../src/observability/meshTrace, ../src/mcps/openaimp/agentDbReadCommands, ../src/observability/observabilityPorts, ../src/workflows/screenerCollation, ../src/workflows/workflowPorts, ../src/types, ./mock-sql, ./mock-d1, ../src/workflows/paymentWorkflowFlow, ../src/supra/supraflo/adapters/paymentWorkflow, ../src/services/nativeMonetization, ../src/services/checkoutPorts, ../src/data/commercialPorts, ../src/data/subscriptionPorts, ../src/services/paidScreenSubmission, ../src/workflows/screenerWorkflowRoutes, ../src/mcps/openaimp/handler
+archive/tests/mesh_screen_door_async_5921.test.ts: ../src/api/commercialSchemas, ../src/agents/orchestrator/meshDoors, ../src/mcps/openaimp/screenerMcpDoors, ../src/services/providerUxLinks, ../src/workflows/workflowPorts, ./mock-sql, ./async-job-test-db
+archive/tests/mesh_screen_door_preset_4434.test.ts: ../src/api/commercialSchemas, ../src/agents/orchestrator/meshDoors, ../src/mcps/openaimp/screenerMcpDoors, ../src/agents/prompts/stockCopilotPrompt, ../src/workflows/workflowPorts, ./mock-sql
+archive/tests/mesh_screen_door_receipt_email_4435.test.ts: ../src/api/commercialSchemas, ../src/agents/orchestrator/meshDoors, ../src/agents/orchestrator/nlqPorts, ../src/mcps/openaimp/screenerMcpDoors, ../src/workflows/screenerWorkflowRoutes, ../src/types, ../src/workflows/workflowPorts, ../src/supra/supraflo/adapters/paymentWorkflow, ../src/data/commercialPorts, ../src/data/subscriptionPorts, ../src/services/paidScreenSubmission, ./mock-sql
+archive/tests/report-asset-agent.test.ts: ../archive/src/agents/report-asset-agent.deprecated, ../src/actors/thinkAdapter
+archive/tests/research_agentic_5123.test.ts: ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/outcomes/outcomeAspects
+archive/tests/research_door_mcp_durable_5286.test.ts: ../src/data/inMemoryJobPipelineAdapter, ../src/data/inMemoryJobRunRecordAdapter, ../src/supra/supraflo/core/jobPipelineEngine, ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/mcps/openaimp/researchJobCommands, ../src/workflows/researchScreenEngine
+archive/tests/research_real_deps_5287.test.ts: ../src/data/inMemoryJobPipelineAdapter, ../src/data/inMemoryJobRunRecordAdapter, ../src/supra/supraflo/core/jobPipelineEngine, ../src/supra/supraflo/core/jobPipelineSteps, ../src/services/researchPipelineJobs, ../src/services/enrichPipelineJobs, ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/workflows/researchScreenEngine, ../src/server/routes/handlers/screenerResearch, ./mock-d1
+archive/tests/stock_copilot_mcp_client_activation_3721.test.ts: ./mesh-mcp-testkit, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/meshMcpClient, ../src/agents/chatPrompt, ../src/actors/capabilityManifest, ../src/client/chat/copilotRegistry, ../src/mcps/openaimp/commands, ../src/types, ../src/mcps/openaimp/handler
+tests/account_binding_records_5102.test.ts: ../src/agents/scheduled-agent
+tests/agent_schedule_loop_runtime.test.ts: ../src/agents/scheduled-agent
+tests/autopilot_monthly_schedule_4411.test.ts: ../src/agents/scheduled-agent
+tests/blank_broker_repair_6301.test.ts: ../src/agents/scheduled-agent
+tests/chain_executor_scheduled_agent.test.ts: ../src/agents/scheduled-agent
+tests/chain_firing_scheduled_agent.test.ts: ../src/agents/scheduled-agent
+tests/data_foundation_tick.test.ts: ../src/agents/scheduled-agent
+tests/dml_do_catalogue_4385.test.ts: ../src/data/schemaComponent/doDmlCatalogue, ../src/data/schemaComponent/doDmlEntries, ../src/data/schemaComponent/doDmlExecutor
+tests/dml_route_catalogue_4387.test.ts: ../src/server/routes/handlers/orchestratorMigration, ../src/data/schemaComponent/doDmlCatalogue, ../src/data/schemaComponent/doDmlEntries, ../src/data/schemaComponent/doDmlExecutor
+tests/do_dml_mechanism_mix_4385.test.ts: ../src/data/schemaComponent/doDmlCatalogue
+tests/feed_dispatch_settle_bound_6710.test.ts: ../src/agents/scheduled-agent
+tests/feed_refresh_goal_3787.test.ts: ../src/agents/scheduled-agent
+tests/heartbeat_watchdog_4234.test.ts: ../src/agents/scheduled-agent
+tests/index_list_goals_scheduled_1980.test.ts: ../src/agents/scheduled-agent
+tests/job-run-records-2964.test.ts: ../src/agents/scheduled-agent
+tests/job_synthesis_scheduled_agent.test.ts: ../src/agents/scheduled-agent
+tests/mesh_identity_s16_2426.test.ts: ../src/agents/scheduled-agent
+tests/mesh_identity_sweep_s3_2327.test.ts: ../src/agents/scheduled-agent
+tests/no_derived_consolidation_6503_g3_goals_tick.test.ts: ../src/agents/scheduled-agent
+tests/opportunity_hunt_3652.test.ts: ../src/agents/scheduled-agent
+tests/orm_dml_catalogue_4386.test.ts: ../src/data/schemaComponent/doDmlCatalogue, ../src/data/schemaComponent/doDmlEntries, ../src/data/schemaComponent/doDmlExecutor
+tests/pipeline_scheduled_goals.test.ts: ../src/agents/scheduled-agent
+tests/qa_run_sweep_catalog_1655.test.ts: ../src/agents/scheduled-agent
+tests/resource_goals_scheduled_1819.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-3123-parity.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-3124-parity.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-4205-dirty-check.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-4236-strategy-scan-baseline-record.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-s1-parity.test.ts: ../src/agents/scheduled-agent
+tests/schedule-3121-s3-parity.test.ts: ../src/agents/scheduled-agent
+tests/schedule_granularity_4235.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_agent_rpc_boundary.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_agent_tick_tenant_3179.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_discovery_no_view.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_discovery_profile_derived.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_failure_semantics.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals_config_4253.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals_social.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals_social_brief.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals_social_delivery.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_goals_watchdog_3788.test.ts: ../src/agents/scheduled-agent
+tests/scheduled_strategy_discovery.test.ts: ../src/agents/scheduled-agent
+tests/schedules_create_route.test.ts: ../src/agents/scheduled-agent
+tests/screening_schema_parity.test.ts: ../src/agents/scheduled-agent
+tests/sessions_runs_quota_2840.test.ts: ../src/agents/scheduled-agent
+tests/social_live_transport_pipeline_wiring.test.ts: ../src/agents/scheduled-agent
+tests/social_live_transport_wiring.test.ts: ../src/agents/scheduled-agent
+tests/strategy_scan_schedule.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item1_schedules_routes.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item2_callback_dispatch.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item3_reconcile_watchdog.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item4_think_declarations.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item5_async_jobs.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item6_schedule_maintenance.test.ts: ../src/agents/scheduled-agent
+tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
+tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
+tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
+tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
+Unused exports (705)
+src/actors/actorPorts.ts: ActorError
+src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
+src/actors/agentEmailRouting.ts: resolveEmailSecret
+src/actors/capabilityManifest.ts: capabilityStateDependencyRefusals
+src/actors/inMemoryActorAdapter.ts: STUB_ASSISTANT_REPLY
+src/actors/thinkAdapter.ts: PortCapabilityRefusalError, ThinkActorTurn, createThinkActorState, createThinkActorSchedule, createThinkActorSession, createThinkActorWorkspace, createThinkActorTurn
+src/agentic/chainGovernance.ts: resolveChainAuthority
+src/agentic/unitDrivers.ts: unitDriverFor
+src/agents/browserA2aDispatch.ts: BrowserA2ACapabilityDisabledError
+src/agents/did.ts: UNKEYED_CONTENT_LABEL, KEYED_HMAC_PROOF_TYPE, cleanLoginKey, cleanProviderId, hashToHex
+src/agents/judge.ts: JUDGE_ROUTE_SYSTEM, JUDGE_EVALUATE_SYSTEM
+src/agents/model.ts: getAiConfig, getAvailableAiModels, DEFAULT_AI_MODEL
+src/agents/nlqOptionsStrategy.ts: buildTypeRollup, OPTIONS_STRATEGY_EXAMPLES
+src/agents/orchestrator/chatAwaitBudget.ts: MIN_CHAT_AWAIT_POLL_MS, MAX_CHAT_AWAIT_POLL_MS
+src/agents/orchestrator/meshDoors.ts: getPaymentsAgentDoor, replayPipelineRunViaDoor
+src/agents/orchestrator/scheduleMaintenance.ts: screenerBaselineBindingStrategy
+src/agents/orchestrator/scheduledCallbacks.ts: recordReportStoreFailure
+src/agents/prompts/stockCopilotPrompt.ts: STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE, STOCK_COPILOT_SYSTEM_ROLE, STOCK_COPILOT_CAPABILITIES, buildStockCopilotCapabilities, buildStockCopilotTradingRule
+src/agents/registry.ts: getWorkflowByBinding
+src/agents/sandboxA2aDispatch.ts: SandboxA2ACapabilityDisabledError
+src/agents/tickerAgentName.ts: TICKER_PUSH_STALE_AFTER_INTERVALS
+src/agents/trading-agent.ts: TRADING_ERROR_CATALOG_CODES, classifyTradingError, logTradingDispatch, getTradingService, getTradingServiceByOperation, TRADE_WORKFLOW_BINDING, tradingConfig, tradingModelName
+src/agents/trading-trade-workflow.ts: TRADE_APPROVAL_STEP_IDS
+src/api/handlerContract.ts: apiJson
+src/api/honoAdapter.ts: matchContractRoute
+src/api/ingress.ts: JSON_RPC_ERROR_CODES, jsonRpcErrorResponse
+src/api/ingressSchemas.ts: scheduleWebhookOutcomeSchema
+src/api/opportunityHuntSchemas.ts: HUNT_EXECUTION_MODES, OpportunityHuntDirectionSchema, OpportunityHuntStrategySchema, OpportunityHuntPriceLevelsSchema, OpportunityHuntHoldingsStatusSchema, OpportunityHuntSetupSchema
+src/api/routeSchemas.ts: MeResponseSchema
+src/api/v2/app.ts: createCsrfMiddleware, csrfIngressMiddleware
+src/api/v2/domainSchemas.ts: GenericDomainRecordSchema, GenericDomainRequestSchema, ScheduleItemSchema, ScheduleMutationBodySchema, SagaRiskLimitsSchema, SagaTradeIntentSchema, JourneyGateCopySchema, PendingJourneyGateSchema, SagaJobRowSchema, ETradeTokenScopePresenceSchema, NlqPlanSchema, MarketDataProvenanceSchema, MarketDataQuoteSchema, MarketDataBarSchema, MarketDataFundamentalsSchema, ReportsListProjectionItemSchema, ResearchBrowseEntrySchema, SemanticSearchHitSchema, ResearchStageRowSchema, PrivacyPreferencesSchema, AdmtNoticeSchema, ExportSourceCoverageSchema, ErasureLegResultSchema, MemoryRecordSchema, CategoryRecordSchema, RevenueFamilyCutSchema, RevenueCoverageCutSchema, ReferralRecordSchema, AdRecordSchema, ExternalAdRecordSchema, CatalogPurchasePathSchema, CatalogDisplayEntrySchema, SubscriptionMoveParamsSchema, AccountSegmentParamsSchema, ProductIdParamsSchema, ProductVersionParamsSchema, ProductBulkMoveDetailParamsSchema, TenantIdParamsSchema, AgentCardSchema, AiSearchResultItemSchema, KnowledgeSearchResultSchema, AiSearchAgentResultItemSchema, EnrichmentProviderSchema, EnrichmentModeSchema, EnrichmentKillswitchStateSchema, EnrichmentRunSummarySchema, EnrichmentSymbolResultSchema, EnrichmentRunRecordSchema, EnrichmentQualitySummarySchema, EnrichmentCalibrationProposalSchema, MeshAgentEntrySchema, MeshCapabilityDoorEntrySchema, MeshIdentityRecordSchema, MeshCapabilityEntrySchema, AgentCapabilityManifestSchema, MeshAgentViewSchema, MeshSurfaceEntrySchema, MeshDoorEntrySchema, MeshDoorCostBudgetEntrySchema, MeshDoorViewSchema, MeshWorkflowEntrySchema, MeshChannelEntrySchema, MeshToolFamilyEntrySchema, PlatformCapabilityMechanismSchema, PlatformCapabilitySurfaceSchema, PlatformCapabilitySchema, MeshTraceSpineEntrySchema, ScheduleProvenanceSchema, ScheduleGoalSchema, ScheduleGoalsListResponseSchema, ScheduleGoalCreateBodySchema, ScheduleGoalCreateResponseSchema, ScheduleBuiltinGoalsResponseSchema, ScheduleOperationCatalogItemSchema, ScheduleOperationsResponseSchema, ScheduleTickSchema, ScheduleTicksResponseSchema, ScheduleTicksQuerySchema, JobRunRuleReferenceSchema, JobRunRecordSchema, MergedLedgerRunsResponseSchema, MergedLedgerRunsQuerySchema, ScheduleSystemInfoSchema, UnifiedScheduleRecordSchema, ScheduleSystemsResponseSchema, ScheduleSourceSchema, ScheduleListItemSchema, SchedulesListResponseSchema, SchedulesListQuerySchema, ScheduleCreateBodySchema, ScheduleCreateResponseSchema, ScheduleCancelBodySchema, ScheduleCancelQuerySchema, ScheduleCancelResponseSchema, ScheduleCancelAllBodySchema, ScheduleCancelAllResponseSchema, BulkScheduleBodySchema, BulkScheduleRowResultSchema, BulkScheduleResponseSchema, PendingScheduleApprovalSchema, ScheduleApprovalsResponseSchema, ScheduleApprovalDecisionResponseSchema, GoalApprovalsResponseSchema, GoalApprovalDecisionResponseSchema, ScheduleHomeFlagSchema, ScheduleChannelStateSchema, ScheduleFlagsResponseSchema, ScheduleFlagsBodySchema, ScheduleControlsFiringRateSchema, ArmedScheduleInventoryItemSchema, ScheduleControlsResponseSchema, ScheduleControlsPatchBodySchema, ScheduleWorkflowStageBodySchema, ScheduleWorkflowStageResponseSchema, ScheduleTriggerDiscoveryBodySchema, ScheduleTriggerDiscoveryResponseSchema, ScheduleUpdateBodySchema, ScheduleUpdateResponseSchema, SchedulePauseResponseSchema, ScheduleResumeResponseSchema, ScheduleTriggerResponseSchema, ScheduleGoalEnabledBodySchema, ScheduleGoalTriggerResponseSchema, ScheduleCallbacksResponseSchema, ScheduleIdParamsSchema, AsyncJobIdParamsSchema, AsyncJobProjectedRowSchema, AsyncJobsListResponseSchema, AsyncJobsListQuerySchema, AsyncJobSummarySchema, JobHistoryEntrySchema, JobHistoryResponseSchema, ChainIdQuerySchema, ChainStatusResponseSchema, ReconcileReportSchema, MeshTraceHopSchema, MeshTraceResponseSchema, TracesQuerySchema, RetentionPurgeReportSchema, WorkflowRunStageSchema, WorkflowRunArtifactSchema, WorkflowRunScheduleSchema, WorkflowRunDocumentsSchema, WorkflowRunSchema, WorkflowRunsSummarySchema, WorkflowRunsListResponseSchema, WorkflowRunsQuerySchema, TelemetryMetricSliceSchema, TelemetryBreakerSnapshotSchema, TelemetryRetrievalStatsSchema, TelemetryGatewayStatsSchema, EnrichmentProviderQualitySchema, CalibrationDecisionRowSchema, SchemaTableMetadataSchema, OtelArchiveObjectSchema, OtelCatalogEntrySchema, OtelConfigKeySchema, OtelRuntimeOverrideSchema, TransactionSnapDataSchema, ApiKeyMetadataSchema, PositionRiskRowSchema, PortfolioRiskTotalsSchema, BrokerOrderLegSchema, OptionsCatalogStrategySchema, OptionsConfigDocumentSchema, StrategyCandidateSchema, FlowLeaderboardItemSchema, FlowSummarySchema, IaaaSessionRotationSchema, IaaaRoleBindingSchema, IaaaRoleBindingInputSchema, IaaaGranterRevocationPassSchema, IaaaMembershipSchema, IaaaAccessRequestSchema, IaaaPermissionDenialSchema, IaaaRoleGrantSchema, IaaaReviewQueueItemSchema, IaaaLoggedInSessionSchema, IaaaLoggedInUserSchema, IaaaLoggedInUsersCoverageSchema, IaaaQuotaOverrideSchema, IaaaQuotaWindowSchema, IaaaPolicySnapshotSchema, IaaaPolicySnapshotInputSchema, IaaaPolicyProposalSchema, IaaaPolicyGrantChangeSchema, IaaaPolicyDecisionChangeSchema, IaaaBootstrapProposalSchema, IaaaBootstrapDivergenceSchema, IaaaStaleCleanupItemSchema, IaaaStaleCleanupReportSchema, IaaaIdentityLookupMatchSchema, IaaaUserProfileViewSchema, IaaaOffboardStepSchema, IaaaOffboardReportSchema, IaaaDelegationSchema, IaaaServiceTokenSchema, BrokerLegacyAccountSchema, BrokerLegacyPositionSchema, ApiKeyIdParamsSchema, PaymentGatewayStatusSchema, PaymentTransactionSchema, ScheduleWebhookFollowupResponseSchema, OptionsPanelScreenSchema, RankedStrategySchema, StrategyRiskReportSchema, OptionsBestTradePickSchema, OptionsScreenerFilterSchema
+src/api/v2/routes/domainBridge.ts: invokeDomainHandler
+src/api/v2/routes/mcpMountRoutes.ts: McpCatalogResponseSchema
+src/api/v2/routes/opportunityHuntRoutes.ts: requireHuntCallerMiddleware
+src/api/v2/schemas.ts: V2JobViewSchema
+src/api/wsRoutes.ts: isWsUpgradeRequest
+src/aspects/analyticsLakeAspect.ts: ANALYTICS_LAKE_ARCHIVE_FAILED, lakeBarEventsForArtifact
+src/aspects/errorCodes.ts: ERROR_CATALOG, DATA_FOUNDATION_CATALOG
+src/breakers/breakerDecorator.ts: BreakerFallbackError
+src/breakers/breakerPorts.ts: DEFAULT_BREAKER_POLICY
+src/client/AgenticWalletPanel.tsx: default
+src/client/AuditVaultPage.tsx: isAuditVaultView
+src/client/BillingServicingPanel.tsx: isValidBillingTab
+src/client/BrokerDynamicMenu.tsx: default
+src/client/DocsAndReportsPanel.tsx: ArtifactLink
+src/client/ErrorBoundary.tsx: default
+src/client/GoalScreenPanel.tsx: SAGA_TRACKING_KEY, loadSagaTracking, persistSagaTracking, clearSagaTracking
+src/client/MarketDataResearchHub.tsx: marketDataResearchProvenanceLabel, MarketDataResearchProvenanceBadge
+src/client/MorningDigest.tsx: digestRunStatus
+src/client/OptionsScreenerPage.tsx: OPTIONS_PRODUCT_NAV_NODE
+src/client/PatternsPanel.tsx: catalogEntryToPattern, parseCatalogEntryInput
+src/client/PaymentWorkflowAssurance.tsx: DEFAULT_FAKE_CONFIG, STORE_PRICE_FAMILIES
+src/client/ProductHub.tsx: isValidProductHubTab
+src/client/ProductsSection.tsx: isValidProductsSectionTab
+src/client/ScannerPanel.tsx: scanCounts, TypeRollupCards, MatrixBoard, default
+src/client/ScheduleControlsPanel.tsx: fetchScheduleControls
+src/client/ScheduledOptionsManager.tsx: TRIGGER_ROUTES, systemJobFor, DISCOVERY_REQUEST_LIMIT, buildDiscoveryRequests, discoveryDraftFromRequest, NO_VIEW_DEFAULT_MIN_POP, formatNextRun, formatPayloadValue, buildOptionsRunNowPayload, buildScheduleSubmission, parseSymbolsText, validateScheduleCriteriaClient
+src/client/SchedulesPanel.tsx: FREQUENCY_PRESETS, payloadSummary, SCREENING_CALLBACKS
+src/client/ScreenersHub.tsx: screenRunStatus, SCREEN_RUN_STATUS_LABELS, resolveSelectedRun
+src/client/SloPanel.tsx: formatSloStatus, formatSloPercent
+src/client/StockCriteriaPanel.tsx: RSI_BAND_LABELS, MOMENTUM_LABELS
+src/client/TradingApprovalsQueue.tsx: brokerLabelForTrade, PREVIEW_WINDOW_MS, parseApprovalStrategy, proposalExpiresAt
+src/client/UserAdminPanel.tsx: isPlatformUserView, fetchOwnUserView, fetchUserViewByLogin
+src/client/WorkflowCatalogPage.tsx: isWorkflowCatalogView
+src/client/WorkflowJobsPanel.tsx: jobAgeLabel, stuckJobLabel
+src/client/WorkflowsHub.tsx: PLATFORM_WORKFLOWS, WORKFLOWS_VIEWS, WORKFLOWS_VIEW_LABELS, WORKFLOWS_VIEW_ICONS
+src/client/accountBindingStore.ts: getCachedAccountBindings
+src/client/autoRefresh.ts: AUTO_REFRESH_CHANGED_EVENT, AUTO_REFRESH_ENDPOINT, AUTO_REFRESH_DEFAULT_STATE, getAutoRefreshInterval, hasServerAutoRefreshLoaded, applyAutoRefreshState
+src/client/billingPolicyApi.ts: assertOfferRulesView, assertStripePriceByPlanView, assertBillingPolicyFieldsView
+src/client/branding.ts: getBrand
+src/client/brokerEndpoints.ts: LEGACY_STATUS_ENDPOINT, NEUTRAL_STATUS_ENDPOINT, LEGACY_QUOTE_ENDPOINT, NEUTRAL_QUOTE_ENDPOINT, LEGACY_POSITIONS_ENDPOINT, NEUTRAL_POSITIONS_ENDPOINT, LEGACY_ACCOUNTS_ENDPOINT, NEUTRAL_ACCOUNTS_ENDPOINT, LEGACY_ALERTS_ENDPOINT, NEUTRAL_ALERTS_ENDPOINT, LEGACY_TRANSACTIONS_ENDPOINT, NEUTRAL_TRANSACTIONS_ENDPOINT, LEGACY_WATCHLISTS_ENDPOINT, NEUTRAL_WATCHLISTS_ENDPOINT, LEGACY_REMOTE_ORDERS_ENDPOINT, NEUTRAL_REMOTE_ORDERS_ENDPOINT, LEGACY_ALERT_DETAILS_ENDPOINT, NEUTRAL_ALERT_DETAILS_ENDPOINT, LEGACY_TRANSACTION_DETAILS_ENDPOINT, LEGACY_CREATE_WATCHLIST_ENDPOINT, NEUTRAL_CREATE_WATCHLIST_ENDPOINT, LEGACY_SAVE_WATCHLIST_ENDPOINT, NEUTRAL_SAVE_WATCHLIST_ENDPOINT, LEGACY_DELETE_WATCHLIST_ENDPOINT, NEUTRAL_DELETE_WATCHLIST_ENDPOINT, LEGACY_IV_HISTORY_ENDPOINT, NEUTRAL_IV_HISTORY_ENDPOINT, LEGACY_DISCOVERY_RUNS_ENDPOINT, NEUTRAL_DISCOVERY_RUNS_ENDPOINT, LEGACY_SCANS_ENDPOINT, NEUTRAL_SCANS_ENDPOINT, NEUTRAL_PROFILES_ENDPOINT
+src/client/brokerPortfolio.ts: accountFromPayload
+src/client/chat/AgentChatTabContent.tsx: AgentChatTabContentInner
+src/client/chat/types.ts: isShellRetainedTab
+src/client/commercialApi.ts: getAccount, listBundles, createBundle, approveBundle, deactivateBundle, bundleCheckout, bundlePurchase, OFFER_TRIGGERS
+src/client/components/AskAgentWidget.tsx: TAB_QUICK_PROMPTS
+src/client/components/AutopilotControlCenter.tsx: JOB_OUTCOME_STATUS_TONES, orderRefProvenance, AUTOPILOT_SOURCE_LINES
+src/client/components/NavigationMenu.tsx: LeftNavBar
+src/client/dataProvidersApi.ts: postFeedRun, postFeedJobAction, postFeedJobSchedule, postSeedTrigger, postEnrichJobAction, postAnalyzeJobAction, postGenerateJobAction, postDeliverJobAction, postPipelineChainAction, fmtFeedAge
+src/client/deepLinks.ts: deepLinkFromUrl, DEEP_LINK_CATALOG
+src/client/delegationContract.ts: formatBudgetCents
+src/client/designTokens.ts: persistDensity
+src/client/discoveryApi.ts: coerceDiscoveryRunSummary, coerceDiscoveryRunDetail
+src/client/featureFlagClasses.ts: getProductSurfaceFlags
+src/client/iaaaAdminApi.ts: offboardPrincipalApi
+src/client/iaaaAdminSections.ts: isIaaaAdminSection, normalizeIaaaAdminSection, parseIaaaAdminSectionDeepLink
+src/client/jobsApi.ts: listSystems, listScheduleCallbacks, createStageSchedule
+src/client/marketingHubView.ts: MARKETING_HUB_TAB, normalizeMarketingHubView, ADS_INNER_TABS, REFERRALS_INNER_TABS, SOCIAL_INNER_TABS, isAdsInnerTab, isReferralsInnerTab, isSocialInnerTab, parseMarketingHubDeepLink
+src/client/mcpCatalog.ts: MCP_CATALOG_URL
+src/client/navConfig.ts: PLATFORM_ADMIN_NAV_ID, isPersonaCompositionKey, navAudienceForAvailabilityId
+src/client/navPresets.ts: compositionKeyForPresetKey
+src/client/opportunityHuntView.ts: HUNT_SORT_DEFAULT
+src/client/options/DiscoveryRunsPanel.tsx: DISCOVERY_RUN_STATUS_LABELS, DISCOVERY_INPUT_MODEL_LABELS, countRankedCandidates, failedOutcomes, abstainedOutcomes, flagAbstainedOutcomes
+src/client/options/ResearchRunsPanel.tsx: default
+src/client/options/ScreeningActivityPanel.tsx: SCREENING_ACTIVITY_KIND_LABELS
+src/client/options/blackScholes.ts: normalPdf
+src/client/options/confidenceMethod.ts: recomputeConfidence
+src/client/options/cronTime.ts: NEW_YORK_TIME_ZONE
+src/client/options/researchSurface.ts: OPTIONS_RESEARCH_SURFACES
+src/client/paidScreenSubmit.ts: BROKER_UNAVAILABLE_MESSAGE
+src/client/persona.ts: readPersona, writePersona, personaAvailabilitySet
+src/client/portfolioRiskApi.ts: EXAMPLE_BUNDLE_CANDIDATE
+src/client/priceCatalogueApi.ts: assertPriceEntryView
+src/client/quotes/symbolSetResolver.ts: normalizeSymbols
+src/client/quotes/tickerVisibility.ts: TICKER_ENABLED_STORAGE_KEY, TICKER_ENABLED_CHANGED_EVENT
+src/client/roleGrantsApi.ts: ROLE_GRANT_ROLE_OPTIONS, grantRoleGrant, revokeRoleGrant
+src/client/routes.ts: getRouteUrl, getRouteAudience, getRouteSurface
+src/client/runDetails.ts: runDetailSectionLevel
+src/client/runLedgerReportRuns.ts: REPORT_RUNS_LEDGER_SYSTEM
+src/client/scannerApi.ts: getProfile
+src/client/scheduledOptionsManager/format.ts: formatPayloadValue
+src/client/scheduledOptionsManager/noView.ts: NO_VIEW_DEFAULT_MIN_POP
+src/client/screeningAdapters.ts: NO_SCREENING_PROVIDER_FOR_TENANT
+src/client/securityHubView.ts: isSecurityHubView
+src/client/stockCopilotApi.ts: setStockCopilotChannels
+src/client/tenantProviders.ts: TENANT_PROVIDERS_ENDPOINT, currentDataProviderLabel
+src/client/theme.ts: persistTheme
+src/client/typography.ts: persistTypography
+src/client/v2/operationClient.generated.ts: apiOptionsScreenRead, apiOptionsScreenRun, apiTapIndexListRefresh, generateReportAsset, getReportAsset, listReportAssets, pubDoorCatalogue, pubEmailChannel, pubManagedWebhookIngress, pubScheduleWebhookFollowup, pubSend, pubSlackTransactionSnap, pubSocialApprovalDecide, pubSocialApprovals, pubSocialBriefRead, pubSocialBriefWrite, pubSocialChannel, pubSocialPosts, pubSocialTokenHealth (operationClient)
+src/config/analyticsLakeConfig.ts: ANALYTICS_LAKE_TABLE_SETTING
+src/config/chatNlqModes.ts: CHAT_NLQ_MODE_SWITCH, CHAT_NLQ_MODE_SETTING_KEY, chatNlqModeSettingKey, levelsForChatNlq
+src/config/dlqDepthAlert.ts: DLQ_DEPTH_ALERT_ENV_VAR
+src/config/etapiConfig.ts: getCacheConfig
+src/config/etradeModes.ts: resolveEtradeRestSwitch
+src/config/featureFlags.ts: OPTIONS_PRODUCT_FLAG_PARENTS, getFeatureFlagParent, getOptionsProductParentFlag, SURFACE_FLAG_PARENTS, createFeatureFlagPort, CfFlagshipAdapter, EnvFeatureFlagAdapter, InMemoryFeatureFlagAdapter
+src/config/genesisConfig.ts: GENESIS_CONFIG_DEFAULTS
+src/config/inMemoryProcessingMode.ts: DEFAULT_IN_MEMORY_MODE_ENABLED, parseInMemoryMode, inMemoryModeSource
+src/config/otelConfigPort.ts: OTEL_CONFIG_OVERRIDES_TABLE, OTEL_CONFIG_OVERRIDE_AUDIT_TYPE, OTEL_RUNTIME_OVERRIDE_CACHE_TTL_MS, otelCatalogSeverityOverrideKey, otelRuntimeOverrideKeyDef
+src/config/otelModes.ts: OTEL_METRICS_SETTINGS_BUILTIN, OTEL_TRACES_SETTINGS_BUILTIN
+src/config/paymentsFlowModes.ts: paymentsFlowConfigErrorEvent
+src/config/privacyModes.ts: privacyDsarConfigErrorEvent
+src/config/researchJobConfig.ts: MIN_RESEARCH_SETTLEMENT_WAIT_MS, MAX_RESEARCH_SETTLEMENT_WAIT_MS
+src/config/restTwinsModes.ts: resolveAuditWriteRestSwitch
+src/config/screenerModes.ts: SCREENER_ND_CAPABILITY_IDENTITY, SCREENER_ND_MODE_SETTING_KEY
+src/config/sechubModes.ts: sechubFileConfig
+src/config/sloThresholds.ts: SLO_UPTIME_TARGET_SETTINGS_FIELD, SLO_P95_LATENCY_SETTINGS_FIELD, SLO_THRESHOLDS_UNCONFIGURED_CODE, readSloThresholds
+src/config/socialRewardLimits.ts: socialRewardTypeAvailable
+src/config/stuckRunAlert.ts: STUCK_RUN_ALERT_ENV_VAR
+src/config/tradesInMemoryMode.ts: TRADES_IN_MEMORY_ENV_VAR, DEFAULT_TRADES_IN_MEMORY_ENABLED, parseTradesInMemoryEnabled
+src/config/tradingAgentConfig.ts: TRADING_AGENT_SERVICE_IDS
+src/config/turnStepTimeout.ts: TURN_STEP_TIMEOUT_SETTINGS_FIELD, TURN_STEP_TIMEOUT_UNCONFIGURED_CODE
+src/config/vocabulary.ts: DEFAULTED_AXES, validateVocabulary, datasetIdsForProvider
+src/data/analyzedDatasetPorts.ts: ANALYZED_DATASETS_TABLE, compareAnalyzedArtifactsNewestFirst
+src/data/auditReportProjection.ts: AUDIT_REPORT_TEXT_MAX, capText
+src/data/billingPolicyPorts.ts: BILLING_POLICY_KEYS, assertBillingPeriodsAllowed, assertDunningRetryDelayDays, assertGracePeriodDays, assertDowngradeTiming, assertProrationBehavior, assertRepurchaseMigration, assertCfpayChannelFixedPriceUSD, assertTopUpMinUSD, assertTopUpMaxUSD, assertStripePriceByPlan, assertStripePriceByBundle
+src/data/billingServicing.ts: REFERRAL_RULES_NOTE
+src/data/createFleetRegistryPorts.ts: ensureFleetRegistrySchema
+src/data/createGovernancePorts.ts: createGovernanceAdapter
+src/data/createJobRunRecordPorts.ts: createEnsuredJobRunRecordAdapter, jobRunRecorderUnbound, ensureJobRunRecordsSchema
+src/data/createNavAdminConfigPorts.ts: ensureNavAdminConfigSchema
+src/data/createNavPresetPorts.ts: ensureNavPresetSchema
+src/data/createProposalLedgerPorts.ts: ensureProposalLedgerSchema
+src/data/createReportConfirmationPorts.ts: ensureReportConfirmationTables
+src/data/createResearchStoreD1Ports.ts: ensureResearchStoreTables
+src/data/createTraceRecordPorts.ts: ensureTraceRecordSchema
+src/data/createTradePorts.ts: SyncTradePortAdapter, tradesD1Enabled, tradesInMemoryEnabled
+src/data/createWorkItemEventPorts.ts: ensureWorkItemEventSchema
+src/data/d1AccountBindingAdapter.ts: createD1AccountBindingStore
+src/data/d1DataLifecycleAdapter.ts: createD1DataLifecycleDb, D1RecreateReportStore
+src/data/d1ForeignKeys.ts: D1_FK_ENFORCEMENT_FLAG
+src/data/d1MailSuppressionAdapter.ts: D1MailSuppressionKv
+src/data/d1McpStore.ts: createD1McpStoreDb, ensureMcpStoreSchema, sha256Hex
+src/data/d1MeshEvalAdapter.ts: ensureMeshEvalSchema
+src/data/d1MeshProposalAdapter.ts: ensureMeshProposalSchema
+src/data/d1MessageAdapter.ts: ACTOR_SESSION_AGENT
+src/data/d1PrivacyPreferencesAdapter.ts: D1PrivacyPreferencesKv
+src/data/d1ProposalsAdapter.ts: D1GrantProposalKvStore, D1AccessRequestKvStore, D1BootstrapProposalKvStore, POLICY_ACTIVE_ROW_ID, D1PolicyProposalKvStore, D1PermissionDenialKvStore
+src/data/d1UsageEventMirrorAdapter.ts: toMirrorRow
+src/data/deliveryDatasetPorts.ts: DELIVERY_DATASETS_TABLE, compareDeliveryArtifactsNewestFirst
+src/data/doSchemaMarker.ts: DO_SCHEMA_MARKER_TABLE
+src/data/doSchemaMigrations.ts: SCHEMA_MIGRATIONS_LEDGER_TABLE
+src/data/drizzleSchemas.ts: tenantInsertSchema, platformInsertSchema, jobPipelineDefinitionSelectSchema, jobPipelineDefinitionVersionSelectSchema, jobPipelineInstanceSelectSchema, jobRunRecordSelectSchema, jobStageEventSelectSchema
+src/data/enrichedDatasetPorts.ts: compareEnrichedArtifactsNewestFirst
+src/data/externalDdl.ts: substituteTemplateParams, tryExternalTableSql, tryExternalIndexSql, getExternalSeedStatements, getAllExternalSchemaStatements, externalDropTableSql
+src/data/generatedDatasetPorts.ts: GENERATED_DATASETS_TABLE, compareGeneratedArtifactsNewestFirst
+src/data/inMemoryJobPipelineAdapter.ts: InMemoryJobPipelineStores
+src/data/jobStageEventPorts.ts: JOB_STAGE_EVENTS_TABLE
+src/data/journalPorts.ts: JOURNAL_ACCOUNT_CODES
+src/data/learningsStorePorts.ts: createInMemoryLearningsStore
+src/data/lifecyclePorts.ts: DEFAULT_REFERRAL_EXPIRY_PERIOD_MS, DEFAULT_REFERRAL_TRIAL_PLAN_ID, isEarningVested
+src/data/migrationReconciler.ts: REFERENTIAL_SPINE_MIGRATION_VERSION
+src/data/migrations/index.ts: DRIZZLE_JOURNAL
+src/data/nativeLedgerPorts.ts: NATIVE_LEDGER_SESSION_PREFIX, parseNativeRail, validateNativeLedgerInput, nativeGatewayRef
+src/data/navPresetPorts.ts: NAV_PRESET_NAME_MAX_LENGTH
+src/data/offerSuppressionPorts.ts: INTERRUPTIVE_OFFER_TRIGGERS
+src/data/ormColumnMaps.ts: CANONICAL_REPORT_COLUMN_MAP, WEBHOOK_REPLAY_COLUMN_MAP, WATCHLIST_COLUMN_MAP, OPTIONS_CHAIN_CACHE_COLUMN_MAP
+src/data/platformUrlCatalog.ts: extractCatalogParams
+src/data/priceCataloguePorts.ts: PREMIUM_PRICE_FAMILIES, isPremiumPriceFamily, assertPriceApprovalStatus
+src/data/productAccess.ts: GOAL_CHAT_REACHABILITY, CREATED_PRODUCT_PANEL_SURFACE, CREATED_PRODUCT_NOT_ROUTABLE_NOTE
+src/data/productBundles.ts: round2, isBundleEntitlementLive, isBundlePurchaseLive
+src/data/productCatalogue.ts: productId, FAMILY_GATE_KEY, PREMIUM_FAMILY_FOR_PER_RUN, PRODUCT_SERVING_CAPABILITIES, resolveProductPrice, createdProductId
+src/data/productMarketing.ts: FUNNEL_STAGES
+src/data/productPorts.ts: assertProductKind
+src/data/productRollout.ts: ROLLOUT_STAGES, rolloutKey
+src/data/promotionsReadAdapter.ts: readPromotionsActiveCheck
+src/data/proposalLedgerPorts.ts: PROPOSAL_STATES
+src/data/referralCodePorts.ts: assertCodeCap, isCodeExpired
+src/data/refundPorts.ts: assertRefundRail, assertRefundStatus, MS_PER_DAY
+src/data/schemaComponent/d1Catalogue.ts: D1_MIGRATION_VERSIONS, DEFAULT_D1_MIGRATION_SQL_SHAPE, D1_MIGRATION_SQL_SHAPES, d1StatementSql, d1IndexSql
+src/data/schemaComponent/equalityHarness.ts: splitStatements, emptyDiff
+src/data/schemaComponent/recreateRunner.ts: renameTarget, legOfEntry
+src/data/schemaComponent/schemaErrors.ts: SCHEMA_ERROR_CATALOG
+src/data/schemaComponent/statementCodes.ts: statementCodeAction
+src/data/seedRowStores.ts: createInMemorySeedRowStore
+src/data/shardJobProjection.ts: jobKeysForOutcome, resultJsonForOutcome
+src/data/socialRewardModel.ts: SOCIAL_REWARD_TYPES, grantRemainder
+src/data/stageClaimsStore.ts: STAGE_CLAIMS_TABLE
+src/data/subscriptionPorts.ts: round2
+src/data/tradePorts.ts: SyncTradePortAdapter
+src/data/usageBilling.ts: subscriptionDisplayStatus, buildUsageBillingView
+src/enrichment/enrichmentPorts.ts: YAHOO_MINUTE_INTERVALS, ALPACA_MINUTE_MAX
+src/features/scheduleChannelFlags.ts: SCHEDULE_CHANNEL_DEFAULTS
+src/gateway/createGatewayPorts.ts: resetGatewayStats
+src/gateway/gatewayPorts.ts: GATEWAY_CACHE_KEY_MAX_CHARS
+src/mcps/openaimp/agentDbReadCommands.ts: chainStatusForMcp, jobsHistoryForMcp, auditHistoryForMcp, reportsListForMcp
+src/mcps/openaimp/cancelOrderCommands.ts: readLimitsFor
+src/mcps/openaimp/chainJobCommands.ts: chainRunBridgeFromContext
+src/mcps/openaimp/commands.ts: ExecuteNlqCommand, ManageReferralsCommand, ManageExternalAdsCommand, GetAuditEventsCommand
+src/mcps/openaimp/handler.ts: createOpenaimpMcpServer
+src/mcps/openaimp/index.ts: isStockCopilotTool, GENERATED_SUPRARSI_BROWSER_TOOLS, GENERATED_SUPRAPUB_SNAP_TOOLS
+src/mcps/openaimp/jobStageControlCommands.ts: STOCK_STAGE_OPERATIONS
+src/mcps/public/publicMcp.ts: PUBLIC_MCP_PROTOCOL_VERSION
+src/mcps/public/publicTradingMcp.ts: PublicTradingMcpError
+src/mcps/v2/mcpHonoBridge.ts: normalizeMcpAcceptRequest
+src/mcps/v2/server.ts: createV2McpServer, SCANNER_MCP_TOOL_METADATA, registerLegacyMcpToolsOnV2Server
+src/mlsecops/modelPromptRegistry.ts: REGISTRY_VERSION, modelPinFor
+src/models/verifier.ts: verifyOutput
+src/observability/otelBackend.ts: otelBackendSignalPath
+src/observability/otelIngestion.ts: NOOP_OTEL_INGESTION_LOG
+src/observability/otelJobPipeline.ts: OTEL_JOB_PIPELINE_COMPONENT
+src/observability/otelLogs.ts: createOtlpHttpLogExporter, otelLogRecordForEvent
+src/observability/otelMessages.ts: renderCatalogTemplate, OBS_ALERT_RULES
+src/observability/otelMetrics.ts: extractMetricSeries
+src/observability/otelMetricsProvider.ts: resolveOtelMetricsConfig
+src/observability/otelMetricsRecorder.ts: OTEL_METRICS_J1J7_COMPONENT, API_REQUEST_LATENCY_SAMPLE_CAP
+src/observability/otelResource.ts: OTEL_SERVICE_NAME_ATTRIBUTE
+src/observability/otelTraces.ts: newSpanTraceId
+src/observability/otelTracesProvider.ts: resolveOtelTracesConfig
+src/observability/resourceEventGuard.ts: RESOURCE_OPS, RESOURCE_TRIGGERS, OTHER_BUCKET, MAX_NS_LENGTH, MAX_CALLER_LENGTH, MAX_STATEMENT_LENGTH, MAX_TENANT_ID_LENGTH, MAX_RUN_ID_LENGTH, fingerprintStatement
+src/orchestrate.ts: catalogAgent, MAX_REVISIONS, MAX_TOTAL_STEPS, MAX_PLAN_STEPS, supervisorPrompt
+src/orchestrations/orchestrationStatus.ts: orchestrationStatusById
+src/orchestrations/socialDigestFeed.ts: SOCIAL_FEED_SOURCE_SWITCH
+src/outcomes/outcomeAspects.ts: withLogging, withExceptionHandling, withSecurity
+src/payments/draftOwners.ts: DRAFT_OWNER_NAMESPACE, DRAFT_OWNER_KEY_PREFIX
+src/payments/ledger.ts: PAYMENTS_AGENT_SESSION_PREFIX, utcTodayKey
+src/platforms/tekhub/worker.ts: TEKHUB_CAPABILITIES, default
+src/privacy/privacyDsar.ts: PRIVACY_DSAR_MODE_SWITCH
+src/retrieval/createRetrievalPorts.ts: createVectorSearchAdapter
+src/retrieval/hybridRetrieval.ts: DEFAULT_GRAPH_TOP_K, RELATION_ORDER, fuseGraphRows
+src/rsi/trialLedger.ts: canonicalizeTrialEvent, computeTrialEventHash
+src/schedule.ts: SECONDS_PER_DAY
+src/sechubWorkerEntry.ts: SECHUB_SERVED_PREFIXES
+src/server/routes/handlers/brokerCodedError.ts: codedBrokerFailure
+src/server/routes/handlers/brokerConnect.ts: ALPACA_CONNECT_CODES, alpacaConnectMessage
+src/server/routes/handlers/brokerEnvironment.ts: resolveBrokerEnvironmentDefault, resolveSharedTradingEnvironment
+src/server/routes/handlers/brokerOptions.ts: handleBrokerOptionsStoredReads
+src/server/routes/handlers/brokerScreen.ts: gatherQuotes
+src/server/routes/handlers/dataLifecycle.ts: createDataLifecycleKvStores, lastRecreateKey
+src/server/routes/handlers/kvWipe.ts: KV_WIPE_ROWS
+src/server/routes/handlers/meter.ts: createMeterTierResolver
+src/server/routes/handlers/orderPayloadHash.ts: normalizeOrderPayload, canonicalize, orderPayloadShortHash
+src/server/routes/handlers/platformTenants.ts: isTenantIdShaped
+src/server/routes/handlers/restToolBridge.ts: restToolContext
+src/server/routes/handlers/sagaEntry.ts: SagaEntryError
+src/server/routes/handlers/tradingIntegrations.ts: VOICE_TURN_PATH, copilotChannelDisabledRefusal
+src/server/routes/handlers/workflowRuns.ts: readWorkflowRunJobs, readWorkflowRunTransitions, readPipelineRunStagesFromDispatcher
+src/server/routes/nav.ts: classifyNavPersona
+src/server/routes/otel.ts: OTEL_INGESTION_ROUTE, OTEL_METRICS_INGESTION_ROUTE
+src/server/routes/otelArchive.ts: OTEL_ARCHIVE_AUDIT_TYPE
+src/server/routes/otelConfig.ts: OTEL_CONFIG_AUDIT_TYPE
+src/server/routes/otelSlo.ts: OTEL_SLO_AUDIT_TYPE
+src/server/routes/pipelinePolicyWorkerApi.ts: PIPELINE_POLICY_PATH, isPipelinePolicyWorkerApiPath
+src/server/routes/quotaPolicyWorkerApi.ts: QUOTA_POLICY_PATH, isQuotaPolicyWorkerApiPath
+src/server/routes/workerChannelContext.ts: workerChannelOrm, workerChannelPortsDeps, workerChannelStockScreenPort, workerScheduleScreenerFollowups
+src/services/adaptationAudit.ts: ensureAdaptationAuditTable
+src/services/agentConfigResolver.ts: AGENT_CONFIG_PINS_ENV, parseAgentConfigPins, agentConfigPinFor, AGENT_CONFIG_WRITE_EVENT, AGENT_CONFIG_WRITE_REFUSED_EVENT
+src/services/agentScheduleCapability.ts: agentExcludedGoalOperationReason, frequencyFloorRefusal, AGENT_SCHEDULE_APPROVAL_GATED_ACTIONS
+src/services/agentWorkspace.ts: InMemoryWorkspaceStorage, DOAgentWorkspace
+src/services/analyzeJobs.ts: ANALYZE_JOB_RUN_FAILED, ANALYZE_RULE_SETS, ANALYZE_ALL_RULE_SETS, ANALYZE_GAP_REASONS, ANALYZE_DEFAULT_THRESHOLDS, ANALYZE_JOB_DEFAULTS, ANALYZE_DEFAULT_RULE_SETS
+src/services/autopilotMonthlyEvaluation.ts: AUTOPILOT_EVALUATE_URL
+src/services/autopilotPolicy.ts: marketDateKey, openNotionalForSymbol
+src/services/autopilotVerdictTrend.ts: AUTOPILOT_VERDICT_TREND_ENV
+src/services/betaService.ts: BETA_BENCHMARK, BETA_WINDOW, BETA_MIN_OBSERVATIONS
+src/services/bizCopilotChannels.ts: BIZCOPILOT_CHANNEL_LABELS
+src/services/bizCopilotTenants.ts: BIZCOPILOT_REGISTRATION_ID
+src/services/cfpayChannel.ts: CHANNEL_PAID_STATUSES, extractStatusString, extractField, extractComparableTotal
+src/services/cfpayLedger.ts: CFPAY_LEDGER_SESSION_PREFIX
+src/services/cfpayMonetization.ts: ALLOWED_NETWORKS
+src/services/checkoutPortGuard.ts: CHECKOUT_BREAKER_IDS
+src/services/comparisonRunner.ts: COMPARISON_PROMPT_CONTRACT_CAP, generateLlmIdeaDetails
+src/services/completionTrigger.ts: COMPLETION_TRIGGER_KEY, COMPLETION_TRIGGER_STATES
+src/services/consolidatedCronEntries.ts: observeScheduleWatchdogHeartbeat
+src/services/consolidatedScheduling.ts: SCHEDULE_TIMING_KINDS, SCHEDULE_LIFECYCLE_ACTIONS, scheduleLifecycleAuditEvent, isGoalScheduleAuditEvent
+src/services/copilotChannels.ts: COPILOT_REGISTRATION_IDS
+src/services/copilotVoiceBackend.ts: COPILOT_VOICE_BACKENDS, isCopilotVoiceBackendId, COPILOT_VOICE_BACKEND_DEFAULTS, VOICE_BACKEND_DEFAULTS, parseStoredCopilotVoiceBackend, parseEnvCopilotVoiceBackendEntries
+src/services/correlationService.ts: CORRELATION_WINDOW, CORRELATION_MIN_OBSERVATIONS
+src/services/cvarOptimizer.ts: NO_TRADE_ALTERNATIVE
+src/services/discoveryAlerts.ts: formatDiscoveryAlert
+src/services/durableFibers.ts: fiberIdForRunId
+src/services/enrichJobs.ts: ENRICH_JOB_RUN_FAILED, ENRICH_SNAPSHOT_ELEMENTS, ENRICH_SCREENING_ELEMENTS, ENRICH_SERIES_ELEMENTS, ENRICH_ALL_ELEMENTS, resolveFundamentalsJoinMode, resolveTechnicalsJoinMode, ENRICH_JOB_DEFAULTS, extractQuoteFields
+src/services/etradeExecutionGate.ts: EtradeGateError
+src/services/eventCalendar.ts: EVENT_CALENDAR_CACHE_TTL_MS, EVENT_CALENDAR_CACHE_MAX_ENTRIES, EVENT_CALENDAR_MAX_SCAN_FETCHES (eventCalendar)
+src/services/goalDrivenScreen.ts: runGoalOptionsLegViaWorkflow, runGoalStockLegViaWorkflow
+src/services/goalGather.ts: GATHER_REQUEST_MARKER
+src/services/goalScenarioEngine.ts: DEFAULT_SHOCK_GRID, discoveryThresholdsFromConfig
+src/services/hedgeProposals.ts: HEDGE_POLICY
+src/services/indexListJob.ts: createIndexListRefreshExecutor, expandIndexGroup, ETF_EXCLUDE_SYMBOLS
+src/services/journalRecognition.ts: JOURNAL_DEFERRED_ACCOUNT, JOURNAL_REVENUE_ACCOUNT
+src/services/judgeScoreFeedback.ts: JUDGE_SCORE_FEEDBACK_ENV, recordJudgeScoreForTurn
+src/services/kernelDiscoveryMapping.ts: mapKernelCandidateToNameFit (kernelDiscoveryMapping)
+src/services/learnings.ts: createInMemoryLearningsStore, supersedeLearning
+src/services/marketDataResearch.ts: marketDataResearchLiveUnavailableError, isProvenancedOrderPriceSource, marketDataResearchProvenanceNote (marketDataMod)
+src/services/memoryConsolidation.ts: MEMORY_CONSOLIDATION_META_DOMAIN, MEMORY_CONSOLIDATION_ENV
+src/services/meshDoorBudgets.ts: MESH_DOOR_BUDGET_EXCEEDED, MESH_DOOR_BUDGET_INVALID_COST, MESH_DOOR_BUDGET_LEDGER_MISSING
+src/services/meshProposalPipeline.ts: MESH_PROPOSAL_NO_FALSIFICATION, MESH_PROPOSAL_EVIDENCE_BAR, MESH_PROPOSAL_NOT_CHECKED, MESH_PROPOSAL_NO_FILER, MESH_PROPOSAL_NOT_FOUND, MESH_PROPOSAL_SIGNAL_MISMATCH
+src/services/meteredPaymentGate.ts: METERED_GATE_DEFAULT_TIER
+src/services/oasfRecords.ts: OASF_RECORD_AUTHORS, OASF_PUBLIC_BASE_URL
+src/services/optionsChainJobDefinition.ts: OPTIONS_CHAIN_JOB_KIND, OPTIONS_CHAIN_ROOT_EXECUTION_MODE
+src/services/optionsRegenerate.ts: REGENERATE_REQUIRED_FIELDS
+src/services/orderCancellation.ts: cancelScopedOrders
+src/services/outcomeTracking.ts: OUTCOME_TRACKING_TABLE, ensureOutcomeTrackingTable
+src/services/paymentWorkflowSubmission.ts: PAYMENT_WORKFLOW_BINDING
+src/services/payments.ts: WEBHOOK_GATEWAYS
+src/services/platformDomainCommands.ts: PAYMENTS_SWITCH_NAMES, computePaymentsModeForCommand, computeMemoryReadCapMode
+src/services/portfolioRisk.ts: OPTION_CONTRACT_MULTIPLIER, isOptionPosition
+src/services/positionSizing.ts: navBandPctForRiskScore
+src/services/premiumQuota.ts: UNATTRIBUTED_PREMIUM_TENANT
+src/services/privacyReconcileService.ts: CHAIN_RECONCILE_DEFAULT_ACTOR, RECONCILE_PROVENANCE_WRITER, D1_USAGE_EVENTS_SOURCE_INSTANCE
+src/services/productMixReview.ts: PRODUCT_MIX_PRODUCTS, defaultProductMixGroupKey
+src/services/proposalChallengerBridge.ts: CHALLENGER_GENERATION_DEFAULTS (proposalChallengerBridge)
+src/services/providerConnections.ts: listScreenConnectionAccounts
+src/services/providerUxLinks.ts: workflowRunUrl, providerUxLine
+src/services/publicTrading.ts: PUBLIC_NO_PAPER_MODE_CODE, parsePublicOrderId, parsePublicOrderStatus
+src/services/receiptSurface.ts: TIER_DECISION_TYPE, readTierDecisions, readGatewayRows
+src/services/recommendationBundle.ts: BUNDLE_DISCLAIMER (recommendationBundle)
+src/services/recommendationKernel.ts: STATUS_TIERS, outlookForThesis, createResearchGateHandlers
+src/services/reflection.ts: REFLECTION_REVIEW_SYMBOL, reflectionFindingFamily
+src/services/refundService.ts: applyRefundEntitlements
+src/services/researchEconomics.ts: payoffAtExpiry, findBreakevens, lossDecomposition
+src/services/researchEnrichHandoff.ts: takeResearchEnrich
+src/services/researchFeedHandoff.ts: peekResearchFeed, takeResearchFeed
+src/services/researchGates.ts: gateDataIntegrity, gateContractIntegrity, gateQuoteQuality, gateStrategyIntegrity, gateRiskReview, gatePublication
+src/services/researchTaskLedger.ts: DEFAULT_RETENTION_MS, DEFAULT_ESCALATED_RETENTION_MS
+src/services/riskPolicyEngine.ts: POLICY_LIMIT_BOUNDS, defaultLimits, POLICY_VERDICT_PROPOSER_DID, POLICY_VERDICT_KEY_LABEL
+src/services/runDetails.ts: RUN_DETAIL_MESSAGE_CATALOG_VERSION
+src/services/runLedgerReads.ts: projectedJobToWorkflowRunJobRow, carriesOutcomeFacts, d1JobRunRecordToOutcomeRow
+src/services/runSummaries.ts: canonicalDiscoveryRunId
+src/services/scheduleControls.ts: resolveEffectiveScheduleFiringRateAlert, resolveEffectiveHeartbeatInterval, resolveEffectiveHeartbeatWatchdogStaleAfter, resolveEffectiveScheduleDueGuard, resolveEffectiveStaleAsyncJobReap, resolveEffectiveResearchScheduleUtcHour, resolveEffectiveGoalRunRetention, countScheduleFiringsInWindow
+src/services/scheduleKinds.ts: SCHEDULE_KIND_RULES
+src/services/scheduleSystems.ts: findScheduleSystem
+src/services/scheduleWatchdog.ts: INVALID_CRON_CODE, expectedDurableScheduleTickMs
+src/services/scheduledBrokerGuard.ts: brokerDisplayName
+src/services/scheduledEffectiveMode.ts: isEffectiveModeSource
+src/services/screenerReportUrl.ts: FALLBACK_APP_BASE_URL
+src/services/screenerTaskLedger.ts: DEFAULT_RETENTION_MS, DEFAULT_ESCALATED_RETENTION_MS
+src/services/screeningActivity.ts: SCREENING_ACTIVITY_TABLE
+src/services/screeningFlags.ts: SCREENING_ROLLOUT_STAGES
+src/services/stockCopilot.ts: STOCK_COPILOT_UNSUPPORTED_BROKER, alpacaPortfolioRiskSource, signalConditionedForwardReturns
+src/services/stockCopilotCadence.ts: PLATFORM_MINIMUM_CADENCE_MINUTES
+src/services/stockCopilotConfiguration.ts: isIndexPreset
+src/services/stockCopilotExecutionMode.ts: DEFAULT_COPILOT_EXECUTION_MODE, parseCopilotExecutionMode
+src/services/stockCopilotLearningPolicy.ts: COPILOT_LEARNING_POLICY_ENV
+src/services/stockCopilotRsiMode.ts: DEFAULT_COPILOT_RSI_MODE
+src/services/stockCopilotSessions.ts: DEFAULT_COPILOT_SESSIONS
+src/services/stockCopilotStore.ts: COPILOT_POSITIONS_TABLE
+src/services/strategyBankReselection.ts: DEFAULT_RESELECTION_CONFIG
+src/services/strategyComposition.ts: hasStockLeg
+src/services/strategyReviews.ts: ensureStrategyReviewsTable
+src/services/strategyWeightsV2.ts: proposeWeightAdjustments, afterCost
+src/services/subscriptionActivation.ts: assertPlanApprovedAndActive
+src/services/tradingRunOutcome.ts: tradingRunOutcomeId
+src/services/unifiedLedger.ts: LEDGER_RECORD_ROUTE, LEDGER_READ_ROUTE, postLedgerRun, fetchLedgerRuns
+src/services/unifiedScheduleManagement.ts: reconcileNightlyResearchSchedule, workflowStageScheduleToRecord
+src/services/usageBillingSurface.ts: USAGE_BILLING_MAX_LIMIT
+src/services/versionMoves.ts: BULK_MOVE_DEFAULT_LIMIT
+src/services/webSearch.ts: WEB_SEARCH_DEFAULT_COUNT, WEB_SEARCH_MAX_COUNT, WEB_SEARCH_TIMEOUT_MS, WEB_SEARCH_USER_AGENT, clampWebSearchCount, SEARXNG_SEARCH_PATH, SearxngWebSearchProvider, DUCKDUCKGO_HTML_ENDPOINT, BRAVE_SEARCH_ENDPOINT, BraveWebSearchProvider, WEB_SEARCH_PROVIDERS, DEFAULT_WEB_SEARCH_CHAIN
+src/shared/optionsEconomics.ts: intrinsicValue
+src/shared/riskMath.ts: terminalPriceCdf
+src/supra/supraaud/adapters/createAuditEventPorts.ts: createEnsuredAuditEventAdapter, ensureAuditEventSchema
+src/supra/supraaud/adapters/createAuditPolicyPorts.ts: ensureAuditPolicySchema
+src/supra/supraaud/core/identity.ts: SUPRAAUD_IDENTITY
+src/supra/supraaud/index.ts: SUPRAAUD_IDENTITY, AUDIT_POLICY_DEFAULT_MODE, AUDIT_CHAIN_PRUNE_DEFAULT_BATCH_SIZE, AUDIT_CHAIN_PRUNE_DEFAULT_MAX_PER_RUN, AUDIT_CHAIN_GENESIS_PREV_HASH, sha256Hex, canonicalJson, auditPayloadHash, auditChainEntryHash, D1_AUDIT_MAX_APPEND_ATTEMPTS, ensureAuditEventSchema, createEnsuredAuditEventAdapter
+src/supra/supraaud/ports/auditPolicyPorts.ts: AUDIT_CHAIN_PRUNE_DEFAULT_BATCH_SIZE, AUDIT_CHAIN_PRUNE_DEFAULT_MAX_PER_RUN, sha256Hex, canonicalJson
+src/supra/supradoc/adapters/documentPublish.ts: publishDocumentByReference
+src/supra/supradoc/adapters/fetch.ts: fetchSupraDocReport
+src/supra/supradoc/adapters/reportAiSearchIndex.ts: AI_SEARCH_REPORT_INDEX_FAILED
+src/supra/supradoc/client/runExport.ts: downloadBytesFile, buildCsv, utcRunStamp, fetchOptionsDataForExport
+src/supra/supradoc/config/index.ts: SUPRADOC_CONFIG
+src/supra/supradoc/config/reportBodyStore.ts: REPORT_BODY_STORE_ENV_KEYS
+src/supra/supradoc/core/contentRenderers.ts: stableJsonStringify
+src/supra/supradoc/core/generateApply.ts: supraDocGenerateStepHandler
+src/supra/supradoc/core/generateJobs.ts: GENERATE_JOB_RUN_FAILED, GENERATED_REPORT_MAX_BODY_CHARS, GENERATE_CANONICAL_SOURCE, GENERATE_ALL_REPORT_KINDS, LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE, mapLegacyGenerateReportKindToSupraDocType, GENERATE_ALL_FORMATS, mapLegacyGenerateFormatToSupraDocFormat, GENERATE_JOB_DEFAULTS, GENERATE_DEFAULT_REPORTS, GENERATE_DEFAULT_FORMATS
+src/supra/supradoc/core/pdfConformance.ts: PDF_UA_NOT_CONFORMANT_REASON, PDF_A_NOT_CONFORMANT_REASON, FONTS_NOT_EMBEDDED_REASON, isPdfUaConformant
+src/supra/supradoc/core/renderers/discoveryReportPdf.ts: registerDiscoveryContentRenderer, toDiscoveryContentModel
+src/supra/supradoc/core/renderers/goalScreenReports.ts: GOAL_SCREEN_CSV_HEADERS, GOAL_SCREEN_ARTIFACT_PREFIX, buildGoalScreenTable, registerGoalScreenContentRenderer, toGoalScreenContentModel
+src/supra/supradoc/core/renderers/pdfDrawing.ts: PDF_PAGE_W, PDF_PAGE_H, PDF_PRINT_LABEL, PDF_PRINT_FAINT, newPage, renderTableHeader
+src/supra/supradoc/core/renderers/strategyReport.ts: strategyReportCandidates, strategyReportTitle
+src/supra/supradoc/core/reportPipeline.ts: OPTIONS_ARTIFACT_FORMATS, optionsFormatOutcome, runOptionsArtifactFormats, optionsResultCoverage, optionsArtifactsFromShardRows
+src/supra/supradoc/core/stockArtifacts.ts: STOCK_XLSX_KEY_PREFIX, STOCK_XLSX_LATEST_KEY, STOCK_CSV_LATEST_KEY
+src/supra/supradoc/core/stockReportFormatStatus.ts: isStockReportFormatStatus
+src/supra/supradoc/core/types.ts: SUPRADOC_NO_ANALYZED_ARTIFACT
+src/supra/supradoc/doors/capabilities.ts: SUPRADOC_NOT_LANDED
+src/supra/supradoc/doors/schema.ts: SUPRADOC_TYPES, SUPRADOC_FORMAT_LIST, SupraDocDataByType, SupraDocOutcome, SupraDocAssetMeta
+src/supra/supradoc/ports/index.ts: SUPRADOC_SUBSTRATE_PORTS, SUPRADOC_SHARED_PORTS, SUPRADOC_EXTRACTION_MAP, SUPRADOC_PORTS
+src/supra/supradoc/publish.ts: publishDocumentByReference
+src/supra/supraexe/core/identity.ts: SUPRAEXE_IDENTITY
+src/supra/supraexe/core/tradingDoorSchemas.ts: tradeActionSchema, tradeOrderTypeSchema, optionLegSchema
+src/supra/supraexe/doors/approvalTicketDoor.ts: getSlackApprovalTicketDoor
+src/supra/supraexe/index.ts: SUPRAEXE_IDENTITY, TRADING_DOORS, sendPreTradeApprovalTicketViaDoor
+src/supra/supraexp/composition/equityHubComposition.ts: EQUITYHUB_INVENTORY_ROWS (expBarrel)
+src/supra/supraexp/doors/index.ts: SUPRAEXP_DOORS
+src/supra/supraexp/generated/schemaSections.ts: dereferenceRefs (expBarrel)
+src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx: RUN_SCHEMA
+src/supra/supraexp/hubs/equityhub/index.ts: SUPRAEXP_HUBS_EQUITYHUB, EQUITYHUB_SURFACES (expBarrel)
+src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCards (expBarrel)
+src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestHeader (expBarrel)
+src/supra/supraexp/invhub/registry.ts: invHubAreaSurface (expBarrel)
+src/supra/supraexp/seam/fluent.tsx: mergeClasses, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, CalendarAddRegular, CalendarRegular, PlayRegular, ensureResizeObserver (expBarrel)
+src/supra/supraflo/adapters/analyzePipelineJobs.ts: buildAnalyzePipelineJobDefinition, ANALYZE_NOT_CONFIGURED, analyzeNotConfigured
+src/supra/supraflo/adapters/chainPipelineJobs.ts: buildChainPipelineJobDefinition
+src/supra/supraflo/adapters/enrichPipelineJobs.ts: buildEnrichPipelineJobDefinition, ENRICH_NOT_CONFIGURED, enrichNotConfigured
+src/supra/supraflo/adapters/generatePipelineJobs.ts: GENERATE_NOT_CONFIGURED, generateNotConfigured, buildGeneratePipelineJobDefinition
+src/supra/supraflo/adapters/index.ts: consumeAnalysisDoneMessage, generateRunPdfViaStageConsumer, SUPRAFLO_ADAPTERS
+src/supra/supraflo/adapters/jobPipelineWorkflow.ts: createJobPipelineWorkflowTerminator, createJobPipelineWorkflowRestart, createJobPipelineWorkflowEventSender
+src/supra/supraflo/adapters/paymentWorkflow.ts: PAYMENT_WORKFLOW_BINDING, PAYMENT_VERIFICATION_TIMEOUT
+src/supra/supraflo/adapters/researchPipelineJobs.ts: RESEARCH_FEED_STEP, RESEARCH_ENRICH_STEP, RESEARCH_GENERATE_STEP, RESEARCH_DELIVER_STEP
+src/supra/supraflo/adapters/researchWorkflowHost.ts: researchWorkflowResidency
+src/supra/supraflo/adapters/sagaWorkflow.ts: SAGA_WORKFLOW_BINDING
+src/supra/supraflo/adapters/screenerPipelineJobs.ts: runGoalScreenComposition, goalStockLegResultFromAnalyzed
+src/supra/supraflo/adapters/stageBoundaryEmitter.ts: workflowStageArtifactKey
+src/supra/supraflo/adapters/stageQueueTransport.ts: STAGE_BOUNDARY_KEY_PREFIX
+src/supra/supraflo/adapters/stageReportProduction.ts: STAGE_ANALYSIS_KEY_PREFIX
+src/supra/supraflo/adapters/stageTabularConsumer.ts: tabularBlobKey
+src/supra/supraflo/adapters/storePipelineJobs.ts: STORE_OF_KINDS, STORE_NOT_CONFIGURED, STORE_OF_UNKNOWN, STORE_INPUT_MISSING, STORE_ARTIFACT_MISSING, STORE_ARTIFACT_UNREADABLE
+src/supra/supraflo/core/asyncJobs.ts: ensureAsyncJobGraphColumns, AsyncJobTenantUnresolvedError, emitOrphanRunSettled, maybeAlertStuckRunning, ASYNC_JOB_MAX_RUNTIME_ENV_VAR, DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS
+src/supra/supraflo/core/blocks/contractStack.ts: contractLayer
+src/supra/supraflo/core/discreteJobDispatch.ts: readDiscreteJobDispatchSeams
+src/supra/supraflo/core/discreteJobExecutors.ts: REPORTS_INDEX_BACKFILL_JOB_ID, REPORTS_INDEX_BACKFILL_ORIGIN
+src/supra/supraflo/core/jobDefinitionParamBinders.ts: BINDERS
+src/supra/supraflo/core/jobDefinitionParamRegistry.ts: ENUM_SOURCES, PARAM_DERIVATIONS
+src/supra/supraflo/core/jobPipelineConfig.ts: resolveInstanceScope
+src/supra/supraflo/core/jobPipelineDeadLetter.ts: JOB_PIPELINE_DLQ_SOURCE
+src/supra/supraflo/core/jobPipelineEngine.ts: normalizeOriginRunId
+src/supra/supraflo/core/jobPipelineEvents.ts: jobStatusEvent
+src/supra/supraflo/core/jobRunRecords.ts: JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_LIST_DEFAULT_LIMIT
+src/supra/supraflo/core/jobSequence.ts: logicalSequenceRank
+src/supra/supraflo/core/jobStageStatus.ts: subJobStatusFromStageView
+src/supra/supraflo/core/pipelineChains.ts: chainChildPath
+src/supra/supraflo/core/scheduledTasksPipeline.ts: pipelineSql, enrichStepDepsForScheduledAgent, analyzeStepDepsForScheduledAgent, optionsChainStepDepsForScheduledAgent, ensureScheduledAgentFeedJobs, ensureScheduledAgentEnrichJobs, ensureScheduledAgentAnalyzeJobs, ensureScheduledAgentGenerateJobs, ensureScheduledAgentDeliverJobs, ensureScheduledAgentChainJobs, isFeedPipelineJobId, refreshScheduledAgentChainDefinition, startFeedJobWorkflow, awaitFeedJobWorkflowOutcome, PIPELINE_COMPLETIONS_CAP
+src/supra/supraflo/core/screenerExecutionMode.ts: SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR
+src/supra/supraflo/core/seeding/seedingStep.ts: CLEAN_RUN_STEP, SEED_RUN_STEP, VERIFY_RUN_STEP
+src/supra/supraflo/core/shardJobs.ts: REPORT_FORMATS, FEED_SHARD_KEYS
+src/supra/supraflo/core/stageChain.ts: PIPELINE_STAGE_ORDER
+src/supra/supraflo/core/startupGate.ts: logStartupStage, STARTUP_STATE_KEY, startupGateEnabled
+src/supra/supraflo/core/workflowRuns.ts: workflowFamilyForJobs, stagesFromUnifiedStages, compareWorkflowRunsNewestFirst
+src/supra/supraflo/core/workflowRunsStageRead.ts: WORKFLOW_RUNS_STAGE_READ_LIMIT_ENV_VAR, DEFAULT_WORKFLOW_RUNS_STAGE_READ_LIMIT
+src/supra/supraflo/core/workflowStageSchedule.ts: resolveWorkflowStage
+src/supra/supraflo/doors/pipelineDispatcher.ts: PIPELINE_DISPATCHER_SEAMS_ENV
+src/supra/supraflo/index.ts: ensureAsyncJobGraphColumns, AsyncJobTenantUnresolvedError, emitOrphanRunSettled, maybeAlertStuckRunning, ASYNC_JOB_MAX_RUNTIME_ENV_VAR, DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS
+src/supra/supraflo/ports/stageRunnerPorts.ts: stagePacingTier
+src/supra/supraflo/ports/workflowEventWait.ts: WORKFLOW_WAIT_TIMEOUT_ERROR_NAME, isWorkflowWaitTimeout, waitForWorkflowEvent
+src/supra/supraflo/ports/workflowPorts.ts: DEFAULT_POLL_INTERVAL_MS, WORKFLOW_STEP_MAX_RETRIES, SHARD_DONE_EVENT, MAX_COMMAND_SYMBOLS, MAX_SCREEN_INTENT_CHARS
+src/supra/supraflo/seeds/catalogueDefinitions.ts: JOB_DEFINITION_SEED_UPDATED_AT
+src/supra/suprakno/core/identity.ts: SUPRAKNO_IDENTITY
+src/supra/suprakno/index.ts: SUPRAKNO_IDENTITY
+src/supra/supralin/config/reconcileSchemas.ts: SupraLinAuditEnvelopeSchema, SupraLinRailsJobSchema
+src/supra/supralin/core/identity.ts: SUPRALIN_IDENTITY
+src/supra/supralin/core/usageEventsReconcile.ts: USAGE_EVENTS_RECONCILE_LIMIT
+src/supra/supralin/index.ts: USAGE_EVENTS_RECONCILE_LIMIT, SUPRALIN_IDENTITY
+src/supra/supramkt/core/identity.ts: SUPRAMKT_IDENTITY
+src/supra/supramkt/index.ts: SUPRAMKT_IDENTITY
+src/supra/supraops/generation/generator.ts: operationContractGenerator
+src/supra/supraops/generation/index.ts: GenerationError, GeneratorRegistry, operationContractGenerator, operationContractArtifacts
+src/supra/supraops/generation/operationContractDefinitions.ts: operationContractArtifacts
+src/supra/suprapay/core/identity.ts: SUPRAPAY_IDENTITY
+src/supra/suprapay/doors/commercialRoutes.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS
+src/supra/suprapay/index.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS, SUPRAPAY_IDENTITY
+src/supra/suprapub/adapters/channelRecipientVerification.ts: resolveTenantOwnerEmailBinding
+src/supra/suprapub/adapters/d1DeliveryClaimsAdapter.ts: createD1DeliveryClaimsDb, ensureDeliveryClaimsSchema
+src/supra/suprapub/adapters/d1SocialAdapter.ts: createD1SocialPipelineLedger
+src/supra/suprapub/adapters/d1UserEmailDestinationAdapter.ts: D1UserEmailDestinationKv
+src/supra/suprapub/adapters/deliverJobs.ts: DELIVER_ALL_CHANNELS, DELIVER_DEFAULT_CHANNELS
+src/supra/suprapub/adapters/deliverPipelineJobs.ts: buildDeliverPipelineJobDefinition, DELIVER_NOT_CONFIGURED, DELIVER_SCREENER_SINK_NOT_CONFIGURED, deliverNotConfigured
+src/supra/suprapub/adapters/deliveryRetry.ts: DELIVERY_RETRY_DLQ
+src/supra/suprapub/adapters/optionsRunEmail.ts: OPTIONS_PDF_CONTENT_TYPE, OPTIONS_XLSX_CONTENT_TYPE
+src/supra/suprapub/adapters/reportDispatch.ts: REPORT_DISPATCH_HITL_KEY, envOnlyReportDispatchContext
+src/supra/suprapub/adapters/screenerDigest.ts: generateScreenerDigest
+src/supra/suprapub/adapters/screenerPublishers.ts: generateScreenerDigest
+src/supra/suprapub/adapters/slackWebhookRateLimit.ts: SLACK_WEBHOOK_WINDOW_MS
+src/supra/suprapub/adapters/socialPipeline.ts: pipelineRunKey, createSocialPipelineStages
+src/supra/suprapub/adapters/socialPublisher.ts: extractResponseErrorDetail
+src/supra/suprapub/adapters/webhookTransport.ts: createWebhookTransport
+src/supra/suprapub/client/socialPostingApi.ts: decideApproval
+src/supra/suprapub/core/destinations.ts: supraPubDestinationResolver
+src/supra/suprapub/core/scheduleWebhookFollowup.ts: SCHEDULE_WEBHOOK_MINT_OPERATION
+src/supra/suprapub/doors/deliveryDoors.ts: SUPRAPUB_DOOR_DEFINITIONS, SupraPubCatalogueOperationSchema, SupraPubEmptyInputSchema, SUPRAPUB_EMAIL_DOOR, SUPRAPUB_SOCIAL_DOOR, SupraPubSocialChannelSchema, supraPubSocialChannel, SUPRAPUB_SEND_DOOR, SUPRAPUB_SEND_TEXT_MAX
+src/supra/suprapub/doors/deliveryEntry.ts: resolveTenantChannelGateForTenant, briefKey, generateScreenerDigest, resolveTenantOwnerEmailBinding, pipelineRunKey, createSocialPipelineStages
+src/supra/suprapub/doors/jobsEntry.ts: DELIVER_JOB_RUN_FAILED, DELIVER_ALL_CHANNELS, DELIVER_DEFAULT_CHANNELS, DeliverJobRegistry, deliverPairKey, buildDeliverPipelineJobDefinition, DELIVER_NOT_CONFIGURED, DELIVER_SCREENER_SINK_NOT_CONFIGURED, deliverNotConfigured
+src/supra/suprapub/doors/operations.ts: SupraPubEmptyInputSchema, SupraPubCatalogueOperationSchema
+src/supra/suprapub/doors/reportEntry.ts: REPORT_DISPATCH_HITL_KEY, readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, envOnlyReportDispatchContext, persistScreenerReportCanonicalFromEnv, persistOptionsServeReportFromEnv, refreshCanonicalPdfFields, persistParentScreenReportCanonical, sendReportEmail, sendReportWebhook
+src/supra/suprapub/doors/researchEntry.ts: REPORT_DISPATCH_HITL_KEY, envOnlyReportDispatchContext
+src/supra/suprapub/doors/scheduleWebhook.ts: SCHEDULE_WEBHOOK_EDGE_MARKER
+src/supra/suprapub/doors/sendDoors.ts: SUPRAPUB_SEND_TEXT_MAX
+src/supra/suprapub/doors/snapDoor.ts: getSlackSnapDoor
+src/supra/suprapub/doors/webhookDoors.ts: MANAGED_WEBHOOK_ROUTE_PREFIX, SCHEDULE_WEBHOOK_EDGE_MARKER
+src/supra/suprapub/index.ts: supraPubDestinationResolver, resolveWebhookEndpointSecret, publishDeliveryRetry, resolveDeliveryRetryPolicy, postFilesToSlack, SLACK_WEBHOOK_WINDOW_MS, createSlackTransport, createWebhookTransport, OPTIONS_PDF_CONTENT_TYPE, OPTIONS_XLSX_CONTENT_TYPE, SUPRAPUB_OPERATION_ACCESS, supraPubMcpToolName, SUPRAPUB_DOOR_DEFINITIONS, SUPRAPUB_DOOR_OPERATIONS, SUPRAPUB_MCP_TOOL_METADATA, SUPRAPUB_OPERATION_REGISTRATIONS, SUPRAPUB_GENERATED_DEFINITIONS, SUPRAPUB_GENERATED_SURFACE, SupraPubCatalogueOperationSchema, SupraPubDoorCatalogueSchema, SupraPubEmptyInputSchema, SUPRAPUB_SEND_DOOR, SUPRAPUB_SEND_TEXT_MAX, registerSupraPubMcpTools, supraPubOperationInputJsonSchema, KNOWN_SOCIAL_CHANNELS, isBriefDate, extractResponseErrorDetail, resolvePostUrl, resolveSubmissionEndpoint, UNRESOLVED_DELIVERY_TENANT, scheduledDeliveryIdentity, manualDeliveryIdentity, deliveryIdentityIsTenantScoped, publicationFromGenerateStageOutput, failedPublication, checkScreenerDeliveryConfig, createSlackWorkerExecutor
+src/supra/suprapub/ports/socialBriefStore.ts: isBriefDate, briefKey
+src/supra/supraque/core/deliveryRetryEnvelope.ts: DELIVERY_RETRY_QUEUE
+src/supra/supraque/core/identity.ts: SUPRAQUE_IDENTITY
+src/supra/supraque/index.ts: SUPRAQUE_IDENTITY, DELIVERY_RETRY_QUEUE
+src/supra/suprarec/adapters/deliveryOutcomeAuditAdapter.ts: DELIVERY_OUTCOME_EVENT_TYPE
+src/supra/suprarec/core/identity.ts: SUPRAREC_IDENTITY
+src/supra/suprarec/core/seedingRunRecord.ts: seedingRunSummary
+src/supra/suprarec/index.ts: SUPRAREC_IDENTITY, deliveryOutcomeRecordId, isDeliveryOutcomeRecord, DELIVERY_OUTCOME_EVENT_TYPE
+src/supra/suprarec/ports/index.ts: SUPRAREC_PORTS, isDeliveryOutcomeRecord
+src/supra/suprareg/catalogue/index.ts: BROKER_MODES_BY_ID, BROKER_MODES, SCREEN_MODES, SECTOR_GICS_NAME, SECTOR_IDS, ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS, MODES, PATTERNS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS, SESSIONS, STRATEGIES, TIER_PLANS
+src/supra/suprareg/catalogue/operationCatalogue.ts: canonicalApiNameFor, canonicalMcpNameFor, defineOperation
+src/supra/suprareg/catalogue/operations.ts: OperationDeclarationError
+src/supra/suprareg/client/catalogApi.ts: getCatalogEntry, listCatalogDefinitions
+src/supra/suprareg/client/index.ts: pickerEntry, PLATFORM_CATALOGUE, BROKERS, SECTORS, MODES, BROKER_MODES, SCREEN_MODES, CAPABILITIES, DATASETS, NAV_SURFACES
+src/supra/suprareg/client/strategyCatalogView.ts: StrategyCatalogViewError, catalogEntryToStrategyDefinition, loadStrategyCatalog, resetStrategyCatalogCache
+src/supra/suprareg/core/cleanReseed.ts: listCleanReseedTables
+src/supra/suprareg/core/seedAreas.ts: SEED_AREA_NAMES
+src/supra/suprareg/seeding/fileDefinitions.ts: CATALOG_LAYERS
+src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts: D1ScreenerPresetStore
+src/supra/suprares/adapters/researchPublish.ts: deliverResearchReport
+src/supra/suprares/core/researchExecutor.ts: RESEARCH_EXECUTOR_TABLES, RESEARCH_DEFAULTS
+src/supra/suprares/core/screenerPresetService.ts: SCREENER_PRESETS_DB_NOT_CONFIGURED
+src/supra/suprares/core/strategyVocabulary.ts: strategyVocabularyById
+src/supra/suprares/doors/optionsCopilotMcpTools.ts: OptionsCopilotStageControlInputSchema
+src/supra/suprares/doors/optionsNames.ts: OPTIONS_OPERATION_NAMES
+src/supra/suprares/doors/optionsRoutes.ts: SUPRARES_OPTIONS_REGISTRY_ENTRY
+src/supra/suprares/doors/researchPlatformContext.ts: OODA_PROVIDER_MISMATCH, OPPHUNT_PROVIDER_MISMATCH
+src/supra/suprares/doors/screenerA2aDoors.ts: GOAL_TASK_READBACK_LIMIT, SCREENER_A2A_OPERATION_SURFACES
+src/supra/suprares/doors/screenerPlatformContext.ts: SCREENER_PROVIDER_MISMATCH
+src/supra/suprares/doors/screenerSchemas.ts: ScreenerJsonValueSchema, ScreenerEmptyInputSchema, ScreenedIndicatorsSchema, StockTechnicalsSchema, FactorGradesSchema, PresetCreateRequestSchema, ScreenerRunOpportunitySchema, ScreenerRunStockSchema, ScreenerRunResultSchema, ScreenerTaskSchema, ScreenerRunStageSchema
+src/supra/suprares/doors/stockCopilotDoor.ts: COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY, AUTOPILOT_DOOR_STATE_KEY, readDoorAutopilotSnapshot, resolveCopilotChatExecutionMode, hasCopilotCycleLedgerRows
+src/supra/suprarev/core/identity.ts: SUPRAREV_IDENTITY
+src/supra/suprarev/index.ts: SUPRAREV_IDENTITY
+src/supra/suprarsi/core/browserToolSchemas.ts: transactionSnapSchema
+src/supra/suprarsi/doors/browserToolDoor.ts: getBrowserAgentDoor
+src/supra/suprasec/adapters/d1ApprovedFreeQuotaAdapter.ts: APPROVED_FREE_QUOTA_SETTINGS_ID (secBarrel)
+src/supra/suprasec/adapters/d1CredentialAdapter.ts: D1ServiceTokenKvStore, D1ApiKeyKvStore, D1AgentAccessKvStore (secBarrel)
+src/supra/suprasec/adapters/d1MembershipAdapter.ts: membershipToRow, rowToMembership (secBarrel)
+src/supra/suprasec/adapters/d1SessionAdapter.ts: sessionToRow (secBarrel)
+src/supra/suprasec/adapters/d1SlackLinkAdapter.ts: createD1SlackLinkDb (secBarrel)
+src/supra/suprasec/adapters/d1UserRequestQuotaAdapter.ts: ensureUserRequestQuotaSchema (secBarrel)
+src/supra/suprasec/config/governanceSchemas.ts: GovernedHaltStateSchema (secBarrel)
+src/supra/suprasec/core/audit/iaaaAudit.ts: canonicalizeEvent (secBarrel)
+src/supra/suprasec/core/audit/iaaaAuthAudit.ts: IAAA_UNKNOWN_ACTOR (secBarrel)
+src/supra/suprasec/core/audit/storageRetention.ts: resolveRetentionWindowDays (secBarrel)
+src/supra/suprasec/core/authz/agentAccess.ts: createAgentPdpChecker, AGENT_ACCESS_MODE_SWITCH, AGENT_REVOCATION_BOUNDS (secBarrel)
+src/supra/suprasec/core/authz/delegation.ts: DELEGATION_POLICY_VERSION (secBarrel)
+src/supra/suprasec/core/authz/iaaaPermissionDenialStore.ts: IAAA_PERMISSION_DENY_KEY_PREFIX (secBarrel)
+src/supra/suprasec/core/authz/mcpPermissionPorts.ts: MCP_PERMISSION_DENIED_AUDIT, AGENT_ACTION_AUDIT, AGENT_ACCESS_DENIED_AUDIT, AGENT_ACCESS_SHADOW_DENIED_AUDIT, MCP_PERMISSION_DENIED_STREAM, MCP_SCOPE_PERMISSION_SOURCES
+src/supra/suprasec/core/authz/policyProposals.ts: canonicalSnapshotJson, snapshotDigest (secBarrel)
+src/supra/suprasec/core/authz/runRevocationGate.ts: recheckMemberships (secBarrel)
+src/supra/suprasec/core/crypto/fieldEncryption.ts: FIELD_ENCRYPTION_KEY_SECRET_NAME, FIELD_ENCRYPTION_PREVIOUS_KEY_SECRET_NAME, CREDENTIAL_ENCRYPTION_KEY_UNAVAILABLE, FIELD_ENCRYPTION_VERSION (secBarrel)
+src/supra/suprasec/core/crypto/tokenService.ts: signWebhookHmacHex (secBarrel)
+src/supra/suprasec/core/identity/apiKeys.ts: API_KEY_PREFIX (secBarrel)
+src/supra/suprasec/core/identity/appleClientSecret.ts: APPLE_AUDIENCE, APPLE_CLIENT_SECRET_MAX_TTL_SECONDS, APPLE_CLIENT_SECRET_DEFAULT_TTL_SECONDS, APPLE_CLIENT_SECRET_EXPIRING_SOON_DAYS (secBarrel)
+src/supra/suprasec/core/identity/etradeOAuth.ts: tokenFamilyPorts, ETradeTokenGuardian (secBarrel)
+src/supra/suprasec/core/identity/iaaaLogin.ts: GITHUB_ISSUER, IAAA_BINDING_KEY_PREFIX, IAAA_SESSION_VERSION, migrateBindingToDerivedId, createTestBindingStore (secBarrel)
+src/supra/suprasec/core/identity/iaaaMigration.ts: etradeTokenKeys (secBarrel)
+src/supra/suprasec/core/identity/iaaaStaleCleanup.ts: STALE_CLEANUP_REVERSE_INDEX_PREFIX (secBarrel)
+src/supra/suprasec/core/identity/ibkrOAuth.ts: IBKR_NAMESPACE, getIbkrTokenSet, startIbkrOAuth, completeIbkrOAuthCallback (secBarrel)
+src/supra/suprasec/core/identity/idpAttributes.ts: IDP_PROFILE_FIELD_KEYS, profileFieldForIdpKey, PROFILE_FIELDS, toIdpProvenance, fromIdpProvenance (secBarrel)
+src/supra/suprasec/core/identity/meshCredentials.ts: A2A_SHARED_TOKEN_ENV (secBarrel)
+src/supra/suprasec/core/identity/oidcProvider.ts: OidcAuthError, normalizeUserinfo (secBarrel)
+src/supra/suprasec/core/identity/payerWalletIdentity.ts: normalizeWalletSubject (secBarrel)
+src/supra/suprasec/core/identity/providers.ts: defaultRegistry (secBarrel)
+src/supra/suprasec/core/identity/publicOAuth.ts: PUBLIC_CLIENT_METADATA_PATH, PUBLIC_CALLBACK_PATH, PUBLIC_CLIENT_REJECTED_MESSAGE, revokePublicTokens, publicDeploymentToken (secBarrel)
+src/supra/suprasec/core/membership/grantRules.ts: ADMIN_GRANT_ROLES (secBarrel)
+src/supra/suprasec/core/membership/lifecycle.ts: LIFECYCLE_POLICY_VERSION, createMemoryApprovalStore (secBarrel)
+src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts: LOGGED_IN_USERS_RECENT_LIMIT (secBarrel)
+src/supra/suprasec/core/sessions/sessionPolicy.ts: MIN_IDLE_TIMEOUT_MS
+src/supra/suprasec/core/sessions/sessionRotation.ts: isSessionActiveForRotation (secBarrel)
+src/supra/suprasec/core/throttle/outboundRateLimiter.ts: OUTBOUND_RATE_LIMIT_WINDOW_MS, OUTBOUND_RATE_LIMIT_DEFAULT_MAX_WAIT_MS, OUTBOUND_RATE_LIMIT_DEFAULTS (secBarrel)
+src/supra/suprasec/core/throttle/promptInjectionSanitize.ts: MARKER_REMOVED (secBarrel)
+src/supra/suprasec/core/throttle/rateLimiter.ts: rateLimitBucketCount (secBarrel)
+src/supra/suprasec/core/throttle/sessionQuotaResilience.ts: SESSION_QUOTA_BREAKER_BLOCK_MS (secBarrel)
+src/supra/suprasec/doorCatalogue.ts: SUPRASEC_API_NAMES, SUPRASEC_EXCLUDED_SEC_ROUTES, SUPRASEC_ROUTE_OPERATIONS, SUPRASEC_SERVICE_OPERATIONS, renameSupraSecOperation, supraSecApiName, supraSecApiPath, supraSecMcpToolName, supraSecOperation (secBarrel)
+src/supra/suprasec/doors/commercialRoutes.ts: SUPRASEC_COMMERCIAL_ROUTE_IDS, SUPRASEC_PLATFORM_ROUTE_IDS
+src/supra/suprasec/doors/delegations.ts: resolveDelegationCaller
+src/supra/suprasec/doors/executionContext.ts: EXECUTION_CONTEXT_POLICY_VERSION (secBarrel)
+src/supra/suprasec/doors/iaaaGithubEndToEnd.ts: RETIRED_OCT22_GENESIS_ID (secBarrel)
+src/supra/suprasec/doors/mcpToolContext.ts: rolesForMcpContext (secBarrel)
+src/supra/suprasec/doors/operations.ts: SUPRASEC_ROUTE_OPERATIONS, SUPRASEC_SERVICE_OPERATIONS
+src/supra/suprasec/doors/sechubClient.ts: SECHUB_PATH_PREFIXES
+src/supra/suprasec/doors/serviceUser.ts: resolveCaller
+src/supra/suprasec/index.ts: IdpProfileConfigSchema, IdpProfileConfigWriteSchema, GovernedHaltStateSchema, GovernedHaltWriteSchema, GovernedHaltRowSchema, GovernedHaltStateResponseSchema, SupraSecEmptyInputSchema, readIdpProfileConfigD1, writeIdpProfileConfigD1, setGovernedHaltD1, getGovernedHaltD1, isGovernedHaltedD1, createSupraSecGovernanceDb, resolveSupraSec, SUPRASEC_API_ENDPOINTS, SUPRASEC_API_NAMES, SUPRASEC_MCP_TOOLS, SupraSecDoorCatalogueSchema, renameSupraSecOperation, supraSecApiName, supraSecApiPath, supraSecDoorCatalogue, supraSecMcpToolName, supraSecOperation, SUPRASEC_REGISTRY_ENTRY, SESSION_ACCESS_REQUEST_KEY_PREFIX, SESSION_BINDING_KEY_PREFIX, SESSION_MEMBERSHIP_KEY_PREFIX, ETRADE_ACCESS_TOKEN_KEY_PREFIX, ETRADE_REQUEST_TOKEN_KEY_PREFIX, ETRADE_TOKEN_BUCKET, PUBLIC_PENDING_KEY_PREFIX, PUBLIC_TOKEN_BUCKET, PUBLIC_TOKEN_KEY_PREFIX, etradeAccessTokenKey, etradeRequestTokenKey, publicPendingKey, publicTokenKey, approvedFreeQuotaWeekKey, assertTenantLogin, D1SessionFamilyAdapter, sessionToRow, D1AgentAccessKvStore, D1ApiKeyKvStore, D1BrokerTokenKvStore, D1ServiceTokenKvStore, GENESIS_MARKER_GLOBAL_USER, membershipToRow, rowToMembership, createKvBackedSessionFamily, createTokenFamilyBucketKv, SLACK_LINK_CODE_TTL_MS, SLACK_LINK_STORE_NAMESPACE, createD1SlackLinkDb, createD1SlackPrincipalLinkStore, D1UserRequestQuota, createD1UserRequestQuotaDb, createD1UserRequestQuotaPort, ensureUserRequestQuotaSchema, InMemoryUserRequestQuota, D1QuotaPort, APPROVED_FREE_QUOTA_SETTINGS_ID, A2A_SHARED_TOKEN_ENV (secBarrel)
+src/supra/suprasec/ports/approvedFreeQuotaPorts.ts: approvedFreeQuotaWeekKey (secBarrel)
+src/supra/suprasec/ports/pdpPorts.ts: PDP_POLICY_SOURCE_SWITCH, PDP_POLICY_SNAPSHOT_SWITCH (secBarrel)
+src/supra/suprasec/ports/sessionPorts.ts: SESSION_ACCESS_REQUEST_KEY_PREFIX (secBarrel)
+src/supra/suprasec/ports/tokenPorts.ts: ETRADE_TOKEN_BUCKET, PUBLIC_TOKEN_BUCKET, ETRADE_ACCESS_TOKEN_KEY_PREFIX, ETRADE_REQUEST_TOKEN_KEY_PREFIX, PUBLIC_TOKEN_KEY_PREFIX, PUBLIC_PENDING_KEY_PREFIX (secBarrel)
+src/supra/supraset/config/settingsSchemas.ts: ManagedSettingKeySchema, ManagedSettingScopeSchema, ManagedSettingSchema, LOGIN_SCOPE_PREFIX, isLoginScopedKey
+src/supra/supraset/config/stockCopilotSchemas.ts: STOCK_COPILOT_SETTING_KEYS, StockCopilotSettingKeySchema, CopilotChatExecutionModeSchema, CopilotExecutionModeSchema, CopilotRsiModeSchema, CopilotSessionIdSchema, BrokerEnvironmentSchema, CopilotAroundTheClockSchema
+src/supra/supraset/core/composePlatformContext.ts: PLATFORM_CONTEXT_INVALIDATION_EVENTS
+src/supra/supraset/core/personaSettings.ts: DEFAULT_PERSONA_COMPOSITIONS, KNOWN_PERSONA_SURFACE_IDS, readPersonaSettings
+src/supra/supraset/core/pipelinePolicy.ts: WAIT_TIMEOUT_MIN_MS, parseIntClamped, parseFloatClamped, parseBool, parseEvents
+src/supra/supraset/core/pubRetrySettings.ts: readPubRetrySettings
+src/supra/supraset/core/seedingConfig.ts: SEEDING_JOB_CADENCE_MINUTES_DEFAULT, SEEDING_JOB_CADENCE_MINUTES_FLOOR, SEEDING_JOB_CADENCE_ENV_KNOB
+src/supra/supraset/core/settings/settingsPort.ts: assertLoginId
+src/supra/supraset/core/settingsContract.ts: PUB_SETTING_KEYS, PUB_SETTING_DEFAULTS, validatePubSetting, SUPRASET_SETTING_FAMILY_IDS
+src/supra/supraset/index.ts: readPubRetrySettings, DEFAULT_PERSONA_COMPOSITIONS, KNOWN_PERSONA_SURFACE_IDS, PERSONA_IDS, PERSONA_SETTING_DEFAULTS, readPersonaSettings, validatePersonaSetting, PUB_DELIVER_JOB_SETTING_DEFAULTS, SUPRASET_SETTING_FAMILY_IDS, validateSettingWrite, ManagedSettingKeySchema, ManagedSettingSchema, ManagedSettingScopeSchema, LoginIdSchema, scopedSettingsKey, isLoginScopedKey, LOGIN_SCOPE_PREFIX, REPORT_DISPATCH_HITL_KEY, REPORT_CONFIRMATION_TTL_KEY, STOCK_COPILOT_SETTING_KEYS, StockCopilotSettingKeySchema, StockCopilotSettingWriteSchema, CopilotChatExecutionModeSchema, CopilotExecutionModeSchema, CopilotRsiModeSchema, CopilotSessionIdSchema, BrokerEnvironmentSchema, CopilotAroundTheClockSchema, HeldCopilotSelectionSchema, HELD_COPILOT_SELECTION_KEY, readManagedSetting, assertLoginId, getReportConfirmationTtlMsD1, setReportConfirmationTtlMsD1, resolveSupraSetResearchPorts
+src/supra/supraset/service/settingsService.ts: resolveSupraSetResearchPorts
+src/supra/suprasku/core/identity.ts: SUPRASKU_IDENTITY
+src/supra/suprasku/doors/commercialRoutes.ts: SUPRASKU_COMMERCIAL_ROUTE_IDS
+src/supra/suprasku/index.ts: SUPRASKU_COMMERCIAL_ROUTE_IDS, SUPRASKU_IDENTITY
+src/supra/suprasoc/core/identity.ts: SUPRASOC_IDENTITY
+src/supra/suprasoc/doors/bizCopilotMcpTools.ts: BIZCOPILOT_ACCOUNT_TOOL_ACTIONS, ManageAccountsCommand, BIZCOPILOT_CHANNEL_TOOL_ACTIONS
+src/supra/suprasoc/doors/commercialRoutes.ts: SUPRASOC_COMMERCIAL_ROUTE_IDS
+src/supra/suprasoc/index.ts: SUPRASOC_IDENTITY, SUPRASOC_COMMERCIAL_ROUTE_IDS
+src/supra/suprasub/core/identity.ts: SUPRASUB_IDENTITY
+src/supra/suprasub/doors/commercialRoutes.ts: SUPRASUB_COMMERCIAL_ROUTE_IDS
+src/supra/suprasub/index.ts: SUPRASUB_COMMERCIAL_ROUTE_IDS, SUPRASUB_IDENTITY
+src/supra/supratap/adapters/adapterEnvelope.ts: FeedCaptureUnwiredError
+src/supra/supratap/adapters/brokers/alpaca/optionsData.ts: DEFAULT_OPTIONS_FEED, displayPriceFor
+src/supra/supratap/adapters/brokers/etrade/etradeDataProvider.ts: FeedCaptureUnwiredError
+src/supra/supratap/adapters/createProviderCapturePorts.ts: ensureProviderCaptureSchema
+src/supra/supratap/adapters/createProviderConfigPorts.ts: ensureProviderConfigSchema
+src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts: HoldingsFetchError, ISHARES_HOLDINGS_USER_AGENT (tapBarrel)
+src/supra/supratap/core/indexListJob.ts: expandIndexGroup, createIndexListRefreshExecutor (tapBarrel)
+src/supra/supratap/doors/index.ts: SUPRATAP_DOORS
+src/supra/supratap/doors/indexListDoors.ts: SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor, indexListRefreshOutputSchema, INDEX_LIST_SEED_JOB_BY_OPERATION, configureIndexListDoorExecutor
+src/supra/supratap/feed/catalog/feedPipelineJobs.ts: buildUniverseJobDefinition, feedNotConfigured, feedShardSymbols, shardUniverseFor, sortFeedShardKeys, resolveUniverseIndices (catalog)
+src/supra/supratap/feed/commands/feedJobCommands.ts: FEED_JOB_SCHEDULE_INVALID (commands)
+src/supra/supratap/feed/config/feedJobResidency.ts: FEED_JOB_RESIDENCY_ENV, FEED_JOB_WORKFLOW_POLL_MS_ENV (tapBarrel)
+src/supra/supratap/feed/pipeline/feedJobOutcomes.ts: FEED_JOB_CANCELLED_CODE (tapBarrel)
+src/supra/supratap/feed/pipeline/feedJobs.ts: isKnownIndexId, INDEX_DISPLAY_LABELS, labelForRunUniverse, YAHOO_SP100_QUOTES_JOB_ID, ETRADE_QUOTES_JOB_ID, PUBLIC_QUOTES_JOB_ID, SENTIMENT_NEWS_PER_SYMBOL (pipeline)
+src/supra/supratap/index.ts: SUPRATAP_IDENTITY, QuoteTrace (tapBarrel)
+src/supra/supratap/ports/indexListStrategy.ts: strategyFromMembershipPort (tapBarrel)
+src/supra/supratap/seeds/feedJobs.ts: RENAMED_FEED_JOB_ALIASES (tapBarrel)
+src/supra/supratap/seeds/index.ts: SEED_SET (tapBarrel)
+src/supra/supratik/adapters/d1.ts: createD1UnifiedSchedulePorts, createD1ScanRunDb, createD1DiscoveryRunDb, createD1IvHistoryDb, createD1IndexListStore
+src/supra/supratik/adapters/d1AgentScheduleLoopSettingsAdapter.ts: createD1AgentScheduleLoopSettingsDb
+src/supra/supratik/adapters/d1Alarms.ts: d1RecordToAlarm
+src/supra/supratik/adapters/d1ChainScheduleAdapter.ts: chainRowId, scheduleRowId
+src/supra/supratik/adapters/d1PendingScheduleApprovalsAdapter.ts: createD1PendingScheduleApprovalsDb, ensurePendingScheduleApprovalsSchema, D1PendingScheduleApprovalsAdapter
+src/supra/supratik/adapters/d1ScheduleSettings.ts: readAllScheduleSettings
+src/supra/supratik/adapters/d1ScheduleTickHistoryAdapter.ts: createD1ScheduleTickHistoryDb, ensureScheduleTickHistorySchema
+src/supra/supratik/adapters/do.ts: createFailClosedTickDispatchPort
+src/supra/supratik/adapters/serviceRuntime.ts: scheduledAgentService
+src/supra/supratik/adapters/unifiedScheduleIndexSchema.ts: UNIFIED_SCHEDULES_LIST_SQL
+src/supra/supratik/adapters/workerHost.ts: WORKER_SCHEDULED_HOST_SESSION_ID, createWorkerScheduledHostPort
+src/supra/supratik/config/builtinScheduledGoals.ts: validateBuiltinScheduledGoals
+src/supra/supratik/config/goalRunRetention.ts: resolveGoalRunRetention
+src/supra/supratik/config/host.ts: SCHEDULED_AGENT_AUDIT_ACTOR
+src/supra/supratik/config/missedScheduleAlert.ts: DEFAULT_MISSED_SCHEDULE_GRACE_MS
+src/supra/supratik/config/runLedgerModes.ts: RUN_LEDGER_KIND_IDS, RUN_LEDGER_FILTER_LABELS, RUN_LEDGER_FILTERS_ENV_VAR, RUN_LEDGER_DEFAULT_FILTER_ENV_VAR
+src/supra/supratik/config/scheduleDueGuard.ts: resolveScheduleDueGuardMsFromEnv
+src/supra/supratik/config/scheduleListModes.ts: SCHEDULE_LIST_FILTERS_ENV_VAR, SCHEDULE_LIST_DEFAULT_FILTER_ENV_VAR, SCHEDULE_LIST_STATUS_IDS, SCHEDULE_LIST_STATUSES_ENV_VAR, isScheduleListStatusFilter, DEFAULT_SCHEDULE_LIST_FILTER, isScheduleListFilter
+src/supra/supratik/config/scheduleRowModes.ts: SCHEDULE_ROW_COLUMN_IDS, SCHEDULE_ROW_SURFACE_EXTRAS, SCHEDULE_ROW_SURFACE_ACTIONS, SCHEDULE_ROW_COLUMNS_ENV_VARS
+src/supra/supratik/config/scheduleSections.ts: GOAL_SCHEDULE_SECTION_IDS, GOAL_SECTIONS_ENV_VAR, GOAL_DEFAULT_SECTION_ENV_VAR, DEFAULT_GOAL_SCHEDULE_SECTION, QUEUE_SCHEDULE_SECTION_IDS, QUEUE_SECTIONS_ENV_VAR, QUEUE_DEFAULT_SECTION_ENV_VAR, DEFAULT_QUEUE_SCHEDULE_SECTION
+src/supra/supratik/config/scheduleSourceModes.ts: SCHEDULE_SOURCE_CRON_FILTER, SCHEDULE_SOURCE_ALL_FILTER, SCHEDULE_SOURCE_KIND_LABELS, SCHEDULE_SOURCE_FILTERS_ENV_VAR, DEFAULT_SCHEDULE_SOURCE_FILTERS, isScheduleSourceFilter
+src/supra/supratik/config/scheduledJobAlert.ts: SCHEDULED_JOB_ALERT_ENV_VAR, DEFAULT_SCHEDULED_JOB_ALERT_THRESHOLD
+src/supra/supratik/config/systemSchedules.ts: validateSystemSchedules
+src/supra/supratik/core/asyncJobAlarmRetirement.ts: AsyncJobRecoveryResultSchema, ASYNC_JOB_ALARM_CALLBACKS, AsyncJobAlarmRetirementSchema
+src/supra/supratik/core/callbacks.ts: recordScheduleCallbackRun, nameLedgerWriteFailure
+src/supra/supratik/core/chainAuthority.ts: assertChainOperationAllowed
+src/supra/supratik/core/copilot.ts: createDirectCopilotDeps
+src/supra/supratik/core/dispatchScheduleCallback.ts: WORKER_EXECUTABLE_CALLBACKS
+src/supra/supratik/core/goals.ts: claimGoalFiring, goalFiringKey, releaseGoalFiring, createFirstSeenStore, createGoalFiringMarkerStore
+src/supra/supratik/core/jobs.ts: ASYNC_JOB_R2_DISPATCH_BLOCKER
+src/supra/supratik/core/retention.ts: retentionPassSummary, RETENTION_ENTRY_CRON, retentionDispatchHeaders
+src/supra/supratik/core/scheduleMaintenance.ts: strategyScanRecordBuilder, ivHistoryRecordBuilder
+src/supra/supratik/core/schedulerCensus.ts: filesOnSchedulerSurface
+src/supra/supratik/doors/jobs.ts: awaitDiscreteJobOutcome, dispatchDiscreteJob, startDiscreteJob, parseDiscreteJobWorkflowOutcome, DISCRETE_JOB_EXECUTORS, DISCRETE_JOB_IDS, isDiscreteJobId, runDiscreteJobExecutor
+src/supra/supratik/doors/mcp.ts: createAgentMcpTools, createAgentScheduleManagementTool, McpAgentToolAdapter
+src/supra/supratik/doors/operations.ts: SUPRATIK_SLUG, apiNameFor, mcpNameFor, tikScheduleRecordSchema, tikGoalRecordSchema, tikEmptyInputSchema, tikIdInputSchema, tikListInputSchema, tikScheduleInputSchema, tikGoalInputSchema, tikCronInputSchema, tikOutputSchema, configureSupraTikDoorExecutor
+src/supra/supratik/doors/schedulesHandler.ts: readTickerPushListItem, readTokenRenewalListItem, readRetentionListItem, readNightlyResearchListItem, readStaleLedgerSweepListItem, readStaleAsyncJobSweepListItem, readScheduleWatchdogListItem, resolveScheduleControlLevel, authorizeScheduleControl, authorizeScheduleControlForId, scheduleControlCallerLevel
+src/supra/supratik/index.ts: createD1DiscoveryRunDb, createD1IndexListStore, createD1IvHistoryDb, createD1ScanRunDb, createD1BudgetCheckPort, createFailClosedTickDispatchPort, createScheduledServiceRuntime, scheduledAgentService, createWorkerScheduledHostPort, WORKER_SCHEDULED_HOST_SESSION_ID, scheduledAgentBudgetService, SCHEDULED_AGENT_AUDIT_ACTOR, boundedPipelineHostStartupLeg, resolveEffectiveScheduleFloor, createWorkerTickFetch, scheduledAgentStoresService, scheduledAgentWatchdogService, scheduledAgentServiceTriggerService, createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm, fireDueUnifiedSchedules, dispatchScheduleCallbackFromWorker, scheduledAgentContextsService, scheduledAgentAsyncJobsService, scheduledAgentSettingsService, scheduledAgentCallbackDepsService, scheduledAgentCallbackExecutionService, scheduledAgentAgenticLoopService, scheduledAgentGoalExecutionService, scheduledAgentSynthesizedService, scheduledAgentApprovalsService, scheduledAgentPipelineService, scheduledAgentRequestService, scheduledAgentResearchService, scheduledAgentA2aService, scheduledAgentNlqService, scheduledAgentScreenerService, ASYNC_JOB_ALARM_CALLBACKS, AsyncJobRecoveryResultSchema, AsyncJobAlarmRetirementSchema, SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS, SupraTikAsyncJobAlarmCatalogueSchema, supraTikAsyncJobAlarmCatalogue, SUPRATIK_REGISTRY_ENTRY
+src/supra/supratik/ports/budget.ts: deriveBudgetGuardState, BudgetGuard
+src/supra/supratik/ports/runLedger.ts: buildJobRunRecord, createJobRunRecordAdapter, recordLedgerRunD1, resolveLedgerAttribution
+src/supra/supratik/ports/scheduleStore.ts: createD1UnifiedSchedulePortsFromEnv
+src/supra/supratik/ports/tick.ts: dispatchTickRiders
+src/supra/supratik/supratikCatalogue.ts: SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS, SupraTikAsyncJobAlarmCatalogueSchema, supraTikAsyncJobAlarmCatalogue, SUPRATIK_REGISTRY_ENTRY
+src/supra/supravia/doorCatalogue.ts: SUPRAPUB_REGISTRY_ENTRY
+src/supra/supravia/doors/index.ts: SUPRAVIA_DOORS
+src/supra/supravia/doors/pathGrammar.ts: GRAMMAR_MOUNT_OWNERS
+src/supra/supravia/index.ts: doorMcpToolMetadata, doorOperationDeclaration, DoorDeclarationError, registerGatewayOperations, logChatActivity, SUPRAVIA_DISPATCH_GROUPS, SupraViaDoorCatalogueSchema, supraViaDoorCatalogue, SUPRAVIA_REGISTRY_ENTRY, MeshDoorError, requireActingLogin
+src/supra/supravia/wsUpgradeCloudflareAdapter.ts: cloudflareUpgradeWebSocket
+src/supra/suprawho/core/identity.ts: SUPRAWHO_IDENTITY
+src/supra/suprawho/index.ts: SUPRAWHO_IDENTITY
+src/telemetry/resourceRollup.ts: CAP_TIER_FRACTIONS, tierForPct
+src/telemetry/telemetryPorts.ts: CALIBRATION_FALSIFYING_EXAMPLES_CAP
+src/trading/gather.ts: IEX_PARTIAL_WINDOW_MS, GATHER_BLOB_KEY_PREFIX, gatherBlobKey
+src/trading/options/strategies/pmccGates.ts: findPmccLegs
+src/trading/screeningIndicators.ts: classifyDayAction
+src/workflows/optionsScreenEngine.ts: OPTIONS_SCREEN_JOB_ID_PREFIX, STRATEGY_SCREEN_JOB_ID_PREFIX, SHARD_SCAN_JOB_ID_PREFIX, registerComparisonStep
+src/workflows/optionsStepPorts.ts: UNIVERSE_DEPS_STAGE_INPUT_KEY
+src/workflows/paretoFrontier.ts: PE_RATIO_PARETO_OBJECTIVE
+src/workflows/researchScreenEngine.ts: RESEARCH_DISPATCH_UNAVAILABLE
+src/workflows/researchSubtabDisposition.ts: researchSubtabs
+src/workflows/sagaLegPort.ts: SAGA_LEG_BINDINGS
+src/workflows/sagaWorkflowFlow.ts: SAGA_STEP_IDS
+src/workflows/screenCriteriaArtifact.ts: MAX_SCREEN_RATIONALE_CHARS
+src/workflows/screenDispatch.ts: runScreenerNdHead, refusedDispatchWorkflowId
+src/workflows/screenIntentInterpreter.ts: SCREEN_CRITERIA_GENERATION_SCHEMA
+src/workflows/screenerCollation.ts: SCREENER_SCREEN_CAPABILITY, WORKFLOW_WORKSPACE_ID, WORKFLOW_PROVENANCE_WRITER, screenerStageKinds, collationDetail, screenerNodePaths, screenerStageOutputKey, resolvedRunContextForParent
+src/workflows/screenerWorkflowRoutes.ts: asyncRequestedFromBody, asyncRequestedFromQuery, screenModeFieldsFromRequest
+src/workflows/stockCleanupRegister.ts: stockCleanupRetentions
+src/workflows/stockPatternCatalog.ts: stockPatternFromSetup
+src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
+src/workflows/stockScreenCapability.ts: stockScreenCapabilities
+Unused exported types (720)
+src/actors/actorPorts.ts: ActorErrorCode
+src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
+src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
+src/actors/thinkAdapter.ts: ThinkActorTurnDeps
+src/agentic/capabilityRegistry.ts: WorkedExampleStep
+src/agentic/chainExecutor.ts: ShardRunner
+src/agentic/chainGovernance.ts: ChainPromotionStage, CapabilityVersion, ChainPromotionAuthority
+src/agentic/jobSynthesis.ts: SynthesizedStatus
+src/agentic/unitDrivers.ts: UnitDriverKind
+src/agents/aiSearchDispatch.ts: AiSearchA2AOperation
+src/agents/browserA2aDispatch.ts: BrowserA2AOperation, BrowserWebToolFailure
+src/agents/chatPrompt.ts: OrchestratorPromptRoute
+src/agents/copilotLimitsAnswers.ts: TradingLimitQuestion, CancelReceiptSummary
+src/agents/copilotTradingMode.ts: CopilotTradingSelection
+src/agents/did.ts: KnownAgentDid
+src/agents/model.ts: AiModelDefinition, AiConfig, ModelPort, ModelProviderKind
+src/agents/nlqOptionsStrategy.ts: FitDiscoverySpec, OpportunityScope
+src/agents/optionsRuns.ts: OptionsRunStorage
+src/agents/orchestrator/a2aDispatch.ts: OrchestratorA2AOperation, OrchestratorMasFactory
+src/agents/orchestrator/meshDoors.ts: PaymentsAgentDoorStub
+src/agents/orchestrator/scheduledTasksCopilot.ts: OrchestratorCopilotExecutionStub
+src/agents/payments/a2aDispatch.ts: PaymentsA2AOperation, PaymentsBudgetCheckRequest, PaymentsProcessRequest
+src/agents/payments/workerExecutor.ts: PaymentRecord
+src/agents/registry.ts: MeshAgentKind, MeshAgentStatus, MeshCommandSource, CapabilityEntry, CapabilityState, PlatformCapabilityMechanism, PlatformCapabilitySurface, PlatformCapabilityTerm
+src/agents/sandboxA2aDispatch.ts: SandboxAgentStatus, SandboxA2AOperation, SandboxWebToolFailure
+src/agents/trading-agent.ts: TradingServiceContext
+src/agents/trading-trade-workflow.ts: TradeApprovalStepId
+src/api/handlerContract.ts: ApiResponse
+src/api/honoAdapter.ts: ContractAppContext
+src/api/ingressSchemas.ts: NlqWebhookBody
+src/api/opportunityHuntSchemas.ts: HuntExecutionMode
+src/api/requestValidation.ts: ShapeIssueKind, ShapeIssue
+src/api/v2/app.ts: V2AppType
+src/api/v2/routes/opportunityHuntRoutes.ts: HuntCaller
+src/aspects/analyticsLakeAspect.ts: LakeBarRow
+src/aspects/errorCodes.ts: ErrorMetadata, DataFoundationMetadata
+src/aspects/transactionAspect.ts: TransactionBackendKind
+src/breakers/breakerPorts.ts: BreakerProviderId
+src/breakers/breakerTripAlert.ts: TripSubscriberResult
+src/client/AccountAdminPanel.tsx: AccountIdentityView
+src/client/HouseAdCard.tsx: HouseAdCampaign
+src/client/OptionsCriteriaPanel.tsx: OptionsContractType, OptionsMoneyness, OptionsCriterionValue
+src/client/ProductsSection.tsx: CatalogueVersionView, RunsPackVersionView
+src/client/RunDetailView.tsx: RunDetailPartial
+src/client/ScheduleChannelFlagsPanel.tsx: ScheduleChannelFlagsManagedBy
+src/client/ScheduledOptionsManager.tsx: ScheduleFormState, SystemJobInfo
+src/client/ScreenersHub.tsx: ScreenRunStatus
+src/client/StockCriteriaPanel.tsx: RsiBand, MomentumKind, StockCriterionValue
+src/client/TradeHub.tsx: User
+src/client/UserAdminPanel.tsx: PlatformUserMembershipView, PlatformUserAccountView
+src/client/VoicePanel.tsx: VoiceTranscriptEntry
+src/client/WorkflowsHub.tsx: WorkflowItem
+src/client/accountApi.ts: ETradeCancelOrderResult
+src/client/adminQueueApi.ts: SelectiveSqlRow
+src/client/agenticWalletApi.ts: ReceiptKind, ReceiptProvenance
+src/client/approvedFreeQuotaApi.ts: ApprovedFreeQuotaFamilyRow
+src/client/bootstrapProposalsApi.ts: BootstrapDivergenceInfo
+src/client/branding.ts: BrandEcosystemAgent
+src/client/chat/copilotRegistry.ts: CopilotMode, CopilotBannerConfig, CopilotHeroConfig, QuickChipConfig, CopilotCustomRenderProps
+src/client/chat/types.ts: ResolvedAuditAspects
+src/client/commercialApi.ts: NetworkMarker, BrowserPaymentScope, BundleView, BundlePurchaseView, BundleEntitlementView, TopUpChallenge, ReferralMentionView, FreeAccessMentionView
+src/client/components/CapabilityNavBar.tsx: CapabilityTabTooltip
+src/client/components/MarketTickerTape.tsx: TickerTapeQuote
+src/client/components/PartnerDealsModal.tsx: PartnerDeal
+src/client/components/UniversalChart.tsx: ChartPoint
+src/client/confirmationCard.ts: ConfirmationDecision
+src/client/copilotChannelsApi.ts: CopilotChannelsStatus, CopilotVoiceBackendStatus
+src/client/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult
+src/client/dataProvidersApi.ts: DataProviderVerification, DataProviderCaptureAggregates, DataProviderFetchFailureKind, FeedJobRunRecordView, FeedJobDatasetView, FeedJobScheduleView, FeedJobScheduleResult, FeedDatasetStatusView, FeedRunResultView, FeedJobActionName, EnrichJobDatasetView, EnrichJobView, EnrichJobActionName, SeedTriggerResult, AnalyzeJobRunRecordView, AnalyzeJobSummaryView, AnalyzeJobDatasetView, AnalyzeJobView, AnalyzeJobActionName, GenerateJobRunRecordView, GenerateJobReportView, GenerateJobDatasetView, GenerateJobView, GenerateJobActionName, DeliverJobRunRecordView, DeliverJobChannelView, DeliverJobReportView, DeliverJobDatasetView, DeliverJobView, DeliverJobActionName, PipelineChainStageView, PipelineChainView, PipelineChainActionName, DataProviderTier
+src/client/designTokens.ts: SurfaceRole
+src/client/docsAndReports.ts: DocumentSortDirection
+src/client/feedJobConfigApi.ts: FeedJobConfigEntry, FeedJobConfigJobView
+src/client/firstRunApi.ts: AccountSubscriptionView
+src/client/firstRunBrokerStep.ts: FirstRunBrokerMode
+src/client/iaaaAdminApi.ts: AdminRoleBindingView, AdminAuditEventView, TenantAdminCountView, AdminCountsView, ApiFailure
+src/client/iaaaAdminSections.ts: IaaaAdminSectionDeepLink
+src/client/iaaaEndpointCatalog.ts: ApiEndpointAuth, ApiEndpointKind, CorrelationRelation
+src/client/jobsApi.ts: UnifiedScheduleRecord, ScheduleSystemInfo, SystemsResponse, BulkScheduleRowResult
+src/client/ledgerTable.ts: LedgerSortDirection
+src/client/loggedInUsersApi.ts: LoggedInSessionView, LoggedInUserView, LoggedInUsersCoverage, QuotaOverrideView, QuotaWindowView
+src/client/marketClock.ts: MarketPhase
+src/client/marketingHubView.ts: AdsInnerTab, ReferralsInnerTab, SocialInnerTab, MarketingHubDeepLink
+src/client/mcpCatalog.ts: ServedMcpResourceWire, ServedMcpPromptWire
+src/client/navAdminApi.ts: NavAdminPersonaDefaultView, NavAdminTenantMembers
+src/client/navConfig.ts: NavSectionConfig
+src/client/navPresets.ts: CompositionPresetKey
+src/client/navPresetsApi.ts: NavPresetStateRecord
+src/client/opportunityHuntReportModel.ts: OpportunityHuntReportSection, OpportunityHuntStrategyBar, OpportunityHuntPatternBar
+src/client/options/OptionsResearchPanel.tsx: TradeOrderContext
+src/client/options/ThreeWayComparison.tsx: ThreeWayArmCandidate
+src/client/options/confidenceMethod.ts: ConfidenceMethodCandidate
+src/client/options/riskManagementEngine.ts: RiskAnatomy, RiskDefenseAdjustment, RiskDefensePlaybook, ScenarioPoint
+src/client/options/serverDiscovery.ts: ServerCatalogStrategy
+src/client/options/strategyDiscoveryEngine.ts: Matrix2dColumn, StrategyEvaluationFactors
+src/client/otelArchiveApi.ts: OtelArchiveListSignal
+src/client/otelConfigApi.ts: OtelCatalogSeverity, OtelConfigKeyKind
+src/client/pdpApi.ts: PdpPolicySourceInfo, PdpObligationInfo, PdpCoverageInfo
+src/client/pepApi.ts: PepEnforcementInfo, PepGateInfo
+src/client/pipApi.ts: PipSchemaGroup, PipSchema, PipSourceInfo, PipMembership, PipDenial, PipAttributes
+src/client/platformAdminConfig.ts: PlatformAdminSectionConfig
+src/client/portfolioRiskApi.ts: PortfolioRiskTotals
+src/client/priceCatalogueApi.ts: PriceApprovalStatus
+src/client/quotes/quotesService.ts: QuotesSnapshot
+src/client/quotes/useMarketQuotes.ts: FlashDirection, QuoteTransport, ServiceQuote
+src/client/referralRulesApi.ts: ReferralRulesResponse
+src/client/referralTrialApi.ts: ReferralTrialExtensionView
+src/client/roleGrantsApi.ts: RoleGrantRoleOption, GrantRoleGrantInput
+src/client/routes.ts: RouteSurface, RouteDef
+src/client/scannerApi.ts: ScanRunDiff
+src/client/scheduledOptionsManager/scheduleDetail.ts: ScheduleInputModel, ScheduleDetailField, ScheduleDetailSection
+src/client/scheduledOptionsManager/scheduleEdit.ts: ScheduleEditCreateResult
+src/client/serviceUserApi.ts: ServiceUserPlatformStatus, ProvisioningChecklistItem, ProvisioningChecklist
+src/client/stockCopilotApi.ts: StockCopilotClosedPosition, StockCopilotActivityExit, CopilotChannelSwitchStatus, CopilotVoiceChannelStatus, CopilotCycleFiringAttempt
+src/client/suprapubApi.ts: SupraPubDoor
+src/client/tenantAdminApi.ts: TenantAccountMember
+src/client/tenantProviders.ts: BrokerId
+src/client/v2/operationClient.generated.ts: OperationApiClient, OperationCallInit, OperationResult (operationClient)
+src/client/voiceBackend.ts: VoiceCaptureHandlers, VoiceSpeakOptions, VoiceModelEndpoints
+src/client/workflowRunSort.ts: WorkflowRunSortDirection
+src/client/workflowsFaqData.ts: FaqExecutionMethod
+src/config/adsRevenueModes.ts: AdsRevenueScopeCarrier
+src/config/analyticsLakeConfig.ts: AnalyticsLakeMode, AnalyticsLakeGranularity
+src/config/apiIngressModes.ts: ApiIngressModeValues
+src/config/brand.ts: BrandSurfaceLink, BrandRoute, BrandStack, BrandCompany, BrandPlatform, BrandSocialHandle
+src/config/cloudflareBrowserMiscModes.ts: CloudflareBrowserMiscPairing
+src/config/discoveryRankingModes.ts: DiscoveryRankingResolution
+src/config/environment.ts: EnvironmentETradeConfig, EnvironmentPaymentsConfig, AiSearchSettings, StockCopilotSettings, AgentSettings, AppSettings, PollingSettings, AiSettings, WalletSettings, IaaaSettings, CommercialSettings, SocialSettings, ServiceSettings, FeatureSettings, WorkspaceSettings, AdsSettings, MovedWorkerSettings, UniversalPlatformDimension, UniversalTenantDimension, UniversalUserDimension, UniversalSettingSources
+src/config/etapiConfig.ts: EtapiStrategyScoreWeights, DiscoveryDteWindow, EtapiExpirationGroup, EtapiCacheConfig
+src/config/etradeModes.ts: EtradeRestSwitchHost
+src/config/featureFlags.ts: FeatureFlagPort
+src/config/goalChainModes.ts: GoalChainModeValues
+src/config/inMemoryProcessingMode.ts: InMemoryModeSource
+src/config/otelConfigPort.ts: OtelOverrideApplyResult, OtelOverrideClearResult
+src/config/otelModes.ts: OtelDomainFileConfig, OtelAlertingFileConfig, OtelArchiveFileConfig, OtelMetricsFileConfig, OtelTracesFileConfig, OtelBackendFileConfig, OtelScopedModes, OtelBackendProtocol
+src/config/paymentsFlowModes.ts: PaymentsFlowMode, PaymentsFlowModeValues
+src/config/portfolioRepairModes.ts: PortfolioRepairResolution
+src/config/privacyModes.ts: PrivacyDsarMode, PrivacyDsarModeValues
+src/config/researchJobConfig.ts: ResearchAccountType
+src/config/restTwinsModes.ts: AuditWriteModeValues, AuditWriteRestSwitchHost
+src/config/schemaMigrationModes.ts: SchemaMigrationModeValues
+src/config/screenerModes.ts: ScreenerNdMode
+src/config/sechubModes.ts: SechubMode
+src/config/tradingAgentConfig.ts: TradingAgentServiceId
+src/config/universalModes.ts: UniversalAgenticPaymentsModes, UniversalAdsRevenueModes, UniversalApiIngressModes, UniversalAsyncJobModes, UniversalChatNlqModes, UniversalGoalChainModes, UniversalKnowledgeMemoryModes, UniversalMarketDataModes, UniversalNlqModes, UniversalOtelDomainModes, UniversalOtelModes, UniversalPaymentsFlowModes, UniversalPrivacyModes, UniversalQuoteModes, UniversalRestTwinsModes, UniversalSchemaMigrationModes, UniversalScreenerModes
+src/config/vocabulary.ts: VocabularyPointer, Conflation, ProviderDatasetEntry, VocabularyCode
+src/data/adaptationAuditPorts.ts: AdaptationAuditStore, AdaptationAuditSqlExecutor
+src/data/analyzedDatasetPorts.ts: AnalyzedDatasetRunStatus, AnalyzedDatasetRunTrigger, AnalyzedDatasetRunKind, AnalyzedDatasetRunRecord, AnalyzedDatasetSummary
+src/data/auditReportPorts.ts: AuditWriter, ReportReader, ReportWriter, ReportDeleter, ReportStore
+src/data/auditReportRoute.ts: AuditHistoryRouteSession, SeedReportsRouteSession
+src/data/billingPolicyPorts.ts: DowngradeTiming, RepurchaseMigration, DunningRetryDelayDays
+src/data/billingServicing.ts: BillingSubscriptionCurrent, SubscriptionStatus
+src/data/challengerPorts.ts: FoldScore (championChallenger)
+src/data/commercialUrlCatalog.ts: CommercialRouteMethod
+src/data/comparisonLedgerPorts.ts: ComparisonLedgerSqlExecutor
+src/data/createAccountBindingPorts.ts: AccountBindingDb
+src/data/createBillingCustomerPorts.ts: BillingCustomerDb, BillingCustomerStore
+src/data/createBillingPolicyPorts.ts: BillingPolicyDb, BillingPolicyStore
+src/data/createBreakerStateStorePorts.ts: BreakerStateStore, BreakerStateStoreDb
+src/data/createCfpayChannelPorts.ts: ChannelDraftDb, ChannelDraftStore
+src/data/createDeadLetterStorePorts.ts: DeadLetterStore
+src/data/createEnrichedDatasetPorts.ts: EnrichedDatasetStore
+src/data/createFleetRegistryPorts.ts: FleetRegistryDb, FleetRegistryStore
+src/data/createFreeRunCounterPorts.ts: FreeRunCounter, FreeRunCounterDb
+src/data/createGovernancePorts.ts: HaltReader
+src/data/createJobPipelinePorts.ts: JobPipelineDb
+src/data/createJobRunRecordPorts.ts: JobRunRecordDb
+src/data/createJournalPorts.ts: JournalDb, JournalPort
+src/data/createLifecyclePorts.ts: LifecycleDb, LifecycleStore
+src/data/createNativeLedgerPorts.ts: NativeLedgerDb, NativeLedgerPort
+src/data/createNavAdminConfigPorts.ts: NavAdminConfigDb, NavAdminConfigStore
+src/data/createNavPresetPorts.ts: NavPresetDb, NavPresetStore
+src/data/createOfferSuppressionPorts.ts: OfferSuppressionDb, OfferSuppressionPort
+src/data/createOnboardingPorts.ts: OnboardingStateStore, OnboardingDb
+src/data/createOrchestratorTablePorts.ts: AsyncScreenerPresetPort
+src/data/createOrmPorts.ts: AsyncMessagePort
+src/data/createPriceCataloguePorts.ts: PriceCatalogue, PriceCatalogueDb
+src/data/createProductBundlePorts.ts: ProductBundleDb, ProductBundleStore
+src/data/createProductPorts.ts: ProductDb, ProductStore
+src/data/createProofRedemptionPorts.ts: ProofRedemptionDb, ProofRedemptionStore
+src/data/createProposalLedgerPorts.ts: ProposalLedgerDb, ProposalLedgerStore
+src/data/createReferralCodePorts.ts: CodeRedemptionStore, CodeRunsBalancePort, ReferralCodeDb, ReferralCodeRuleStore, ReferralCodeStore
+src/data/createRefundPorts.ts: RefundDb, RefundPolicyStore, RefundRecord, RefundStore
+src/data/createResearchStoreD1Ports.ts: D1ResearchStoreDb
+src/data/createResourceRollupPorts.ts: AlertState
+src/data/createRunsPackPorts.ts: RunsPackDb, RunsPackBalancePort, RunsPackDraftStore, RunsPackVersionStore
+src/data/createSynthesizedSourcePorts.ts: SynthesizedSourceStore
+src/data/createTenantChannelPorts.ts: TenantChannelStore, TenantChannelDb
+src/data/createTenantDirectoryPorts.ts: TenantDirectory, TenantDirectoryDb
+src/data/createTopUpPorts.ts: TopUpDraftDb, TopUpDraftStore
+src/data/createTraceRecordPorts.ts: TraceRecordDb, TraceRecordStore
+src/data/createWorkItemEventPorts.ts: WorkItemEventDb, WorkItemEventStore
+src/data/d1ClaimAdapter.ts: IaaaClaimRow
+src/data/d1DataLifecycleAdapter.ts: DataLifecycleDb
+src/data/d1MailSuppressionAdapter.ts: IaaaMailSuppressionRow
+src/data/d1McpStore.ts: McpJobStatus, ScannerReceiptPayload
+src/data/d1PrivacyPreferencesAdapter.ts: IaaaPrivacyPreferencesRow
+src/data/d1RetryPolicy.ts: D1RetryExhaustionDetails
+src/data/deliveryDatasetPorts.ts: DeliveryDatasetRunStatus, DeliveryDatasetRunTrigger, DeliveryDatasetRunKind, DeliveryDatasetRunRecord, DeliveryDatasetSummary
+src/data/doSchemaMigrations.ts: DoSchemaDriftAggregate, InstanceDoSchemaDrift
+src/data/drizzleSchemas.ts: JobPipelineDefinitionInsert, JobPipelineDefinitionVersionInsert, JobPipelineInstanceInsert, JobRunRecordInsert, JobStageEventInsert
+src/data/enrichedDatasetPorts.ts: EnrichedDatasetRunStatus, EnrichedDatasetRunTrigger, EnrichedDatasetRunKind, EnrichedDatasetRunRecord
+src/data/feedSnapshotPorts.ts: FeedSqlExecutor
+src/data/generatedDatasetPorts.ts: GeneratedDatasetRunStatus, GeneratedDatasetRunTrigger, GeneratedDatasetRunKind, GeneratedDatasetRunRecord
+src/data/goalScenarioPorts.ts: GoalSource
+src/data/governancePorts.ts: HaltScope, HaltState
+src/data/indexListPorts.ts: IndexListSqlExecutor
+src/data/jobOutcomePorts.ts: JobOutcomeKind, JobOutcomeStatus
+src/data/jobPipelinePorts.ts: JobConcurrencyMode, JobPacingMode, JobDeliveryMode, JobShapeMode, JobDurabilityMode, JobInputsConfig, JobProcessingConfig, JobOutputsConfig, JobDesiredState
+src/data/journalPorts.ts: JournalAccountType, TrialBalanceAccount
+src/data/learningsStorePorts.ts: LearningsStorePort
+src/data/lifecyclePorts.ts: ReferralTrialExtensionStatus, ReferralTrialExtensionPort, NotificationPreferencePort, DigestGuardPort, DigestPassPort
+src/data/meshEvalPorts.ts: MeshEvalOutcome, GoldenObservationOutcome
+src/data/meshProposalPorts.ts: MeshProposalFactValue
+src/data/migrations/index.ts: DrizzleJournalEntry
+src/data/nativeLedgerPorts.ts: NativeRail, NativeRevenueByFamily
+src/data/optionsChainCachePorts.ts: OptionsChainCachePort
+src/data/ormFacade.ts: SqlStorage, QueryOptions
+src/data/outcomeTrackingPorts.ts: TrackingStatus, TrackingQuality, OutcomeProvenance
+src/data/pilotGate.ts: PilotObservability
+src/data/platformUrlCatalog.ts: CatalogRouteParam, PlatformRouteMethod
+src/data/priceCataloguePorts.ts: PriceApprovalStatus
+src/data/productAccess.ts: ChatFreeForm, ChatSurface, ApiSurface, DimensionVerdictValue, DimensionVerdict
+src/data/productBundles.ts: BundlePurchaseStatus
+src/data/productCatalogue.ts: ProductServingCapability, ProductGateRequirements, ProductBundleShowWhen
+src/data/productMarketing.ts: TeaserEntry, PurchasePath, FunnelStage
+src/data/productPorts.ts: ProductVersionRecord
+src/data/productSelling.ts: SellingRail, ActivationState, BundleSellingEntry
+src/data/refundPorts.ts: RefundPolicyApproval, RefundStatus, SubscriptionFullRefundEffect, SubscriptionPartialRefundEffect, PayPerRunRefundEffect, CreditRefundEffect, RefundApprover
+src/data/repositoryPorts.ts: RepositoryWhereValue
+src/data/researchStorePorts.ts: ResearchStoreSqlExecutor
+src/data/reselectionPorts.ts: ReselectionOutcome
+src/data/retention1766.ts: SnapshotTableManifest
+src/data/retentionPorts.ts: RetentionPurgeTable
+src/data/runLedgerPorts.ts: AsyncJobProjectionInput
+src/data/runRegistryPorts.ts: RunAliasConflict
+src/data/runsPackPorts.ts: RunsPackRail
+src/data/schemaComponent/catalogueTypes.ts: StatementForm, Catalogue
+src/data/schemaComponent/d1Catalogue.ts: D1MigrationSqlShape
+src/data/schemaComponent/dmlCatalogue.ts: DmlOperation, DmlEntryForm
+src/data/schemaComponent/equalityHarness.ts: SchemaColumn, SchemaConstraint, SchemaIndex, SchemaInstance, ChangedColumn, ChangedIndex
+src/data/schemaComponent/executor.ts: StatementFailure
+src/data/schemaComponent/recreatePlanner.ts: RecreateStep
+src/data/schemaComponent/recreateRunner.ts: SkippedStep
+src/data/schemaComponent/schemaErrors.ts: SchemaErrorMetadata
+src/data/screeningActivityPorts.ts: ScreeningActivityKind
+src/data/seedGovernanceRoute.ts: SeedGovernanceRouteSession
+src/data/settingsReadPorts.ts: SettingsSqlExecutor
+src/data/shardJobPorts.ts: LegOutcomeStatus, ShardJobProjectionWriter
+src/data/socialRewardModel.ts: SocialRewardTypeConfig
+src/data/stageClaimsStore.ts: StageClaimsDb
+src/data/synthesizedSourcePorts.ts: SynthesizedSourceStatus, SynthesizedSourceReader, SynthesizedSourceWriter
+src/data/usageBilling.ts: UsageBillingSubscriptionStatus, UsageBillingPanelView
+src/data/usageEventProjection.ts: UsageEventProjector
+src/data/watchlistPorts.ts: WatchlistPort
+src/enrichment/enrichmentPorts.ts: EnrichmentMode, ProviderQuality
+src/events/screenerEvents.ts: ScreenerOpportunity, OptionsOpportunitySummary, OptionsCompletedEvent, OptionsFailedEvent
+src/features/createFeatureFlagPort.ts: FeatureFlagRuntime
+src/features/featureFlagPorts.ts: FeatureFlagWriteCode
+src/features/scheduleChannelFlags.ts: ResolvedScheduleHomeFlag, ScheduleChannelToggleCode
+src/gateway/gatewayPorts.ts: GatewayProviderKind, GatewayModelMessage, GatewayRateLimiter, GatewayEventType
+src/generated/openapi/platformV2.ts: webhooks, components, $defs
+src/mcps/client/mcpClient.ts: RemoteMcpResponse
+src/mcps/openaimp/bizCopilotTenantCommands.ts: BizCopilotTenantToolAction
+src/mcps/openaimp/catalog.ts: ServedOperationEntry, ServedMcpTool
+src/mcps/openaimp/cloudflareAgentCommands.ts: AiSearchAgentToolData
+src/mcps/openaimp/goalChainCommands.ts: ChainLegResult, ChainLegStatus, RunChainOptions
+src/mcps/openaimp/jobStageControlCommands.ts: StockStageOperation
+src/mcps/scanner/workerScannerHandler.ts: ScannerPaymentVerification
+src/messaging/cfQueueMessagingAdapter.ts: ProviderQueueMessage
+src/messaging/deadLetterReplay.ts: ReplayRefusalCode
+src/messaging/messagingPorts.ts: ConsumeResult
+src/messaging/screenerEventEnvelope.ts: ScreenerEnvelopePayload
+src/models/verifier.ts: Evidence
+src/observability/otelAlerting.ts: AlertSource, AlertSeverityPlaceholder, AlertChannelResult
+src/observability/otelArchive.ts: OtelArchiveObjectInfo
+src/observability/otelBackend.ts: OtelBackendCredentials
+src/observability/otelMessages.ts: ObsAlertRule
+src/observability/otelMetricsRecorder.ts: OtelRunCounts, ApiSloEvaluation, ApiRequestCounts, ApiRequestSample
+src/observability/otelTraces.ts: OtelTracesSettings
+src/observability/resourceEventGuard.ts: GuardedResourceFields
+src/observability/scheduledJobOutcomes.ts: ScheduledJobOutcomeValue
+src/observability/structuredLogger.ts: StructuredLogOverrides
+src/observability/tenantObservabilityView.ts: TenantObservabilityEntry
+src/orchestrate.ts: SupervisorVerdict, ChainStepInput
+src/orchestrations/orchestrationStatus.ts: OrchestrationId, OrchestrationStatusKind
+src/orchestrations/rebalanceProposals.ts: RebalanceAction, RebalanceProposal
+src/orchestrations/swarmConsensus.ts: SwarmScreenerSymbol, SwarmConsensusSymbol
+src/outcomes/outcomeAspects.ts: ChannelTemplateSet
+src/platforms/suprahub/contractClient.ts: PlatformWorkerDoor
+src/privacy/privacyDsar.ts: RetentionAction, RetentionEnforcement
+src/privacy/privacyRoutes.ts: PrivacySession
+src/retrieval/createRetrievalPorts.ts: MarketGraphStore
+src/retrieval/marketGraphPopulation.ts: MarketGraphInput
+src/retrieval/populateMarketGraphRoute.ts: PopulateMarketGraphRouteSession
+src/retrieval/retrievalPorts.ts: MarketNodeType
+src/rsi/trialLedger.ts: TrialStatus, TrialEventKind, TrialLedgerSqlExecutor
+src/server/routes/handlers/audit.ts: ResolvedAuditAspects
+src/server/routes/handlers/brokerCodedError.ts: CodedBrokerFailure
+src/server/routes/handlers/brokerOptions.ts: BrokerOptionsStoredReads
+src/server/routes/handlers/copilotChannelProjection.ts: CopilotChannelStatus, CopilotVoiceChannelStatus
+src/server/routes/handlers/enrichment.ts: EnrichmentSqlExecutor, EnrichmentRouteStore
+src/server/routes/handlers/jobDefinitions.ts: JobDefinitionDefineResult
+src/server/routes/handlers/jobStatus.ts: JobStageOperation, JobStageControlResult, JobRunReplayResult
+src/server/routes/handlers/kvWipe.ts: KvWipeRow, KvWipeRowResult
+src/server/routes/handlers/orderPayloadHash.ts: NormalizedOrderPayload
+src/server/routes/handlers/payments.ts: PaymentsFlowMode
+src/server/routes/handlers/platformAccounts.ts: AccountSubscriptionView, AccountCatalogueView, AccountView
+src/server/routes/handlers/searchHub.ts: SearchHubAiAgentResponse
+src/server/routes/handlers/workflowRuns.ts: WorkflowRunsSql
+src/server/routes/handlers/workspace.ts: WorkspaceHostEntry, WorkspaceRouteHost, WorkspaceFileMetadata
+src/server/routes/nav.ts: NavAvailabilityResponse
+src/server/routes/otelArchive.ts: OtelArchiveRouteState
+src/server/routes/otelConfig.ts: OtelEffectiveConfigEntry
+src/server/routes/otelSlo.ts: SloStatus
+src/server/routes/workerApiDispatch.ts: AuthenticatedWorkerApiCall
+src/services/actorGatewayPorts.ts: DoStubLike, DoNamespaceLike, ScreenerPdfStub
+src/services/adaptationAudit.ts: AdaptationAuditRow
+src/services/agentConfigResolver.ts: AgentConfigLayerParse, AgentConfigLayerOutcome, AgentConfigLayerName, AgentConfigPin
+src/services/agentScheduleCapability.ts: AgentScheduleKind, AgentScheduleRefusalCode
+src/services/agentWorkspace.ts: AgentWorkspaceFile
+src/services/analyzeJobs.ts: AnalyzeRuleSet
+src/services/asyncCapabilitySteps.ts: AsyncCapabilityJob
+src/services/bizCopilotAccounts.ts: BizCopilotAccountAskCommand
+src/services/bizCopilotChannels.ts: BizCopilotChannelAskCommand
+src/services/bizCopilotTenants.ts: BizCopilotTenantAskCommand
+src/services/calibrationReport.ts: ThesisCalibration, CalibrationSlice
+src/services/cancelPreviewStore.ts: CancelPreviewRecord
+src/services/cfpayChannel.ts: CfpayOperationResult
+src/services/cfpayLedger.ts: CfpayRevenueByFamily
+src/services/championChallenger.ts: ChallengerStatus, FoldScore (championChallenger)
+src/services/comparisonNlqRunner.ts: ComparisonNlqOutcome
+src/services/completionTrigger.ts: CompletionTriggerState
+src/services/consolidatedCronEntries.ts: ScheduleWatchdogHeartbeatObservationResult
+src/services/corpusAiSearchIndex.ts: CorpusIndexItemState, CorpusIndexRecordStore
+src/services/corpusSync.ts: CorpusManifestEntryStatus, CorpusRecordStore, CorpusSyncIndexOutcome
+src/services/correlationService.ts: CorrelationSource
+src/services/fitDiscoveryRunner.ts: FitDiscoveryRunOutcome
+src/services/goalScenarioEngine.ts: ScenarioGridCell, ConstraintStatus, ConstraintVerdict
+src/services/goalScenarioStore.ts: GoalSource, OutcomeKind
+src/services/heartbeatWatchdog.ts: HeartbeatWatchdogFinding, ScheduleWatchdogHeartbeatFinding
+src/services/hedgeProposals.ts: HedgeInstrument, ExecutableOrderLegSpec
+src/services/indexListJob.ts: IndexListJobResult, IndexRefreshOperation
+src/services/knowledgeCorpus.ts: SeedVerificationResult
+src/services/ladderStateStore.ts: LadderStateStore, StoredLadderRung, StoredLadderState
+src/services/learnings.ts: LearningsStorePort, RecordLearningInput
+src/services/marketDataService.ts: MarketDataProvenance, MarketDataQuote, MarketDataQuoteView
+src/services/marketStream.ts: MarketStreamClientMessage, MarketStreamServerMessage
+src/services/meshGoldenTasks.ts: MeshEvalExpectation
+src/services/nativeMonetization.ts: NativeScheduleKind
+src/services/oasfRecords.ts: OasfLocator, OasfModule
+src/services/optionsAuthFreshness.ts: ChainFreshnessState
+src/services/optionsReportReplay.ts: ReplayFailureCode
+src/services/orderCancellation.ts: CancelRefusalCode, ScopedCancelRefusalCode, CancelLegSummary, CancelTargetReceipt, ScopedCancelTarget, ScopedCancelFailure, ScopedCancelOptions, CancelAllPreview
+src/services/outcomeTracking.ts: OutcomeProvenance, TrackingQuality, TrackingStatus
+src/services/paidScreenSubmission.ts: PaidScreenCoverageProbe, PaidScreenEmailPolicy, PaidScreenBudgetCheck, PaidScreenAwaitOutcome, PaidScreenPricing, PaidScreenRouting
+src/services/portfolioConcentration.ts: SectorShare, PairwiseCorrelation, ConcentrationFlag, CandidateConcentrationAssessment
+src/services/portfolioContextRanking.ts: PortfolioContextFlagKind
+src/services/portfolioRisk.ts: BetaResolution, BetaSource, OptionExpiry
+src/services/positionSizing.ts: BindingConstraint, SizingConstraintResult
+src/services/privacyReconcileService.ts: ReconcileUsageEventsResult
+src/services/productMixReview.ts: ProductMixProduct, ProductMixCostProxy, ProductMixFailureCodeRate, ProductMixCoverage, ProductMixProposedAction, ProductMixProposalItem
+src/services/providerConnections.ts: ScreenSelection, SelectionDenyCode
+src/services/providerUxLinks.ts: ProviderUxLinkKey
+src/services/publicTrading.ts: PlaceOrderParams
+src/services/rankingCore.ts: LlmRankingAnnotation
+src/services/receiptSurface.ts: ReceiptProvenance
+src/services/recommendationBundle.ts: CompositionRepairInput, RepairOption, BundleTrade, OptimizerResult, HedgeOption, BundleAlternative (recommendationBundle)
+src/services/recommendationKernel.ts: KernelProvenance, MinimalEngineLeg, LlmContractDetail, RawOptionsIdeasResponse, WeightsRankDecorator, ComparisonArmConfig
+src/services/recommendationPortfolios.ts: RecommendationSnapshotKind, RecommendationLeg, NetGreeksSnapshot, RecommendationSnapshotLineage
+src/services/referralTrialExtensions.ts: GrantOutcome
+src/services/repairPolicies.ts: RepairLevelMarker
+src/services/repairProposals.ts: RepairStatus, RepairLeg
+src/services/researchDiscovery.ts: DiscoveryRejected
+src/services/researchEconomics.ts: ResearchOptionType
+src/services/researchEnrichHandoff.ts: ResearchEnrichEntry
+src/services/researchEvaluationDatasets.ts: EvaluationDatasetManifest
+src/services/researchExecutionView.ts: ResearchModeSource
+src/services/researchFalsification.ts: PremortemCategory, PremortemCause
+src/services/researchFeedHandoff.ts: ResearchFeedQuoteEntry
+src/services/researchGates.ts: GateId, GateQuote, GateChain
+src/services/researchPipeline.ts: RunStats, ResearchSymbolOutcome, ResearchStrategyEvaluation, ResearchSymbolEvaluation, PipelineStage, PipelineStageStep, EvaluationFeedback, IdeaEvaluation
+src/services/researchTaskLedger.ts: ResearchTaskTransition, ResearchTaskEvaluationCheck
+src/services/researchVenue.ts: ResearchVenueModeSource
+src/services/riskPolicyEngine.ts: RiskProfile, PolicyRuleId, PolicyFinding
+src/services/runDetails.ts: RunDetailLevel, RunDetailMessageDef, RunDetailStageStatus, RunDetailStage, RunDetailField, RunDetailReason, RunDetailProvenance
+src/services/runSummaries.ts: RunKind
+src/services/scheduleControls.ts: EffectiveScheduleFiringRateAlert, EffectiveHeartbeatInterval, EffectiveHeartbeatWatchdogStaleAfter, EffectiveScheduleDueGuard, EffectiveStaleAsyncJobReap, EffectiveResearchScheduleUtcHour, EffectiveGoalRunRetention
+src/services/scheduleWatchdog.ts: WatchdogGoal
+src/services/screenBacktest.ts: BacktestTrade, BacktestExclusion, BacktestFold
+src/services/screenerTaskLedger.ts: ScreenerTaskTransition, ScreenerTaskEvaluationCheck
+src/services/screeningActivity.ts: ScreeningActivityKind
+src/services/screeningRuntime.ts: GoalScreenRunRequest
+src/services/stockCopilot.ts: StockCopilotRejection, StockCopilotCycleError
+src/services/stockCopilotConfiguration.ts: CopilotUniverseResolutionSource
+src/services/stockCopilotCritic.ts: CriticDistilledLearning
+src/services/stockCopilotEvaluation.ts: StrategyEvaluationResultItem
+src/services/stockCopilotIntrospection.ts: PipelineToolItem, RemediationActionReport
+src/services/stockCopilotRsiCapabilities.ts: StockCopilotRsiCapabilityStatus
+src/services/stockCopilotStrategySandbox.ts: StrategyAlgorithmType
+src/services/strategyBankReselection.ts: ReselectionActiveEntry, ReselectionLogEntry, ReselectionOutcome
+src/services/strategyComposition.ts: OptionGraphLeg, StockGraphLeg
+src/services/strategyWeightsV2.ts: WeightProposal
+src/services/thinkHarness.ts: LiveQuoteSnapshot
+src/services/tradingRunOutcome.ts: TradingRunStatus
+src/services/unifiedLedger.ts: LedgerPost
+src/services/unifiedScheduleManagement.ts: BulkScheduleOutcome, BulkScheduleRowResult, BulkScheduleSummaryCode
+src/services/upgradeOffers.ts: OfferTarget, RunsPackOffer, ReferralMention, FreeAccessMention
+src/services/usageBillingSurface.ts: UsageBillingSubscriptionRow, UsageBillingRefundRow
+src/services/userProfile.ts: ValidatedProfileInput, ProfileValidationFailure
+src/services/versionMoves.ts: BulkMovePreviewSegment, BulkMoveFailure
+src/services/x402PaymentPath.ts: X402PaymentPathKind
+src/services/x402Verifier.ts: X402ClaimInput, X402ClaimResult
+src/shared/optionsEconomics.ts: EconomicsOptionType
+src/supra/structureIndex.ts: SupraCapabilityGroup, SupraCapabilityHomeStatus
+src/supra/supraaud/adapters/createAuditEventPorts.ts: AuditEventDb
+src/supra/supraaud/adapters/createAuditPolicyPorts.ts: AuditPolicyDb, AuditPolicyPort
+src/supra/supraaud/core/auditChainVerification.ts: AuditChainAnchorKind, AuditChainWindowRow
+src/supra/supraaud/index.ts: AuditLogPort, AuditEnforcementMode, AuditPolicyActionRow, AuditPolicySettingRow, AuditChainEntry, AuditChainEntryInput, AuditGateDecision, AuditChainVerification, AuditChainPruneOptions, AuditChainPruneReport, IaaaAuditDb, AuditEventDb, AuditPolicyDb, AuditChainFailureAudit, AuditChainAnchorKind, AuditChainVerificationRecord, AuditChainWindowRow, TamperFinding
+src/supra/supraaud/ports/auditLogPorts.ts: AuditLogPort
+src/supra/supradoc/adapters/documentPublish.ts: ReportPublishDocument, PublishTargetId, PublishTargetStatus, PublishTargetHandle, PublishOutcome, CanonicalReportReference
+src/supra/supradoc/adapters/reportBodyStore.ts: ReportBodyRead
+src/supra/supradoc/client/runExport.ts: ExportKind
+src/supra/supradoc/config/reportGeneratorModes.ts: ReportGeneratorResolution
+src/supra/supradoc/core/generateJobs.ts: GenerateReportKind, PipelineGenerateReportDoor
+src/supra/supradoc/core/pdfConformance.ts: PdfConformanceStatus
+src/supra/supradoc/core/registry.ts: SupraDocFormatDeps
+src/supra/supradoc/core/renderers/screenerReportTemplate.ts: ScreenerPdfSectionKey
+src/supra/supradoc/core/renderers/strategyReport.ts: StrategyReportAiRow
+src/supra/supradoc/core/reportAssets.ts: AssetFormat
+src/supra/supradoc/core/reportPipeline.ts: OptionsArtifactFormat, OptionsFormatStatus, OptionsFormatOutcome, OptionsArtifactOutcomes, OptionsArtifactGenerator, OptionsResultCoverage, AssembledOptionsLinks
+src/supra/supradoc/core/stockArtifacts.ts: StockReportFormat, StockReportArtifactOutcome
+src/supra/supradoc/core/types.ts: SupraDocFormatStatus, SupraDocGenerateConfig
+src/supra/supradoc/doors/a2aDispatch.ts: ReportAssetA2AOperation
+src/supra/supradoc/doors/index.ts: SupraDocOperation
+src/supra/supradoc/doors/schema.ts: SupraDocGenerateInputT, SupraDocQueuedRequest
+src/supra/supradoc/ports/canonicalReportPorts.ts: CanonicalReportPort
+src/supra/supradoc/ports/index.ts: SupraDocReportAssetPort
+src/supra/supradoc/publish.ts: PublishEnv, ReportPublishDocument, PublishTargetId, PublishTargetStatus, PublishTargetHandle, PublishOutcome, PublishHandle, PublishOptions, CanonicalReportReference
+src/supra/supraexe/doors/approvalTicketDoor.ts: SlackApprovalTicketDoorStub
+src/supra/supraexe/doors/tradingDoor.ts: TradingServiceDoorCall, TradeAction, TradeOrderType, OptionsTradeLegInput
+src/supra/supraexe/seeds/brokers.ts: BrokerSeedId
+src/supra/supraexp/hubs/equityhub/fluent/index.ts: StockScreenRunPayload, StockScreenerRunSelection (expBarrel)
+src/supra/supraexp/hubs/equityhub/index.ts: EquityHubSurface (expBarrel)
+src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCardData (expBarrel)
+src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestData (expBarrel)
+src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx: StockTechnicalsData, FactorGradesData, ScreenedIndicatorsData (expBarrel)
+src/supra/supraexp/invhub/surface.ts: PickerBinding, CustomSectionKind (expBarrel)
+src/supra/supraexp/seam/fluent.tsx: SelectOnChangeData, TabValue (expBarrel)
+src/supra/supraflo/adapters/cfWorkflowAdapter.ts: WorkflowBindingInstance
+src/supra/supraflo/adapters/chainPipelineJobs.ts: PipelineChainStageView
+src/supra/supraflo/adapters/index.ts: StagePdfRun, StagePdfBlobStore, StagePdfGenerate, StagePdfOutcomeStatus, StagePdfOutcome
+src/supra/supraflo/adapters/optionsChainPipelineJobs.ts: OptionsChainFeedUnitOutput, OptionsChainFormatOutput
+src/supra/supraflo/adapters/optionsWorkflowHost.ts: OptionsWorkflowRunStageView
+src/supra/supraflo/adapters/paymentWorkflow.ts: PaymentWorkflowParams
+src/supra/supraflo/adapters/researchPipelineJobs.ts: ResearchStepContextFields
+src/supra/supraflo/adapters/researchWorkflowHost.ts: ResearchWorkflowResidency
+src/supra/supraflo/adapters/stageBoundaryEmitter.ts: StageBoundaryEmitResult
+src/supra/supraflo/adapters/stageQueueTransport.ts: QueueMessageAction
+src/supra/supraflo/adapters/stageReportConsumer.ts: StageConsumeStatus
+src/supra/supraflo/adapters/stageReportProduction.ts: StagePdfOutcomeStatus
+src/supra/supraflo/adapters/stageTabularConsumer.ts: TabularConsumeStatus
+src/supra/supraflo/adapters/storePipelineJobs.ts: StoreOfKind
+src/supra/supraflo/core/blocks/blockContract.ts: BlockKind, BlockSchemaField, BlockStageContract, BlockPortDescriptor, BlockPromotion, BlockCompositionRef
+src/supra/supraflo/core/blocks/contractStack.ts: ContractDisposition
+src/supra/supraflo/core/discreteJobDispatch.ts: DiscreteJobDispatchStart
+src/supra/supraflo/core/jobDefinitionParamRegistry.ts: ParamDerivationContext
+src/supra/supraflo/core/jobOutcomes.ts: JobOutcomeKind, JobOutcomeStatus
+src/supra/supraflo/core/jobPipelineConfig.ts: JobPipelineErrorCode
+src/supra/supraflo/core/jobPipelineEngine.ts: JobChildRunRequest, JobStuckUnit
+src/supra/supraflo/core/jobPipelineEvents.ts: JobStatusEventState, JobStageAction
+src/supra/supraflo/core/jobRunRecords.ts: JobRunLedgerTrigger, JobRunSystem
+src/supra/supraflo/core/optionsStageControl.ts: OptionsStageControlRequestShape, OptionsStageControlDecodedShape
+src/supra/supraflo/core/pipeline.ts: PipelineStageStatus, PipelineRunStatus, PipelineStageResult
+src/supra/supraflo/core/pipelineChains.ts: PipelineChainCode, PipelineChainStageRef, PipelineChainNodeRef
+src/supra/supraflo/core/scheduledTasksPipeline.ts: PipelineWorkflowStartOpts
+src/supra/supraflo/core/shardJobs.ts: ReportFormat, FeedShardKey, GenerateShardKey, GenerateResult
+src/supra/supraflo/core/stageAdvice.ts: StageAdviceOutcome
+src/supra/supraflo/core/stageBatching.ts: BatchPlan, BatchManifest
+src/supra/supraflo/core/stageChain.ts: StageStatusView
+src/supra/supraflo/core/stageConfig.ts: StageMessageSeverity
+src/supra/supraflo/core/startupGate.ts: StartupGateConfig, StartupStageTiming, StartupGateState
+src/supra/supraflo/core/workflowCatalog.ts: StageModes
+src/supra/supraflo/core/workflowRuns.ts: WorkflowRunArtifact, WorkflowRunCheckpointUnit, WorkflowRunStageCheckpoint, ShardLegEvidence, SagaChainStageRow
+src/supra/supraflo/core/workflowStageSchedule.ts: WorkflowStageScheduleDefinition, WorkflowStageFiringPayload
+src/supra/supraflo/doors/supraFloJobs.ts: WorkflowHandleLike
+src/supra/supraflo/index.ts: StaleAsyncJobSweepResult, SupraFloAsyncJobsCatalogue
+src/supra/supraflo/ports/plannerPort.ts: PlanDelivery, Plan
+src/supra/supraflo/ports/stageRunnerPorts.ts: StageExecution
+src/supra/supraflo/ports/workflowPorts.ts: LifecycleTransition
+src/supra/suprakno/adapters/d1LearningsAdapter.ts: AsyncLearningsStore
+src/supra/suprakno/adapters/d1WorkspaceStoreAdapter.ts: WorkspaceSqlLike
+src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts: AsyncAdaptationAuditStore
+src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts: AsyncComparisonLedgerStore
+src/supra/supralin/config/reconcileSchemas.ts: SupraLinEmptyInput, SupraLinAuditEventWrite, SupraLinUsageReconcileWrite, SupraLinUsageReconcileResult, SupraLinShardReconcileWrite, SupraLinShardReconcileReport
+src/supra/supralin/core/shardJobReconcile.ts: RailsJobInput
+src/supra/supralin/core/usageEventsReconcile.ts: UsageEventsReconcileError
+src/supra/supralin/index.ts: UsageEventsReconcileError, UsageEventsReconcileSource, UsageEventsTransactionTenant, BackfillTenantTier, RailsJobInput, ShardJobReconcileDeps, SupraLinAuditBoundary, SupraLinDoorCatalogue
+src/supra/supraops/generation/index.ts: GeneratedContractCase, GeneratedPermissionCase, GenerationOptions, PermissionPersona, GeneratedArtifact, GenerationContext, Generator
+src/supra/supraops/generation/operationContractGenerator.ts: PermissionPersona
+src/supra/suprapub/adapters/channelRecipientVerification.ts: TenantWebhookUrlConfigEntry
+src/supra/suprapub/adapters/d1UserEmailDestinationAdapter.ts: IaaaUserEmailDestinationRow
+src/supra/suprapub/adapters/deliverJobs.ts: DeliverSenderResult, DeliverJobDeps, RunDeliverJobOptions, DeliverRunResult
+src/supra/suprapub/adapters/deliverPipelineJobs.ts: ScreenerDeliverOutcome
+src/supra/suprapub/adapters/followupChainServices.ts: FollowupChainSuppressor
+src/supra/suprapub/adapters/lifecycleDigestPass.ts: DigestPassUserReason, DigestPassUserResult
+src/supra/suprapub/adapters/optionsRunEmail.ts: OptionsRunEmailFile
+src/supra/suprapub/adapters/orderExecutionNotifier.ts: OrderNotificationStatus, ChannelNotificationReceipt
+src/supra/suprapub/adapters/screenerSlackDelivery.ts: ScreenerSlackPdf, ScreenerSlackFile
+src/supra/suprapub/adapters/socialAgent.ts: BuildStatus, ChannelBuildResult
+src/supra/suprapub/adapters/socialGoalExecutor.ts: CatchUpEntry
+src/supra/suprapub/adapters/socialPublisher.ts: SocialTransportResponse
+src/supra/suprapub/adapters/socialTokenHealth.ts: TokenPresence, TokenValidity
+src/supra/suprapub/adapters/userEmailDestination.ts: EmailDestinationRecord
+src/supra/suprapub/adapters/webhookTransport.ts: WebhookDispatchRequest
+src/supra/suprapub/client/socialPostingApi.ts: SocialChannelId
+src/supra/suprapub/core/deliver.ts: SupraPubChannel, SupraPubDeliveryStatus
+src/supra/suprapub/core/screenerDeliveryConfig.ts: ScreenerEmailTransport
+src/supra/suprapub/core/screenerFollowups.ts: ScreenerChannelConfig, HttpOutcomeAdapter
+src/supra/suprapub/core/settingsChange.ts: SettingsChangeKind, SettingsChange
+src/supra/suprapub/core/socialDraft.ts: SocialDraftStatus, SocialApprovalRecord
+src/supra/suprapub/doors/deliveryDoors.ts: SupraPubCatalogueOperation, SupraPubDoorCatalogue, SupraPubDoorContext, SupraPubEmailChannel, SupraPubEmailChannelEnv, SupraPubSocialChannel, SupraPubSocialChannelEnv, SupraPubSendDeps, SupraPubSendInput, SupraPubSendOutput, SupraPubSendSlackDelivery, SupraPubDoorDeps
+src/supra/suprapub/doors/deliveryEntry.ts: ResearchPublication, ScreenerEmailTransport, TenantChannelGate, TenantChannelGateAdapters, ScreenerKind, ScreenerChannelConfig, FollowupReportSubmission, FollowupDeliverySubmission, StageChainPlanContext, FollowupNotifySubmission, HttpOutcomeAdapter, OptionsRunAlertContext, PendingApproval, PendingApprovalStore, ApprovalResult, SlackInteractionPayload, ParsedSocialAction, SocialInteractionResult, ResearchDeliveryOutcome, FollowupDeliveryDeps, FollowupDeliveryInput, DiscoveryDirectResult, DiscoveryDirectPort, OrderNotificationStatus, ChannelNotificationReceipt, OrderExecutionNotificationResult, OrderExecutionNotificationInput, ScreenerPublisherDeps, VerifiedDeliveryChannel, ChannelVerificationLayer, ChannelRecipientRunScope, ChannelRecipientRefusalReason, ChannelRecipientVerificationResult, ChannelRecipientAuditFn, TenantWebhookUrlConfigEntry, FollowupChainSuppressor, ApprovePublishDeps, ApprovePublishResult, SocialLedger, SocialGoalDeps, SocialGoalResult, CatchUpEntry, SocialPipelineDeps, BuildStatus, ChannelBuildResult, DailyDraftsResult, ChannelPublishResult, PublishDueResult
+src/supra/suprapub/doors/jobsEntry.ts: DeliverJobCode, DeliverChannel, DeliverSenderResult, DeliverJobDefinition, DeliverJobSettings, DeliverJobDeps, RunDeliverJobOptions, DeliverRunResult, DeliverStatusView, DeliverPipelineCatalogEntry, ScreenerDeliverOutcome
+src/supra/suprapub/doors/operations.ts: SupraPubCatalogueOperation
+src/supra/suprapub/doors/reportEntry.ts: ReportDispatchDeps
+src/supra/suprapub/doors/screenEntry.ts: GoalScreenDispatchDeps, WorkflowScreenStoreService, WorkflowScreenDeliverService
+src/supra/suprapub/doors/sendDoors.ts: SupraPubSendSlackDelivery
+src/supra/suprapub/doors/slackA2aDispatch.ts: SlackA2AOperation
+src/supra/suprapub/doors/snapDoor.ts: SlackSnapDoorStub
+src/supra/suprapub/doors/webhookDoors.ts: ManagedWebhookEnvelopeResult, ScheduleWebhookEnvelopeResult
+src/supra/suprapub/index.ts: SupraPubDeliveryStatus, SupraPubDeliverRequest, SupraPubDeliverResult, SupraPubChannel, WebhookEndpointRegistry, WebhookEndpointTargetKind, DeliverySendResult, DeliveryTransportPort, DestinationResolverPort, GatedSlackDelivery, DeliveryRetryConsumerDeps, ScreenerSlackDelivery, ScreenerSlackFile, ScreenerSlackPdf, SlackFile, SlackFilesEnv, SlackPostResult, WebhookDispatchRequest, SettingsChange, SettingsChangeKind, EmailAttachment, EmailMessage, EmailSenderEnv, DigestSendResult, VerifiedUnsubscribeToken, DigestPassInput, DigestPassSummary, DigestPassUserReason, DigestPassUserResult, ProvisioningWelcomeResult, DigestReportReader, OptionsRunEmailArgs, OptionsRunEmailDeps, OptionsRunEmailFile, EmailDestinationRecord, EmailDestinationNormalizeResult, ResolveEmailDestinationInput, UserEmailDestinationStore, SupraPubOperationAccess, SupraPubCatalogueOperation, SupraPubDoorCatalogue, SupraPubDoorOperation, SupraPubSendDeps, SupraPubSendInput, SupraPubSendOutput, SupraPubSendSlackDelivery, SupraPubEmailChannel, SupraPubEmailChannelEnv, SocialChannel, SocialConfig, SocialDisposition, SocialEnv, CreateDraftResult, FormatResult, SocialApprovalRecord, SocialDraftStatus, PendingApprovalRecord, PendingApprovalStorePort, SocialDraftStorePort, ChannelPublisherDef, DryRunRecord, PublishEnv, PublishResult, PublishTarget, LiveFetchFn, ApprovalCardInput, ApprovalDeliveryResult, PendingDeliveryResult, ChannelTokenHealth, TokenPresence, TokenValidity, SocialPublishRequest, SocialTransportDeps, SupraPubSocialChannel, SupraPubSocialChannelEnv, ResearchPublication, ScreenerEmailTransport, ScreenerDeliveryConfigStatus
+src/supra/suprapub/ports/briefEntry.ts: SocialBriefStore
+src/supra/supraque/index.ts: DeliveryRetryClaimCheck
+src/supra/suprarec/core/seedingRunRecord.ts: SeedingRunSummary
+src/supra/suprarec/index.ts: DeliveryOutcomeReader, DeliveryOutcomeRecord, DeliveryOutcomeRecorder, DeliveryOutcomeStatus, DeliveryRetryPayload, DeliveryOutcomeStore
+src/supra/suprarec/ports/index.ts: DeliveryOutcomeStatus
+src/supra/suprareg/catalogue/capabilities.ts: CapabilityId
+src/supra/suprareg/catalogue/index.ts: BrokerSlug, BrokerModeId, ModeEntry, ScreenModeId, ProviderSlug, StockScreenProviderId, SectorId, SectorSlug, UniverseSlug, NavSurfaceEntry
+src/supra/suprareg/catalogue/modes.ts: ScreenModeId
+src/supra/suprareg/catalogue/operationCatalogue.ts: OperationDeclarationInput, OperationMethod, OperationScope
+src/supra/suprareg/catalogue/operations.ts: OperationMethod
+src/supra/suprareg/catalogue/providers.ts: ProviderSlug
+src/supra/suprareg/catalogue/sectors.ts: SectorSlug
+src/supra/suprareg/catalogue/serviceDefaults.ts: ServiceBrokerDefault
+src/supra/suprareg/catalogue/vocabulary.ts: CatalogueVocabularyEntry
+src/supra/suprareg/client/catalogApi.ts: CatalogDefinitionSync
+src/supra/suprareg/client/index.ts: PickerEntry, ScreenModeId, BrokerModeId
+src/supra/suprareg/client/strategyCatalogView.ts: StrategyCatalogView
+src/supra/suprareg/core/capabilityDescriptor.ts: CapabilityDescriptor
+src/supra/suprareg/core/catalogPorts.ts: CatalogParameter, CatalogDataRequirements
+src/supra/suprareg/core/cleanReseed.ts: CleanReseedCleanResult
+src/supra/suprareg/core/seedRows.ts: SeedCell
+src/supra/suprares/adapters/researchPublish.ts: ResearchDeliverDeps, ResearchDeliveryOutcome
+src/supra/suprares/components/screenerFilterFields.ts: ScreenerFilterFieldKind
+src/supra/suprares/core/researchA2aDispatch.ts: ResearchA2AOperation
+src/supra/suprares/core/screenerScreenService.ts: ScreenerScreenService
+src/supra/suprares/core/screenerService.ts: ScreenerPreset, ScreenerPresetStore, ScreenRunOutcome
+src/supra/suprares/core/strategyVocabulary.ts: StrategyThesis
+src/supra/suprares/doors/optionsStageControlDoor.ts: OptionsStageControlDoorOperation
+src/supra/suprares/doors/optionsStrategyDoor.ts: MeshOptionsStrategyConstraints
+src/supra/suprares/doors/screenerA2aDoors.ts: ScreenerA2AOperation
+src/supra/suprares/doors/screenerRoutes.ts: ScreenerServiceContext
+src/supra/suprares/doors/stockCopilotDoor.ts: StockCopilotOpenPositionView, StockCopilotClosedPositionView, CopilotChatExecutionMode, StockCopilotAutopilotLimits, StockCopilotAutopilotSnapshot
+src/supra/suprares/ports/screenerPorts.ts: ScreenerEngineRunState, ScreenerGoalStageInput, ScreenerStoreDoor, ScreenerDeliverDoor
+src/supra/suprarsi/doors/browserToolDoor.ts: BrowserAgentDoorStub
+src/supra/suprasec/adapters/createApprovedFreeQuotaPorts.ts: ApprovedFreeQuota, ApprovedFreeQuotaDb
+src/supra/suprasec/adapters/createFreeAccessGrantPorts.ts: FreeAccessGrantPort, FreeAccessGrantDb
+src/supra/suprasec/adapters/createProfilePorts.ts: UserProfileStore, ProfileDb
+src/supra/suprasec/adapters/createStoreOperatorsPorts.ts: StoreOperatorsDb
+src/supra/suprasec/adapters/createTokenPorts.ts: D1BrokerTokenKvStore
+src/supra/suprasec/adapters/d1QuotaAdapter.ts: IaaaUserQuotaRow (secBarrel)
+src/supra/suprasec/adapters/d1SlackLinkAdapter.ts: SlackLinkDb (secBarrel)
+src/supra/suprasec/adapters/tokenFamilyKvImpl.ts: TokenLister (secBarrel)
+src/supra/suprasec/config/governanceSchemas.ts: GovernedHaltWrite, GovernedHaltRowShape (secBarrel)
+src/supra/suprasec/config/idpSchemas.ts: IdpProfileConfigShape, IdpProfileConfigWrite (secBarrel)
+src/supra/suprasec/core/audit/iaaaAudit.ts: AuditErrorCode, AuditFailureAction, AuditAccess (secBarrel)
+src/supra/suprasec/core/audit/iaaaAuthAudit.ts: WiredAuthAuditInput (secBarrel)
+src/supra/suprasec/core/authz/agentAccess.ts: AgentGrantTargetKind, AgentIdentityErrorCode, AgentGrantErrorCode, AgentPdpDecision, AgentPdpChecker, AgentActionAuditEvent, AgentAuditSink, AgentDenyReason (secBarrel)
+src/supra/suprasec/core/authz/authorization.ts: MembershipErrorCode (secBarrel)
+src/supra/suprasec/core/authz/delegation.ts: DelegationBudget, DelegationErrorCode, DelegatedDenyReason, RedelegationErrorCode (secBarrel)
+src/supra/suprasec/core/authz/obligations.ts: AdviceKind, ObligationEvaluationContext, ObligationResult (secBarrel)
+src/supra/suprasec/core/authz/pepGateway.ts: PepGatewayName (secBarrel)
+src/supra/suprasec/core/authz/policyProposals.ts: PolicyProposalStatus (secBarrel)
+src/supra/suprasec/core/authz/runRevocationGate.ts: RunRevocationReason (secBarrel)
+src/supra/suprasec/core/authz/serviceDispatch.ts: LedgerWriteDenialReason (secBarrel)
+src/supra/suprasec/core/authz/storeOperatorGate.ts: StoreOperatorAccessVia (secBarrel)
+src/supra/suprasec/core/identity/appleClientSecret.ts: AppleClientSecretExpiryStatus (secBarrel)
+src/supra/suprasec/core/identity/iaaaLogin.ts: GithubBindingErrorCode, MigrationResult (secBarrel)
+src/supra/suprasec/core/identity/iaaaMigration.ts: IdMigrationRecord (secBarrel)
+src/supra/suprasec/core/identity/iaaaStaleCleanup.ts: StaleCleanupItemKind, StaleCleanupDisposition, SessionFamilyEntry (secBarrel)
+src/supra/suprasec/core/identity/ibkrOAuth.ts: IbkrOAuthPending (secBarrel)
+src/supra/suprasec/core/identity/identityBinding.ts: IdentityBindingErrorCode (secBarrel)
+src/supra/suprasec/core/identity/meshCredentials.ts: A2ACredentialKind (secBarrel)
+src/supra/suprasec/core/identity/oauthClient.ts: SupportedV2OAuthProvider (secBarrel)
+src/supra/suprasec/core/identity/oidcProvider.ts: NormalizeFailureKind (secBarrel)
+src/supra/suprasec/core/identity/payerWalletIdentity.ts: PayerIdentityMode, PayerIdentityResolution, PayerIdentityRefusal (secBarrel)
+src/supra/suprasec/core/membership/bootstrapProposals.ts: BootstrapProposalStatus, BootstrapChangeAction (secBarrel)
+src/supra/suprasec/core/membership/grantProposals.ts: GrantProposalStatus, GrantProposal (secBarrel)
+src/supra/suprasec/core/membership/iaaaAccessRequests.ts: AccessRequestStatus, AccessRequest, AccessRequestCreateResult, AccessRequestDecideResult, AccessRequestApproveResult (secBarrel)
+src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts: OffboardSessionPort, OffboardKeyPort, OffboardEtradePort, OffboardSuppressionPort, OffboardStep (secBarrel)
+src/supra/suprasec/core/membership/iaaaMembershipStore.ts: MembershipIndexRepairUserReport (secBarrel)
+src/supra/suprasec/core/membership/lifecycle.ts: ApprovalErrorCode, ApprovalValidityReason, RevocationFailure, OffboardingStep, ExecutionOutcome, ReconciliationOutcome (secBarrel)
+src/supra/suprasec/core/membership/roleGrants.ts: RoleGrantRole, RoleGrantValidationCode (secBarrel)
+src/supra/suprasec/core/membership/tenantQueueMapping.ts: TenantMemberResolution (secBarrel)
+src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts: LoginAliasInput (secBarrel)
+src/supra/suprasec/core/sessions/sessionPolicy.ts: ProviderProtocol, ProviderDescriptorErrorCode, OidcValidationErrorCode, SessionUsabilityReason
+src/supra/suprasec/core/sessions/sessionRotation.ts: ListedSession (secBarrel)
+src/supra/suprasec/core/throttle/userRequestQuota.ts: QuotaConsumptionVerdict, QuotaWindowUsage (secBarrel)
+src/supra/suprasec/doorCatalogue.ts: SupraSecDoorCatalogue, SupraSecOperation (secBarrel)
+src/supra/suprasec/doors/apiRequestContext.ts: ApiRequestContextDenyCode (secBarrel)
+src/supra/suprasec/doors/auth.ts: SessionUnreadableReason
+src/supra/suprasec/doors/commercialExecutionContext.ts: LedgerWriteContextLog (secBarrel)
+src/supra/suprasec/doors/doRoutePlatformContext.ts: DoRoutePlatformContextDenyCode (secBarrel)
+src/supra/suprasec/doors/executionContext.ts: ConnectionBindingInput, ExecutionContextRequestEcho (secBarrel)
+src/supra/suprasec/doors/iaaaAdminOverview.ts: AdminAuditEventView, AdminMembershipWithLogin, TenantAdminCount (secBarrel)
+src/supra/suprasec/doors/iaaaGithubEndToEnd.ts: BootstrapRole, GenesisBootstrapEntry, AliasRunStatus, BootstrapRunStatus, ProfileRunStatus (secBarrel)
+src/supra/suprasec/doors/mcpToolContext.ts: McpToolContextDenyCode (secBarrel)
+src/supra/suprasec/doors/operations.ts: SupraSecOperationResult
+src/supra/suprasec/doors/platformContext.ts: PlatformContextPorts (secBarrel)
+src/supra/suprasec/doors/platformUsers.ts: PlatformUserMembershipView, PlatformUserAccountView, PlatformUserView
+src/supra/suprasec/doors/profileSchemas.ts: AccountProfileResponse
+src/supra/suprasec/doors/serviceUser.ts: ProvisioningCheckStatus, ProvisioningChecklistItem, ProvisioningChecklist
+src/supra/suprasec/index.ts: SupraSecFamily, SupraSecFamilyStatus, IdpProfileConfigShape, IdpProfileConfigWrite, GovernedHaltState, GovernedHaltWrite, GovernedHaltRowShape, SetGovernedHaltD1Input, SupraSecServices, EnvWithAgentDb, SupraSecDoorCatalogue, SupraSecOperation, SessionAccessRequestPort, SessionBindingPort, SessionMembershipPort, SessionRecordPort, SessionUpdateResult, EtradeTokenCallOptions, EtradeTokenPort, PublicTokenPort, OperatorSource, AttributeMatch, IdpRefreshResult, SlackLinkCodeRecord, SlackPrincipalLink, SlackPrincipalLinkStore, WebhookReplayPort, UserRequestQuotaChargeInput, UserRequestQuotaOverride, UserRequestQuotaOverrideInput, UserRequestQuotaProbe, UserRequestQuotaProbeInput, UserRequestQuotaSqlExecutor, UserRequestQuotaWindowKind, ApprovedFreeQuotaConsumption, ApprovedFreeQuotaUsageInput, FreeAccessGrantKind, D1LoginAlias, IaaaSessionsDb, UserLoginCounts, IaaaCredentialsDb, D1GenesisMarker, IaaaMembershipsDb, SessionLister, TokenFamilyBackend, TokenLister, StoreOperatorsDb, ProfileDb, SlackLinkDb, UserRequestQuotaDb, IaaaQuotasDb, IaaaUserQuotaRow, QuotaCounter, ApprovedFreeQuotaDb, InMemoryApprovedFreeQuotaSeed, FreeAccessGrantDb, A2AAuthOutcome, A2ACredentialKind (secBarrel)
+src/supra/suprasec/ports/pdpPorts.ts: PdpPolicySource, PdpDecisionRequest (secBarrel)
+src/supra/suprasec/ports/sessionPorts.ts: SessionRegistryEntry, SessionBindingPort, IdentityBinding, SessionAccessRequestPort
+src/supra/suprasec/ports/storeOperatorsPorts.ts: OperatorSource (secBarrel)
+src/supra/suprasec/ports/tokenPorts.ts: ETradeTokenIdentity, ETradeTokenScopePresence, ETradeTokenSet, PublicOAuthPending, PublicTokenSet
+src/supra/suprasec/ports/userRequestQuotaPorts.ts: UserRequestQuotaSqlExecutor (secBarrel)
+src/supra/suprasec/ports/webhookReplayPorts.ts: WebhookReplayPort (secBarrel)
+src/supra/suprasec/registry.ts: SupraSecFamilyStatus (secBarrel)
+src/supra/supraset/config/reportSchemas.ts: ReportDispatchHitl, ReportConfirmationTtl
+src/supra/supraset/config/researchSchemas.ts: ResearchConfigShape, ResearchConfigPatch
+src/supra/supraset/config/settingsSchemas.ts: ManagedSetting, ManagedSettingWrite
+src/supra/supraset/config/stockCopilotSchemas.ts: StockCopilotSettingKey, StockCopilotSettingWrite, StockCopilotSettingRead
+src/supra/supraset/core/pipelinePolicy.ts: NotificationPolicy
+src/supra/supraset/core/platformContext.ts: PlatformBrokerSelection
+src/supra/supraset/core/settingsContract.ts: SupraSetSettingsWrite
+src/supra/supraset/index.ts: NotificationEvent, NotificationPolicy, ManualDeliveryEnvelope, ManualDeliveryResolution, QuotaSettingsStore, PersonaId, SupraSetSettingFamily, SupraSetSettingsRead, SupraSetSettingsWrite, ManagedSetting, ManagedSettingWrite, ReportDispatchHitl, ReportConfirmationTtl, StockCopilotSettingKey, StockCopilotSettingWrite, StockCopilotSettingRead, HeldCopilotSelection, ResearchConfigShape, ResearchConfigPatch, SupraSetServices, EnvWithAgentDb, SupraSetDoorCatalogue
+src/supra/suprasoc/doors/bizCopilotMcpTools.ts: BizCopilotAccountToolAction, BizCopilotChannelToolAction
+src/supra/supratap/adapters/brokers/etrade/types.ts: ETradeQuote, StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeOrderDraft, ETradeOrderExecutionResult, ETradePosition, ETradeAccount, ETradeBrokerStatus, ETradePortfolioResult
+src/supra/supratap/adapters/createProviderCapturePorts.ts: ProviderCaptureDb, ProviderCaptureStore
+src/supra/supratap/adapters/createProviderConfigPorts.ts: ProviderConfigDb, ProviderConfigStore
+src/supra/supratap/adapters/d1EnrichmentAdapter.ts: EnrichmentSqlExecutor
+src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts: ListingProvenance (tapBarrel)
+src/supra/supratap/core/indexListJob.ts: IndexRefreshOperation (tapBarrel)
+src/supra/supratap/doors/indexListDoors.ts: IndexListRefreshInput, IndexListRefreshOutput, IndexListDoorExecutor
+src/supra/supratap/feed/config/feedJobConfig.ts: FeedJobConfigSource, FeedJobConfigValueView (config)
+src/supra/supratap/feed/index.ts: FeedJobCode (tapBarrel)
+src/supra/supratap/feed/ports/createFeedJobConfigPorts.ts: FeedJobConfigDb, FeedJobConfigStore (tapBarrel)
+src/supra/supratap/feed/ports/feedDatasetPorts.ts: FeedDatasetIndexUniverse, FeedDatasetSymbolUniverse, FeedQuotesProvenance (datasetStore)
+src/supra/supratap/index.ts: ETradeDataProviderOptions, ETradeDataSurface, ETradePortfolioResult (tapBarrel)
+src/supra/supratap/seeds/providers.ts: ProviderSeedId (tapBarrel)
+src/supra/supratik/adapters/d1PendingScheduleApprovalsAdapter.ts: D1PendingScheduleApprovalsDb
+src/supra/supratik/config/goalRunRetention.ts: GoalRunRetention
+src/supra/supratik/config/host.ts: AgenticLoopStopReason
+src/supra/supratik/config/jobCatalogue.ts: JobCatalogueKind, JobCatalogueSource
+src/supra/supratik/core/alarmInventory.ts: AlarmSurfaceKind
+src/supra/supratik/core/callbacks.ts: ScheduledCallbackOutcome
+src/supra/supratik/core/copilot.ts: ScheduledTasksCopilotDeps
+src/supra/supratik/core/goals.ts: GoalFiringMarker, MarkerKv
+src/supra/supratik/core/retention.ts: CronDispatchRecordInput
+src/supra/supratik/core/scheduleCallbackTypes.ts: OrchestratorScheduleExecutionStub
+src/supra/supratik/core/scheduleMaintenance.ts: BaselineBindingTuple, BaselineBindingResolution, BaselineRecordBuilderStrategy
+src/supra/supratik/core/schedulerCensus.ts: SchedulerSiteDisposition, TriggerTypeStatus
+src/supra/supratik/core/tick.ts: ReflectionBrokerDeps
+src/supra/supratik/doors/chainStatusRoute.ts: ChainStatusRouteSession, ChainStatus, ChainStatusResponseBody
+src/supra/supratik/doors/jobs.ts: DiscreteJobDispatchStart, DiscreteJobExecutor, DiscreteJobId, DiscreteJobOutcome, DiscreteJobParams
+src/supra/supratik/doors/mcp.ts: AgentScheduleToolContext
+src/supra/supratik/doors/operations.ts: TikScheduleRecord, TikGoalRecord, TikOutput
+src/supra/supratik/doors/scheduledA2aDispatch.ts: ScheduledA2AOperation, ScheduledAddGoalRequest
+src/supra/supratik/doors/schedulesHandler.ts: ScheduleControlLevel, AuthenticatedScheduleControlCaller, ScheduleControlAuthorization
+src/supra/supratik/index.ts: ActiveAgenticLoop, AgenticLoopRunOutcome, AgenticLoopStopReason, ScheduledAgentCronOpts, UnifiedFirerDeps, UnifiedFirerResult, AsyncJobAlarmRetirement, AsyncJobAlarmRetirementHost, AsyncJobAlarmRetirementOnStartHost, SupraTikAsyncJobAlarmCatalogue
+src/supra/supratik/ports/budget.ts: BudgetGuardState
+src/supra/supratik/ports/chainSchedulePorts.ts: ChainScheduleReader, ChainScheduleProjectionWriter
+src/supra/supratik/ports/host.ts: ScheduledAgentBindings, ScheduledAgentInternalSurface
+src/supra/supratik/ports/runLedger.ts: JobRunRecord
+src/supra/supratik/ports/scheduleStore.ts: D1UnifiedSchedulePortInputs, D1UnifiedSchedulePorts
+src/supra/supratik/ports/tick.ts: TickRiderDeps, GoalTickAlarmGateResult, GoalTickContextInputs, GoalRunRecordExtra, GoalExecutionContext, ExecuteGoalPort
+src/supra/supratik/ports/unifiedSchedulePorts.ts: UnifiedScreenDefinition, UnifiedGoalDefinition, UnifiedWorkerDutyDefinition, SyncScheduleStore
+src/supra/supratik/supratikCatalogue.ts: SupraTikAsyncJobAlarmCatalogue
+src/supra/supravia/doors/defineDoor.ts: ResourceDecl, DoorCatalogueScope, DoorPermission, DoorAuth, DoorService
+src/supra/supravia/doors/gatewayRegistrar.ts: GatewayInputResult
+src/supra/supravia/doors/index.ts: DoorAuth, DoorCatalogueScope, DoorExecution, DoorMethod, DoorDefinitionInput, DoorPermission, DoorService, DoorAuditEvent, DoorCaller, RegisterDoorsDeps, SubmitQueuedDoorJob, GatewayInputResult, GatewayRegistrarDeps
+src/supra/supravia/doors/registerDoors.ts: DoorAuditEvent, SubmitQueuedDoorJob
+src/supra/supravia/index.ts: DoorAuth, DoorCatalogueScope, AnyDoorDeclaration, DoorExecution, DoorHitl, DoorMethod, DoorDeclaration, DoorDefinitionInput, DoorPermission, DoorSchema, DoorService, GatewayInputResult, GatewayOperation, GatewayRegistrarDeps, DoorAuditEvent, DoorCaller, RegisterDoorsDeps, SubmitQueuedDoorJob, HttpEntryDeps, SupraViaDoorCatalogue, MeshDoorErrorCode
+src/telemetry/createTelemetryPorts.ts: TelemetryStore
+src/telemetry/resourceUsagePorts.ts: ResourceTrigger
+src/telemetry/screenRunStats.ts: ScreenRunMetricEvent, ScreenRunBucket
+src/telemetry/telemetryPorts.ts: ThesisRealizationStore, CalibrationDecisionStore
+src/telemetry/telemetryProjection.ts: ReportIdeaLike, EvaluationIdeaLike
+src/telemetry/telemetryRoute.ts: TelemetrySummaryBody
+src/trading/gather.ts: GatheredAttachments, GatheredQuote, GatherBarCompleteness, GatherBarProvenance
+src/trading/options/strategies/pmccGates.ts: PmccLegs
+src/trading/screeningIndicators.ts: CompositeBiasVote, CompositeBiasVotes
+src/workflows/blocks/riskInventory.ts: RiskAssessorStatus
+src/workflows/brokerChainSourceResidency.ts: BrokerChainSourceResolver
+src/workflows/legalApplicability.ts: ApplicabilityStatus, CounselReviewStatus
+src/workflows/manualOptionsResidency.ts: ManualOptionsResidencyEnvelope
+src/workflows/manualOptionsScreen.ts: ManualOptionsScreenCtx
+src/workflows/optionsCanonicalLeg.ts: OptionsCanonicalLegStatus
+src/workflows/optionsScreenEngine.ts: ComparisonStepDeps
+src/workflows/optionsScreenPorts.ts: OptionsPipelineRequest
+src/workflows/optionsScreenWorkflow.ts: OptionsStageStatus
+src/workflows/paretoFrontier.ts: DominatedParetoCandidate, UnscoredParetoCandidate
+src/workflows/paymentWorkflowFlow.ts: PaymentApprovalEvent, PaymentVerifiedEvent, PaymentStepId
+src/workflows/reportReplay.ts: ReplayArtifacts, ReplayPatternRef, ReplayPresetRef, StockReplayEnvelope, ResearchReplayEnvelope
+src/workflows/researchCanonicalLeg.ts: ResearchCanonicalLegStatus
+src/workflows/researchDataPorts.ts: ResearchTaskReconciliation
+src/workflows/researchScreenEngine.ts: ResearchStageVisibility, ResearchStageResult, ResearchStageResultReason
+src/workflows/researchSubtabDisposition.ts: ResearchSubtabDisposition
+src/workflows/runStockScreenViaEngine.ts: ScreenEngineAgentGates, EngineScreenCommandOverrides
+src/workflows/sagaJourneyGate.ts: SagaJourneyInstance
+src/workflows/sagaRiskStage.ts: SagaRiskMarketSnapshot
+src/workflows/sagaTradeLeg.ts: SagaTradeTerminalEvent, SagaLegInstanceStatus
+src/workflows/sagaWorkflowFlow.ts: SagaStepId
+src/workflows/screenCriteriaArtifact.ts: ScreenIntentInterpretationInput
+src/workflows/screenerCollation.ts: ScreenerNodeKind, ScreenRunner
+src/workflows/stockCleanupRegister.ts: CleanupVerdict
+src/workflows/stockScreenCapability.ts: CapabilityStatus, StockScreenExtensionPoint
+src/workflows/strategyScreenPorts.ts: StrategyPipelineRequest
+Duplicate exports (20)
+src/a2a/agent-cards.ts: AGENT_CARDS, A2A_CARDS
+src/agents/orchestrator/chatAwaitBudget.ts: DEFAULT_CHAT_AWAIT_DEADLINE_MS, MAX_CHAT_AWAIT_DEADLINE_MS
+src/api/v2/domainSchemas.ts: BrokerConnectParamsSchema, BrokerDisconnectParamsSchema
+src/api/v2/domainSchemas.ts: MarketDataFundamentalsSchema, MarketDataFundamentalsResponseSchema
+src/api/v2/domainSchemas.ts: MarketDataQuoteSchema, MarketDataQuoteResponseSchema
+src/client/AgenticWalletPanel.tsx: AgenticWalletPanel, default
+src/client/BrokerDynamicMenu.tsx: BrokerDynamicMenu, SettingsMenu, default
+src/client/ErrorBoundary.tsx: ErrorBoundary, default
+src/client/ScannerPanel.tsx: ScannerPanel, default
+src/client/options/ResearchRunsPanel.tsx: ResearchRunsPanel, default
+src/config/curatedStockUniverse.ts: CURATED_STOCK_UNIVERSE, YFINANCE_MARKET_UNIVERSE
+src/config/screenerModes.ts: SCREENER_ND_CAPABILITY_IDENTITY, SCREENER_ND_AGENT_CLASS
+src/config/tenantDefaults.ts: DEPLOYMENT_DEFAULT_TENANT_ID, DEPLOYMENT_DEFAULT_WORKSPACE_ID
+src/server/routes/handlers/brokerEnvironment.ts: resolveSharedTradingEnvironment, resolveTradeEnvironmentFromSettings
+src/server/routes/handlers/brokerScreen.ts: SCREEN_SHARD_SYMBOLS, MAX_SCREEN_SYMBOLS
+src/supra/supraflo/core/startupGate.ts: runStartupJobsOnce, ensureStartupGate
+src/supra/suprapub/doors/operations.ts: SUPRAPUB_DOOR_DEFINITIONS, SUPRAPUB_GENERATED_DEFINITIONS
+src/supra/suprasec/core/membership/iaaaMembershipStore.ts: createKvMembershipStore, createSessionMembershipStore
+src/supra/supratik/config/runLedgerModes.ts: RUN_LEDGER_ALL_FILTER, DEFAULT_RUN_LEDGER_FILTER
+src/supra/supratik/config/scheduleListModes.ts: SCHEDULE_LIST_ALL_FILTER, DEFAULT_SCHEDULE_LIST_FILTER

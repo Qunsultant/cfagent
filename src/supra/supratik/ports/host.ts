@@ -35,15 +35,15 @@ import type {
 } from "../../../agents/orchestrator/scheduleMaintenance";
 import type {
   ScheduleWatchdogSweepResult,
-} from "../../../agents/orchestrator/scheduleWatchdog";
-import type { ScheduledA2AOutcome } from "../../../agents/scheduledA2aDispatch";
+} from "../core/scheduleWatchdog";
+import type { ScheduledA2AOutcome } from "../doors/scheduledA2aDispatch";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type {
   PipelineChainSurfaceView,
   PipelineCompletionNote,
-} from "../../../agents/scheduledTasksPipeline";
+} from "../../supraflo/core/scheduledTasksPipeline";
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { ReconcileReport } from "../../../data/chainScheduleProjection";
+import type { ReconcileReport } from "../core/chainScheduleProjection";
 import type { HaltReader } from "../../../data/governancePorts";
 import type {
   JobDefinition,
@@ -64,17 +64,17 @@ import type {
   AgentScheduleExecutorDeps,
   PendingScheduleApproval,
 } from "../../../services/agentScheduleCapability";
-import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
+import type { AnalyzeJobSurfaceView } from "../../supraflo/adapters/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
-import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
+import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
+import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
 import type {
   JobStagesRead,
   JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import type { JobRunRecord } from "../../../services/jobRunRecords";
+} from "../../supraflo/core/jobPipelineEngine";
+import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import type {
   AutonomousOptionsAnalysisOptions,
   AutonomousStrategyDiscoveryOptions,
@@ -82,13 +82,13 @@ import type {
 import type { AsyncJobPayload } from "../../../types";
 import type { ScheduledAgentCronOpts } from "../config/host";
 import type { FeedJobSurfaceView } from "@supra/tap";
-import type { ScheduleStore, UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
-import type { GoalScheduleService } from "../../../services/goalScheduleService";
-import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
-import type { ScheduledTasksPipelineDeps } from "../../../agents/scheduledTasksPipeline";
-import type { SchedulesRouteDeps } from "../../../server/routes/handlers/schedules";
-import type { ScheduleMaintenanceDeps } from "../../../agents/orchestrator/scheduleMaintenance";
-import type { ScheduleWatchdogDeps } from "../../../agents/orchestrator/scheduleWatchdog";
+import type { ScheduleStore, UnifiedScheduleRecord } from "./unifiedSchedulePorts";
+import type { GoalScheduleService } from "../core/goalScheduleService";
+import type { ScheduleCallbackRecordFailure } from "../core/scheduleCallbackRunRecords";
+import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTasksPipeline";
+import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
+import type { ScheduleMaintenanceDeps } from "../core/scheduleMaintenance";
+import type { ScheduleWatchdogDeps } from "../core/scheduleWatchdog";
 import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
 import type {
   CopilotCycleExecutionArgs,
@@ -97,20 +97,21 @@ import type {
 import type {
   ScheduleCallbackExecutionResult,
   ScheduledCallbackOutcome,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "../core/scheduleCallbackTypes";
 import type { AsyncJobsDeps } from "../../supraflo/index";
 import type { AsyncJobSubmission } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { BudgetCheckPort } from "./budget";
-import type { ReportDispatchDeps, ResearchPublishDeps } from "@supra/pub/research";
-import type { AutopilotDeps } from "../../../agents/orchestrator/autopilot";
+import type { ReportDispatchDeps } from "@supra/pub/research";
+import type { ResearchPublishDeps } from "@supra/res/research-publish";
+import type { AutopilotDeps } from "../../../services/autopilotPolicy";
 import type { ResearchScheduleRunDeps } from "../core/research";
-import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
+import type { ScheduleBindingGuardDeps } from "../core/scheduleBindingGuard";
 import type { GoalScheduleAuditEvent } from "../../../services/consolidatedScheduling";
-import type { ChainScheduleTransition } from "../../../data/chainScheduleProjection";
+import type { ChainScheduleTransition } from "../core/chainScheduleProjection";
 import type {
   AgentScheduleLoopSettingsResolution,
-} from "../../../services/agentScheduleLoopSettings";
+} from "../config/agentScheduleLoopSettings";
 import type { NlqPortsDeps } from "../../../agents/orchestrator/nlqPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
@@ -119,10 +120,10 @@ import type {
   AgenticLoopRunOutcome,
 } from "../config/host";
 
-import type { D1ScheduleTickHistoryAdapter } from "../../../data/d1ScheduleTickHistoryAdapter";
-import type { PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
+import type { D1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";
+import type { PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
 import type { ScheduledCallbacksDeps } from "../core/callbacks";
-import type { ResearchAgent } from "../../../agents/research-agent";
+import type { ResearchExecutor } from "../../suprares/core/researchExecutor";
 
 /**
  * Worker bindings the extracted services may read, named and typed
@@ -133,8 +134,6 @@ import type { ResearchAgent } from "../../../agents/research-agent";
  */
 export interface ScheduledAgentBindings {
   readonly agentDb: D1Database;
-  readonly orchestratorAgent: DurableObjectNamespace;
-  readonly researchAgent: DurableObjectNamespace | undefined;
 }
 
 /** The DO/Think surfaces the extracted services may touch, and nothing else. */
@@ -179,7 +178,6 @@ export interface ScheduledAgentHostPort {
     status: string;
     [key: string]: unknown;
   }>;
-  runAgentTool(cls: unknown, options?: unknown): Promise<any>;
   keepAliveWhile?: <T>(work: () => Promise<T>) => Promise<T>;
 }
 
@@ -245,7 +243,7 @@ export interface ScheduledAgentServiceSurface {
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
-  // (src/server/routes/handlers/schedules.ts) is unchanged; only the host
+  // (src/supra/supratik/doors/schedulesHandler.ts) is unchanged; only the host
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1
@@ -345,7 +343,7 @@ export interface ScheduledAgentServiceSurface {
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
   // Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
   // enforcement point for the four account-scoped schedule callbacks
-  // (see ./orchestrator/scheduleBindingGuard.ts, the one implementation
+  // (see ../core/scheduleBindingGuard.ts, the one implementation
   // both schedule hosts use). Issue #6301: the guard's resolved binding
   // is stamped onto the outcome so the runs ledger records the run's
   // broker/mode.
@@ -645,7 +643,7 @@ export interface ScheduledAgentServiceSurface {
       /** Issue #4781 S2 — per-stage retry bucket. */
       stageRetryBuckets?: Record<
         string,
-        import("../../../workflows/stageRunnerPorts").StageRetryBucket
+        import("../../supraflo/ports/stageRunnerPorts").StageRetryBucket
       >;
       /** Issue #4781 S2 — per-stage processing overrides (checkpoint interval; #6755 shard keys). */
       stageProcessing?: Record<string, { checkpointEverySteps?: number; shards?: string[] }>;
@@ -948,7 +946,6 @@ export interface ScheduledAgentServiceSurface {
     id: string,
     opts?: {
       halted?: boolean;
-      sql?: any;
       haltReader?: HaltReader;
       tenantId?: string;
       chainExecutor?: (step: CompiledChainStep) => Promise<unknown>;
@@ -978,7 +975,7 @@ export interface ScheduledAgentServiceSurface {
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the full-shape agent
    * schedule executor deps, built on this host via the shared
-   * builder (./orchestrator/agentScheduleExecutor): the sdk +
+   * builder (../core/agentScheduleExecutor): the sdk +
    * stages adapters arm on this host's SDK scheduler, and the goal
    * ops are direct local calls (goalScheduleAdapter above), not
    * door RPCs. This is the NLQ executor's capability when NLQ
@@ -987,7 +984,7 @@ export interface ScheduledAgentServiceSurface {
    * goals-only deps the loop tool uses); unifying the two is a
    * D5 follow-up.
    */
-  agentScheduleExecutorDepsForDo(): AgentScheduleExecutorDeps;
+  agentScheduleExecutorDepsForDo(): Promise<AgentScheduleExecutorDeps>;
   /** List pending goal approvals (the queue the approval UI reads, #4142). */
   listPendingGoalApprovals(): Promise<PendingScheduleApproval[]>;
   /**
@@ -1018,7 +1015,6 @@ export interface ScheduledAgentServiceSurface {
  */
 export interface ScheduledAgentInternalSurface {
   unifiedScheduleStore(): Promise<ScheduleStore>;
-  ledgerPost(): ((req: Request) => Promise<Response>) | null;
   getGoals(): Promise<ScheduledGoal[]>;
   loadGoalRecords(): Promise<{
     goals: ScheduledGoal[];
@@ -1057,9 +1053,6 @@ export interface ScheduledAgentInternalSurface {
   executeCopilotCycleDirect(
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome>;
-  executeCopilotCycleOnOrchestrator(
-    args: CopilotCycleExecutionArgs,
-  ): Promise<ScheduledCallbackOutcome>;
   asyncJobsContext(): AsyncJobsDeps;
   submitAsyncJob(
     job: AsyncJobSubmission,
@@ -1072,7 +1065,7 @@ export interface ScheduledAgentInternalSurface {
   writeSetting(key: string, value: string): Promise<void>;
   budgetCheckPort(): BudgetCheckPort;
   directScheduledCallbacksDeps(): ScheduledCallbacksDeps;
-  getResearchAgent(userLogin?: string): ResearchAgent | null;
+  getResearchExecutor(userLogin?: string): ResearchExecutor | null;
   reportDispatchContext(): ReportDispatchDeps;
   sendReportEmail(
     recipient: string,
@@ -1116,11 +1109,11 @@ export interface ScheduledAgentInternalSurface {
   getScreenerExecutionContext(): Promise<ScreenerExecutionContext | undefined>;
   removeUnownedBaselineSchedules(): Promise<void>;
   scheduleBindingGuardDeps(): ScheduleBindingGuardDeps;
-  executeScheduleCallbackOnOrchestrator(
+  /** #8628 — non-recording direct callback execution on this host. */
+  executeScheduleCallbackDirect(
     callback: string,
     payload?: unknown,
   ): Promise<ScheduleCallbackExecutionResult>;
-  delegateScheduleExecutionToOrchestrator(request: Request): Promise<Response>;
   runAlarmTickWork(userLogin: string): Promise<void>;
   postScheduleAuditEvent(event: {
     type: string;

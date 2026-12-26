@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,
@@ -24,7 +24,7 @@ import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowl
  *   401 without login / 400 on bad input; non-matching paths return null.
  *
  * Fixture bytes below are small synthetic markers, NOT corpus content:
- * real seed documents live in docs/knowledge-corpus-seed-manifest.json
+ * real seed documents live in docs/architecture/domains/data/knowledge-corpus-seed-manifest.json
  * and are ingested through the upload route, never committed here.
  */
 

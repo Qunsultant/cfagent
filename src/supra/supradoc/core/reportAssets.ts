@@ -49,7 +49,7 @@ import { ensureAuditReportSchema } from "../../../data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import type { ScreenerPdfOptions } from "../../../trading";
+import type { ScreenerPdfOptions } from "../index";
 
 /** Report families the report-asset door can generate. */
 export type AssetType = "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
@@ -77,6 +77,18 @@ export interface AssetResult {
   key: string;
   fileName: string;
   outcomes?: Array<{ format: string; status: string; key?: string; fileName?: string; error?: string }>;
+}
+
+/** Coded generation failure with per-format outcomes — never swallowed
+ * into a bare null at the door (issue #7800 live fix). */
+export interface AssetFailure {
+  ok: false;
+  code: string;
+  error: string;
+  outcomes?: AssetResult["outcomes"];
+}
+export function isAssetFailure(v: AssetResult | AssetFailure | null): v is AssetFailure {
+  return !!v && (v as AssetFailure).ok === false;
 }
 
 /** Metadata for one generated report asset; bytes never ride a listing. */
@@ -195,7 +207,18 @@ export async function getSupraDocReportAsset(
   // a row owned by someone else all fail the same way — not found.
   if (!row || row.userLogin !== actingLogin) return null;
   const found = await fetchSupraDocArtifact({ env }, key);
-  return found ? { bytes: found.bytes, fileName: found.fileName } : null;
+  if (found) return { bytes: found.bytes, fileName: found.fileName };
+  // Issue #7800 inline fallback (no blob store at write time).
+  try {
+    const body = JSON.parse(row.body) as { formats?: Array<{key?:string;fileName?:string;inlineBase64?:string}> };
+    const hit = body.formats?.find((f) => f.key === key && f.inlineBase64);
+    if (hit?.inlineBase64) {
+      const bin = atob(hit.inlineBase64); const bytes = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return { bytes, fileName: hit.fileName ?? "report" };
+    }
+  } catch { /* fall through */ }
+  return null;
 }
 
 /**
@@ -209,20 +232,62 @@ export async function getSupraDocReportAsset(
 export async function generateSupraDocReportAsset(
   env: Env,
   request: AssetRequest,
-): Promise<AssetResult | null> {
-  // No owner threaded, no asset: the canonical row would be
-  // ownerless and the door could never serve it. Fail closed.
-  // (The A2A dispatch already refuses this case as not_configured
-  // before it reaches the executor; the seam does not trust that.)
-  if (!request.userLogin) return null;
+): Promise<AssetResult | AssetFailure | null> {
+  if (!request.userLogin) {
+    return { ok: false, code: "SUPRADOC_IDENTITY_REQUIRED", error: "acting user login is required to generate and store a SupraDoc asset" };
+  }
   try {
+    // Existing platform data by reference (issue #7800): a payload
+    // carrying runId/reportId without the type's recorded arrays
+    // resolves the canonical row (owner-scoped) and generates from
+    // its recorded result — the UI run picker sends the reference,
+    // never a fabricated copy. Payload fields win over recorded ones.
+    let data: unknown = request.data;
+    const dataRecord = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+    const reference = [dataRecord.reportId, dataRecord.runId].find(
+      (v): v is string => typeof v === "string" && v.length > 0,
+    );
+    const hasRecordedArrays = ["opportunities", "contracts", "ideas", "setups", "hits", "outcomes"]
+      .some((k) => Array.isArray(dataRecord[k]));
+    if (reference && !hasRecordedArrays) {
+      const adapter = createAuditReportAdapter(env);
+      if (!adapter) throw new SupraDocReportAssetUnavailableError();
+      await ensureAuditReportSchema(adapter.db);
+      const tenantId = resolveIaaaTenant(env);
+      const row =
+        (await adapter.latestReport(tenantId, reference)) ??
+        (await adapter.latestReportByRunId(tenantId, reference, request.userLogin));
+      if (!row || row.userLogin !== request.userLogin) {
+        return { ok: false, code: "SUPRADOC_RUN_DATA_UNAVAILABLE", error: `no canonical report data for reference ${reference} owned by the acting user` };
+      }
+      let body: Record<string, unknown> = {};
+      try { body = JSON.parse(row.body) as Record<string, unknown>; } catch { body = {}; }
+      const recorded =
+        ((body.report as Record<string, unknown> | undefined)?.result as Record<string, unknown> | undefined) ??
+        (body.result as Record<string, unknown> | undefined) ??
+        body;
+      data = { ...recorded, ...dataRecord };
+    }
+    // Canonical-payload normalization (issue #7800 live fix): the door
+    // schema accepts {title, summary, opportunities} with no timestamp;
+    // bespoke PDF renderers read result.timestamp unconditionally and
+    // died "Invalid time value". Stamp generation time once, here.
+    const nowIso = new Date().toISOString();
+    const normalizedData =
+      data && typeof data === "object" && !Array.isArray(data)
+        ? { timestamp: nowIso, ...(data as Record<string, unknown>) }
+        : data;
     const generationId = crypto.randomUUID();
     const generateRequest = {
       type: request.type,
       formats: (request.formats?.length ? [...request.formats] : ["pdf"]) as never,
-      analyzedArtifact: request.data,
-      result: request.data,
-      config: { ...(request.config ?? {}), ...(request.pdfOptions ? { pdfOptions: request.pdfOptions } : {}) },
+      analyzedArtifact: normalizedData,
+      result: normalizedData,
+      config: {
+        ...(request.config ?? {}),
+        finishedAtIso: nowIso,
+        ...(request.pdfOptions ? { pdfOptions: request.pdfOptions } : {}),
+      },
       generationId,
       userLogin: request.userLogin,
     };
@@ -231,13 +296,31 @@ export async function generateSupraDocReportAsset(
       { env },
       { request: generateRequest, result },
     );
-    if (!canonical) return null;
+    const outcomeList = outcomes.map((o) => ({ format: o.format, status: o.status, ...(o.key ? { key: o.key } : {}), ...(o.fileName ? { fileName: o.fileName } : {}), ...(o.error ? { error: o.error } : {}) }));
+    if (!canonical) {
+      return { ok: false, code: "SUPRADOC_GENERATION_FAILED", error: "canonical report row could not be stored (AGENT_DB unbound or store refused)", outcomes: outcomeList };
+    }
     const generated = outcomes.filter((o) => o.status === "generated" && typeof o.key === "string" && o.key.length > 0);
     const primary = generated.find((o) => o.format === "pdf") ?? generated[0];
-    if (!primary?.key) return null;
-    return { key: primary.key, fileName: primary.fileName ?? `${request.type}.${primary.format}`, outcomes: outcomes.map((o) => ({ format: o.format, status: o.status, ...(o.key ? { key: o.key } : {}), ...(o.fileName ? { fileName: o.fileName } : {}), ...(o.error ? { error: o.error } : {}) })) };
-  } catch {
-    return null;
+    if (!primary?.key) {
+      const failed = outcomeList.filter((o) => o.status !== "generated");
+      return {
+        ok: false,
+        code: "SUPRADOC_GENERATION_FAILED",
+        error: failed.length
+          ? failed.map((o) => `${o.format}: ${o.error ?? o.status}`).join("; ")
+          : "no format generated a stored asset",
+        outcomes: outcomeList,
+      };
+    }
+    return { key: primary.key, fileName: primary.fileName ?? `${request.type}.${primary.format}`, outcomes: outcomeList };
+  } catch (err) {
+    if (err instanceof SupraDocReportAssetUnavailableError) throw err;
+    return {
+      ok: false,
+      code: "SUPRADOC_GENERATION_FAILED",
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -252,7 +335,10 @@ export function createSupraDocReportAssetExecutor(
   env: Env,
 ): ReportAssetA2AExecutor {
   return {
-    generateAsset: (request) => generateSupraDocReportAsset(env, request),
+    generateAsset: async (request) => {
+      const r = await generateSupraDocReportAsset(env, request);
+      return isAssetFailure(r) ? null : r;
+    },
     getAsset: async (key) => {
       const serviceLogin = getServiceUserLogin(env);
       if (!serviceLogin) return null;

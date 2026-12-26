@@ -31,23 +31,35 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { generateAndStoreGoalScreenArtifacts } from "../src/services/goalScreenReports";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
 /** Stateful fake (same harness as the S2/S3 suites). */
 class StatefulAsyncSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
-    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) => Object.assign(rows, { rowsWritten });
+    const wrap = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
+      Object.assign(rows, { rowsWritten });
     if (/^CREATE TABLE|^CREATE INDEX|^PRAGMA|^ALTER/i.test(q)) return wrap([]);
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return wrap([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -88,13 +100,16 @@ class StatefulAsyncSql {
       const cols = listMatch[1].split(",").map((c) => c.trim());
       let rows = [...this.rows];
       if (/WHERE job_id = \?/i.test(q)) rows = rows.filter((r) => r.job_id === args[0]);
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       if (/LIMIT \?/i.test(q)) rows = rows.slice(0, Number(args[args.length - 1]));
-      return wrap(rows.map((row) => {
-        const out: Record<string, unknown> = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Record<string, unknown> = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`StatefulAsyncSql: unsupported: ${q.slice(0, 80)}`);
   }
@@ -109,7 +124,7 @@ const STOCK_BODY = JSON.stringify({
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 const outcome: ScreenerRunOutcome = {
@@ -121,7 +136,7 @@ const outcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 };
 
 function makeCtx(
@@ -148,7 +163,8 @@ function makeCtx(
       throw new Error("unused");
     },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -163,7 +179,10 @@ function makeCtx(
   } as unknown as AsyncJobsDeps;
 }
 
-const ENV = { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com" };
+const ENV = {
+  SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+  SCREENER_EMAIL_TO: "ops@example.com",
+};
 
 function notifyRows(sql: StatefulAsyncSql, event: string): Array<Record<string, unknown>> {
   return sql.rows.filter((r) => {
@@ -176,7 +195,12 @@ function notifyRows(sql: StatefulAsyncSql, event: string): Array<Record<string, 
 async function runMainJob(ctx: AsyncJobsDeps): Promise<void> {
   const main = await submitAsyncJob(undefined, undefined, ctx, {
     capability: "http.request",
-    payload: { pathAndQuery: "/api/etrade/screen", method: "POST", headers: { "x-user-login": "alice" }, body: "{}" },
+    payload: {
+      pathAndQuery: "/api/etrade/screen",
+      method: "POST",
+      headers: { "x-user-login": "alice" },
+      body: "{}",
+    },
   });
   await executeAsyncJob(undefined, undefined, ctx, { jobId: main.jobId });
 }
@@ -190,14 +214,18 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     const started = notifyRows(sql, "started");
     expect(started.map((r) => r.channel)).toEqual(["slack", "email"]);
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result,
+    ).toMatchObject({
       status: "skipped",
       reason: expect.stringContaining("Pipeline policy disables started notifications on slack"),
     });
     expect(notified).toEqual([]);
     // The email notice on the same event is unaffected.
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[1].job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(started[1].job_id)))?.result).toMatchObject({ status: "notified" });
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(started[1].job_id)))?.result,
+    ).toMatchObject({ status: "notified" });
     expect(notified).toHaveLength(1);
     expect(notified[0].channel).toBe("email");
   });
@@ -205,16 +233,15 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
   it("settings beat env at the notify gate", async () => {
     const sql = new StatefulAsyncSql();
     const notified: Array<{ channel: string; text: string }> = [];
-    const ctx = makeCtx(
-      sql,
-      { ...ENV, PIPELINE_NOTIFY_SLACK: "1" },
-      notified,
-      { "pipeline.notify.slack": "0" },
-    );
+    const ctx = makeCtx(sql, { ...ENV, PIPELINE_NOTIFY_SLACK: "1" }, notified, {
+      "pipeline.notify.slack": "0",
+    });
     await runMainJob(ctx);
     const started = notifyRows(sql, "started");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({ status: "skipped" });
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result,
+    ).toMatchObject({ status: "skipped" });
     expect(notified).toEqual([]);
   });
 
@@ -225,7 +252,9 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     await runMainJob(ctx);
     const started = notifyRows(sql, "started");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(started[0].job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result).toMatchObject({
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(started[0].job_id)))?.result,
+    ).toMatchObject({
       status: "notified",
       event: "started",
     });
@@ -239,9 +268,13 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
     await runMainJob(ctx);
     const reportRow = sql.rows.find((r) => r.capability === "followup.report");
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(reportRow?.job_id) });
-    const deliveryRow = sql.rows.find((r) => r.capability === "followup.deliver" && r.channel === "slack");
+    const deliveryRow = sql.rows.find(
+      (r) => r.capability === "followup.deliver" && r.channel === "slack",
+    );
     await executeAsyncJob(undefined, undefined, ctx, { jobId: String(deliveryRow?.job_id) });
-    expect((await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id)))?.result).toMatchObject({
+    expect(
+      (await getAsyncJob(undefined, undefined, ctx, String(deliveryRow?.job_id)))?.result,
+    ).toMatchObject({
       status: "skipped",
       reason: expect.stringContaining("Pipeline policy disables completed-run deliveries on slack"),
     });
@@ -249,7 +282,10 @@ describe("asyncJobs settings map (#4782 S3 — the two named sites)", () => {
 });
 
 describe("engine env/settings policy (#4782 S3 — the load-bearing wiring)", () => {
-  async function runFlaky(env?: Record<string, unknown>, settings?: Record<string, string | undefined>) {
+  async function runFlaky(
+    env?: Record<string, unknown>,
+    settings?: Record<string, string | undefined>,
+  ) {
     let calls = 0;
     const steps = createBuiltinStepRegistry();
     steps.register("flaky", async () => {
@@ -370,17 +406,18 @@ describe("report-path settings seam (#4782 S3)", () => {
       },
     };
     const env = {
+      REPORTS_BUCKET: storage,
       PIPELINE_RETRY_BASE_DELAY_MS: "1",
       PIPELINE_RETRY_MAX_DELAY_MS: "1",
       PIPELINE_RETRY_JITTER_RATIO: "0",
     };
-    const out1 = await generateAndStoreGoalScreenArtifacts(env, storage as never, emptyGoalResult(), {
+    const out1 = await generateAndStoreGoalScreenArtifacts(env as never, emptyGoalResult(), {
       "pipeline.retry.report.attempts": "1",
     });
     expect(out1.pdfStatus).toBe("failed");
     expect(puts).toBe(3); // 3 formats x 1 attempt, no retries
     puts = 0;
-    const out2 = await generateAndStoreGoalScreenArtifacts(env, storage as never, emptyGoalResult(), {
+    const out2 = await generateAndStoreGoalScreenArtifacts(env as never, emptyGoalResult(), {
       "pipeline.retry.report.attempts": "2",
     });
     expect(out2.pdfStatus).toBe("failed");
@@ -398,12 +435,12 @@ describe("report-path settings seam (#4782 S3)", () => {
     };
     const out = await generateAndStoreGoalScreenArtifacts(
       {
+        REPORTS_BUCKET: storage,
         PIPELINE_RETRY_BASE_DELAY_MS: "1",
         PIPELINE_RETRY_MAX_DELAY_MS: "1",
         PIPELINE_RETRY_JITTER_RATIO: "0",
         PIPELINE_REPORT_RETRY_ATTEMPTS: "1",
-      },
-      storage as never,
+      } as never,
       emptyGoalResult(),
     );
     expect(out.pdfStatus).toBe("failed");

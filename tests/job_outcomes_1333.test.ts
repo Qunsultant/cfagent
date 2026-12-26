@@ -13,7 +13,7 @@ import {
   recordJobOutcome,
   listJobOutcomes,
   type JobOutcomeInput,
-} from "../src/services/jobOutcomes";
+} from "../src/supra/supraflo/core/jobOutcomes";
 
 const base: JobOutcomeInput = {
   id: "job-1",

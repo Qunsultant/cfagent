@@ -42,8 +42,8 @@ import {
   jobOutcomeFoldRecord,
   sameOutcomeFacts,
 } from "../src/data/d1JobRunRecordAdapter";
-import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
-import type { JobOutcomeRow } from "../src/services/jobOutcomes";
+import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import type { JobOutcomeRow } from "../src/supra/supraflo/core/jobOutcomes";
 import { runSummaryFromJobRunRecord } from "../src/services/runSummaries";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 

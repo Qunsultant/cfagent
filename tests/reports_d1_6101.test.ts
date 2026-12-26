@@ -41,8 +41,8 @@ import {
   D1JobRunRecordStore,
   ensureJobRunRecordsSchema,
 } from "../src/data/d1JobRunRecordAdapter";
-import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
+import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {
   storeReportAtGeneration,
   searchScheduledReports,

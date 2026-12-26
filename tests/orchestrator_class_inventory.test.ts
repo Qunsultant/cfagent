@@ -1,6 +1,6 @@
 /**
  * Issue #992: the OrchestratorAgent class-body inventory — standing
- * gate for the #992 decomposition of src/agents/orchestrator.ts.
+ * gate for the #992 decomposition of src/supra/supravia/adapters/orchestratorWorkerHost.ts.
  *
  * #359's breakup closed at 2,802 lines; two days of feature work
  * regrew the file to 3,427 lines / 148,783 B (tip 57fedf37) because
@@ -181,7 +181,7 @@ const ORCH = "agents/orchestrator.ts";
  *  merged tree, so budget lines rise to 2640 and bytes rise
  *  to 121_700.
  *  Agent Mesh S3 (#2327) makes the research-stub helper fail
- *  closed on a missing identity (the getResearchAgent guard +
+ *  closed on a missing identity (the getResearchExecutor guard +
  *  its comment; no new logic surface) — measured 2,646 lines /
  *  121,915 B on the merged tree (over #2303's step-1 wiring),
  *  so budget lines rise to 2660 and bytes rise to 122_500.
@@ -441,7 +441,7 @@ const ORCH = "agents/orchestrator.ts";
  *  #6482 (runaway alarm loop stop) adds the runPipelineJobSchedule
  *  recordScheduleCallbackRun wrapper + the alarms-port resolveFloor
  *  wiring + env pass-throughs (the floor itself lives in
- *  src/config/scheduleFrequencyFloor.ts; the class gains no logic) —
+ *  src/supra/supratik/config/scheduleFrequencyFloor.ts; the class gains no logic) —
  *  measured 4,112 lines / 189,365 B on the rebased tree, so budget
  *  lines rise to 4120 and bytes rise to 189_900, which keeps headroom
  *  for the next delegating wrapper rather than a 35 B margin.
@@ -507,21 +507,13 @@ const DELEGATED_METHODS = [
   // orchestrator/asyncJobs.ts (sweepStaleAsyncJobs), armed from
   // onStart beside the #618 ledger sweep.
   "sweepStaleAsyncJobs",
-  // autopilot
-  "marketDateKey",
-  "readAutopilotStateRaw",
-  "getAutopilotState",
-  "writeAutopilotState",
-  "incrementAutopilotOrdersToday",
-  "fetchBrokerBalanceSnapshot",
-  "openNotionalForSymbol",
-  "evaluateAndRecordAutopilotVerdict",
+  // autopilot: wrappers deleted #7979 — policy is the service
+  // src/services/autopilotPolicy.ts, consumed directly by Worker
+  // route dispatch / SupraTik evaluation; no class delegation remains.
   // reportDispatch
   "readSettingRaw",
   "writeSetting",
   "createReportConfirmation",
-  "getReportConfirmation",
-  "decideReportConfirmation",
   "storeResearchReportCanonicalAsync",
   "confirmationDeliveryMeta",
   "deliverStoredReportEmail",
@@ -567,7 +559,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
       expect(count(text, marker), marker).toBe(0);
     }
     // Deliberate retention: autonomousOptionsAnalysis only (see header).
-    expect(count(text, "new ScheduledTasksService(")).toBe(1);
+    expect(count(text, "new ScheduledTasksService(")).toBe(0); // #8628: options core moved to scheduledCallbacks module
   });
 
   it("keeps the deleted #6101 run-ledger projection RPCs deleted", () => {
@@ -639,10 +631,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // D1-first autopilot root (createAutopilotPorts) instead of
     // the DO-only family root — the marker's intent is unchanged;
     // the composition moved to the D1 home's root.
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       "createAutopilotPorts(",
     );
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       ".verdicts",
     );
     // #7893: confirmations are D1-only — the DO table ports leg is
@@ -679,10 +671,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // (the publish leg owns the canonical-row write for its reports)
     // is unchanged; the store form moved behind the stage (same
     // pattern as the #2337 update above).
-    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
+    expect(src("services/researchWorkflowStageServices.ts")).toContain(
       "registerSupraDocGenerateStep(",
     );
-    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
+    expect(src("services/researchWorkflowStageServices.ts")).toContain(
       "GENERATE_APPLY_STEP",
     );
     expect(src("supra/supradoc/adapters/writer.ts")).toContain(

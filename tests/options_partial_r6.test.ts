@@ -27,7 +27,7 @@ import {
   optionsPartialQualification,
   type ScanCoverage,
 } from "../src/trading/options/opportunityScanner";
-import { optionsPartialBanner } from "../src/trading/optionsReportPdf";
+import { optionsPartialBanner } from "@supra/doc";
 import { UnifiedOptionsService } from "../src/trading/options/unifiedOptionsService";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { Env, ETradeOptionChain } from "../src/types";

@@ -32,7 +32,7 @@
  * imports it rather than defining its own copy. The canonical row
  * this route wrote via storeReportStage (DO mas_reports) is retired:
  * the Worker report route writes the D1 row instead. See
- * docs/architecture/transition/deprecations.md (2026-11-29, #6731).
+ * docs/architecture/planning/transition/deprecations.md (2026-11-29, #6731).
  */
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
@@ -57,7 +57,7 @@ import {
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf } from "@supra/doc/storage";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -338,15 +338,11 @@ export async function handleOpportunityHuntRoutes(
         );
       }
       const { runReportPipeline, storeReportStage } = await import(
-        "../../../services/unifiedReportPipeline"
+        "@supra/doc"
       );
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(
-        deps.env as { REPORTS_BUCKET?: unknown; REPORT_ASSET_AGENT?: unknown },
-        null as unknown as {
-          put: (key: string, value: unknown) => Promise<void>;
-          get: (key: string) => Promise<unknown>;
-        },
+        deps.env as { REPORTS_BUCKET?: unknown },
         {
           type: "opportunity-hunt",
           trigger: "manual",
@@ -407,12 +403,11 @@ export async function handleOpportunityHuntRoutes(
         return Response.json({ ok: false, code: "unauthenticated", error: "A user login is required to download a hunt report." }, { status: 401 });
       }
       // Issue #6935 S1 (D31): serve the bytes from R2 directly via
-      // getReportPdf with the R2-only meta shim — no
+      // getReportPdf reads R2 directly (#7530) — no
       // ReportAssetAgent DO stub. PDF bytes, keys and the download
       // URL shape are unchanged.
       const pdf = await getReportPdf(
         deps.env as { REPORTS_BUCKET?: R2Bucket },
-        r2OnlyBlobMetaStorage as never,
         key,
       );
       if (!pdf) {

@@ -83,7 +83,7 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
 } from "../src/types";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { IMarketDataProvider } from "../src/patterns/interfaces";
 
 // ---------------------------------------------------------------------------

@@ -35,7 +35,7 @@
  * must still occur at least once — a stale entry fails, so the
  * registry is pruned when a value is converted or deleted.
  *
- * Mapping-table coverage: docs/architecture/UX/token-mapping-
+ * Mapping-table coverage: docs/architecture/domains/UX/token-mapping-
  * order-options-autopilot.md must list every legacy class the three
  * layouts use (OrderTicketPanel, TradeHub,
  * AutopilotControlCenter, plus the options components), 650 classes
@@ -387,7 +387,7 @@ describe("mapping table covers the order/options/autopilot legacy classes (#3135
     const used = usedLegacyClasses();
     // Issue #5077 (tail slice 2): 644 -> 616 — the four migrated interiors
     // no longer use 28 distinct legacy classes.
-    expect(used.size).toBe(616);
+    expect(used.size).toBe(615); // #8015: options-criteria-row legacy class retired with generated panel
     const doc = readFileSync(MAPPING_DOC, "utf8");
     const missing = [...used].filter((c) => !doc.includes(`\`${c}\``));
     expect(missing).toEqual([]);

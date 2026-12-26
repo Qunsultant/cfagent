@@ -40,7 +40,7 @@ vi.mock("../src/supra/supradoc/core/engine", () => ({
   }),
 }));
 
-import { screenerProvenanceLines } from "../src/trading/screenerReportPdf";
+import { screenerProvenanceLines } from "@supra/doc";
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 

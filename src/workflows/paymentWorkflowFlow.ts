@@ -501,13 +501,13 @@ export const PAYMENT_VERIFICATION_TIMEOUT = "24 hours";
  * and the catalog read one declaration; tests/payment_saga_stage_ids_3191.test.ts
  * scans this file and fails if the two drift.
  */
-export { PAYMENT_STEP_IDS } from "./stageRuntimeIds";
-export type { PaymentStepId } from "./stageRuntimeIds";
-import type { PaymentStepId as PaymentStepIdValue } from "./stageRuntimeIds";
+export { PAYMENT_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { PaymentStepId } from "../supra/supraflo/core/stageRuntimeIds";
+import type { PaymentStepId as PaymentStepIdValue } from "../supra/supraflo/core/stageRuntimeIds";
 type PaymentStepId = PaymentStepIdValue;
 import { createStructuredLogger } from "../observability/structuredLogger";
-import { isTerminalPaymentError, paymentStepDurability } from "../supra/supraflo/config/paymentStepPolicy";
-import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
+import { isTerminalPaymentError, paymentStepDurability } from "../supra/supraflo/core/paymentStepPolicy";
+import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

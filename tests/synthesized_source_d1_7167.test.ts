@@ -34,8 +34,8 @@ import {
 } from "../src/data/createSynthesizedSourcePorts";
 import { agentSynthesizedSource } from "../src/data/drizzleSchema";
 import { externalTableSql } from "../src/data/externalDdl";
-import { applyMigrations } from "../src/data/migrationRunner.deprecated";
-import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecated";
+import { applyMigrations } from "../src/data/migrationRunner";
+import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue";
 import type { SynthesizedSchedule } from "../src/agentic/jobSynthesis";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 0). */
@@ -99,9 +99,7 @@ async function makeSourceStore(): Promise<D1SynthesizedSourceAdapter> {
   return new D1SynthesizedSourceAdapter(db);
 }
 
-function record(
-  overrides: Partial<SynthesizedSchedule> & { id: string },
-): SynthesizedSchedule {
+function record(overrides: Partial<SynthesizedSchedule> & { id: string }): SynthesizedSchedule {
   return {
     goal: "test goal",
     kind: "one-shot",
@@ -132,7 +130,9 @@ describe("synthesized-records source home (#7167)", () => {
     const mock = new MockD1Database(true);
     const db = createD1SynthesizedSourceDb(mock as any);
     const applied = await applyMigrations(db as any);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]);
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='agent_synthesized_source'",
@@ -145,32 +145,21 @@ describe("synthesized-records source home (#7167)", () => {
       )
       .all()
       .map((row: any) => row.name);
-    expect(indexes).toContain(
-      "agent_synthesized_source_tenant_id_idx",
-    );
-    expect(indexes).toContain(
-      "agent_synthesized_source_tenant_status_idx",
-    );
-    expect(d1MigrationSql(1)).toContain(
-      "agent_synthesized_source",
-    );
+    expect(indexes).toContain("agent_synthesized_source_tenant_id_idx");
+    expect(indexes).toContain("agent_synthesized_source_tenant_status_idx");
+    expect(d1MigrationSql(1)).toContain("agent_synthesized_source");
   });
 
   it("the Drizzle schema maps migration 0107's DDL column for column", () => {
     // Same shape as the slice-1 DDL↔Drizzle agreement pin.
-    const rawColumns = getTableConfig(agentSynthesizedSource as any)
-      .columns as any;
+    const rawColumns = getTableConfig(agentSynthesizedSource as any).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const ddl = externalTableSql("agent_synthesized_source");
     const ddlColumns = [...ddl.matchAll(/^\s*`([a-z0-9_]+)`\s/gm)].map((m) => m[1]);
     expect(ddlColumns.sort()).toEqual(schemaColumns.sort());
-    expect(d1MigrationSql(1)).toContain(
-      "agent_synthesized_source",
-    );
+    expect(d1MigrationSql(1)).toContain("agent_synthesized_source");
   });
 
   it("sync mirrors the full record set: upsert, update, prune", async () => {
@@ -211,9 +200,7 @@ describe("synthesized-records source home (#7167)", () => {
     );
     rows = await store.listSource("primary");
     expect(rows.map((row) => row.id).sort()).toEqual(["rec-1", "rec-3"]);
-    expect(
-      rows.find((row) => row.id === "rec-1")!.status,
-    ).toBe("approved");
+    expect(rows.find((row) => row.id === "rec-1")!.status).toBe("approved");
   });
 
   it("an empty sync prunes every row for the tenant", async () => {

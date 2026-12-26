@@ -395,7 +395,7 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
     expect(data.code).toBe("not_configured");
   });
 
-  it("anti-drift: aisearch card ops == dispatch served ops; resolution -> AI_SEARCH_AGENT, URL-name instance", () => {
+  it("anti-drift: aisearch card ops == dispatch served ops; resolution -> Worker handler (#8143)", () => {
     const card = getAgentCard("aisearch");
     expect(card).toBeDefined();
     expect([...card!.operations].sort()).toEqual([...AISEARCH_A2A_OPERATIONS].sort());
@@ -408,9 +408,10 @@ describe("AiSearchAgent A2A dispatch (#2223)", () => {
     expect(card!.description).not.toMatch(/REST/);
     const resolution = resolveA2AAgent("aisearch");
     expect(resolution).toBeDefined();
-    expect(resolution!.binding).toBe("AI_SEARCH_AGENT");
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolution!.workerHandler).toBe("aisearch");
     expect(resolution!.instanceName).toBeUndefined();
-    expect(resolveA2AInstanceName(resolution!, "aisearch", ENV as never)).toBe("aisearch");
+    
   });
 });
 

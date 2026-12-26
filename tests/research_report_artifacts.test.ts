@@ -10,7 +10,7 @@
  *    research leg never renders blanks;
  *  - SupraDoc generate.apply: the research key family, per-format
  *    statuses, and per-format failure isolation (the workbook seam,
- *    off the ResearchAgent DO — #7152);
+ *    off the ResearchExecutor DO — #7152);
  *  - the artifact-link mapping onto /api/research/report.*;
  *  - the run-summary read side: an `options_research` row's keys resolve to
  *    the research routes, so Docs and Reports shows all three downloads.
@@ -24,12 +24,14 @@ import {
   researchReportArtifactLinks,
   researchReportFileName,
 } from "../src/trading/researchReportData";
-import { generateResearchReportCsv } from "../src/trading/researchReportCsv";
-import { generateResearchReportXlsx } from "../src/trading/researchReportXlsx";
+import { generateResearchReportCsv } from "@supra/doc";
+import { generateResearchReportXlsx } from "@supra/doc";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { GenerateJobRegistry } from "../src/services/generateJobs";
+
+import { GenerateJobRegistry } from "@supra/doc";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
@@ -291,9 +293,9 @@ describe("research report renderers (#2167)", () => {
 });
 
 /**
- * SupraDoc #7152 — the workbook seam, off the ResearchAgent DO: the
+ * SupraDoc #7152 — the workbook seam, off the ResearchExecutor DO: the
  * research workbook + CSV render in the generate.apply stage body on
- * Workers, not in ResearchAgent.generateAndStoreResearchArtifacts
+ * Workers, not in ResearchExecutor.generateAndStoreResearchArtifacts
  * (deprecated in place, #2167). The writer is faked here (a recording
  * put + a canned canonical row); the real writer + real D1 row are
  * pinned end-to-end in tests/supradoc_ooda_generate.test.ts.

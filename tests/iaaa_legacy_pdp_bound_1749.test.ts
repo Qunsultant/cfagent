@@ -35,7 +35,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SESSION_TTL } from "@supra/sec/sessions/session";
+import { SESSION_TTL } from "@supra/sec";
 import { isLegacyPdpGraceExpired, shouldEnforcePdp } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";

@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
   handleWorkflowRunsRoutes,
   readScheduleItemsFromD1,

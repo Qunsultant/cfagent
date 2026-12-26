@@ -24,22 +24,17 @@ import {
   createD1UnifiedScheduleDb,
   D1UnifiedScheduleAdapter,
   ensureUnifiedScheduleSchema,
-} from "../src/data/d1UnifiedScheduleAdapter";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import {
-  createD1UnifiedSchedulePorts,
-  createUnifiedSchedulePorts,
-} from "../src/data/createUnifiedSchedulePorts";
-import {
-  applyMigrations,
-  type MigrationDb,
-} from "../src/data/migrationRunner.deprecated";
+} from "../src/supra/supratik/adapters/d1UnifiedScheduleAdapter";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import * as unifiedSchedulePortsModule from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { unifiedSchedules } from "../src/data/drizzleSchema";
 import type {
   ScheduleStore,
   UnifiedScheduleRecord,
-} from "../src/data/unifiedSchedulePorts";
+} from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slice 1). */
 class MockD1Database {
@@ -95,9 +90,7 @@ class MockD1Database {
   }
 }
 
-function record(
-  overrides: Partial<UnifiedScheduleRecord> & { id: string },
-): UnifiedScheduleRecord {
+function record(overrides: Partial<UnifiedScheduleRecord> & { id: string }): UnifiedScheduleRecord {
   return {
     kind: "screen",
     state: "active",
@@ -123,13 +116,13 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const mock = new MockD1Database(true);
     const db = createD1UnifiedScheduleDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as unknown as MigrationDb);
-    expect(applied).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(applied).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ]); // journal entries through 20261224230000_preset_scope_8015 plus 20261218001338_research_tasks_7895 (#7895)
     const again = await applyMigrations(db as unknown as MigrationDb);
     expect(again).toEqual([]);
     const tables = mock.sqlite
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'unified_schedules'",
-      )
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'unified_schedules'")
       .all();
     expect(tables).toHaveLength(1);
     const indexes = mock.sqlite
@@ -139,9 +132,7 @@ describe("migration 0092 (D1 unified_schedules)", () => {
       .all() as Array<{ name: string }>;
     // SQLite also creates an implicit autoindex for the TEXT PRIMARY
     // KEY; the migration owns the three named indexes.
-    expect(
-      indexes.map((row) => row.name).filter((name) => !name.startsWith("sqlite_")),
-    ).toEqual(
+    expect(indexes.map((row) => row.name).filter((name) => !name.startsWith("sqlite_"))).toEqual(
       expect.arrayContaining([
         "unified_schedules_created_idx",
         "unified_schedules_kind_idx",
@@ -156,13 +147,13 @@ describe("migration 0092 (D1 unified_schedules)", () => {
     const rawColumns = getTableConfig(unifiedSchedules).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
       ? rawColumns.map((c: any) => c.name as string)
-      : Object.keys(rawColumns).map((s) =>
-          s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
-        );
+      : Object.keys(rawColumns).map((s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
     const db = new DatabaseSync(":memory:");
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(externalTableSql("unified_schedules"));
-    const rows = db.prepare("PRAGMA table_info(unified_schedules)").all() as Array<{ name: string }>;
+    const rows = db.prepare("PRAGMA table_info(unified_schedules)").all() as Array<{
+      name: string;
+    }>;
     db.close();
     expect(rows.map((r) => r.name).sort()).toEqual(schemaColumns.sort());
   });
@@ -230,9 +221,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
       it("save overwrites the same id (upsert)", async () => {
         const store = await backend.make();
         await store.save(record({ id: "a", state: "active" }));
-        await store.save(
-          record({ id: "a", state: "paused", alarmId: null as never }),
-        );
+        await store.save(record({ id: "a", state: "paused", alarmId: null as never }));
         const found = await store.get("a");
         expect(found?.state).toBe("paused");
         expect(await store.list()).toHaveLength(1);
@@ -241,21 +230,22 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
       it("lists in created_at, id order and filters by kind and state", async () => {
         const store = await backend.make();
         await store.save(record({ id: "b", kind: "goal", createdAt: "2026-11-25T00:00:02.000Z" }));
-        await store.save(record({ id: "a", kind: "screen", createdAt: "2026-11-25T00:00:01.000Z" }));
-        await store.save(record({ id: "c", kind: "screen", state: "paused", createdAt: "2026-11-25T00:00:01.000Z" }));
+        await store.save(
+          record({ id: "a", kind: "screen", createdAt: "2026-11-25T00:00:01.000Z" }),
+        );
+        await store.save(
+          record({
+            id: "c",
+            kind: "screen",
+            state: "paused",
+            createdAt: "2026-11-25T00:00:01.000Z",
+          }),
+        );
         expect((await store.list()).map((r) => r.id)).toEqual(["a", "c", "b"]);
-        expect((await store.listByKind("screen")).map((r) => r.id)).toEqual([
-          "a",
-          "c",
-        ]);
+        expect((await store.listByKind("screen")).map((r) => r.id)).toEqual(["a", "c"]);
         expect((await store.listByKind("goal")).map((r) => r.id)).toEqual(["b"]);
-        expect((await store.listByState("paused")).map((r) => r.id)).toEqual([
-          "c",
-        ]);
-        expect((await store.listByState("active")).map((r) => r.id)).toEqual([
-          "a",
-          "b",
-        ]);
+        expect((await store.listByState("paused")).map((r) => r.id)).toEqual(["c"]);
+        expect((await store.listByState("active")).map((r) => r.id)).toEqual(["a", "b"]);
       });
 
       it("remove reports absence; clearPaused deletes paused rows only", async () => {
@@ -289,7 +279,7 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
     const rows = mock.sqlite
       .prepare("SELECT COUNT(*) AS n FROM __drizzle_migrations")
       .all() as Array<{ n: number }>;
-    expect(rows[0].n).toBe(14); // The fixture is fully migrated through 0012; 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows. Issue #7353 — version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows[0].n).toBe(23); // #8015 preset-scope migration recorded in the fixture too. The fixture is fully migrated through 0012; 0006 is recorded without running its upgrade-only rebuild, and 0007 is recorded without populating the 52 definition rows. Issue #7353 — version 3 is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7894 — version 15 (schedule settings) and #7895 — version 16 (research task ledger) are recorded too.
   });
 
   it("ensureUnifiedScheduleSchema is a runtime no-op on pre-deployed D1 (#7331)", async () => {
@@ -305,12 +295,8 @@ describe("D1UnifiedScheduleAdapter (ScheduleStore contract)", () => {
 
 describe("createD1UnifiedSchedulePorts (fail-closed)", () => {
   it("throws when AGENT_DB is unbound — no DO fallback", () => {
-    expect(() =>
-      createD1UnifiedSchedulePorts({ d1: undefined }),
-    ).toThrow(/AGENT_DB is not bound/);
-    expect(() => createD1UnifiedSchedulePorts({ d1: null })).toThrow(
-      /AGENT_DB is not bound/,
-    );
+    expect(() => createD1UnifiedSchedulePorts({ d1: undefined })).toThrow(/AGENT_DB is not bound/);
+    expect(() => createD1UnifiedSchedulePorts({ d1: null })).toThrow(/AGENT_DB is not bound/);
   });
 
   it("returns a working D1 store when AGENT_DB is bound", async () => {
@@ -322,14 +308,9 @@ describe("createD1UnifiedSchedulePorts (fail-closed)", () => {
     expect((await unifiedSchedules.get("a"))?.id).toBe("a");
   });
 
-  it("the DO factory is unchanged (legacy retained-unused surface)", async () => {
-    // The DO factory still builds — it is the retained DO adapter,
-    // not a live-store fallback (#6503 NO-COPY: no row migration;
-    // no live call site reads or writes the DO tables).
-    const ports = createUnifiedSchedulePorts({
-      sql: { exec: () => [] } as never,
-    });
-    expect(ports.unifiedSchedules).toBeDefined();
-    expect(ports.unifiedSchedulesSync).toBeDefined();
+  it("the DO factory is gone (#7530 DO-exit)", () => {
+    expect(
+      (unifiedSchedulePortsModule as Record<string, unknown>).createUnifiedSchedulePorts,
+    ).toBeUndefined();
   });
 });

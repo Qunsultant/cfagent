@@ -31,7 +31,7 @@ retired), product↔capability mapping, and title validation input.
 | Concern | Cloudflare surface today |
 |---|---|
 | Master document | Repository docs (`docs/supra/product-master.md`) |
-| Product evidence | Worker routes + job catalogue (`src/config/jobDefinitionCatalog.ts`), D1 job stores |
+| Product evidence | Worker routes + job catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`), D1 job stores |
 | Runtime product state | D1 (definitions, schedules); R2 bucket for report bodies |
 
 SupraSku is independently configurable (master content is data, edited by
@@ -51,3 +51,5 @@ executor).
 Every SupraSku change follows the platform governing rule: full-stack,
 platform-wide, defined and implemented once and only once, reused without
 duplication. One product, one code, one master row.
+
+Commercial doors (Phase B batch 1, #7388): 27 operations live in `src/supra/suprasku/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSku in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).

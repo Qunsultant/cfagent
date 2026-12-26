@@ -237,7 +237,7 @@ export const STOCK_SCREEN_CAPABILITIES: readonly StockScreenCapability[] = [
     provider: "none",
     persistence: "mas_screener_presets (pre-existing store)",
     delivery: "none",
-    canonical: ["screenerPresetResolution", "screenerPresets route", "doSqliteScreenerPresetAdapter"],
+    canonical: ["screenerPresetResolution", "screenerPresets route", "d1ScreenerPresetAdapter"],
     status: "canonical",
     extensionPoint: "preset",
   },

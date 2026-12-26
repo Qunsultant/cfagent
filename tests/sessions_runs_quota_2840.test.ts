@@ -66,7 +66,7 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
 import { createJob } from "../src/orchestrate";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import {
   DEFAULT_MAX_CONCURRENT_SESSIONS_PER_USER,
@@ -98,7 +98,7 @@ import { runResourceCapAlert } from "../src/agents/resourceGoals";
 import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
 import { createInMemoryAsyncJobPorts } from "../src/data/createAsyncJobPorts";
-import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
+import { startWorkflowInstance } from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 import { makeLedgerStub } from "./ledger-stub";
 import { createMemoryIdentityBindingStore } from "../src/supra/suprasec/core/identity/identityBinding";
 import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";
@@ -111,7 +111,7 @@ import type { KvLike } from "../src/supra/suprasec/ports/kvResilience";
 import {
   getSession,
   listSessionFamilyEntries,
-} from "../src/supra/suprasec/core/sessions/session";
+} from "@supra/sec";
 import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 

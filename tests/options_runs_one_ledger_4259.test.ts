@@ -49,7 +49,7 @@
  *     detail resolves to the ledger-backed report row.
  */
 import { describe, expect, it } from "vitest";
-import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
+import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   mergeRunSummaries,
   runSummaryFromJobRunRecord,
@@ -63,7 +63,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import { handleWorkflowRunsRoutes } from "../src/server/routes/handlers/workflowRuns";
-import { d1JobRunRecordId } from "../src/services/jobRunRecordReads";
+import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

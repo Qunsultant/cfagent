@@ -1,0 +1,4 @@
+### Changed
+
+- **Vocabulary singularity (#8016)**: sectors, universes, providers, brokers, modes and capabilities are now defined once in the SupraReg catalogue; the server vocabulary reader, client pickers, stock-screen provider list, trading universe table, data-provider contract lists and options provider capability map all derive from it. `config/vocabulary.json` keeps only externalized defaults; its former axes and the duplicate sector vocabulary are archived path-mirrored as redundant duplicates.
+- Re-conformed onto latest main (successor to #8104/#8080; catalogue census regenerated, 26 local lists). Shard 4/4 red on #8104 diagnosed: pre-existing #7531 DO-adapter shrink-pin baseline row for an adapter already retired on main, fixed on main by #8108 — this re-conform carries that fix in its base.

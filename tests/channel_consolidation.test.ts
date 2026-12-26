@@ -82,7 +82,18 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 
-import { SlackAgent } from "../src/agents/slackAgent";
+import { createSlackWorkerExecutor, handleSlackA2A, handleSlackHttpRequest } from "../src/supra/suprapub/doors/slackA2aDispatch";
+// #8143: Worker executor adapter (DO class retired).
+class SlackAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createSlackWorkerExecutor(env));
+    this.env = env;
+    this.onRequest = (request: Request) => handleSlackHttpRequest(env, request);
+    this.handleA2A = (body: unknown) => handleSlackA2A(env, body);
+    this.sessionKey = () => "slack";
+  }
+}
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { ETradeSlackTradingService } from "../src/trading/slack/agent";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
@@ -92,7 +103,7 @@ import {
   type ChannelPrincipal,
 } from "../src/trading/channels/intake";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 const SECRET = "test-consolidation-signing-secret";
@@ -122,13 +133,12 @@ const tradePrincipal: ChannelPrincipal = {
 };
 
 describe("Phase 2 — Slack dedup: one handler path", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(`slack_${TEAM}`);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -202,18 +212,19 @@ describe("Phase 2 — Slack dedup: one handler path", () => {
   });
 
   it("the retired SlackAgent handlers are gone (source pin)", () => {
-    const src = readFileSync("src/agents/slackAgent.ts", "utf8");
+    const src = readFileSync("src/supra/suprapub/doors/slackA2aDispatch.ts", "utf8");
     expect(src).not.toContain("async handleSlashCommand");
     expect(src).not.toContain("async handleInteraction");
-    // The shell keeps the SDK surface: export, health, gate, delegations.
-    expect(src).toContain("export class SlackAgent");
+    // #8143: Worker handler keeps health, gate, delegations; no class.
+    expect(src).not.toContain("export class SlackAgent");
+    expect(src).toContain("handleSlackHttpRequest");
     expect(src).toContain("sendPreTradeApprovalTicket");
     expect(src).toContain("dispatchTransactionSnap");
   });
 });
 
 describe("Phase 4 — NLQ parity + untrustedContent (#880)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
 
   beforeEach(() => {
@@ -228,9 +239,8 @@ describe("Phase 4 — NLQ parity + untrustedContent (#880)", () => {
       since: null,
       limit: 25,
     } as any;
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(SESSION);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   const deps = () => ({

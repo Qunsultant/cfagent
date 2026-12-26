@@ -3,7 +3,7 @@
  *
  * Pins the CSV leg of the stock document generation (the store stage calls
  * it; since #2911 G4 the leg itself lives in the one generation module,
- * src/services/stockReportArtifacts.ts):
+ * src/supra/supradoc/core/stockArtifacts.ts):
  *  - the run records `csvKey` in the `screener:csv:` family and
  *    `csvStatus: "generated"`, plus the `screener:latest.csv` pointer;
  *  - the stored bytes ARE the run's CSV report (header + one row per
@@ -12,11 +12,11 @@
  *    `csvError`) and never throws out of the run.
  */
 import { describe, it, expect } from "vitest";
-import { generateStockReportArtifacts } from "../src/services/stockReportArtifacts";
+import { generateStockReportArtifacts } from "@supra/doc";
 import {
   SCREENER_CSV_COLUMNS,
   parseScreenerCsv,
-} from "../src/trading/screenerReportCsv";
+} from "@supra/doc";
 
 class FakeStorage {
   map = new Map<string, unknown>();

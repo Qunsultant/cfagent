@@ -25,9 +25,10 @@
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
-import { auditEventPort } from "../../../data/createAuditEventPorts";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
+import { auditEventPort } from "@supra/aud";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,

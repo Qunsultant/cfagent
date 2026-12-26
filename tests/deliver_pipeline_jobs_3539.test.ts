@@ -40,13 +40,13 @@ import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, DELIVER_PIPELINE_CATALOG, buildAllDeliverPipelineJobDefinitions, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, resolveDeliverJob, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
@@ -60,15 +60,15 @@ import {
   createPipelineStepRegistry,
   ensureEnrichPipelineJobs,
   type EnrichStepDeps,
-} from "../src/services/enrichPipelineJobs";
+} from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import {
   ensureAnalyzePipelineJobs,
   type AnalyzeStepDeps,
-} from "../src/services/analyzePipelineJobs";
+} from "../src/supra/supraflo/adapters/analyzePipelineJobs";
 import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
-} from "../src/services/generatePipelineJobs";
+} from "../src/supra/supraflo/adapters/generatePipelineJobs";
 import type {
   DataProvider,
   DataResult,

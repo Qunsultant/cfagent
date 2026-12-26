@@ -12,13 +12,14 @@ import type { ThinkScheduledTasks } from "../../../actors/thinkAdapter";
 import { declareStockCopilotTasks } from "../../../agents/orchestrator/scheduledTasksCopilot";
 import { declareStrategyScanObserveTasks } from "../../../agents/orchestrator/scheduledTasksObserve";
 import {
-  ensureStrategyScanSchedule,
-  getScreenerExecutionContext,
+  getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
-} from "../../../agents/orchestrator/scheduleMaintenance";
-import { watchdogMissedSchedules } from "../../../agents/orchestrator/scheduleWatchdog";
-import { settleOrphanedPipelineRuns } from "../../../agents/scheduledTasksPipeline";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+} from "./scheduleMaintenance";
+// Product entry (#7406): broker binding stays orchestrator-owned.
+import { ensureStrategyScanSchedule } from "../../../agents/orchestrator/scheduleMaintenance";
+import { watchdogMissedSchedules } from "./scheduleWatchdog";
+import { settleOrphanedPipelineRuns } from "../../supraflo/core/scheduledTasksPipeline";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { ensureFrameworkQueueIndexes } from "../../../data/frameworkQueueIndexSchema";
 import { createD1ScheduleAlarms } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
@@ -142,7 +143,7 @@ export const scheduledAgentServiceTriggerService = {
       // (retireSystemScheduleAlarms) — this host only ever sees its
       // own alarms.
       const context = await this.getScreenerExecutionContext().catch(() => undefined);
-      const floorSeconds = resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds;
+      const floorSeconds = (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds;
       const reconciled = await reconcileSystemScheduleRecords(
         {
           store: createD1UnifiedSchedulePorts({
@@ -152,7 +153,7 @@ export const scheduledAgentServiceTriggerService = {
             createD1UnifiedSchedulePorts({
               d1: this.host.bindings.agentDb,
             }).unifiedSchedules,
-            { resolveFloor: () => floorSeconds },
+            { resolveFloor: async () => floorSeconds },
           ),
         },
         new Date().toISOString(),

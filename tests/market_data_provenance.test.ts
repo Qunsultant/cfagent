@@ -27,7 +27,7 @@ import {
   marketDataResearchBarsSourceLabel,
   weakestMarketDataResearchProvenance,
 } from "../src/services/marketDataResearch";
-// Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+// Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
 // Agents SDK actors now — mock the SDK with a plain base class
 // (the api_chat_route.test.ts idiom) so the real module graph's
 // `cloudflare:` imports never reach the node loader.
@@ -51,7 +51,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 

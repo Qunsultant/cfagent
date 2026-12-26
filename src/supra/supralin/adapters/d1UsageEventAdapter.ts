@@ -10,13 +10,12 @@
  * records the event.
  */
 import type {
-  CanonicalReportStoreSqlExecutor,
   InsertUsageEventRow,
   UsageEventDetailRow,
   UsageEventPort,
   UsageEventRow,
-} from "../../../data/canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "../../../data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
+import { DuplicateUsageEventError } from "@supra/doc/storage";
 
 const TABLE = "usage_events";
 

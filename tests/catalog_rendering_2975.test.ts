@@ -79,7 +79,7 @@ const CAP_EXPECTED =
 
 const MISSED_EXPECTED =
   "⚠️ Missed schedule firing: goal daily-qa-sweep — missed-fire: expected 2026-11-08T06:00:00.000Z (last run: never)\n" +
-  "Diagnosis: docs/architecture/security/schedule-watchdog-3788.md";
+  "Diagnosis: docs/architecture/domains/security/todo/other-lane/schedule-watchdog-3788.md";
 
 describe("catalog channel templates (#2975)", () => {
   it("carries every shipped template with a non-empty slack string", () => {
@@ -276,7 +276,7 @@ describe("migrated surfaces render from the catalog, byte-identical (#2975)", ()
 
 describe("no hand-written variant remains on the four surfaces (#2975)", () => {
   it("orchestrator routes the stuck alert through the renderer, literal gone", () => {
-    const text = src("src/agents/orchestrator.ts");
+    const text = src("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
     expect(text).toContain('renderChannelText("stuck_run_alert"');
     expect(text).not.toContain("Stuck run detected");
   });

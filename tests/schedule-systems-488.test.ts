@@ -44,7 +44,7 @@ describe("schedule systems inventory", () => {
     }
   });
 
-  it("tracks CREATABLE_SCHEDULE_CALLBACKS in src/agents/orchestrator.ts", () => {
+  it("tracks CREATABLE_SCHEDULE_CALLBACKS in src/supra/supravia/adapters/orchestratorWorkerHost.ts", () => {
     // #2942: the definition moved to orchestrator/scheduleCallbacks.ts (re-exported from orchestrator.ts).
     const orchestrator = readFileSync(join(root, "src", "agents", "orchestrator", "scheduleCallbacks.ts"), "utf8");
     const slice = block(
@@ -56,13 +56,13 @@ describe("schedule systems inventory", () => {
     expect(CREATABLE_SCHEDULE_CALLBACKS_INVENTORY).toEqual(live);
   });
 
-  it("tracks the built-in goal ids in config/builtin-scheduled-goals.json (#4253)", () => {
+  it("tracks the built-in goal ids in src/supra/supratik/config/builtin-scheduled-goals.json (#4253)", () => {
     // Issue #4253 — the ids moved from the DEFAULT_SCHEDULES literal
     // in src/schedule.ts to the externalized config; the inventory is
     // derived from the same config, and this pin proves the wiring
     // (a re-introduced handwritten list would fail here).
     const config = JSON.parse(
-      readFileSync(join(root, "config", "builtin-scheduled-goals.json"), "utf8"),
+      readFileSync(join(root, "src", "supra", "supratik", "config", "builtin-scheduled-goals.json"), "utf8"),
     ) as Array<{ id: string }>;
     const live = config.map((goal) => goal.id);
     expect(live).toHaveLength(7); // #6799: 9 - 2 retired index-refresh goals

@@ -26,7 +26,7 @@ import { recordPipelineGenerateReportFromEnv } from "@supra/pub/report";
 import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
-} from "../services/canonicalReportLeg";
+} from "@supra/doc/storage";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   unifiedOptionsRunRecordToStoreInput,

@@ -17,14 +17,17 @@ import {
 import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import type { GeneratedSectionDescriptor } from "../../surface";
 
-type SectionWiring = Omit<
-  GeneratedSectionDescriptor,
-  "id" | "area" | "title" | "kind"
->;
+type SectionWiring = Omit<GeneratedSectionDescriptor, "id" | "area" | "title" | "kind">;
 
 const RUN_FORM: SectionWiring["form"] = {
   submitLabel: "Run screen",
-  pickProperties: ["universe", "providerId", "dataMode"],
+  // #8103: delivery selection is part of the run form. The page
+  // form data carries pushToSlack/generatePdf (#8018 config
+  // defaults); when the picked properties omitted them, the
+  // strict schema's additionalProperties: false made AJV refuse
+  // submit ("must NOT have additional properties") before any
+  // request. Picked from the operation schema, never re-declared.
+  pickProperties: ["universe", "providerId", "dataMode", "pushToSlack", "generatePdf"],
   pickers: [
     { property: "universe", kind: "universe", valueCase: "upper" },
     {
@@ -38,7 +41,7 @@ const RUN_FORM: SectionWiring["form"] = {
 
 const WIRING: Record<EquityHubTabId, SectionWiring> = {
   stocks: {
-    operation: { path: "/api/v2/screener/runs/latest", method: "get" },
+    operation: { path: "/api/v2/screener/runs?view=latest", method: "get" }, // #7949: view is a query, never a path segment
     table: {
       rowProperty: "stocks",
       ariaLabel: "Stocks",
@@ -105,8 +108,11 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
   },
 };
 
+// Rendered tabs only: run-screen is a view alias of new-screen
+// (rendered: false in the composition) — including it duplicated
+// the "Run a New Screen" tab on the v2 surface.
 export const EQUITY_GENERATED_SECTIONS: ReadonlyArray<GeneratedSectionDescriptor> =
-  EQUITYHUB_TABS_COMPOSITION.map((tab) => ({
+  EQUITYHUB_TABS_COMPOSITION.filter((tab) => tab.rendered).map((tab) => ({
     id: `invhub.equity.${tab.id}`,
     area: "equity" as const,
     title: tab.label,

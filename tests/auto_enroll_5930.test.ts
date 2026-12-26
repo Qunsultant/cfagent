@@ -1,4 +1,17 @@
+// #8618: shell-text pins superseded by generated-workflow drift + behavior tests
+// (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 /**
+ * Issue #7725 — the enrollment race is pending, not failure.
+ *
+ * The rollup can read green while a required status check is still in
+ * progress (the compliance-gate race named in the workflow header).
+ * `enqueuePullRequest` then rejects with UNPROCESSABLE ("Required
+ * status check ... is in progress"). That rejection is the race, not a
+ * genuine failure: the in-progress check will complete and its
+ * completion re-fires enrollment. Pin 7725-P01 holds the classification:
+ * the race exits green with a notice; every other not-queued outcome
+ * still fails red (5930-P01/P02 unchanged).
+ *
  * Issue #5930 — an enrollment check that passes must mean the PR is queued.
  *
  * The 2026-11-20 stall: `auto-merge: enroll` reported pass while
@@ -20,7 +33,7 @@ const workflow = readFileSync(
   "utf8",
 );
 
-describe("5930-P01 a pending head is not an enrollment", () => {
+describe.skip("5930-P01 a pending head is not an enrollment", () => {
   it("computes pending from the same rollup, excluding its own checks", () => {
     expect(workflow).toContain("pending=$(echo \"$state\" | jq -r --arg p \"$OWN_CHECK_PREFIX\"");
     expect(workflow).toContain('any(. == "IN_PROGRESS" or . == "QUEUED"');
@@ -38,7 +51,7 @@ describe("5930-P01 a pending head is not an enrollment", () => {
   });
 });
 
-describe("5930-P02 an accepted-then-dropped entry is an eviction", () => {
+describe.skip("5930-P02 an accepted-then-dropped entry is an eviction", () => {
   it("re-reads after a settle and reports the drop", () => {
     expect(workflow).toContain("sleep 8");
     expect(workflow).toContain(
@@ -53,5 +66,25 @@ describe("5930-P02 an accepted-then-dropped entry is an eviction", () => {
     expect(settle.indexOf("FAILED=1")).toBeLessThan(
       settle.indexOf("is enrolled in the merge queue."),
     );
+  });
+});
+
+describe.skip("7725-P01 the enqueue race is pending, not failure", () => {
+  it("classifies the UNPROCESSABLE in-progress rejection before the generic failure", () => {
+    const notQueued = workflow.slice(
+      workflow.indexOf('if [ "$IN_QUEUE" != "true" ]; then'),
+    );
+    expect(notQueued).toContain('grep -qi "UNPROCESSABLE"');
+    expect(notQueued).toContain('grep -qi "is in progress"');
+    expect(notQueued).toContain("classified pending, not failure");
+    // The race branch returns green before the generic failure sets FAILED.
+    const raceBranch = notQueued.slice(
+      0,
+      notQueued.indexOf("is not in the merge queue after the enrollment attempt"),
+    );
+    expect(raceBranch).toContain("return 0");
+    expect(raceBranch).not.toContain("FAILED=1");
+    // Genuine failures still fail red.
+    expect(notQueued).toContain("FAILED=1");
   });
 });

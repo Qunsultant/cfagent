@@ -24,14 +24,15 @@ import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema, type DeadLet
 import { maybeAlertDlqDepth } from "../../../messaging/dlqDepthAlert";
 import { replayDeadLetter, type ReplaySender } from "../../../messaging/deadLetterReplay";
 import type { DeadLetterStore } from "../../../messaging/deadLetterStorePorts";
-import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
+import { resourceSlackPost } from "../../../agents/resourceGoals";
+import { postSlackText } from "@supra/pub";
 import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";

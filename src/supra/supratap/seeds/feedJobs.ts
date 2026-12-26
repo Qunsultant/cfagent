@@ -25,7 +25,8 @@
  * (read-only in-memory composition, never a DB write).
  */
 import type { DataProviderId, IndexId } from "../../../trading";
-import { INDEX_REFRESH_INDICES } from "../../../services/indexListJob";
+import { INDEX_REFRESH_INDICES } from "../core/indexListJob";
+import type { IndexListAdapterKind } from "../ports/indexListStrategy";
 
 /** One feed job as the seed file lists it. */
 export interface FeedJobSeed {
@@ -57,6 +58,10 @@ export interface FeedJobSeed {
   indices?: readonly IndexId[];
   /** Universe jobs only: the refresh cadence in minutes. */
   cadenceMinutes?: number;
+  /** Universe jobs only (#8045): provider strategy identity the factory resolves. */
+  adapterKind?: IndexListAdapterKind;
+  /** Universe jobs only (#8045): freshness budget in days for stored lists. */
+  freshnessDays?: number;
 }
 
 /**
@@ -190,6 +195,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // taxonomy (DataProviderId) and the universe step's lineage
     // already names "nasdaq" for every universe run.
     indices: INDEX_REFRESH_INDICES.wikipedia,
+    adapterKind: "wikipedia",
+    freshnessDays: 10,
   },
   {
     jobId: "holdings-universe",
@@ -205,6 +212,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // The holdings fetcher
     // (§4) is the source; the job is the schedule.
     indices: INDEX_REFRESH_INDICES.holdings,
+    adapterKind: "ishares-holdings",
+    freshnessDays: 3,
   },
   {
     jobId: "listings-universe",
@@ -217,6 +226,8 @@ export const FEED_JOB_SEEDS: readonly FeedJobSeed[] = [
     // #6799 — the listings-derived refresh group (tech, etf,
     // lev_etf). Monthly default (owner 2026-12-10).
     indices: INDEX_REFRESH_INDICES.listings,
+    adapterKind: "nasdaq-listings",
+    freshnessDays: 10,
   },
 ];
 

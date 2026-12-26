@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * DTCG token-tier regression gate (#3833, S10 of #3695).
  *
- * The audit (`node scripts/token-tiers-audit.mjs`, report in
+ * The audit (`node scripts/qa/token-tiers-audit.mjs`, report in
  * docs/plans/UX/baseline/token-tiers-3833-audit.md) recorded the baseline
  * in tests/token_tiers_baseline_3833.json: ZERO violations on main
  * 17758ad, plus the token inventory (theme maps 140/140/140 roles, 106
@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
  * explicit in the diff (the same ratchet pattern as the inline-style and
  * token-contrast baselines).
  *
- * The scan mirrors scripts/token-tiers-audit.mjs — the same pattern the
+ * The scan mirrors scripts/qa/token-tiers-audit.mjs — the same pattern the
  * contrast test uses with token-contrast.mjs: the suite reimplements
  * rather than shells out (no test in this repo spawns a process).
  * Mirror drift between test and script is itself pinned: the check list
@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
  * raw literals (tests/ux_token_coverage_ratchet.test.ts), dangling var()
  * (#492 follow-up in the same file), token-pair contrast
  * (tests/ux_token_contrast_drift.test.ts), designTokens.ts drift
- * (scripts/gen-design-tokens.mjs --check via npm run check), inline
+ * (scripts/generate/gen-design-tokens.mjs --check via npm run check), inline
  * styles (the ratchets), Rule-of-Three survivors
  * (tests/rule_of_three_survivors_3833.test.ts).
  */
@@ -35,11 +35,11 @@ const ROOT = join(__dirname, "..");
 const CLIENT = join(ROOT, "src", "client");
 const TOKENS_CSS = join(CLIENT, "tokens.css");
 const PRIMITIVES_CSS = join(CLIENT, "components", "ui", "primitives.css");
-const DEPRECATED_CSS = join(CLIENT, "styles.deprecated.css");
+const DEPRECATED_CSS = join(CLIENT, "styles.css");
 const AUDIT_SCRIPT = join(ROOT, "scripts", "token-tiers-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "token_tiers_baseline_3833.json");
 
-/** Check ids — must match CHECKS in scripts/token-tiers-audit.mjs. */
+/** Check ids — must match CHECKS in scripts/qa/token-tiers-audit.mjs. */
 const CHECKS = [
   "theme-equivalence",
   "tier-inversion",
@@ -227,7 +227,7 @@ export function auditTokenTiers(files: Array<{ rel: string; src: string }>): Tie
   for (const f of files) {
     const src = stripComments(f.src);
     const isPrims = f.rel === "src/client/components/ui/primitives.css";
-    const isDeprecated = f.rel === "src/client/styles.deprecated.css";
+    const isDeprecated = f.rel === "src/client/styles.css";
     for (const m of src.matchAll(VAR_RE)) {
       const name = m[1];
       const entry = { file: f.rel, line: lineOf(src, m.index), token: name };

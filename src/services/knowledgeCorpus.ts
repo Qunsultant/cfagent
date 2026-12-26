@@ -47,7 +47,7 @@
  * about storage: flag-OFF, every caller behaves exactly as before.
  */
 
-import { r2KeyForStorageKey } from "./reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { createBlobStore } from "./blobStoreR2Adapter";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -349,7 +349,7 @@ export interface SeedVerificationReport {
 
 /**
  * Issue #1169 (S2, Step 4): hash-check stored corpus documents
- * against the seed manifest (docs/knowledge-corpus-seed-manifest.json).
+ * against the seed manifest (docs/architecture/domains/data/knowledge-corpus-seed-manifest.json).
  * `stored` maps storage keys (knowledge:<category>:<sha256>) to their
  * recorded content hashes. Entries with no hash or a non-"verified"
  * fetchStatus (e.g. the NVIDIA 10-K, blocked-by-source-bot-gate) are

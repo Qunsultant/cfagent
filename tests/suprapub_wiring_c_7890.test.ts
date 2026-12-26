@@ -284,7 +284,7 @@ describe("suprapub wiring slice C (#7890)", () => {
 
   it("Tik/Via direction: registered deliver job definitions; Via entry exists", () => {
     const catalogue = readFileSync(
-      "src/supra/supraflo/core/catalogueDefinitions.ts",
+      "src/supra/supraflo/seeds/catalogueDefinitions.ts",
       "utf8",
     );
     expect(catalogue).toContain("buildAllDeliverPipelineJobDefinitions");

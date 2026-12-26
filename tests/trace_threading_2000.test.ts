@@ -43,7 +43,7 @@ import {
   deterministicSpanId,
   recordWorkflowTraceHop,
 } from "../src/observability/meshTrace";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   shardCommandFor,
   type ScreenerWorkflowDeps,
@@ -52,7 +52,7 @@ import {
 import type {
   ParentScreenReportInput,
   WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 
 const TRACE_ID = "a".repeat(32);
 const PARENT_SPAN = "b".repeat(16);

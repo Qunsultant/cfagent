@@ -15,7 +15,7 @@
  * requires the new row's census disposition and reason, stated in the PR
  * that does it.
  *
- * Counting rule (from `docs/architecture/survey/context-survey-rca-plan.md`
+ * Counting rule (from `docs/architecture/survey/platform/context-survey-rca-plan.md`
  * §0, quoted):
  * > A definition is a named `type`/`interface` whose name contains
  * > `Context`, or a named config/port/file-backed object that functions as
@@ -31,7 +31,7 @@
  * Seed numbers (re-derived on the PR base by exhaustive re-measurement,
  * NOT copied from the `3e516f1c` survey — the recount is
  * `~/workspace/6528-recount.md`; the seed reconciliation is
- * `docs/architecture/survey/6528-census-seed.md`):
+ * `docs/architecture/survey/platform/6528-census-seed.md`):
  * - app-created: 211 = 132 itemized `*Context` rows (this baseline) − 2
  *   alias rows (`BrokerOrderRouteContext`, `HuntAppContext` — type aliases,
  *   not shapes) − 2 config-named rows (counted inside the 77 instead) + 1
@@ -87,8 +87,8 @@
  *
  * Phase 4 (#6714) lowers the baseline 214 → 211:
  * FIVE rows removed: the 5 `ScreenerExecutionContext` mirrors
- * (`src/agents/orchestrator.ts`, `src/server/routes/handlers/screenerResearch.ts`,
- * `src/server/routes/handlers/schedules.ts`, `src/server/routes/handlers/copilotChannels.ts`,
+ * (`src/supra/supravia/adapters/orchestratorWorkerHost.ts`, `src/server/routes/handlers/screenerResearch.ts`,
+ * `src/supra/supratik/doors/schedulesHandler.ts`, `src/server/routes/handlers/copilotChannels.ts`,
  * `src/server/routes/handlers/stockCopilot.ts`) — each now imports the canonical
  * type from `src/agents/orchestrator/scheduleMaintenance.ts`, which
  * stays as the single definition. The 2 inline shadows
@@ -125,7 +125,7 @@
  * alias cancels in the total, so it changes no total.
  *
  * Issue #6892 raises the total 132 → 133 with ONE new mirror row:
- * `ResearchStepContextFields` (`src/services/researchPipelineJobs.ts`,
+ * `ResearchStepContextFields` (`src/supra/supraflo/adapters/researchPipelineJobs.ts`,
  * MIRROR of the platform `JobStepContext` / `PlatformStepContext`) —
  * the per-stage input carrier `registerResearchSteps` forwards the
  * #5781 platform step context (attempt / stepName / stepCount /
@@ -176,7 +176,7 @@
  * inventory to 21, the enumerated count to 73, and the recorded total to 80.
  * Issue #7156 adds `config/webhook-endpoints.json` (the managed-webhook
  * endpoint registry): inventory 22, enumerated 74, recorded total 81.
- * Issue #7420 adds `config/system-schedules.json` (the system-schedule
+ * Issue #7420 adds `src/supra/supratik/config/system-schedules.json` (the system-schedule
  * definitions): inventory 23, enumerated 75, recorded total 82.
  *
  * Unitemized Tier A allowance (SEED GAP, flagged not hidden):
@@ -207,6 +207,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 type Kind =
   | "execution-identity"
@@ -229,25 +230,35 @@ const KINDS: ReadonlySet<string> = new Set([
   "config-env",
   "client-data",
 ]);
-const DISPOSITIONS: ReadonlySet<string> = new Set([
-  "CANONICAL",
-  "MIRROR",
-  "ALIAS",
-  "CONFIG-ENTRY",
-]);
+const DISPOSITIONS: ReadonlySet<string> = new Set(["CANONICAL", "MIRROR", "ALIAS", "CONFIG-ENTRY"]);
 
 /** Recorded census data (see the header — 82 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 82;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 138; // #7743: + PlatformContext (the ONE canonical platform context, CANONICAL) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
+const RECORDED_APP_CREATED_TOTAL = 138; // #7743: + PlatformContext (the ONE canonical platform context, CANONICAL) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + src/supra/supratik/config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
 
 /** [file, name, kind, disposition] — shrink-only baseline (55 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
-  ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
-  ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
-  ["src/supra/suprareg/api/catalogRoutes.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
+  [
+    "src/agents/orchestrator/scheduleMaintenance.ts",
+    "ScreenerExecutionContext",
+    "execution-identity",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/core/pipeline.ts",
+    "PipelineStageContext",
+    "execution-identity",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprareg/api/catalogRoutes.ts",
+    "ScreenerExecutionContext",
+    "execution-identity",
+    "MIRROR",
+  ],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/api/honoAdapter.ts", "ContractAppContext", "route", "ALIAS"],
@@ -255,99 +266,439 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/client/ScannerPanel.tsx", "ScanRunContext", "client-data", "CANONICAL"],
   ["src/client/commercialApi.ts", "OfferContext", "client-data", "CANONICAL"],
   ["src/client/platformContextStore.ts", "PlatformContext", "client-data", "CANONICAL"],
-  ["src/client/scheduledOptionsManager/ScheduleCard.tsx", "ScheduleRowContext", "client-data", "CANONICAL"],
+  [
+    "src/client/scheduledOptionsManager/ScheduleCard.tsx",
+    "ScheduleRowContext",
+    "client-data",
+    "CANONICAL",
+  ],
   ["src/client/trading/tradeOrderContext.ts", "TradeOrderContext", "client-data", "CANONICAL"],
   ["src/config/environment.ts", "UniversalEnvContext", "config-env", "CANONICAL"],
   ["src/config/platformContext.ts", "PlatformContextCacheLimits", "config-env", "CONFIG-ENTRY"],
   ["src/features/featureFlagPorts.ts", "FeatureEvaluationContext", "config-env", "CONFIG-ENTRY"],
   ["src/mcps/openaimp/handler.ts", "OpenaimpMcpHandlerContext", "mcp", "CANONICAL"],
   ["src/patterns/interfaces.ts", "McpToolContext", "mcp", "CANONICAL"],
-  ["src/supra/suprasec/doors/apiRequestContext.ts", "ApiRequestContextDeps", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/apiRequestContext.ts", "ApiRequestContextOutcome", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "LedgerWriteContextLog", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "ObserveLedgerWriteContextInput", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "ResolveLedgerWriteContextHeaderInput", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "ResolveLedgerWriteContextInput", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/doRoutePlatformContext.ts", "DoRoutePlatformContextDeps", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/doRoutePlatformContext.ts", "DoRoutePlatformContextOutcome", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ExecutionContext", "execution-identity", "CANONICAL"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ExecutionContextAuthority", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ExecutionContextRequestEcho", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/executionContext.ts", "NarrowExecutionContextInput", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ResolveExecutionContextInput", "security", "CANONICAL"],
+  [
+    "src/supra/suprasec/doors/apiRequestContext.ts",
+    "ApiRequestContextDeps",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/apiRequestContext.ts",
+    "ApiRequestContextOutcome",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "LedgerWriteContextLog",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "ObserveLedgerWriteContextInput",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "ResolveLedgerWriteContextHeaderInput",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "ResolveLedgerWriteContextInput",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/doRoutePlatformContext.ts",
+    "DoRoutePlatformContextDeps",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/doRoutePlatformContext.ts",
+    "DoRoutePlatformContextOutcome",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ExecutionContext",
+    "execution-identity",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ExecutionContextAuthority",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ExecutionContextRequestEcho",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "NarrowExecutionContextInput",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ResolveExecutionContextInput",
+    "security",
+    "CANONICAL",
+  ],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "McpToolContextDeps", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "McpToolContextInput", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/mcpToolContext.ts", "McpToolContextOutcome", "security", "CANONICAL"],
-  ["src/supra/suprasec/core/authz/obligations.ts", "ObligationEvaluationContext", "security", "CANONICAL"],
+  [
+    "src/supra/suprasec/core/authz/obligations.ts",
+    "ObligationEvaluationContext",
+    "security",
+    "CANONICAL",
+  ],
   ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextFacts", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextPorts", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextResult", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextSources", "security", "CANONICAL"],
-  ["src/supra/suprasec/doors/platformContext.ts", "ResolvePlatformContextInput", "security", "CANONICAL"],
+  [
+    "src/supra/suprasec/doors/platformContext.ts",
+    "PlatformContextSources",
+    "security",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/suprasec/doors/platformContext.ts",
+    "ResolvePlatformContextInput",
+    "security",
+    "CANONICAL",
+  ],
   ["src/services/accountBindings.ts", "ExecutionAccountContext", "execution-identity", "CANONICAL"],
-  ["src/services/accountBindings.ts", "ValidatedExecutionAccountContext", "services-io", "CANONICAL"],
-  ["src/services/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
-  ["src/services/jobPipelineSteps.ts", "JobStepContext", "execution-identity", "CANONICAL"],
-  ["src/supra/supraflo/config/stepExecutionPolicy.ts", "PlatformStepContext", "execution-identity", "MIRROR"],
+  [
+    "src/services/accountBindings.ts",
+    "ValidatedExecutionAccountContext",
+    "services-io",
+    "CANONICAL",
+  ],
+  ["src/supra/supraflo/core/jobPipelineEngine.ts", "RunContext", "execution-identity", "CANONICAL"],
+  [
+    "src/supra/supraflo/core/jobPipelineSteps.ts",
+    "JobStepContext",
+    "execution-identity",
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/core/stepExecutionPolicy.ts",
+    "PlatformStepContext",
+    "execution-identity",
+    "MIRROR",
+  ],
   ["src/supra/supratik/ports/tick.ts", "GoalExecutionContext", "execution-identity", "CANONICAL"],
   ["src/supra/supratik/ports/tick.ts", "GoalTickContextInputs", "execution-identity", "CANONICAL"],
-  ["src/services/researchPipelineJobs.ts", "ResearchStepContextFields", "execution-identity", "MIRROR"],
+  [
+    "src/supra/supraflo/adapters/researchPipelineJobs.ts",
+    "ResearchStepContextFields",
+    "execution-identity",
+    "MIRROR",
+  ],
   ["src/services/optionsProviderContext.ts", "TenantProviderContext", "security", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "ResolveRunBrokerContextInput", "services-io", "CANONICAL"],
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
   ["src/services/scheduledReports.ts", "ResolvedRunContext", "services-io", "CANONICAL"],
   ["src/types.ts", "ShardChainContext", "execution-identity", "CANONICAL"],
-  ["src/supra/supraset/core/platformContext.ts", "PlatformContext", "execution-identity", "CANONICAL"],
+  [
+    "src/supra/supraset/core/platformContext.ts",
+    "PlatformContext",
+    "execution-identity",
+    "CANONICAL",
+  ],
 ];
 
 /** [file, name, kind, reason] — boundary rows: measured, excluded, dispositioned. */
 const EXCLUDED: Array<[string, string, Kind, string]> = [
-  ["src/actors/actorPorts.ts", "TurnContext", "security", "domain-internal parameter object (actor ports), not a counted context (recount §1.3)"],
-  ["src/aspects/loggingAspect.ts", "AgentAspectContext", "security", "domain-internal parameter object (logging aspect), not a counted context (recount §1.3)"],
-  ["src/aspects/loggingAspect.ts", "AspectContext", "security", "domain-internal parameter object (logging aspect), not a counted context (recount §1.3)"],
-  ["src/aspects/transactionAspect.ts", "TransactionContext", "security", "domain-internal parameter object (transaction aspect), not a counted context (recount §1.3)"],
-  ["src/client/components/ui/ContextStrip.tsx", "ContextStripChangeTone", "security", "UI component prop type, not a context (recount §1.3)"],
-  ["src/client/components/ui/ContextStrip.tsx", "ContextStripProps", "security", "UI component prop type, not a context (recount §1.3)"],
-  ["src/client/options/OptionsResearchPanel.tsx", "ChainContextValue", "security", "shape of counted ChainContext (OptionsResearchPanel.tsx:503), not a separate definition (recount §1.3)"],
-  ["src/client/platformContextStore.ts", "PlatformContextResponse", "security", "underlying type of counted PlatformContext, not a separate definition (recount §1.3)"],
-  ["src/config/jobDefinitionParamRegistry.ts", "ParamDerivationContext", "security", "domain-internal parameter object (job param registry), not a counted context (recount §1.3)"],
-  ["src/data/providerCapturePorts.ts", "ResolvedRunContext", "security", "domain-internal parameter object (provider capture), not a counted context (recount §1.3)"],
-  ["src/messaging/messagingPorts.ts", "JobContext", "security", "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)"],
-  ["src/observability/aspects.ts", "ObservabilityAspectContext", "security", "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)"],
-  ["src/observability/observabilityPorts.ts", "TraceContext", "security", "domain-internal parameter object (observability ports), not a counted context (recount §1.3)"],
-  ["src/observability/structuredLogger.ts", "StructuredLogContext", "security", "domain-internal parameter object (structured logger), not a counted context (recount §1.3)"],
-  ["src/retrieval/hybridRetrieval.ts", "ExpandGraphContextOptions", "security", "domain-internal parameter object (hybrid retrieval), not a counted context (recount §1.3)"],
-  ["src/retrieval/hybridRetrieval.ts", "ExpandGraphContextResult", "security", "domain-internal result object (hybrid retrieval), not a counted context (recount §1.3)"],
-  ["src/retrieval/retrievalPorts.ts", "GraphContextRow", "security", "domain-internal parameter object (retrieval ports), not a counted context (recount §1.3)"],
-  ["src/supra/suprasec/doors/apiRequestContext.ts", "ApiRequestContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "LedgerWriteContextHeaderResult", "security", "§0 result type, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/commercialExecutionContext.ts", "ObserveLedgerWriteContextOutcome", "security", "§0 outcome type, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/doRoutePlatformContext.ts", "DoRoutePlatformContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/executionContext.ts", "EvaluateExecutionContextResult", "security", "§0 result type, not listed in the services/security rows; the losing candidate for the unitemized security 21st (recount §1.1/§1.3)"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ExecutionContextMode", "security", "§0 input/result-adjacent union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/executionContext.ts", "NarrowExecutionContextResult", "security", "§0 result type, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/executionContext.ts", "ResolveExecutionContextResult", "security", "§0 result type, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/mcpToolContext.ts", "McpToolContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextDenyCode", "security", "§0 deny-code union, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprasec/doors/platformContext.ts", "PlatformContextReResolutionEvent", "security", "§0 event type, not listed in the services/security rows (recount §1.3)"],
-  ["src/services/cfpayLedger.ts", "RecordCfpayLedgerRowContextDeps", "security", "§0 deps object, not listed in the services/security rows (recount §1.3)"],
-  ["src/supra/suprapub/core/optionsRunAlertFormat.ts", "OptionsRunAlertContext", "security", "domain-internal parameter object (options run alerts), not a counted context (recount §1.3)"],
-  ["src/services/portfolioContextRanking.ts", "PortfolioContextFlag", "security", "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)"],
-  ["src/services/portfolioContextRanking.ts", "PortfolioContextFlagKind", "security", "domain-internal union (portfolio ranking), not a counted context (recount §1.3)"],
-  ["src/services/portfolioContextRanking.ts", "PortfolioContextMarker", "security", "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)"],
-  ["src/services/portfolioContextRanking.ts", "PortfolioContextSnapshot", "security", "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)"],
-  ["src/services/providerConnections.ts", "ResolveScreenExecutionContextInput", "security", "§0 input type, not listed in the services/security rows (recount §1.3)"],
-  ["src/services/recommendationKernel.ts", "KernelGateContext", "security", "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)"],
-  ["src/services/recommendationKernel.ts", "RankingContext", "security", "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)"],
-  ["src/services/researchGates.ts", "GateContext", "security", "domain-internal parameter object (research gates), not a counted context (recount §1.3)"],
-  ["src/supra/suprapub/core/screenerFollowups.ts", "StageChainPlanContext", "security", "domain-internal parameter object (screener followups), not a counted context (recount §1.3)"],
-  ["src/services/upgradeOffers.ts", "OfferContext", "client-data", "DECISION (see header): server-side mint-route payload input ({ trigger, shownAtMs? }); §0 counts inputs only where listed in the services/security rows, so this second OfferContext is excluded and the total stays 211. The counted OfferContext is the client one (src/client/commercialApi.ts:572). Counting this one would make the total 212."],
-  ["src/trading/dataProviders/contract.ts", "DataRunContext", "security", "domain-internal parameter object (data-provider contract), not a counted context (recount §1.3)"],
-  ["src/trading/options/llmIdeas.ts", "ContextLimitedRawOptionsIdeasInput", "security", "§0 input type, not listed in the services/security rows (recount §1.3)"],
-  ["src/trading/options/strategies/types.ts", "StrategyContext", "security", "domain-internal parameter object (options strategies), not a counted context (recount §1.3)"],
-  ["src/trading/options/unifiedOptionsService.ts", "OmnichannelContext", "security", "channel string union, not an object context (recount §1.3)"],
-  ["src/trading/optionsScreener.ts", "ContractScreenContext", "security", "domain-internal parameter object (options screener), not a counted context (recount §1.3)"],
+  [
+    "src/actors/actorPorts.ts",
+    "TurnContext",
+    "security",
+    "domain-internal parameter object (actor ports), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/aspects/loggingAspect.ts",
+    "AgentAspectContext",
+    "security",
+    "domain-internal parameter object (logging aspect), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/aspects/loggingAspect.ts",
+    "AspectContext",
+    "security",
+    "domain-internal parameter object (logging aspect), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/aspects/transactionAspect.ts",
+    "TransactionContext",
+    "security",
+    "domain-internal parameter object (transaction aspect), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/client/components/ui/ContextStrip.tsx",
+    "ContextStripChangeTone",
+    "security",
+    "UI component prop type, not a context (recount §1.3)",
+  ],
+  [
+    "src/client/components/ui/ContextStrip.tsx",
+    "ContextStripProps",
+    "security",
+    "UI component prop type, not a context (recount §1.3)",
+  ],
+  [
+    "src/client/options/OptionsResearchPanel.tsx",
+    "ChainContextValue",
+    "security",
+    "shape of counted ChainContext (OptionsResearchPanel.tsx:503), not a separate definition (recount §1.3)",
+  ],
+  [
+    "src/client/platformContextStore.ts",
+    "PlatformContextResponse",
+    "security",
+    "underlying type of counted PlatformContext, not a separate definition (recount §1.3)",
+  ],
+  [
+    "src/supra/supraflo/core/jobDefinitionParamRegistry.ts",
+    "ParamDerivationContext",
+    "security",
+    "domain-internal parameter object (job param registry), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/supra/supratap/ports/providerCapturePorts.ts",
+    "ResolvedRunContext",
+    "security",
+    "domain-internal parameter object (provider capture), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/messaging/messagingPorts.ts",
+    "JobContext",
+    "security",
+    "domain-internal parameter object (messaging ports), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/observability/aspects.ts",
+    "ObservabilityAspectContext",
+    "security",
+    "domain-internal parameter object (observability aspects), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/observability/observabilityPorts.ts",
+    "TraceContext",
+    "security",
+    "domain-internal parameter object (observability ports), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/observability/structuredLogger.ts",
+    "StructuredLogContext",
+    "security",
+    "domain-internal parameter object (structured logger), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/retrieval/hybridRetrieval.ts",
+    "ExpandGraphContextOptions",
+    "security",
+    "domain-internal parameter object (hybrid retrieval), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/retrieval/hybridRetrieval.ts",
+    "ExpandGraphContextResult",
+    "security",
+    "domain-internal result object (hybrid retrieval), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/retrieval/retrievalPorts.ts",
+    "GraphContextRow",
+    "security",
+    "domain-internal parameter object (retrieval ports), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/apiRequestContext.ts",
+    "ApiRequestContextDenyCode",
+    "security",
+    "§0 deny-code union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "LedgerWriteContextHeaderResult",
+    "security",
+    "§0 result type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "ObserveLedgerWriteContextOutcome",
+    "security",
+    "§0 outcome type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/doRoutePlatformContext.ts",
+    "DoRoutePlatformContextDenyCode",
+    "security",
+    "§0 deny-code union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ContextDenyCode",
+    "security",
+    "§0 deny-code union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "EvaluateExecutionContextResult",
+    "security",
+    "§0 result type, not listed in the services/security rows; the losing candidate for the unitemized security 21st (recount §1.1/§1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ExecutionContextMode",
+    "security",
+    "§0 input/result-adjacent union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "NarrowExecutionContextResult",
+    "security",
+    "§0 result type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/executionContext.ts",
+    "ResolveExecutionContextResult",
+    "security",
+    "§0 result type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/mcpToolContext.ts",
+    "McpToolContextDenyCode",
+    "security",
+    "§0 deny-code union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/platformContext.ts",
+    "PlatformContextDenyCode",
+    "security",
+    "§0 deny-code union, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprasec/doors/platformContext.ts",
+    "PlatformContextReResolutionEvent",
+    "security",
+    "§0 event type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/services/cfpayLedger.ts",
+    "RecordCfpayLedgerRowContextDeps",
+    "security",
+    "§0 deps object, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/supra/suprapub/core/optionsRunAlertFormat.ts",
+    "OptionsRunAlertContext",
+    "security",
+    "domain-internal parameter object (options run alerts), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/portfolioContextRanking.ts",
+    "PortfolioContextFlag",
+    "security",
+    "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/portfolioContextRanking.ts",
+    "PortfolioContextFlagKind",
+    "security",
+    "domain-internal union (portfolio ranking), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/portfolioContextRanking.ts",
+    "PortfolioContextMarker",
+    "security",
+    "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/portfolioContextRanking.ts",
+    "PortfolioContextSnapshot",
+    "security",
+    "domain-internal parameter object (portfolio ranking), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/providerConnections.ts",
+    "ResolveScreenExecutionContextInput",
+    "security",
+    "§0 input type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/services/recommendationKernel.ts",
+    "KernelGateContext",
+    "security",
+    "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/recommendationKernel.ts",
+    "RankingContext",
+    "security",
+    "domain-internal parameter object (recommendation kernel), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/researchGates.ts",
+    "GateContext",
+    "security",
+    "domain-internal parameter object (research gates), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/supra/suprapub/core/screenerFollowups.ts",
+    "StageChainPlanContext",
+    "security",
+    "domain-internal parameter object (screener followups), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/services/upgradeOffers.ts",
+    "OfferContext",
+    "client-data",
+    "DECISION (see header): server-side mint-route payload input ({ trigger, shownAtMs? }); §0 counts inputs only where listed in the services/security rows, so this second OfferContext is excluded and the total stays 211. The counted OfferContext is the client one (src/client/commercialApi.ts:572). Counting this one would make the total 212.",
+  ],
+  [
+    "src/trading/dataProviders/contract.ts",
+    "DataRunContext",
+    "security",
+    "domain-internal parameter object (data-provider contract), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/trading/options/llmIdeas.ts",
+    "ContextLimitedRawOptionsIdeasInput",
+    "security",
+    "§0 input type, not listed in the services/security rows (recount §1.3)",
+  ],
+  [
+    "src/trading/options/strategies/types.ts",
+    "StrategyContext",
+    "security",
+    "domain-internal parameter object (options strategies), not a counted context (recount §1.3)",
+  ],
+  [
+    "src/trading/options/unifiedOptionsService.ts",
+    "OmnichannelContext",
+    "security",
+    "channel string union, not an object context (recount §1.3)",
+  ],
+  [
+    "src/trading/optionsScreener.ts",
+    "ContractScreenContext",
+    "security",
+    "domain-internal parameter object (options screener), not a counted context (recount §1.3)",
+  ],
 ];
 
 /** [file, name] — the 25 named config components (Env … PriceEntry). */
@@ -384,7 +735,7 @@ const MODES_FILES: string[] = [
   "src/config/adsRevenueModes.ts",
   "src/config/agenticPaymentsModes.ts",
   "src/config/apiIngressModes.ts",
-  "src/config/asyncJobModes.ts",
+  "src/supra/supraflo/core/asyncJobModes.ts",
   "src/config/chatNlqModes.ts",
   "src/config/cloudflareBrowserMiscModes.ts",
   "src/config/discoveryRankingModes.ts",
@@ -398,12 +749,12 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
-  "src/config/runLedgerModes.ts",
-  "src/config/scheduleListModes.ts",
-  "src/config/scheduleRowModes.ts",
-  "src/config/scheduleSourceModes.ts",
+  "src/supra/supratik/config/runLedgerModes.ts",
+  "src/supra/supratik/config/scheduleListModes.ts",
+  "src/supra/supratik/config/scheduleRowModes.ts",
+  "src/supra/supratik/config/scheduleSourceModes.ts",
   "src/config/schemaMigrationModes.ts",
   "src/config/screenerModes.ts",
 ];
@@ -412,12 +763,13 @@ const MODES_FILES: string[] = [
 const CONFIG_JSON_FILES: string[] = [
   "config/auto-merge.json",
   "config/brand.json",
-  "config/builtin-scheduled-goals.json",
+  "src/supra/supratik/config/builtin-scheduled-goals.json",
   "config/channel-brokers.json",
   "config/commercial-defaults.json",
   "config/deployment-rollout.json",
+  "config/doc-sync-map.json", // #8255 Policy Gate doc-sync map (process config, not a runtime context)
   "config/idp-profile.json",
-  "config/job-catalogue.json",
+  "src/supra/supratik/config/job-catalogue.json",
   "config/lifecycle-defaults.json",
   "config/options-reports.json",
   "config/order-capabilities.json",
@@ -434,7 +786,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/stock-screener-delivery.json", // #8018 v2 delivery defaults
-  "config/system-schedules.json",
+  "src/supra/supratik/config/system-schedules.json",
   "config/vocabulary.json",
   "config/watchdogs.json",
   "config/webhook-endpoints.json",
@@ -445,14 +797,14 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/genesisConfig.ts", "GenesisConfig"], // #7385: SessionQuotaConfig deleted with the agent; genesis config is its deterministic remainder
   ["src/config/platformContext.ts", "PlatformContextCacheLimits"],
   ["src/config/commercialDefaults.ts", "CommercialDefaults"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueFile"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueEntry"],
-  ["src/config/jobCatalogue.ts", "JobCatalogueAgent"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueFile"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueEntry"],
+  ["src/supra/supratik/config/jobCatalogue.ts", "JobCatalogueAgent"],
   ["src/config/tradingAgentConfig.ts", "TradingAgentConfig"],
   ["src/config/researchJobConfig.ts", "ResearchJobConfig"],
   ["src/config/brokerRegistry.ts", "BrokerRegistryEntry"],
   ["src/config/brokerRegistry.ts", "BrokerAssetAccountRegistry"],
-  ["src/config/heartbeatWatchdog.ts", "HeartbeatWatchdogConfig"],
+  ["src/supra/supratik/config/heartbeatWatchdog.ts", "HeartbeatWatchdogConfig"],
   // Issue #6503 step 13 removed the sibling `HeartbeatDueCheckConfig` row:
   // the renewal/retention due-hour checks are retired (the duties are
   // stored monthly schedules now), so the name no longer exists.
@@ -488,9 +840,21 @@ const PLATFORM_PROVIDED: Array<[string, string, string]> = [
   ["src/server.ts", "Workers ExecutionContext", "async scheduled("],
   ["src/server.ts", "Workers ExecutionContext", "async queue("],
   ["src/server.ts", "Workers ExecutionContext", "async email("],
-  ["src/agents/aiSearchAgent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
-  ["src/agents/research-agent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
-  ["src/agents/orchestrator.ts", "Agents-SDK AgentContext", 'from "agents"'],
+  [
+    "src/agents/aiSearchAgent.ts",
+    "DurableObjectState",
+    "constructor(ctx: DurableObjectState, env: Env)",
+  ],
+  [
+    "src/supra/suprares/core/researchExecutor.ts",
+    "DurableObjectState",
+    "constructor(ctx: DurableObjectState, env: Env)",
+  ],
+  [
+    "src/supra/supravia/adapters/orchestratorWorkerHost.ts",
+    "Agents-SDK AgentContext",
+    'from "agents"',
+  ],
 ];
 
 /**
@@ -665,7 +1029,7 @@ describe("universal context census (#6528 Phase 1)", () => {
       offenders,
       "new *Context definition(s) must reuse the existing context for the question, " +
         "or be recorded in the census with a disposition + reason in the same PR — see #6528 and " +
-        "docs/architecture/survey/context-survey-rca-plan.md §0",
+        "docs/architecture/survey/platform/context-survey-rca-plan.md §0",
     ).toEqual([]);
   });
 
@@ -705,18 +1069,22 @@ describe("universal context census (#6528 Phase 1)", () => {
     ).toBeLessThanOrEqual(RECORDED_APP_CREATED_TOTAL);
   });
 
-  it("no test-only *Context definition exists", () => {
-    const testMeasured = measure("tests");
-    const offenders = [...testMeasured.keys()].map((key) => {
-      const [file, name] = key.split("\0");
-      return `${file} / ${name}`;
-    });
-    expect(
-      offenders,
-      "test-only *Context definition(s): tests must import production types, not define " +
-        "contexts — see #6528",
-    ).toEqual([]);
-  });
+  it(
+    "no test-only *Context definition exists",
+    { timeout: TEST_TIMEOUTS.universalContextCensusMs },
+    () => {
+      const testMeasured = measure("tests");
+      const offenders = [...testMeasured.keys()].map((key) => {
+        const [file, name] = key.split("\0");
+        return `${file} / ${name}`;
+      });
+      expect(
+        offenders,
+        "test-only *Context definition(s): tests must import production types, not define " +
+          "contexts — see #6528",
+      ).toEqual([]);
+    },
+  );
 
   it("the platform-provided section is intact (3 types)", () => {
     const missing: string[] = [];
@@ -742,9 +1110,11 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(28) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json, #8018 +stock-screener-delivery.json;
-    const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(28);
+    // Derived invariant (#8168): config JSON on disk == catalogue, no hand count.
+    const jsonOnDisk = readdirSync("config")
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+    expect(jsonOnDisk).toEqual(CONFIG_JSON_FILES.map((f) => f.replace("config/", "")).sort());
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

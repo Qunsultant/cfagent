@@ -21,8 +21,8 @@ import { createInMemoryJobStageEventStore } from "../src/data/inMemoryJobStageEv
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { readResearchStages } from "../src/workflows/researchScreenEngine";
 import { MockD1Database } from "./mock-d1";
 import { createD1JobStageEventStore } from "../src/data/d1JobStageEventAdapter";

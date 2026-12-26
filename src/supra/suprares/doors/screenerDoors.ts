@@ -31,13 +31,23 @@
  * the established getter contract — null when the key resolves to
  * nothing, unbound bucket included — so download routes keep their
  * 404 answer.
+ *
+ * #8007: the doors are wiring only. Every pure decision — login
+ * resolution, limit normalization, run selection, latest-key
+ * picking, task owner filtering, quota tenant resolution, artifact
+ * keys, the strategy-report leg plan, the regenerated-PDF outcome —
+ * lives in core/ (screenerRunSelection, screenerArtifactPlan) and
+ * is pinned by tests/suprares_core_convergence_8007.test.ts.
  */
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
 import { createD1McpStore } from "../../../data/d1McpStore";
-import { createD1QuotaPort } from "../../../data/d1QuotaAdapter";
+import { createD1QuotaPort } from "@supra/sec";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
+import {
+  checkAndChargeUserRequestQuotaAsync,
+  resolveUserRequestQuota,
+} from "@supra/sec/throttle/userRequestQuota";
 import { readUserRequestQuotaSettingsFromStore } from "../../supraset/core/quotaPolicy";
 import {
   listScheduledReports,
@@ -65,22 +75,10 @@ import {
   type SupraDocArtifactBytes,
   type SupraDocArtifactFamily,
 } from "@supra/doc";
-import {
-  recordSupraDocArtifactKey,
-  storeSupraDocArtifact,
-} from "@supra/doc";
-import {
-  SUPRADOC_NOT_CONFIGURED,
-  SupraDocError,
-} from "@supra/doc";
-import {
-  generateOptionsXlsx,
-  optionsXlsxFileName,
-} from "../../../trading/optionsReportXlsx";
-import {
-  generateOptionsCsv,
-  optionsCsvFileName,
-} from "../../../trading/screenerReportCsv";
+import { recordSupraDocArtifactKey, storeSupraDocArtifact } from "@supra/doc";
+import { SUPRADOC_NOT_CONFIGURED, SupraDocError } from "@supra/doc";
+import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
+import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import {
   generateStrategyReportCsv,
   generateStrategyReportPdf,
@@ -88,12 +86,36 @@ import {
   strategyReportFileName,
   type StrategyReportArtifactOutcome,
   type StrategyReportInput,
-} from "../../../trading";
+} from "@supra/doc";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
+import { agentDbBinding, reportsBucketBinding } from "../../../config/envBindings";
 import type { PlatformContext } from "../../supraset/core/platformContext";
 import { screenerPlatformContextFor } from "./screenerPlatformContext";
-
+import {
+  SCREENER_REPORT_SCAN_LIMIT,
+  filterTasksForOwner,
+  mergeSummariesForLatestKey,
+  ownerCheckedTask,
+  parseScreenerHistoryArgs,
+  pickLatestArtifactKey,
+  resolveQuotaTenantId,
+  resolveLogin,
+  selectScreenerResults,
+  taskScanLimit,
+} from "../core/screenerRunSelection";
+import {
+  CSV_CONTENT_TYPE,
+  PDF_CONTENT_TYPE,
+  SCREENER_LATEST_KEYS,
+  XLSX_CONTENT_TYPE,
+  artifactIdSuffix,
+  optionsArtifactKey,
+  pdfOutcomeFromGenerated,
+  screenerGenerationId,
+  screenerPdfArtifactKey,
+  strategyReportLegPlan,
+} from "../core/screenerArtifactPlan";
 
 /** The bindings the doors read; everything else rides through untouched. */
 export interface ScreenerDoorsEnv {
@@ -138,36 +160,14 @@ export interface ScreenerDoorsDeps {
     contentType: string;
     latestKey?: string;
   }) => Promise<{ key: string; fileName: string; sha256: string }>;
-  listReports?: (opts: {
-    userLogin?: string;
-    limit: number;
-  }) => Promise<ScheduledReportHit[]>;
+  listReports?: (opts: { userLogin?: string; limit: number }) => Promise<ScheduledReportHit[]>;
   resolveReportBody?: (hit: ScheduledReportHit) => Promise<string | null>;
   listJobRunSummaries?: (limit: number) => Promise<RunSummary[]>;
   listTasks?: (limit: number) => Promise<ScreenerTask[]>;
   sweepTasks?: () => Promise<unknown[]>;
   pruneTasks?: () => Promise<unknown[]>;
-  chargeQuota?: (input: {
-    userLogin: string;
-    tenantId: string;
-    runId: string;
-  }) => Promise<void>;
+  chargeQuota?: (input: { userLogin: string; tenantId: string; runId: string }) => Promise<void>;
 }
-
-/** Latest-pointer keys, the families the old getters served. */
-const LATEST_KEYS = {
-  screenerPdf: "screener:latest.pdf",
-  screenerXlsx: "screener:latest.xlsx",
-  screenerCsv: "screener:latest.csv",
-  optionsPdf: "options:latest.pdf",
-  optionsXlsx: "options:latest.xlsx",
-  optionsCsv: "options:latest.csv",
-} as const;
-
-const XLSX_CONTENT_TYPE =
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const DEFAULT_HISTORY_LIMIT = 50;
-const REPORT_SCAN_LIMIT = 100;
 
 function notConfigured(binding: string, operation: string): SupraDocError {
   return new SupraDocError(
@@ -181,11 +181,12 @@ export function createScreenerDoors(
   depsOrUserLogin: ScreenerDoorsDeps | string = {},
 ) {
   const deps: ScreenerDoorsDeps =
-    typeof depsOrUserLogin === "string"
-      ? { userLogin: depsOrUserLogin }
-      : depsOrUserLogin;
-  const bindings = env ?? {};
-  const { AGENT_DB, REPORTS_BUCKET } = bindings;
+    typeof depsOrUserLogin === "string" ? { userLogin: depsOrUserLogin } : depsOrUserLogin;
+  // Bindings arrive through the one env port (envBindings) —
+  // doors never read AGENT_DB / REPORTS_BUCKET directly.
+  const bindings = (env ?? {}) as Record<string, unknown>;
+  const AGENT_DB = agentDbBinding(env);
+  const REPORTS_BUCKET = reportsBucketBinding(env);
   // #7743: resolved once per doors instance from catalogue defaults.
   const platformContext = screenerPlatformContextFor({
     serviceId: deps.serviceId,
@@ -202,12 +203,12 @@ export function createScreenerDoors(
    * bound login, then the configured service login. Null only
    * when no identity is configured at all.
    */
-  const resolveLogin = (override?: string | null): string | null =>
-    override ?? deps.userLogin ?? getServiceUserLogin(bindings as never);
+  const loginForRead = (override?: string | null): string | null =>
+    resolveLogin(override, deps.userLogin, () => getServiceUserLogin(bindings as never));
 
-  /** resolveLogin, failing closed by name when no login resolves. */
+  /** loginForRead, failing closed by name when no login resolves. */
   const requireLogin = (override: string | null | undefined, operation: string): string => {
-    const login = resolveLogin(override);
+    const login = loginForRead(override);
     if (!login) {
       throw notConfigured("SERVICE_USER_LOGIN", operation);
     }
@@ -225,11 +226,7 @@ export function createScreenerDoors(
   ): Promise<SupraDocArtifactBytes | null> =>
     deps.fetchArtifact
       ? deps.fetchArtifact(family, key)
-      : fetchSupraDocArtifactForFamily(
-          { env: { REPORTS_BUCKET } },
-          family,
-          key,
-        );
+      : fetchSupraDocArtifactForFamily({ env: { REPORTS_BUCKET } }, family, key);
 
   const putArtifact = (input: {
     key: string;
@@ -240,10 +237,7 @@ export function createScreenerDoors(
   }) =>
     deps.putArtifact
       ? deps.putArtifact(input)
-      : storeSupraDocArtifact(
-          { env: bindings as never },
-          input,
-        );
+      : storeSupraDocArtifact({ env: bindings as never }, input);
 
   const requireDb = (operation: string): void => {
     if (!AGENT_DB && !deps.listReports && !deps.listTasks) {
@@ -265,34 +259,36 @@ export function createScreenerDoors(
         body:
           (deps.resolveReportBody
             ? await deps.resolveReportBody(hit)
-            : await resolveCanonicalReportBody(
-                { REPORTS_BUCKET: REPORTS_BUCKET as never },
-                hit,
-              )) ?? "",
+            : await resolveCanonicalReportBody({ REPORTS_BUCKET: REPORTS_BUCKET as never }, hit)) ??
+          "",
       })),
     );
   };
 
   /**
    * Screener run results from the D1 canonical records, newest
-   * first, owner-filtered. A canonical row whose body is not a
-   * screener run result (per-format chain rows, other families)
-   * contributes no result — never a fabricated one.
+   * first, owner-filtered — the ONE read path every latest/history
+   * surface consumes (HTTP door, A2A/MCP, StockHub). A canonical
+   * row whose body is not a screener run result (per-format chain
+   * rows, other families) contributes no result — never a
+   * fabricated one. Issue #7146: a parent collation row IS a run
+   * (timestamp = the row's createdAt); its child shard rows are
+   * absorbed — opportunities merged into the parent, never listed
+   * as separate runs.
    */
   const screenerResults = async (
     userLogin: string,
     limit: number,
   ): Promise<ScreenerRunResult[]> => {
     requireDb("screener latest/history");
-    const rows = await reportHits(userLogin, REPORT_SCAN_LIMIT);
-    const results: ScreenerRunResult[] = [];
-    for (const { hit, body } of rows) {
-      if (runSummaryFromReport({ ...hit, body }).kind !== "screener") continue;
-      const result = screenerRunResultFromReportBody(body);
-      if (result) results.push(result as ScreenerRunResult);
-      if (results.length >= limit) break;
-    }
-    return results;
+    const rows = await reportHits(userLogin, SCREENER_REPORT_SCAN_LIMIT);
+    return selectScreenerResults(
+      rows,
+      limit,
+      (row) => runSummaryFromReport({ ...row.hit, body: row.body }).kind,
+      (body, createdAt) =>
+        screenerRunResultFromReportBody(body, createdAt) as ScreenerRunResult | null,
+    );
   };
 
   /**
@@ -307,27 +303,23 @@ export function createScreenerDoors(
     field: "pdfKey" | "xlsxKey" | "csvKey",
   ): Promise<string | null> => {
     requireDb("screener latest artifact");
-    const rows = await reportHits(userLogin, REPORT_SCAN_LIMIT);
-    const canonical = rows.map(({ hit, body }) =>
-      runSummaryFromReport({ ...hit, body }),
-    );
-    let merged = canonical;
-    if (!userLogin) {
-      const jobRows = deps.listJobRunSummaries
-        ? await deps.listJobRunSummaries(REPORT_SCAN_LIMIT)
+    const rows = await reportHits(userLogin, SCREENER_REPORT_SCAN_LIMIT);
+    const canonical = rows.map(({ hit, body }) => runSummaryFromReport({ ...hit, body }));
+    const jobRows = userLogin
+      ? []
+      : deps.listJobRunSummaries
+        ? await deps.listJobRunSummaries(SCREENER_REPORT_SCAN_LIMIT)
         : AGENT_DB
-          ? await listD1JobRunRecordSummaries(bindings, REPORT_SCAN_LIMIT)
+          ? await listD1JobRunRecordSummaries(bindings, SCREENER_REPORT_SCAN_LIMIT)
           : [];
-      merged = mergeRunSummaries([canonical, jobRows], REPORT_SCAN_LIMIT);
-    }
-    for (const row of merged) {
-      if (row.kind !== kind && !(kind === "screener" && row.source === "job-pipeline")) {
-        continue;
-      }
-      const key = row[field];
-      if (key) return key;
-    }
-    return null;
+    const merged = mergeSummariesForLatestKey(
+      canonical,
+      jobRows,
+      userLogin,
+      mergeRunSummaries,
+      SCREENER_REPORT_SCAN_LIMIT,
+    );
+    return pickLatestArtifactKey(merged, kind, field);
   };
 
   /**
@@ -344,15 +336,14 @@ export function createScreenerDoors(
     family: SupraDocArtifactFamily,
     latestKey: string,
   ): Promise<SupraDocArtifactBytes | null> => {
-    const userLogin = resolveLogin(userLoginOverride) ?? undefined;
+    const userLogin = loginForRead(userLoginOverride) ?? undefined;
     const key = await latestArtifactKey(userLogin, kind, field);
     if (key) return fetchArtifact(family, key);
     if (userLogin) return null;
     return fetchArtifact(family, latestKey);
   };
 
-  const reportRetry = () =>
-    resolvePipelinePolicy(bindings as Record<string, unknown>).retry.report;
+  const reportRetry = () => resolvePipelinePolicy(bindings as Record<string, unknown>).retry.report;
 
   /** Record a stored artifact's key canonically when identity is known. */
   const recordKey = async (
@@ -384,9 +375,7 @@ export function createScreenerDoors(
     /** #7743: the one PlatformContext these doors resolved. */
     platformContext,
 
-    async getLatest(
-      userLogin?: string | null,
-    ): Promise<ScreenerRunResult | null> {
+    async getLatest(userLogin?: string | null): Promise<ScreenerRunResult | null> {
       const login = requireLogin(userLogin, "screener latest");
       const [latest] = await screenerResults(login, 1);
       return latest ?? null;
@@ -396,31 +385,47 @@ export function createScreenerDoors(
       userLoginOrLimit?: string | number | null,
       limitArg?: number,
     ): Promise<ScreenerRunResult[]> {
-      const login = requireLogin(
-        typeof userLoginOrLimit === "string" ? userLoginOrLimit : undefined,
-        "screener history",
-      );
-      const limit =
-        (typeof userLoginOrLimit === "number" ? userLoginOrLimit : limitArg) ??
-        DEFAULT_HISTORY_LIMIT;
-      return screenerResults(
-        login,
-        Math.max(1, Math.floor(limit) || DEFAULT_HISTORY_LIMIT),
-      );
+      const { loginOverride, limit } = parseScreenerHistoryArgs(userLoginOrLimit, limitArg);
+      const login = requireLogin(loginOverride, "screener history");
+      return screenerResults(login, limit);
     },
 
     getLatestPdf: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "screener", "pdfKey", "screener-pdf", LATEST_KEYS.screenerPdf),
+      latestArtifact(
+        userLogin,
+        "screener",
+        "pdfKey",
+        "screener-pdf",
+        SCREENER_LATEST_KEYS.screenerPdf,
+      ),
     getPdfByKey: (key: string) => fetchArtifact("screener-pdf", key),
     getLatestXlsx: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "screener", "xlsxKey", "screener-xlsx", LATEST_KEYS.screenerXlsx),
+      latestArtifact(
+        userLogin,
+        "screener",
+        "xlsxKey",
+        "screener-xlsx",
+        SCREENER_LATEST_KEYS.screenerXlsx,
+      ),
     getXlsxByKey: (key: string) => fetchArtifact("screener-xlsx", key),
     getCsvByKey: (key: string) => fetchArtifact("screener-csv", key),
     getLatestCsv: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "screener", "csvKey", "screener-csv", LATEST_KEYS.screenerCsv),
+      latestArtifact(
+        userLogin,
+        "screener",
+        "csvKey",
+        "screener-csv",
+        SCREENER_LATEST_KEYS.screenerCsv,
+      ),
     getGoalScreenArtifactByKey: (key: string) => fetchArtifact("goal-screen", key),
     getLatestOptionsPdf: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "options_scanner", "pdfKey", "options-pdf", LATEST_KEYS.optionsPdf),
+      latestArtifact(
+        userLogin,
+        "options_scanner",
+        "pdfKey",
+        "options-pdf",
+        SCREENER_LATEST_KEYS.optionsPdf,
+      ),
     getDiscoveryReportByKey: (key: string) => fetchArtifact("discovery", key),
     getOptionsPdfByKey: (key: string) => fetchArtifact("options-pdf", key),
 
@@ -428,7 +433,7 @@ export function createScreenerDoors(
       result: OptionScreenResult,
       meta?: ScreenerArtifactRecordMeta,
     ): Promise<{ key: string; fileName: string }> {
-      const key = `options:xlsx:${crypto.randomUUID().slice(0, 8)}`;
+      const key = optionsArtifactKey("xlsx", artifactIdSuffix(crypto.randomUUID()));
       const stored = await withRetry(
         async () =>
           putArtifact({
@@ -436,7 +441,7 @@ export function createScreenerDoors(
             fileName: optionsXlsxFileName(result),
             bytes: generateOptionsXlsx(result),
             contentType: XLSX_CONTENT_TYPE,
-            latestKey: LATEST_KEYS.optionsXlsx,
+            latestKey: SCREENER_LATEST_KEYS.optionsXlsx,
           }),
         reportRetry(),
         { label: "options-xlsx" },
@@ -451,7 +456,7 @@ export function createScreenerDoors(
       result: OptionScreenResult,
       meta?: ScreenerArtifactRecordMeta,
     ): Promise<{ key: string; fileName: string }> {
-      const key = `options:csv:${crypto.randomUUID().slice(0, 8)}`;
+      const key = optionsArtifactKey("csv", artifactIdSuffix(crypto.randomUUID()));
       const stored = await withRetry(
         async () =>
           putArtifact({
@@ -460,81 +465,85 @@ export function createScreenerDoors(
             // generateOptionsCsv renders through the one tabular
             // renderer (csv-stringify + OWASP sanitization).
             bytes: new TextEncoder().encode(generateOptionsCsv(result)),
-            contentType: "text/csv",
-            latestKey: LATEST_KEYS.optionsCsv,
+            contentType: CSV_CONTENT_TYPE,
+            latestKey: SCREENER_LATEST_KEYS.optionsCsv,
           }),
         reportRetry(),
         { label: "options-csv" },
       );
-      await recordKey(meta, stored, "csv", "text/csv", "Options screen report (CSV)");
+      await recordKey(meta, stored, "csv", CSV_CONTENT_TYPE, "Options screen report (CSV)");
       return { key: stored.key, fileName: stored.fileName };
     },
 
     getOptionsCsvByKey: (key: string) => fetchArtifact("options-csv", key),
     getLatestOptionsCsv: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "options_scanner", "csvKey", "options-csv", LATEST_KEYS.optionsCsv),
+      latestArtifact(
+        userLogin,
+        "options_scanner",
+        "csvKey",
+        "options-csv",
+        SCREENER_LATEST_KEYS.optionsCsv,
+      ),
     getLatestOptionsXlsx: (userLogin?: string | null) =>
-      latestArtifact(userLogin, "options_scanner", "xlsxKey", "options-xlsx", LATEST_KEYS.optionsXlsx),
+      latestArtifact(
+        userLogin,
+        "options_scanner",
+        "xlsxKey",
+        "options-xlsx",
+        SCREENER_LATEST_KEYS.optionsXlsx,
+      ),
 
     async generateAndStoreStrategyReport(
       input: StrategyReportInput,
       meta?: ScreenerArtifactRecordMeta,
     ): Promise<StrategyReportArtifactOutcome> {
       const policy = reportRetry();
-      const id = crypto.randomUUID().slice(0, 8);
+      const id = artifactIdSuffix(crypto.randomUUID());
       const outcome: StrategyReportArtifactOutcome = {
         pdfStatus: "failed",
         xlsxStatus: "failed",
         csvStatus: "failed",
       };
-      const legs = [
-        {
-          format: "pdf" as const,
-          key: `options:pdf:strategy:${id}`,
-          contentType: "application/pdf",
-          render: () => generateStrategyReportPdf(input),
-          errorCode: null,
-          set: (key: string) => {
+      const renderers: Record<"pdf" | "xlsx" | "csv", () => Promise<Uint8Array> | Uint8Array> = {
+        pdf: () => generateStrategyReportPdf(input),
+        xlsx: async () => generateStrategyReportXlsx(input),
+        csv: async () => new TextEncoder().encode(generateStrategyReportCsv(input)),
+      };
+      const setters: Record<
+        "pdf" | "xlsx" | "csv",
+        { set: (key: string) => void; fail: (error: string) => void }
+      > = {
+        pdf: {
+          set: (key) => {
             outcome.pdfKey = key;
             outcome.pdfStatus = "generated";
           },
-          fail: (error: string) => {
+          fail: (error) => {
             outcome.pdfError = error;
           },
         },
-        {
-          format: "xlsx" as const,
-          key: `options:xlsx:strategy:${id}`,
-          contentType: XLSX_CONTENT_TYPE,
-          render: async () => generateStrategyReportXlsx(input),
-          errorCode: "FAILURE_REPORT_XLSX_GENERATION",
-          set: (key: string) => {
+        xlsx: {
+          set: (key) => {
             outcome.xlsxKey = key;
             outcome.xlsxStatus = "generated";
           },
-          fail: (error: string) => {
+          fail: (error) => {
             outcome.xlsxError = error;
           },
         },
-        {
-          format: "csv" as const,
-          key: `options:csv:strategy:${id}`,
-          contentType: "text/csv",
-          render: async () =>
-            new TextEncoder().encode(generateStrategyReportCsv(input)),
-          errorCode: "FAILURE_REPORT_CSV_GENERATION",
-          set: (key: string) => {
+        csv: {
+          set: (key) => {
             outcome.csvKey = key;
             outcome.csvStatus = "generated";
           },
-          fail: (error: string) => {
+          fail: (error) => {
             outcome.csvError = error;
           },
         },
-      ];
-      for (const leg of legs) {
+      };
+      for (const leg of strategyReportLegPlan(id)) {
         try {
-          const bytes = await leg.render();
+          const bytes = await renderers[leg.format]();
           const stored = await withRetry(
             () =>
               putArtifact({
@@ -546,17 +555,11 @@ export function createScreenerDoors(
             policy,
             { label: `strategy-${leg.format}` },
           );
-          leg.set(stored.key);
-          await recordKey(
-            meta,
-            stored,
-            leg.format,
-            leg.contentType,
-            `Strategy report (${leg.format.toUpperCase()})`,
-          );
+          setters[leg.format].set(stored.key);
+          await recordKey(meta, stored, leg.format, leg.contentType, leg.title);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          leg.fail(leg.errorCode ? codedMessage(leg.errorCode, message) : message);
+          setters[leg.format].fail(leg.errorCode ? codedMessage(leg.errorCode, message) : message);
         }
       }
       return outcome;
@@ -579,21 +582,22 @@ export function createScreenerDoors(
           ),
         };
       }
+      const generationId = screenerGenerationId(latest.timestamp);
       const generated = await generateReport({
         type: "screener",
         formats: ["pdf"],
         analyzedArtifact: latest,
         result: latest,
-        generationId: `screener:${latest.timestamp}`,
+        generationId,
         userLogin,
         config: { finishedAtIso: latest.timestamp },
       });
-      const pdf = generated.outcomes.find((o) => o.format === "pdf");
-      if (!pdf || pdf.status !== "generated" || pdf.body === undefined) {
+      const pdf = pdfOutcomeFromGenerated(generated.outcomes);
+      if (!pdf.ok) {
         return {
           pdfStatus: "failed",
           pdfError:
-            pdf?.error ??
+            pdf.error ??
             codedMessage(
               "FAILURE_REPORT_ARTIFACT_MISSING",
               "the SupraDoc engine produced no PDF for the latest run",
@@ -601,18 +605,14 @@ export function createScreenerDoors(
           timestamp: latest.timestamp,
         };
       }
-      const bytes =
-        typeof pdf.body === "string"
-          ? new TextEncoder().encode(pdf.body)
-          : pdf.body;
-      const key = `screener:pdf:${crypto.randomUUID().slice(0, 8)}`;
+      const key = screenerPdfArtifactKey(artifactIdSuffix(crypto.randomUUID()));
       try {
         await putArtifact({
           key,
-          fileName: pdf.fileName ?? "screener-report.pdf",
-          bytes,
-          contentType: "application/pdf",
-          latestKey: LATEST_KEYS.screenerPdf,
+          fileName: pdf.fileName,
+          bytes: pdf.bytes,
+          contentType: PDF_CONTENT_TYPE,
+          latestKey: SCREENER_LATEST_KEYS.screenerPdf,
         });
       } catch (err) {
         return {
@@ -625,7 +625,7 @@ export function createScreenerDoors(
       // only, owner re-checked); a missing row is not recreated.
       if (AGENT_DB) {
         await refreshCanonicalReportPdfFields(bindings as never, {
-          generationId: `screener:${latest.timestamp}`,
+          generationId,
           userLogin,
           pdfKey: key,
           pdfStatus: "generated",
@@ -639,35 +639,30 @@ export function createScreenerDoors(
       limitArg?: number,
     ): Promise<ScreenerTask[]> {
       requireDb("screener list tasks");
-      const login = requireLogin(
-        typeof userLoginOrLimit === "string" ? userLoginOrLimit : undefined,
-        "screener list tasks",
-      );
-      const limit =
-        (typeof userLoginOrLimit === "number" ? userLoginOrLimit : limitArg) ??
-        DEFAULT_HISTORY_LIMIT;
-      const capped = Math.max(1, Math.floor(limit) || DEFAULT_HISTORY_LIMIT);
-      const scanLimit = Math.max(capped, REPORT_SCAN_LIMIT);
+      const { loginOverride, limit } = parseScreenerHistoryArgs(userLoginOrLimit, limitArg);
+      const login = requireLogin(loginOverride, "screener list tasks");
+      const scanLimit = taskScanLimit(limit);
       const tasks = deps.listTasks
         ? await deps.listTasks(scanLimit)
         : await taskLedger().list(scanLimit);
-      return tasks
-        .filter((task) => task.userLogin === login)
-        .slice(0, capped);
+      return filterTasksForOwner(tasks, login, limit);
     },
 
     /** Get one screener task by id, owner-checked (#5828 audit). */
     async getScreenerTask(userLogin: string, id: string): Promise<ScreenerTask | null> {
       const login = requireLogin(userLogin, "screener get task");
-      const task = await taskLedger().get(id);
-      return task && task.userLogin === login ? task : null;
+      return ownerCheckedTask(await taskLedger().get(id), login);
     },
 
     /** Cancel one screener task, owner-checked (#5828 audit). */
-    async cancelScreenerTask(userLogin: string, id: string, note?: string): Promise<ScreenerTask | null> {
+    async cancelScreenerTask(
+      userLogin: string,
+      id: string,
+      note?: string,
+    ): Promise<ScreenerTask | null> {
       const login = requireLogin(userLogin, "screener cancel task");
-      const task = await taskLedger().get(id);
-      if (!task || task.userLogin !== login) return null;
+      const task = ownerCheckedTask(await taskLedger().get(id), login);
+      if (!task) return null;
       return taskLedger().cancel(id, note);
     },
 
@@ -709,17 +704,20 @@ export function createScreenerDoors(
       runId: string;
     }): Promise<void> {
       const login = requireLogin(input.userLogin, "screener charge quota");
-      const tenantId = input.tenantId ?? ((deps.tenantId || deps.platformContext) ? platformContext.identity.tenantId : login);
+      const tenantId = resolveQuotaTenantId({
+        inputTenantId: input.tenantId,
+        depsTenantId: deps.tenantId,
+        hasPlatformContext: deps.platformContext !== undefined,
+        contextTenantId: platformContext.identity.tenantId,
+        login,
+      });
       if (deps.chargeQuota) {
         return deps.chargeQuota({ userLogin: login, tenantId, runId: input.runId });
       }
       if (!AGENT_DB) throw notConfigured("AGENT_DB", "screener charge quota");
       const policy = resolveUserRequestQuota(
         bindings as never,
-        await readUserRequestQuotaSettingsFromStore(
-          createD1McpStore(AGENT_DB as never),
-          login,
-        ),
+        await readUserRequestQuotaSettingsFromStore(createD1McpStore(AGENT_DB as never), login),
       );
       await checkAndChargeUserRequestQuotaAsync({
         port: createD1QuotaPort(AGENT_DB as never),
@@ -735,4 +733,3 @@ export function createScreenerDoors(
 
 /** The screener doors surface, as built by createScreenerDoors. */
 export type ScreenerDoors = ReturnType<typeof createScreenerDoors>;
-

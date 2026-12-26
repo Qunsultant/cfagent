@@ -124,28 +124,17 @@ import {
   STALE_CLEANUP_AUDIT_TYPE,
   type StaleCleanupItem,
 } from "./iaaaStaleCleanup";
-import {
-  createSession,
-  deleteSession,
-  listSessionFamilyEntries,
-  SESSION_MAX_TTL,
-  SESSION_TTL,
-  setSessionCookie,
-} from "../sessions/session";
-import {
-  wiredMembershipStore,
-  d1SessionFamilyPorts,
-  recordLoginCount,
-} from "../sessions/session";
+import { createSession, deleteSession, getSession, listSessionFamilyEntries, SESSION_MAX_TTL, SESSION_TTL, setSessionCookie } from "../sessions/session";
+import { wiredMembershipStore, d1SessionFamilyPorts, recordLoginCount } from "../sessions/session";
 import { createD1AliasKv } from "../../adapters/d1AliasKv";
 import { createD1FamilyKv, createD1GenesisMarkerKv } from "../../adapters/d1GenesisMarkerKv";
-import { createD1MembershipDb, D1GenesisMarkerStore } from "../../../../data/d1MembershipAdapter";
+import { createD1MembershipDb, D1GenesisMarkerStore } from "../../adapters/d1MembershipAdapter";
 import { invalidatePlatformContextSession } from "../../doors/platformContext";
 import {
   authOutcomeLoginUrl,
   type AuthOutcomeCode,
-} from "./authOutcome";
-import { buildPostLoginRedirect } from "./returnTarget";
+} from "@supra/exp/doors";
+import { buildPostLoginRedirect } from "@supra/exp/doors";
 import {
   parseBootstrapListWithGenesis,
   resolveIaaaTenant,
@@ -156,7 +145,7 @@ import {
   type StructuredLogger,
 } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
-import { createProfileAdapter } from "../../../../data/createProfilePorts";
+import { createProfileAdapter } from "../../adapters/createProfilePorts";
 
 export const GITHUB_ISSUER = "https://github.com";
 export const IAAA_BINDING_KEY_PREFIX = "iaaa-binding:";
@@ -659,6 +648,13 @@ export interface WiredLoginOptions {
   idpAttributes?: Record<string, unknown> | null;
   /** #5160 — the issuer the attributes came from; defaults to the binding issuer. */
   idpIssuer?: string;
+  /**
+   * #8463 — read-back seam: production reads the just-created
+   * session fresh from the store (getSession); tests inject an
+   * unreadable result. A created-but-unreadable session fails
+   * named at login, never a signed_in redirect.
+   */
+  readBackSession?: (sessionId: string) => Promise<import("../../../../types").SessionData | null>;
 }
 
 /**
@@ -893,6 +889,52 @@ export async function completeWiredLogin(
   }
 
   const sessionId = await createSession(env, sessionData);
+  // #8463: read-back verification — the session just created must
+  // be readable from the store before any signed_in redirect.
+  // Created-but-unreadable (or a mismatched row) fails named here
+  // with the session_unreadable outcome and no cookie, instead of
+  // stranding the user in the signed_in -> session_unreadable loop
+  // at the root handler. The orphan row is deleted best-effort.
+  {
+    let readBack: Awaited<ReturnType<typeof getSession>> = null;
+    let readError = false;
+    try {
+      readBack = await (options?.readBackSession
+        ? options.readBackSession(sessionId)
+        : getSession(env, sessionId));
+    } catch {
+      readError = true;
+    }
+    const mismatch =
+      readBack !== null &&
+      (readBack.internalUserId !== bindingResult.binding.internalUserId ||
+        readBack.githubLogin !== profile.loginKey);
+    if (readError || !readBack || mismatch) {
+      const reason = readError ? "read_error" : !readBack ? "not_found" : "mismatch";
+      structuredLog.warn("iaaaLogin.session_read_back_failed", {
+        message: `[auth] created session unreadable at login (${reason}); failing named, no signed_in redirect`,
+        reason,
+      });
+      try {
+        await deleteSession(env, sessionId);
+        invalidateSessionCache(sessionId);
+      } catch {
+        // Best-effort orphan cleanup; the named failure stands.
+      }
+      return errorOutcomePage(
+        `created session unreadable at login (${reason})`,
+        "session_unreadable",
+        structuredLog,
+      );
+    }
+  }
+  // #8466: named success event (no session id / cookie
+  // internals) so docker logs prove a fresh login created and
+  // read back a session — failures alone logging made the
+  // localhost session_not_found loop undiagnosable.
+  structuredLog.info("iaaaLogin.session_created", {
+    message: "[auth] session created and read back; redirecting signed_in",
+  });
   // #6837 / #6812: record one login in the D1 per-user
   // login/session counts (total_logins +1, total_sessions
   // +1). Best-effort and never changes the login outcome —

@@ -37,7 +37,7 @@ import { FEED_PIPELINE_CATALOG } from "../catalog/feedPipelineJobs";
 import { FEED_JOB_RUN_FAILED } from "./feedJobs";
 import type { FeedDatasetRunRecord } from "../ports/feedDatasetPorts";
 import type { JobOutcomeInput } from "../../../../data/jobOutcomePorts";
-import type { JobRunSettledInfo } from "../../../../services/jobPipelineEngine";
+import type { JobRunSettledInfo } from "../../../supraflo/core/jobPipelineEngine";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 

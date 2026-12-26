@@ -35,7 +35,8 @@
 import type { DataProviderId } from "../../../trading";
 import type { GeneratedDatasetStore } from "../../../data/generatedDatasetPorts";
 import type { DeliveryDatasetStore } from "../../../data/deliveryDatasetPorts";
-import type { GoalScreenCommand } from "../../../workflows/workflowPorts";
+
+import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import type { StageChainConfig } from "../../../types";
 import {
@@ -47,22 +48,21 @@ import {
   type DeliverChannel,
   type DeliverChannelSenders,
   type DeliverJobDefinition,
+  type DeliverJobSettings,
   type DeliverJobRegistry,
   type DeliverStatusView,
 } from "./deliverJobs";
 import type { AsyncDeliverySuppressor, DeliverySuppressor } from "../ports/claimStorePorts";
-import {
-  unitPartitionSymbols,
-  FEED_PIPELINE_CATALOG,
-} from "@supra/tap";
-import { GENERATE_PIPELINE_CATALOG } from "../../../services/generatePipelineJobs";
+import { unitPartitionSymbols, FEED_PIPELINE_CATALOG } from "@supra/tap";
+import { GENERATE_PIPELINE_CATALOG } from "../../supraflo/adapters/generatePipelineJobs";
 import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
-import type {
-  JobPipelineControl,
-  JobStatusView,
-} from "../../../services/jobPipelineEngine";
-import { withSchedulePreserved } from "../../../services/jobPipelineEngine";
-import { JobStepRegistry, type JobStepContext, type JobStepResult } from "../../../services/jobPipelineSteps";
+import type { JobPipelineControl, JobStatusView } from "../../supraflo/core/jobPipelineEngine";
+import { withSchedulePreserved } from "../../supraflo/core/jobPipelineEngine";
+import {
+  JobStepRegistry,
+  type JobStepContext,
+  type JobStepResult,
+} from "../../supraflo/core/jobPipelineSteps";
 
 /** The step name a deliver job's configuration references. */
 export const DELIVER_APPLY_STEP = "deliver.apply";
@@ -95,19 +95,20 @@ export interface DeliverPipelineCatalogEntry {
  * "yahoo", which resolves here as "yahoo deliver" (#2144:
  * unique resolution, never a guess).
  */
-const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter(
-  (e) => e.dataset === "quotes",
-);
+const QUOTES_FEED_ENTRIES = FEED_PIPELINE_CATALOG.filter((e) => e.dataset === "quotes");
 const SOURCE_JOB_COUNT = new Map<string, number>();
 for (const entry of QUOTES_FEED_ENTRIES) {
-  SOURCE_JOB_COUNT.set(
-    entry.sourceId,
-    (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1,
-  );
+  SOURCE_JOB_COUNT.set(entry.sourceId, (SOURCE_JOB_COUNT.get(entry.sourceId) ?? 0) + 1);
 }
-const GENERATE_BY_JOB_ID = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
-export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
-  QUOTES_FEED_ENTRIES.map((feed) => {
+// Lazy build: GENERATE_PIPELINE_CATALOG can be undefined at module
+// evaluation under an import cycle (suprapub/jobs -> ... ->
+// generatePipelineJobs -> ... -> this module); building on first
+// access, after all modules evaluate, is the permanent fix.
+let deliverCatalogCache: readonly DeliverPipelineCatalogEntry[] | null = null;
+function buildDeliverPipelineCatalog(): readonly DeliverPipelineCatalogEntry[] {
+  if (deliverCatalogCache) return deliverCatalogCache;
+  const GENERATE_BY_JOB_ID = new Map(GENERATE_PIPELINE_CATALOG.map((e) => [e.jobId, e]));
+  deliverCatalogCache = QUOTES_FEED_ENTRIES.map((feed) => {
     const generateJobId = `${feed.jobId}-enrich-analyze-generate`;
     const generate = GENERATE_BY_JOB_ID.get(generateJobId);
     if (!generate) {
@@ -136,6 +137,22 @@ export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
       ],
     };
   });
+  return deliverCatalogCache;
+}
+export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] = new Proxy(
+  [] as DeliverPipelineCatalogEntry[],
+  {
+    get: (_target, prop) => {
+      const catalog = buildDeliverPipelineCatalog();
+      const value = Reflect.get(catalog, prop, catalog);
+      return typeof value === "function" ? value.bind(catalog) : value;
+    },
+    has: (_target, prop) => Reflect.has(buildDeliverPipelineCatalog(), prop),
+    ownKeys: () => Reflect.ownKeys(buildDeliverPipelineCatalog()),
+    getOwnPropertyDescriptor: (_target, prop) =>
+      Reflect.getOwnPropertyDescriptor(buildDeliverPipelineCatalog(), prop),
+  },
+);
 
 /**
  * Resolve a surface's name for a deliver job ("yahoo
@@ -146,21 +163,15 @@ export const DELIVER_PIPELINE_CATALOG: readonly DeliverPipelineCatalogEntry[] =
  * guessing (the #2144 rule, the feed/enrich/analyze/generate
  * resolvers' idiom).
  */
-export function resolveDeliverJob(
-  query: string,
-): DeliverPipelineCatalogEntry | null {
+export function resolveDeliverJob(query: string): DeliverPipelineCatalogEntry | null {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const byId = DELIVER_PIPELINE_CATALOG.find((e) => e.jobId === q);
   if (byId) return byId;
-  const exact = DELIVER_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => a === q),
-  );
+  const exact = DELIVER_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => a === q));
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) return null;
-  const containing = DELIVER_PIPELINE_CATALOG.filter((e) =>
-    e.aliases.some((a) => q.includes(a)),
-  );
+  const containing = DELIVER_PIPELINE_CATALOG.filter((e) => e.aliases.some((a) => q.includes(a)));
   return containing.length === 1 ? containing[0] : null;
 }
 
@@ -168,9 +179,7 @@ export function resolveDeliverJob(
  *  job. The rules (channels + targets) live in the step
  *  params — configuration the operator changes through
  *  configureJob, never code. */
-export function buildDeliverPipelineJobDefinition(
-  def: DeliverJobDefinition,
-): unknown {
+export function buildDeliverPipelineJobDefinition(def: DeliverJobDefinition): unknown {
   return {
     jobId: def.id,
     name: `Deliver — ${def.sourceId} ${def.dataset} (${def.universe.label})`,
@@ -200,8 +209,9 @@ export function buildDeliverPipelineJobDefinition(
 /** Every raw deliver-job definition, in catalog order. */
 export function buildAllDeliverPipelineJobDefinitions(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings = {},
 ): unknown[] {
-  const registry = buildDeliverJobRegistry(env);
+  const registry = buildDeliverJobRegistry(env, settings);
   return DELIVER_PIPELINE_CATALOG.map((entry) => {
     const def = registry.get(entry.jobId);
     if (!def) {
@@ -223,24 +233,20 @@ export async function ensureDeliverPipelineJobs(
   control: JobPipelineControl,
   stores: JobPipelineStores,
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings = {},
 ): Promise<string[]> {
   const ensured: string[] = [];
   // #7245 — one list read, not one read per job (see the feed
   // ensure's note): the per-job getDefinition was 16,400 SELECTs
   // per Data Providers panel read. Same rows, same compare.
-  const storedById = new Map(
-    (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
-  );
-  for (const raw of buildAllDeliverPipelineJobDefinitions(env)) {
+  const storedById = new Map((await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]));
+  for (const raw of buildAllDeliverPipelineJobDefinitions(env, settings)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a
     // re-definition for other drift must not revert it.
     const effective = withSchedulePreserved(raw, existing);
-    if (
-      existing &&
-      JSON.stringify(existing.rawConfig) === JSON.stringify(effective)
-    ) {
+    if (existing && JSON.stringify(existing.rawConfig) === JSON.stringify(effective)) {
       ensured.push(jobId);
       continue;
     }
@@ -303,7 +309,7 @@ export const DELIVER_NOT_CONFIGURED = "DELIVER_JOB_NOT_CONFIGURED";
  * the door the screener's deliver stage calls (market outcomes
  * through deliverWorkflowScreenOutcome, goal outcomes through
  * deliverWorkflowGoalScreenOutcome, both behind the one door in
- * src/services/screenerPipelineJobs.ts). The signature mirrors
+ * src/supra/supraflo/adapters/screenerPipelineJobs.ts). The signature mirrors
  * ScreenerStepDeps["deliverOutcome"] structurally; the parity
  * test (tests/screener_deliver_generic_5826.test.ts) pins the two
  * together by passing one fake sink to both.
@@ -344,7 +350,7 @@ function stringParam(value: unknown): string | null | undefined {
  * Issue #5826 — this unit's serve output: the hand-off itself,
  * or its shard's entry of the per-shard map the engine hands a
  * sharded unit (the bespoke screener step's priorFor idiom,
- * src/services/screenerPipelineJobs.ts — the map read, not a
+ * src/supra/supraflo/adapters/screenerPipelineJobs.ts — the map read, not a
  * rule, so it lives here rather than as a cross-module import).
  */
 function screenerPriorFor(input: unknown, shardKey: string | null): Record<string, unknown> {
@@ -473,10 +479,7 @@ async function deliverScreenerOutcome(
  * argument); this function exists so a registry built for
  * tests can add the deliver step alone.
  */
-export function registerDeliverStep(
-  registry: JobStepRegistry,
-  deps: DeliverStepDeps,
-): void {
+export function registerDeliverStep(registry: JobStepRegistry, deps: DeliverStepDeps): void {
   registry.register(DELIVER_APPLY_STEP, async (ctx: JobStepContext) => {
     // Issue #5826 — the screener application routes before the
     // channel path: it names no deliver job and consults neither
@@ -484,8 +487,7 @@ export function registerDeliverStep(
     if (ctx.params.screener === true) {
       return deliverScreenerOutcome(ctx, deps);
     }
-    const deliverJobId =
-      typeof ctx.params.deliverJobId === "string" ? ctx.params.deliverJobId : "";
+    const deliverJobId = typeof ctx.params.deliverJobId === "string" ? ctx.params.deliverJobId : "";
     const def = deps.registry.get(deliverJobId);
     if (!def) {
       throw new Error(
@@ -526,15 +528,13 @@ export function registerDeliverStep(
         generatedStore: deps.generatedStore,
         deliveryStore: deps.deliveryStore,
         senders: deps.senders,
-        ...(deps.unconfiguredReasons
-          ? { unconfiguredReasons: deps.unconfiguredReasons }
-          : {}),
+        ...(deps.unconfiguredReasons ? { unconfiguredReasons: deps.unconfiguredReasons } : {}),
         ...(deps.suppressor ? { suppressor: deps.suppressor } : {}),
       },
       def.id,
       {
         trigger: ctx.trigger,
-      kind: ctx.runKind,
+        kind: ctx.runKind,
         runId: ctx.runId,
         ...(stringParams(ctx.params.channels)
           ? { channels: stringParams(ctx.params.channels) }
@@ -639,18 +639,14 @@ export async function buildDeliverJobSurfaceView(args: {
         state: args.pipeline.instance?.state ?? "idle",
         currentRunId: args.pipeline.instance?.currentRunId ?? null,
         lastRunStatus: args.pipeline.latestRun?.outcome ?? null,
-        lastRunAt:
-          args.pipeline.latestRun?.finished ??
-          args.pipeline.latestRun?.started ??
-          null,
+        lastRunAt: args.pipeline.latestRun?.finished ?? args.pipeline.latestRun?.started ?? null,
         stages: args.pipeline.stages,
       }
     : null;
   let nextScheduledRun: string | null = null;
   const schedule = args.pipeline?.definition.config.schedule;
   if (schedule?.enabled) {
-    const anchor =
-      args.pipeline?.instance?.runStartedAt ?? deliver?.lastRun?.startedAt ?? null;
+    const anchor = args.pipeline?.instance?.runStartedAt ?? deliver?.lastRun?.startedAt ?? null;
     const cadence = def?.cadenceMinutes ?? null;
     if (anchor && cadence) {
       const at = Date.parse(anchor);

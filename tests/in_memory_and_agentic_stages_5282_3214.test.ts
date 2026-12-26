@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EPHEMERAL_GUARANTEE_CONTRACT } from "../src/data/jobPipelinePorts";
-import { buildEphemeralGuaranteeNotice, resolveExecutionMode } from "../src/supra/supraflo/config/jobPipelineConfig";
-import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { runStageInMemory } from "../src/services/stageInMemoryExecution";
-import { executeAgenticStageControl, parseStageControlIntent } from "../src/services/agenticStageControl";
+import { buildEphemeralGuaranteeNotice, resolveExecutionMode } from "../src/supra/supraflo/core/jobPipelineConfig";
+import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+import { runStageInMemory } from "../src/supra/supraflo/core/stageInMemoryExecution";
+import { executeAgenticStageControl, parseStageControlIntent } from "../src/supra/supraflo/core/agenticStageControl";
 
 describe("5282 in-memory stage execution with ephemeral guarantees", () => {
   it("resolves durability axis and returns explicit ephemeral guarantee notice when in-memory", () => {

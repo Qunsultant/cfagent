@@ -9,13 +9,14 @@
  * replayed still-valid delivery was processed twice (the "event
  * deduplication" docstring was false: the ID was minted fresh per call).
  *
- * Harness follows the repo patterns: MockSqlStorage + DatabaseORM from
+ * Harness follows the repo patterns: FakeD1Database + DatabaseORM from
  * tests/agentic_payments.test.ts, valid signatures via computeHmacSha256Hex
  * (as in tests/inbound_webhook_failclosed.test.ts).
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
+import { MockD1Database } from "./mock-d1";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import { WEBHOOK_REPLAY_TTL_MS, deriveTradingViewNonce, deriveETradeNonce, deriveNlqNonce, OrmReplayStore, MemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
@@ -25,24 +26,24 @@ const TV_SECRET = "unit-test-tv-secret";
 const ET_SECRET = "unit-test-etrade-secret";
 
 function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("sess_replay_test");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   return orm;
 }
 
+let sharedD1 = new MockD1Database();
 function tvEnv(): Env {
   // No ETRADE_ENVIRONMENT set, so the environment resolves to live
   // (PROD default) — the live-env assertions below apply.
-  return { TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET } as Env;
+  return { AGENT_DB: sharedD1, TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET } as Env;
 }
 
 function tvSandboxEnv(): Env {
-  return { TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET, ETRADE_ENVIRONMENT: "sandbox" } as Env;
+  return { AGENT_DB: sharedD1, TRADINGVIEW_WEBHOOK_SECRET: TV_SECRET, ETRADE_ENVIRONMENT: "sandbox" } as Env;
 }
 
 function etEnv(): Env {
-  return { ETRADE_WEBHOOK_SECRET: ET_SECRET } as Env;
+  return { AGENT_DB: sharedD1, ETRADE_WEBHOOK_SECRET: ET_SECRET } as Env;
 }
 
 // ===========================================================================
@@ -53,6 +54,7 @@ describe("TradingView inbound replay protection (#143 P0)", () => {
   let orm: DatabaseORM;
   beforeEach(() => {
     orm = makeOrm();
+    sharedD1 = new MockD1Database();
   });
 
   const BODY = JSON.stringify({ ticker: "NVDA", action: "BUY", quantity: 2 });
@@ -127,6 +129,7 @@ describe("E*TRADE inbound replay protection (#143 P0)", () => {
   let orm: DatabaseORM;
   beforeEach(() => {
     orm = makeOrm();
+    sharedD1 = new MockD1Database();
   });
 
   async function send(payload: Record<string, unknown>) {

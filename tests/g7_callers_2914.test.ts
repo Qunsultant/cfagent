@@ -49,7 +49,7 @@ import {
   shardsForUniverse,
   startStockScreenWorkflowOrNull,
 } from "../src/workflows/screenExecutionBroker";
-import { startScheduledShardedChain } from "../src/workflows/startScheduledShardedChain.deprecated";
+import { startScheduledShardedChain } from "../archive/src/workflows/startScheduledShardedChain.deprecated";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
@@ -256,7 +256,7 @@ describe("caller pins (#2914)", () => {
       // Workflow execution seams: the adapter's canned steps
       // drive the injected runner (the test-only seam); the
       // retired flow stays listed while frozen.
-      ["src/workflows/inMemoryWorkflowAdapter.ts", "workflow runner seam"],
+      ["src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts", "workflow runner seam"],
     ]);
     const offenders: string[] = [];
     /** Issue #4247 — allow-list keys use "/", the walk yields "\" on Windows. */
@@ -287,7 +287,8 @@ describe("caller pins (#2914)", () => {
     // writing no canonical row on the read path.
     const text = read("supra/suprares/doors/screenerDoors.ts");
     expect(text).toContain("LATEST_KEYS");
-    expect(text).toContain("screener:latest.pdf");
+    // #8007: key families live in core (screenerArtifactPlan).
+    expect(read("supra/suprares/core/screenerArtifactPlan.ts")).toContain("screener:latest.pdf");
     expect(text).not.toContain("mas_reports");
     expect(text).not.toContain("storeReportAtGeneration");
     expect(text).not.toContain("persistRun");

@@ -51,7 +51,7 @@ import {
   type GoldenTaskExecution,
 } from "../src/services/meshGoldenTasks";
 import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { ScheduledGoal } from "../src/schedule";
 

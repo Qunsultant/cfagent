@@ -29,26 +29,29 @@ import { D1FeedDatasetStore, createD1FeedDatasetDb } from "@supra/tap";
 import { D1EnrichedDatasetStore, createD1EnrichedDatasetDb } from "../src/data/d1EnrichedDatasetAdapter";
 import { D1AnalyzedDatasetStore, createD1AnalyzedDatasetDb } from "../src/data/d1AnalyzedDatasetAdapter";
 import { D1GeneratedDatasetStore, createD1GeneratedDatasetDb } from "../src/data/d1GeneratedDatasetAdapter";
-import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../src/data/d1DeliveryDatasetAdapter";
-import { JobPipelineControl } from "../src/services/jobPipelineEngine";
+import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
+import { JobPipelineControl } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
-import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
-import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
-import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureChainPipelineJobs } from "../src/services/chainPipelineJobs";
+import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
+import { ensureAnalyzePipelineJobs } from "../src/supra/supraflo/adapters/analyzePipelineJobs";
+import { ensureGeneratePipelineJobs } from "../src/supra/supraflo/adapters/generatePipelineJobs";
+import { ensureChainPipelineJobs } from "../src/supra/supraflo/adapters/chainPipelineJobs";
 import { ensureSeedingJobDefinition, runSeedingJob, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchCompanyFundamentals, MarketDataResearchHistoricalBar, MarketDataResearchQuote } from "../src/types";
 
 const MIG = path.resolve(__dirname, "../src/data/migrations");
-const T0 = Date.parse("2026-12-11T12:00:00.000Z");
+// Time-invariant: the feed staleness guard reads the real clock, so a
+// fixed T0 rots (the 2026-12-11 snapshot went stale on 2026-12-21 and
+// turned shard 3 red on main, blocking unrelated merges).
+const T0 = Date.now() - 3600_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = Array.from({ length: 101 }, (_, i) => `S${i}`);
 const FEED_ID = "yahoo-quotes";
@@ -110,7 +113,7 @@ async function makeCold() {
   const deliveryStore = new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(db));
   const universes = new D1IndexListStore(createD1IndexListDb(db));
   await universes.store({
-    index: "nasdaq100", snapshotDate: "2026-12-11",
+    index: "nasdaq100", snapshotDate: iso(T0).slice(0, 10),
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia", sourceLabel: "Wikipedia (index table)",
     derivedFromHoldings: false, nowIso: iso(T0 - 3600_000),
@@ -144,6 +147,7 @@ async function makeCold() {
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const feedDeps: FeedStepDeps = {
     registry: buildFeedJobRegistry({}),
+    now: () => new Date(T0),
     providerFor: (def: FeedJobDefinition) => fakeProvider(def.sourceId),
     universeStore: universes, datasetStore, shardsFor, indexRefresh: null,
   };
@@ -178,7 +182,7 @@ describe("#7523 cold database run path", () => {
   it("migration DDL-only + seeding inserts every parent the run path references", async () => {
     const { d1 } = await makeCold();
     expect(d1.sqlite.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    expect(d1.count("job_pipeline_definitions")).toBe(53);
+    expect(d1.count("job_pipeline_definitions")).toBe(53); // #8439 migration removed (52) + #8436 clean-reseed
     expect(d1.count("job_pipeline_definition_versions")).toBe(53);
     expect(d1.count("users", "WHERE user_login='system'")).toBe(2);
     expect(d1.count("mas_index_members")).toBe(101);

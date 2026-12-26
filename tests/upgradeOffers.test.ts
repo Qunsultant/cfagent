@@ -22,9 +22,9 @@ import {
 } from "../src/data/billingPolicyPorts";
 import type { CommercialAccountRecord, CommercialStore } from "../src/data/commercialPorts";
 import type { FreeRunCounter } from "../src/data/freeRunCounterPorts";
-import type { ApprovedFreeQuota } from "../src/data/approvedFreeQuotaPorts";
+import type { ApprovedFreeQuota } from "@supra/sec";
 import type { ReferralCreditPort } from "../src/data/lifecyclePorts";
-import type { FreeAccessGrantPort, FreeAccessGrantRecord } from "../src/data/freeAccessGrantPorts";
+import type { FreeAccessGrantPort, FreeAccessGrantRecord } from "@supra/sec";
 import type { OfferSuppressionPort } from "../src/data/offerSuppressionPorts";
 import type { PriceCatalogue, PriceEntry } from "../src/data/priceCataloguePorts";
 import type { ProductRecord, ProductStore } from "../src/data/productPorts";

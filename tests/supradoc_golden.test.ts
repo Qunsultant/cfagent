@@ -5,7 +5,7 @@ import { generateReport } from "../src/supra/supradoc/core/engine";
 import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
 import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
 import type { SupraDocGenerateRequest } from "../src/supra/supradoc/core/types";
-import type { GenerateJobDefinition } from "../src/services/generateJobs";
+import type { GenerateJobDefinition } from "@supra/doc";
 import type { AnalyzedDatasetArtifact } from "../src/data/analyzedDatasetPorts";
 import type { DataProviderId, IndexId } from "../src/trading";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
@@ -449,11 +449,12 @@ describe("formats with no renderer fail by name, never silently", () => {
     formats: SupraDocGenerateRequest["formats"];
     artifact: unknown;
   }> = [
-    { type: "research", formats: ["csv", "xlsx", "markdown"], artifact: researchReport() },
-    { type: "opportunity-hunt", formats: ["csv", "xlsx", "markdown"], artifact: huntResult() },
-    { type: "discovery", formats: ["csv", "xlsx", "markdown"], artifact: discoveryInput() },
-    { type: "goal-screen", formats: ["markdown"], artifact: goalScreenResult() },
-    { type: "options", formats: ["markdown"], artifact: optionsResult() },
+    // Markdown is NOT here: it is an advertised selectable format
+    // for every type (#7800), so the canonical payload renders it
+    // (asserted below) — only formats with no renderer fail by name.
+    { type: "research", formats: ["csv", "xlsx"], artifact: researchReport() },
+    { type: "opportunity-hunt", formats: ["csv", "xlsx"], artifact: huntResult() },
+    { type: "discovery", formats: ["csv", "xlsx"], artifact: discoveryInput() },
   ];
 
   it.each(unsupported)(
@@ -476,6 +477,26 @@ describe("formats with no renderer fail by name, never silently", () => {
     },
   );
 
+  it.each([
+    { type: "research" as const, artifact: researchReport() },
+    { type: "opportunity-hunt" as const, artifact: huntResult() },
+    { type: "discovery" as const, artifact: discoveryInput() },
+    { type: "goal-screen" as const, artifact: goalScreenResult() },
+    { type: "options" as const, artifact: optionsResult() },
+  ])("$type markdown: advertised format renders the canonical payload", async ({ type, artifact }) => {
+    const result = await generateReport({
+      type,
+      formats: ["markdown"],
+      analyzedArtifact: artifact,
+      config: { finishedAtIso: FINISHED_AT },
+      generationId: `golden-markdown-${type}`,
+      userLogin: "tester",
+    });
+    expect(result.outcomes).toHaveLength(1);
+    expect(result.outcomes[0].status).toBe("generated");
+    expect(result.outcomes[0].body).toBeTruthy();
+  });
+
   it("the research workbook seam is named as the reason (DO-resident, OODA slice owns it)", async () => {
     const result = await generateReport({
       type: "research",
@@ -486,7 +507,7 @@ describe("formats with no renderer fail by name, never silently", () => {
       userLogin: "tester",
     });
     expect(result.outcomes[0].status).toBe("failed");
-    expect(result.outcomes[0].error).toMatch(/workbook|ResearchAgent/i);
+    expect(result.outcomes[0].error).toMatch(/workbook|ResearchExecutor/i);
   });
 });
 

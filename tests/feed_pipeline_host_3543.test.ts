@@ -49,7 +49,7 @@ import {
   pipelineJobIds,
   PIPELINE_TASK_ID_PREFIX,
   type ScheduledTasksPipelineDeps,
-} from "../src/agents/scheduledTasksPipeline";
+} from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -64,10 +64,10 @@ import {
   stageMessage,
   stageIdempotencyKey,
   STAGE_IDS_BY_FAMILY,
-} from "../src/workflows/stageMessage";
+} from "../src/supra/supraflo/core/stageMessage";
 import type { Env } from "../src/types";
-import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
+import { createJobPipelineWorkflowDeps } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { MockD1Database } from "./mock-d1";
 
@@ -185,7 +185,6 @@ describe("pipeline host wiring (#3543)", () => {
     expect(pipelineDeliverJobIds()).toHaveLength(4); // #7523: 19 -> 4
     expect(pipelineChainJobIds()).toHaveLength(4); // #7523: 19 -> 4
     const ids = [
-      "suprapod-migration", // #7654 migration job
       "supraflo-seeding", // #7523 permanent seeding job
       ...pipelineJobIds(),
       ...pipelineEnrichJobIds(),
@@ -202,7 +201,6 @@ describe("pipeline host wiring (#3543)", () => {
     // monthly interval; the enrich/analyze/generate/deliver families
     // keep their own 60-minute defaults, untouched by S1.
     const monthlyIds = new Set([
-      "suprapod-migration",
       "supraflo-seeding",
       ...pipelineJobIds(),
       ...pipelineChainJobIds(),

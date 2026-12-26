@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { NativeMonetizationGate, type NativeCommercialAccount } from "../src/services/nativeMonetization";
 import { StripeCheckoutAdapter, type StripeCheckoutClient } from "../src/services/stripeCheckoutAdapter";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
-import { InMemoryFreeAccessGrantAdapter } from "../src/data/inMemoryFreeAccessGrantAdapter";
+import { InMemoryFreeAccessGrantAdapter } from "@supra/sec";
 import type { CheckoutPorts } from "../src/services/checkoutPorts";
 
 const NOW = Date.UTC(2026, 10, 13, 12, 0, 0);

@@ -115,8 +115,8 @@ import type { CommercialStore } from "../../../data/commercialPorts";
 import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
-import type { UserProfileStore } from "../../../data/profilePorts";
+import { createProfileAdapter } from "@supra/sec";
+import type { UserProfileStore } from "@supra/sec";
 import type {
   TenantChannelStore,
   TenantChannelConfig,
@@ -124,8 +124,8 @@ import type {
 import {
   createStoreOperatorsAdapter,
   listEffectiveOperatorLogins,
-} from "../../../data/createStoreOperatorsPorts";
-import type { StoreOperators } from "../../../data/storeOperatorsPorts";
+} from "@supra/sec";
+import type { StoreOperators } from "@supra/sec";
 import { IAAA_MEMBERSHIP_KEY_PREFIX, listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
 import { createMembership, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { provisionBootstrapAdmins } from "@supra/sec/membership/iaaaBootstrap";
@@ -157,9 +157,10 @@ import {
   verifyRecreate,
   type LegReport,
   type RecreateStep,
-} from "../../../data/schemaComponent/recreateRunner.deprecated";
+} from "../../../data/schemaComponent/recreateRunner";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { workerInstanceStub } from "./workerInstanceDispatch";
 
 // ---------------------------------------------------------------------------
 // Context + seams
@@ -195,7 +196,7 @@ export interface DataLifecycleRouteDeps {
   stores?: DataLifecycleKvStores;
   /** Test seam: AuditLog store (default: createWiredAuditStore(env)). */
   auditStore?: AuditStore;
-  /** Test seam: per-login instance stub (default: ORCHESTRATOR_AGENT addressing). */
+  /** Test seam: per-login instance stub (default: in-Worker dispatch, #8559). */
   fetchInstance?: (
     login: string,
   ) => { fetch(req: Request): Promise<Response> } | null;
@@ -712,18 +713,9 @@ function defaultInstanceStub(
   login: string,
 ): InstanceStub | null {
   if (deps.fetchInstance) return deps.fetchInstance(login);
-  const ns = (
-    deps.env as unknown as {
-      ORCHESTRATOR_AGENT?: {
-        idFromName(name: string): unknown;
-        get(id: unknown): InstanceStub;
-      };
-    }
-  ).ORCHESTRATOR_AGENT;
-  if (!ns || typeof ns.idFromName !== "function" || typeof ns.get !== "function") {
-    return null;
-  }
-  return ns.get(ns.idFromName(login));
+  // #8559: production dispatch is in-Worker (D1 state); the
+  // recreate-schema DO leg answers its named blocker there.
+  return workerInstanceStub(deps.env, login);
 }
 
 async function forward(

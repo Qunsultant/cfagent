@@ -68,7 +68,7 @@ export class D1JobOutcomeStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/doSqliteJobOutcomeAdapter" },
+      { component: "supra/suprarec/d1JobOutcomeAdapter" },
     );
   }
 
@@ -107,7 +107,7 @@ export class D1JobOutcomeStore {
       createdAt: input.createdAt ?? prev?.createdAt ?? now,
     };
     await this.exec(
-      "INSERT INTO mas_job_outcomes (id, kind, trigger, status, scanned, matched, coded_error, report_url, pdf_key, xlsx_key, csv_key, delivery_json, origin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO mas_job_outcomes (id, kind, trigger, status, scanned, matched, coded_error, report_url, pdf_key, xlsx_key, csv_key, delivery_json, origin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       merged.id,
       merged.kind,
       merged.trigger,
@@ -168,14 +168,14 @@ export class D1JobOutcomeStore {
     try {
       await this.prune({ now: () => nowMs });
     } catch (err) {
-      this.log.warn("doSqliteJobOutcomeAdapter.prune_failed", {
+      this.log.warn("d1JobOutcomeAdapter.prune_failed", {
         message: "[job-outcomes] prune failed:",
         error: err instanceof Error ? err.message : String(err),
       });
       return false;
     }
     await this.exec(
-      "INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', ?)",
+      "INSERT OR REPLACE INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', ?)",
       new Date(nowMs).toISOString()
     );
     return true;

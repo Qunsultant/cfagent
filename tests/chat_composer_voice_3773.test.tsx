@@ -310,18 +310,16 @@ const chatState = vi.hoisted(() => ({
   status: "ready" as string,
 }));
 
-vi.mock("@cloudflare/ai-chat/react", () => ({
-  useAgentChat: () => ({
+vi.mock("../src/client/chat/workerChatClient", () => ({
+  useWorkerChat: () => ({
     messages: chatState.messages,
     sendMessage: chatState.sendMessage,
     status: chatState.status,
     error: null,
     connectionError: null,
+    reconnect: vi.fn(),
+    readyState: 1,
   }),
-}));
-
-vi.mock("agents/react", () => ({
-  useAgent: () => ({ reconnect: vi.fn(), readyState: 1 }),
 }));
 
 vi.mock("../src/client/StockCopilotPanel", () => ({

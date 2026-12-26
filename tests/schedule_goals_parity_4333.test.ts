@@ -32,13 +32,13 @@ import {
   resolveGoalScheduleSections,
   resolveQueueScheduleDefaultSection,
   resolveQueueScheduleSections,
-} from "../src/config/scheduleSections";
+} from "@supra/tik/config";
 import {
   SCHEDULE_ROW_BASE_COLUMNS,
   SCHEDULE_ROW_SURFACES,
   defaultScheduleRowColumns,
   resolveScheduleRowColumns,
-} from "../src/config/scheduleRowModes";
+} from "@supra/tik/config";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const goalsPanel = readFileSync(

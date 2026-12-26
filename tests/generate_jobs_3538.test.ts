@@ -26,7 +26,7 @@ import {
   validateGenerateReportKinds,
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";

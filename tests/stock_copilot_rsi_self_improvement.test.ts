@@ -10,7 +10,7 @@ import {
   isStockCopilotRsiMode,
   COPILOT_RSI_MODE_SETTING_KEY,
 } from "../src/services/stockCopilotRsiMode";
-import { controlStockCopilotViaDoor } from "../src/agents/orchestrator/meshStockCopilotDoor";
+import { controlStockCopilotViaDoor } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import {
   createStockCopilotPositionPort,

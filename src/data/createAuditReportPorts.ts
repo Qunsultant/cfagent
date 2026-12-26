@@ -1,6 +1,6 @@
 /**
  * Issue #1688 ([AGENTIC] Slice 3) — composition root for audit
- * + report ports (mirrors src/data/createChainSchedulePorts.ts).
+ * + report ports (mirrors src/supra/supratik/adapters/createChainSchedulePorts.ts).
  *
  * This is the ONLY module besides the adapters that may
  * touch the AGENT_DB binding, and it never lets a missing

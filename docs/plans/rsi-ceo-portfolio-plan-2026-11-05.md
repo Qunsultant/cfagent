@@ -1,6 +1,6 @@
 # RSI-CEO — Organization and Strategy Platform Plan
 
-_Author: `#ceo-aimp` · 2026-11-05 · Domain: [`docs/agentic-org/platforms.md`](../agentic-org/platforms.md) §1 (CEO — Organization and strategy platform), §5 (governed RSI), §6B (frameworks as executable controls) · Mission contract: [`mission.md`](../agentic-org/mission.md) §4_
+_Author: `#ceo-aimp` · 2026-11-05 · Domain: [`docs/supra/hubs/README.md`](../supra/hubs/README.md) §1 (CEO — Organization and strategy platform), §5 (governed RSI), §6B (frameworks as executable controls) · Mission contract: [`mission.md`](../agentic-org/mission.md) §4_
 
 Status: **proposed** — candidate 1 is bounded and ready for an issue; candidates 2–3 are deferred until candidate 1's outcome is measured.
 
@@ -8,10 +8,10 @@ Status: **proposed** — candidate 1 is bounded and ready for an issue; candidat
 
 The CEO platform does not write product code. It owns the two things that make every other platform's improvement *countable*: **a portfolio that is true**, and **a decision record that explains why the next cycle was chosen** (mission §6: `cycle 1 result → explains cycle 2 selection`).
 
-| platforms.md element | What exists in this repo today | Gap |
+| hubs/README.md element | What exists in this repo today | Gap |
 |---|---|---|
 | Governance — who decides, approves, accepts risk | [`gitops.md`](../agents/gitops.md) §22 Policy Gate, §11 merge queue, §15 completion reports, `lane:*` ownership labels | Decision rights are stated **per rule**, never as one authority matrix an agent can consult |
-| Domain practice | Balanced Scorecard / OKRs (platforms.md recommendation) | No objective register; no scorecard; objectives live only in issue prose |
+| Domain practice | Balanced Scorecard / OKRs (hubs/README.md recommendation) | No objective register; no scorecard; objectives live only in issue prose |
 | Architecture — capabilities, services, dependencies | Program issues with explicit dependency lines (e.g. #3216 → #3231 → #3232 → #3233 → #2853) | Dependencies are correct **inside one program** and invisible **across** programs |
 | Operating model | issue → branch → PR → merge → post-merge verification (gitops §11) | No portfolio-level cadence: nothing states which program is next or why |
 | Assurance | Policy Gate + required checks + independent review | Enforcement is strong; nothing independently audits **claims of progress** |
@@ -80,7 +80,7 @@ States are fixed: `proposed`, `in-progress`, `in-review`, `blocked`, `done`, `re
 
 ## 5. Deferred candidates (not approved for this cycle)
 
-**C2 — Outcome field in the §15 completion report.** Add `Outcome: observed | not-yet-observable | negative` to the report template and require `not-yet-observable` rows to come back with a checkpoint. Directly targets F2. Deferred because it is a governance-template change, which platforms.md §5 classifies as the third kind of change — human-governed approval path, not an agent's call.
+**C2 — Outcome field in the §15 completion report.** Add `Outcome: observed | not-yet-observable | negative` to the report template and require `not-yet-observable` rows to come back with a checkpoint. Directly targets F2. Deferred because it is a governance-template change, which hubs/README.md §5 classifies as the third kind of change — human-governed approval path, not an agent's call.
 
 **C3 — `docs/agents/authority-matrix.md`.** One table: decision → may agents take it → who must approve → evidence required. Targets F3. Deferred because it duplicates rules currently spread across `AGENTS.md` and gitops §22; consolidating them is a governance edit that a human owner should ratify, and doing it before candidate 1 measures anything risks a second unmaintained document — exactly F1.
 
@@ -93,14 +93,14 @@ States are fixed: `proposed`, `in-progress`, `in-review`, `blocked`, `done`, `re
 | P2 | Two weekly reconciliations | 0 contradictions vs GitHub at two consecutive snapshots |
 | P3 | Decide C2 on measured cost | Register rows that stayed `in-progress` > 3 cycles with no evidence → the data C2 needs |
 
-Mapping to platforms.md §7: this plan is phase 6 (cross-platform RSI) applied to the *coordination* plane — it makes the improvement portfolio auditable, without touching phases 1–5's research/trading controls.
+Mapping to hubs/README.md §7: this plan is phase 6 (cross-platform RSI) applied to the *coordination* plane — it makes the improvement portfolio auditable, without touching phases 1–5's research/trading controls.
 
 ## 7. Authority — what this platform does not decide
 
 - Repository settings, branch protection, merge-queue policy: human owner (`AGENTS.md`).
-- Governance and evaluation-system changes (C2's template, C3's matrix, any change to how success is judged): human approval, per platforms.md §5.
+- Governance and evaluation-system changes (C2's template, C3's matrix, any change to how success is judged): human approval, per hubs/README.md §5.
 - Promotion of a candidate to `done`: independent review plus post-merge CI, never self-certified (mission §2, "The candidate builders must not control final passing criteria").
-- Investment, live-trading, and risk limits: outside this platform entirely (platforms.md §4).
+- Investment, live-trading, and risk limits: outside this platform entirely (hubs/README.md §4).
 
 ## 8. Next-cycle trigger
 

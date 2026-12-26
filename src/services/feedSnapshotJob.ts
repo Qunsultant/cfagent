@@ -81,7 +81,7 @@ export async function executeFeedSnapshotJob(
       throw new Error(`feed.snapshot job requires valid ticker symbols; got '${String(entry?.symbol)}'.`);
     }
   }
-  const store = (await buildOptionsDiscoveryPorts(deps.env as { AGENT_DB?: unknown }, { sql: deps.sql as never })).feedSnapshots; // #7893 D1
+  const store = (await buildOptionsDiscoveryPorts(deps.env as { AGENT_DB?: unknown })).feedSnapshots; // #7893 D1
   const etrade = deps.createETradeService(userLogin, payload.environment);
   const agent = new OptionsDataAgent(
     new DynamicOptionsScreener(etrade.client as never),

@@ -1,0 +1,3 @@
+### Fixed
+
+- Closure watchdog successor proof (#8112) now judges absorption against the successor's merge-commit tree, not current main: the bundle builder compares old-head blobs to the `successor_merge_commit` tree (identical/moved/deleted evidence names that tree), fails closed with no evidence when the successor is unmerged or has no merge commit, and the verifier requires `successor_merge_commit` for a merged successor. Post-merge main edits/import rewires no longer un-absorb files a successor carried (held simulation pairs #8067/#8235, #8073/#8268, #8069/#8269), a file that only reached main later is not absorbed by that successor, and an unmerged successor still leaves the old PR open (#8150). gitops §11 and anti-work-loss §3.1a updated in the same PR.

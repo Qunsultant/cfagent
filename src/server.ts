@@ -27,14 +27,15 @@ import {
   resolveApiIngressMode,
 } from "./config/apiIngressModes";
 
-import { handleVoiceWebSocketConnection, createOrchestratorVoiceTurnForwarder } from "./trading";
+import { handleVoiceWebSocketConnection } from "./trading";
+import { createWorkerVoiceTurnForwarder } from "./server/routes/workerChannelContext";
 import { acceptMarketQuotesWebSocket } from "./services/marketStream";
 
 import { registerServerPortBuilders } from "./data/registerServerPortBuilders";
 import { aspectTransactionRunner } from "./data/transactionRunner";
 import { registerTransactionRunner } from "./data/transactionRunnerProvider";
 import { resolveJobPipelineControlObservers } from "./observability/otelJobPipelineObservers";
-import { setJobPipelineControlOtelResolver } from "./services/jobPipelineControlFactory";
+import { setJobPipelineControlOtelResolver } from "./supra/supraflo/core/jobPipelineControlFactory";
 
 registerServerPortBuilders();
 
@@ -63,7 +64,7 @@ import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } 
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
 import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
-import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
+import { handleMessagingSagaRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
 import { handlePlatformTelemetryRoutes, handlePlatformRetrievalRoutes, handlePlatformMcpRoutes, handlePlatformPaymentsRoutes, handlePlatformBrowserRoutes } from "./server/routes/platform";
 import { handleOtelRoutes } from "./server/routes/otel";
 import { handleOtelArchiveRoutes } from "./server/routes/otelArchive";
@@ -83,16 +84,9 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 // src/server/exports.ts (per-class justifications there); server.ts
 // re-exports them because wrangler requires every bound DO class to
 // be exported from the entrypoint (Q3, contract §8.3).
-export { OrchestratorAgent } from "./server/exports";
-export { TickerAgent, TICKER_INSTANCE_NAME } from "./server/exports";
-export { BrowserAgent } from "./server/exports";
-export { SlackAgent } from "./server/exports";
-export { AiSearchAgent } from "./server/exports";
-export { SandboxAgent } from "./server/exports";
-export { PaymentsAgent } from "./server/exports";
-export { ScheduledAgent } from "./server/exports";
-export { ResearchAgent } from "./server/exports";
-export { TradingAgent } from "./server/exports";
+// Issue #8485 — OrchestratorAgent retired (v25); no entrypoint DO export remains.
+// Issue #8143 — Ticker/Browser/Slack/AiSearch/Sandbox/Payments retired; no entrypoint exports remain.
+// Issue #8494 — ScheduledAgent retired (v24); no entrypoint export remains.
 export { TradingTradeWorkflow } from "./server/exports";
 export { PaymentWorkflow } from "./server/exports";
 export { CrossDomainSagaWorkflow } from "./server/exports";
@@ -115,7 +109,7 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // #7882 zero coupling: trigger runs jobs once; readiness reads state.
     const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
     if (jobsResponse) return jobsResponse;
-    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
+    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>, request);
     if (gateResponse) return gateResponse;
 
     // Issue #329: static assets never need a session, but `run_worker_first`
@@ -207,11 +201,9 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     if (managedWebhookResponse) return managedWebhookResponse;
     // Slice 5 (#2902): /api/schedule/* moved to src/server/routes/trading.ts —
     // goals, operations, ticks, runs, systems.
-    // Slice 6 (#2902): social family moved to src/server/routes/messaging.ts —
-    // /api/social/brief, /api/social/approval, /api/social/approvals,
-    // /api/social/posts, /api/social/token-health.
-    const messagingSocialResponse = await handleMessagingSocialRoutes(request, env, url, path);
-    if (messagingSocialResponse) return messagingSocialResponse;
+    // #7884: social delivery is SupraPub registry operations
+    // (/api/v2/pub/social-*, core-early v2 dispatch) — the legacy
+    // /api/social/* hand dispatch is deleted, no alias.
     // #7780: SupraSec doors dispatch once, in the unified domain
     // apps (core-early handleV2HttpRequest); no second auth-handler
     // call in this chain.
@@ -301,14 +293,12 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
         const wsPort = createCloudflareWsUpgradePort();
         const { client: clientWs, server: serverWs } = wsPort.acceptPair();
 
-        // Issue #815: the worker isolate has no ORM (an ORM wraps a
-        // specific Durable Object's storage.sql), so voice turns are
-        // forwarded per-turn to the session user's orchestrator DO, whose
-        // POST /trading/voice/turn route runs the voice service against
-        // the DO's real ORM. The forwarder keys the DO instance by, and
-        // sets the identity header from, the verified session login above
+        // Issue #8483: voice turns run Worker-side over D1 deps
+        // (the shared voice desk handler in this isolate); no
+        // OrchestratorAgent DO forward remains. The forwarder sets
+        // the identity header from the verified session login above
         // — never from caller input.
-        const forwardVoiceTurn = createOrchestratorVoiceTurnForwarder(env, userLogin);
+        const forwardVoiceTurn = createWorkerVoiceTurnForwarder(env, userLogin);
         handleVoiceWebSocketConnection(serverWs, env, undefined, userLogin, forwardVoiceTurn).catch((err: unknown) =>
           structuredLog.warn("voice.connection_failed", {
             message: "Voice WebSocket connection failed",

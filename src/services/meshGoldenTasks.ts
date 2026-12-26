@@ -34,6 +34,7 @@
  * not exercise are not claimed here — the catalog is the claim's
  * scope, and it is enumerable.
  */
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 import { AGENTIC_SPEND_AGENT_ID } from "../payments/ledger";
 import type { MeshCapabilityDoorEntry } from "../agents/registry";
 import type {
@@ -94,7 +95,8 @@ export interface GoldenRunOptions {
 export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   {
     id: "chat-screen-run",
-    title: "NLQ-surface stock screen runs as a JobPipelineWorkflow run (S8 path, via the NLQ stock-screen port — the surface the async nlq.execute capability, A2A, and the error fallback bind; since #2488 the chat turn itself reaches the same workflow through the door tasks below)",
+    title:
+      "NLQ-surface stock screen runs as a JobPipelineWorkflow run (S8 path, via the NLQ stock-screen port — the surface the async nlq.execute capability, A2A, and the error fallback bind; since #2488 the chat turn itself reaches the same workflow through the door tasks below)",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: "nlq.execute",
@@ -106,7 +108,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "chat-screen-identity-refusal",
-    title: "NLQ-surface screen refuses with no acting identity, before any workflow start (NLQ stock-screen port)",
+    title:
+      "NLQ-surface screen refuses with no acting identity, before any workflow start (NLQ stock-screen port)",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: "nlq.execute",
@@ -118,10 +121,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run",
-    title: "Chat-turn stock screen through the generated screener door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → mcp_screener_screen_run → door service)",
+    title:
+      "Chat-turn stock screen through the generated screener door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → mcp_screener_screen_run → door service)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, matchedCount: 2 },
@@ -130,10 +134,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-identity-refusal",
-    title: "Chat-turn screen refuses with no acting identity, before any queue or workflow start — since #2496 the SDK loopback carrier refuses the discovered call (mesh_mcp_identity_required); the door's own identity_required refusal still guards the execution layer (#2488)",
+    title:
+      "Chat-turn screen refuses with no acting identity, before any queue or workflow start — since #2496 the SDK loopback carrier refuses the discovered call (mesh_mcp_identity_required); the door's own identity_required refusal still guards the execution layer (#2488)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "refused",
       refusalCode: "mesh_mcp_identity_required",
@@ -142,10 +147,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run-deterministic",
-    title: "Golden pair (#2530): the same chat screen request through the generated screener door in deterministic mode — no interpretation runs, the started command records the deterministic mode, and the run completes through the real flows",
+    title:
+      "Golden pair (#2530): the same chat screen request through the generated screener door in deterministic mode — no interpretation runs, the started command records the deterministic mode, and the run completes through the real flows",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, screenMode: "deterministic", matchedCount: 2 },
@@ -153,10 +159,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run-non-deterministic",
-    title: "Golden pair (#2530): the same chat screen request through the generated screener door in non-deterministic mode — the interpretation step proposes criteria, the deterministic validator gates them, the same pipeline executes, and the started command records the non-deterministic mode",
+    title:
+      "Golden pair (#2530): the same chat screen request through the generated screener door in non-deterministic mode — the interpretation step proposes criteria, the deterministic validator gates them, the same pipeline executes, and the started command records the non-deterministic mode",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, screenMode: "non-deterministic", matchedCount: 2 },
@@ -164,18 +171,25 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-options-strategy-screen",
-    title: "Chat-turn options strategy screen through the mesh options-strategy door (#2581): the reported request — NASDAQ100, bull put credit spreads, max loss <= $30, max profit > $0 — assembled as structured filters and evaluated by the existing options engine seam (runOptionsStrategyAction, options_opportunities), the catalog alias resolved to put_credit_spread and the constraints plumbed in the engine's own field names",
+    title:
+      "Chat-turn options strategy screen through the mesh options-strategy door (#2581): the reported request — NASDAQ100, bull put credit spreads, max loss <= $30, max profit > $0 — assembled as structured filters and evaluated by the existing options engine seam (runOptionsStrategyAction, options_opportunities), the catalog alias resolved to put_credit_spread and the constraints plumbed in the engine's own field names",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: "run_options_strategy_screen",
     expectation: {
       outcome: "completed",
-      facts: { engineCalls: 1, maxPlannedLoss: 30, minMaxProfit: 0.01, strategyTypes: "put_credit_spread" },
+      facts: {
+        engineCalls: 1,
+        maxPlannedLoss: 30,
+        minMaxProfit: 0.01,
+        strategyTypes: "put_credit_spread",
+      },
     },
   },
   {
     id: "chat-trade-approval",
-    title: "Chat trade runs the approval door into TradingTradeWorkflow and executes exactly once on approval (S9 path)",
+    title:
+      "Chat trade runs the approval door into TradingTradeWorkflow and executes exactly once on approval (S9 path)",
     door: "chat-turn",
     className: "TradingAgent",
     operation: "start_trade_approval",
@@ -198,7 +212,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "chat-paid-screen",
-    title: "NLQ-surface paid request: budget door, one PaymentWorkflow start, screener started by the payment flow (S10 path, via the NLQ stock-screen port)",
+    title:
+      "NLQ-surface paid request: budget door, one PaymentWorkflow start, screener started by the payment flow (S10 path, via the NLQ stock-screen port)",
     door: "chat-turn",
     className: "PaymentsAgent",
     operation: "check_payment_budget",
@@ -209,7 +224,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "chat-paid-budget-refusal",
-    title: "NLQ-surface paid request refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (NLQ stock-screen port)",
+    title:
+      "NLQ-surface paid request refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (NLQ stock-screen port)",
     door: "chat-turn",
     className: "PaymentsAgent",
     operation: "check_payment_budget",
@@ -221,10 +237,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-paid-screen",
-    title: "Chat paid request through the generated screener door: budget door, one PaymentWorkflow start, screener started by the payment flow (#2488 door path)",
+    title:
+      "Chat paid request through the generated screener door: budget door, one PaymentWorkflow start, screener started by the payment flow (#2488 door path)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
       facts: { budgetChecks: 1, paymentStarts: 1, screenerStarts: 1, coverageConsumed: 1 },
@@ -232,10 +249,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-paid-budget-refusal",
-    title: "Chat paid request through the generated screener door refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (#2488)",
+    title:
+      "Chat paid request through the generated screener door refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (#2488)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "mcp_screener_screen_run",
+    operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "refused",
       refusalCode: "budget_denied",
@@ -266,7 +284,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "mcp-ai-search",
-    title: "MCP door: ai_search_agent_search reaches AiSearchAgent through the catalog's class-addressing command",
+    title:
+      "MCP door: ai_search_agent_search reaches AiSearchAgent through the catalog's class-addressing command",
     door: "mcp",
     className: "AiSearchAgent",
     operation: "ai_search_agent_search",
@@ -277,7 +296,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "mcp-door-identity-refusal",
-    title: "MCP door negative (census not-exposed): a mesh-door command refuses with no acting-login carrier, before any stub is resolved",
+    title:
+      "MCP door negative (census not-exposed): a mesh-door command refuses with no acting-login carrier, before any stub is resolved",
     door: "mcp",
     className: "ScheduledAgent",
     operation: "list_scheduled_goals",
@@ -290,7 +310,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "a2a-sandbox-status",
-    title: "A2A sandbox surface answers through the real edge under its per-surface credential, degradation stated honestly",
+    title:
+      "A2A sandbox surface answers through the real edge under its per-surface credential, degradation stated honestly",
     door: "a2a",
     className: "SandboxAgent",
     operation: "sandbox.status",
@@ -301,7 +322,8 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "a2a-credential-refusals",
-    title: "A2A edge refuses a wrong credential (401 / -32002) and an unconfigured surface (503 / -32001), #1763 contract",
+    title:
+      "A2A edge refuses a wrong credential (401 / -32002) and an unconfigured surface (503 / -32001), #1763 contract",
     door: "a2a",
     className: "SandboxAgent",
     operation: "sandbox.status",
@@ -317,19 +339,21 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     },
   },
   {
-    id: "agent-as-tool-research",
-    title: "Agent-as-a-tool dispatch runs the ResearchAgent child turn and publishes its fresh report (no fallback)",
-    door: "agent-as-a-tool",
+    id: "executor-research",
+    title:
+      "SupraRes executor dispatch runs research deterministically and publishes its fresh report (no fallback)",
+    door: "chat-turn",
     className: "ResearchAgent",
-    operation: "runAgentTool",
+    operation: "runResearchAndPublish",
     expectation: {
       outcome: "completed",
-      facts: { facetCalls: 1, executionPath: "agent", fallbackRuns: 0 },
+      facts: { facetCalls: 0, executionPath: "executor", fallbackRuns: 0 },
     },
   },
   {
     id: "http-schedule-goals",
-    title: "HTTP door: /api/schedule/goals refuses anonymously (401) and serves the catalogue to a session",
+    title:
+      "HTTP door: /api/schedule/goals refuses anonymously (401) and serves the catalogue to a session",
     door: "http-routes",
     className: "ScheduledAgent",
     operation: "GET /api/schedule/goals",
@@ -365,23 +389,16 @@ export function evaluateGoldenObservation(
   const expectation = task.expectation;
 
   if (observation.outcome === "error") {
-    failures.push(
-      `driver error: ${observation.detail ?? "the drive did not complete"}`,
-    );
+    failures.push(`driver error: ${observation.detail ?? "the drive did not complete"}`);
     return { passed: false, failures };
   }
   if (observation.outcome !== expectation.outcome) {
-    failures.push(
-      `outcome: expected ${expectation.outcome}, observed ${observation.outcome}`,
-    );
+    failures.push(`outcome: expected ${expectation.outcome}, observed ${observation.outcome}`);
   }
   if (expectation.outcome === "refused") {
     if (!observation.refusalCode) {
       failures.push("refusalCode: expected a refusal code, observed none");
-    } else if (
-      expectation.refusalCode &&
-      observation.refusalCode !== expectation.refusalCode
-    ) {
+    } else if (expectation.refusalCode && observation.refusalCode !== expectation.refusalCode) {
       failures.push(
         `refusalCode: expected ${expectation.refusalCode}, observed ${observation.refusalCode}`,
       );
@@ -404,9 +421,7 @@ export function evaluateGoldenObservation(
     } else {
       for (const kind of expectation.traceHopKinds) {
         if (!trace.kinds.includes(kind)) {
-          failures.push(
-            `trace: required hop kind ${kind} missing from the assembled trace`,
-          );
+          failures.push(`trace: required hop kind ${kind} missing from the assembled trace`);
         }
       }
     }
@@ -468,9 +483,7 @@ export async function executeGoldenTasks(
       ...(observation.refusalCode ? { refusalCode: observation.refusalCode } : {}),
       failures: verdict.failures,
       ...(observation.traceId ? { traceId: observation.traceId } : {}),
-      ...(trace
-        ? { traceHopKinds: trace.kinds, traceComplete: trace.complete }
-        : {}),
+      ...(trace ? { traceHopKinds: trace.kinds, traceComplete: trace.complete } : {}),
       facts: observation.facts,
       startedAtMs,
       durationMs: Math.max(0, nowMs() - startedAtMs),

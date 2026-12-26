@@ -9,7 +9,7 @@ import {
   tradingTypeFor,
   type BrokerId,
   type TradingEnvironment,
-} from "../trading";
+} from "../trading/client";
 import { vocabularyDefaults } from "../config/vocabulary";
 import { BrokerSurfaceGate } from "./BrokerSurfaceGate";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";

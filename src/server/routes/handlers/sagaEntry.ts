@@ -38,10 +38,10 @@ import type { NativeCommercialAccount } from "../../../services/nativeMonetizati
 import { sagaCompensationDisclosure } from "../../../workflows/sagaCompensation";
 import { newRunId } from "../../../services/executionTreeIds";
 import { sagaWorkflowInstanceId } from "../../../workflows/sagaJourneyGate";
-import { startManagedWorkflowInstance } from "../../../workflows/workflowInstanceSeam";
+import { startManagedWorkflowInstance } from "../../../supra/supraflo/adapters/workflowInstanceSeam";
 import type { SagaTradeIntent } from "../../../workflows/sagaTradeLeg";
 import type { SagaParams } from "../../../workflows/sagaWorkflowFlow";
-import type { WorkflowJobCommand } from "../../../workflows/workflowPorts";
+import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 import {
   recordSagaProjectionRow,
   type SagaStatusStore,

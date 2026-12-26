@@ -45,7 +45,7 @@
  * This module is pure: no env access, no Date.now, no random —
  * the caller resolves the platform id and passes it in.
  */
-import type { UsageEventRow } from "../../../../data/canonicalReportStorePorts";
+import type { UsageEventRow } from "@supra/doc/storage";
 import type { AuditEvent } from "../../../../types";
 
 export { DEFAULT_PLATFORM_ID, resolvePlatformId } from "../../../../config/platformId";

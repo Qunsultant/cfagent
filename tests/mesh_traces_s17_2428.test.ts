@@ -21,7 +21,7 @@ import {
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import {
@@ -44,7 +44,7 @@ import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import type {
   WorkflowJobCommand,
   WorkflowPort,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 
@@ -451,7 +451,7 @@ describe("issue #2428 — registry spine + migration pins", () => {
 
   it("externalized schema migrations include agent_mesh_trace_hops in strict ascending order", async () => {
     const { DRIZZLE_MIGRATIONS } = await import(
-      "../src/data/migrationRunner.deprecated"
+      "../src/data/migrationRunner"
     );
     const { externalTableSql } = await import("../src/data/externalDdl");
     expect(externalTableSql("agent_mesh_trace_hops")).toContain("agent_mesh_trace_hops");

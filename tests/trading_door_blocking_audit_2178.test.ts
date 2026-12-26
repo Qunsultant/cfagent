@@ -46,7 +46,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
+} from "@supra/aud";
 
 const baseEnv = { SERVICE_USER_LOGIN: "svc-trader" } as Env;
 
@@ -135,18 +135,21 @@ class ThrowOnSecondAuditInsertDb extends MockD1Database {
 }
 
 async function door(db: unknown) {
-  const { TradingAgent } = await import("../src/agents/trading-agent");
-  const agent: any = Object.create(TradingAgent.prototype);
-  // #6102: fresh env per test — the port is memoized per env object.
-  agent.env = { ...baseEnv, AGENT_DB: db } as unknown as Env;
-  agent.config = () => tradeConfig;
-  // The settle threads the instance ORM (the draft store), so the
-  // prototype agent needs a ctx like a real instance's.
-  agent.ctx = {
-    id: { toString: () => "trading:test" },
-    storage: { sql: new MockSqlStorage() },
+  const m = await import("../src/agents/trading-agent");
+  const delivered: any[] = [];
+  const env = {
+    ...baseEnv, AGENT_DB: db,
+    TRADING_AGENT_PROVIDERS: "faketrade2178", TRADING_AGENT_DEFAULT_PROVIDER: "faketrade2178",
+    TRADE_WORKFLOW: {
+      create: async () => ({ id: "wf-1" }),
+      get: async (id: string) => ({ sendEvent: async (event: any) => { delivered.push([id, event]); } }),
+    },
+  } as unknown as Env;
+  return {
+    delivered,
+    executeApprovedOrder: (input: any) => m.executeApprovedOrder(env, input),
+    decideTradeApproval: (input: any) => m.decideTradeApproval(env, input),
   };
-  return agent;
 }
 
 function payloadOf(row: any): any {
@@ -220,10 +223,7 @@ describe("TradingAgent doors blocking audit (#2178 S2)", () => {
   it("decideTradeApproval audits the decision before delivering the event", async () => {
     const { d1Mock, d1Store } = auditStore();
     const agent = await door(d1Mock);
-    const delivered: any[] = [];
-    agent.sendWorkflowEvent = async (...args: any[]) => {
-      delivered.push(args);
-    };
+    const delivered = agent.delivered;
     const out: any = await agent.decideTradeApproval({
       workflowId: "wf-1",
       authorizerDid: "did:web:alice",
@@ -238,10 +238,7 @@ describe("TradingAgent doors blocking audit (#2178 S2)", () => {
 
   it("a throwing decision audit means the decision never reaches the workflow", async () => {
     const agent = await door(throwingDb());
-    const delivered: any[] = [];
-    agent.sendWorkflowEvent = async (...args: any[]) => {
-      delivered.push(args);
-    };
+    const delivered = agent.delivered;
     // #6102: see the executeApprovedOrder throwing test — the
     // store failure surfaces as a DrizzleQueryError whose .cause
     // is the verbatim "audit store unavailable".

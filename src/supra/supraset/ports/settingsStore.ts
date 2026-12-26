@@ -8,6 +8,8 @@
  */
 export interface SupraSetSettingsStore {
   listSettings(scopeId: string): Promise<Record<string, string>>;
+  /** Single-key bounded read (#7916): never load-all for one key. */
+  getSetting(scopeId: string, key: string): Promise<string | null>;
   setSetting(
     scopeId: string,
     key: string,

@@ -39,7 +39,7 @@
  * its trigger, "agent", as today); correlationId = traceId
  * (the incoming traceparent when present, else a fresh trace).
  * platformId is left unset at this boundary: no platform id
- * registry exists in code (docs/agentic-org/platforms.md is a
+ * registry exists in code (docs/supra/hubs/README.md is a
  * federated org model with no code registry), and inventing an
  * id would be a second system. runId / agentRunId /
  * workspaceId / connectionId / externalAccountId are likewise
@@ -86,7 +86,7 @@ import {
 } from "./executionContext";
 import { lookupInternalUserIdByLogin } from "../core/identity/iaaaMigration";
 import { createD1AliasKv } from "../adapters/d1AliasKv";
-import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
+import { createD1SessionFamilyPorts } from "../adapters/d1SessionAdapter";
 import {
   type PlatformContextDenyCode,
   type PlatformContextResult,

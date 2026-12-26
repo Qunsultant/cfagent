@@ -102,7 +102,7 @@ describe("traceparent threading (#2860 Factor 14)", () => {
     // are the single home for the run-specific values, so the
     // spread lives in buildScreenerRunInputs (which
     // buildScreenerJobDefinition assembles onto the definition).
-    const src = readFileSync("src/services/screenerPipelineJobs.ts", "utf8");
+    const src = readFileSync("src/supra/supraflo/adapters/screenerPipelineJobs.ts", "utf8");
     const definition = src.slice(src.indexOf("export function buildScreenerRunInputs"));
     expect(definition).toContain(
       "...(command.traceparent ? { traceparent: command.traceparent } : {})",

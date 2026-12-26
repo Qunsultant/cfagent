@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MAX_PARALLEL_SHARDS,
   DEFAULT_SHARD_TIMEOUT_MS,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import {
   DEFAULT_STAGE_PACING_TIER,
@@ -23,7 +23,7 @@ import {
   resolveStageRetryBudget,
   type StageRunnerPlan,
   type StageRunnerStage,
-} from "../src/workflows/stageRunnerPorts";
+} from "../src/supra/supraflo/ports/stageRunnerPorts";
 import {
   FANOUT_CAP_EXCEEDED,
   fanoutCapExceeded,
@@ -31,11 +31,11 @@ import {
   planRun,
   planStageFanout,
   resumeUnits,
-} from "../src/workflows/stageRunnerPlan";
+} from "../src/supra/supraflo/core/stageRunnerPlan";
 import {
   checkpointFromStageRows,
   createInMemoryStageCheckpointStore,
-} from "../src/workflows/stageRunnerCheckpoint";
+} from "../src/supra/supraflo/core/stageRunnerCheckpoint";
 
 function stage(overrides: Partial<StageRunnerStage> = {}): StageRunnerStage {
   return {

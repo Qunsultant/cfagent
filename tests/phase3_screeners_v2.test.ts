@@ -587,7 +587,7 @@ describe("reselectStrategyBank (Phase 3)", () => {
     expect(proposal.log).toHaveLength(6); // nobody is silently dropped
   });
 
-  it("builds evidence from track-record ideas joined to their run regime", () => {
+  it("builds evidence from track-record ideas joined to their run regime", async () => {
     const ideas = [
       {
         structure: "iron_condor",
@@ -608,7 +608,7 @@ describe("reselectStrategyBank (Phase 3)", () => {
     expect(slices[0].avgRMultiple).toBeCloseTo(0.05, 6);
   });
 
-  it("recording a proposal never mutates strategy weights (governance pin)", () => {
+  it("recording a proposal never mutates strategy weights (governance pin)", async () => {
     const sql = new MockSqlStorage() as any;
     ensureWeightsV2Tables(sql);
     (sql as any).tables.set("mas_strategy_weights_v2", [
@@ -622,11 +622,11 @@ describe("reselectStrategyBank (Phase 3)", () => {
       overallWinRate: 0.52,
       now: new Date("2026-10-21T21:00:00.000Z"),
     });
-    ensureStrategyBankProposalTable(sql);
-    const id = recordReselectionProposal(sql, "alice", proposal);
+    await ensureStrategyBankProposalTable(sql);
+    const id = await recordReselectionProposal(sql, "alice", proposal);
     expect(typeof id).toBe("string");
     expect(getStrategyWeightsV2Collapsed(sql)).toEqual(before);
-    const stored = listReselectionProposals(sql, "alice");
+    const stored = await listReselectionProposals(sql, "alice");
     expect(stored).toHaveLength(1);
     expect(stored[0].proposal.activeSet.map((a: any) => a.strategy)).toEqual([
       "iron_condor",
@@ -636,7 +636,7 @@ describe("reselectStrategyBank (Phase 3)", () => {
     expect(
       stored[0].proposal.log.find((e: any) => e.strategy === "butterfly")?.loser
     ).toBe(true);
-    expect(listReselectionProposals(sql, "bob")).toEqual([]);
+    expect(await listReselectionProposals(sql, "bob")).toEqual([]);
   });
 
   it("the reselection module never calls the weights writer (source pin)", () => {

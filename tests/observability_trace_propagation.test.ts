@@ -23,11 +23,11 @@ import {
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   startWorkflowInstance,
   type WorkflowBindingLike,
-} from "../src/workflows/cfWorkflowAdapter";
+} from "../src/supra/supraflo/adapters/cfWorkflowAdapter";
 
 const TRACE =
   "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";

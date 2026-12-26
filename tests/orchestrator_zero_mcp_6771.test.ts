@@ -14,7 +14,7 @@ import type { Env } from "../src/types";
 
 describe("DO MCP removal (#6771)", () => {
   it("removes this.mcp, waitForMcpConnections, ensureMeshMcpDiscovery, and meshMcpClient from OrchestratorAgent", () => {
-    const src = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     expect(src).not.toContain("waitForMcpConnections");
     expect(src).not.toContain("ensureMeshMcpDiscovery");
     expect(src).not.toContain("meshMcpClient");
@@ -53,6 +53,6 @@ describe("DO MCP removal (#6771)", () => {
         {} as never,
         { toolCallId: "c1", messages: [] } as never,
       ),
-    ).rejects.toThrow(/MESH_MCP_IDENTITY_REQUIRED/);
+    ).rejects.toMatchObject({ code: "FAILURE_MCP_PERMISSION_DENIED", context: { detail: expect.stringContaining("MESH_MCP_IDENTITY_REQUIRED") } });
   });
 });

@@ -4,7 +4,7 @@ import {
   createD1AuditDb,
   D1AuditStore,
   ensureIaaaAuditSchema,
-} from "../src/data/d1AuditAdapter";
+} from "@supra/aud";
 import { recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import { MockD1Database } from "./mock-d1";
 

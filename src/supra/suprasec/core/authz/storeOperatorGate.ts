@@ -34,11 +34,11 @@
 import { createKvBindingStore, isBootstrapListed } from "../identity/iaaaLogin";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "../identity/iaaaMigration";
 import { listMembershipsFromEntries } from "../membership/iaaaMembershipStore";
-import { listEffectiveOperatorLogins } from "../../../../data/createStoreOperatorsPorts";
+import { listEffectiveOperatorLogins } from "../../adapters/createStoreOperatorsPorts";
 import { resolveEnvironmentConfig } from "../../../../config/environment";
 import type { Env } from "../../../../types";
 import type { Membership, MembershipStore } from "../authz/authorization";
-import type { StoreOperators } from "../../../../data/storeOperatorsPorts";
+import type { StoreOperators } from "../../ports/storeOperatorsPorts";
 import type { KvLike } from "../../ports/kvResilience";
 
 export type StoreOperatorAccessVia = "membership" | "legacy-list" | "bootstrap-founding" | "none";

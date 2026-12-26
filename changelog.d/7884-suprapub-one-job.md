@@ -1,0 +1,1 @@
+SupraPub completion as one job (#7884, consolidating #7885/#7889): registry doors, tenant gate + SupraSet pub family, schema-driven panel, and zero-DO exit (D1 claims/replay/activity/confirmations; DO adapters deleted, fail-closed, no data migration).

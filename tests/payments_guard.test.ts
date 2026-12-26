@@ -27,12 +27,20 @@ vi.mock("agents", () => {
 
 import { BudgetGuard } from "../src/payments/budget-guard";
 import { AGENTIC_SPEND_AGENT_ID } from "../src/payments/ledger";
-import { PaymentsAgent } from "../src/agents/payments-agent";
-import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
-import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
+import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+// #8143: Worker executor adapter (DO class retired).
+class PaymentsAgent {
+  [key: string]: any;
+  constructor(_ctx: unknown, env: any) {
+    Object.assign(this, createPaymentsWorkerExecutor(env));
+    this.env = env;
+    this.handleA2A = (body: unknown, _origin?: string, attribution?: any, traceparent?: string) =>
+      handlePaymentsA2A(env, body, attribution, traceparent);
+  }
+}
+import { FakeD1Database } from "./helpers/fakeD1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
-import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be
@@ -40,24 +48,6 @@ import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 // identities, #2331/#2681), and the handler ctx carries the
 // provisioned store + the same configured login.
 const GATE_SERVICE_LOGIN = "svc-test";
-function provisionedGateStore(): MembershipStore {
-  const membership: Membership = {
-    membershipId: "m-gate-1",
-    internalUserId: serviceUserInternalUserId(GATE_SERVICE_LOGIN),
-    tenantId: "tenant-a",
-    roleBindings: [
-      { role: "tenant-admin", scope: "tenant", grantedBy: "admin-1" },
-    ],
-    createdBy: "admin-1",
-    createdAtMs: Date.now(),
-  };
-  return {
-    getMembershipsByUser: async (id: string) =>
-      id === membership.internalUserId ? [membership] : [],
-    put: async () => {},
-    revokeMembership: async () => false,
-  };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -82,35 +72,18 @@ function makeCtx() {
 // lives in the PaymentsAgent ctx.storage blob — it is derived from
 // mas_transactions, owned by the OrchestratorAgent. The harness
 // therefore gives each test a real ledger owner: a DatabaseORM over
-// MockSqlStorage served through the REAL agentic-payments route
-// handler (the exact surface PaymentsAgent now calls), bound as
-// ORCHESTRATOR_AGENT. Assertions below are unchanged; only the state home
+// FakeD1Database served through the REAL agentic-payments route
+// handler (the exact surface PaymentsAgent now calls), bound as AGENT_DB (#8482 in-process dispatch). Assertions below are unchanged; only the state home
 // behind them moved.
 function makeLedgerEnv(): any {
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("default_trader");
-  const routeCtx = {
-    env: { SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN },
-    getOrm: () => orm,
-    audit: () => {},
-    executionContextMembershipStore: provisionedGateStore(),
-  };
+  // #8482: clients dispatch in-process over D1; bind AGENT_DB
+  // and seed the ledger gate's service binding on it.
+  const sql = new FakeD1Database();
+  seedLedgerGateMembership(sql, GATE_SERVICE_LOGIN);
   return {
     CF_WALLET_FACILITATOR: "https://facilitator.test",
-    // Issue #1185: the fixture's configured service identity — the
-    // ledger owner login the fake namespace serves.
     SERVICE_USER_LOGIN: GATE_SERVICE_LOGIN,
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const url = new URL(req.url);
-          const res = await handleAgenticPaymentsRoutes(undefined, undefined, routeCtx as any, req, url, url.pathname, "default_trader");
-          return res ?? Response.json({ error: "no such route" }, { status: 404 });
-        },
-      }),
-    },
+    AGENT_DB: sql,
   };
 }
 

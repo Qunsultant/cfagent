@@ -40,29 +40,30 @@ import type { ResolvedFeedJobConfig } from "@supra/tap";
 import {
   JobPipelineError,
   resolveJobDefinition,
-} from "../../config/jobPipelineConfig";
+} from "../jobPipelineConfig";
 import { createProviderConfigAdapter } from "../../../../data/createProviderConfigPorts";
 import { resolveSeedingCadenceMinutes } from "../../../supraset/core/seedingConfig";
-import type { JobPipelineControl } from "../../../../services/jobPipelineEngine";
+import type { JobPipelineControl } from "../jobPipelineEngine";
 import type {
   JobDefinition,
   JobDefinitionStore,
 } from "../../../../data/jobPipelinePorts";
 import type { ProviderConfigStore } from "../../../../data/providerConfigPorts";
 import {
+  buildCleanReseedJobDefinition,
+  CLEAN_RESEED_JOB_ID,
   runSeedAreas,
   SPINE_SEED_AREAS,
   createD1SeedRowStore,
   type SeedAreaResult,
   type SeedRowStore,
 } from "@supra/reg";
-import { buildAllEnrichPipelineJobDefinitions } from "../../../../services/enrichPipelineJobs";
-import { buildAllAnalyzePipelineJobDefinitions } from "../../../../services/analyzePipelineJobs";
-import { buildAllGeneratePipelineJobDefinitions } from "../../../../services/generatePipelineJobs";
+import { buildAllEnrichPipelineJobDefinitions } from "../../adapters/enrichPipelineJobs";
+import { buildAllAnalyzePipelineJobDefinitions } from "../../adapters/analyzePipelineJobs";
+import { buildAllGeneratePipelineJobDefinitions } from "../../adapters/generatePipelineJobs";
 import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
-import { buildAllChainPipelineJobDefinitions } from "../../../../services/chainPipelineJobs";
-import { buildMigrationJobDefinition, MIGRATION_JOB_ID } from "@supra/pod";
-import { buildJobDefinitionSeedRows } from "../catalogueDefinitions";
+import { buildAllChainPipelineJobDefinitions } from "../../adapters/chainPipelineJobs";
+import { buildJobDefinitionSeedRows } from "../../seeds/catalogueDefinitions";
 
 /** The seeding job's id: one job, named for its capability. */
 export const SEEDING_JOB_ID = "supraflo-seeding";
@@ -137,15 +138,18 @@ export async function ensureSeedingJobDefinition(
   );
 }
 
-/** Issue #7654 — the migration job's definition, ensured like seeding. */
-export async function ensureMigrationJobDefinition(
+/**
+ * Issue #8436 — the clean+reseed chain definition, ensured like
+ * seeding so the one dispatch door and the Workflows catalogue
+ * carry it (schedule disabled; manual Run Now only).
+ */
+export async function ensureCleanReseedJobDefinition(
   control: JobPipelineControl,
-  cadenceMinutes: number,
 ): Promise<string> {
   return ensureCatalogueJobDefinition(
     control,
-    buildMigrationJobDefinition(cadenceMinutes),
-    MIGRATION_JOB_ID,
+    buildCleanReseedJobDefinition(),
+    CLEAN_RESEED_JOB_ID,
   );
 }
 
@@ -163,7 +167,7 @@ export interface SeedingStepDeps {
   cadenceMinutes: number;
   /** Spine seed row store (tenants/platforms/...); absent = spine areas named skipped in counts. */
   seedRowStore?: SeedRowStore;
-  /** Raw AGENT_DB binding for the migration job step. */
+  /** Raw AGENT_DB binding. */
   agentDb?: unknown;
 }
 
@@ -248,8 +252,8 @@ function withScheduleDisabled(rawConfig: unknown): unknown {
 
 /**
  * Every catalogue definition the seeding job inserts: feed (13) +
- * enrich/analyze/generate/deliver/chain (4 each) + migration
- * (1) + seeding (1) = 35, in logical sequence. One list, built from the family
+ * enrich/analyze/generate/deliver/chain (4 each)
+ * + seeding (1) = 34, in logical sequence. One list, built from the family
  * builders — the same definitions the catalogue door lists.
  */
 export function buildAllCatalogueJobDefinitions(
@@ -261,10 +265,11 @@ export function buildAllCatalogueJobDefinitions(
   // #7654: the whole catalogue — spec jobs (screener/research/
   // opportunity-hunt/goal + shortIds), feed13, enrich/analyze/
   // generate/deliver/chain families, maintenance identities,
-  // plus migration + seeding. One list, logical sequence at read.
+  // plus seeding. One list, logical sequence at read.
   return buildJobDefinitionSeedRows(env, [
-    buildMigrationJobDefinition(cadenceMinutes),
     buildSeedingJobDefinition(cadenceMinutes),
+    // #8436: clean+reseed chain beside seeding (53 total: main 52 after #8439 migration-job removal + clean-reseed).
+    buildCleanReseedJobDefinition(),
   ]).map((row) => row.definition.rawConfig);
 }
 
@@ -317,7 +322,7 @@ export async function runSeedingJob(
       name: "definitions",
       table: "job_pipeline_definitions",
       expected: catalogue.length,
-      count: async () => (await definitionsStore.listDefinitions()).length,
+      count: async () => definitionsStore.countDefinitions ? definitionsStore.countDefinitions() : (await definitionsStore.listDefinitions()).length,
       insert: async () => {
         for (const raw of catalogue) {
           await definitionsStore.saveDefinition(toJobDefinition(raw, null, nowIso));

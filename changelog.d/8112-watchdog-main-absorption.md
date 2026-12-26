@@ -1,0 +1,2 @@
+### Fixed
+- Closure watchdog successor proof (#8112) now checks main absorption, not successor file-subset: every functional file an old PR changed needs named identical/moved/deleted/obsolete evidence on main, unabsorbed functional delta fails closed, security/money deleted/obsolete needs equivalence approved by someone other than the proposer, a `superseded` label never bypasses, and an unmerged successor leaves the old PR open. Bundle builder emits per-file absorption evidence and comment authors; gitops §11 and anti-work-loss §3.1a updated in the same PR.

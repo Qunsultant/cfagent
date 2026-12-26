@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
-import { createResearchWorkbook, encodeBase64, type ResearchReportSheet } from "./researchReports";
+import { createResearchWorkbook, encodeBase64, type ResearchReportSheet } from "@supra/doc/client";
 import { Button, CardHeader, TextInput } from "./components/ui";
 import "./researchReports.css";
 

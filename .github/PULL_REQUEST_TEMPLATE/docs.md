@@ -58,7 +58,7 @@ How the change was checked (read-through, render check — no code or tests ride
 - [ ] Linked issue's completion report updated with this PR's full report (or none, for a zero-touch docs change)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines (or none, for a zero-touch docs change)
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
-- [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
+- [ ] Systemic check complete (existing machinery reused/enhanced and derived invariant / generated census named)
 - [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
@@ -67,7 +67,7 @@ How the change was checked (read-through, render check — no code or tests ride
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
-Systemic check: <existing machinery reused/enhanced; census/pin named>
+Systemic check: <existing machinery reused/enhanced; derived invariant / generated census named>
 
 ## Loose-ends register
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
@@ -86,6 +86,12 @@ Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR le
 
 ## Reuse class
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
+
+## Generation
+Generation: <generated — derived from the one definition, evidence named | behavior — generation does not cover this surface, reason named | not-applicable — reason>; no new manual pin/census
+
+## Decision documentation
+Decision documentation: <docs/…md updated in this PR recording the decision | none — reason no decision was made>
 
 ## Dependencies
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>

@@ -7,7 +7,7 @@
  * except goals whose operation is "social.publish", which it executes
  * through the social goal executor instead (issue #1077 Phase 5b).
  */
-import { DEFAULT_SCHEDULE_DUE_GUARD_MS } from "./config/scheduleDueGuard";
+import { DEFAULT_SCHEDULE_DUE_GUARD_MS } from "@supra/tik/config";
 
 
 export interface ScheduledGoal {
@@ -87,7 +87,7 @@ export interface ScheduleTick {
   errors: string[];
 }
 
-import { getBuiltinScheduledGoals } from "./config/builtinScheduledGoals";
+import { getBuiltinScheduledGoals } from "@supra/tik/config";
 
 /**
  * Default schedules. Goals themselves live in the ScheduledAgent's
@@ -97,8 +97,8 @@ import { getBuiltinScheduledGoals } from "./config/builtinScheduledGoals";
  * deployments — an operator adds it via the schedule dashboard API.
  *
  * Issue #4253 — the values live in
- * `config/builtin-scheduled-goals.json`, read through
- * `src/config/builtinScheduledGoals.ts`; this export is a derived
+ * `src/supra/supratik/config/builtin-scheduled-goals.json`, read through
+ * `src/supra/supratik/config/builtinScheduledGoals.ts`; this export is a derived
  * alias (no literals remain here), kept so the existing pins and
  * readers keep compiling. The per-goal rationale moved to the
  * config port's header with the values.

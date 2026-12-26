@@ -27,7 +27,7 @@
  * Patterns and presets stay separate surfaces.
  */
 
-import { listSetups, type MarketSetup } from "../trading";
+import { listSetups, type MarketSetup } from "../trading/client";
 import type { StockScreenerFilter } from "../types";
 
 export interface StockPattern {

@@ -270,12 +270,12 @@ describe("scheduled wiring pins", () => {
     // #2942: the wiring split across the class (1) and the moved dispatcher (3);
     // the total is unchanged at 4.
     const occurrences =
-      readFileSync("src/agents/orchestrator.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
+      readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8").split("scheduleScreenerFollowups:").length - 1 +
       readFileSync("src/supra/supravia/routeDispatch.ts", "utf8").split("scheduleScreenerFollowups:").length - 1;
     expect(occurrences).toBeGreaterThanOrEqual(4);
   });
   it("scheduled callbacks and schedule routes pass a follow-up scheduler to the service", () => {
     expect(readFileSync("src/agents/orchestrator/scheduledCallbacks.ts", "utf8")).toContain("scheduleScreenerFollowups");
-    expect(readFileSync("src/server/routes/handlers/schedules.ts", "utf8")).toContain("scheduleScreenerFollowups");
+    expect(readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8")).toContain("scheduleScreenerFollowups");
   });
 });

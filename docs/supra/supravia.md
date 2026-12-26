@@ -3,7 +3,7 @@
 **Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
 #6924 (open). **Design:**
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 (define-once operation model, one-name naming, rename-in-one-place).
 **Ways:** [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md).
 
@@ -19,6 +19,38 @@ SupraVia answers **Where** a request enters and **Whence** it came. SupraWho
 carries who the caller is; SupraFlo executes after dispatch; SupraTik decides
 scheduled firing; SupraQue carries signals after ingress; SupraExp renders the
 human surface that may call a door.
+
+**Deprecated (owner direction 2026-12-24, #8523):** hand-built doors are
+deprecated/archived. Ingress is one Hono middleware gateway built once,
+lossless/additive: generated definitions (operation, schema, permission,
+service) generate API+MCP, and middleware does validation,
+user/tenant/broker checks, limits, rate limit, audit, and error format once.
+No new hand-built doors. Copilot reaches MCP only as MCP client -> MCP server
+over MCP protocol, never in-process. NLQ is deprecated/archived; Copilot+MCP
+through this gateway replaces it, no direct service calls.
+
+### Hono middleware gateway migration plan (#8530)
+
+Owner direction 2026-12-24. This is the plan SupraVia owns; coordinate CTO
+(SupraVia owner) before building. SupraTik doors are the first proving slice.
+
+1. **Generated definitions replace doors.** One generated definition per
+   operation — operation, schema, permission, service — generates the API
+   endpoint and the MCP tool with the same name and schema. No hand-built
+   door per operation.
+2. **Middleware checks once.** One Hono middleware gateway, built once and
+   lossless/additive, does validation, user/tenant/broker checks, limits,
+   rate limit, audit, and error format once for every generated operation.
+   Existing door checks migrate into that middleware; they are not rewritten
+   per door.
+3. **Callers migrate to API/MCP.** UI, API, MCP, Copilot, and Autopilot call
+   the generated API/MCP surface through the gateway — no direct service
+   calls. Copilot uses MCP client -> MCP server over MCP protocol only,
+   never in-process communication.
+4. **Doors deprecated/archived.** After callers migrate and zero callers are
+   proven both ways, each door is deprecated/archived via the deprecation
+   lifecycle (`.deprecated.ts` with superseded-by marker, then `archive/`
+   path-mirrored). No new hand-built doors.
 
 ## 1. Ingress contract
 
@@ -97,7 +129,6 @@ registered event type and timestamp window, claims the replay nonce, records
 the receipt, and hands a claim-check envelope to SupraQue. Every refusal is
 coded by name; an unverified or unregistered event is never queued.
 
-
 ### Designated API surface (one spec, one docs UI)
 
 The platform document is the ONE API specification: generated from the
@@ -124,18 +155,61 @@ not restated here.
 Paths follow the resource-path grammar (supravia-SW-10, #7925):
 plural noun collections under the capability slug, methods carry
 the verb, identity in the path, allowlisted colon custom methods,
-declared singletons — generated from the registry entry's typed
-resource declaration, never hand-spelled. Full standard:
-[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+declared singletons, format extensions for binary
+representations, views as queries — generated from the registry
+entry's typed resource declaration, never hand-spelled. The
+screener reference conforms with zero violations and zero
+grandfathered entries. Full standard:
+[`docs/architecture/solution/supravia-solution.md`](../architecture/solution/supravia-solution.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
-reference conforms).
+reference zero-violation pin).
+
+Screener legacy exit (#7949, merged with the #7838 full-stack
+generated screener): the one definition in SupraRes doors carries
+persona/audience/scope (PDP enforced at both doors) and generates
+REST + all 13 MCP tools + OpenAPI + SupraReg catalogue + typed
+client; execution is the SupraRes service
+(`core/screenerService.ts`) called directly with typed
+`(input, userLogin)` — no legacy dispatch, no platform command,
+no fabricated Request. The emptied legacy preset handler and the
+superseded door/dispatch modules are archived losslessly, and the
+Durable Object chain serves no screener operation. The generated typed client rides CLO's CI generation mechanism
+(#8005/#8072, open at this split) — no parallel screener-only
+generator is landed here; consumers use the typed platform client
+on conforming paths until that mechanism lands. The dispatch pin
+proves authenticated handler outcomes for all 13 doors. The
+grammar census is generated in CI from the served OpenAPI
+document over all mounts (no hand-maintained grandfather list;
+zero screener, count generated never hand-counted) with owners
+named on #7949 — the platform-wide zero remains open programme
+work, not claimed here.
 
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path
 convention, #7708 schema completeness, #7709 client unification, #7710
 catalog spec registration) follow in order.
+
+Phase B (#7388, directed 2026-12-16): handler homes move once into
+existing capability doors in ~4 balanced batches by operation count
+(530 operations in route modules at census; batch plan recorded on
+#7388). Existing capabilities/folders only — anything without an
+existing home stops for discussion, never created. Each batch
+categorizes operations by owning capability with catalogue counts,
+enforces response projection (declared fields only, undeclared
+stripped at the door, pin-proven), archives emptied route modules
+lossless, and updates docs/ways in the same PR. Batch 1: the
+commercial/billing/payments family: all 144 operations live in
+SupraSku (27), SupraSub (21), SupraPay (24), SupraSoc (24),
+SupraMkt (10), SupraRev (1), SupraSec (37) doors; the non-soc 120
+landed in PR #8242 and the SupraSoc 24 were reconformed from
+PR #7813 (CLO #8008 covers biz/tenant doors, not the
+referral/lifecycle operations). The emptied remainder route module
+is archived lossless with zero importers. Rule is
+supravia-SW-9 in
+[`supraways/supravia-supraway.md`](supraways/supravia-supraway.md),
+pinned by `tests/supravia_phase_b_batch1_7388.test.ts`.
 
 ## 3. Landed vs open
 
@@ -187,7 +261,6 @@ capability exists to name both the entry gate and the origin admitted through
 it, while execution, identity policy, cadence, and signal carriage remain with
 their owners.
 
-
 ## Platform qualities, products, and features
 
 This capability is independently configurable through SupraSet and independently
@@ -202,21 +275,219 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Worker explicit-route ingress | Explicit method+path routes before fail-closed terminus; unmatched `/api/*` returns 401/404 JSON in Worker; never DO catch-all | `src/server/routes/core.ts` |
-| Pipeline-policy routes | `GET /api/trading/settings/pipeline-policy`; `POST /api/trading/settings/pipeline-policy` | #6914 |
-| Broker order routes | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident | #6920 |
-| Enrichment routes | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration` | `ENRICHMENT_ROUTES`, #6921 |
-| Chat route | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all | `src/server/routes/core.ts` |
-| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts` |
-| MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
-| Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
-| Managed webhook ingress | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156 |
-| Route-gap retirement surface | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open | #6924 |
+| Product                       | Complete features                                                                                                                                                                                                                                          | Evidence                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker explicit-route ingress | Explicit method+path routes before fail-closed terminus; unmatched `/api/*` returns 401/404 JSON in Worker; never DO catch-all                                                                                                                             | `src/server/routes/core.ts`                                                                                                                                                |
+| Pipeline-policy routes        | `GET /api/trading/settings/pipeline-policy`; `POST /api/trading/settings/pipeline-policy`                                                                                                                                                                  | #6914                                                                                                                                                                      |
+| Broker order routes           | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident                                                                                                          | #6920                                                                                                                                                                      |
+| Enrichment routes             | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration`                                                                 | `ENRICHMENT_ROUTES`, #6921                                                                                                                                                 |
+| Chat route                    | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all                                                                                                                 | `src/server/routes/core.ts`                                                                                                                                                |
+| Mesh doors                    | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts`; door identity + coded refusals in `src/supra/supravia/core/doorIdentity.ts` (@supra/via/door-identity, #8128 6c-1) |
+| MCP/API doors                 | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces                                                                                     | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts`                                                                                                                    |
+| Schedule/event doors          | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required                                                                                                       | `supratik.md`, `JOB_RUN_TRIGGERS`                                                                                                                                          |
+| Managed webhook ingress       | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals                                                 | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156                                                                                             |
+| Route-gap retirement surface  | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open                                                                  | #6924                                                                                                                                                                      |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+Door identity convergence (#8128 slice 6c-1): `requireActingLogin` and the
+`MeshDoorError` coded-refusal type moved verbatim from the Orchestrator folder
+into SupraVia core (`src/supra/supravia/core/doorIdentity.ts`), consumed via
+the `@supra/via/door-identity` subpath by every mesh/capability door; identity
+resolves first, refusals stay coded and fail-closed, no behaviour change.
+
+## SupraPub one-job wiring (#7884)
+
+SupraPub operations registered in the Via door catalogue from the one registry; hand Slack commands deleted in favour of `pub_slack_*` registry operations (#7884).
+
+## Declared Doors mechanism (supravia-SW-11) (#8167, 2026-12-23)
+
+One declaration, one wrapper: a capability declares each MCP
+operation once with `defineDoor` (`src/supra/supravia/doors/defineDoor.ts`)
+and the framework wrapper `registerDoors`
+(`src/supra/supravia/doors/registerDoors.ts`) owns direct
+`server.registerTool` on the one MCP server, the SupraSec gate
+(`authorizeMcpToolCall`; registration refuses when the declared
+scope disagrees with SupraSec's static scope), zod parsing, the
+OTEL span, audit-once forwarding, and queued-vs-sync dispatch.
+Auth is required with no default; a public door needs an explicit
+reviewable reason. The declaration's catalogue fields are
+field-for-field the SupraReg operation shape, so the generated
+catalogue (#8116/#8168) consumes the same declaration — no
+parallel registry, no platform commands. PR1 migrates the
+SupraRes Options Copilot doors; the remaining hand-rolled door
+modules migrate in follow-up slices until `registerTool` outside
+the wrapper is zero. Policy Gate check (v) (#8333) mechanically
+ratchets that residue: a derived census of hand `.registerTool(`
+call sites in `src/**` outside
+`src/supra/supravia/doors/registerDoors.ts` (generated-header and
+deprecated files exempt, comments/strings not counted) — total
+and per-file counts never increase, renames carry their base
+count, no hand allowlist/baseline. It extends, never duplicates,
+the check (u) manual-surface gate (#8695).
+
+Declaration consumers import the framework via the narrow `@supra/via/doors` entrypoint (#8421), never the whole `@supra/via` barrel: the barrel re-exports `routeDispatch` first and its graph reaches door modules, so top-level `defineDoor` declarations through the barrel can execute against a partially initialized barrel under bundler module conversion (`defineDoor is not a function`). The narrow entry pulls no route-dispatch estate; the barrel re-export remains for catalogue consumers.
+
+SupraTik move slice C (#8303): `routeDispatch` imports the moved
+schedule modules from `src/supra/supratik/core/`. Import path only —
+SupraVia semantics unchanged.
+
+DO batch extraction (#8143): `/search/ai-agent` dispatch calls the Worker AI Search runner directly; no AI_SEARCH_AGENT DO binding. Route semantics unchanged.
+
+OrchestratorAgent DO-exit, Slack ingress (#8479): production
+`/slack/commands|slash`, `/slack|events`, `/slack/interactions` and
+`/api/trading/slack/test` are Worker-served via
+`handleSlackTradingIngress` over D1 (session identity
+`slack_<teamId>` / verified login preserved, NLQ scheduling armed
+through the SupraTik stub). No OrchestratorAgent DO dispatch on
+Slack ingress; binding remains for chat/mesh/payments (#8480-#8485).
+
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Gateway proving slice (#8575, under #7677): the first generated
+family registers through the one Hono gateway registrar.
+`registerGatewayOperations`
+(`src/supra/supravia/doors/gatewayRegistrar.ts`, exported via the
+narrow `@supra/via/doors` entrypoint beside `defineDoor` /
+`registerDoors` — evolution of Declared Doors, not a parallel
+mechanism) consumes a capability's generated operations registry
+(method/path/description/inputSchema/outputSchema/handler) and
+owns once: OpenAPI route construction on the existing
+`OpenAPIHono` app, caller-presence authentication refusal (401
+`unauthenticated`), door-input reading through an injected
+transport port, `invalid_json` 400 shaping, zod input parsing,
+handler dispatch, and zod output parsing. Duplicate method+path
+declarations refuse at registration. SupraTik is the first
+consumer: `registerV2SupraTikRoutes` is one registrar call over
+`SUPRATIK_DOOR_OPERATIONS`; its hand-repeated auth/parse/error
+block is deleted, behavior unchanged (same operations, paths,
+methods, OpenAPI shapes, error bodies, parsed handler
+input/output). Remaining families migrate onto the same registrar
+in follow-up slices sequenced with their owning lanes; no new
+hand-built doors, and archive only after zero callers are proven
+both ways. Coordination: CTO (SupraVia owner) brief 2026-12-25;
+CISO #8116 generation seam preserved (no hand catalogue added);
+CFO #8529 plan slice 1.
+
+Gateway second consumer (#8599, under #7677): SupraTap
+registers through the same one gateway registrar.
+`registerV2SupraTapRoutes` is one `registerGatewayOperations`
+call over `SUPRATAP_DOOR_OPERATIONS` (tags `SupraTap`,
+`V2ErrorSchema` and `readDoorInput` injected as ports); its
+hand-repeated route/auth/parse/error block — identical to the
+block SupraTik had before #8575 — is deleted, behavior
+unchanged (same operation, path, method, OpenAPI shape, exact
+401 `unauthenticated` and 400 `invalid_json` bodies, parsed
+handler input/output). The registry handler is typed by its
+own input schema, so the consumer adapts it at the gateway
+boundary; the registrar has already parsed the input with that
+same schema before dispatch. The registrar itself is unchanged
+— no new features. Remaining families whose shapes are not
+identical (SupraSet params/503/refusal, SupraLin hand routes,
+SupraDoc own codes/status) migrate only after the definition
+extensions in #8578, sequenced with their owning lanes; no new
+hand-built doors, archive zero-caller only.
+
+The one-schema rule (owner direction 2026-12-25, recorded
+#8599): the field-level Zod schema in the capability core is
+the ONE schema for an operation — never two schemas. Where the
+operation touches a table, drizzle-zod CREATES/derives that
+schema from the Drizzle table (the table is the single source
+of truth), using pick/omit/extend when the operation shape
+differs from the DB row; raw row fields never go on the wire.
+`@hono/zod-openapi` (hono-zod) CONSUMES that same schema object
+at the gateway for request validation and OpenAPI generation,
+and the MCP tool derives from the same object, so API and MCP
+cannot drift. Non-table operations use a plain strict zod
+schema in the capability core, consumed the same way. Honest
+current state: drizzle-zod is adopted in only 3 modules today
+(#8578 census, CTO-owned one-definition work) and generated
+catalogue/census CI (#8116, CISO) is not yet proven — families
+migrating onto the registrar consume their existing registry
+shape until that generation lands; no parallel definition or
+hand catalogue is added in between.
+
+Chat terminus DO-exit (#8480): POST /api/chat, GET
+/api/chat/history, WS /api/chat/ws (legacy
+/agents/orchestrator-agent/<login> Worker-served), NLQ webhook,
+and /clear|/reset are Worker-served over the D1 transcript
+(sessionKey = verified login; DO-id-keyed history orphaned, no
+migration). The turn is the direct AgentChatTurnRunner drive of
+the shared ChatTurnContext hooks extracted from
+OrchestratorAgent — durable Think submission is lost (a turn
+dying with the isolate does not resume), disclosed. The chat tab
+uses history GET + permanent Worker WebSocket, not Agents SDK
+useAgent/useAgentChat. orchestrator-agent email is the Worker
+no-op (was the DO portOnEmail stub). Binding remains for sibling
+caller groups (#8483/#8485; #8481/#8482/#8484 merged).
+
+OrchestratorAgent DO-exit, voice/options (#8483): voice turn/greeting
+(`/api/trading/voice/*`), the voice WebSocket per-turn forwarder and
+the options blanket (`/api/trading/options/*`, `/trading/options/*`)
+are Worker-served over D1 deps composed in
+`src/server/routes/workerChannelContext.ts` (getOrm D1, per-login
+SupraSet reader, channel scheduling port from the D1 worker schedules
+context + `createScreenerDoors`, screener follow-ups bridge). No
+OrchestratorAgent dispatch on these paths. Voice/options only: no NLQ
+webhook leg is preserved here — NLQ is deprecated/archived (#8523),
+Copilot reaches tools over MCP protocol only, and the webhook DO exit
+rides the chat terminus (#8480). The binding remains for chat/clear/
+reset (#8480), remaining stub callers (#8559) and final deletion
+(#8485).
+
+## Residual Orchestrator derefs exit (#8628)
+
+Trading email ingress terminates in the Worker: the Cloudflare
+`email()` handler and `POST /api/trading/email/inbound` run the shared
+trading-integrations handler over D1 ORM/audit (session key
+`inbound-email`), fail-loud on missing AGENT_DB or service identity —
+no OrchestratorAgent forward. The orchestrator-migration routes are
+retired (DO-to-DO copy; data migration never happens, old DO rows
+abandoned) and archived. `run_research_job` gates on AGENT_DB, the
+store its D1 workflow dispatch actually reads. Binding/class deletion
+stays #8485. Deploy held — merged is not live-proven.
+
+## OrchestratorAgent DO exit — final binding/class deletion (#8485)
+
+The last Durable Object binding is retired: wrangler `bindings: []`,
+migration v25 `deleted_classes: ["OrchestratorAgent"]`, Env type and
+entrypoint exports removed, registry entry retired, capability
+manifest emptied. The composition survives as the plain Worker host
+`src/supra/supravia/adapters/orchestratorWorkerHost.ts`
+(`OrchestratorWorkerHost`, no PortThink/Think base; D1/R2 state,
+SupraTik scheduling, AgentChatTurnRunner turns); the DO class is
+archived path-mirrored at
+`archive/src/agents/orchestrator.deprecated.ts`. Zero DO bindings
+remain. No data migration — DO rows abandoned. Deploy held — merged
+is not live-proven.
+
+## One operation definition (#8578 slice 1, 2026-12-25)
+
+`defineDoor` is the one operation definition: `schema`
+(input params/query/body/tool + output + successStatus/binary),
+`permission` (SupraSec scope or public-with-reason, HITL,
+persona, audience), named `service { name, execute }`, and an
+immutable generated `operationId` (`api_<slug>_<operation>`,
+`mcp_<slug>_<operation>`; grandfathered names recorded once).
+The definition is frozen; catalogue scope/auth/hitl/inputSchema/
+handler are derived projections. Retired parallel spellings
+(top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
+caller-supplied `operationId`) are refused at load. First family:
+the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
+`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+(SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
+browser) migrated onto the same definition, names/scopes/HITL/
+execution unchanged. MCP input derives from schema.input;
+`schema.input.tool` only where the MCP envelope genuinely
+differs (screener screen_run). Generation CI drift proof remains
+CISO #8116 — not claimed here.
+
+SupraPub family migrated onto the one definition (#8741): the 13
+`pub_*` operations are `defineDoor` definitions (grandfathered
+names, permission from the one access declaration SupraSec static
+scopes derive from), MCP registration through `registerDoors`;
+REST/catalogue are derived projections until the gateway registrar
+family migration (CTO #7677 sequence).

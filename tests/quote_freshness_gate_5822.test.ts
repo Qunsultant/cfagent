@@ -34,7 +34,7 @@ import {
   setCachedQuote,
   QUOTE_CACHE_TTL_MS,
 } from "../src/services/quoteCache";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeQuote, MarketDataResearchQuote } from "../src/types";
 import type {
   DataProvider,

@@ -43,6 +43,8 @@ D1 is the one data layer — one store, one schema, one migration discipline. A 
 
 **Intent:** one store, one schema, one migration discipline for every record. **Determinism:** deterministic — the same schema + migration produces the same store on every deploy; a pin test fails the build on a second store for the same record or a schema the DDL does not define. **Dispatch:** n/a. **Residency:** D1 (+ R2 for large bodies per suprares-SW-21). **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the single Drizzle schema, the externalized DDL/DML, the migration records, the pin tests.
 
+Applied by #7895 (2026-12-17): the research task ledger moved from the ResearchAgent DO store to D1 `research_tasks` + `research_task_history` under this way — kit-generated migration, drizzle-zod projections as the one validation schema, `relations()` with relational-query assembly, D1 starting from defaults with the DO table frozen as history, and recovery re-expressed as a bounded service sweep (no onStart). The ledger is the first `relations()` adoption on the platform (owner direction 2026-12-17; platform-wide adoption rides CAIO #7372).
+
 The way is defined by #7320; its mechanism is the data layer on main (Drizzle schema, externalized DDL/DML, migrationReconciler) under the CDO lane. Boundary (Ceos 2026-12-07, superseding #462): the E*TRADE OAuth tokens move to D1 with everything else — the SessionStore DO does not keep them. Added 2026-12-10 by #3837.
 
 ### Screener ledger way (suprarec-SW-4)
@@ -51,7 +53,7 @@ Screener latest, history, and task records read the D1 run ledger and
 nothing else: `getLatest`, `getHistory`, and the task lifecycle leave
 ScreenerAgent in the #5828 deprecation and answer from SupraRec run
 records (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 DO history stays frozen and unread; no data migration, no backfill
 (suprares-SW-7, suprares-SW-21). **Intent:** one ledger answers every
 screener read. **Determinism:** deterministic read over recorded runs.
@@ -81,7 +83,7 @@ promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
 way governs the run ledger in the #5828 ScreenerAgent deprecation
 (design:
-[`../../architecture/design/suprares-5828-screener-agent-deprecation-design.md`](../../architecture/design/suprares-5828-screener-agent-deprecation-design.md)).
+[`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraRec.
 **Determinism:** deterministic core; generation determinism for
 doors and migrations. **Evidence:** the barrel, the generated
@@ -115,8 +117,8 @@ batches by capability, merge-first. **Attendance:** owner-gated sequencing.
 **Enforcement:** #7533 pin tests — zero DO application data/logic and zero
 SQLite-specific SQL in the data layer, residuals allowlisted by name and
 only shrinking. Added 2026-12-15 by owner directive (structure for all
-capabilities; SupraIVV OrgHub-owned; SupraSrv GRCHub/CLO; SupraWay is not
-a capability and has no folder).
+capabilities; allocation in [`../suprahub.md`](../suprahub.md) §1;
+SupraWay is not a capability and has no folder).
 
 ## Delivery-outcome way (#7890)
 

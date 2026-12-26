@@ -28,6 +28,7 @@ import {
   deliverGatedSlack,
   createLazySupraPubSuppressor,
   deliveryDestinationFor,
+  type DeliverySuppressor,
   type AsyncDeliverySuppressor,
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
@@ -40,7 +41,7 @@ import {
   recordUnifiedOptionsRun,
   type UnifiedOptionsRunRecord,
 } from "../services/optionsServeRecord";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
 import { resolveTenantProviders } from "../services/tenantProviders";
 import {
@@ -88,12 +89,12 @@ export interface ManualOptionsScreenInput {
   /**
    * Issue #4064: the duplicate-delivery suppressor for this
    * entry — the ONE module (screenDeliverySuppression), injected
-   * with the entry's store. The manual route injects the durable
-   * mas_delivery_claims store in the route DO's SQLite; absent
-   * ⇒ a fresh in-memory suppressor (the runDeliverJob fallback
-   * idiom): claims then hold only for this deliver fn's lifetime.
+   * with the entry's store. The manual route injects the async D1
+   * mas_delivery_claims suppressor (#7893/#7884; the sync form is
+   * retained only for injected test doubles); absent ⇒ the lazy
+   * D1 suppressor, fail-closed at claim time — never in-memory/DO.
    */
-  suppressor?: AsyncDeliverySuppressor;
+  suppressor?: DeliverySuppressor | AsyncDeliverySuppressor;
   /**
    * The engine's tenant-aware canonical leg (#4060): when bound,
    * the shapeReport re-record rides the same leg the persist stage
@@ -110,8 +111,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
 } {
   const { ctx, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery } = input;
   // Issue #4064: the duplicate-delivery suppressor for this entry
-  // — the ONE module, injected store. Absent ⇒ a fresh in-memory
-  // suppressor (the runDeliverJob fallback idiom).
+  // — the ONE module, injected store. Absent ⇒ lazy D1 (#7893).
   const suppressor = input.suppressor ?? createLazySupraPubSuppressor(ctx.env); // #7893 D1 only
 
   const shapeReport: OptionsShapeReportFn = async ({ runId, userLogin, canonical, screen }) => {
@@ -123,10 +123,9 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let pdfError: string | undefined;
     let reportUrl: string | undefined;
     try {
-      const { runReportPipeline } = await import("../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as never,
-        null as never,
         {
           type: "options",
           trigger: "manual",

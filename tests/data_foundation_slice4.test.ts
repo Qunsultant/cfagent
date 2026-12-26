@@ -55,7 +55,7 @@ import {
   createD1ChainScheduleDb,
   D1ChainScheduleAdapter,
   ensureChainScheduleSchema,
-} from "../src/data/d1ChainScheduleAdapter";
+} from "../src/supra/supratik/adapters/d1ChainScheduleAdapter";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
@@ -66,14 +66,14 @@ import {
   D1AuditReportAdapter,
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
-import type { ChainRow, ScheduleRow } from "../src/data/chainSchedulePorts";
+import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 import type {
   AuditEventRow,
   CanonicalReportRow,
 } from "../src/data/auditReportPorts";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
 
 /** Minimal D1 stand-in over node:sqlite (same shape as slice 1). */
@@ -262,8 +262,7 @@ async function seed(): Promise<Seeded> {
 }
 
 function ctx(env: Partial<Env> = {}) {
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_user");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     env: { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any, ...env } as Env,
     orm,

@@ -3,7 +3,7 @@
  * retrieved-content prompt-injection defense (THREAT_MODEL §7 path 2),
  * executed in CI. Sibling of tests/nlq_injection_evalset.test.ts (#863).
  *
- * Dataset: evaluations/injection/v2/ (manifest.json + cases.json). Each
+ * Dataset: tests/evaluations/injection/v2/ (manifest.json + cases.json). Each
  * case is poisoned (or benign) STORED content — a session-memory block,
  * a vector/knowledge block, or an options-research context, in the
  * exact shapes production assembles them — run through the PRODUCTION
@@ -44,7 +44,7 @@ import {
 } from "../src/agents/chatPrompt";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const setDir = path.join(repoRoot, "evaluations/injection/v2");
+const setDir = path.join(repoRoot, "tests/evaluations/injection/v2");
 const manifest = JSON.parse(readFileSync(path.join(setDir, "manifest.json"), "utf-8"));
 const cases = JSON.parse(readFileSync(path.join(setDir, manifest.casesFile), "utf-8")) as Array<{
   caseId: string;

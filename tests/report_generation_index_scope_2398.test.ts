@@ -43,8 +43,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MockD1Database } from "./mock-d1";
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
-import type { InsertCanonicalReportRow } from "../src/data/canonicalReportStorePorts";
+import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
+import type { InsertCanonicalReportRow } from "@supra/doc/storage";
 import {
   getCanonicalReport,
   listScheduledReports,

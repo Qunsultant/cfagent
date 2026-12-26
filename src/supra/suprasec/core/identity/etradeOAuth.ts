@@ -16,19 +16,16 @@ import {
   tokenCacheKey,
   writeTokenCache,
 } from "./etradeTokenCache";
-import {
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "../../../../data/d1CredentialAdapter";
-import { createD1SessionFamilyPorts } from "../../../../data/d1SessionAdapter";
+import { createD1BrokerKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
+import { createD1SessionFamilyPorts } from "../../adapters/d1SessionAdapter";
 import { claimPortFromEnv } from "../../../../data/d1ClaimAdapter";
 import type { ClaimOutcome as ConsumeOutcome } from "../../../../data/bucketPorts";
 import { createD1AliasKv } from "../../adapters/d1AliasKv";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";
 import { type KvLike } from "../../ports/kvResilience";
-import { createTokenPorts } from "../../../../data/createTokenPorts";
-import type { TokenFamilyPorts } from "../../../../data/tokenPorts";
+import { createTokenPorts } from "../../adapters/createTokenPorts";
+import type { TokenFamilyPorts } from "../../ports/tokenPorts";
 import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "./iaaaMigration";
 import { generateOAuth1Header, rfc3986 } from "../../../../services/cryptoUtils";
 import { resolveEnvironmentConfig } from "../../../../config/environment";

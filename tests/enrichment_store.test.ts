@@ -3,10 +3,9 @@
  * set/get, fail-closed reads, audit on state change.
  */
 import { describe, expect, it } from "vitest";
-import {
-  InMemoryEnrichmentStore,
-  SqlEnrichmentStore,
-} from "../src/enrichment/enrichmentStore";
+import { InMemoryEnrichmentStore } from "../src/enrichment/enrichmentStore";
+import { D1EnrichmentStore } from "../src/supra/supratap/adapters/d1EnrichmentAdapter";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { EnrichmentRunRecord } from "../src/enrichment/enrichmentPorts";
 
 function run(id: string): EnrichmentRunRecord {
@@ -33,94 +32,63 @@ function run(id: string): EnrichmentRunRecord {
   };
 }
 
-/** Minimal SQL mock honoring only this slice's statements. */
-function mockSql() {
-  const runs = new Map<string, string>();
+/** Async settings port stand-in (killswitch key only, G-7 owner). */
+function mockSettings() {
   const settings = new Map<string, string>();
   return {
-    runs,
     settings,
-    exec(query: string, ...params: unknown[]): Iterable<unknown> {
-      // #4385 (#4282 P6b): the adapter's reads moved to the DO DML
-      // catalogue's Repository entries, so the Repository's statement
-      // shapes arrive here — SELECT * with the LIMIT inlined — instead
-      // of the old explicit-column statements with a bound LIMIT.
-      // The rows returned are unchanged; only the matched text changes.
-      const q = query.replace(/\s+/g, " ").trim();
-      if (q.startsWith("CREATE TABLE") || q.startsWith("CREATE INDEX")) return [];
-      if (q.startsWith(`INSERT INTO mas_enrichment_runs`)) {
-        runs.set(String(params[0]), String(params[4]));
-        return [];
-      }
-      if (q.startsWith("SELECT * FROM mas_enrichment_runs ORDER")) {
-        const limit = Number(q.match(/LIMIT (\d+)/)?.[1] ?? 0);
-        return [...runs.values()].slice(0, limit).map((record_json) => ({ record_json }));
-      }
-      if (q.startsWith("SELECT * FROM mas_enrichment_runs WHERE")) {
-        const json = runs.get(String(params[0]));
-        return json ? [{ record_json: json }] : [];
-      }
-      if (q.startsWith("SELECT value FROM mas_settings")) {
-        const v = settings.get(String(params[0]));
-        return v !== undefined ? [{ value: v }] : [];
-      }
-      // #4386 (#4282 P6c): the settings get() now dispatches the
-      // catalogue's Repository findById entry, so the Repository's
-      // SELECT * shape arrives here (same table, same key lookup —
-      // the row is returned as the mapped record { key, value }).
-      // The DELETE's D-E.2 existence check issues the same shape.
-      if (q.startsWith("SELECT * FROM mas_settings WHERE")) {
-        const v = settings.get(String(params[0]));
-        return v !== undefined ? [{ key: String(params[0]), value: v }] : [];
-      }
-      if (q.startsWith("DELETE FROM mas_settings")) {
-        settings.delete(String(params[0]));
-        return [];
-      }
-      if (q.startsWith("INSERT INTO mas_settings")) {
-        settings.set(String(params[0]), String(params[1]));
-        return [];
-      }
-      throw new Error(`unexpected SQL: ${query}`);
+    get: async (key: string) => settings.get(key) ?? null,
+    set: async (key: string, value: string) => {
+      settings.set(key, value);
     },
   };
 }
 
-describe("SqlEnrichmentStore", () => {
-  it("persists and lists runs", () => {
-    const sql = mockSql();
-    const store = new SqlEnrichmentStore(sql);
-    store.recordRun(run("enr-1"));
-    store.recordRun(run("enr-2"));
-    const listed = store.listRuns(10);
+describe("D1EnrichmentStore", () => {
+  it("persists and lists runs", async () => {
+    const store = new D1EnrichmentStore(new FakeD1Database() as never, undefined, {
+      settings: mockSettings(),
+    });
+    await store.recordRun(run("enr-1"));
+    await store.recordRun(run("enr-2"));
+    const listed = await store.listRuns(10);
     expect(listed).toHaveLength(2);
-    expect(store.getRun("enr-1")?.jobId).toBe("job-1");
-    expect(store.getRun("missing")).toBeNull();
+    expect((await store.getRun("enr-1"))?.jobId).toBe("job-1");
+    expect(await store.getRun("missing")).toBeNull();
   });
 
-  it("killswitch defaults clear, sets halted, audits, and clears again (manual only)", () => {
-    const sql = mockSql();
+  it("killswitch defaults clear, sets halted, audits, and clears again (manual only)", async () => {
     const audits: unknown[] = [];
-    const store = new SqlEnrichmentStore(sql, (t, a, p) => {
-      audits.push({ t, a, p });
-    });
-    expect(store.getKillswitchState()).toBe("clear");
-    store.setKillswitch("halted", "operator", "testing stop");
-    expect(store.getKillswitchState()).toBe("halted");
+    const store = new D1EnrichmentStore(
+      new FakeD1Database() as never,
+      async (t, a, p) => {
+        audits.push({ t, a, p });
+      },
+      { settings: mockSettings() },
+    );
+    expect(await store.getKillswitchState()).toBe("clear");
+    await store.setKillswitch("halted", "operator", "testing stop");
+    expect(await store.getKillswitchState()).toBe("halted");
     expect(audits).toHaveLength(1);
-    store.setKillswitch("clear", "operator", "testing resume");
-    expect(store.getKillswitchState()).toBe("clear");
+    await store.setKillswitch("clear", "operator", "testing resume");
+    expect(await store.getKillswitchState()).toBe("clear");
     expect(audits).toHaveLength(2);
   });
 
-  it("killswitch read failure fails closed to halted", () => {
+  it("killswitch read failure fails closed to halted", async () => {
     const broken = {
-      exec: () => {
+      get: async () => {
         throw new Error("storage down");
       },
+      set: async () => {},
     };
-    const store = new SqlEnrichmentStore(broken);
-    expect(store.getKillswitchState()).toBe("halted");
+    const store = new D1EnrichmentStore(new FakeD1Database() as never, undefined, {
+      settings: broken,
+    });
+    expect(await store.getKillswitchState()).toBe("halted");
+    // No settings port wired at all also fails closed (#7530).
+    const unwired = new D1EnrichmentStore(new FakeD1Database() as never);
+    expect(await unwired.getKillswitchState()).toBe("halted");
   });
 });
 

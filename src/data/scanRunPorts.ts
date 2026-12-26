@@ -13,7 +13,7 @@
  * This module carries the record types, the retention
  * constants, the #103 visibility rule, and the port interface
  * ONLY (ADR 0002 R1/R2): no store client, no env binding, no
- * SQL. Adapters: doSqliteScanRunAdapter.ts (production, the
+ * SQL. Adapters: d1ScanRunAdapter.ts (production, the
  * legacy SqlScanRunStore moved into the layer),
  * inMemoryScanRunAdapter.ts (test double). The types moved
  * here from src/trading/options/scanRunStore.ts, which is now

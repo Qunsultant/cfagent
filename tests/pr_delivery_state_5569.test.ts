@@ -14,7 +14,7 @@ import {
   classifyDeliveryState,
   deliveryAdvice,
   deliveryExitCode,
-} from "../scripts/prDeliveryState.mjs";
+} from "../scripts/ci/prDeliveryState.mjs";
 
 describe("Issue #5569 — PR delivery state", () => {
   it("flags a SQUASH auto-merge request as dead when the config method is REBASE", () => {
@@ -173,6 +173,6 @@ describe("Issue #5569 — PR delivery state", () => {
     const doc = readFileSync("docs/agents/gitops.md", "utf8");
     expect(doc).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     expect(doc).toContain("`gh pr merge <n>` without flags is **not** equivalent");
-    expect(doc).toContain("scripts/pr-delivery-state.mjs");
+    expect(doc).toContain("scripts/ci/pr-delivery-state.mjs");
   });
 });

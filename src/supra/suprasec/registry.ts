@@ -37,7 +37,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "core/identity",
     slice: 2,
     status: "landed",
-    occupants: ["apiKeys.ts", "appleClientSecret.ts", "authOutcome.ts", "backgroundAttribution.ts", "brokerTokenRejection.ts", "emailPrincipals.ts", "etradeOAuth.ts", "etradeTokenCache.ts", "githubOAuth.ts", "iaaaLogin.ts", "iaaaLoginKey.ts", "iaaaMigration.ts", "iaaaStaleCleanup.ts", "ibkrOAuth.ts", "identityBinding.ts", "identityDisplay.ts", "idpAttributes.ts", "idpProfileAccess.ts", "oauth2Core.ts", "oauthClient.ts", "oidcProvider.ts", "payerWalletIdentity.ts", "providers.ts", "publicOAuth.ts", "returnTarget.ts", "serviceIdentity.ts", "serviceTokens.ts"],
+    occupants: ["apiKeys.ts", "appleClientSecret.ts", "backgroundAttribution.ts", "brokerTokenRejection.ts", "emailPrincipals.ts", "etradeOAuth.ts", "etradeTokenCache.ts", "githubOAuth.ts", "iaaaLogin.ts", "iaaaLoginKey.ts", "iaaaMigration.ts", "iaaaStaleCleanup.ts", "ibkrOAuth.ts", "identityBinding.ts", "identityDisplay.ts", "idpAttributes.ts", "idpProfileAccess.ts", "oauth2Core.ts", "oauthClient.ts", "oidcProvider.ts", "payerWalletIdentity.ts", "providers.ts", "publicOAuth.ts", "serviceIdentity.ts", "serviceTokens.ts"],
   },
   {
     family: "sessions",
@@ -72,7 +72,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "core/throttle",
     slice: 2,
     status: "landed",
-    occupants: ["csrf.deprecated.ts", "outboundRateLimiter.ts", "promptInjectionSanitize.ts", "rateLimiter.ts", "sessionQuotaResilience.ts", "userRequestQuota.ts", "webhookReplay.ts", "webhookSecurity.ts"],
+    occupants: ["outboundRateLimiter.ts", "promptInjectionSanitize.ts", "rateLimiter.ts", "sessionQuotaResilience.ts", "userRequestQuota.ts", "webhookReplay.ts", "webhookSecurity.ts"],
   },
   {
     family: "crypto",

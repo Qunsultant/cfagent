@@ -7,6 +7,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
+import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprareg/catalogue/screenerPresets";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
 
 async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
@@ -26,7 +27,7 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
     prepare: (sql: string) => {
       const bind = (...args: unknown[]) => ({
         raw: async () => {
-          if (sql.includes("from \"mas_screener_presets\"")) {
+          if (sql.includes('from "mas_screener_presets"')) {
             return Array.from(presets.values()).map((r) => [
               r.id,
               r.user_login,
@@ -39,17 +40,26 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
           }
           return [];
         },
-        all: async <T,>() => {
+        all: async <T>() => {
           if (sql.includes("mas_screener_presets")) {
             return { results: Array.from(presets.values()) as T[] };
           }
           return { results: [] as T[] };
         },
         run: async () => {
-          if (sql.includes("insert into \"mas_screener_presets\"")) {
-            const [id, user_login, name, asset_class, criteria_json, created_at, updated_at] = args as string[];
-            presets.set(id, { id, user_login, name, asset_class, criteria_json, created_at, updated_at });
-          } else if (sql.includes("delete from \"mas_screener_presets\"")) {
+          if (sql.includes('insert into "mas_screener_presets"')) {
+            const [id, user_login, name, asset_class, criteria_json, created_at, updated_at] =
+              args as string[];
+            presets.set(id, {
+              id,
+              user_login,
+              name,
+              asset_class,
+              criteria_json,
+              created_at,
+              updated_at,
+            });
+          } else if (sql.includes('delete from "mas_screener_presets"')) {
             const [id] = args as [string];
             const r = presets.get(id);
             presets.delete(id);
@@ -61,7 +71,7 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
       return {
         bind,
         raw: async () => bind().raw(),
-        all: async <T,>() => bind().all<T>(),
+        all: async <T>() => bind().all<T>(),
         run: async () => bind().run(),
       };
     },
@@ -73,7 +83,10 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
   // with a real MockD1Database: preset SQL goes to the stub, session
   // (and all other) SQL goes to the real D1, which seedD1Session fills.
   const sessionD1 = new MockD1Database();
-  await seedD1Session(sessionD1 as unknown as D1Database, SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
+  await seedD1Session(sessionD1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: "alice",
+    userLogin: "alice",
+  });
   const agentDb = {
     prepare: (sql: string) =>
       sql.includes("mas_screener_presets") ? mockD1.prepare(sql) : sessionD1.prepare(sql),
@@ -104,16 +117,19 @@ function authedReq(path: string, method = "GET", body?: unknown): Request {
 describe("Worker Broker / Screener / Watchlists / ETrade API routes (#6883)", () => {
   it("rejects unauthenticated requests before DO forwarding", async () => {
     const { env, forwarded } = await createTestEnv();
-    const res = await worker.fetch(new Request("https://app.example.com/api/screener/presets"), env);
+    const res = await worker.fetch(
+      new Request("https://app.example.com/api/v2/screener/presets"),
+      env,
+    );
     expect(res.status).toBe(401);
     expect(forwarded).toHaveLength(0);
   });
 
-  it("handles /api/screener/presets CRUD in Worker + D1 with zero DO forwards", async () => {
+  it("handles /api/v2/screener/presets CRUD in Worker + D1 with zero DO forwards", async () => {
     const { env, forwarded } = await createTestEnv();
 
     const createRes = await worker.fetch(
-      authedReq("/api/screener/presets", "POST", {
+      authedReq("/api/v2/screener/presets", "POST", {
         name: "Growth",
         assetClass: "stocks",
         criteria: { minMarketCap: 1000000000 },
@@ -123,12 +139,18 @@ describe("Worker Broker / Screener / Watchlists / ETrade API routes (#6883)", ()
     expect(createRes.status).toBe(201);
     const created = (await createRes.json()) as { preset: { id: string } };
 
-    const listRes = await worker.fetch(authedReq("/api/screener/presets"), env);
+    const listRes = await worker.fetch(authedReq("/api/v2/screener/presets"), env);
     expect(listRes.status).toBe(200);
     const listBody = (await listRes.json()) as { presets: Array<{ id: string }> };
-    expect(listBody.presets).toHaveLength(1);
+    // #8015: the list carries the user's preset plus the seeded
+    // system-scope default set from the SupraReg catalogue.
+    expect(listBody.presets).toHaveLength(1 + DEFAULT_SCREENER_PRESETS.length);
+    expect(listBody.presets.some((p) => p.id === created.preset.id)).toBe(true);
 
-    const delRes = await worker.fetch(authedReq(`/api/screener/presets/${created.preset.id}`, "DELETE"), env);
+    const delRes = await worker.fetch(
+      authedReq(`/api/v2/screener/presets/${created.preset.id}`, "DELETE"),
+      env,
+    );
     expect(delRes.status).toBe(200);
 
     expect(forwarded).toHaveLength(0);

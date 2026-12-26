@@ -85,7 +85,7 @@ vi.mock("agents", () => {
 
 import { loadSkillCatalog, parseSkill } from "agents/skills";
 import { createSkillTools } from "agents/skills/tools/ai-sdk";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import {
   CHAT_SCREENING_DOORS_SKILL_MD,
   CHAT_SCREENING_DOORS_EXAMPLES_MD,

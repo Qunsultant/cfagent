@@ -24,6 +24,7 @@
  * branch is preserved under its mode value.
  */
 
+import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { z } from "zod";
 import { alpacaModeFromEnv, recordTradingRunOutcome } from "../../services/tradingRunOutcome";
 import { notifyOrderExecution } from "@supra/pub/delivery";
@@ -484,7 +485,7 @@ export class AlpacaPlaceOrderCommand implements IMcpToolCommand {
             userLogin: context.actingLogin?.() ?? context.sessionId,
           })
         : undefined;
-      await recordTradingRunOutcome(context.orm?.getSql?.(), {
+      await recordTradingRunOutcome({
         orderId: input.orderId,
         status: result.success ? "completed" : "failed",
         action: result.action,
@@ -666,7 +667,7 @@ export class AlpacaPlaceOrderCommand implements IMcpToolCommand {
       : undefined;
     // Issue #3812: the placement is the run's terminal fact. A broker
     // refusal (success:false) is a failed run with its coded refusal.
-    await recordTradingRunOutcome(context.orm?.getSql?.(), {
+    await recordTradingRunOutcome({
       orderId: resolvedOrderId,
       status: result.success ? "completed" : "failed",
       action: normalized.side.toUpperCase(),
@@ -741,7 +742,7 @@ export class AlpacaExecuteOrderCommand implements IMcpToolCommand {
             userLogin: context.actingLogin?.() ?? context.sessionId,
           })
         : undefined;
-      await recordTradingRunOutcome(context.orm?.getSql?.(), {
+      await recordTradingRunOutcome({
         orderId: input.orderId,
         status: result.success ? "completed" : "failed",
         action: result.action,
@@ -762,7 +763,7 @@ export class AlpacaExecuteOrderCommand implements IMcpToolCommand {
         { env: context.env, userLogin: context.actingLogin?.() ?? context.sessionId });
       return notifications ? { ...result, notifications } : result;
     } catch (error) {
-      await recordTradingRunOutcome(context.orm?.getSql?.(), {
+      await recordTradingRunOutcome({
         orderId: input.orderId,
         status: "failed",
         action: "UNKNOWN",
@@ -818,10 +819,10 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
     BaseBreakoutLadder,
     detectBase,
     planBaseBreakout,
-    resolveTradingLimits,
+    resolveTradingLimitsAsync,
   } = await import("../../trading");
   const { createSettingsPort } = await import("../../data/createSettingsPorts");
-  const { createSqlLadderStateStore, createInMemoryLadderStateStore } = await import(
+  const { createD1LadderStateStore, createInMemoryLadderStateStore } = await import(
     "../../services/ladderStateStore"
   );
   const { MarketDataResearchService } = await import("../../services/marketDataResearch");
@@ -837,27 +838,29 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
   const ladderIdInput = input.ladder_id ?? input.ladderId ?? null;
   const dryRun = input.dry_run === true || input.dryRun === true;
 
-  const sql = context.orm?.getSql?.();
-  const store = sql ? createSqlLadderStateStore(sql) : createInMemoryLadderStateStore();
-  const existing = ladderIdInput ? store.load(String(ladderIdInput)) : null;
+  // #7530 DO-exit: ladder state + settings over D1 (AGENT_DB), async.
+  // Unbound keeps the in-memory ladder / env-only caps contract.
+  const agentDb = resolveAgentDbBinding(context.env);
+  const store = agentDb
+    ? createD1LadderStateStore(agentDb)
+    : createInMemoryLadderStateStore();
+  const existing = ladderIdInput ? await store.load(String(ladderIdInput)) : null;
 
   // The caps are configuration (#3888), read from the caller's own settings.
-  let readSetting: ((key: string) => string | null) | undefined;
-  if (sql) {
-    try {
-      const settings = createSettingsPort(sql);
-      readSetting = (key) => {
-        try {
-          return settings.get(key);
-        } catch {
-          return null;
-        }
-      };
-    } catch {
-      readSetting = undefined;
-    }
+  let readSetting: ((key: string) => Promise<string | null>) | undefined;
+  try {
+    const settings = createSettingsPort(resolveAgentDbBinding(context.env));
+    readSetting = async (key) => {
+      try {
+        return await settings.get(key);
+      } catch {
+        return null;
+      }
+    };
+  } catch {
+    readSetting = undefined;
   }
-  const limits = resolveTradingLimits({ symbol, env: context.env, readSetting });
+  const limits = await resolveTradingLimitsAsync({ symbol, env: context.env, readSetting });
 
   const service = new MarketDataResearchService(context.env);
   let bars: Array<{ timestamp: string; open: number; high: number; low: number; close: number; volume: number }> = [];
@@ -998,7 +1001,7 @@ async function executeBaseBreakoutLadder(input: any, context: McpToolContext) {
     clientOrderId: rung.clientOrderId,
   }));
   const ladderId = plan.rungs[0]?.clientOrderId.split("-r")[0] ?? `bo_${Date.now()}`;
-  store.save({
+  await store.save({
     ladderId,
     symbol,
     entryMode: "baseBreakout",
@@ -1376,7 +1379,7 @@ export class AlpacaPreviewOrderCommand implements IMcpToolCommand {
       // failure before rethrowing so Workflow Runs explains the block.
       const coded =
         (error as { code?: string })?.code || "order_preview_failed";
-      await recordTradingRunOutcome(context.orm?.getSql?.(), {
+      await recordTradingRunOutcome({
         orderId: `preview-refused-${input.symbol}-${Date.now()}`,
         status: "failed",
         action: input.action || input.orderAction || "BUY",
@@ -1403,7 +1406,7 @@ export class AlpacaPreviewOrderCommand implements IMcpToolCommand {
       takeProfitPercent: input.takeProfitPercent,
       stopLossPercent: input.stopLossPercent,
     });
-    await recordTradingRunOutcome(context.orm?.getSql?.(), {
+    await recordTradingRunOutcome({
       orderId: draft.orderId,
       status: "completed",
       action: draft.action,

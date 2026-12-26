@@ -1,7 +1,29 @@
 /**
- * SupraTap adapters — structural boundary completed by issue #7631.
- * Existing SupraTap code converges here; nothing moves in this slice.
- * Outside code imports SupraTap only through the @supra/tap barrel.
+ * SupraTap adapters (#8042) — provider adapter implementations
+ * and composition roots: D1/inMemory provider-config/capture
+ * adapters, build/create composition, broker/provider adapters
+ * under brokers/ and providers/. Server-only; root barrel stays
+ * client-safe.
  */
-export const SUPRATAP_ADAPTERS = [] as const;
 export * from "./d1EnrichmentAdapter";
+export * from "./providers/wikipedia/indexHtmlFetcher";
+export * from "./providers/nasdaq/nasdaqListings";
+export * from "./buildDataProviderPorts";
+export * from "./createProviderConfigPorts";
+export * from "./createProviderCapturePorts";
+export * from "./d1ProviderConfigAdapter";
+export * from "./d1ProviderCaptureAdapter";
+export * from "./inMemoryProviderConfigAdapter";
+export * from "./inMemoryProviderCaptureAdapter";
+export * from "./brokers/tastytrade/index";
+
+export const SUPRATAP_ADAPTERS = [
+  "buildDataProviderPorts",
+  "createProviderConfigPorts",
+  "createProviderCapturePorts",
+  "d1ProviderConfigAdapter",
+  "d1ProviderCaptureAdapter",
+  "inMemoryProviderConfigAdapter",
+  "inMemoryProviderCaptureAdapter",
+  "brokers/tastytrade",
+] as const;

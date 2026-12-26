@@ -64,7 +64,7 @@ import { NAV_TAB_PRESETS } from "../src/client/navPresets";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
-import { wiredMembershipStore, createSession } from "@supra/sec/sessions/session";
+import { wiredMembershipStore, createSession } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 

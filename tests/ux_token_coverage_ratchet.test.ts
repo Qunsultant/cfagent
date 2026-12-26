@@ -43,7 +43,7 @@ const EXTENSIONS = new Set([".css", ".ts", ".tsx"]);
 
 // Comments are prose, not styles: an issue reference like "#450" inside a
 // comment must not count as a hex literal. Mirrors stripComments in
-// scripts/token-coverage.mjs — keep the two implementations in sync.
+// scripts/qa/token-coverage.mjs — keep the two implementations in sync.
 function stripComments(text: string): string {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -56,7 +56,7 @@ const THEME_CLASS_RE = /(^|[\s,>+~])\.(?:dark|light|theme-dark|theme-light)(?=[\
 
 // The CSS named-color keywords (CSS Color 4), minus `transparent` — a
 // <color> keyword the gate treats as a value keyword, not a literal (see
-// the header comment). Mirrors NAMED_COLORS in scripts/token-coverage.mjs.
+// the header comment). Mirrors NAMED_COLORS in scripts/qa/token-coverage.mjs.
 const NAMED_COLORS =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(
     " ",
@@ -130,7 +130,7 @@ function countNamedInTs(text: string): number {
 // objects actually used as a style value, resolved in-file from a
 // direct const/let/var definition. Call expressions, ternaries, and
 // cross-file style objects are out of scope for this pass.
-// Mirrors scripts/token-coverage.mjs; keep the two in sync.
+// Mirrors scripts/qa/token-coverage.mjs; keep the two in sync.
 function styleObjectSpans(text: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [];
   for (const m of text.matchAll(/style\s*=\s*\{\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\}/g)) {

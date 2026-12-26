@@ -1,0 +1,3 @@
+name: suprahub-infra
+runtime: nodejs
+description: SupraHub infrastructure as code (TypeScript). Foundation only - no cloud resources declared yet; Wrangler remains the deploy path until a stack is adopted per-resource.

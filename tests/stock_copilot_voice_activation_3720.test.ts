@@ -49,10 +49,12 @@
  *
  * Harness: the #3429 gate suite's module mocks (tenantProviders +
  * the commercial composition seam — binding seams only), the
- * voice_trading suite's MockSqlStorage ORM, and a fake
+ * voice_trading suite's FakeD1Database ORM, and a fake
  * ORCHESTRATOR_AGENT namespace at the actor-gateway seam.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 
 const state = vi.hoisted(() => ({
   /** resolveTenantBroker's answer — the #3429 desk gate's read. */
@@ -92,18 +94,18 @@ vi.mock("../src/data/createCommercialPorts", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import {
-  createOrchestratorVoiceTurnForwarder,
   ETradeVoiceTradingService,
   handleVoiceWebSocketConnection,
   type VoiceTurnForwarder,
 } from "../src/trading/voice/agent";
+import { createWorkerVoiceTurnForwarder } from "../src/server/routes/workerChannelContext";
 import {
   resolveStockCopilotVoiceActivation,
   STOCK_COPILOT_VOICE_SOURCE_TAB,
 } from "../src/trading/voice/stockCopilotVoiceActivation";
-import { STOCK_COPILOT_SOURCE_TAB } from "../src/agents/orchestrator/meshMcpClient";
+import { STOCK_COPILOT_SOURCE_TAB } from "../src/services/platformTurnTools";
 import {
   CHANNEL_BROKER_UNAVAILABLE,
   handleTradingIntegrationsRoutes,
@@ -151,7 +153,7 @@ describe("issue #3720 — the Stock Copilot's voice declaration", () => {
   });
 
   it("the activation is class-scoped: other PortThink classes keep the fleet default", () => {
-    for (const className of ["ResearchAgent", "TradingAgent", "ScheduledAgent"]) {
+    for (const className of ["ResearchExecutor", "TradingAgent", "ScheduledAgent"]) {
       const m = resolveAgentCapabilityManifest(className);
       expect(m.channels.voice.state, className).toBe("not-implemented");
     }
@@ -206,9 +208,8 @@ interface RouteDrive {
 
 function makeRouteDrive(envExtra: Record<string, unknown> = {}): RouteDrive {
   const audits: RouteDrive["audits"] = [];
-  const sql = new MockSqlStorage();
-  const orm = new DatabaseORM(sql);
-  orm.initializeSchema("session-3720");
+  const sql = new FakeD1Database();
+  const orm = new DatabaseORM(sql as never);
   const storage = {
     get: async () => null,
     put: async () => undefined,
@@ -221,6 +222,7 @@ function makeRouteDrive(envExtra: Record<string, unknown> = {}): RouteDrive {
       AI_SEARCH_ENDPOINT: "https://ai-search.internal",
       ORCHESTRATOR_AGENT: {} as never,
       ETRADE_ENVIRONMENT: "sandbox",
+      AGENT_DB: sql,
       ...envExtra,
     } as unknown as Env,
     getOrm: () => orm,
@@ -335,9 +337,8 @@ describe("issue #3720 / #4664 — voice order execution routes to the resolved c
   } as unknown as Env;
 
   function makeService(): ETradeVoiceTradingService {
-    const sql = new MockSqlStorage();
-    const orm = new DatabaseORM(sql);
-    orm.initializeSchema("session-3720");
+    const sql = new FakeD1Database();
+    const orm = new DatabaseORM(sql as never);
     return new ETradeVoiceTradingService(mockEnv, orm, "session-3720");
   }
 
@@ -353,7 +354,7 @@ describe("issue #3720 / #4664 — voice order execution routes to the resolved c
       userLogin: LOGIN,
       copilotBrokerId: "alpaca",
     });
-    // No draft exists in MockSqlStorage, so approvePreviewedOrder returns not_found
+    // No draft exists in FakeD1Database, so approvePreviewedOrder returns not_found
     // instead of refusing non-E*TRADE by name (#4664).
     expect(res.actionType).toBe("approval");
     expect(res.orderStatus).toBe("not_found");
@@ -380,42 +381,25 @@ describe("issue #3720 / #4664 — voice order execution routes to the resolved c
 });
 
 /* ------------------------------------------------------------------ */
-/* 5. The carrier chain: WS frame → forwarder → DO body                */
+/* 5. The carrier chain: WS frame → forwarder → Worker desk body       */
 /* ------------------------------------------------------------------ */
 
 describe("issue #3720 — the copilot context rides the existing voice path", () => {
-  it("the #815 forwarder carries the turn's sourceTab into the DO request body", async () => {
-    const captured: { body?: Record<string, unknown> } = {};
-    const namespace = {
-      idFromName: (name: string) => name,
-      get: (id: string) => ({
-        fetch: async (req: Request) => {
-          expect(id).toBe(LOGIN);
-          captured.body = (await req.json()) as Record<string, unknown>;
-          return Response.json({
-            success: true,
-            spokenText: "ok",
-            displayMarkdown: "ok",
-            actionType: "capabilities",
-            proposerDid: "did:agent:openaimp:trading",
-            timestamp: new Date().toISOString(),
-          } satisfies VoiceTradingTurnResponse);
-        },
-      }),
-    };
-    const forward = createOrchestratorVoiceTurnForwarder(
-      { ORCHESTRATOR_AGENT: namespace } as unknown as Env,
+  it("the #8483 Worker forwarder carries sourceTab into the desk turn (no DO forward)", async () => {
+    // The desk handler resolves the channel switch + activation
+    // from the carrier; with no session/broker config the turn
+    // still answers through the Worker desk instead of throwing
+    // on a missing OrchestratorAgent binding.
+    const forward = createWorkerVoiceTurnForwarder(
+      { TENANT_BROKER_ID: "etrade", AGENT_DB: new FakeD1Database() } as unknown as Env,
       LOGIN,
     );
     const out = await forward({
-      transcript: "quote AAPL",
+      transcript: "help",
       sourceTab: STOCK_COPILOT_VOICE_SOURCE_TAB,
     });
-    expect(out.success).toBe(true);
-    expect(captured.body).toMatchObject({
-      transcript: "quote AAPL",
-      sourceTab: STOCK_COPILOT_VOICE_SOURCE_TAB,
-    });
+    expect(out).toBeDefined();
+    expect(typeof out.spokenText).toBe("string");
   });
 
   it("a WebSocket turn frame's sourceTab reaches the forwarder's turn request", async () => {

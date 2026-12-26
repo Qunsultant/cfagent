@@ -25,10 +25,12 @@ import {
   RUN_DETAIL_MESSAGE_CATALOG_VERSION,
 } from "../src/outcomes/outcomeAspects";
 
-const outcomes = (catalog as {
-  outcomes: Record<string, Record<string, unknown>>;
-  legacyAliases: Record<string, string>;
-}).outcomes;
+const outcomes = (
+  catalog as {
+    outcomes: Record<string, Record<string, unknown>>;
+    legacyAliases: Record<string, string>;
+  }
+).outcomes;
 
 const LEGACY_ALIASES: Record<string, string> = {
   AUTH_001: "FAILURE_AUTH_TOKEN_MISSING",
@@ -109,9 +111,7 @@ describe("outcome catalog (#2381)", () => {
     for (const key of Object.keys(outcomes)) {
       const entry = outcomes[key] as Record<string, unknown>;
       expect(entry.code).toBe(key);
-      expect(entry.outcome).toBe(
-        key.startsWith("SUCCESS_") ? "success" : "failure",
-      );
+      expect(entry.outcome).toBe(key.startsWith("SUCCESS_") ? "success" : "failure");
       expect(typeof entry.businessMessage).toBe("string");
       expect((entry.businessMessage as string).length).toBeGreaterThan(0);
       expect(typeof entry.technicalDetail).toBe("string");
@@ -134,13 +134,9 @@ describe("outcome catalog (#2381)", () => {
       const resolved = resolveOutcome(code);
       expect(resolved.resolved).toBe(true);
       expect(resolved.entry?.outcome).toBe("success");
-      expect(codedMessage(code)).toBe(
-        `[${code}] ${resolved.entry?.businessMessage}`,
-      );
+      expect(codedMessage(code)).toBe(`[${code}] ${resolved.entry?.businessMessage}`);
     }
-    expect(codedMessage("SUCCESS_SCREEN_COMPLETED")).toContain(
-      "Screen completed",
-    );
+    expect(codedMessage("SUCCESS_SCREEN_COMPLETED")).toContain("Screen completed");
   });
 
   it("resolves cataloged failure entries", () => {
@@ -151,10 +147,7 @@ describe("outcome catalog (#2381)", () => {
       "[FAILURE_AUTH_TOKEN_EXPIRED] E*TRADE connection expired. Please reconnect your account in Settings.",
     );
     expect(
-      codedMessage(
-        "FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED",
-        "recipient ops@example.com",
-      ),
+      codedMessage("FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED", "recipient ops@example.com"),
     ).toBe(
       "[FAILURE_DELIVERY_RECIPIENT_NOT_ALLOWED] The delivery recipient is not on the screener email allowlist; delivery refused. — recipient ops@example.com",
     );
@@ -171,9 +164,7 @@ describe("outcome catalog (#2381)", () => {
     expect(resolved.businessMessage).toBeNull();
     expect(getOutcome("NOPE_999")).toBeNull();
     expect(codedMessage("NOPE_999")).toBe("[NOPE_999]");
-    expect(codedMessage("NOPE_999", "some detail")).toBe(
-      "[NOPE_999] — some detail",
-    );
+    expect(codedMessage("NOPE_999", "some detail")).toBe("[NOPE_999] — some detail");
     // Never silently substituted with the unexpected-error entry.
     expect(codedMessage("NOPE_999")).not.toContain("FAILURE_UNEXPECTED_ERROR");
     expect(() => resolveOutcome("")).not.toThrow();
@@ -181,9 +172,9 @@ describe("outcome catalog (#2381)", () => {
 
   it("resolves pre-rename values through the legacy-alias map (read time only)", () => {
     expect(LEGACY_OUTCOME_ALIASES).toEqual(LEGACY_ALIASES);
-    expect(
-      (catalog as { legacyAliases: Record<string, string> }).legacyAliases,
-    ).toEqual(LEGACY_ALIASES);
+    expect((catalog as { legacyAliases: Record<string, string> }).legacyAliases).toEqual(
+      LEGACY_ALIASES,
+    );
     for (const [oldCode, newCode] of Object.entries(LEGACY_ALIASES)) {
       const resolved = resolveOutcome(oldCode);
       expect(resolved.resolved).toBe(true);
@@ -217,9 +208,7 @@ describe("outcome catalog (#2381)", () => {
     expect(storedRow.code).toBe("AUTH_002");
     // A BusinessError built from a stored old code normalizes only
     // its own in-memory code; the stored row above is untouched.
-    expect(new BusinessError("AUTH_003").code).toBe(
-      "FAILURE_AUTH_NO_SESSION",
-    );
+    expect(new BusinessError("AUTH_003").code).toBe("FAILURE_AUTH_NO_SESSION");
     expect(new BusinessError("FAILURE_SCREEN_RUN_FAILED").toJSON()).toEqual({
       code: "FAILURE_SCREEN_RUN_FAILED",
       message: "The screen run failed.",
@@ -228,9 +217,7 @@ describe("outcome catalog (#2381)", () => {
   });
 
   it("recognizes already-coded messages, old or new, for the report parsers", () => {
-    expect(
-      hasOutcomeCodePrefix("[FAILURE_REPORT_PDF_GENERATION] boom"),
-    ).toBe(true);
+    expect(hasOutcomeCodePrefix("[FAILURE_REPORT_PDF_GENERATION] boom")).toBe(true);
     expect(hasOutcomeCodePrefix("[REPORT_001] boom")).toBe(true);
     expect(hasOutcomeCodePrefix("plain failure text")).toBe(false);
     expect(hasOutcomeCodePrefix("[NOPE_999] boom")).toBe(false);
@@ -299,7 +286,7 @@ describe("outcome catalog: run detail messages (#2608)", () => {
     // FAILURE_IDENTITY_SCHEMA_UNAVAILABLE +
     // FAILURE_IDENTITY_READ_FAILED).
     // The count pins that no RUN_* code leaked into "outcomes".
-    expect(Object.keys(outcomes)).toHaveLength(343); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +13 (#8018: FAILURE_SCREENER_* run-path codes)
+    expect(Object.keys(outcomes)).toHaveLength(346); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +13 (#8018: FAILURE_SCREENER_* run-path codes); +2 (#8559: FAILURE_CORPUS_SYNC_NO_WORKER_HOME, FAILURE_ADAPTATION_ROUTE_UNAVAILABLE); +1 (#8711: FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE)
     // Count is the merged catalog (this branch + main).
     expect(Object.keys(outcomes).some((k) => k.startsWith("RUN_"))).toBe(false);
     for (const code of RUN_CODES) {
@@ -322,9 +309,7 @@ describe("outcome catalog: run detail messages (#2608)", () => {
       expect((entry.action as string).length).toBeGreaterThan(0);
       expect(Array.isArray(entry.params)).toBe(true);
       const placeholders = [
-        ...new Set(
-          [...(entry.template as string).matchAll(/\{(\w+)\}/g)].map((m) => m[1]),
-        ),
+        ...new Set([...(entry.template as string).matchAll(/\{(\w+)\}/g)].map((m) => m[1])),
       ].sort();
       expect([...(entry.params as string[])].sort()).toEqual(placeholders);
     }
@@ -381,9 +366,7 @@ describe("outcome catalog: run detail messages (#2608)", () => {
       ["RUN_CSV_FAILED", "FAILURE_REPORT_CSV_GENERATION"],
     ] as const) {
       expect(resolveOutcome(failure).resolved).toBe(true);
-      expect(resolveRunDetailMessage(run).text).not.toBe(
-        codedMessage(failure),
-      );
+      expect(resolveRunDetailMessage(run).text).not.toBe(codedMessage(failure));
       expect(resolveRunDetailMessage(run).text).toContain("failed for this run");
     }
     expect(resolveOutcome("FAILURE_REPORT_ARTIFACT_MISSING").resolved).toBe(true);

@@ -2,9 +2,9 @@
  * Issue #4329 S2 (#4331) — the one schedule list's classifier.
  *
  * Pure: a recorded schedule in, one of the owner's kinds out. The vocabulary
- * and the filter set live in `src/config/scheduleListModes.ts` (configuration);
+ * and the filter set live in `src/supra/supratik/config/scheduleListModes.ts` (configuration);
  * this module only applies the ordered rule table — plus, since #5880, the
- * one job catalogue (`config/job-catalogue.json`): a schedule whose callback
+ * one job catalogue (`src/supra/supratik/config/job-catalogue.json`): a schedule whose callback
  * names a catalogue job takes that job's kind, and the rule table is the
  * fallback for callbacks the catalogue does not name.
  *
@@ -23,8 +23,8 @@
  * cycles back into that graph (module-evaluation failure, #7523
  * rebase onto #7215).
  */
-import type { ScheduleListKind } from "../config/scheduleListModes";
-import { jobCatalogueEntryForCallback } from "../config/jobCatalogue";
+import type { ScheduleListKind } from "@supra/tik/config";
+import { jobCatalogueEntryForCallback } from "@supra/tik/config/catalogue";
 import { isSeededFeedJobId } from "@supra/tap/seeds";
 
 /** The fields classification reads — never the whole record. */

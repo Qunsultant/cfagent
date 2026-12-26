@@ -11,7 +11,7 @@ import {
   ALARM_SURFACE_REGISTER,
   assertAlarmInventory,
   filesOnAlarmSurface,
-} from "../src/agents/orchestrator/alarmInventory";
+} from "../src/supra/supratik/core/alarmInventory";
 
 /** Every src file that mentions the framework alarm/schedule tables. */
 function sourceFilesOnAlarmSurface(): string[] {
@@ -36,7 +36,7 @@ function sourceFilesOnAlarmSurface(): string[] {
     // The register itself NAMES the framework tables (that is its job).
     // It schedules nothing — it is data plus assertions — so it is the one
     // file excluded from its own totality scan, explicitly.
-    .filter((file) => file !== "src/agents/orchestrator/alarmInventory.ts")
+    .filter((file) => file !== "src/supra/supratik/core/alarmInventory.ts")
     .sort();
 }
 

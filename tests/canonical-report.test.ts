@@ -38,7 +38,7 @@ vi.mock("@cloudflare/ai-chat", () => {
   };
 });
 vi.mock("agents", () => {
-  // Issue #1738: OrchestratorAgent/ResearchAgent/TradingAgent are
+  // Issue #1738: OrchestratorAgent/ResearchExecutor/TradingAgent are
   // Agents SDK actors now, so the mock must export the Agent base
   // the classes extend (previously Think, aliased to a stub).
   return {
@@ -68,7 +68,7 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {

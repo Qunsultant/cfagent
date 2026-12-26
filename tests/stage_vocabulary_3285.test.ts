@@ -25,13 +25,13 @@ import {
   STAGE_LABELS,
   WORKFLOW_CATALOG,
   type WorkflowDeclaration,
-} from "../src/workflows/workflowCatalog";
+} from "../src/supra/supraflo/core/workflowCatalog";
 import { STAGE_NAMES } from "../src/messaging/messagingPorts";
 import {
   OPTIONS_ADDRESSABLE_STAGES,
   OPTIONS_DISPLAY_STAGES,
   STRATEGY_ADDRESSABLE_STAGES,
-} from "../src/workflows/stageRuntimeIds";
+} from "../src/supra/supraflo/core/stageRuntimeIds";
 
 function baseWorkflow(over: Partial<WorkflowDeclaration> = {}): WorkflowDeclaration {
   return {
@@ -85,10 +85,10 @@ describe("3285-P01 one vocabulary, not three", () => {
 
 describe("3285-P02 the status disagreement cannot recur", () => {
   const stageSurfaces = [
-    "src/workflows/stageRunnerPorts.ts",
-    "src/workflows/workflowCatalog.ts",
-    "src/services/jobPipelineEngine.ts",
-    "src/services/workflowRuns.ts",
+    "src/supra/supraflo/ports/stageRunnerPorts.ts",
+    "src/supra/supraflo/core/workflowCatalog.ts",
+    "src/supra/supraflo/core/jobPipelineEngine.ts",
+    "src/supra/supraflo/core/workflowRuns.ts",
   ].map((path) => readFileSync(path, "utf8"));
 
   it("no stage surface carries the retired not_implemented stage state", () => {

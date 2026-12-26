@@ -12,21 +12,21 @@ export interface CancelPreviewRecord {
 }
 
 export interface CancelPreviewStore {
-  save(record: Omit<CancelPreviewRecord, "usedAt">): void;
-  find(token: string): CancelPreviewRecord | null;
-  markUsed(token: string, usedAt: string): void;
+  save(record: Omit<CancelPreviewRecord, "usedAt">): Promise<void>;
+  find(token: string): Promise<CancelPreviewRecord | null>;
+  markUsed(token: string, usedAt: string): Promise<void>;
 }
 
 export function createInMemoryCancelPreviewStore(): CancelPreviewStore {
   const rows = new Map<string, CancelPreviewRecord>();
   return {
-    save(record) {
+    async save(record) {
       rows.set(record.token, { ...record, usedAt: null });
     },
-    find(token) {
+    async find(token) {
       return rows.get(token) ?? null;
     },
-    markUsed(token, usedAt) {
+    async markUsed(token, usedAt) {
       const existing = rows.get(token);
       if (existing) existing.usedAt = usedAt;
     },

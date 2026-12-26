@@ -112,7 +112,6 @@ vi.mock("agents", () => {
 });
 
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { TradingAgent } from "../src/agents/trading-agent";
 import {
   runTradeApprovalFlow,
   type TradeApprovalStep,
@@ -120,21 +119,22 @@ import {
 import {
   getTradeApprovalStatusViaDoor,
   proposeStockTradeViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraexe/doors/tradingDoor";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
+import { seedLedgerGateMembership } from "./helpers/ledgerGateSeed";
 import {
   type ScreenerWorkflowDeps,
   type ShardScreenResult,
 } from "../src/workflows/screenerCollation";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
+import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   workflowIdForJob,
   type ParentScreenReportInput,
   type WorkflowJobCommand,
-} from "../src/workflows/workflowPorts";
+} from "../src/supra/supraflo/ports/workflowPorts";
 import {
   runPaymentWorkflowFlow,
   type PaymentGate,
@@ -145,15 +145,12 @@ import {
 import {
   recordCfpayLedgerRow,
   listCfpayLedgerRows,
-  buildCfpayChargeTransaction,
-  buildCfpayCreditTransaction,
-  cfpayLedgerSessionId,
 } from "../src/services/cfpayLedger";
 import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
 } from "../src/services/paymentWorkflowSubmission";
-import type { PaymentWorkflowEventParams } from "../src/workflows/paymentWorkflow";
+import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import {
   recoverQueuedAsyncJobs,
@@ -161,7 +158,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import type { Env, TransactionRecord as CfpayTxRecord } from "../src/types";
+import type { Env } from "../src/types";
 
 /* ------------------------------------------------------------------ */
 /* The journaling step fake (eviction simulation)                      */
@@ -688,27 +685,7 @@ function makeTradingHarness() {
     AGENT_DB: new MockD1Database(),
   };
 
-  // A real TradingAgent over mock DO storage (the G4 idiom):
-  // drafts live in the agent's own store, and the flow's
-  // settle step reaches them through this binding seam.
-  const agent: unknown = Object.create(TradingAgent.prototype);
-  const a = agent as { env: unknown; name: string; ctx: unknown };
-  a.env = env as Env;
-  a.name = "trading:alice";
-  a.ctx = {
-    id: { toString: () => "trading:alice" },
-    storage: {
-      sql: new MockSqlStorage(),
-      get: async () => undefined,
-      put: async () => {},
-      delete: async () => {},
-    },
-  };
-
-  env.TRADING_AGENT = {
-    idFromName: (name: string) => name,
-    get: (_id: unknown) => agent,
-  };
+  // #8470: Worker executor — drafts/audit D1 (AGENT_DB above), no DO.
   // The instance-status surface S9 wired the chat door to:
   // the binding's own status read over the run registry.
   env.TRADE_WORKFLOW = {
@@ -1010,53 +987,21 @@ describe("G6 payment workflow — eviction/resume across both waits + status (#2
   });
 });
 
-/** The cfpay ledger endpoint fake (mirrors tests/cfpay_ledger.test.ts). */
-function fakeCfpayEnv(seen: Map<string, CfpayTxRecord>): Env {
-  const stub = {
-    fetch: async (req: Request) => {
-      const url = new URL(req.url);
-      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-      if (url.pathname.endsWith("/record-cfpay") && req.method === "POST") {
-        const kind = body["kind"] as string;
-        const runRequestId = body["runRequestId"] as string;
-        const key = `${runRequestId}:${kind}`;
-        const existing = seen.get(key);
-        if (existing) return Response.json({ duplicate: true, record: existing }, { status: 409 });
-        const tx = (
-          kind === "charge"
-            ? buildCfpayChargeTransaction(body as never)
-            : buildCfpayCreditTransaction(body as never)
-        ) as CfpayTxRecord;
-        seen.set(key, tx);
-        return Response.json({ duplicate: false, record: tx });
-      }
-      if (url.pathname.endsWith("/ledger/cfpay") && req.method === "GET") {
-        const runRequestId = url.searchParams.get("runRequestId") ?? "";
-        const rows = [...seen.values()].filter(
-          (t) => t.sessionId === cfpayLedgerSessionId(runRequestId),
-        );
-        return Response.json({ runRequestId, count: rows.length, rows });
-      }
-      if (url.pathname.endsWith("/audit/event") && req.method === "POST") {
-        return Response.json({ id: "evt-1" }, { status: 201 });
-      }
-      return Response.json({ error: "not found" }, { status: 404 });
-    },
-  };
+/** The cfpay ledger env (#8482): AGENT_DB D1 + seeded gate binding;
+ *  the client dispatches in-process to the real handler. */
+function fakeCfpayEnv(): Env {
+  const db = new MockD1Database();
+  seedLedgerGateMembership(db, "svc-test");
   return {
     SERVICE_USER_LOGIN: "svc-test",
-    ORCHESTRATOR_AGENT: {
-      idFromName: (name: string) => name,
-      get: () => stub,
-    },
+    AGENT_DB: db,
   } as unknown as Env;
 }
 
 describe("G6 payment workflow — no double charge under commit-window replay (#2409)", () => {
   it("record-payment executes twice across the eviction and the ledger still holds exactly ONE charge (CBO one-charge-per-run-request rule)", async () => {
     const { gate, calls } = makePaymentGate();
-    const seen = new Map<string, CfpayTxRecord>();
-    const ledgerEnv = fakeCfpayEnv(seen);
+    const ledgerEnv = fakeCfpayEnv();
     const confirmedWrites: Array<{ duplicate: boolean }> = [];
     const otherEventTypes: string[] = [];
     let screenerStarts = 0;
@@ -1069,7 +1014,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
         return { workflowId: `wf-screener-${p.runRequestId}` };
       },
       // The production adapter's recordEvent composition for a
-      // confirmed payment (src/workflows/paymentWorkflow.ts):
+      // confirmed payment (src/supra/supraflo/adapters/paymentWorkflow.ts):
       // refuse a non-positive price, then the real ledger
       // client write, failing loud. (The adapter's best-effort
       // D1 journal projection + read-back reconciliation are
@@ -1123,7 +1068,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
       SimulatedEviction,
     );
     expect(confirmedWrites).toEqual([{ duplicate: false }]);
-    expect(seen.size).toBe(1);
+    expect(await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2")).toHaveLength(1);
 
     // Incarnation 4: record-payment is re-invoked (its memo was
     // lost) and the ledger endpoint dedupes per run+kind: the
@@ -1133,7 +1078,7 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
     const outcome = await runPaymentWorkflowFlow(params, deps, paymentStep(journal, plan));
     expect(outcome.status).toBe("started");
     expect(confirmedWrites).toEqual([{ duplicate: false }, { duplicate: true }]);
-    expect(seen.size).toBe(1);
+    expect(await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2")).toHaveLength(1);
     const rows = await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2");
     expect(rows).toHaveLength(1);
     expect(calls.check).toBe(1);

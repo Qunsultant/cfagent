@@ -36,12 +36,12 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
   type JobRunRecorder,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
 import {
   registerOptionsWorkflowSteps,
   type OptionsWorkflowStepDeps,
-} from "../src/services/optionsPipelineJobs";
+} from "../src/supra/supraflo/adapters/optionsPipelineJobs";
 import { discoveryBrokerStageInput } from "../src/services/discoveryService";
 import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import {
@@ -64,10 +64,10 @@ import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsS
 import {
   readOptionsWorkflowRun,
   type OptionsWorkflowRunView,
-} from "../src/workflows/optionsWorkflowHost";
-import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
-import type { StageQueueSend } from "../src/workflows/stageQueueTransport";
+} from "../src/supra/supraflo/adapters/optionsWorkflowHost";
+import { runJobPipelineWorkflowFlow } from "../src/supra/supraflo/adapters/jobPipelineWorkflowFlow";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
+import type { StageQueueSend } from "../src/supra/supraflo/adapters/stageQueueTransport";
 import {
   createScannerScreenPorts,
   createStrategyScreenAgents,
@@ -742,7 +742,7 @@ describe("scan-leg composition (#4469)", () => {
   it("both production hosts thread the worker env into the strategy deps", () => {
     const execution = readFileSync("src/agents/nlq/execution.ts", "utf8");
     expect(execution).toContain("Issue #4469");
-    const door = readFileSync("src/agents/orchestrator/meshOptionsStrategyDoor.ts", "utf8");
+    const door = readFileSync("src/supra/suprares/doors/optionsStrategyDoor.ts", "utf8");
     expect(door).toContain("Issue #4469");
   });
 });

@@ -24,7 +24,7 @@ import {
   planShardAdvance,
   type ShardChainContext,
   type ShardRow,
-} from "../src/services/shardJobs";
+} from "../src/supra/supraflo/core/shardJobs";
 import {
   buildOptionsChainJobDefinition,
   OPTIONS_CHAIN_DELIVER_STEP,
@@ -41,11 +41,11 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   createBuiltinStepRegistry,
   type JobStepContext,
-} from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineSteps";
 
 const chain = (over: Partial<ShardChainContext> = {}): ShardChainContext => ({
   chainId: "chain-7012",

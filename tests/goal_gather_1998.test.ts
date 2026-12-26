@@ -5,12 +5,13 @@
  * and returns the READ-BACK rows — never the in-memory join.
  */
 import { describe, expect, it, vi } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
+import { createProviderCaptureAdapter } from "../src/data/createProviderCapturePorts";
+import { createProviderConfigAdapter } from "../src/data/createProviderConfigPorts";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import {
   canonicalJson,
   computeTechnicals,
-  listCapturesByRun,
   sha256Hex,
   type YahooDailyBar,
 } from "../src/trading";
@@ -142,11 +143,14 @@ function historyDeps() {
 
 describe("goal gather (#1998)", () => {
   it("persists one quotes row per served symbol and returns the read-back rows", async () => {
-    const sql = new MockSqlStorage();
+    const db = new MockD1Database();
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: db })!;
+    const configPort = createProviderConfigAdapter({ AGENT_DB: db })!;
     const { storage } = mapBlobStorage();
     const sink = { write: vi.fn(), writeBatch: vi.fn() };
     const enrich = createGoalGatherEnrichment({
-      sql: sql as never,
+      capturePort,
+      configPort,
       blobStorage: storage as never,
       blobEnv: {},
       tenantId: "default",
@@ -173,7 +177,7 @@ describe("goal gather (#1998)", () => {
     // No gap-filled members: Yahoo never adds rows.
     expect(out.gapFilledCount).toBe(0);
 
-    const rows = listCapturesByRun(sql as never, "default", "goal-run-1");
+    const rows = await capturePort.listCapturesByRun("default", "goal-run-1");
     expect(rows.map((r) => r.providerId).sort()).toEqual(["etrade", "etrade"]);
     expect(rows.every((r) => r.capability === "quotes")).toBe(true);
     const aaplRow = rows.find((r) => (r.requestParams as any).symbol === "AAPL")!;
@@ -209,11 +213,14 @@ describe("goal gather (#1998)", () => {
   });
 
   it("route version hash is the run-time snapshot hash and changes with the routes", async () => {
-    const sql = new MockSqlStorage();
+    const db = new MockD1Database();
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: db })!;
+    const configPort = createProviderConfigAdapter({ AGENT_DB: db })!;
     const { storage } = mapBlobStorage();
     const enrich = (routes: any) =>
       createGoalGatherEnrichment({
-        sql: sql as never,
+        capturePort,
+      configPort,
         blobStorage: storage as never,
         blobEnv: {},
         tenantId: "default",
@@ -251,7 +258,9 @@ describe("goal gather (#1998)", () => {
   });
 
   it("a corrupt latest blob fails closed to missing, never to a stale row", async () => {
-    const sql = new MockSqlStorage();
+    const db = new MockD1Database();
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: db })!;
+    const configPort = createProviderConfigAdapter({ AGENT_DB: db })!;
     const { store, storage } = mapBlobStorage();
     // This test needs MSFT stored, so both sides serve AAPL + MSFT here.
     const dual = (fields: Record<string, Partial<ETradeQuote>>) => ({
@@ -261,7 +270,8 @@ describe("goal gather (#1998)", () => {
       fetchQuote: vi.fn(async () => { throw new Error("unused"); }),
     }) as any;
     const enrich = createGoalGatherEnrichment({
-      sql: sql as never,
+      capturePort,
+      configPort,
       blobStorage: storage as never,
       blobEnv: {},
       tenantId: "default",
@@ -276,14 +286,15 @@ describe("goal gather (#1998)", () => {
 
     // Corrupt MSFT's latest blob, then re-enrich with a dead quote seam
     // (no new rows) so read-back must face the corrupt row.
-    const rows = listCapturesByRun(sql as never, "default", "goal-run-3");
+    const rows = await capturePort.listCapturesByRun("default", "goal-run-3");
     const msft = rows.find((r) => (r.requestParams as any).symbol === "MSFT")!;
     store.set(msft.rawBlobRef!, {
       storedAt: new Date().toISOString(),
       base64: Buffer.from("not json").toString("base64"),
     });
     const dead = createGoalGatherEnrichment({
-      sql: sql as never,
+      capturePort,
+      configPort,
       blobStorage: storage as never,
       blobEnv: {},
       tenantId: "default",
@@ -298,10 +309,13 @@ describe("goal gather (#1998)", () => {
   });
 
   it("without history deps, RSI is missing but quote fields still enrich", async () => {
-    const sql = new MockSqlStorage();
+    const db = new MockD1Database();
+    const capturePort = createProviderCaptureAdapter({ AGENT_DB: db })!;
+    const configPort = createProviderConfigAdapter({ AGENT_DB: db })!;
     const { storage } = mapBlobStorage();
     const enrich = createGoalGatherEnrichment({
-      sql: sql as never,
+      capturePort,
+      configPort,
       blobStorage: storage as never,
       blobEnv: {},
       tenantId: "default",

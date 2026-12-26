@@ -20,11 +20,11 @@ import { describe, it, expect } from "vitest";
 import {
   CREATABLE_SCHEDULE_CALLBACKS,
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
-} from "../src/agents/orchestrator/scheduleCallbacks";
+} from "../src/supra/supratik/core/scheduleCallbacks";
 import { CREATABLE_SCHEDULE_CALLBACKS_INVENTORY } from "../src/services/scheduleSystems";
-import { resolveScheduleRunJobId } from "../src/services/jobRunRecords";
+import { resolveScheduleRunJobId } from "../src/supra/supraflo/core/jobRunRecords";
 import { NIGHTLY_RESEARCH_RECORD_ID } from "../src/services/researchScheduleGuard";
-import { OrchestratorAgent } from "../src/agents/orchestrator";
+import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 
 describe("#6298 — the research schedule callback", () => {
   it("is creatable through the one schedule API, and the inventory mirror matches", () => {

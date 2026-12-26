@@ -94,9 +94,9 @@ users-per-tenant is readable.
 
 ### Alignment with CDO work
 
-The ER model extends the CDO's `docs/architecture/data/data-model.md` §2
+The ER model extends the CDO's `docs/architecture/domains/data/data-model.md` §2
 logical view — the one ER model; no second model is created. The store
-inventory (`docs/architecture/data/store-inventory.md`) references
+inventory (`docs/architecture/domains/data/store-inventory.md`) references
 data-model.md and does not restate its entities. The #6101 design is shared
 for CDO review before the build starts.
 
@@ -163,5 +163,5 @@ outbox / reconciler where one exists). Where D1-first replaces the copy,
 - Sessions move to D1 (#6131) unless the design proves with evidence why
   they cannot; the audit keys ride with the sessions.
 - The store inventory and the ER model stay single-sourced under
-  `docs/architecture/data/` (data-model.md is the model; the inventory
+  `docs/architecture/domains/data/` (data-model.md is the model; the inventory
   references it).

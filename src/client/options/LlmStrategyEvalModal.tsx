@@ -8,9 +8,9 @@ import {
   type OptionsIdeasReportExport,
   type RawOptionsIdeasExport,
   type RetrievedOptionsDataExport,
-} from "../runExport";
+} from "@supra/doc/client";
 import type { TradeOrderContext, TradeOrderLeg } from "../trading/tradeOrderContext";
-import "./strategyDiscovery.deprecated.css";
+import "./strategyDiscovery.css";
 
 import { Button, CardHeader, SmallHeader, Modal, TextInput, FieldShell } from "../components/ui";
 import { FeatureDisabledNotice, isOptionsProductEnabled } from "../featureFlags";

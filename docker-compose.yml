@@ -27,6 +27,11 @@ services:
       - AI_MODEL=${AI_MODEL:-qwen2.5:7b}
       - MODEL_CONTEXT_WINDOW=${MODEL_CONTEXT_WINDOW:-32768}
       - SECHUB_MODE=${SECHUB_MODE:-in-process}
+      # #8466: OAuth callback base for local sign-in; unset
+      # previously fell back to production in code, so the
+      # session landed in prod and localhost looped
+      # session_not_found. Override in shell/.dev.vars.
+      - APP_BASE_URL=${APP_BASE_URL:-http://localhost:${SUPRAHUB_PORT:-8787}}
       - SECHUB_BASE_URL=${SECHUB_BASE_URL:-http://sechub:8788}
       # Shared internal token: standalone mode refuses (503) without it.
       - SECHUB_INTERNAL_TOKEN=${SECHUB_INTERNAL_TOKEN:-}
@@ -120,6 +125,21 @@ services:
       - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
+  # OPA (Open Policy Agent) — policy-as-code evaluation for SupraSec
+  # authorization, opt-in via the `tools` profile. Localhost only: OPA
+  # has no authentication by default. Policies live in config/policy/opa/.
+  #   docker compose --profile tools up -d opa
+  #   curl localhost:8181/v1/data/suprahub/authz/allow -d '{"input":{"roles":["member"],"action":"read"}}'
+  opa:
+    image: openpolicyagent/opa:1.23.2
+    container_name: suprahub-opa
+    profiles:
+      - tools
+    ports:
+      - "127.0.0.1:8181:8181"
+    command: ["run", "--server", "--addr", "0.0.0.0:8181", "/policy"]
+    volumes:
+      - ./config/policy/opa:/policy:ro
   # SecHub (#7781) — FUTURE, off by default (owner 2026-12-17):
   # one hub for now, SupraHub only; plain `docker compose up` runs
   # suprahub (+ ollama sidecar), security in-process, sechubdb not

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/config/jobDefinitionCatalog";
-import { bindJobDefinitionParams } from "../src/services/jobDefinitionParamBinders";
+import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import { bindJobDefinitionParams } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 
 describe("5496 generic declarative parameter binder", () => {
   it("binds screener declaratively with enumSource + derivation + default", () => {

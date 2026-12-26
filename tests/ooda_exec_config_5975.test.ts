@@ -24,7 +24,7 @@ import {
   mergeResearchStageModes,
   resolveResearchStageModes,
 } from "../src/config/researchJobConfig";
-import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
+import { buildResearchJobDefinition } from "../src/supra/supraflo/adapters/researchPipelineJobs";
 
 function store(): ResearchSettingsStore & { raw: Map<string, string> } {
   const raw = new Map<string, string>();

@@ -245,7 +245,7 @@ describe("step-4g family census (surface-1 pattern, exact counts)", () => {
     // ADR-out legacy ai-chat lift remains):
     // #1776 (#1717 Adapter S2) pin update: the legacy ai-chat
     // lift's SQL moved to SqlLegacyChatStore — 3 -> 0.
-    ["src/agents/orchestrator.ts", 0],
+    ["src/supra/supravia/adapters/orchestratorWorkerHost.ts", 0],
     // In-layer homes after the move:
     // 1 since #4386 (P6c): all 16 DML statements moved into the
     // DO DML catalogue — only ensureSchema's DDL exec remains.

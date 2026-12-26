@@ -117,7 +117,7 @@ import {
   AgentDbAuditHistoryCommand,
   AgentDbReportsListCommand,
 } from "../src/mcps/openaimp/agentDbReadCommands";
-import { handleChainStatusRoute } from "../src/data/chainStatusRoute";
+import { handleChainStatusRoute } from "../src/supra/supratik/doors/chainStatusRoute";
 import { handleJobHistoryRoute } from "../src/data/shardJobRoute";
 import {
   handleAuditHistoryRoute,
@@ -128,9 +128,9 @@ import { compileGoal } from "../src/orchestrate";
 import { VectorMemory } from "../src/memory/vector-memory";
 import { recordPlanOutcome } from "../src/agentic/compositionMemory";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env } from "../src/types";
-import type { ChainRow, ScheduleRow } from "../src/data/chainSchedulePorts";
+import type { ChainRow, ScheduleRow } from "../src/supra/supratik/ports/chainSchedulePorts";
 import type { ShardJobRow } from "../src/data/shardJobPorts";
 import type {
   AuditEventRow,
@@ -183,8 +183,7 @@ function auditRecorder() {
 
 function compileCtx(env: Partial<Env> = {}, extra: Record<string, unknown> = {}) {
   const rec = auditRecorder();
-  const orm = new DatabaseORM(new MockSqlStorage());
-  orm.initializeSchema("test_session_user");
+  const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
     rec,
     context: {
@@ -321,8 +320,7 @@ describe("goal.compile GOAL_COMPILE_MODE wiring (#1729, G01)", () => {
     const fake = new FakeVectorize();
     await seedMemory(fake);
     const rec = auditRecorder();
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("test_session_user");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const ctx: any = {
       env: memoryEnv(fake) as Env,
       orm,
@@ -375,7 +373,7 @@ describe("G02 pinned: goal.schedule pending only, REST create live behind an all
     const modes = readFileSync(resolve(__dirname, "../src/config/goalChainModes.ts"), "utf8");
     expect(modes).not.toContain("GOAL_SCHEDULE_MODE");
     expect(modes).not.toContain("SCHEDULE_MODE");
-    const schedules = readFileSync(resolve(__dirname, "../src/server/routes/handlers/schedules.ts"), "utf8");
+    const schedules = readFileSync(resolve(__dirname, "../src/supra/supratik/doors/schedulesHandler.ts"), "utf8");
     expect(schedules).toContain("creatableScheduleCallbacks");
     expect(schedules).toContain("is not allowed: POST /api/schedules/create only accepts");
     const goalChain = readFileSync(resolve(__dirname, "../src/mcps/openaimp/goalChainCommands.ts"), "utf8");

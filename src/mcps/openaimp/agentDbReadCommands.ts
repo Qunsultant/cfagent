@@ -49,7 +49,11 @@ import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type { Env } from "../../types";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { readChainStatus } from "../../data/createChainSchedulePorts";
+import {
+  readChainStatus,
+  type ChainRow,
+  type ScheduleRow,
+} from "@supra/tik";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import {
   readAuditHistory,
@@ -57,10 +61,6 @@ import {
 } from "../../data/createAuditReportPorts";
 import { readTraceHops } from "../../data/createMeshTracePorts";
 import { assembleMeshTrace } from "../../observability/meshTrace";
-import type {
-  ChainRow,
-  ScheduleRow,
-} from "../../data/chainSchedulePorts";
 import type { ShardJobRow } from "../../data/shardJobPorts";
 import type {
   AuditEventRow,

@@ -39,3 +39,48 @@ beside the tamper-evidence audit chain.
 SupraTap persistence adapters live in `src/supra/supratap/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`.
 
 **Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
+
+## Index-list refresh way (#8045)
+
+Provider is seed data: add a provider by seed row (adapterKind,
+indices, freshnessDays) + one strategy adapter in
+`adapters/providers/<provider>/`; the job skeleton never changes.
+Working outside code moves in as-is whole-file; consumers use the
+@supra/tap barrel (door via @supra/tap/doors, server-only).
+- #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
+- #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter seed `lifecycleState: "enabled"` + `enabled: true` so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only rows (public/tastytrade/ibkr, no data adapter yet) seed `registered` + disabled and never resolve. Existing DB rows are untouched (insert-missing-only seeding).
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
+## Way: provider code moves in as-is (issue 8043)
+
+Working provider code moves whole into `adapters/providers/<provider>/`,
+imports/barrel only, no rewrite in the move PR; existing tests prove
+behaviour unchanged; superseded location archived mirrored with marker.
+Adapter move-in way (#8046): working provider code moves as-is into
+`adapters/providers/<provider>/` and broker data code into
+`adapters/brokers/<broker>/` (Public is a broker, never a provider),
+consumers repoint to the one barrel,
+old home archives mirrored with a ledger entry, pin proves homes +
+zero old-path imports. No new agent/DO code; deterministic only.
+
+## Way: broker data code lives in the broker home (issue 8044)
+
+A broker source's data strategy, config, trace, and types live in
+`src/supra/supratap/adapters/brokers/<broker>/`, moved as-is whole-file,
+consumed barrel-only; providers live only in `adapters/providers/`
+(Yahoo/Nasdaq/iShares/Wikipedia). The seed row (adapterKind + precedence)
+is the registration; adding/moving a source never adds a job or a second
+code path. Orders and credentials never enter the data adapter home.
+
+## Way: broker homes and provider ports (issue 8042)
+
+Broker data code lives in `adapters/brokers/<broker>/`, provider
+code only in `adapters/providers/`, config defaults in `seeds/`,
+and the provider port family in `ports/` + `adapters/`; credentials
+live in SupraSec identity, never in the data home. Whole-file
+move-in, behaviour unchanged, legacy paths delegate-only pending
+#8050. Enforcement: generated mirrored provider-homes contract
+retiring the flat E*TRADE move-in test on generated equivalence.

@@ -21,7 +21,7 @@
  * - "registered": enumerated here so the inventory is complete, but its
  *   assembly is NOT yet wired into the gate test. Registered is not a
  *   pass claim; each such pin names its follow-up in
- *   docs/architecture/security/model-prompt-registry.md.
+ *   docs/architecture/domains/security/todo/other-lane/model-prompt-registry.md.
  *
  * Named gaps (not silent): ad-hoc resolveAiModelName() keys that are
  * not config task models ("tradingAgent") resolve to the key itself
@@ -96,7 +96,7 @@ export const MODEL_PINS: readonly ModelPin[] = [
     source: "environment.config.json defaults.etapi.ai.taskModels.marketResearch",
   },
   {
-    // Issue #5109: the research agent's turn model. ResearchAgent
+    // Issue #5109: the research agent's turn model. ResearchExecutor
     // getModel() resolves resolveAiModelName(env, "researchAgent");
     // until this role existed in the config task models the resolver
     // returned the bare key "researchAgent", which the model resolver

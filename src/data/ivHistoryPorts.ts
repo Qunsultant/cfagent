@@ -34,8 +34,7 @@
  *
  * This module carries the record types, the pure stats math,
  * and the port interface ONLY (ADR 0002 R1/R2). Adapters:
- * d1IvHistoryAdapter.ts (D1, gated), doSqliteIvHistoryAdapter
- * .ts (production default), inMemoryIvHistoryAdapter.ts (test
+ * d1IvHistoryAdapter.ts (production), inMemoryIvHistoryAdapter.ts (test
  * double). The types moved here from
  * src/trading/options/ivHistoryStore.ts, which is now a
  * re-export shim.

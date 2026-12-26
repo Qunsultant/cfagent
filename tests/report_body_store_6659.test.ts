@@ -19,11 +19,11 @@ import type { BlobObject, BlobStore } from "../src/services/blobStorePorts";
 import {
   clearReportBodyNegativeCache,
   createReportBodyStore,
-} from "../src/services/reportBodyStore";
+} from "@supra/doc/storage";
 import {
   DEFAULT_REPORT_BODY_STORE_POLICY,
   resolveReportBodyStorePolicy,
-} from "../src/config/reportBodyStore";
+} from "@supra/doc/storage";
 
 function fakeStore(initial: Record<string, string> = {}) {
   const objects = new Map(Object.entries(initial));
@@ -172,6 +172,6 @@ describe("6659-P06 the callers do not bypass the access point", () => {
       "utf8",
     );
     expect(source).not.toContain("createBlobStore(");
-    expect(source).toContain('from "./reportBodyStore"');
+    expect(source).toContain('from "@supra/doc/storage"');
   });
 });

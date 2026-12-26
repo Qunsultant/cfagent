@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { registerServerPortBuilders } from "../src/data/registerServerPortBuilders";
+registerServerPortBuilders();
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
@@ -45,7 +47,7 @@ function stubBrokerPlacement() {
 }
 
 describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "omnichannel_test_session";
 
@@ -74,9 +76,9 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       changePercent: stock.changePercent,
       marketCap: (stock.marketCap || 0) * 1e9,
     })));
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    (mockEnv as any).AGENT_DB = sql;
   });
 
   afterEach(() => {
@@ -204,7 +206,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(result.responseHtml).toContain("did:agent:openaimp:trading");
 
       // Verify the order was drafted in the ORM SQLite ledger in 'previewed' status
-      const savedTrade = orm.trades.findById(result.orderId!);
+      const savedTrade = await orm.trades.findById(result.orderId!);
       expect(savedTrade).toBeDefined();
       expect(savedTrade?.status).toBe("previewed");
       expect(savedTrade?.symbol).toBe("NVDA");
@@ -229,7 +231,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
 
       // 1. Create a pending draft order in the ledger
       const draftOrderId = "ord_email_test_12345";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: draftOrderId,
         sessionId,
         symbol: "AAPL",
@@ -253,7 +255,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       });
       expect(bareRefusal.success).toBe(false);
       expect(bareRefusal.responseText).toMatch(/signed link/i);
-      expect(orm.trades.findById(draftOrderId)?.status).toBe("previewed");
+      expect((await orm.trades.findById(draftOrderId))?.status).toBe("previewed");
 
       // 3. Simulate human sending approval with a valid signed link
       const issued = await issueApprovalLink(linkEnv, {
@@ -281,7 +283,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(result.responseHtml).toContain("AAPL");
 
       // Verify status in ledger transitioned to 'executed'
-      const updatedTrade = orm.trades.findById(draftOrderId);
+      const updatedTrade = await orm.trades.findById(draftOrderId);
       expect(updatedTrade?.status).toBe("executed");
       } finally {
         placeSpy.mockRestore();
@@ -292,7 +294,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       const emailService = new ETradeEmailTradingService(mockEnv, orm, sessionId);
 
       const draftOrderId = "ord_email_cancel_999";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: draftOrderId,
         sessionId,
         symbol: "MSFT",
@@ -320,7 +322,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(result.orderId).toBe(draftOrderId);
       expect(result.responseSubject).toContain("E*TRADE Order Cancelled");
 
-      const cancelledTrade = orm.trades.findById(draftOrderId);
+      const cancelledTrade = await orm.trades.findById(draftOrderId);
       expect(cancelledTrade?.status).toBe("rejected");
     });
 
@@ -568,7 +570,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(cancelBtn.style).toBe("danger");
 
       // Verify the order exists in ORM in 'previewed' state
-      const drafted = orm.trades.findById(result.orderId!);
+      const drafted = await orm.trades.findById(result.orderId!);
       expect(drafted?.status).toBe("previewed");
       expect(drafted?.symbol).toBe("TSLA");
       expect(drafted?.quantity).toBe(20);
@@ -581,7 +583,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
 
       // Create draft order
       const draftOrderId = "ord_slack_click_456";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: draftOrderId,
         sessionId,
         symbol: "NVDA",
@@ -622,7 +624,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       expect(headerBlock?.text?.text).toContain("ORDER EXECUTED ON E*TRADE");
 
       // Check ORM status updated to executed
-      const tradeInOrm = orm.trades.findById(draftOrderId);
+      const tradeInOrm = await orm.trades.findById(draftOrderId);
       expect(tradeInOrm?.status).toBe("executed");
       } finally {
         placeSpy.mockRestore();
@@ -633,7 +635,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       const slackService = new ETradeSlackTradingService(mockEnv, orm, sessionId);
 
       const draftOrderId = "ord_slack_cancel_789";
-      orm.trades.create({
+      await orm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
         id: draftOrderId,
         sessionId,
         symbol: "AMZN",
@@ -670,7 +672,7 @@ describe("Cloudflare Email & Slack Trading Agents (Omnichannel E*TRADE)", () => 
       const headerBlock = result.replacementBlocks?.find((b: any) => b.type === "header");
       expect(headerBlock?.text?.text).toContain("DRAFT CANCELLED");
 
-      const tradeInOrm = orm.trades.findById(draftOrderId);
+      const tradeInOrm = await orm.trades.findById(draftOrderId);
       expect(tradeInOrm?.status).toBe("rejected");
     });
 

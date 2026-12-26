@@ -15,17 +15,17 @@ import type {
   NLQSchedulingPort,
   NLQStockScreenPort,
 } from "../../../agents/nlq";
-import { createOrchestratorAgentScheduleExecutorDeps } from "../../../agents/orchestrator/agentScheduleExecutor";
+import { createOrchestratorAgentScheduleExecutorDeps } from "../core/agentScheduleExecutor";
 import {
-  nlqSchedulingPort,
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../../../agents/orchestrator/nlqPorts";
-import { getPipelineJobStatus } from "../../../agents/scheduledTasksPipeline";
-import { createSocialBriefStoreFromEnv } from "../../../data/d1SocialAdapter";
+import { nlqSchedulingPort } from "../ports/nlqScheduling";
+import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
+import { createSocialBriefStoreFromEnv } from "../../suprapub/adapters/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import { makeRunScheduleCallback } from "../../../server/routes/handlers/schedules";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { makeRunScheduleCallback } from "./schedulesHandler";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   createAgentSchedulePdpDeps,
@@ -51,8 +51,8 @@ export const scheduledAgentNlqService = {
       createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
         .unifiedSchedules,
       {
-        resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+        resolveFloor: async () =>
+          (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
       },
     );
     return {
@@ -70,14 +70,10 @@ export const scheduledAgentNlqService = {
       // getOrm() is sync and idempotent, and the routes/async
       // contexts already call it per request.
       env: this.host.workerEnv(),
-      ensureTables: () => {
-        this.getOrm();
-        return this.host.sql;
-      },
     };
   },
 
-  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqSchedulingPort);
+  // #7406 slice B: nlqSchedulingPort lives in ../ports/nlqScheduling.ts (Adapter);
   nlqSchedulingPort(this: ScheduledAgentRuntime): NLQSchedulingPort {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   },
@@ -111,7 +107,7 @@ export const scheduledAgentNlqService = {
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the full-shape agent
    * schedule executor deps, built on this host via the shared
-   * builder (./orchestrator/agentScheduleExecutor): the sdk +
+   * builder (../core/agentScheduleExecutor): the sdk +
    * stages adapters arm on this host's SDK scheduler, and the goal
    * ops are direct local calls (goalScheduleAdapter above), not
    * door RPCs. This is the NLQ executor's capability when NLQ
@@ -120,11 +116,9 @@ export const scheduledAgentNlqService = {
    * goals-only deps the loop tool uses); unifying the two is a
    * D5 follow-up.
    */
-  agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {
+  async agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): Promise<AgentScheduleExecutorDeps> {
     return createOrchestratorAgentScheduleExecutorDeps({
       env: this.host.workerEnv(),
-      sql: this.host.sql,
-      storage: this.host.storage,
       audit: (type, payload) => {
         // S3-P07: the one poster call site — this dep posts through
         // postScheduleAuditEvent (fire-and-forget), never directly.
@@ -139,8 +133,8 @@ export const scheduledAgentNlqService = {
         createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
           .unifiedSchedules,
         {
-          resolveFloor: () =>
-            resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+          resolveFloor: async () =>
+            (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
         },
       ),
       runCallback: makeRunScheduleCallback(this),

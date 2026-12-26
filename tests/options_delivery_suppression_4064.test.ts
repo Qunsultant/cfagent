@@ -29,12 +29,13 @@ import {
   type DeliverySuppressor,
   deliverGatedSlack,
 } from "@supra/pub";
+import { createSupraPubSuppressor } from "@supra/pub";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createManualOptionsScreenDelivery } from "../src/workflows/manualOptionsScreen";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
-import { createSqlDeliverySuppressionStore } from "../src/data/deliveryClaimsStore";
 import { executeOptionsScreen } from "../src/server/routes/handlers/etradeOptionsScreen";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockSqlStorage } from "./mock-sql";
@@ -464,10 +465,8 @@ describe("options delivery suppression (#4064)", () => {
   });
 
   it("claims survive a second suppressor over the same durable store", async () => {
-    const sql = new SqliteTestStorage();
-    const first = createDeliverySuppressor(
-      createSqlDeliverySuppressionStore(() => sql as never),
-    );
+    const db = new FakeD1Database();
+    const first = createSupraPubSuppressor({ AGENT_DB: db });
     const { ctx } = makeDeliverCtx();
     const deliverFirst = makeDeliverFn({
       ctx,
@@ -484,10 +483,8 @@ describe("options delivery suppression (#4064)", () => {
 
     // A fresh suppressor over the same table (a new process /
     // instance after an eviction) sees the first run's claim.
-    const second = createDeliverySuppressor(
-      createSqlDeliverySuppressionStore(() => sql as never),
-    );
-    expect(second.wasClaimed(RUN_ID, "slack")).toBe(true);
+    const second = createSupraPubSuppressor({ AGENT_DB: db });
+    expect(await second.wasClaimed(RUN_ID, "slack")).toBe(true);
     const deliverSecond = makeDeliverFn({
       ctx,
       suppressor: second,
@@ -501,10 +498,9 @@ describe("options delivery suppression (#4064)", () => {
     })) as Record<string, unknown>;
     expect(mockSlack).toHaveBeenCalledTimes(1);
     expect(result["slackState"]).toBe("already_delivered");
-    const rows = sql.exec("SELECT run_id, destination FROM mas_delivery_claims") as {
-      run_id: string;
-      destination: string;
-    }[];
+    const rows = db.sqlite
+      .prepare("SELECT run_id, destination FROM mas_delivery_claims")
+      .all() as Array<{ run_id: string; destination: string }>;
     expect(rows.map((r) => `${r.run_id} -> ${r.destination}`)).toEqual([
       `${RUN_ID} -> slack`,
     ]);

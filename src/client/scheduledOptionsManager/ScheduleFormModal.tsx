@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { CardHeader, Select, TextInput, Modal, Button, Disclosure, Grid } from "../components/ui";
 import { useTenantProviders } from "../tenantProviders";
-import { brokerPresentation } from "../../trading";
+import { brokerPresentation } from "../../trading/client";
 import { ActiveBindingBadge } from "../ActiveBindingBadge";
 import { universeOptions, withLegacyValue } from "../vocabularyOptions";
 import { useBrokerEnvironment } from "../brokerEnvironment";
 import { listPresets, type ScreenerPreset } from "../ScreenerPresetManager";
 import type { CreatableJob } from "./types";
-import { creatableJobCatalogueEntries } from "../../config/jobCatalogue";
+import { creatableJobCatalogueEntries } from "@supra/tik/config/catalogue";
 import {
   DiscoveryFormSections,
   type DiscoveryFormSectionsProps,
@@ -144,7 +144,7 @@ export function ScheduleFormModal(props: ScheduleFormModalProps) {
             <form onSubmit={handleCreateSchedule} className="sched-form">
               {/* Job Picker — Issue #5880: the options come from the
                   one externalized job catalogue
-                  (`config/job-catalogue.json`), not hardcoded
+                  (`src/supra/supratik/config/job-catalogue.json`), not hardcoded
                   <option>s. Adding a job to the picker is one
                   catalogue entry with a formJob — no code change here. */}
               {!editingScheduleId && (

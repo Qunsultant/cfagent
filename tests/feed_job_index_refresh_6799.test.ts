@@ -59,7 +59,7 @@ import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapt
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/services/jobPipelineEngine";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createFeedStepRegistry } from "@supra/tap";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {

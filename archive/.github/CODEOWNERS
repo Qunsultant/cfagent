@@ -1,0 +1,28 @@
+# RETIRED 2026-12-20 (#7725) — archived from .github/CODEOWNERS.
+# Retirement per owner decision 2026-12-13: every lane authors through the
+# single OpenAIMP account, so code-owner review would be self-review and
+# cannot gate merges; the Policy Gate is the enforcement and cicd.md's
+# ownership table is the record. If per-lane GitHub identities ever exist,
+# CODEOWNERS returns as a real gate under #4078. Original content follows.
+#
+# CODEOWNERS — cfagent issue #1487, #2556.
+#
+# Owner review is required for the paths that define or enforce
+# policy. This file alone does not block merges: the protectmain
+# ruleset must also enable "Require review from Code Owners"
+# (owner-side setting). Until that setting is on, this file is a
+# review-routing signal, not a gate — record that honestly.
+#
+# Owner: the OpenAIMP account is the repository owner; lane agents
+# work through it, so the owner entry is the account, not a lane.
+
+/.github/ @OpenAIMP
+/scripts/ci/ @OpenAIMP
+/docs/agents/ @OpenAIMP
+/docs/agents/gitops.md @OpenAIMP
+/AGENTS.md @OpenAIMP
+/src/config/environment.config.json @OpenAIMP
+/wrangler.jsonc @OpenAIMP
+/config/auto-merge.json @OpenAIMP
+/config/deployment-rollout.json @OpenAIMP
+/tests/*pin*.test.ts @OpenAIMP

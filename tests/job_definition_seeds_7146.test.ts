@@ -13,18 +13,18 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { listJobDefinitionSpecs } from "../src/config/jobDefinitionCatalog";
+import { listJobDefinitionSpecs } from "../src/supra/supraflo/core/jobDefinitionCatalog";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
   STALE_LEDGER_SWEEP_RECORD_ID,
 } from "../src/services/sweepWatchdogSchedule";
 import { SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID } from "../src/services/scheduleWatchdog";
-import { resolveJobDefinition } from "../src/supra/supraflo/config/jobPipelineConfig";
+import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConfig";
 import {
   buildJobDefinitionSeedRows,
   jobDefinitionSeedJobIds,
-} from "../src/supra/supraflo/core/catalogueDefinitions";
+} from "../src/supra/supraflo/seeds/catalogueDefinitions";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as {

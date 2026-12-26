@@ -21,20 +21,19 @@
  * to runTradeApprovalFlow, which is unit-testable with a fake step.
  */
 
-import { PortThinkWorkflow } from "../workflows/portThinkWorkflow";
-import type { PlatformStepContext } from "../supra/supraflo/config/stepExecutionPolicy";
+import { PortThinkWorkflow } from "../supra/supraflo/adapters/portThinkWorkflow";
+import type { PlatformStepContext } from "../supra/supraflo/core/stepExecutionPolicy";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
 import {
-  tradingAgentName,
+  executeApprovedOrder,
   type TradeApprovalDecision,
   type TradeApprovalParams,
 } from "./trading-agent";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
-import { createStageBoundaryEmitter } from "../workflows/stageBoundaryEmitter";
+import { createStageBoundaryEmitter } from "../supra/supraflo/adapters/stageBoundaryEmitter";
 
 /** How long a proposal waits for its decision before lapsing. */
 export const TRADE_APPROVAL_TIMEOUT = "24 hours";
@@ -48,8 +47,8 @@ export const TRADE_APPROVAL_TIMEOUT = "24 hours";
  * tests/options_trading_stage_ids_3191.test.ts scans this file and fails if
  * the two drift.
  */
-export { TRADE_APPROVAL_STEP_IDS } from "../workflows/stageRuntimeIds";
-export type { TradeApprovalStepId } from "../workflows/stageRuntimeIds";
+export { TRADE_APPROVAL_STEP_IDS } from "../supra/supraflo/core/stageRuntimeIds";
+export type { TradeApprovalStepId } from "../supra/supraflo/core/stageRuntimeIds";
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface TradeApprovalStep {
@@ -78,25 +77,8 @@ async function settleThroughApprovalDoor(
   params: TradeApprovalParams,
   decision: TradeApprovalDecision,
 ): Promise<unknown> {
-  const ns = env.TRADING_AGENT;
-  if (!ns) {
-    throw new Error(
-      "Trade approval workflow cannot settle: the TRADING_AGENT binding is not configured, so the approval door that holds the draft store is unreachable.",
-    );
-  }
-  const stub = ns.get(
-    ns.idFromName(tradingAgentName(params.userLogin, getServiceUserLogin(env))),
-  ) as unknown as {
-    executeApprovedOrder(input: {
-      provider?: string;
-      userLogin: string;
-      orderId: string;
-      authorizerDid: string;
-      decision: "approved" | "rejected";
-      expectedTerms?: TradeApprovalDecision["expectedTerms"];
-    }): Promise<unknown>;
-  };
-  return stub.executeApprovedOrder({
+  // #8470: direct Worker executor; drafts D1 mas_trades, audit D1.
+  return executeApprovedOrder(env, {
     provider: params.provider,
     userLogin: params.userLogin,
     orderId: params.orderId,

@@ -3,7 +3,7 @@
  * (#7347 / #7352 Wave 3B).
  *
  * Composes `/api/v2/*` + `/mcp/v2` (`app.ts`) together with ALL 11 API domain
- * modules (`docs/architecture/application/api-domains.md`) and unified MCP mounts
+ * modules (`docs/architecture/domains/application/api-domains.md`) and unified MCP mounts
  * (`src/api/v2/routes/*.ts`), giving one authoritative OpenAPI 3.1 schema and
  * Hono execution plane across the platform.
  */
@@ -17,7 +17,14 @@ import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
 import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
 import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
-import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
+import { registerSupraSkuCommercialRoutes } from "@supra/sku";
+import { registerSupraSubCommercialRoutes } from "@supra/sub";
+import { registerSupraPayCommercialRoutes } from "@supra/pay";
+import { registerSupraSocCommercialRoutes } from "@supra/soc";
+import { registerSupraMktCommercialRoutes } from "@supra/mkt";
+import { registerSupraRevCommercialRoutes } from "@supra/rev";
+import { registerSupraSecCommercialRoutes } from "@supra/sec/doors/commercialRoutes"; // not via barrel: client-reachable, see suprasec/index.ts
+import { dispatchOpenApiDomainApp } from "./routes/domainBridge";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";
 import { registerAgentsChatRoutes, handleUnifiedAgentsChatRoutes } from "./routes/agentsChatRoutes";
@@ -26,6 +33,31 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
+import { GENERATED_OPERATION_DOORS } from "../../supra/suprareg/operations.generated";
+
+/** Phase B batch 1 (#7388): commercial family doors in their capability homes. */
+function registerCommercialDoorRoutes(app: ReturnType<typeof createDomainOpenApiApp>) {
+  registerSupraSkuCommercialRoutes(app);
+  registerSupraSubCommercialRoutes(app);
+  registerSupraPayCommercialRoutes(app);
+  registerSupraSocCommercialRoutes(app);
+  registerSupraMktCommercialRoutes(app);
+  registerSupraRevCommercialRoutes(app);
+  registerSupraSecCommercialRoutes(app);
+}
+
+const commercialDoorApp = createDomainOpenApiApp();
+registerCommercialDoorRoutes(commercialDoorApp);
+
+async function handleUnifiedCommercialRoutes(
+  request: Request,
+  env: Env,
+  _url: URL,
+  _path: string,
+  ctx?: ExecutionContext,
+): Promise<Response | null> {
+  return dispatchOpenApiDomainApp(commercialDoorApp, request, env, ctx);
+}
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {
@@ -37,7 +69,7 @@ function getUnifiedDomainSpecApp() {
     registerMarketDataRoutes(app);
     registerIaaaRoutes(app);
     registerAuthPublicRoutes(app);
-    registerCommercialRoutes(app);
+    registerCommercialDoorRoutes(app);
     registerDataProvidersRoutes(app);
     registerTradingRoutes(app);
     registerAgentsChatRoutes(app);
@@ -105,7 +137,7 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
   const v2Components = (v2Doc.components ?? {}) as Record<string, Record<string, unknown>>;
   const domainComponents = (domainDoc.components ?? {}) as Record<string, Record<string, unknown>>;
 
-  return {
+  const document = {
     openapi: "3.1.0",
     info: {
       title: cfg.openApiTitle,
@@ -113,16 +145,52 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
       description: "Unified OpenAPIHono + @hono/mcp + SupraFlo platform API.",
     },
     ...v2Doc,
+    // Scalar Try-It executes same-origin against the serving host.
+    servers: [{ url: "/", description: "Same origin (local Docker / production Worker)" }],
     paths: {
       ...domainPaths,
       ...v2Paths,
     },
     components: {
       ...v2Components,
+      // The two credentials attachV2CallerMiddleware/resolveApiCaller
+      // actually resolve. Without schemes Scalar cannot prompt for or
+      // attach either, so authenticated Try-It calls fail 401.
+      // No global `security`: public operations (login, health,
+      // webhooks) must not claim auth they do not require.
+      securitySchemes: {
+        cookieAuth: {
+          type: "apiKey",
+          in: "cookie",
+          name: "session_id",
+          description: "Browser session cookie from sign-in (same-origin Scalar rides it).",
+        },
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          description: "cfk_ API key, service token, or v2 JWT as Authorization: Bearer <token>.",
+        },
+      },
       schemas: {
         ...(domainComponents.schemas ?? {}),
         ...(v2Components.schemas ?? {}),
       },
     },
   };
+  // #7793: OpenAPI operationIds for migrated operations derive
+  // from the one definitions via the generated doors manifest —
+  // applied directly here, no intermediate catalogue/door layer.
+  // A disagreeing served id is left untouched and fails the
+  // generator parity check by name.
+  const paths = document.paths as Record<
+    string,
+    Record<string, { operationId?: string }>
+  >;
+  for (const door of GENERATED_OPERATION_DOORS) {
+    const operation = paths[door.api.path]?.[door.api.method.toLowerCase()];
+    if (operation && !operation.operationId) {
+      operation.operationId = door.api.name;
+    }
+  }
+  return document;
 }

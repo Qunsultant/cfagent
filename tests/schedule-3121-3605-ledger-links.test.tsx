@@ -5,8 +5,9 @@
  *
  * Coverage:
  * - 3605-P01 Job cell: the id is a visible clickable control; clicking
- *   it opens that job's run history via the existing `run=<id>`
- *   deep link (the ledger's own detail view for a job).
+ *   it filters the one ledger to that job's run history
+ *   (#8371: successor WorkflowRunsPanel linkage column; the old
+ *   `run=<id>` deep link redirects to `job=<id>`).
  * - 3605-P02 Async job cell: the id is a visible clickable control;
  *   clicking it fetches `GET /api/jobs/<asyncJobId>` and renders the
  *   job's result in the shared detail view.
@@ -33,7 +34,8 @@ function read(rel: string): string {
   return readFileSync(join(here, "..", rel), "utf8").replace(/\r\n/g, "\n");
 }
 
-import { ScheduleRunLedgerPanel } from "../src/client/ScheduleRunLedgerPanel.deprecated";
+import { WorkflowRunsPanel } from "../src/client/WorkflowRunsPanel";
+import { workflowRunFixture } from "./helpers/workflowRunFixture";
 import { AsyncJobResultViewer } from "../src/client/AsyncJobResultViewer";
 
 const LINKED_RUN = {
@@ -82,7 +84,7 @@ async function settle(times = 4) {
 }
 
 beforeEach(() => {
-  window.history.pushState(null, "", "/?tab=schedules");
+  window.history.pushState(null, "", "/?tab=workflow-runs");
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -110,9 +112,10 @@ function fetchStub(
 
 function ledgerStub() {
   fetchStub((url) => {
-    // The one merged read (#3123): the server merges both halves,
-    // so the stub serves both rows on the one endpoint.
-    if (url.includes("/api/ledger/runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN] } };
+    // #8371: the one ledger reads GET /api/workflow-runs; rows are
+    // the production mapper's output for the same records.
+    if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN].map((r) => workflowRunFixture(r as never)) } };
+    if (url.includes("/api/options/latest")) return { status: 200, body: { runs: [] } };
     return null;
   });
 }
@@ -126,15 +129,15 @@ function buttonWithLabel(label: string): HTMLButtonElement | undefined {
 describe("3605-P01 Job cell — clicking the id opens that job's run history (#3605)", () => {
   it("renders the job id as a visible clickable control, not plain text", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const jobButton = buttonWithLabel("sched-1");
     expect(jobButton).toBeDefined();
   });
 
-  it("navigates to the run=<id> deep link for that job", async () => {
+  it("filters to that job's run history (Showing runs for)", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const jobButton = buttonWithLabel("sched-1");
     expect(jobButton).toBeDefined();
@@ -142,21 +145,22 @@ describe("3605-P01 Job cell — clicking the id opens that job's run history (#3
       jobButton!.click();
     });
     await settle();
-    expect(window.location.search).toContain("run=sched-1");
+    expect(container.textContent ?? "").toContain("Showing runs for");
+    expect(container.textContent ?? "").toContain("sched-1");
   });
 });
 
 describe("3605-P02 Async job cell — clicking the id opens the job detail (#3605)", () => {
   it("fetches GET /api/jobs/<id> and renders the job result", async () => {
     fetchStub((url) => {
-      // The one merged read (#3123): both halves on the one endpoint.
-      if (url.includes("/api/ledger/runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN] } };
+      if (url.includes("/api/workflow-runs")) return { status: 200, body: { runs: [LINKED_RUN, LEGACY_RUN].map((r) => workflowRunFixture(r as never)) } };
+      if (url.includes("/api/options/latest")) return { status: 200, body: { runs: [] } };
       if (url === "/api/jobs/job-1") {
         return { status: 200, body: { jobId: "job-1", status: "completed", result: { matchedCount: 3 } } };
       }
       return null;
     });
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const asyncButton = buttonWithLabel("job-1");
     expect(asyncButton).toBeDefined();
@@ -173,7 +177,7 @@ describe("3605-P02 Async job cell — clicking the id opens the job detail (#360
 describe("3605-P03 Legacy row — a null async-job id is plain text, never a dead link (#3605)", () => {
   it("renders '—' with no clickable element for the null async-job id", async () => {
     ledgerStub();
-    await render(<ScheduleRunLedgerPanel />);
+    await render(<WorkflowRunsPanel />);
     await settle();
     const dashButtons = Array.from(container.querySelectorAll("button")).filter(
       (b) => (b.textContent ?? "").trim() === "—",
@@ -188,12 +192,12 @@ describe("3605-P04 One job-detail view — the shared viewer, used by both panel
   it("the queue panel and the ledger both render the shared AsyncJobResultViewer", () => {
     const queue = read("src/client/AsyncJobsPanel.tsx");
     expect(queue).toContain("AsyncJobResultViewer");
-    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
+    const ledger = read("src/client/WorkflowRunsPanel.tsx");
     expect(ledger).toContain("AsyncJobResultViewer");
   });
 
   it("the ledger fetches no job detail itself — the fetch lives in the viewer only", () => {
-    const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
+    const ledger = read("src/client/WorkflowRunsPanel.tsx");
     expect(ledger).not.toContain("fetch(`/api/jobs/");
     expect(ledger).not.toContain('fetch("/api/jobs/');
     const viewer = read("src/client/AsyncJobResultViewer.tsx");

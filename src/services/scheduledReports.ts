@@ -55,7 +55,7 @@
  *
  * Issue #2359 (#1976 step 4d, ADR 0022 D-A): the seam's
  * STATEMENTS moved behind the canonical-report store ports
- * (src/data/canonicalReportStorePorts.ts — the write port 3c
+ * (src/supra/supradoc/ports/canonicalReportStorePorts.ts — the write port 3c
  * deferred, the read port, and the usage-event port for the
  * metering section below). Issue #6101 (step 8): the seam reads and
  * writes D1 agent_reports through the audit-report port
@@ -82,31 +82,24 @@
  * public function fails closed to null/[] on bad input or SQL errors.
  */
 
-import type { SqlStorage } from "../orm";
 import { appBaseUrl } from "../config/envBindings";
 import type { Env, ScheduledReportRecord } from "../types";
 import { DataFoundationCode } from "../aspects/errorCodes";
 import {
   createCanonicalReportStorePorts,
   type CanonicalReportStorePorts,
-} from "../data/createCanonicalReportStorePorts";
+} from "@supra/doc/storage";
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../data/d1AuditReportAdapter";
-import type {
-  AuditReportStore,
-  CanonicalReportRow,
-} from "../data/auditReportPorts";
+import type { AuditReportStore, CanonicalReportRow } from "../data/auditReportPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { wiredAliasKv } from "@supra/sec/sessions/session";
-import { d1JobRunRecordId } from "./jobRunRecordReads";
-import type { JobRunRecord } from "./jobRunRecords";
-import {
-  type CanonicalReportForIndex,
-  type IndexEnv,
-} from "./reportSemanticIndex";
-import { type CanonicalReportForAiSearchIndex } from "./reportAiSearchIndex";
+import { wiredAliasKv } from "@supra/sec";
+import { d1JobRunRecordId } from "../supra/supraflo/core/jobRunRecordReads";
+import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
+import { type CanonicalReportForIndex, type IndexEnv } from "@supra/doc/storage";
+import { type CanonicalReportForAiSearchIndex } from "@supra/doc/storage";
 import { publishDocument, reportBodyR2Key, vectorizeTargetAttempted } from "@supra/doc/publish";
 
 /**
@@ -119,7 +112,7 @@ import { publishDocument, reportBodyR2Key, vectorizeTargetAttempted } from "@sup
 export { reportBodyR2Key } from "@supra/doc/publish";
 // Issue #6659 — the ONE access point for report bodies (bounded reads,
 // terminal absence, negative cache, per-caller metrics).
-import { createReportBodyStore } from "./reportBodyStore";
+import { createReportBodyStore } from "@supra/doc/storage";
 import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -279,9 +272,7 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function definedEntries(
-  record: Record<string, unknown>,
-): Array<[string, unknown]> {
+function definedEntries(record: Record<string, unknown>): Array<[string, unknown]> {
   return Object.entries(record).filter(([, v]) => v !== undefined);
 }
 
@@ -368,9 +359,7 @@ export async function stampCanonicalRunRecord(
   const lineage: Record<string, unknown> = {
     ...Object.fromEntries(definedEntries(existingLineage)),
     ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
-    ...(lineageIn.connectorVersion
-      ? { connectorVersion: lineageIn.connectorVersion }
-      : {}),
+    ...(lineageIn.connectorVersion ? { connectorVersion: lineageIn.connectorVersion } : {}),
     ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
     ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
     captureIds,
@@ -379,15 +368,11 @@ export async function stampCanonicalRunRecord(
   };
 
   const real = (value: unknown): string | undefined =>
-    typeof value === "string" && value && value !== NOT_APPLICABLE
-      ? value
-      : undefined;
+    typeof value === "string" && value && value !== NOT_APPLICABLE ? value : undefined;
   const feed: Record<string, unknown> = {
     ...asRecord(source.feed),
     ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
-    ...(lineageIn.connectorVersion
-      ? { connectorVersion: lineageIn.connectorVersion }
-      : {}),
+    ...(lineageIn.connectorVersion ? { connectorVersion: lineageIn.connectorVersion } : {}),
     ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
     ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
   };
@@ -402,9 +387,7 @@ export async function stampCanonicalRunRecord(
     engineVersion,
     ...(captureIds.length > 0 ? { captureIds } : {}),
     ...(lineageIn.connector ? { connector: lineageIn.connector } : {}),
-    ...(lineageIn.connectorVersion
-      ? { connectorVersion: lineageIn.connectorVersion }
-      : {}),
+    ...(lineageIn.connectorVersion ? { connectorVersion: lineageIn.connectorVersion } : {}),
     ...(lineageIn.snapshotId ? { snapshotId: lineageIn.snapshotId } : {}),
     ...(lineageIn.freshness ? { freshness: lineageIn.freshness } : {}),
     ...(Object.keys(feed).length > 0 ? { feed } : {}),
@@ -418,24 +401,16 @@ export async function stampCanonicalRunRecord(
     ...(real(provenance.asyncJobId) ? { asyncJobId: provenance.asyncJobId } : {}),
     ...(real(provenance.jobType) ? { jobType: provenance.jobType } : {}),
     ...(real(provenance.workflowId) ? { workflowId: provenance.workflowId } : {}),
-    ...(real(provenance.workflowName)
-      ? { workflowName: provenance.workflowName }
-      : {}),
-    ...(real(provenance.workflowVersion)
-      ? { workflowVersion: provenance.workflowVersion }
-      : {}),
-    ...(real(provenance.workflowType)
-      ? { workflowType: provenance.workflowType }
-      : {}),
-    ...(real(provenance.deliveredVia)
-      ? { deliveredVia: provenance.deliveredVia }
-      : {}),
+    ...(real(provenance.workflowName) ? { workflowName: provenance.workflowName } : {}),
+    ...(real(provenance.workflowVersion) ? { workflowVersion: provenance.workflowVersion } : {}),
+    ...(real(provenance.workflowType) ? { workflowType: provenance.workflowType } : {}),
+    ...(real(provenance.deliveredVia) ? { deliveredVia: provenance.deliveredVia } : {}),
   };
 }
 
 /** The store ports over a caller's sql handle (#2359). */
-function storePorts(sql: SqlStorage): CanonicalReportStorePorts {
-  return createCanonicalReportStorePorts(sql as never);
+function storePorts(db: D1Database | undefined): CanonicalReportStorePorts {
+  return createCanonicalReportStorePorts(db);
 }
 
 /**
@@ -457,8 +432,8 @@ function storePorts(sql: SqlStorage): CanonicalReportStorePorts {
  * and the idempotency backstop is restored instead of
  * degrading to the SELECT-then-INSERT check.
  */
-export function ensureScheduledReportsTable(sql: SqlStorage): void {
-  storePorts(sql).write.ensureSchema();
+export async function ensureScheduledReportsTable(db: D1Database | undefined): Promise<void> {
+  await storePorts(db).write.ensureSchema();
 }
 
 function servingProviderFromBody(body: unknown): string | undefined {
@@ -484,10 +459,7 @@ export function toScheduledReportRecord(
   const servingProviderId = explicitServingProvider ?? input.source;
   const rawBody = input.body ?? {};
   const stampedBody =
-    explicitServingProvider &&
-    rawBody &&
-    typeof rawBody === "object" &&
-    !Array.isArray(rawBody)
+    explicitServingProvider && rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
       ? { ...(rawBody as Record<string, unknown>), servingProviderId: explicitServingProvider }
       : rawBody;
   let body = "{}";
@@ -531,11 +503,7 @@ export interface CanonicalStoreResult {
 /** Body-leg outcome of the fan-out (#2347). */
 export type FanoutBodyStatus = "r2" | "inline" | "inline_fallback";
 /** Index-leg outcome of the fan-out (#2347). */
-export type FanoutIndexStatus =
-  | "indexed"
-  | "failed"
-  | "not_attempted"
-  | "pending";
+export type FanoutIndexStatus = "indexed" | "failed" | "not_attempted" | "pending";
 
 /**
  * Issue #2347 (#1976 step 3c, ADR 0022 D-C.3 / D-F2.3): the
@@ -586,7 +554,7 @@ export function readReportServingProvider(bodyJson: string | null | undefined): 
 function fanoutCodeFor(
   body: FanoutBodyStatus,
   vectorize: FanoutIndexStatus,
-  aiSearch: FanoutIndexStatus
+  aiSearch: FanoutIndexStatus,
 ): DataFoundationCode {
   return body === "inline_fallback" || vectorize === "failed" || aiSearch === "failed"
     ? DataFoundationCode.REPORT_FANOUT_DEGRADED
@@ -598,7 +566,7 @@ function makeFanoutOutcome(
   body: FanoutBodyStatus,
   vectorize: FanoutIndexStatus,
   aiSearch: FanoutIndexStatus,
-  aiSearchCode?: string
+  aiSearchCode?: string,
 ): CanonicalReportFanoutOutcome {
   return {
     outcome,
@@ -609,7 +577,6 @@ function makeFanoutOutcome(
     ...(aiSearchCode ? { aiSearchCode } : {}),
   };
 }
-
 
 /**
  * Fire both index legs for a stored report. The legs stay fire-and-
@@ -659,7 +626,7 @@ function fireFanoutIndexLegs(
 /** Initial index-leg statuses for a fresh/deduped store (#2347). */
 function initialIndexStatuses(
   env: IndexEnv | undefined,
-  source: string
+  source: string,
 ): { vectorize: FanoutIndexStatus; aiSearch: FanoutIndexStatus } {
   return {
     vectorize: vectorizeTargetAttempted(env, source) ? "pending" : "not_attempted",
@@ -667,23 +634,19 @@ function initialIndexStatuses(
   };
 }
 
-
 function generationIdOf(input: ScheduledReportInput): string | null {
-  return typeof input.generationId === "string" && input.generationId
-    ? input.generationId
-    : null;
+  return typeof input.generationId === "string" && input.generationId ? input.generationId : null;
 }
 
 function reportOwnerOf(input: ScheduledReportInput): string {
   const owner = typeof input.userLogin === "string" ? input.userLogin.trim() : "";
   if (!owner) {
     throw new Error(
-      "mas_reports requires an owning user_login — a report without a tenant cannot be stored (no \"default\" owner).",
+      'mas_reports requires an owning user_login — a report without a tenant cannot be stored (no "default" owner).',
     );
   }
   return owner;
 }
-
 
 /**
  * Issue #1169 S4-1: the optional env a caller passes when it has the
@@ -787,7 +750,11 @@ export function planArtifactBackfill(
   }
   const incoming = redeliveryBody as Record<string, unknown>;
   const filled: string[] = [];
-  const fill = (target: Record<string, unknown>, source: Record<string, unknown>, prefix: string) => {
+  const fill = (
+    target: Record<string, unknown>,
+    source: Record<string, unknown>,
+    prefix: string,
+  ) => {
     for (const field of CANONICAL_ARTIFACT_BACKFILL_FIELDS) {
       const existing = target[field];
       const next = source[field];
@@ -814,12 +781,18 @@ export function planArtifactBackfill(
       ? (incoming.report as Record<string, unknown>)
       : null;
   if (storedResult && incomingResult) {
-    const nested = storedResult.result && typeof storedResult.result === "object" && !Array.isArray(storedResult.result)
-      ? (storedResult.result as Record<string, unknown>)
-      : null;
-    const incomingNested = incomingResult.result && typeof incomingResult.result === "object" && !Array.isArray(incomingResult.result)
-      ? (incomingResult.result as Record<string, unknown>)
-      : null;
+    const nested =
+      storedResult.result &&
+      typeof storedResult.result === "object" &&
+      !Array.isArray(storedResult.result)
+        ? (storedResult.result as Record<string, unknown>)
+        : null;
+    const incomingNested =
+      incomingResult.result &&
+      typeof incomingResult.result === "object" &&
+      !Array.isArray(incomingResult.result)
+        ? (incomingResult.result as Record<string, unknown>)
+        : null;
     if (nested && incomingNested) fill(nested, incomingNested, "report.result.");
   }
   if (filled.length === 0) return { status: "noop" };
@@ -827,11 +800,7 @@ export function planArtifactBackfill(
 }
 
 export type RefreshCanonicalPdfFieldsStatus =
-  | "refreshed"
-  | "noop"
-  | "missing-row"
-  | "not-backfillable"
-  | "failed";
+  "refreshed" | "noop" | "missing-row" | "not-backfillable" | "failed";
 
 export interface RefreshCanonicalPdfFieldsResult {
   status: RefreshCanonicalPdfFieldsStatus;
@@ -902,8 +871,12 @@ export async function refreshCanonicalReportPdfFields(
       input.generationId,
       input.userLogin,
     );
-    if (!row) return { status: "missing-row", reason: `no canonical row for generation ${input.generationId} owned by ${input.userLogin}` };
-    const reportUrl = `${appBaseUrl(env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(input.pdfKey)}`;
+    if (!row)
+      return {
+        status: "missing-row",
+        reason: `no canonical row for generation ${input.generationId} owned by ${input.userLogin}`,
+      };
+    const reportUrl = `${appBaseUrl(env)}/api/v2/screener/reports.pdf?key=${encodeURIComponent(input.pdfKey)}`;
     const incoming = {
       pdfKey: input.pdfKey,
       pdfStatus: input.pdfStatus ?? "generated",
@@ -926,7 +899,8 @@ export async function refreshCanonicalReportPdfFields(
         return { status: "failed", reason: `R2 body unreadable: ${read.reason}` };
       }
       storedBodyJson = read.body;
-      if (!storedBodyJson) return { status: "failed", reason: `R2 body object ${row.bodyR2Key} unreadable` };
+      if (!storedBodyJson)
+        return { status: "failed", reason: `R2 body object ${row.bodyR2Key} unreadable` };
     } else {
       storedBodyJson = row.body;
     }
@@ -1176,15 +1150,11 @@ async function storeReportAtGenerationD1(
   input: ScheduledReportInput,
   withR2Body: boolean,
 ): Promise<CanonicalStoreResult | null> {
-  const seam = withR2Body
-    ? "storeReportAtGenerationWithR2"
-    : "storeReportAtGeneration";
+  const seam = withR2Body ? "storeReportAtGenerationWithR2" : "storeReportAtGeneration";
   try {
     if (!input || typeof input.runId !== "string" || !input.runId) return null;
     const owner = reportOwnerOf(input);
-    const tenantId = resolveIaaaTenant(
-      env as { IAAA_TENANT_ID?: string } | null | undefined,
-    );
+    const tenantId = resolveIaaaTenant(env as { IAAA_TENANT_ID?: string } | null | undefined);
     const adapter = createAuditReportAdapter(env ?? {});
     if (!adapter) {
       structuredLog.error("storeReportAtGeneration.unbound", {
@@ -1206,11 +1176,7 @@ async function storeReportAtGenerationD1(
       : input;
     const generationId = generationIdOf(effectiveInput);
     if (generationId) {
-      const existing = await adapter.latestReportByGeneration(
-        tenantId,
-        generationId,
-        owner,
-      );
+      const existing = await adapter.latestReportByGeneration(tenantId, generationId, owner);
       if (existing) {
         return storeReportRedelivery(adapter, env, existing, effectiveInput, owner, withR2Body);
       }
@@ -1288,11 +1254,7 @@ async function storeReportAtGenerationD1(
       statuses.vectorize,
       statuses.aiSearch,
     );
-    const linkedJobRunId = await resolveReportLink(
-      env,
-      generationId,
-      Date.parse(rec.createdAt),
-    );
+    const linkedJobRunId = await resolveReportLink(env, generationId, Date.parse(rec.createdAt));
     // Issue #7146 (one fix) — the report insert's users FK parent:
     // resolve the owner's IAAA internal id through the alias lookup
     // so the adapter can upsert the users row first in the same
@@ -1419,7 +1381,7 @@ export async function storeReportAtGeneration(
  * callers at deprecation: src/supra/suprapub/adapters/reportDispatch.ts
  * (4 sites — outside the consolidation slice's files, migration
  * is a coordinator follow-up); src/api/huntHonoApp.ts,
- * src/services/parentScreenReportStore.ts and
+ * src/supra/supradoc/adapters/parentScreenReportStore.ts and
  * src/supra/suprapub/adapters/workflowScreenDelivery.ts are migrated.
  */
 export async function storeReportAtGenerationWithR2(
@@ -1547,7 +1509,7 @@ export async function resolveCanonicalReportBodyWithBackfill(
  */
 export async function resolveCanonicalReportBody(
   env: { REPORTS_BUCKET?: R2Bucket },
-  hit: ScheduledReportHit
+  hit: ScheduledReportHit,
 ): Promise<string | null> {
   if (!hit.bodyR2Key) return hit.body;
   // Issue #6659 — through the ONE access point. A missing body is a FACT
@@ -1555,7 +1517,11 @@ export async function resolveCanonicalReportBody(
   // per window instead of one per tick); a transient read error is retried
   // within the externalized policy and then reported `unavailable`. Both
   // resolve to null so callers keep failing closed; the store logs why.
-  const read = await createReportBodyStore(env).read(hit.id, "resolveCanonicalReportBody", hit.bodyR2Key);
+  const read = await createReportBodyStore(env).read(
+    hit.id,
+    "resolveCanonicalReportBody",
+    hit.bodyR2Key,
+  );
   return read.outcome === "body" ? read.body : null;
 }
 
@@ -1607,10 +1573,7 @@ export async function isCanonicalReportOwnedBy(
 
 /** SHA-256 hex of text — content-hash generation ids for client reports. */
 export async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text)
-  );
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -1675,7 +1638,6 @@ export function parseResearchReportBody(bodyJson: string): {
     return null;
   }
 }
-
 
 export interface ScheduledReportHit {
   id: string;
@@ -1757,9 +1719,7 @@ export async function searchScheduledReports(
     // ("default" vs the legacy shared login vs session ids), so a strict default
     // would hide a user's own rows. See #488.
     const owner =
-      opts?.userLogin && typeof opts.userLogin === "string"
-        ? opts.userLogin
-        : undefined;
+      opts?.userLogin && typeof opts.userLogin === "string" ? opts.userLogin : undefined;
     const capped = Math.max(1, Math.min(Math.floor(limit) || SCHEDULED_REPORT_DEFAULT_LIMIT, 25));
     const adapter = createAuditReportAdapter(env);
     if (!adapter) return [];
@@ -1788,13 +1748,8 @@ export async function listScheduledReports(
     // #584 EP-003: strict filter when the caller knows the user; legacy
     // unfiltered behavior when unknown (identity strings not yet unified).
     const owner =
-      opts?.userLogin && typeof opts.userLogin === "string"
-        ? opts.userLogin
-        : undefined;
-    const limit = Math.max(
-      1,
-      Math.min(Math.floor(opts?.limit ?? 50) || 50, 100),
-    );
+      opts?.userLogin && typeof opts.userLogin === "string" ? opts.userLogin : undefined;
+    const limit = Math.max(1, Math.min(Math.floor(opts?.limit ?? 50) || 50, 100));
     const adapter = createAuditReportAdapter(env);
     if (!adapter) return [];
     await ensureAuditReportSchema(adapter.db);
@@ -1829,9 +1784,7 @@ export async function getScheduledReportByRunId(
   try {
     if (!runId || typeof runId !== "string") return null;
     const owner =
-      opts?.userLogin && typeof opts.userLogin === "string"
-        ? opts.userLogin
-        : undefined;
+      opts?.userLogin && typeof opts.userLogin === "string" ? opts.userLogin : undefined;
     const adapter = createAuditReportAdapter(env);
     if (!adapter) return null;
     await ensureAuditReportSchema(adapter.db);
@@ -1889,7 +1842,7 @@ export async function getScheduledReportById(
 /* columns, no tenant index, and its session_id is the orchestrator     */
 /* instance's session key, not a tenant identity. Writers: the          */
 /* orchestrator meters completed research runs (category                */
-/* "research_run") and ResearchAgent meters evaluations                 */
+/* "research_run") and ResearchExecutor meters evaluations                 */
 /* ("research_evaluation"), each into its OWN DO's database through     */
 /* this module — so no single database holds a tenant's whole usage     */
 /* picture (the cross-DO bridge is the #3185 follow-up slice, not      */
@@ -1901,7 +1854,7 @@ export async function getScheduledReportById(
 /* recorded in src/supra/suprasec/core/audit/storageRetention.ts (the retention record   */
 /* for every mas_* table). Implementation is deferred to the first      */
 /* production reader: rows are split across two DOs' databases (this     */
-/* module writes into the orchestrator's and ResearchAgent's own         */
+/* module writes into the orchestrator's and ResearchExecutor's own         */
 /* storage), so a retention pass on one instance cannot prune the        */
 /* other copy, and a partial prune would misstate tenant totals. Until   */
 /* then the bound is one small row per research run/evaluation.          */
@@ -1938,9 +1891,9 @@ export interface UsageEvent {
 
 /** Idempotent DDL for usage_events. Never throws. The DDL's
  *  ONE home is the usage port's ensureSchema (#2359). */
-export function ensureUsageEventsTable(sql: SqlStorage): void {
+export async function ensureUsageEventsTable(db: D1Database | undefined): Promise<void> {
   try {
-    storePorts(sql).usage.ensureSchema();
+    await storePorts(db).usage.ensureSchema();
   } catch (err) {
     // Fails closed; callers treat a missing table as no events. Issue
     // #876: logged, not silent (same persistence-seam rule as mas_reports).
@@ -1971,17 +1924,13 @@ export function ensureUsageEventsTable(sql: SqlStorage): void {
  * behavior for env-less callers (tests).
  */
 export async function recordUsageEvent(
-  sql: SqlStorage,
   input: UsageEventInput,
   env?: Partial<Env> | null,
   sourceInstance?: string | null,
 ): Promise<string | null> {
   try {
-    if (!input || !input.userLogin || !input.runId || !input.category)
-      return null;
-    const id = `use_${Date.now().toString(36)}_${Math.random()
-      .toString(36)
-      .slice(2, 8)}`;
+    if (!input || !input.userLogin || !input.runId || !input.category) return null;
+    const id = `use_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     const row = {
       id,
       userLogin: input.userLogin,
@@ -1994,7 +1943,6 @@ export async function recordUsageEvent(
     // #7893 dual-write elimination: D1 is the ONLY home. No DO
     // insert leg, no DO cache. Without env/AGENT_DB the write
     // fails closed (named log, null) — never a DO fallback.
-    void sql;
     if (!env) {
       structuredLog.error("recordUsageEvent.d1_unbound", {
         message: `[scheduledReports] usage event for run ${input.runId} refused: no env supplied, D1 is the only home and there is no DO fallback (#7893).`,
@@ -2028,16 +1976,16 @@ export async function recordUsageEvent(
 }
 
 /** List usage events for one tenant, newest first. Never throws. */
-export function listUsageEvents(
-  sql: SqlStorage,
+export async function listUsageEvents(
+  db: D1Database | undefined,
   userLogin: string,
-  limit = 100
-): UsageEvent[] {
+  limit = 100,
+): Promise<UsageEvent[]> {
   try {
     if (!userLogin) return [];
-    ensureUsageEventsTable(sql);
+    await ensureUsageEventsTable(db);
     const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
-    return storePorts(sql).usage.listByUser(userLogin, capped);
+    return await storePorts(db).usage.listByUser(userLogin, capped);
   } catch {
     return [];
   }
@@ -2049,16 +1997,16 @@ export function listUsageEvents(
  * stamped NULL never match a tenant; an empty tenantId reads
  * empty, never as "all tenants".
  */
-export function listUsageEventsByTenant(
-  sql: SqlStorage,
+export async function listUsageEventsByTenant(
+  db: D1Database | undefined,
   tenantId: string,
-  limit = 100
-): UsageEvent[] {
+  limit = 100,
+): Promise<UsageEvent[]> {
   try {
     if (!tenantId) return [];
-    ensureUsageEventsTable(sql);
+    await ensureUsageEventsTable(db);
     const capped = Math.max(1, Math.min(Math.floor(limit) || 100, 500));
-    return storePorts(sql).usage.listByTenant(tenantId, capped);
+    return await storePorts(db).usage.listByTenant(tenantId, capped);
   } catch {
     return [];
   }
@@ -2080,19 +2028,26 @@ export function scheduledReportPdfUrl(source: string, body: unknown): string | u
     // Without this the row's own PDF link never builds, so a scheduled chain
     // run showed "—" beside a document that exists in storage.
     const pdfKey =
-      parsed?.pdfKey ?? parsed?.result?.pdfKey ?? (parsed?.format === "pdf" ? parsed?.key : undefined);
+      parsed?.pdfKey ??
+      parsed?.result?.pdfKey ??
+      (parsed?.format === "pdf" ? parsed?.key : undefined);
     if (typeof pdfKey === "string" && pdfKey) {
-      if (source === "screener") return `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`;
-      if (source === "options_scanner") return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "screener")
+        return `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "options_scanner")
+        return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2162: strategy screens store their report under the same options
       // key families, so they serve from the same options route.
-      if (source === "options_strategy") return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "options_strategy")
+        return `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2167: options research runs serve all three from /api/research.
       // SupraDoc #7152: the writer records source "research" (the type);
       // old rows carry "options_research" — both resolve here.
-      if (source === "options_research" || source === "research") return `/api/research/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "options_research" || source === "research")
+        return `/api/research/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #2180: discovery run reports serve from /api/discovery.
-      if (source === "discovery") return `/api/discovery/report.pdf?key=${encodeURIComponent(pdfKey)}`;
+      if (source === "discovery")
+        return `/api/discovery/report.pdf?key=${encodeURIComponent(pdfKey)}`;
       // Issue #1335: goal-screen PDFs serve from the goal-screen route.
       if (source === "goal_screen")
         return `/api/screening/goal-screen/report.pdf?key=${encodeURIComponent(pdfKey)}`;

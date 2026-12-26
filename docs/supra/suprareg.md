@@ -4,6 +4,16 @@
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
+
+## Capability definition (#8695)
+
+SupraReg is the generated catalogue surface, not a hand-maintained
+one. Capabilities author one definition in their home
+(`docs/architecture/standards/application-integration-standard.md`);
+the one CTO pipeline (#8116) generates the catalogue entry.
+Policy Gate check (u) rejects new manual catalogue/registry/door
+files outside generated/definition paths.
+
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
 SupraReg owns registry discipline: every platform-selectable thing has one

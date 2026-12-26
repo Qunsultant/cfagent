@@ -66,7 +66,7 @@ import {
 } from "./firstRunApi";
 import { labelForBroker, readTenantProvidersState } from "./tenantProviders";
 import { firstRunBrokerStep } from "./firstRunBrokerStep";
-import { brokerCredentialGuidance, isBrokerId } from "../trading";
+import { brokerCredentialGuidance, isBrokerId } from "../trading/client";
 import { listPlans, subscriptionTrial, type PlanView } from "./commercialApi";
 import {
   getApprovedFreeQuota,

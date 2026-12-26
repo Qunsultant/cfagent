@@ -8,7 +8,7 @@ import {
   shardableUniverses,
   resolveUniverse,
 } from "../src/trading/universes";
-import type { NasdaqStockListing } from "../src/services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 function listing(
   symbol: string,

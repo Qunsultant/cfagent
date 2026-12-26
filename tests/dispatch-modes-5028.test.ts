@@ -22,7 +22,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildJobRunRecord,
   resolveScheduleRunTrigger,
-} from "../src/services/jobRunRecords";
+} from "../src/supra/supraflo/core/jobRunRecords";
 import {
   LEDGER_TRIGGERS,
   resolveLedgerTrigger,

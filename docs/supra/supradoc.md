@@ -1,8 +1,7 @@
 # SupraDoc — the one report-generation capability
 
 **Status:** Capability document, 2026-12-03. Issue: #7152 (build) +
-#7139 (doc issue — rides with this PR; docs ride with code). **Owner: TekHub**, along with SupraPub
-(user-ruled 2026-12-03). **Capability map:** [`supralab.md`](supralab.md).
+#7139 (doc issue — rides with this PR; docs ride with code). **Capability map:** [`supralab.md`](supralab.md).
 **Execution account:** [`supraflo.md`](supraflo.md). **Record home:**
 [`suprakno.md`](suprakno.md) (the report record); delivery evidence:
 [`suprarec.md`](suprarec.md).
@@ -273,19 +272,9 @@ being a `noop`, the workbook seam leaves the ResearchAgent DO, and the
 legacy ReportAssetAgent delegation branch is removed (named removal,
 SupraDoc as successor).
 
-**Count note.** Adding SupraDoc takes the ownable count 28 → 29, TekHub
-8 → 9. Verified 2026-12-03 (#7152) against the live docs on this branch:
-supralab.md §1 holds 30 names under SupraHub (29 ownable capabilities +
-the SupraWay catalogue, which is not a capability), and §2, §4, the
-Capability × W matrix, and the Cloudflare-stack mapping each hold 30 rows
-on the same 30 names; SupraDoc is seated in all of them (TekHub).
-suprahub.md states 29 ownable / TekHub 9 in §1, §3B, and §6, and this PR
-corrects its three remaining stale spots (§3A TekHub paragraph, §6D matrix,
-§3 mermaid — all now name SupraDoc / TekHub 9). This does NOT resolve the
-five capabilities' seating (SupraRes, SupraSoc, SupraSub, SupraRev,
-SupraMkt): they were already seated in supralab.md's tables by #7107
-before this PR, and this PR touches no seating question — the slice-0
-count work, if any remains, stays slice-0 work.
+**Count note.** Adding SupraDoc took the ownable count 28 → 29 (verified
+2026-12-03, #7152). Allocation and counts live in
+[`suprahub.md`](suprahub.md) §1/§3/§6 and are not restated here.
 
 **Decisions (all three DECIDED by the owner, 2026-12-03 — not open).**
 
@@ -327,3 +316,62 @@ and the no-second-engine constraint of this PR.
 
 ## Standalone input door (owner ruling 2026-12-15)
 One input path: canonical payload -> SupraDoc core. Doors over it: MCP `generate_report_asset`/`list_report_assets`/`get_report_asset` (agents/Copilot/Autopilot), V2 `/api/v2/supradoc/generate|assets|assets/{key}` (UX/external), same one Zod schema, per-type data contract for all 6 types, formats selectable subset of 7. Optional schedule (SupraTik), publish channels (SupraPub), payment mode entitled/pay-to-publish/pay-to-send (SupraPay), queue-ready envelope (SupraQue). Runs in-process today; SupraFlo job registration later consumes the same stage shape (generate -> store -> serve-register -> publish). Substrate SupraSec/Reg/Set/Rec/Who + shared SupraQue/Tik/Via/Pub/Srv/Pay/Flo via ports; extraction map in ports. Serve seed home: `src/supra/suprasrv/`.
+
+## Storage residency (#7800 storage slice, 2026-12-20)
+
+Report storage, indexing and storage configuration live in the SupraDoc
+home, not in `src/services/`, `src/data/` or `src/config/`: body/blob
+stores, semantic + AI-search indexing, parent-screen store and the
+canonical-report store adapters in `src/supra/supradoc/adapters/`; the
+canonical-report ports in `src/supra/supradoc/ports/`; body-store policy
+and generator modes in `src/supra/supradoc/config/`; the canonical leg,
+report timestamp and format-status vocabulary in
+`src/supra/supradoc/core/`. Outside consumers import storage only
+through `@supra/doc/storage` (client-safe vocabulary through
+`@supra/doc/client`). Old paths are archived path-mirrored under
+`archive/`; `tests/supradoc_singularity_7800.test.ts` censuses
+generation + storage residency. Consumers remain outside the home by
+design — they consume the capability, they do not live in it. The
+audit-report family (`agent_chain_audit` + `agent_reports` projection
+in `src/data/auditReport*`) and the scheduled-report fanout seam
+(`src/services/scheduledReports.ts`) are not storage modules and remain
+named follow-on extractions, not silently claimed here.
+
+
+**Screener legacy exit (#7949):** Screener report PDF rendering (`screenerReportPdf.ts`) consumes the conforming screener report doors from the one definition (#7949 legacy exit); no legacy dispatch spelling remains in the renderer.
+
+Live generation (#7800, 2026-12-21): every advertised format renders
+from the canonical payload (markdown included, all types); generation
+stamps its own timestamp when the payload carries none; failures return
+coded per-format outcomes; existing platform data generates by
+runId/reportId reference resolved owner-scoped from the canonical row.
+Proof: `tests/supra/supradoc/system/live-generation.generated.functional.medium.i2.test.ts` (generate → store →
+list → retrieve, exact live payload).
+
+Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
+carries the uniform definition fields; `scripts/generate/generate-operations.mjs`
+reads it directly (no catalogue intermediate) and generates the doors
+manifest + SupraReg seed rows, typed client and OpenAPI types with
+parity census. The MCP catalogue endpoint serves one generated shape
+(server/tools/resources/prompts); legacy per-surface fields are retired.
+## Workflow-class consumer path (#7948 slice 4)
+
+The `generateJobs`/`canonicalReportLeg` live-consumer notes name
+`src/supra/supraflo/adapters/jobPipelineWorkflow.ts` (SupraFlo
+capability home; formerly `src/workflows/`). Comment path only —
+SupraDoc semantics unchanged.
+SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.
+SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraDoc semantics unchanged.
+
+## Reports Declared Doors (#8358)
+
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11; framework via `@supra/via/doors`, #8421): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+
+## Residency slice 1 (#7800)
+
+V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, `@supra/doc/client/reports-surface` entry per client-bundle boundary #8518, React/Fluent out of worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+
+SupraDoc Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.

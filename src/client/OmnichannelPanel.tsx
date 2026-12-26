@@ -1,5 +1,5 @@
 import { Badge, Button, Card, CardHeader, SmallHeader, Flex, Grid, Notice, PageSection, PageShell, Stack, TextInput } from "./components/ui";
-import type { BrokerPresentation } from "../trading";
+import type { BrokerPresentation } from "../trading/client";
 import type { BrokerOrderDraft } from "../types";
 
 /**

@@ -56,6 +56,8 @@ guide.
 
 ## Non-deterministic — agentic
 
+| Fleet communication, collaboration, coordination | Agentic | CBO-mlops (SupraOne #8287) | [supraone.md](../supra/supraone.md) | Current | 2026-12-23 |
+
 | Process | Category | Owner | Guide | Status | Last verified |
 | --- | --- | --- | --- | --- | --- |
 | Coordinator dispatch + boundary reporting | Agentic | COO-spr9 | Not yet documented — #3466 | Not yet documented | — |
@@ -72,7 +74,7 @@ guide.
 
 | Process | Category | Owner | Guide | Status | Last verified |
 | --- | --- | --- | --- | --- | --- |
-| RSI improvement loop | RSI | COO-spr9 | Governing doc: [platforms.md](../agentic-org/platforms.md) §5, §7. Operational guide: not yet documented — #3466 | Partial | 2026-11-07 (governing doc only) |
+| RSI improvement loop | RSI | COO-spr9 | Governing doc: [hubs/README.md](../supra/hubs/README.md) §5, §7. Operational guide: not yet documented — #3466 | Partial | 2026-11-07 (governing doc only) |
 
 ## Non-deterministic — autopilot
 

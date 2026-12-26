@@ -29,11 +29,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-  acquireUniverse,
-  screenUniverse,
-  buildAllStocks,
-} from "../src/trading/screenerPipeline";
+import { acquireUniverse, screenUniverse, buildAllStocks } from "../src/trading/screenerPipeline";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
@@ -42,9 +38,9 @@ import {
 } from "../src/server/routes/handlers/marketDataResearch";
 
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreen } from "./screenerDoorTestHelper";
 
-/** #7838: screen paths serve through the SupraRes service. */
+/** #7838/#7949: the screen serves through the generated SupraRes door. */
 async function handleMarketDataCompareScreenRoutes(
   execution: never,
   universal: never,
@@ -54,8 +50,8 @@ async function handleMarketDataCompareScreenRoutes(
   path: string,
   sessionId: string,
 ) {
-  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
-    return handleLegacyScreenerServicePath(
+  if (path.endsWith("/api/v2/screener/screens")) {
+    return doorScreen(
       createScreenerService(ctx.env, {
         audit: ctx.audit,
         readSettingRaw: ctx.readSettingRaw,
@@ -63,27 +59,30 @@ async function handleMarketDataCompareScreenRoutes(
         persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
       }),
       request,
-      path,
       request.headers.get("x-user-login") ?? "",
-      20,
+      ctx.env,
     );
   }
-  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+  return handleMarketDataCompareRoutesOnly(
+    execution,
+    universal,
+    ctx,
+    request,
+    url,
+    path,
+    sessionId,
+  );
 }
 import { persistScreenerReportCanonical } from "@supra/pub/research";
-import {
-  handlePremiumRoutes,
-  type PremiumRouteDeps,
-} from "../src/server/routes/handlers/premium";
+import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 // #5609 (G-7): the premium routes resolve their price from the
 // approved in-memory catalogue fixture. Paid metering also binds D1
 // for the authoritative usage-event mirror (#6935).
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -136,8 +135,22 @@ function yahooFixture(overrides: Partial<MarketDataResearchQuote> = {}): MarketD
 }
 
 const LISTINGS = [
-  { symbol: "NVDA", companyName: "NVIDIA Corporation", exchange: "NASDAQ", change: 0, changePercent: 0, sector: "Technology" },
-  { symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ", change: 0, changePercent: 0, sector: "Technology" },
+  {
+    symbol: "NVDA",
+    companyName: "NVIDIA Corporation",
+    exchange: "NASDAQ",
+    change: 0,
+    changePercent: 0,
+    sector: "Technology",
+  },
+  {
+    symbol: "AAPL",
+    companyName: "Apple Inc.",
+    exchange: "NASDAQ",
+    change: 0,
+    changePercent: 0,
+    sector: "Technology",
+  },
 ] as any[];
 
 describe("S3 (a) — Yahoo adapter feeds the one pipeline", () => {
@@ -146,7 +159,15 @@ describe("S3 (a) — Yahoo adapter feeds the one pipeline", () => {
       fetchYahooQuote: vi.fn(async (sym: string) =>
         sym === "NVDA"
           ? yahooFixture()
-          : yahooFixture({ symbol: "AAPL", companyName: "Apple Inc.", price: 230, change: 2, changePercent: 0.88, previousClose: 228, rsi14: 55 })
+          : yahooFixture({
+              symbol: "AAPL",
+              companyName: "Apple Inc.",
+              price: 230,
+              change: 2,
+              changePercent: 0.88,
+              previousClose: 228,
+              rsi14: 55,
+            }),
       ),
     };
     const acquired = await acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps });
@@ -172,11 +193,26 @@ describe("S3 (a) — Yahoo adapter feeds the one pipeline", () => {
       mode: "etrade-only",
       symbols: LISTINGS,
       quoteDeps: {
-        fetchQuote: vi.fn(async (sym: string) => ({
-          symbol: sym, companyName: sym, lastPrice: 100, price: 100, change: 1, changePercent: 1,
-          bid: 0, ask: 0, volume: 0, open: 0, high: 0, low: 0, source: "E*TRADE live",
-          quoteStatus: "LIVE", timestamp: "2026-10-22T00:00:00.000Z",
-        }) as any),
+        fetchQuote: vi.fn(
+          async (sym: string) =>
+            ({
+              symbol: sym,
+              companyName: sym,
+              lastPrice: 100,
+              price: 100,
+              change: 1,
+              changePercent: 1,
+              bid: 0,
+              ask: 0,
+              volume: 0,
+              open: 0,
+              high: 0,
+              low: 0,
+              source: "E*TRADE live",
+              quoteStatus: "LIVE",
+              timestamp: "2026-10-22T00:00:00.000Z",
+            }) as any,
+        ),
       },
     });
     const etradeResult = screenUniverse(new DynamicMarketScreener(), etradeAcquired, {});
@@ -189,7 +225,7 @@ describe("S3 (a) — Yahoo adapter feeds the one pipeline", () => {
   it("the pipeline's RSI filter consumes the adapter's RSI data field", async () => {
     const deps = {
       fetchYahooQuote: vi.fn(async (sym: string) =>
-        sym === "NVDA" ? yahooFixture() : yahooFixture({ symbol: "AAPL", rsi14: 55 })
+        sym === "NVDA" ? yahooFixture() : yahooFixture({ symbol: "AAPL", rsi14: 55 }),
       ),
     };
     const acquired = await acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps });
@@ -198,19 +234,25 @@ describe("S3 (a) — Yahoo adapter feeds the one pipeline", () => {
   });
 
   it("honest failure: every Yahoo lookup failing fails the run — no fallback, no rows", async () => {
-    const deps = { fetchYahooQuote: vi.fn(async () => { throw new Error("network down"); }) };
-    await expect(acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps }))
-      .rejects.toThrow(/Yahoo Finance unavailable/);
+    const deps = {
+      fetchYahooQuote: vi.fn(async () => {
+        throw new Error("network down");
+      }),
+    };
+    await expect(
+      acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps }),
+    ).rejects.toThrow(/Yahoo Finance unavailable/);
   });
 
   it("honest failure: a non-live (generated/static) provider quote never enters the pipeline", async () => {
     const deps = {
       fetchYahooQuote: vi.fn(async (sym: string) =>
-        yahooFixture({ symbol: sym, provenance: "generated" as any })
+        yahooFixture({ symbol: sym, provenance: "generated" as any }),
       ),
     };
-    await expect(acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps }))
-      .rejects.toThrow(/Yahoo Finance unavailable/);
+    await expect(
+      acquireUniverse({ mode: "yahoo", symbols: LISTINGS, yahooDeps: deps }),
+    ).rejects.toThrow(/Yahoo Finance unavailable/);
   });
 
   it("a partial Yahoo set is qualified, exactly like the E*TRADE path", async () => {
@@ -276,9 +318,17 @@ function marketDataResult(overrides: Record<string, unknown> = {}) {
     opportunities: [],
     allStocks: [
       {
-        symbol: "NVDA", companyName: "NVIDIA Corporation", signal: "OVERSOLD_BOUNCE",
-        momentumScore: 76, lastPrice: 180, changePercent: 5.26, rsi14: 28,
-        source: "Yahoo Finance", indicators: { screenScore: 73 }, factorGrades: {}, technicals: {},
+        symbol: "NVDA",
+        companyName: "NVIDIA Corporation",
+        signal: "OVERSOLD_BOUNCE",
+        momentumScore: 76,
+        lastPrice: 180,
+        changePercent: 5.26,
+        rsi14: 28,
+        source: "Yahoo Finance",
+        indicators: { screenScore: 73 },
+        factorGrades: {},
+        technicals: {},
       },
     ],
     discoveryMessage: "Yahoo Finance live quotes; 2 of 2 symbols quoted.",
@@ -304,12 +354,20 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/market-data/screen", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({ sector: "Technology", maxRsi: 65 }),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      new URL(req.url),
+      "/api/v2/screener/screens",
+      "sess-s3",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -321,12 +379,14 @@ describe("S3 (b) — market-data route persists a canonical report with provider
     expect(body.results).toEqual(body.stocks);
 
     // The pipeline run was requested with the tenant-resolved provider.
-    expect(runScreen).toHaveBeenCalledWith(expect.objectContaining({
-      trigger: "manual",
-      provider: "alpaca",
-      filters: expect.objectContaining({ sector: "Technology", maxRsi: 65 }),
-      userLogin: "octocat-s3",
-    }));
+    expect(runScreen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trigger: "manual",
+        provider: "alpaca",
+        filters: expect.objectContaining({ sector: "Technology", maxRsi: 65 }),
+        userLogin: "octocat-s3",
+      }),
+    );
     // Issue #4278: a SUCCESS result is stored by the workflow's own
     // store step, so the route no longer persists it here (re-persisting
     // would double it) — the no-re-persist-on-success contract is
@@ -337,7 +397,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
     expect(audit).toHaveBeenCalledWith(
       "market_data.screener.executed",
       "research",
-      expect.objectContaining({ provider: "alpaca", count: 1 })
+      expect.objectContaining({ provider: "alpaca", count: 1 }),
     );
   });
 
@@ -346,7 +406,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
     // write path (ensureTables + env, inline when no bucket is bound) —
     // the assertions read the stored rows back instead of spying on the
     // old synchronous ORM call.
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     const mock = new MockD1Database();
     const env = { AGENT_DB: mock as unknown as never };
     const ctx = {
@@ -375,13 +435,16 @@ describe("S3 (b) — market-data route persists a canonical report with provider
   });
 
   it("Yahoo failure → visible 502, and the failed run is still stored (REST idiom)", async () => {
-    const runScreen = vi.fn(async () => marketDataResult({
-      success: false,
-      error: "Yahoo Finance unavailable: no live quotes returned (0 of 2 symbols quoted). No fallback data substituted.",
-      allStocks: [],
-      totalScanned: 0,
-      matchedCount: 0,
-    }));
+    const runScreen = vi.fn(async () =>
+      marketDataResult({
+        success: false,
+        error:
+          "Yahoo Finance unavailable: no live quotes returned (0 of 2 symbols quoted). No fallback data substituted.",
+        allStocks: [],
+        totalScanned: 0,
+        matchedCount: 0,
+      }),
+    );
     const persist = vi.fn();
     const ctx = {
       // Phase 3 (#6550): monetization is ON via
@@ -394,16 +457,26 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/market-data/screen", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({}),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      new URL(req.url),
+      "/api/v2/screener/screens",
+      "sess-s3",
+    );
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("Yahoo Finance unavailable");
-    expect(persist).toHaveBeenCalledWith(expect.objectContaining({ success: false, provider: "yahoo" }));
+    expect(persist).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, provider: "yahoo" }),
+    );
   });
 });
 
@@ -426,9 +499,8 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
   });
 
   it("paid fulfillment returns confidence from the pipeline result (screenScore / 100)", async () => {
-    const sql = new MockSqlStorage();
+    const sql = new FakeD1Database();
     const orm = new DatabaseORM(sql as any);
-    (orm as any).initializeSchema("s3_test");
     const env = {
       AGENT_DB: new MockD1Database(),
       X402_NETWORK: "base-sepolia",
@@ -450,7 +522,7 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
     // so this route-level served expectation supplies it too.
     const ctx = {
       env,
-      sql: new MockSqlStorage(),
+      sql: new FakeD1Database(),
       getOrm: () => orm,
       getScreenerDoors: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
@@ -459,7 +531,15 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
 
     const url = new URL("https://agent.internal/premium/stock-signals");
     // Unpaid call → challenge nonce.
-    const challengeRes = await handlePremiumRoutes(undefined, undefined, ctx, new Request(url, { method: "GET" }), url, "/premium/stock-signals", "gateway-s3");
+    const challengeRes = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url, { method: "GET" }),
+      url,
+      "/premium/stock-signals",
+      "gateway-s3",
+    );
     expect(challengeRes!.status).toBe(402);
     const challengeBody = (await challengeRes!.json()) as any;
     const nonce = challengeBody.protocols.x402.challenge.nonce as string;
@@ -471,10 +551,18 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
       nonce,
       timestamp: Date.now(),
     } as X402PaymentProof;
-    const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request(url, {
+    const res = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(url, {
         method: "GET",
         headers: { "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(proof)).toString("base64") },
-      }), url, "/premium/stock-signals", "gateway-s3");
+      }),
+      url,
+      "/premium/stock-signals",
+      "gateway-s3",
+    );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.success).toBe(true);
@@ -486,10 +574,12 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
     expect(body.signals[0].rsi).toBe(28);
     expect(body.signals[0].signalType).toBe("OVERSOLD_BOUNCE");
     // Executed through the pipeline with the Yahoo provider + paid symbols.
-    expect(runScreen).toHaveBeenCalledWith(expect.objectContaining({
-      provider: "yahoo",
-      trigger: "manual",
-    }));
+    expect(runScreen).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "yahoo",
+        trigger: "manual",
+      }),
+    );
     const runArg = runScreen.mock.calls[0][0] as any;
     expect(runArg.symbols.map((s: any) => s.symbol)).toEqual(["NVDA", "AAPL", "MSFT", "TSLA"]);
     // Issue #4278: a SUCCESS result is stored by the workflow's own
@@ -526,7 +616,10 @@ describe("S3 (d) — no production caller executes the retired engine path", () 
     // The two former caller routes must not call ANY screenMarkets
     // engine entry point (screenMarkets is also a generic platform
     // method name elsewhere — the retired path is scoped to these).
-    for (const route of ["src/server/routes/handlers/marketDataResearch.ts", "src/server/routes/handlers/premium.ts"]) {
+    for (const route of [
+      "src/server/routes/handlers/marketDataResearch.ts",
+      "src/server/routes/handlers/premium.ts",
+    ]) {
       expect(readFileSync(route, "utf8")).not.toContain("screenMarkets");
     }
   });
@@ -547,7 +640,7 @@ describe("S3 (e) — a Yahoo-provider screen validates through the stock schedul
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", provider: "yahoo" },
-      { userLogin: "octocat-s3", trigger: "scheduled" }
+      { userLogin: "octocat-s3", trigger: "scheduled" },
     );
     expect(built.ok).toBe(true);
     if (built.ok) {
@@ -561,7 +654,7 @@ describe("S3 (e) — a Yahoo-provider screen validates through the stock schedul
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", provider: "bloomberg" },
-      { userLogin: "octocat-s3", trigger: "scheduled" }
+      { userLogin: "octocat-s3", trigger: "scheduled" },
     );
     expect(built.ok).toBe(false);
     if (!built.ok) expect(built.error).toContain("provider");
@@ -571,7 +664,7 @@ describe("S3 (e) — a Yahoo-provider screen validates through the stock schedul
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100" },
-      { userLogin: "octocat-s3", trigger: "scheduled" }
+      { userLogin: "octocat-s3", trigger: "scheduled" },
     );
     expect(built.ok).toBe(true);
     if (built.ok) expect(built.value.provider).toBeUndefined();
@@ -584,16 +677,15 @@ describe("S3 (e) — a Yahoo-provider screen validates through the stock schedul
 
 describe("S3 (f) — ScreenersHub Yahoo adapter declares the pipeline's filter set", () => {
   it("yahoo-finance exposes the same stock filters as etrade", async () => {
-    const { getScreeningProviders, providerSupportsFilter } = await import(
-      "../src/client/screeningAdapters"
-    );
+    const { getScreeningProviders, providerSupportsFilter } =
+      await import("../src/client/screeningAdapters");
     const [etrade, yahoo] = getScreeningProviders("stocks");
     expect(yahoo.id).toBe("yahoo-finance");
     expect(yahoo.endpointByAssetClass.stocks).toBe("/api/v2/screener/screens");
     for (const filter of ["search", "limit", "exchange", "price-range", "trend"] as const) {
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(true);
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(
-        providerSupportsFilter(etrade, "stocks", filter)
+        providerSupportsFilter(etrade, "stocks", filter),
       );
     }
   });

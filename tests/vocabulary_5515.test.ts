@@ -25,7 +25,7 @@ import {
   type Vocabulary,
 } from "../src/config/vocabulary";
 import { DATA_PROVIDER_IDS, DATA_PROVIDER_KINDS } from "../src/trading/dataProviders/contract";
-import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/data/sectorIds";
+import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/supra/suprareg/catalogue/sectors";
 
 afterEach(() => setVocabulary(null));
 

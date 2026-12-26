@@ -19,13 +19,13 @@ import {
   createD1MembershipDb,
   D1MembershipStore,
   ensureIaaaMembershipsSchema,
-} from "../src/data/d1MembershipAdapter";
+} from "@supra/sec";
 import {
   createD1SessionDb,
   D1LoginAliasStore,
   D1SessionQuota,
   ensureIaaaSessionsSchema,
-} from "../src/data/d1SessionAdapter";
+} from "@supra/sec";
 import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env, SessionData } from "../src/types";
 

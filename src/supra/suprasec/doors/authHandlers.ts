@@ -14,7 +14,7 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
+import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../core/sessions/session";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
@@ -24,9 +24,9 @@ import { listMembershipsFromEntries, grantMembership, readMembershipById, resolv
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { evaluateRoutePep, PEP_GATE_INVENTORY } from "@supra/sec/authz/pepGateway";
-import { handleLogout, renderLoginPage } from "../../../oauth";
-import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
-import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { handleLogout, renderLoginPage } from "../core/identity/githubOAuth";
+import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/exp/doors";
+import { validateReturnTarget } from "@supra/exp/doors";
 import { disabledLoginResponse, enabledProviders, getProvider, isWiringEnabled, resolveLoginProvider, getProviderByIssuer } from "@supra/sec/identity/providers";
 import { getETradeRequestToken, exchangeETradeVerifier, renewETradeAccessToken, revokeRemoteAccessToken, getETradeAuthStatus, getStoredTokens, getValidTokens, renewFailureDetail, etradeIdentityFromSession, isTokenExpiredEt, listTokenFamilyEntries } from "../../../services/etradeOAuth";
 import { PublicClientRejectedError, completePublicOAuth, connectPublicPersonalToken, disconnectPublic, getPublicConnectionStatus, startPublicOAuth } from "@supra/sec/identity/publicOAuth";
@@ -34,24 +34,22 @@ import { ETradeRestClient } from "../../../trading";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { requireAuth } from "./auth";
 import type { Env } from "../../../types";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { buildAdminOverview, computeAdminCounts } from "@supra/sec/doors/iaaaAdminOverview";
 import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../../data/seedGovernanceRoute";
-import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { resolveSupraSec } from "../service/securitySettingsService";
 import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
-import { clearSessionCookie } from "../../../session";
+import { clearSessionCookie } from "../core/sessions/session";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveIdleTimeoutMs } from "@supra/sec/config/sessionLimits";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "@supra/sec/sessions/sessionRotation";
 import { invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
-import { createD1QuotaPort } from "../../../data/d1QuotaAdapter";
+import { createD1QuotaPort } from "../adapters/d1QuotaAdapter";
 import { createD1McpStore } from "../../../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import type { UserRequestQuotaAsyncPort } from "../../../data/userRequestQuotaPorts";
+import type { UserRequestQuotaAsyncPort } from "../ports/userRequestQuotaPorts";
 import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "@supra/sec/throttle/userRequestQuota";
-import type { UserRequestQuotaOverride } from "../../../data/userRequestQuotaPorts";
+import type { UserRequestQuotaOverride } from "../ports/userRequestQuotaPorts";
 import { buildLoggedInUserRows, parseLoggedInSessionEntry } from "@supra/sec/sessions/iaaaLoggedInUsers";
 import { SESSION_REVOCATION_CROSS_ISOLATE_BOUND_MS } from "@supra/sec/authz/revocationTargets";
 import { isAdminRoleGrant, listGrantsForReview, resolveGrantDefaultExpiryDays, runGranterRevocationPass, type GranterRevocationPassResult } from "@supra/sec/membership/grantRules";
@@ -76,10 +74,9 @@ import { isMailSuppressed, resolveOffboardSessions, runOffboard, setMailSuppress
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { hasUnexpiredSubscription } from "../../../data/subscriptionPorts";
 import { createLifecycleAdapter } from "../../../data/createLifecyclePorts";
-import { createProfileAdapter } from "../../../data/createProfilePorts";
+import { createProfileAdapter } from "../adapters/createProfilePorts";
 import { scopeLookupRequest } from "@supra/sec/identity/idpProfileAccess";
 import { validateIdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
-import type { IdpProfileConfigShape } from "../../../config/idpProfile";
 import { toUserProfileView } from "../../../services/userProfile";
 import { listApiKeys, mintApiKey, revokeApiKey } from "@supra/sec/identity/apiKeys";
 import { sendProvisioningWelcome } from "@supra/pub";
@@ -1370,12 +1367,14 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 403 },
             );
           }
-          const stub = actorGateway.stub<{
-            getIdpProfileConfig(): Promise<IdpProfileConfigShape>;
-            setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape>;
-          }>(suprasecEnv.orchestratorAgent(env), SHARED_ORCHESTRATOR_INSTANCE);
+          // #8471 regression fix: those RPCs do not exist on
+          // OrchestratorAgent; D1 resolveSupraSec is the one home.
+          const supraSec = resolveSupraSec(env);
+          if (!supraSec) {
+            return Response.json({ error: "IdP profile config store unavailable: AGENT_DB is not bound." }, { status: 503 });
+          }
           if (request.method === "GET") {
-            const config = await stub.getIdpProfileConfig();
+            const config = await supraSec.readIdpProfileConfig();
             return Response.json({ ok: true, config });
           }
           if (request.method !== "POST") {
@@ -1389,7 +1388,14 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               { status: 400 },
             );
           }
-          const config = await stub.setIdpProfileConfig(checked.value);
+          const written = await supraSec.writeIdpProfileConfig(checked.value);
+          if (written.errors.length > 0) {
+            return Response.json(
+              { error: `Invalid identity profile config: ${written.errors.join(" ")}.`, code: "FAILURE_IDP_PROFILE_CONFIG_INVALID" },
+              { status: 400 },
+            );
+          }
+          const config = written.config;
           try {
             await recordAuditEvent(createWiredAuditStore(env), {
               timestamp: nowMs,

@@ -12,7 +12,7 @@ import type {
   PortfolioContextMarker,
   PortfolioContextSnapshot,
 } from "../../../services/portfolioContextRanking";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeService } from "../../../services/etrade";
 // Type-only: these functions are referenced solely via ReturnType<>.
 // Value imports here dragged server-only modules (csv-stringify via
@@ -33,13 +33,14 @@ import type {
 } from "../../../trading";
 import type { StockScreenPlan } from "../../../workflows/stockScreenPlanner";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
-import type { GoalScreenCommand } from "../../../workflows/workflowPorts";
+
+import type { GoalScreenCommand } from "../../supraflo/ports/workflowPorts";
 import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
 import type { YahooDataMode } from "../../../workflows/stockScreenPlanner";
 import type {
   GoalDrivenScreenResult,
 } from "../../../services/goalDrivenScreen";
-import type { GoalScreenArtifactOutcome } from "../../../services/goalScreenReports";
+import type { GoalScreenArtifactOutcome } from "@supra/doc";
 import type {
   OpportunityStock,
   PartialQuoteQualification,

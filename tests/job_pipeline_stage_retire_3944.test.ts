@@ -23,14 +23,14 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
 import {
   lifecycleStateForRun,
   lifecycleStateForRunStatus,
-} from "../src/services/workflowLifecycle";
+} from "../src/supra/supraflo/core/workflowLifecycle";
 
 interface Harness {
   control: JobPipelineControl;

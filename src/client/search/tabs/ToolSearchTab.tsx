@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import { fetchMcpCatalog, type ClientMcpCatalog } from "../../mcpCatalog";
 import { REST_APIS_CATALOG } from "../../restEndpointsData";
 import type { SearchTabProps } from "../searchTabTypes";
 
 /**
  * Tool catalog tab — searches the served catalogue (GET
- * /api/v2/mcp/catalog, #6438) instead of a hand-maintained client file.
+ * /api/v2/mcp/catalogs, #6438) instead of a hand-maintained client file.
  * A newly registered tool appears here after deploy, with no
  * client-file edit. The load fails closed: a failed fetch renders an
  * error, never a stale list. Tool categories are the tools'
@@ -15,7 +15,9 @@ import type { SearchTabProps } from "../searchTabTypes";
  */
 export function ToolSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Array<{ kind: string; name: string; category: string; description: string }>>([]);
+  const [results, setResults] = useState<
+    Array<{ kind: string; name: string; category: string; description: string }>
+  >([]);
   const [searched, setSearched] = useState(false);
   const [catalog, setCatalog] = useState<ClientMcpCatalog | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -46,7 +48,12 @@ export function ToolSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabPro
     const found: Array<{ kind: string; name: string; category: string; description: string }> = [];
     for (const t of catalog.tools) {
       if (match(t.name, t.description, t.category)) {
-        found.push({ kind: "tool", name: t.name, category: t.category, description: t.description });
+        found.push({
+          kind: "tool",
+          name: t.name,
+          category: t.category,
+          description: t.description,
+        });
       }
     }
     // Resources and prompts carry no category field — match on
@@ -64,12 +71,21 @@ export function ToolSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabPro
     }
     for (const e of REST_APIS_CATALOG) {
       if (match(e.title, e.description, e.category) || e.path.toLowerCase().includes(needle)) {
-        found.push({ kind: "rest", name: e.title, category: e.category, description: e.description });
+        found.push({
+          kind: "rest",
+          name: e.title,
+          category: e.category,
+          description: e.description,
+        });
       }
     }
     setResults(found);
     setSearched(true);
-    onHealth?.({ status: found.length > 0 ? "ok" : "empty", hits: found.length, latencyMs: Date.now() - started });
+    onHealth?.({
+      status: found.length > 0 ? "ok" : "empty",
+      hits: found.length,
+      latencyMs: Date.now() - started,
+    });
     onSearch?.(q.trim());
   }
 
@@ -89,7 +105,10 @@ export function ToolSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabPro
 
   return (
     <div>
-      <p>Tool catalog search — MCP tools, resources, prompts, and REST endpoints from the server catalogue.</p>
+      <p>
+        Tool catalog search — MCP tools, resources, prompts, and REST endpoints from the server
+        catalogue.
+      </p>
       {loadError && <p>{loadError}</p>}
       {!catalog && !loadError && <p>Loading the server catalogue…</p>}
       <form
@@ -98,14 +117,26 @@ export function ToolSearchTab({ pendingQuery, onHealth, onSearch }: SearchTabPro
           run(query);
         }}
       >
-        <TextInput label="Query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. knowledge_search" />
+        <TextInput
+          label="Query"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="e.g. knowledge_search"
+        />
         <Button type="submit" variant="primary" disabled={!query.trim() || !catalog}>
           Search
         </Button>
       </form>
       {/* Issue #1169 S4-4: no backend response exists here — the
           filtered list itself is the tab's native result shape. */}
-      <Button type="button" onClick={() => downloadTextFile("tool-search-results.json", buildJson(results), "application/json")} disabled={!searched} title="Download current results as JSON">
+      <Button
+        type="button"
+        onClick={() =>
+          downloadTextFile("tool-search-results.json", buildJson(results), "application/json")
+        }
+        disabled={!searched}
+        title="Download current results as JSON"
+      >
         Download results (JSON)
       </Button>
       {searched && (

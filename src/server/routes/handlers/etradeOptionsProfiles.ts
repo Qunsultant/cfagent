@@ -19,15 +19,14 @@ import {
 } from "../../../trading";
 import { buildStrategyProfileStore } from "../../../data/createOptionsDiscoveryPorts";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
-import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsProfilesList(request: Request, sessionId: string, sql: SqlStorage, env: Env): Promise<Response> {
+export async function handleOptionsProfilesList(request: Request, sessionId: string, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = buildStrategyProfileStore(env, { sql });
+    const store = buildStrategyProfileStore(env);
     const profiles = await store.list(userLogin);
     return Response.json({ count: profiles.length, profiles });
   } catch (err) {
@@ -35,7 +34,7 @@ export async function handleOptionsProfilesList(request: Request, sessionId: str
   }
 }
 
-export async function handleOptionsProfilesCreate(request: Request, sessionId: string, sql: SqlStorage, env: Env): Promise<Response> {
+export async function handleOptionsProfilesCreate(request: Request, sessionId: string, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
@@ -46,7 +45,7 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
     if (validationError) {
       return Response.json({ error: validationError }, { status: 400 });
     }
-    const store = buildStrategyProfileStore(env, { sql });
+    const store = buildStrategyProfileStore(env);
     try {
       // Issue #7402 (S3): stamp the tenant's selected broker so the
       // row serves only that broker's tenant on the neutral route.
@@ -61,11 +60,11 @@ export async function handleOptionsProfilesCreate(request: Request, sessionId: s
   }
 }
 
-export async function handleOptionsProfileGet(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
+export async function handleOptionsProfileGet(request: Request, sessionId: string, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = buildStrategyProfileStore(env, { sql });
+    const store = buildStrategyProfileStore(env);
     const profile = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!profile) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -76,11 +75,11 @@ export async function handleOptionsProfileGet(request: Request, sessionId: strin
   }
 }
 
-export async function handleOptionsProfileUpdate(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
+export async function handleOptionsProfileUpdate(request: Request, sessionId: string, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = buildStrategyProfileStore(env, { sql });
+    const store = buildStrategyProfileStore(env);
     const existing = await store.get(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!existing) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -105,11 +104,11 @@ export async function handleOptionsProfileUpdate(request: Request, sessionId: st
   }
 }
 
-export async function handleOptionsProfileDelete(request: Request, sessionId: string, sql: SqlStorage, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
+export async function handleOptionsProfileDelete(request: Request, sessionId: string, profileIdMatch: RegExpMatchArray, env: Env): Promise<Response> {
   try {
     const userLogin = request.headers.get("x-user-login");
     if (!userLogin) return unauthenticatedResponse();
-    const store = buildStrategyProfileStore(env, { sql });
+    const store = buildStrategyProfileStore(env);
     const deleted = await store.delete(userLogin, decodeURIComponent(profileIdMatch[1]));
     if (!deleted) {
       return Response.json({ error: "profile not found" }, { status: 404 });
@@ -124,7 +123,7 @@ export async function handleOptionsStrategyReviewsList(url: URL, ctx: EtradeOpti
   try {
     const { listStrategyReviews } = await import("../../../services/strategyReviews");
     const decision = url.searchParams.get("decision") || undefined;
-    return Response.json({ reviews: listStrategyReviews((ctx.getOrm?.() as any), decision) });
+    return Response.json({ reviews: await listStrategyReviews(undefined as never, decision, ctx.env) });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to list reviews" }, { status: 500 });
   }
@@ -138,7 +137,7 @@ export async function handleOptionsStrategyReviewsDecide(request: Request, ctx: 
     if (!id || (decision !== "approved" && decision !== "rejected")) {
       return Response.json({ error: "id and decision (approved|rejected) required" }, { status: 400 });
     }
-    const ok = decideStrategyReview((ctx.getOrm?.() as any), id, decision);
+    const ok = await decideStrategyReview(undefined as never, id, decision, ctx.env);
     return Response.json({ success: ok });
   } catch (err) {
     return Response.json({ error: err instanceof Error ? err.message : "Failed to record decision" }, { status: 500 });

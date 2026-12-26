@@ -21,25 +21,19 @@ export {
   type SupraPubDeliverRequest,
   type SupraPubDeliverResult,
 } from "./core/deliver";
-export {
-  SUPRAPUB_CHANNELS,
-  isSupraPubChannel,
-  type SupraPubChannel,
-} from "./core/channels";
+export { SUPRAPUB_CHANNELS, isSupraPubChannel, type SupraPubChannel } from "./core/channels";
 export {
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
   supraPubDestinationResolver,
 } from "./core/destinations";
-export {
-  createAsyncDeliverySuppressor,
-  createDeliverySuppressor,
-} from "./core/suppression";
+export { createAsyncDeliverySuppressor, createDeliverySuppressor } from "./core/suppression";
 export {
   createSupraPubSuppressor,
   createLazySupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
+export { createD1DeliverySuppressor } from "./core/suppressor";
 export {
   readWebhookEndpoints,
   resolveWebhookEndpoint,
@@ -51,10 +45,7 @@ export {
 } from "./core/config";
 
 // Ports: transport, claim store, destination.
-export type {
-  DeliverySendResult,
-  DeliveryTransportPort,
-} from "./ports/transportPorts";
+export type { DeliverySendResult, DeliveryTransportPort } from "./ports/transportPorts";
 export type {
   AsyncDeliverySuppressionStore,
   AsyncDeliverySuppressor,
@@ -64,10 +55,7 @@ export type {
 export type { DestinationResolverPort } from "./ports/destinationPorts";
 
 // Slack channel adapter (#7579 slice 1 — moved from src/services/).
-export {
-  deliverGatedSlack,
-  type GatedSlackDelivery,
-} from "./adapters/gatedSlackDelivery";
+export { deliverGatedSlack, type GatedSlackDelivery } from "./adapters/gatedSlackDelivery";
 // Failed-send retry publisher/consumer (#7890, #7859).
 export {
   consumeDeliveryRetry,
@@ -99,23 +87,12 @@ export { createSlackTransport } from "./adapters/slackTransport";
 
 // Webhook channel adapters (#7579 slice 2).
 export { ETradeWebhookService } from "./adapters/tradingWebhooks";
+export { createWebhookTransport, type WebhookDispatchRequest } from "./adapters/webhookTransport";
 export {
-  createWebhookTransport,
-  type WebhookDispatchRequest,
-} from "./adapters/webhookTransport";
-export {
-  SETTINGS_WEBHOOK_SOURCE,
-  SETTINGS_WEBHOOK_TIMEOUT_ENV_VAR,
-  createSettingsChangeNotifier,
-  deliverSettingsChangeWebhook,
-  resolveSettingsWebhookTimeoutMs,
   type SettingsChange,
   type SettingsChangeKind,
   type SettingsChangeNotifier,
-  type SettingsWebhookDelivery,
-  type SettingsWebhookInstanceStub,
-  type SettingsWebhookNamespace,
-} from "./adapters/settingsWebhookNotify";
+} from "./core/settingsChange";
 export {
   WEBHOOK_RECEIVED_EVENT_TYPE,
   WebhookNoHandlerError,
@@ -125,13 +102,8 @@ export {
   type WebhookDelivery,
 } from "./adapters/webhookDelivery";
 
-
 // Email channel adapters (#7579 slice 3 — moved from src/services/).
-export type {
-  EmailAttachment,
-  EmailMessage,
-  EmailSender,
-} from "./ports/emailPorts";
+export type { EmailAttachment, EmailMessage, EmailSender } from "./ports/emailPorts";
 export {
   DEFAULT_EMAIL_FROM,
   createEmailSender,
@@ -196,8 +168,18 @@ export {
 
 // Doors: catalogue (API v2 + MCP, one schema) and webhook edge doors.
 export {
+  SUPRAPUB_OPERATION_ACCESS,
+  supraPubMcpToolName,
+  type SupraPubOperationAccess,
+} from "./core/operationAccess";
+export {
+  SUPRAPUB_DOOR_DEFINITIONS,
   SUPRAPUB_DOOR_OPERATIONS,
   SUPRAPUB_MCP_TOOL_METADATA,
+  SUPRAPUB_OPERATION_REGISTRATIONS,
+  SUPRAPUB_GENERATED_DEFINITIONS,
+  SUPRAPUB_GENERATED_SURFACE,
+  SupraPubCatalogueOperationSchema,
   SupraPubDoorCatalogueSchema,
   SupraPubEmailChannelSchema,
   SupraPubEmptyInputSchema,
@@ -207,8 +189,10 @@ export {
   SupraPubSendOutputSchema,
   registerSupraPubMcpTools,
   supraPubDoorCatalogue,
+  supraPubOperationInputJsonSchema,
   supraPubEmailChannel,
   supraPubSend,
+  type SupraPubCatalogueOperation,
   type SupraPubDoorCaller,
   type SupraPubDoorCatalogue,
   type SupraPubDoorOperation,
@@ -271,10 +255,7 @@ export {
   type PublishResult,
   type PublishTarget,
 } from "./adapters/socialPublisher";
-export {
-  createFetchSocialTransport,
-  type LiveFetchFn,
-} from "./adapters/socialLiveTransport";
+export { createFetchSocialTransport, type LiveFetchFn } from "./adapters/socialLiveTransport";
 export {
   approvalCardValue,
   buildApprovalCard,
@@ -331,3 +312,21 @@ export {
   type ScreenerDeliveryConfigStatus,
   checkScreenerDeliveryConfig,
 } from "./core/screenerDeliveryConfig";
+
+// #8446: moved-home adapters/doors consumed through the barrel only.
+export { createD1DeliveryClaims } from "./adapters/d1DeliveryClaimsAdapter";
+export {
+  D1DeliveryDatasetStore,
+  createD1DeliveryDatasetDb,
+} from "./adapters/d1DeliveryDatasetAdapter";
+export {
+  createSocialBriefStoreFromEnv,
+  createSocialStoresFromEnv,
+  createSocialPipelineStoresFromEnv,
+} from "./adapters/d1SocialAdapter";
+export {
+  handleSlackA2A,
+  handleSlackHttpRequest,
+  handleSlackTradingIngress,
+  createSlackWorkerExecutor,
+} from "./doors/slackA2aDispatch";

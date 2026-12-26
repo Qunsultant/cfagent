@@ -30,11 +30,11 @@ import { describe, expect, it } from "vitest";
 import {
   consumeAnalysisDone,
   type StageClaimStore,
-} from "../src/workflows/stageReportConsumer";
+} from "../src/supra/supraflo/adapters/stageReportConsumer";
 import {
   generateRunPdfViaStageConsumer,
   stageAnalysisKey,
-} from "../src/workflows/stageReportProduction";
+} from "../src/supra/supraflo/adapters/stageReportProduction";
 import { createSqlStageClaimStore } from "../src/data/stageClaimsStore";
 import { MockSqlStorage } from "./mock-sql";
 import type { SqlStorage } from "../src/data/repositoryPorts";

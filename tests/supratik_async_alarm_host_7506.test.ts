@@ -89,9 +89,9 @@ describe("#7506 async-job alarm retirement", () => {
   });
 
   it("source pins: Orchestrator async arming is remote, retirement is a SupraTik service call, shims stay until proven", () => {
-    const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
+    const orch = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
     const ctx = orch.slice(orch.indexOf("private asyncJobsContext()"));
-    const body = ctx.slice(0, ctx.indexOf("private autopilotContext()"));
+    const body = ctx.slice(0, ctx.indexOf("reportDispatchContext()"));
     expect(body).toContain("this.scheduledAgentSchedule().schedule(when, callback, payload, options)");
     expect(body).not.toContain("this.schedule(when");
     // Retirement runs on onStart, as one SupraTik service call — the
@@ -111,12 +111,11 @@ describe("#7506 async-job alarm retirement", () => {
     expect(floBarrel).not.toContain("retireAsyncJobAlarms");
     const floCatalogue = readFileSync("src/supra/supraflo/core/asyncJobCatalogue.ts", "utf8");
     expect(floCatalogue).not.toContain("retireAsyncJobAlarms");
-    // The lazy ScheduledAgent door proxy is SupraTik service code (SRP),
-    // not Orchestrator class logic.
-    expect(orch).toContain("createLazyScheduledAgentStub<T>(this.env.SCHEDULED_AGENT)");
+    // #8473/#8494: scheduling arms through the Worker SupraTik
+    // runtime; no ScheduledAgent stub/binding remains.
+    expect(orch).toContain("createWorkerScheduledRuntime");
+    expect(orch).not.toContain("SCHEDULED_AGENT");
     expect(orch).not.toContain("new Proxy(");
-    const door = readFileSync("src/supra/supratik/doors/scheduledAgentDoor.ts", "utf8");
-    expect(door).toContain("export function createLazyScheduledAgentStub");
     const tik = readFileSync("src/supra/supratik/core/asyncJobAlarmRetirement.ts", "utf8");
     expect(tik).toContain("export async function retireAsyncJobAlarms(");
     expect(tik).toContain("export async function retireAsyncJobAlarmsOnStart(");

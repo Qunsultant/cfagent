@@ -15,17 +15,18 @@
  * webhook processors additionally answer an honest 503 naming the
  * missing configuration, matching the /nlq/webhook route precedent.
  *
- * Harnesses follow the repo patterns: the MockSqlStorage ORM from
+ * Harnesses follow the repo patterns: the FakeD1Database ORM from
  * tests/scheduled_tasks.test.ts and source pins from the other
  * #115-family honesty suites.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { verifyHmacSha256Signature, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 // Source pins read via cwd-relative paths (vitest runs at the repo
@@ -112,14 +113,13 @@ describe("verifySlackSignature — fail-closed pin (same module)", () => {
 // ===========================================================================
 
 describe("processTradingViewAlert — secret configuration gate (#140)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "webhook_140_tv";
 
   beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
   });
 
   it("no TRADINGVIEW_WEBHOOK_SECRET: rejected 503 naming the missing config, no event, no draft", async () => {
@@ -131,11 +131,11 @@ describe("processTradingViewAlert — secret configuration gate (#140)", () => {
     expect(res.message).toContain("TRADINGVIEW_WEBHOOK_SECRET");
     expect(res.message).toContain("not configured");
     expect(res.orderDraftId).toBeUndefined();
-    expect(orm.events.findMany({ where: { type: "WEBHOOK_TRADINGVIEW_ALERT" } }).length).toBe(0);
+    expect((await orm.events.findMany({ where: { type: "WEBHOOK_TRADINGVIEW_ALERT" } })).length).toBe(0);
   });
 
   it("configured + valid signature: alert accepted and an order draft created", async () => {
-    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST" } as unknown as Env;
+    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const sig = await computeHmacSha256Hex(SECRET, BODY);
     const res = await svc.processTradingViewAlert(BODY, { "X-TradingView-Signature": sig });
@@ -146,13 +146,13 @@ describe("processTradingViewAlert — secret configuration gate (#140)", () => {
   });
 
   it("configured + invalid signature: 401, nothing persisted", async () => {
-    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST" } as unknown as Env;
+    const env = { TRADINGVIEW_WEBHOOK_SECRET: SECRET, APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const res = await svc.processTradingViewAlert(BODY, { "X-TradingView-Signature": "0".repeat(64) });
 
     expect(res.success).toBe(false);
     expect(res.statusCode).toBe(401);
-    expect(orm.events.findMany({ where: { type: "WEBHOOK_TRADINGVIEW_ALERT" } }).length).toBe(0);
+    expect((await orm.events.findMany({ where: { type: "WEBHOOK_TRADINGVIEW_ALERT" } })).length).toBe(0);
   });
 });
 
@@ -161,16 +161,15 @@ describe("processTradingViewAlert — secret configuration gate (#140)", () => {
 // ===========================================================================
 
 describe("processETradeBrokerWebhook — secret configuration gate (#140)", () => {
-  let sql: MockSqlStorage;
+  let sql: FakeD1Database;
   let orm: DatabaseORM;
   const sessionId = "webhook_140_et";
   const fillBody = JSON.stringify({ eventType: "ORDER_FILLED", orderId: "ord_140_1" });
 
-  beforeEach(() => {
-    sql = new MockSqlStorage();
-    orm = new DatabaseORM(sql);
-    orm.initializeSchema(sessionId);
-    orm.trades.create({
+  beforeEach(async () => {
+    sql = new FakeD1Database();
+    orm = new DatabaseORM(sql as never);
+    await orm.trades.create({ createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       id: "ord_140_1",
       sessionId,
       symbol: "NVDA",
@@ -192,28 +191,28 @@ describe("processETradeBrokerWebhook — secret configuration gate (#140)", () =
     expect(res.success).toBe(false);
     expect(res.statusCode).toBe(503);
     expect(res.message).toContain("ETRADE_WEBHOOK_SECRET");
-    expect(orm.trades.findById("ord_140_1")?.status).toBe("pending");
+    expect((await orm.trades.findById("ord_140_1"))?.status).toBe("pending");
   });
 
   it("configured + valid signature: fill processed and the order becomes executed", async () => {
-    const env = { ETRADE_WEBHOOK_SECRET: SECRET } as Env;
+    const env = { ETRADE_WEBHOOK_SECRET: SECRET, AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const sig = await computeHmacSha256Hex(SECRET, fillBody);
     const res = await svc.processETradeBrokerWebhook(fillBody, { "X-ETrade-Signature": sig });
 
     expect(res.success).toBe(true);
     expect(res.statusCode).toBe(200);
-    expect(orm.trades.findById("ord_140_1")?.status).toBe("executed");
+    expect((await orm.trades.findById("ord_140_1"))?.status).toBe("executed");
   });
 
   it("configured + invalid signature: 401 and the stored order is untouched", async () => {
-    const env = { ETRADE_WEBHOOK_SECRET: SECRET } as Env;
+    const env = { ETRADE_WEBHOOK_SECRET: SECRET, AGENT_DB: new MockD1Database() } as unknown as Env;
     const svc = new ETradeWebhookService(orm, env, sessionId);
     const res = await svc.processETradeBrokerWebhook(fillBody, { "X-ETrade-Signature": "0".repeat(64) });
 
     expect(res.success).toBe(false);
     expect(res.statusCode).toBe(401);
-    expect(orm.trades.findById("ord_140_1")?.status).toBe("pending");
+    expect((await orm.trades.findById("ord_140_1"))?.status).toBe("pending");
   });
 });
 

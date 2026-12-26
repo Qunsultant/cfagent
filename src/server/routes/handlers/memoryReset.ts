@@ -24,7 +24,8 @@
  */
 
 import type { AgentName } from "../../../types";
-import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { DatabaseORM } from "../../../orm";
+import { deleteMessagesBySessionD1, requireMessageDb } from "../../../data/d1MessageAdapter";
 import type { MemoryRecord } from "../../../types";
 import { runRestTool } from "./restToolBridge";
 import {
@@ -41,6 +42,7 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -49,7 +51,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The subset of OrchestratorAgent surface the memory/reset handlers need. */
 export interface MemoryResetRouteDeps {
-  ensureTables?: () => SqlStorage;
   /**
    * #1723: Worker env for the MEMORY_READ_MODE env level on GET
    * /memory (optional — unset falls through to the builtin "capped").
@@ -141,7 +142,7 @@ export async function handleMemoryResetRoutes(
   // forward its carriers into the command call, so an invalid value
   // is audited exactly once, here.
   if (path.endsWith("/memory")) {
-    const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : (undefined as unknown as DatabaseORM));
+    const orm = deps.getOrm?.() ?? (resolveAgentDbBinding(deps.env) ? new DatabaseORM(resolveAgentDbBinding(deps.env) as D1Database) : (undefined as unknown as DatabaseORM));
     const toolParts = {
       orm,
       env: deps.env,
@@ -235,16 +236,15 @@ export async function handleMemoryResetRoutes(
   // Clear active conversation transcript and reset session state
   if ((path.endsWith("/clear") || path.endsWith("/reset")) && (request.method === "POST" || request.method === "DELETE" || request.method === "GET")) {
     try {
-      deps.ensureTables?.();
-      deps.abortAllRequests("Session reset requested by user");
+          deps.abortAllRequests("Session reset requested by user");
       deps.resetTurnState();
       await deps.clearConversationMessages();
       const purge = url.searchParams.get("purge") !== "false";
       if (purge) {
-        // #2345: the purge is the message port's session delete
-        // now — the raw DELETE that used to run here is retired.
-        const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : undefined);
-        orm?.messages.deleteBySessionId(sessionId);
+        // #7977: transcripts/message log live in D1 mas_messages;
+        // purge is session-scoped and fail-closed (unbound
+        // AGENT_DB throws, no DO fallback).
+        await deleteMessagesBySessionD1(requireMessageDb(deps.env ?? {}), sessionId);
         deps.audit("history.purged", "orchestrator", {});
       } else {
         deps.audit("history.cleared", "orchestrator", {});

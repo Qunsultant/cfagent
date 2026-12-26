@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { putReportPdf, getReportPdf, r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { putReportPdf, getReportPdf, r2KeyForStorageKey } from "@supra/doc/storage";
 
 /**
  * #605: report PDF blob storage (R2 with legacy DO-storage fallback).

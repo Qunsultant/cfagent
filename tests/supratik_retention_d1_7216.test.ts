@@ -12,23 +12,15 @@
  * D1 legs and vice versa — each leg prunes only its own home.
  *
  * Harness: MockD1Database (tests/mock-d1.ts) for the D1 side,
- * MockSqlStorage + DatabaseORM for the DO side (the
+ * FakeD1Database + DatabaseORM for the DO side (the
  * tests/storage-retention.test.ts shape).
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "../src/data/d1AuditEventAdapter";
-import {
-  agentReports,
-  masJobOutcomes,
-  masMemory,
-  masMessages,
-} from "../src/data/drizzleSchema";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
+import { agentReports, masJobOutcomes, masMemory, masMessages } from "../src/data/drizzleSchema";
 import {
   createD1RetentionDb,
   createRetentionMemoryD1,
@@ -47,7 +39,7 @@ import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,
-} from "../src/services/auditChainVerification";
+} from "@supra/aud";
 import type { AuditEvent } from "../src/types";
 
 const FIXED_NOW = new Date("2026-10-18T12:00:00.000Z").getTime();
@@ -116,9 +108,8 @@ async function seedD1Report(bodyR2Key: string | null): Promise<string> {
 }
 
 function makeOrm(): DatabaseORM {
-  const sql = new MockSqlStorage();
-  const o = new DatabaseORM(sql);
-  o.initializeSchema("sess_retention_d1_7216");
+  const sql = new FakeD1Database();
+  const o = new DatabaseORM(sql as never);
   return o;
 }
 
@@ -181,12 +172,14 @@ describe("D1 retention settings adapter (#7216)", () => {
 });
 
 describe("runStorageRetention with D1 legs (#7216)", () => {
-  async function runPass(options: {
-    messagesD1?: ReturnType<typeof createRetentionMessagesD1> | null;
-    memoryD1?: ReturnType<typeof createRetentionMemoryD1> | null;
-    maxPerRun?: number;
-    memoryRetentionDays?: number;
-  } = {}) {
+  async function runPass(
+    options: {
+      messagesD1?: ReturnType<typeof createRetentionMessagesD1> | null;
+      memoryD1?: ReturnType<typeof createRetentionMemoryD1> | null;
+      maxPerRun?: number;
+      memoryRetentionDays?: number;
+    } = {},
+  ) {
     const d1Audit = new D1AuditEventStore(createD1AuditEventDb(mock as never));
     return runStorageRetention(orm, {
       now: () => FIXED_NOW,
@@ -208,7 +201,7 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
     const d1FreshMem = await seedD1Memory(10);
     // DO-side rows, same ages: the DO legs prune these, the D1 legs must not count them.
     const doOldMsgId = `domsg_${seq++}`;
-    orm.messages.create({
+    await orm.messages.create({
       id: doOldMsgId,
       sessionId: "sess_retention_d1_7216",
       role: "user",
@@ -216,7 +209,7 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
       agent: "chat",
       createdAt: isoDaysAgo(91),
     });
-    orm.memory.create({
+    await orm.memory.create({
       key: `domem_${seq++}`,
       value: "do memory 91d old",
       updatedAt: isoDaysAgo(91),
@@ -239,13 +232,9 @@ describe("runStorageRetention with D1 legs (#7216)", () => {
     expect(res.d1MemorySkipped).toBe(false);
     // The D1 rows are gone; the fresh D1 rows survive.
     expect(await createRetentionMessagesD1(db).idsCreatedBefore(isoDaysAgo(90), 10)).toEqual([]);
-    expect((await db.select().from(masMessages)).map((r) => r.id)).toEqual([
-      d1FreshMsg,
-    ]);
-    expect((await db.select().from(masMemory)).map((r) => r.key)).toEqual([
-      d1FreshMem,
-    ]);
-    expect(orm.messages.findById(doOldMsgId)).toBeNull();
+    expect((await db.select().from(masMessages)).map((r) => r.id)).toEqual([d1FreshMsg]);
+    expect((await db.select().from(masMemory)).map((r) => r.key)).toEqual([d1FreshMem]);
+    expect(await orm.messages.findById(doOldMsgId)).toBeNull();
   });
 
   it("skips the D1 legs (flagged) when no D1 ports are passed", async () => {
@@ -332,10 +321,7 @@ describe("D1 report body keys (#7216)", () => {
     await seedD1Report("reports/a.json");
     await seedD1Report(null);
     await seedD1Report("reports/b.json");
-    expect(await listReportBodyKeysD1(db)).toEqual([
-      "reports/a.json",
-      "reports/b.json",
-    ]);
+    expect(await listReportBodyKeysD1(db)).toEqual(["reports/a.json", "reports/b.json"]);
   });
 });
 
@@ -357,14 +343,14 @@ describe("D1 snapshot enumeration/dump (#7216)", () => {
       ["mas_messages", "mas_memory"].includes(t.name),
     );
     const dumped = await dumpD1SnapshotTables(db, subset, 5001);
-    expect(dumped.map((t) => t.table)).toEqual(["mas_messages", "mas_memory"]);
+    // Schema enumeration order after the #7895 substrate allocation:
+    // mas_memory (SupraKno) precedes mas_messages (SupraRec).
+    expect(dumped.map((t) => t.table)).toEqual(["mas_memory", "mas_messages"]);
     const messages = dumped.find((t) => t.table === "mas_messages")!;
     expect(messages.rows).toHaveLength(1);
     expect((messages.rows[0] as Record<string, unknown>).id).toBe(msgId);
     // Drizzle-mapped camelCase, unlike the DO leg's raw snake_case rows.
-    expect((messages.rows[0] as Record<string, unknown>).createdAt).toBe(
-      isoDaysAgo(5),
-    );
+    expect((messages.rows[0] as Record<string, unknown>).createdAt).toBe(isoDaysAgo(5));
     const memory = dumped.find((t) => t.table === "mas_memory")!;
     expect((memory.rows[0] as Record<string, unknown>).key).toBe(memKey);
   });

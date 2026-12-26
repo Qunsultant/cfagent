@@ -68,8 +68,8 @@ import {
   jobRunRecorderFromStore,
   type AsyncUnitRequest,
   type JobPipelineDeps,
-} from "../src/services/jobPipelineEngine";
-import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
+} from "../src/supra/supraflo/core/jobPipelineEngine";
+import { createBuiltinStepRegistry, type JobStepContext } from "../src/supra/supraflo/core/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import {
@@ -83,7 +83,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
+import { FakeD1Database } from "./helpers/fakeD1";
 import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
 import { FakeAsyncSql, makeAsyncCtx } from "./async-job-testkit";
@@ -355,8 +355,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
   function makeHarness() {
     const sql = new FakeAsyncSql();
     const { ctx } = makeAsyncCtx(sql, "owner-login-1");
-    const orm = new DatabaseORM(new MockSqlStorage());
-    orm.initializeSchema("test_session_user");
+    const orm = new DatabaseORM(new FakeD1Database() as never);
     const engine = createAsyncCapabilityEngine();
     const harnessCtx = ctx as unknown as AsyncJobsDeps & Record<string, unknown>;
     harnessCtx.env = {
@@ -444,11 +443,11 @@ describe("deadline race-site pin (#6558)", () => {
     "utf8",
   );
   const ENGINE_SOURCE = readFileSync(
-    join(process.cwd(), "src/services/jobPipelineEngine.ts"),
+    join(process.cwd(), "src/supra/supraflo/core/jobPipelineEngine.ts"),
     "utf8",
   );
   const STEPS_SOURCE = readFileSync(
-    join(process.cwd(), "src/services/jobPipelineSteps.ts"),
+    join(process.cwd(), "src/supra/supraflo/core/jobPipelineSteps.ts"),
     "utf8",
   );
   // Issue #6699: the followup legs moved out of the executor into

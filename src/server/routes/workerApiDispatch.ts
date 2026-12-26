@@ -9,7 +9,7 @@
 import type { Env } from "../../types";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { unauthorizedJson } from "./apiRefusals";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "@supra/aud";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 

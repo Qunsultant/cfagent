@@ -38,19 +38,21 @@ import {
   resumeUnifiedSchedule,
   type ScheduleAlarmLike,
 } from "../src/services/unifiedScheduleManagement";
-import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedScheduleAdapter";
-import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
+import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
+import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// #7406: declared-task observe mechanics live in the SupraTik home;
+// the orchestrator product declaration delegates to them.
 const observe = readFileSync(
-  join(here, "..", "src/agents/orchestrator/scheduledTasksObserve.ts"),
+  join(here, "..", "src/supra/supratik/core/declaredTaskObserve.ts"),
   "utf8",
 );
 // Issue #6796 (D8) — the Worker-side tick is the second declarer now:
 // the DO's Think declarations are removed (getScheduledTasks returns {}),
 // and the tick collects the specs and filters them through the one filter.
 const pipeline = readFileSync(
-  join(here, "..", "src/services/pipelineTick.ts"),
+  join(here, "..", "src/supra/supraflo/doors/pipelineTick.ts"),
   "utf8",
 );
 
@@ -246,13 +248,13 @@ describe("4351-P05 resume re-declares instead of arming", () => {
 describe("4351-P06 one declaration path", () => {
   it("both declarers go through the one filter", () => {
     expect(observe).toContain("filterUndeclaredTasks");
-    expect(observe).toContain("createUnifiedSchedulePorts");
+    expect(observe).toContain("createD1UnifiedSchedulePorts");
     expect(pipeline).toContain("filterUndeclaredTasks");
-    expect(pipeline).toContain("createUnifiedSchedulePorts");
+    expect(pipeline).toContain("createD1UnifiedSchedulePorts");
   });
 
   it("the schedules route re-reconciles on resume", () => {
-    const route = readFileSync(join(here, "..", "src/server/routes/handlers/schedules.ts"), "utf8");
+    const route = readFileSync(join(here, "..", "src/supra/supratik/doors/schedulesHandler.ts"), "utf8");
     expect(route).toContain("reconcileDeclared: deps.reconcileScheduledTasks");
   });
 });

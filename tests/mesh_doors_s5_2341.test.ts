@@ -27,12 +27,14 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import {
-  MeshDoorError,
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
 } from "../src/agents/orchestrator/meshDoors";
+import {
+  listScheduledGoalsViaDoor,
+  triggerScheduledGoalViaDoor,
+} from "../src/supra/supratik/doors/scheduledGoalsDoor";
+import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
@@ -52,7 +54,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb } from "./async-job-test-db";
 import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { McpToolContext } from "../src/patterns/interfaces";

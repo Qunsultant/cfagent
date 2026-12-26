@@ -10,14 +10,11 @@
  *   refused fail-closed at the Copilot/allowlist layer.
  */
 import type { Env } from "../../../../types";
-import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../../../../config/ibkr";
+import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../../../supratap/seeds/ibkrConfig";
 import { SESSION_LIMITS } from "../../config/sessionLimits";
 import { createFieldEncryptionService } from "../crypto/fieldEncryption";
 import { auditBrokerCredentialEvent } from "../audit/iaaaAuditStore";
-import {
-  createD1BrokerKv,
-  createD1CredentialDb,
-} from "../../../../data/d1CredentialAdapter";
+import { createD1BrokerKv, createD1CredentialDb } from "../../adapters/d1CredentialAdapter";
 import type { KvLike } from "../../ports/kvResilience";
 import { createState, verifyState } from "../sessions/session";
 import {
@@ -94,7 +91,10 @@ export function isIbkrToolAllowedV1(
   toolName: string,
   pinnedAllowlist?: readonly string[],
 ): boolean {
-  const bare = toolName.replace(/^tool_ibkr_/, "").trim().toLowerCase();
+  const bare = toolName
+    .replace(/^tool_ibkr_/, "")
+    .trim()
+    .toLowerCase();
   if (!bare) return false;
 
   if (IBKR_CONFIG.v1BlockedToolTerms.some((term) => bare.includes(term))) {
@@ -133,10 +133,7 @@ function getIbkrKv(env: Env): KvLike | null {
         "no DO fallback remains.",
     );
   }
-  return createD1BrokerKv(
-    createD1CredentialDb(env.AGENT_DB),
-    createFieldEncryptionService(env),
-  );
+  return createD1BrokerKv(createD1CredentialDb(env.AGENT_DB), createFieldEncryptionService(env));
 }
 
 function tokenKey(userLogin: string): string {
@@ -164,7 +161,9 @@ export async function getIbkrTokenSet(env: Env, userLogin: string): Promise<Ibkr
 export async function storeIbkrTokenSet(env: Env, tokenSet: IbkrTokenSet): Promise<void> {
   const kv = getIbkrKv(env);
   if (!kv) {
-    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot store IBKR tokens.");
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot store IBKR tokens.",
+    );
   }
   await kv.put(tokenKey(tokenSet.userLogin), JSON.stringify(tokenSet));
   // #7126: the connect/refresh write audits through the canonical store.
@@ -221,7 +220,9 @@ async function registerDynamicClient(
   fetchImpl: typeof fetch,
 ): Promise<string> {
   if (!metadata.registration_endpoint) {
-    throw new Error("IBKR authorization server metadata did not publish a DCR registration_endpoint.");
+    throw new Error(
+      "IBKR authorization server metadata did not publish a DCR registration_endpoint.",
+    );
   }
   const resp = await fetchImpl(metadata.registration_endpoint, {
     method: "POST",
@@ -260,7 +261,9 @@ export async function startIbkrOAuth(input: {
 
   const kv = getIbkrKv(input.env);
   if (!kv) {
-    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot initiate IBKR OAuth.");
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot initiate IBKR OAuth.",
+    );
   }
 
   const doFetch = input.fetchImpl ?? fetch;
@@ -312,7 +315,9 @@ export async function completeIbkrOAuthCallback(input: {
 }): Promise<IbkrConnectionDescription> {
   const kv = getIbkrKv(input.env);
   if (!kv) {
-    throw new Error("AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot complete IBKR OAuth.");
+    throw new Error(
+      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); cannot complete IBKR OAuth.",
+    );
   }
 
   const stateValid = await verifyState(input.env, input.state);

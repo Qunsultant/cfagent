@@ -2,7 +2,7 @@
  * Issue #3305 (sub-issue of #3241) — free-run counter port.
  *
  * The agreed entitlements definition
- * (docs/architecture/business/entitlements-01.md §4.1) decides a
+ * (docs/architecture/domains/business/entitlements-01.md §4.1) decides a
  * Free allowance of 10 runs per product per month, changeable as
  * operator-managed data. This module is the ADR 0002 R1 boundary
  * for that allowance: it imports no store client, references no

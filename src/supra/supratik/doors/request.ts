@@ -8,32 +8,33 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
 import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
-} from "../../../agents/orchestrator/scheduleCallbacks";
+} from "../core/scheduleCallbacks";
 import {
-  getScreenerExecutionContext,
-  SCREENER_EXECUTION_CONTEXT_KEY,
+  getStoredExecutionContext as getScreenerExecutionContext,
   type ScheduleMaintenanceDeps,
+} from "../core/scheduleMaintenance";
+import {
+  SCREENER_EXECUTION_CONTEXT_KEY,
   type ScreenerExecutionContext,
 } from "../../../agents/orchestrator/scheduleMaintenance";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   handleSchedulesRoutes,
-  isDelegatedScheduleExecutionPath,
   makeRunScheduleCallback,
   type SchedulesRouteDeps,
-} from "../../../server/routes/handlers/schedules";
+} from "./schedulesHandler";
 
 export const scheduledAgentRequestService = {
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
-  // (src/server/routes/handlers/schedules.ts) is unchanged; only the host
+  // (src/supra/supratik/doors/schedulesHandler.ts) is unchanged; only the host
   // changed, so the paths and contracts are the same ones the
   // orchestrator served. The management surface (list/create/cancel/
   // pause/resume/controls/flags/runs) executes here against the D1
@@ -72,9 +73,8 @@ export const scheduledAgentRequestService = {
 
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === "POST" && isDelegatedScheduleExecutionPath(path)) {
-      return this.delegateScheduleExecutionToOrchestrator(request);
-    }
+    // #8628 — trigger-retention is served by the schedules handler
+    // on this host (D1 retention legs); no DO delegation remains.
     const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, path, this.sessionKey());
     if (response) return response;
     return new Response("Not found", { status: 404 });
@@ -100,8 +100,8 @@ export const scheduledAgentRequestService = {
       createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
         .unifiedSchedules,
       {
-        resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+        resolveFloor: async () =>
+          (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
       },
     );
     return {
@@ -142,10 +142,10 @@ export const scheduledAgentRequestService = {
         .unifiedSchedules,
       {
         // System maintenance arms config-declared system duties
-        // (hourly strategy-scan baseline, config/system-schedules.json);
+        // (hourly strategy-scan baseline, src/supra/supratik/config/system-schedules.json);
         // the frequency floor guards user-created schedules, and the
         // schedules route context above enforces the effective floor.
-        resolveFloor: () => 0,
+        resolveFloor: async () => 0,
       },
     );
     return {
