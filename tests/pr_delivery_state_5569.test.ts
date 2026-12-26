@@ -3,7 +3,7 @@
  *
  * The two states that `mergeStateStatus` cannot express: a dead
  * auto-merge request whose method differs from the configured
- * `mergeMethod` (config/auto-merge.json, #7712), and "queued but reading
+ * `mergeMethod` (config/ci/enrollment.json, #7712), and "queued but reading
  * BEHIND". Fixtures are the real payload shapes observed on 2026-11-18.
  */
 import { describe, it, expect } from "vitest";
@@ -14,7 +14,7 @@ import {
   classifyDeliveryState,
   deliveryAdvice,
   deliveryExitCode,
-} from "../scripts/ci/prDeliveryState.mjs";
+} from "../scripts/ci/enrollment/delivery-state.mjs";
 
 describe("Issue #5569 — PR delivery state", () => {
   it("flags a SQUASH auto-merge request as dead when the config method is REBASE", () => {
@@ -60,16 +60,11 @@ describe("Issue #5569 — PR delivery state", () => {
       { expectedMethod: "SQUASH" },
     );
     expect(dead).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
-    expect(deliveryAdvice(dead, 7, { expectedMethod: "SQUASH" })).toContain(
-      "allowedMergeMethods",
-    );
+    expect(deliveryAdvice(dead, 7, { expectedMethod: "SQUASH" })).toContain("allowedMergeMethods");
     // The bare-string form resolves the same way, and omitting the
     // argument keeps the shipped default.
     expect(
-      classifyDeliveryState(
-        { ...base, autoMergeRequest: { mergeMethod: "REBASE" } },
-        "SQUASH",
-      ),
+      classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } }, "SQUASH"),
     ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
     expect(DEFAULT_MERGE_METHOD).toBe("SQUASH");
     expect(
@@ -79,12 +74,16 @@ describe("Issue #5569 — PR delivery state", () => {
       }),
     ).toBe(DELIVERY_STATES.NOT_QUEUED);
     // REBASE also live by default (allowed), MERGE dead.
-    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } })).toBe(DELIVERY_STATES.NOT_QUEUED);
-    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "MERGE" } })).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } })).toBe(
+      DELIVERY_STATES.NOT_QUEUED,
+    );
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "MERGE" } })).toBe(
+      DELIVERY_STATES.DEAD_AUTO_MERGE,
+    );
   });
 
   it("ships merge method config SQUASH default, REBASE allowed (#7712)", () => {
-    const config = JSON.parse(readFileSync("config/auto-merge.json", "utf8"));
+    const config = JSON.parse(readFileSync("config/ci/enrollment.json", "utf8"));
     expect(config.mergeMethod).toBe(DEFAULT_MERGE_METHOD);
     expect(config.deadMethodHandling).toBe("disable-and-enroll");
     expect(config.branchUpdateMode).toBe("queue");
@@ -164,15 +163,15 @@ describe("Issue #5569 — PR delivery state", () => {
       autoMergeRequest: { mergeMethod: "REBASE" },
     };
     // A request matching the config method is not dead.
-    expect(
-      classifyDeliveryState(pr, { expectedMethod: "REBASE" }),
-    ).toBe(DELIVERY_STATES.NOT_QUEUED);
+    expect(classifyDeliveryState(pr, { expectedMethod: "REBASE" })).toBe(
+      DELIVERY_STATES.NOT_QUEUED,
+    );
   });
 
   it("pins the §11 queue-entry instruction in the delivery doc", () => {
     const doc = readFileSync("docs/agents/gitops.md", "utf8");
     expect(doc).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     expect(doc).toContain("`gh pr merge <n>` without flags is **not** equivalent");
-    expect(doc).toContain("scripts/ci/pr-delivery-state.mjs");
+    expect(doc).toContain("scripts/ci/enrollment/delivery-state-cli.mjs");
   });
 });

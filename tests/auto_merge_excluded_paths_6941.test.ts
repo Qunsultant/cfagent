@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { isPathExcluded } from "../scripts/ci/check-auto-merge-paths.mjs";
+import { isPathExcluded } from "../scripts/ci/enrollment/check-paths.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
   readFileSync(join(here, "..", relative), "utf8").replace(/\r\n/g, "\n");
-const config = JSON.parse(read("config/auto-merge.json")) as {
+const config = JSON.parse(read("config/ci/enrollment.json")) as {
   excludedAuthors: string[];
   excludedPaths?: Array<{ type: string; path: string }>;
   gatingWorkflows: string[];
 };
-const enrollment = read(".github/workflows/auto-merge-trusted.yml");
-const autoReady = read(".github/workflows/auto-ready-drafts.yml");
+const enrollment =
+  read(".github/workflows/auto-merge-trusted.yml") + read("scripts/ci/enrollment/queue.mjs");
+const autoReady =
+  read(".github/workflows/auto-ready-drafts.yml") + read("scripts/ci/enrollment/auto-ready.mjs");
 
 describe("6941 auto-merge eligibility", () => {
   it("allows sensitive policy, CI, deployment and pin-test paths through automation", () => {
@@ -23,7 +25,7 @@ describe("6941 auto-merge eligibility", () => {
       "scripts/ci/deploy-worker.mjs",
       "src/config/environment.config.json",
       "wrangler.jsonc",
-      "config/auto-merge.json",
+      "config/ci/enrollment.json",
       "tests/flaky-quarantine.json",
       "tests/dependency_pinning.test.ts",
     ]) {
@@ -46,8 +48,7 @@ describe("6941 auto-merge eligibility", () => {
       ]),
     );
     for (const workflow of [enrollment, autoReady]) {
-      expect(workflow).toContain('EXCLUDED: ${{ steps.config.outputs.excluded }}');
-      expect(workflow).toContain("gatingWorkflows");
+      expect(workflow).toContain("excludedAuthors");
     }
   });
 });

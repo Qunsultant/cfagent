@@ -1,4 +1,4 @@
-Unused files (157)
+Unused files (158)
 src/api/handlers/me.ts: src/api/handlers/me.ts
 src/api/v2/routes/workflowRunDoorRoutes.ts: src/api/v2/routes/workflowRunDoorRoutes.ts
 src/client/ETradeDynamicMenu.tsx: src/client/ETradeDynamicMenu.tsx
@@ -50,6 +50,7 @@ src/supra/supracap/index.ts: src/supra/supracap/index.ts
 src/supra/supracap/ports/index.ts: src/supra/supracap/ports/index.ts
 src/supra/supradoc/adapters/index.ts: src/supra/supradoc/adapters/index.ts
 src/supra/supradoc/core/index.ts: src/supra/supradoc/core/index.ts
+src/supra/supraexe/adapters/brokers/tastytrade/index.ts: src/supra/supraexe/adapters/brokers/tastytrade/index.ts
 src/supra/supraexe/adapters/index.ts: src/supra/supraexe/adapters/index.ts
 src/supra/supraexe/doors/index.ts: src/supra/supraexe/doors/index.ts
 src/supra/supraexe/ports/index.ts: src/supra/supraexe/ports/index.ts
@@ -159,12 +160,14 @@ src/trading/sectorIds.ts: src/trading/sectorIds.ts
 Unused dependencies (1)
 package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
 Unused devDependencies (1)
-package.json: @axe-core/playwright, dependency-cruiser
+package.json: @axe-core/playwright, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x
 Unlisted dependencies (3)
 src/observability/otelLogs.ts: @opentelemetry/core
 src/observability/otelMetrics.ts: @opentelemetry/core
 src/observability/otelTraces.ts: @opentelemetry/core
-Unresolved imports (69)
+Unlisted binaries (1)
+scripts/ci/security/gitleaks.mjs: sha256sum
+Unresolved imports (70)
 archive/tests/ibkr_mcp_4676.test.ts: ./mock-d1, ../src/config/ibkr, ../src/agents/orchestrator/meshMcpClient, ../src/types
 archive/tests/mesh_mcp_client_2496.test.ts: ./mock-sql, ./mock-d1, ../src/agents/orchestrator/meshMcpClient, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/chatTurnHelpers, ../src/mcps/openaimp/commands, ../src/data/createMeshTracePorts, ../src/observability/observabilityPorts, ../src/types, ../src/mcps/openaimp/handler
 archive/tests/mesh_screen_door_2488.test.ts: ../src/agents/orchestrator/chatTurnHelpers, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/meshMcpClient, ./mesh-mcp-testkit, ../src/mcps/openaimp/commands, ../src/config/chatNlqModes, ../src/agents/chatPrompt, ../src/supra/supraflo/seeds/vocabulary, ../src/agents/orchestrator/meshDoors, ../src/services/meshGoldenTasks, ../src/data/inMemoryMeshEvalAdapter, ../src/workflows/inMemoryWorkflowAdapter, ../src/data/inMemoryShardJobAdapter, ../src/data/inMemoryMeshTraceAdapter, ../src/observability/meshTrace, ../src/mcps/openaimp/agentDbReadCommands, ../src/observability/observabilityPorts, ../src/workflows/screenerCollation, ../src/workflows/workflowPorts, ../src/types, ./mock-sql, ./mock-d1, ../src/workflows/paymentWorkflowFlow, ../src/supra/supraflo/adapters/paymentWorkflow, ../src/services/nativeMonetization, ../src/services/checkoutPorts, ../src/data/commercialPorts, ../src/data/subscriptionPorts, ../src/services/paidScreenSubmission, ../src/workflows/screenerWorkflowRoutes, ../src/mcps/openaimp/handler
@@ -224,6 +227,7 @@ tests/sessions_runs_quota_2840.test.ts: ../src/agents/scheduled-agent
 tests/social_live_transport_pipeline_wiring.test.ts: ../src/agents/scheduled-agent
 tests/social_live_transport_wiring.test.ts: ../src/agents/scheduled-agent
 tests/strategy_scan_schedule.test.ts: ../src/agents/scheduled-agent
+tests/supra/supravia/component/mcp-catalog.generated.contract.small.i2.test.ts: ../../../src/mcps/openaimp/commands, ../../../src/mcps/openaimp/index, ../../../src/supra/suprares/doors/screenerRoutes, ../../../src/mcps/openaimp/catalog, ../../../src/client/mcpCatalog, ../../../src/client/restEndpointsData, ../../../src/client/iaaaEndpointCatalog
 tests/supratik_phase1_item1_schedules_routes.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item2_callback_dispatch.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item3_reconcile_watchdog.test.ts: ../src/agents/scheduled-agent
@@ -234,7 +238,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (730)
+Unused exports (731)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -251,7 +255,6 @@ src/agents/nlqOptionsStrategy.ts: buildTypeRollup, OPTIONS_STRATEGY_EXAMPLES
 src/agents/orchestrator/chatAwaitBudget.ts: MIN_CHAT_AWAIT_POLL_MS, MAX_CHAT_AWAIT_POLL_MS
 src/agents/orchestrator/meshDoors.ts: getPaymentsAgentDoor, replayPipelineRunViaDoor
 src/agents/orchestrator/scheduleMaintenance.ts: screenerBaselineBindingStrategy
-src/agents/orchestrator/scheduledCallbacks.ts: recordReportStoreFailure
 src/agents/prompts/stockCopilotPrompt.ts: STOCK_COPILOT_PIPELINE_STAGE_ORDER_RULE, STOCK_COPILOT_SYSTEM_ROLE, STOCK_COPILOT_CAPABILITIES, buildStockCopilotCapabilities, buildStockCopilotTradingRule
 src/agents/registry.ts: getWorkflowByBinding
 src/agents/sandboxA2aDispatch.ts: SandboxA2ACapabilityDisabledError
@@ -323,7 +326,7 @@ src/client/iaaaAdminApi.ts: offboardPrincipalApi
 src/client/iaaaAdminSections.ts: isIaaaAdminSection, normalizeIaaaAdminSection, parseIaaaAdminSectionDeepLink
 src/client/jobsApi.ts: listSystems, listScheduleCallbacks, createStageSchedule
 src/client/marketingHubView.ts: MARKETING_HUB_TAB, normalizeMarketingHubView, ADS_INNER_TABS, REFERRALS_INNER_TABS, SOCIAL_INNER_TABS, isAdsInnerTab, isReferralsInnerTab, isSocialInnerTab, parseMarketingHubDeepLink
-src/client/mcpCatalog.ts: MCP_CATALOG_URL
+src/client/mcpCatalog.ts: MCP_CATALOG_URL, toClientTool, toClientCatalog
 src/client/navConfig.ts: PLATFORM_ADMIN_NAV_ID, isPersonaCompositionKey, navAudienceForAvailabilityId
 src/client/navPresets.ts: compositionKeyForPresetKey
 src/client/opportunityHuntView.ts: HUNT_SORT_DEFAULT
@@ -455,7 +458,7 @@ src/mcps/openaimp/cancelOrderCommands.ts: readLimitsFor
 src/mcps/openaimp/chainJobCommands.ts: chainRunBridgeFromContext
 src/mcps/openaimp/commands.ts: ExecuteNlqCommand, ManageReferralsCommand, ManageExternalAdsCommand, GetAuditEventsCommand
 src/mcps/openaimp/handler.ts: createOpenaimpMcpServer
-src/mcps/openaimp/index.ts: isStockCopilotTool, GENERATED_SUPRARSI_BROWSER_TOOLS, GENERATED_SUPRAPUB_SNAP_TOOLS
+src/mcps/openaimp/index.ts: GENERATED_SUPRASOC_TOOLS, GENERATED_OPTIONS_COPILOT_TOOLS, isStockCopilotTool, GENERATED_STOCK_COPILOT_TOOLS, GENERATED_TRADING_TOOLS, GENERATED_SUPRADOC_TOOLS, GENERATED_SUPRARSI_BROWSER_TOOLS, GENERATED_SUPRAPUB_SNAP_TOOLS, GENERATED_MCP_TOOLS
 src/mcps/openaimp/jobStageControlCommands.ts: STOCK_STAGE_OPERATIONS
 src/mcps/public/publicMcp.ts: PUBLIC_MCP_PROTOCOL_VERSION
 src/mcps/public/publicTradingMcp.ts: PublicTradingMcpError
@@ -656,6 +659,8 @@ src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx: RUN_SCHEMA
 src/supra/supraexp/hubs/equityhub/index.ts: SUPRAEXP_HUBS_EQUITYHUB, EQUITYHUB_SURFACES (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCards (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestHeader (expBarrel)
+src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts: stockHubRunInput, stockHubRunOutput, stockHubDefinitionAdapterDeprecated
+src/supra/supraexp/index.ts: NO_PROOF_SIGNATURE_MESSAGE (expBarrel)
 src/supra/supraexp/invhub/registry.ts: invHubAreaSurface (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: mergeClasses, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, CalendarAddRegular, CalendarRegular, PlayRegular, ensureResizeObserver (expBarrel)
 src/supra/supraexp/seeds/index.ts: navConfigData, SEED_SET
@@ -965,7 +970,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (731)
+Unused exported types (732)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -983,7 +988,6 @@ src/agents/copilotTradingMode.ts: CopilotTradingSelection
 src/agents/did.ts: KnownAgentDid
 src/agents/model.ts: AiModelDefinition, AiConfig, ModelPort, ModelProviderKind
 src/agents/nlqOptionsStrategy.ts: FitDiscoverySpec, OpportunityScope
-src/agents/optionsRuns.ts: OptionsRunStorage
 src/agents/orchestrator/a2aDispatch.ts: OrchestratorA2AOperation, OrchestratorMasFactory
 src/agents/orchestrator/meshDoors.ts: PaymentsAgentDoorStub
 src/agents/orchestrator/scheduledTasksCopilot.ts: OrchestratorCopilotExecutionStub
@@ -1413,6 +1417,7 @@ src/supra/supraexp/hubs/equityhub/index.ts: EquityHubSurface (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCardData (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestData (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx: StockTechnicalsData, FactorGradesData, ScreenedIndicatorsData (expBarrel)
+src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts: StockHubRunInput
 src/supra/supraexp/invhub/surface.ts: PickerBinding, CustomSectionKind (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: SelectOnChangeData, TabValue (expBarrel)
 src/supra/supraflo/adapters/cfWorkflowAdapter.ts: WorkflowBindingInstance
@@ -1524,6 +1529,7 @@ src/supra/suprareg/seeding/fileDefinitions.ts: CatalogLayer
 src/supra/suprareg/seeding/index.ts: CatalogDefinition, CatalogEntryInput
 src/supra/suprares/adapters/researchPublish.ts: ResearchDeliverDeps, ResearchDeliveryOutcome
 src/supra/suprares/components/screenerFilterFields.ts: ScreenerFilterFieldKind
+src/supra/suprares/core/optionsRunHistory.ts: OptionsRunStorage
 src/supra/suprares/core/researchA2aDispatch.ts: ResearchA2AOperation
 src/supra/suprares/core/screenerOperations.ts: ScreenerServiceContext
 src/supra/suprares/core/screenerScreenService.ts: ScreenerScreenService
