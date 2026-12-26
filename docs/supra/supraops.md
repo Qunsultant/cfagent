@@ -255,14 +255,9 @@ parallel enqueue.
    released on merge proof — required checks green on main —
    never on expiry. A diff-only red (for example Dependency
    Review on one PR's diff) is that PR's fix, not a fleet hold.
-5. Finish existing PRs before new work (PR-zero, owner
-   directive 2026-12-25/26): every lane merges or closes its
-   PRs to zero before new work, except a fix/successor PR that
-   closes existing work. Once a successor is built and merged,
-   the owning lane closes its own superseded PRs individually,
-   without relying on any collaborator, approver, or other lane,
-   verifies no genuine loss, and verifies each stays closed.
-   Superseded PRs close only on successor proof PASS.
+5. Finish existing PRs before new work; superseded PRs close
+   only on successor proof PASS. PR count is driven to zero
+   before new slices start.
 
 <!-- consolidated verbatim from docs/agents/supraops/README.md (archived path-mirrored) -->
 ## SupraOps — build, verify, deliver, release, operate, automate
@@ -697,7 +692,7 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ## SupraHub title fields
 SupraHub capability:
-Product: SupraHub
+Product:
 Feature:
 Verb:
 Use-case:
@@ -1473,7 +1468,11 @@ modules), shared one-way helpers `scripts/ci/shared/`, policy in
 `config/ci/pr-closure.json`, `pr-closed.yml` thin (trigger +
 permissions + env + one entrypoint call), no Bash JSON assembly
 in the closure path, replay fixtures in `tests/ci/pr_closure/`.
-Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
+Slice 2: `scripts/ci/watchdog/` targets + cadence gate, policy in
+`config/ci/watchdog.json`, `watchdog.yml` thin, replay fixtures in
+`tests/ci/watchdog/`; `config/watchdogs.json` and
+`scripts/ci/closed_pr_sweep.py` deprecated/archived path-mirrored.
+Slices 3-5 (ci/policy-gate, deploy, remaining) follow
 the target architecture; documentation updates ride every PR.
 CEO verification requested for this Supra doc update.
 Closure bundle determinism (#8843): bundle trees/blobs/content read
@@ -1482,12 +1481,3 @@ only for absent objects), `gh` reads retry transient rate limits
 (delays in `config/ci/pr-closure.json`), and a watchdog reopen alert
 names the exact successor/disposition proof failure reason — a reopen
 with no named reason is a mechanism defect, never a silent verdict.
-
-### Zero-approval closure (#8818, Mars 2026-12-26)
-
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.

@@ -1,0 +1,44 @@
+{
+ "now": 1750000000,
+ "runs": [
+  {
+   "id": 1,
+   "name": "CI",
+   "conclusion": "failure",
+   "head_branch": "main",
+   "updated_at": "2025-06-15T15:00:00Z"
+  },
+  {
+   "id": 2,
+   "name": "Watchdog",
+   "conclusion": "failure",
+   "head_branch": "main",
+   "updated_at": "2025-06-15T15:00:00Z"
+  },
+  {
+   "id": 3,
+   "name": "CI",
+   "conclusion": "failure",
+   "head_branch": "feat",
+   "updated_at": "2025-06-15T15:00:00Z"
+  },
+  {
+   "id": 4,
+   "name": "Deploy",
+   "conclusion": "startup_failure",
+   "head_branch": "feat",
+   "updated_at": "2025-06-15T15:00:00Z"
+  },
+  {
+   "id": 5,
+   "name": "CI",
+   "conclusion": "success",
+   "head_branch": "main",
+   "updated_at": "2025-06-15T15:00:00Z"
+  }
+ ],
+ "expected": [
+  1,
+  4
+ ]
+}

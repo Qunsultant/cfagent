@@ -41,7 +41,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/gitleaks.yml` | Secret Scanning | Secret-scan gate (diff scan) + nightly full-history backstop | pull_request, merge_group, schedule (daily 04:23 UTC), workflow_dispatch | Gitleaks secret scan | CISO (SecHub) interest; fleet-shared gate | active |
 | `.github/workflows/auto-merge-trusted.yml` | Auto-merge trusted PRs | Labels eligible PRs, enrolls in the merge queue when the required checks are green by name (`config/auto-merge.json` `requiredChecks`, judged by `scripts/ci/enrollment-verdict.mjs`; advisory checks excluded, missing required fails closed, #8168); watchdog re-enroll on check completions | workflow_run (the four gates), check_run, check_suite, pull_request, workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/auto-ready-drafts.yml` | Auto-ready draft PRs | Marks eligible drafts ready when the full gating set is green on the head SHA (#4315) | workflow_run, schedule (*/5 backstop), workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
-| `.github/workflows/watchdog.yml` | Watchdog | One parameterized sweep replacing the four former schedule sweeps: workflow-failure watch, CodeQL stale-check watch, security-findings watch, dependency audit (targets in `config/watchdogs.json`) | schedule (*/15), workflow_run (CodeQL), push (main, deletion watch), workflow_dispatch (optional target/before inputs) | — | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/watchdog.yml` | Watchdog | One parameterized sweep replacing the four former schedule sweeps: workflow-failure watch, CodeQL stale-check watch, security-findings watch, dependency audit (targets in `config/ci/watchdog.json`; thin YAML, logic in `scripts/ci/watchdog/`) | schedule (*/15), workflow_run (CodeQL), push (main, deletion watch), workflow_dispatch (optional target/before inputs) | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/pr-closed.yml` | PR closed handlers | Both PR-closed handlers: merged → §17 issue reconciliation (closing keywords incl. former repo slug, #4565); closed unmerged → anti-work-loss verify/alert/reopen-or-salvage (#3437); successor merge → superseded-proof auto-close (#8112: `scripts/ci/pr_closure/bundle.py` builds merge-tree absorption evidence — identical/moved/deleted/obsolete (kind=obsolete entries emitted from structured Obsolete-Evidence claims, #8416) plus classifier clauses in `scripts/ci/pr_closure/classify*.py` (import-by-symbol, evolved-v2, census full-key incl. count sites, adjacent same-site anchor, large-PR paginated patches + git-blob content + patch-null backfill) — and `python3 -m pr_closure --successor-proof` (PYTHONPATH=scripts/ci) fails closed on any unabsorbed file; mixed obsolete+rewire is `obsolete-import` and every clause surfaces structured `absent_symbols`, so security/money paths (incl. checkout/monetization/cfpay/paid/charge) need an authenticated `Obsolete-Proposal:` by the proposer (binding path + normalized equivalence + recorded before approval) plus `Obsolete-Evidence:` approval by a different author; bare multiline `).toBe(N)` is not a census key and exact bare closings are site-keyed, same-site requires the same target, patch-null backfill fails closed on unknown (unproven-absent, truncated-tree, or empty-content/non-zero-size) text, successor renames read only the rename target in the merge tree (absent target / unknown rename map fails closed); #8478 mechanical classification: main-absorbed/archived/moved-evolved hunk coverage plus generated obsolete evidence record approved by Obsolete-Approval, approver != proposer every path, genuine/unknown delta fails closed; label alone never proof). Base-branch scripts only; YAML thin (trigger/permissions/env/one entrypoint call per job, #8758) | pull_request_target [opened, reopened, edited, closed], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/conflict-label-workflow.yml` | Label conflicted PRs | Detection-only `has-conflicts` label on confirmed-conflicting PRs (#1853) | push (main), pull_request [synchronize, reopened], workflow_dispatch | — | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/deletion-watchdog.yml.deprecated` | Deletion watchdog | Retired: consolidated into `watchdog.yml` (`watch-deletions` job, #6578); backstop for file deletions landing on main (#1894) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
@@ -101,13 +101,14 @@ The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 | `enrollment` | object | declaration block (#8454) | Enrollment policy declaration: missing/empty required-check handling, concurrency scope, fallback verdict, retry/bootstrap policy; verdict mechanism derives behavior from this block |
 | `_mergeMethod_comment`, `_deadMethodHandling_comment`, `_branchUpdateMode_comment`, `_conflictLabelMode_comment`, `_squashMessage_comment`, `_enrollment_comment` | free text | (per-field rationale notes) | Each documents its sibling field above; no behavioral effect |
 
-### `config/watchdogs.json`
+### `config/ci/watchdog.json`
 
 One entry per watch target for `watchdog.yml`. A new watch is a config
 entry, not a new workflow.
 
-Top-level keys: `_comment` (free-text header, no behavioral effect) and
-`targets` (array of target objects).
+Top-level keys: `version` (schema version, currently 1; the gate fails
+closed on any other value), `_comment` (free-text header, no behavioral
+effect) and `targets` (array of target objects).
 
 Each target object carries:
 
@@ -127,7 +128,7 @@ Current targets:
 | `codeql-stale` | `stale-check` | 15 min | Open PRs' check runs: the backend `CodeQL` check stuck QUEUED >900s while `Analyze (javascript-typescript)` succeeded | Re-triggers `codeql.yml` once + PR comment; still stuck → escalation issue; dedupe = marker comment naming the head SHA |
 | `security-alerts` | `security-alerts` | 360 min | Open security alerts (code-scanning primary; secret-scanning + Dependabot attempted, token-limited) | Files one `[SecOps self-heal]` issue per alert (labels `self-heal`, `security`), cap 25 per run; closes the issue when the alert is fixed/dismissed; dedupe marker `<!-- secops-alert:<source>:<n> -->` |
 | `dependency-audit` | `command` | 10080 min (weekly) | npm advisories via `npm audit --audit-level=high` | On failure files an issue (labels `self-heal`, `dependency`) instead of a bare red run |
-| `closed-pr-sweep` | `closed-pr-sweep` | 360 min | PRs closed unmerged within `windowDays` | Re-verifies vs main (`scripts/ci/closed_pr_sweep.py`); reopens + labels `unmerged-work-detected` any unabsorbed PR (#3437 anti-work-loss backstop) |
+| `closed-pr-sweep` | `closed-pr-sweep` | 360 min | PRs closed unmerged within `windowDays` | Re-verifies vs main (`scripts/ci/watchdog/targets/closed_pr.py`); reopens + labels `unmerged-work-detected` any unabsorbed PR (#3437 anti-work-loss backstop) |
 
 Kind-specific field vocabulary (flat on each target): `windowMinutes`
 (lookback window), `excludeSelf` (skip the watchdog's own runs),
@@ -196,7 +197,12 @@ drained-queue window.
 
 ## Watchdog contracts
 
-`watchdog.yml` runs one job per target kind, each with its own
+`watchdog.yml` is thin (#8758 slice 2): trigger, permissions,
+concurrency, env wiring, one entrypoint call per job
+(`python3 -m watchdog --target-id <id>`); cadence gate and target logic
+live in `scripts/ci/watchdog/` (gate + targets, each module ≤300 lines),
+policy in `config/ci/watchdog.json`, replay fixtures in
+`tests/ci/watchdog/`. It runs one job per target kind, each with its own
 least-privilege permissions — consolidation must not union permissions into
 one job. Top-level `permissions: {}`.
 
@@ -225,7 +231,7 @@ coordination — not per-path review.
 | Path | Owning lane | Enforcement |
 |---|---|---|
 | `.github/` (workflows, ruleset-adjacent files) | Fleet delivery machinery (TekHub-stewarded) | Policy Gate + census pin (`tests/cicd_docs_census.test.ts`); workflow files land via the web-UI path |
-| `config/auto-merge.json`, `config/watchdogs.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
+| `config/auto-merge.json`, `config/ci/watchdog.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
 | `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556) |
 | `docs/agents/` (incl. `gitops.md`); this file (`docs/architecture/domains/cicd/machinery-reference.md`) | Fleet (gitops is the single home for delivery rules, §22) | Policy Gate docs-scope check; census pin for this file |
 | `AGENTS.md` | Fleet | Pointer file only; gitops.md governs |
@@ -285,7 +291,7 @@ the pending SupraTap and documentation slices merge.
   queue behavior). No workflow edits.
 - **A consolidated workflow misbehaves:** restore the removed pre-#7712
   file(s) from git history and remove the consolidated replacement's
-  targets from `config/watchdogs.json` (or the whole file); dedupe markers
+  targets from `config/ci/watchdog.json` (or the whole file); dedupe markers
   are shared, so restored sweeps will not double-file. Each consolidation
   is independently revertible.
 - **A config change misbehaves:** revert the config PR; behavior returns
@@ -318,7 +324,7 @@ Evidence (verified 2026-12-13):
   Miniflare container on the owner's machine is the runtime; `deploy.yml`
   (Cloudflare) is not the deployment target.
 - `.dockerignore` is an allowlist that already admits `!config/**` and
-  `!scripts/**`, so `config/watchdogs.json` and the parameterized scripts
+  `!scripts/**`, so `config/ci/watchdog.json` and the parameterized scripts
   enter the build context with no ignore-file change. Layer caching keys
   on `package-lock.json`, method-independent.
 
@@ -520,12 +526,3 @@ renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
 eslint/playwright) via workflow GUI under CTO #8516.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
-
-### Zero-approval closure (#8818, Mars 2026-12-26)
-
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
