@@ -34,3 +34,7 @@ tests/orchestrator_injection_evalset.test.ts
 archive/src/services/platformCommandRegistry.deprecated.ts
 archive/src/supra/suprareg/core/seedAreas.deprecated.ts
 archive/src/supra/supravia/doorCatalogue.deprecated.ts
+# Archive identical copies: formatting breaks paired-archive-move (i)
+archive/tests/gateway_factory.test.deprecated.ts
+archive/tests/gateway_ports.test.deprecated.ts
+archive/tests/gateway_executors.test.deprecated.ts
