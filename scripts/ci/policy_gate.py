@@ -115,20 +115,6 @@ messages are not fallback context.
     under a `generated/` directory; generated suites/artifacts
     are reproducible from the one definition and drift-checked
     (SupraOps QA), authored inputs are neither.
-(s) Durable Object growth ratchet (#8477): derived from wrangler.jsonc
-    at base and head — binding names and class_names at head must be
-    subsets of base, and no new migration tag may add
-    new_sqlite_classes/new_classes. Shrinking always passes; growth
-    requires editing this trusted gate itself. No hand pin/list.
-(t) Root reorganization ratchet (#8667, owner direction 2026-12-25):
-    no files in root — a PR may not add or rename-to a file directly
-    under scripts/ or tests/, modifying a root script requires moving
-    it into its category subfolder in the same PR, and no PR may add
-    a root file or top-level folder outside the externalized
-    config/root-layout.json allowlist (trusted-base read, #8698).
-    Residual root entries are named there with owner/blocker and move
-    on touch. Existing root entries only shrink. Diff-derived, no
-    hand pin/list.
 (u) Capability-definition manual-surface gate (#8695, under #8116):
     a PR may not add a hand-maintained catalogue/registry/door file.
     New surfaces are authored once in the capability definition
@@ -141,6 +127,19 @@ messages are not fallback context.
     (definition/definitions). Diff-derived, no hand pin/list;
     existing files shrink by deprecation proof, never by this gate
     deleting them.
+(s) Durable Object growth ratchet (#8477): derived from wrangler.jsonc
+    at base and head — binding names and class_names at head must be
+    subsets of base, and no new migration tag may add
+    new_sqlite_classes/new_classes. Shrinking always passes; growth
+    requires editing this trusted gate itself. No hand pin/list.
+(t) Root reorganization ratchet (#8667, owner direction 2026-12-25):
+    no files in root — a PR may not add or rename-to a file directly
+    under scripts/ or tests/, modifying a root script requires moving
+    it into its category subfolder in the same PR, and no PR may add
+    a root file or top-level folder outside the externalized
+    config/root-layout.json allowlist (trusted-base read, #8698).
+    Residual root entries are named there with owner/blocker and move
+    on touch. Existing root entries only shrink.
 """
 
 import argparse
@@ -579,68 +578,6 @@ def _root_ratchet_failures(merge_base: str, head: str) -> List[str]:
     return failures
 
 
-_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "doors"}
-_MANUAL_SURFACE_NAME = re.compile(
-    r"(catalogue|catalog|registry|doors?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
-    re.IGNORECASE,
-)
-
-
-def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
-    """Check (u): no new manual catalogue/registry/door files (#8695)."""
-    failures: List[str] = []
-    status_text = subprocess.run(
-        ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    ).stdout
-    for line in status_text.splitlines():
-        parts = line.split("\t")
-        if len(parts) < 2 or not parts[0].startswith(("A", "R", "C")):
-            continue
-        path = parts[-1]
-        if not path.startswith("src/") or ".test." in path:
-            continue
-        seg = path.split("/")
-        name = seg[-1].lower()
-        if ".generated." in name or "generated" in seg:
-            continue
-        if "definition" in name:
-            continue
-        if _MANUAL_SURFACE_DIRS.intersection(seg[:-1]) or _MANUAL_SURFACE_NAME.search(name):
-            failures.append(
-                f"(u) capability definition: new manual surface {path} — "
-                "author it once in the capability definition and generate "
-                "catalogue/API/MCP/UI/tests via the one CTO pipeline "
-                "(#8116/#8695, application-integration-standard.md); "
-                "hand-maintained catalogue/registry/door files are rejected"
-            )
-    def _census(ref: str) -> int:
-        listing = subprocess.run(
-            ["git", "ls-tree", "-r", "--name-only", ref],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        ).stdout
-        count = 0
-        for path in listing.splitlines():
-            if not path.startswith("src/") or ".test." in path:
-                continue
-            seg = path.split("/")
-            name = seg[-1].lower()
-            if ".generated." in name or "generated" in seg or "definition" in name:
-                continue
-            if _MANUAL_SURFACE_DIRS.intersection(seg[:-1]) or _MANUAL_SURFACE_NAME.search(name):
-                count += 1
-        return count
-
-    base_count, head_count = _census(merge_base), _census(head)
-    if head_count > base_count:
-        failures.append(
-            "(u) capability definition: manual-surface census increased "
-            f"{base_count}->{head_count} — existing manual surfaces only "
-            "shrink by deprecation proof (#8695)"
-        )
-    return failures
-
-
 def _test_structure_failures(
     merge_base: str, head: str, touched: List[str], body: str = ""
 ) -> List[str]:
@@ -850,6 +787,67 @@ def _test_structure_failures(
             )
     return failures
 
+
+_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "doors"}
+_MANUAL_SURFACE_NAME = re.compile(
+    r"(catalogue|catalog|registry|doors?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
+    re.IGNORECASE,
+)
+
+
+def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
+    """Check (u): no new manual catalogue/registry/door files (#8695)."""
+    failures: List[str] = []
+    status_text = subprocess.run(
+        ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    ).stdout
+    for line in status_text.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2 or not parts[0].startswith(("A", "R", "C")):
+            continue
+        path = parts[-1]
+        if not path.startswith("src/") or ".test." in path:
+            continue
+        seg = path.split("/")
+        name = seg[-1].lower()
+        if ".generated." in name or "generated" in seg:
+            continue
+        if "definition" in name:
+            continue
+        if _MANUAL_SURFACE_DIRS.intersection(seg[:-1]) or _MANUAL_SURFACE_NAME.search(name):
+            failures.append(
+                f"(u) capability definition: new manual surface {path} — "
+                "author it once in the capability definition and generate "
+                "catalogue/API/MCP/UI/tests via the one CTO pipeline "
+                "(#8116/#8695, application-integration-standard.md); "
+                "hand-maintained catalogue/registry/door files are rejected"
+            )
+    def _census(ref: str) -> int:
+        listing = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", ref],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        ).stdout
+        count = 0
+        for path in listing.splitlines():
+            if not path.startswith("src/") or ".test." in path:
+                continue
+            seg = path.split("/")
+            name = seg[-1].lower()
+            if ".generated." in name or "generated" in seg or "definition" in name:
+                continue
+            if _MANUAL_SURFACE_DIRS.intersection(seg[:-1]) or _MANUAL_SURFACE_NAME.search(name):
+                count += 1
+        return count
+
+    base_count, head_count = _census(merge_base), _census(head)
+    if head_count > base_count:
+        failures.append(
+            "(u) capability definition: manual-surface census increased "
+            f"{base_count}->{head_count} — existing manual surfaces only "
+            "shrink by deprecation proof (#8695)"
+        )
+    return failures
 
 def evaluate_policy(
     base: str = "origin/main",

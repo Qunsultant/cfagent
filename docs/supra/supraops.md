@@ -61,6 +61,15 @@ dependency is a build failure, never an owner runtime crash-loop.
 CISO #8548 Docker-build CI gate proves the image build in CI when
 its workflow install lands.
 
+## Capability-definition gate (#8695)
+
+SupraOps CI enforces the capability definition in the existing
+application-integration standard
+(`docs/architecture/standards/application-integration-standard.md`)
+through Policy Gate check (u): added manual catalogue/registry/door
+files fail named. Generation/drift remain the one CTO pipeline
+(#8116/#8163/#8646); SupraIVV verifies generated output.
+
 ## Root layout (#8698)
 
 No files in root (owner direction 2026-12-25): root keeps only
@@ -72,11 +81,3 @@ tool configs), `src/generated/`, `src/data/evaluations/`,
 trusted base and rejects new root files/folders outside the
 allowlist. Residual root entries are named there with owner/blocker
 and move on touch; root entries only shrink.
-
-## Capability-definition gate (#8695)
-
-SupraOps CI enforces the capability-definition standard
-(`docs/architecture/standards/application-integration-standard.md`)
-through Policy Gate check (u): added manual catalogue/registry/door
-files fail named. Generation/drift remain the one CTO pipeline
-(#8116/#8163/#8646); SupraIVV verifies generated output.
