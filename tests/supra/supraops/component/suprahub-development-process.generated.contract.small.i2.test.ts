@@ -173,14 +173,14 @@ describe("generated document indexes (#8051)", () => {
 });
 
 describe("suprahub development process (#8773)", () => {
-  const docPath = join(root, "docs/architecture/standards/suprahub-development-process.md");
+  const docPath = join(root, "docs/architecture/solution/full-stack-solution.md");
   const doc = readFileSync(docPath, "utf8");
 
   it("every governing-document link in the process document resolves", () => {
     const links = [...doc.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
     expect(links.length).toBeGreaterThan(15);
     for (const link of links) {
-      const target = join(root, "docs/architecture/standards", link);
+      const target = join(root, "docs/architecture/solution", link);
       expect(existsSync(target), `${link} linked from process document`).toBe(
         true,
       );
@@ -189,11 +189,11 @@ describe("suprahub development process (#8773)", () => {
 
   it("AGENTS.md and process-index link back to the process document", () => {
     expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toContain(
-      "docs/architecture/standards/suprahub-development-process.md",
+      "docs/architecture/solution/full-stack-solution.md",
     );
     expect(
       readFileSync(join(root, "docs/agents/process-index.md"), "utf8"),
-    ).toContain("suprahub-development-process.md");
+    ).toContain("full-stack-solution.md");
   });
 
   it("states the sequence in order and names the prohibited bypasses", () => {
