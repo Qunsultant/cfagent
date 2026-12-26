@@ -1,114 +1,37 @@
 import type { ScreenedOptionContractItem } from "../../types";
 import { defaultRegistry, buildNameLedger } from "./strategies";
 import { contractKey, MULTIPLIER } from "./strategies/legs";
-import { EvaluationLedger, runAcceptanceRules, runNoViewAcceptanceRules } from "./strategies/ledger";
+import {
+  EvaluationLedger,
+  runAcceptanceRules,
+  runNoViewAcceptanceRules,
+} from "./strategies/ledger";
 import { filterDefinitionsByMode, resolveStrategyMode } from "./strategyChoice";
 import type { RiskProfile } from "./recommendationAgent";
-import type { ChainView, NameLedgerEntry, StrategyContext, StrategyDefinition, StrategyEvaluation } from "./strategies/types";
+import type {
+  ChainView,
+  NameLedgerEntry,
+  StrategyContext,
+  StrategyDefinition,
+  StrategyEvaluation,
+} from "./strategies/types";
 import { findBreakevensFromPayoff, gridExtreme, netOpenCost } from "../../shared/optionsEconomics";
 
 export { contractKey };
 
-export type OptionThesis = "bullish" | "bearish" | "range_bound" | "large_move";
-export type ExpectedIvDirection = "rise" | "unchanged" | "fall";
-
-/**
- * Earnings/dividend calendar facts for the request's symbol (issue #16),
- * supplied by the caller from a live calendar source (see
- * src/services/eventCalendar.ts). `covered` is the honesty flag: it is
- * true only when a live source answered for the name — the dates may
- * still be null when no event is scheduled. When coverage is absent the
- * engine keeps its pre-#16 behavior exactly: "exclude" withholds
- * everything as unverifiable and "warn" carries the unverified warning.
- * The engine never guesses a date.
- */
-export interface EventCalendarInfo {
-  covered: boolean;
-  /** Provenance label of the calendar source (e.g. "yahoo-calendarEvents"). */
-  source?: string;
-  /** Next earnings date (YYYY-MM-DD), or null when none is scheduled. */
-  earningsDate?: string | null;
-  /** Whole days until the next earnings date; null when none is scheduled. */
-  daysToEarnings?: number | null;
-  /** Next ex-dividend date (YYYY-MM-DD), or null when none is scheduled. */
-  exDividendDate?: string | null;
-  /** Whole days until the next ex-dividend date; null when none is scheduled. */
-  daysToExDiv?: number | null;
-}
-
-export type OptionStrategyType = string;
-
-export interface StrategyRequest {
-  symbol: string;
-  thesis: OptionThesis;
-  targetPrice: number;
-  targetDate: string;
-  expectedIvDirection: ExpectedIvDirection;
-  maxPlannedLoss: number;
-  minRewardRisk: number;
-  /** Optimization bias slider ported from the retired client ranker (issue #29):
-   *  0 = max return, 50 = balanced, 100 = max chance. Converted to score
-   *  weights by resolveScoreWeights; absent = balanced defaults. */
-  optimizationBias?: number;
-  /** Data provenance for the run (issue #65): "live" (default) serves broker
-   *  chains only; "calibrated-demo" explicitly requests generated chains and
-   *  is honored only when the dev/demo gate is enabled. */
-  dataMode?: "live" | "calibrated-demo";
-  minDte?: number;
-  maxDte?: number;
-    minVolume?: number; // User-visible option-screen thresholds
-    minOpenInterest?: number; // User-visible option-screen thresholds
-    maxSpreadPct?: number; // User-visible option-screen thresholds
-    maxQuoteAgeSeconds?: number; // User-visible option-screen thresholds
-    contractLimit?: number; // User-visible option-screen thresholds
-    candidateLimit?: number; // User-visible option-screen thresholds
-      maxStrikesPerSide?: number; // User-visible option-screen thresholds
-      maxIronCondors?: number; // User-visible option-screen thresholds
-  allowedStrategies: OptionStrategyType[];
-  /**
-   * Issue #2091: evaluate every wanted strategy against the chain instead
-   * of only the thesis-matching ones. Default false (existing callers
-   * unchanged). When true, the request thesis still orients the
-   * thesisAlignment score component — it no longer excludes strategies.
-   * Strategies whose required expiries are absent from the chain are
-   * ledger-skipped ("no contracts inside the DTE window"), never silently
-   * dropped. Fetch bands are unaffected: this flag judges the chain that
-   * was fetched, it does not widen what is fetched.
-   *
-   * Issue #2600: deprecated alias, superseded by strategyMode
-   * (src/trading/options/strategyChoice.ts). true === "all",
-   * false/absent === "thesis"; a conflicting pair is rejected at the
-   * schema boundary, never resolved silently here.
-   */
-  evaluateAllStrategies?: boolean;
-  /**
-   * Issue #2600: canonical per-run strategy scope — "thesis" (default:
-   * only thesis-matching wanted strategies), "all" (every wanted
-   * strategy, thesis kept as a score bias), "no-view" (never on this
-   * viewed request type; no-view uses NoViewStrategyRequest).
-   */
-  strategyMode?: "thesis" | "all" | "no-view";
-  /**
-   * Issue #2600: far-dated fetch toggle for this run. true widens the
-   * fetch bands to the selected templates' horizons (see
-   * deriveFetchBands); false keeps the near band only and reports
-   * far-horizon selections as horizon-limited. Absent on engine-only
-   * callers = the engine judges the chain it was given.
-   */
-  farDated?: boolean;
-  /**
-   * Issue #2600: fetch bands derived from the mode-resolved selected
-   * templates (deriveFetchBands), carried so the snapshot loader and
-   * the run record use the same band list. Absent = the loader's own
-   * default window.
-   */
-  expirationDteBands?: Array<{ minDte: number; maxDte: number; maxExpirations?: number }>;
-  eventPolicy?: "warn" | "exclude";
-  eventCalendar?: EventCalendarInfo;
-  riskFreeRate?: number;
-  dividendYield?: number;
-  feesPerContract?: number;
-}
+export {
+  type EventCalendarInfo,
+  type ExpectedIvDirection,
+  type OptionStrategyType,
+  type OptionThesis,
+  type StrategyRequest,
+} from "./strategyRequest";
+import type {
+  EventCalendarInfo,
+  ExpectedIvDirection,
+  OptionStrategyType,
+  StrategyRequest,
+} from "./strategyRequest";
 
 /** Score model stamped on every no-view candidate and result (issue #534):
  *  scores under this model are NOT comparable to viewed scores under
@@ -210,10 +133,24 @@ export interface StrategyScoreBreakdown {
   cushion: number;
   /** Target profit per unit of capital at risk (client "capital efficiency" lens). */
   capitalEfficiency: number;
-  weights: Record<"thesisAlignment" | "targetRewardRisk" | "liquidity" | "volatilityAlignment" | "thetaBurden" | "freshness" | "popAlignment" | "cushion" | "capitalEfficiency", number>;
+  weights: Record<
+    | "thesisAlignment"
+    | "targetRewardRisk"
+    | "liquidity"
+    | "volatilityAlignment"
+    | "thetaBurden"
+    | "freshness"
+    | "popAlignment"
+    | "cushion"
+    | "capitalEfficiency",
+    number
+  >;
 }
 
-export type NoViewScoreWeights = Record<"popAlignment" | "cushion" | "liquidity" | "thetaBurden" | "freshness", number>;
+export type NoViewScoreWeights = Record<
+  "popAlignment" | "cushion" | "liquidity" | "thetaBurden" | "freshness",
+  number
+>;
 
 /**
  * Score breakdown for the no-view model (issue #534): only the five
@@ -270,7 +207,10 @@ export interface StrategyCandidate {
  * no target exists — replaced by the structure-defined reward/risk and
  * the score-model stamp.
  */
-export interface NoViewStrategyCandidate extends Omit<StrategyCandidate, "targetPnl" | "targetRewardRisk" | "scoreBreakdown"> {
+export interface NoViewStrategyCandidate extends Omit<
+  StrategyCandidate,
+  "targetPnl" | "targetRewardRisk" | "scoreBreakdown"
+> {
   scoreBreakdown: NoViewScoreBreakdown;
   /** maxProfit / maxLoss, both structure-defined and expiry-native;
    *  null (never Infinity) when maxProfit is unbounded — such structures
@@ -321,7 +261,13 @@ const DETAIL_LIMIT = baseEngineConfig.detailLimit;
 const MAX_LEGS = baseEngineConfig.maxLegs;
 const SCORE_WEIGHTS: StrategyScoreBreakdown["weights"] = baseEngineConfig.scoreWeights;
 
-const NATIVE_WEIGHT_KEYS = ["thesisAlignment", "liquidity", "volatilityAlignment", "thetaBurden", "freshness"] as const;
+const NATIVE_WEIGHT_KEYS = [
+  "thesisAlignment",
+  "liquidity",
+  "volatilityAlignment",
+  "thetaBurden",
+  "freshness",
+] as const;
 const NATIVE_BLOCK_SHARE = 0.55;
 const BIAS_BLOCK_SHARE = 0.45;
 
@@ -354,21 +300,31 @@ export function optimizationBiasFactors(bias: number) {
 export function resolveScoreWeights(bias?: number): StrategyScoreBreakdown["weights"] {
   if (bias === undefined || !Number.isFinite(bias)) return SCORE_WEIGHTS;
   const factors = optimizationBiasFactors(bias);
-  const factorTotal = factors.returnWeight + factors.chanceWeight + factors.safetyWeight + factors.capitalWeight;
+  const factorTotal =
+    factors.returnWeight + factors.chanceWeight + factors.safetyWeight + factors.capitalWeight;
   const configuredTotal = Object.values(SCORE_WEIGHTS).reduce((sum, w) => sum + w, 0);
   const nativeConfigured = NATIVE_WEIGHT_KEYS.reduce((sum, key) => sum + SCORE_WEIGHTS[key], 0);
-  const nativeScale = nativeConfigured > 0 ? (NATIVE_BLOCK_SHARE * configuredTotal) / nativeConfigured : 0;
+  const nativeScale =
+    nativeConfigured > 0 ? (NATIVE_BLOCK_SHARE * configuredTotal) / nativeConfigured : 0;
   const weights = { ...SCORE_WEIGHTS };
   for (const key of NATIVE_WEIGHT_KEYS) weights[key] = SCORE_WEIGHTS[key] * nativeScale;
-  weights.targetRewardRisk = (BIAS_BLOCK_SHARE * configuredTotal * factors.returnWeight) / factorTotal;
+  weights.targetRewardRisk =
+    (BIAS_BLOCK_SHARE * configuredTotal * factors.returnWeight) / factorTotal;
   weights.popAlignment = (BIAS_BLOCK_SHARE * configuredTotal * factors.chanceWeight) / factorTotal;
   weights.cushion = (BIAS_BLOCK_SHARE * configuredTotal * factors.safetyWeight) / factorTotal;
-  weights.capitalEfficiency = (BIAS_BLOCK_SHARE * configuredTotal * factors.capitalWeight) / factorTotal;
+  weights.capitalEfficiency =
+    (BIAS_BLOCK_SHARE * configuredTotal * factors.capitalWeight) / factorTotal;
   return weights;
 }
 
 /** The no-view model's score components, in breakdown order (issue #534). */
-export const NO_VIEW_SCORE_COMPONENTS = ["popAlignment", "cushion", "liquidity", "thetaBurden", "freshness"] as const;
+export const NO_VIEW_SCORE_COMPONENTS = [
+  "popAlignment",
+  "cushion",
+  "liquidity",
+  "thetaBurden",
+  "freshness",
+] as const;
 
 /**
  * Effective no-view score weights (issue #534): the viewed machinery's
@@ -392,7 +348,29 @@ export function resolveNoViewScoreWeights(bias?: number): NoViewScoreWeights {
   };
 }
 
-export const ALL_STRATEGY_TYPES: OptionStrategyType[] = defaultRegistry.ids();
+// Lazy view over the registry ids: this module can evaluate
+// inside the strategies barrel cycle before catalogRuntime has
+// initialized defaultRegistry, so reading ids at module-init
+// would throw (TDZ) depending on entry point.
+export const ALL_STRATEGY_TYPES: OptionStrategyType[] = new Proxy([] as OptionStrategyType[], {
+  get(_target, prop) {
+    const ids = (defaultRegistry as typeof defaultRegistry | undefined)?.ids() ?? [];
+    const value = Reflect.get(ids, prop, ids);
+    return typeof value === "function" ? value.bind(ids) : value;
+  },
+  has(_target, prop) {
+    const ids = (defaultRegistry as typeof defaultRegistry | undefined)?.ids() ?? [];
+    return Reflect.has(ids, prop);
+  },
+  ownKeys() {
+    const ids = (defaultRegistry as typeof defaultRegistry | undefined)?.ids() ?? [];
+    return Reflect.ownKeys(ids);
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    const ids = (defaultRegistry as typeof defaultRegistry | undefined)?.ids() ?? [];
+    return Reflect.getOwnPropertyDescriptor(ids, prop);
+  },
+});
 
 export function strategyLabel(type: OptionStrategyType): string {
   return defaultRegistry.get(type)?.label ?? type;
@@ -403,12 +381,14 @@ function clamp(value: number, min = 0, max = 100): number {
 }
 
 function netDebit(legs: StrategyLeg[], fees: number): number {
-  return netOpenCost(
-    legs.map((leg) => ({
-      quantity: sideSign(leg) * leg.quantity,
-      price: leg.entryPrice * leg.multiplier,
-    })),
-  ) + fees;
+  return (
+    netOpenCost(
+      legs.map((leg) => ({
+        quantity: sideSign(leg) * leg.quantity,
+        price: leg.entryPrice * leg.multiplier,
+      })),
+    ) + fees
+  );
 }
 
 function sideSign(leg: StrategyLeg): number {
@@ -417,28 +397,60 @@ function sideSign(leg: StrategyLeg): number {
 
 /** Days until the earliest option leg expires; the payoff horizon for single- and multi-expiry structures. */
 function horizonDays(legs: StrategyLeg[]): number {
-  const days = legs.filter((leg) => leg.optionType !== "STOCK").map((leg) => leg.daysToExpiration ?? 0);
+  const days = legs
+    .filter((leg) => leg.optionType !== "STOCK")
+    .map((leg) => leg.daysToExpiration ?? 0);
   return days.length ? Math.min(...days) : 0;
 }
 
-function legValue(leg: StrategyLeg, spot: number, elapsedDays: number, rate: number, dividend: number, ivMultiplier: number): number {
+function legValue(
+  leg: StrategyLeg,
+  spot: number,
+  elapsedDays: number,
+  rate: number,
+  dividend: number,
+  ivMultiplier: number,
+): number {
   if (leg.optionType === "STOCK") return spot;
   const remaining = Math.max(0, (leg.daysToExpiration ?? 0) - elapsedDays);
   return blackScholes(leg, spot, remaining, rate, dividend, leg.impliedVolatility * ivMultiplier);
 }
 
 /** P/L at the nearest expiry; later-dated legs are valued with Black-Scholes. */
-function expiryPnl(legs: StrategyLeg[], spot: number, fees: number, rate = DEFAULT_RATE, dividend = 0): number {
+function expiryPnl(
+  legs: StrategyLeg[],
+  spot: number,
+  fees: number,
+  rate = DEFAULT_RATE,
+  dividend = 0,
+): number {
   const elapsed = horizonDays(legs);
-  const value = legs.reduce((sum, leg) =>
-    sum + sideSign(leg) * leg.quantity * leg.multiplier * legValue(leg, spot, elapsed, rate, dividend, 1), 0);
+  const value = legs.reduce(
+    (sum, leg) =>
+      sum +
+      sideSign(leg) *
+        leg.quantity *
+        leg.multiplier *
+        legValue(leg, spot, elapsed, rate, dividend, 1),
+    0,
+  );
   return value - netDebit(legs, fees);
 }
 
-function riskProfile(legs: StrategyLeg[], fees: number, underlyingPrice: number, rate: number, dividend: number) {
+function riskProfile(
+  legs: StrategyLeg[],
+  fees: number,
+  underlyingPrice: number,
+  rate: number,
+  dividend: number,
+) {
   const optionLegs = legs.filter((leg) => leg.optionType !== "STOCK");
   const strikes = Array.from(new Set(optionLegs.map((leg) => leg.strike))).sort((a, b) => a - b);
-  const upper = Math.max(underlyingPrice * 2, (strikes[strikes.length - 1] || underlyingPrice) * 2, 1);
+  const upper = Math.max(
+    underlyingPrice * 2,
+    (strikes[strikes.length - 1] || underlyingPrice) * 2,
+    1,
+  );
   const horizon = horizonDays(legs);
   const curved = optionLegs.some((leg) => (leg.daysToExpiration ?? 0) > horizon);
   const grid = curved ? Array.from({ length: 119 }, (_, index) => (upper * (index + 1)) / 120) : [];
@@ -492,12 +504,14 @@ export function impliedProbabilityOfProfit(
   underlying: number,
   fees: number,
   rate: number,
-  dividend: number
+  dividend: number,
 ): number {
   const dte = horizonDays(legs);
   if (dte <= 0) return expiryPnl(legs, underlying, fees, rate, dividend) > 0 ? 1 : 0;
   const optionLegs = legs.filter((leg) => leg.optionType !== "STOCK");
-  const volatility = optionLegs.reduce((sum, leg) => sum + leg.impliedVolatility, 0) / Math.max(1, optionLegs.length);
+  const volatility =
+    optionLegs.reduce((sum, leg) => sum + leg.impliedVolatility, 0) /
+    Math.max(1, optionLegs.length);
   return probabilityOfProfit({
     spot: underlying,
     dteDays: dte,
@@ -509,11 +523,28 @@ export function impliedProbabilityOfProfit(
   });
 }
 
-function blackScholes(leg: StrategyLeg, spot: number, daysToExpiry: number, rate: number, dividend: number, iv: number): number {
+function blackScholes(
+  leg: StrategyLeg,
+  spot: number,
+  daysToExpiry: number,
+  rate: number,
+  dividend: number,
+  iv: number,
+): number {
   if (daysToExpiry <= 0 || iv <= 0 || spot <= 0) {
-    return leg.optionType === "CALL" ? Math.max(spot - leg.strike, 0) : Math.max(leg.strike - spot, 0);
+    return leg.optionType === "CALL"
+      ? Math.max(spot - leg.strike, 0)
+      : Math.max(leg.strike - spot, 0);
   }
-  return blackScholesGreeks(spot, leg.strike, daysToExpiry / 365, iv, rate, dividend, leg.optionType as "CALL" | "PUT").price;
+  return blackScholesGreeks(
+    spot,
+    leg.strike,
+    daysToExpiry / 365,
+    iv,
+    rate,
+    dividend,
+    leg.optionType as "CALL" | "PUT",
+  ).price;
 }
 
 function modeledPnl(
@@ -523,10 +554,17 @@ function modeledPnl(
   fees: number,
   rate: number,
   dividend: number,
-  ivMultiplier: number
+  ivMultiplier: number,
 ): number {
-  const value = legs.reduce((sum, leg) =>
-    sum + sideSign(leg) * leg.quantity * leg.multiplier * legValue(leg, spot, elapsedDays, rate, dividend, ivMultiplier), 0);
+  const value = legs.reduce(
+    (sum, leg) =>
+      sum +
+      sideSign(leg) *
+        leg.quantity *
+        leg.multiplier *
+        legValue(leg, spot, elapsedDays, rate, dividend, ivMultiplier),
+    0,
+  );
   return value - netDebit(legs, fees);
 }
 
@@ -543,28 +581,36 @@ function makeScenarioGrid(
   targetDays: number,
   fees: number,
   rate: number,
-  dividend: number
+  dividend: number,
 ): StrategyScenario[] {
   const priceShocks = [-0.2, -0.1, 0, 0.1, 0.2];
   const ivShocks = [-0.3, -0.15, 0, 0.15, 0.3];
-  const dates = Array.from(new Set([0, 7, 14, Math.min(targetDays, dte), dte])).sort((a, b) => a - b);
-  return dates.flatMap((elapsedDays) => priceShocks.flatMap((priceShock) => ivShocks.map((ivShock) => {
-    const remaining = Math.max(0, dte - elapsedDays);
-    return {
-      underlyingPrice: Number((underlying * (1 + priceShock)).toFixed(2)),
-      daysToExpiry: remaining,
-      ivChangePct: ivShock * 100,
-      pnl: Number(modeledPnl(
-        legs,
-        underlying * (1 + priceShock),
-        Math.min(elapsedDays, dte),
-        fees,
-        rate,
-        dividend,
-        1 + ivShock
-      ).toFixed(2)),
-    };
-  })));
+  const dates = Array.from(new Set([0, 7, 14, Math.min(targetDays, dte), dte])).sort(
+    (a, b) => a - b,
+  );
+  return dates.flatMap((elapsedDays) =>
+    priceShocks.flatMap((priceShock) =>
+      ivShocks.map((ivShock) => {
+        const remaining = Math.max(0, dte - elapsedDays);
+        return {
+          underlyingPrice: Number((underlying * (1 + priceShock)).toFixed(2)),
+          daysToExpiry: remaining,
+          ivChangePct: ivShock * 100,
+          pnl: Number(
+            modeledPnl(
+              legs,
+              underlying * (1 + priceShock),
+              Math.min(elapsedDays, dte),
+              fees,
+              rate,
+              dividend,
+              1 + ivShock,
+            ).toFixed(2),
+          ),
+        };
+      }),
+    ),
+  );
 }
 
 type BuildOutcome = { candidate: StrategyCandidate } | { reason: string };
@@ -624,7 +670,11 @@ function upcomingEvents(info: EventCalendarInfo | undefined): UpcomingEvent[] {
     events.push({ label: "Earnings", days: info.daysToEarnings, date: info.earningsDate ?? null });
   }
   if (info.daysToExDiv != null && info.daysToExDiv >= 0) {
-    events.push({ label: "Ex-dividend date", days: info.daysToExDiv, date: info.exDividendDate ?? null });
+    events.push({
+      label: "Ex-dividend date",
+      days: info.daysToExDiv,
+      date: info.exDividendDate ?? null,
+    });
   }
   return events.sort((a, b) => a.days - b.days);
 }
@@ -647,10 +697,13 @@ function eventWarnings(info: EventCalendarInfo | undefined, finalExpiryDte: numb
   }
   const events = upcomingEvents(info);
   if (events.length === 0) {
-    return ["Event calendar checked: no earnings or ex-dividend date is scheduled before this candidate's final expiry."];
+    return [
+      "Event calendar checked: no earnings or ex-dividend date is scheduled before this candidate's final expiry.",
+    ];
   }
-  return events.map((event) =>
-    `${event.label} in ${dayCount(event.days)}${event.date ? ` (${event.date})` : ""} — ${event.days <= finalExpiryDte ? "before" : "after"} this candidate's final expiry.`
+  return events.map(
+    (event) =>
+      `${event.label} in ${dayCount(event.days)}${event.date ? ` (${event.date})` : ""} — ${event.days <= finalExpiryDte ? "before" : "after"} this candidate's final expiry.`,
   );
 }
 
@@ -659,7 +712,11 @@ function eventWarnings(info: EventCalendarInfo | undefined, finalExpiryDte: numb
  *  names the event; without coverage the pre-#16 unverified withholding
  *  stands (the recommend paths also short-circuit that case before any
  *  candidate is built, preserving the historical result shape). */
-function eventExclusionReason(info: EventCalendarInfo | undefined, label: string, finalExpiryDte: number): string | null {
+function eventExclusionReason(
+  info: EventCalendarInfo | undefined,
+  label: string,
+  finalExpiryDte: number,
+): string | null {
   if (!info?.covered) {
     return `${label} withheld because event risk cannot be verified`;
   }
@@ -688,26 +745,37 @@ function buildCandidateCore(
   def: StrategyDefinition,
   legs: StrategyLeg[],
   contractMap: Map<string, ScreenedOptionContractItem>,
-  inputs: CandidateCoreInputs
+  inputs: CandidateCoreInputs,
 ): CoreOutcome {
   const label = def.label;
-  if (legs.length < 1 || legs.length > MAX_LEGS) return { reason: `${label} has an unsupported number of legs (${legs.length})` };
+  if (legs.length < 1 || legs.length > MAX_LEGS)
+    return { reason: `${label} has an unsupported number of legs (${legs.length})` };
   const optionLegs = legs.filter((leg) => leg.optionType !== "STOCK");
   if (optionLegs.some((leg) => !leg.entryPrice || leg.entryPrice <= 0)) {
-    return { reason: `${label} has incomplete or unsupported contract data (a leg has no usable bid/ask)` };
+    return {
+      reason: `${label} has incomplete or unsupported contract data (a leg has no usable bid/ask)`,
+    };
   }
   if (optionLegs.some((leg) => leg.impliedVolatility <= 0)) {
-    return { reason: `${label} has incomplete or unsupported contract data (a leg has no implied volatility)` };
+    return {
+      reason: `${label} has incomplete or unsupported contract data (a leg has no implied volatility)`,
+    };
   }
 
-  const contracts = optionLegs.map((leg) => contractMap.get(leg.symbol)).filter((item): item is ScreenedOptionContractItem => Boolean(item));
+  const contracts = optionLegs
+    .map((leg) => contractMap.get(leg.symbol))
+    .filter((item): item is ScreenedOptionContractItem => Boolean(item));
   if (contracts.length !== optionLegs.length || contracts.length === 0) {
-    return { reason: `${label} has incomplete or unsupported contract data (leg not found in the chain)` };
+    return {
+      reason: `${label} has incomplete or unsupported contract data (leg not found in the chain)`,
+    };
   }
   const freshnessStates = contracts.map((contract) => contract.quoteFreshness || "UNKNOWN");
   const dataFreshness = freshnessStates.includes("STALE")
-    ? "STALE" as const
-    : freshnessStates.includes("UNKNOWN") ? "UNKNOWN" as const : "FRESH" as const;
+    ? ("STALE" as const)
+    : freshnessStates.includes("UNKNOWN")
+      ? ("UNKNOWN" as const)
+      : ("FRESH" as const);
   const underlying = contracts[0].underlyingPrice;
   const dte = horizonDays(legs);
   const finalExpiryDte = Math.max(0, ...optionLegs.map((leg) => leg.daysToExpiration ?? 0));
@@ -720,29 +788,52 @@ function buildCandidateCore(
   if (risk.flat) {
     const locked = expiryPnl(legs, underlying, fees, rate, dividend);
     return {
-      reason: locked > 0
-        ? `${label} shows an apparent riskless profit of $${locked.toFixed(2)}; this almost always means stale/crossed quotes or ignored carry, dividends, borrow and assignment risk`
-        : `${label} has a locked payoff (constant $${locked.toFixed(2)} at every price): it only expresses a financing/carry rate, not a trade thesis`,
+      reason:
+        locked > 0
+          ? `${label} shows an apparent riskless profit of $${locked.toFixed(2)}; this almost always means stale/crossed quotes or ignored carry, dividends, borrow and assignment risk`
+          : `${label} has a locked payoff (constant $${locked.toFixed(2)} at every price): it only expresses a financing/carry rate, not a trade thesis`,
     };
   }
   if (!Number.isFinite(risk.maxLoss)) {
-    return { reason: `${label} has unlimited loss potential (net short upside exposure) and is excluded from defined-risk ranking` };
+    return {
+      reason: `${label} has unlimited loss potential (net short upside exposure) and is excluded from defined-risk ranking`,
+    };
   }
-  if (risk.maxLoss <= 0) return { reason: `${label} shows no modeled downside, which indicates stale or crossed quotes` };
+  if (risk.maxLoss <= 0)
+    return {
+      reason: `${label} shows no modeled downside, which indicates stale or crossed quotes`,
+    };
   if (inputs.eventPolicy === "exclude") {
     const exclusion = eventExclusionReason(inputs.eventCalendar, label, finalExpiryDte);
     if (exclusion) return { reason: exclusion };
   }
 
-  const modelImpliedProbabilityOfProfit = impliedProbabilityOfProfit(legs, risk.breakevens, underlying, fees, rate, dividend);
+  const modelImpliedProbabilityOfProfit = impliedProbabilityOfProfit(
+    legs,
+    risk.breakevens,
+    underlying,
+    fees,
+    rate,
+    dividend,
+  );
   const liquidityScore = contracts.reduce((sum, contract) => {
     const spread = clamp(100 - contract.spreadPct * 5);
-    const activity = clamp(40 + 12 * Math.log10(Math.max(1, contract.volume ?? 0)) + 8 * Math.log10(Math.max(1, contract.openInterest ?? 0)));
+    const activity = clamp(
+      40 +
+        12 * Math.log10(Math.max(1, contract.volume ?? 0)) +
+        8 * Math.log10(Math.max(1, contract.openInterest ?? 0)),
+    );
     return sum + (spread * 0.7 + activity * 0.3) / contracts.length;
   }, 0);
-  const netVega = legs.reduce((sum, leg) => sum + sideSign(leg) * leg.vega * leg.multiplier * leg.quantity, 0);
-  const netTheta = legs.reduce((sum, leg) => sum + sideSign(leg) * leg.theta * leg.multiplier * leg.quantity, 0);
-  const thetaBurden = clamp(100 - Math.max(0, -netTheta) / Math.max(1, risk.maxLoss) * 10_000);
+  const netVega = legs.reduce(
+    (sum, leg) => sum + sideSign(leg) * leg.vega * leg.multiplier * leg.quantity,
+    0,
+  );
+  const netTheta = legs.reduce(
+    (sum, leg) => sum + sideSign(leg) * leg.theta * leg.multiplier * leg.quantity,
+    0,
+  );
+  const thetaBurden = clamp(100 - (Math.max(0, -netTheta) / Math.max(1, risk.maxLoss)) * 10_000);
   const freshnessScore = dataFreshness === "FRESH" ? 100 : dataFreshness === "STALE" ? 25 : 0;
   // Absorbed client lenses (issue #29), formulas ported from the client
   // engine's analyzeStrategy so both surfaces meant the same thing:
@@ -750,9 +841,10 @@ function buildCandidateCore(
   // capital efficiency, is target-derived and lives in the viewed
   // builder only.)
   const popAlignment = clamp(modelImpliedProbabilityOfProfit * 100);
-  const cushionPct = risk.breakevens.length > 0
-    ? Math.min(...risk.breakevens.map((b) => Math.abs(b - underlying))) / underlying * 100
-    : 0;
+  const cushionPct =
+    risk.breakevens.length > 0
+      ? (Math.min(...risk.breakevens.map((b) => Math.abs(b - underlying))) / underlying) * 100
+      : 0;
   const cushion = clamp(Math.max(5, Math.min(100, Math.round(cushionPct * 4))));
   const warnings = [
     "Pre-expiry P/L is a Black-Scholes estimate, not a forecast or executable quote.",
@@ -761,18 +853,29 @@ function buildCandidateCore(
   ];
   if (def.usesStock) {
     const shares = legs.find((leg) => leg.optionType === "STOCK")?.quantity ?? 0;
-    warnings.unshift(`Includes ${shares} hypothetical shares at $${underlying.toFixed(2)}; verify actual holdings, margin and borrow availability.`);
+    warnings.unshift(
+      `Includes ${shares} hypothetical shares at $${underlying.toFixed(2)}; verify actual holdings, margin and borrow availability.`,
+    );
   }
   if (def.multiExpiry) {
-    warnings.unshift("Multi-expiry structure: payoff is shown at the nearest expiry with later legs valued by Black-Scholes; results are sensitive to the IV assumption.");
+    warnings.unshift(
+      "Multi-expiry structure: payoff is shown at the nearest expiry with later legs valued by Black-Scholes; results are sensitive to the IV assumption.",
+    );
   }
   if (dataFreshness === "STALE") {
     const age = Math.max(...contracts.map((contract) => contract.quoteAgeSeconds ?? 0));
-    warnings.unshift(`Stale quote data: oldest leg is ${Math.round(age).toLocaleString()}s old. Candidate is indicative research only.`);
+    warnings.unshift(
+      `Stale quote data: oldest leg is ${Math.round(age).toLocaleString()}s old. Candidate is indicative research only.`,
+    );
   } else if (dataFreshness === "UNKNOWN") {
-    warnings.unshift("Quote timestamp is unavailable for at least one leg. Freshness cannot be verified; research only.");
+    warnings.unshift(
+      "Quote timestamp is unavailable for at least one leg. Freshness cannot be verified; research only.",
+    );
   }
-  const nearest = optionLegs.reduce((best, leg) => ((leg.daysToExpiration ?? 0) < (best.daysToExpiration ?? 0) ? leg : best), optionLegs[0]);
+  const nearest = optionLegs.reduce(
+    (best, leg) => ((leg.daysToExpiration ?? 0) < (best.daysToExpiration ?? 0) ? leg : best),
+    optionLegs[0],
+  );
 
   return {
     core: {
@@ -804,7 +907,7 @@ function buildCandidate(
   legs: StrategyLeg[],
   contractMap: Map<string, ScreenedOptionContractItem>,
   request: StrategyRequest,
-  targetDays: number
+  targetDays: number,
 ): BuildOutcome {
   const built = buildCandidateCore(def, legs, contractMap, request);
   if ("reason" in built) return built;
@@ -818,17 +921,36 @@ function buildCandidate(
   const dividend = core.dividend;
 
   const targetElapsed = Math.min(targetDays, dte);
-  const ivMultiplier = request.expectedIvDirection === "rise" ? 1.15 : request.expectedIvDirection === "fall" ? 0.85 : 1;
-  const targetPnl = modeledPnl(legs, request.targetPrice, targetElapsed, fees, rate, dividend, ivMultiplier);
+  const ivMultiplier =
+    request.expectedIvDirection === "rise"
+      ? 1.15
+      : request.expectedIvDirection === "fall"
+        ? 0.85
+        : 1;
+  const targetPnl = modeledPnl(
+    legs,
+    request.targetPrice,
+    targetElapsed,
+    fees,
+    rate,
+    dividend,
+    ivMultiplier,
+  );
   const targetRewardRisk = targetPnl / risk.maxLoss;
   const aligned = def.theses.includes(request.thesis);
-  const thesisAlignment = targetPnl > 0 && aligned
-    ? clamp(50 + 25 * Math.log2(1 + Math.max(0, targetRewardRisk)))
-    : aligned ? clamp(25 + targetRewardRisk * 10) : 10;
-  const volatilityAlignment = request.expectedIvDirection === "unchanged"
-    ? 70
-    : (request.expectedIvDirection === "rise" ? core.netVega : -core.netVega) >= 0 ? 100 : 20;
-  const rewardRiskScore = clamp(targetRewardRisk / Math.max(request.minRewardRisk, 0.25) * 70);
+  const thesisAlignment =
+    targetPnl > 0 && aligned
+      ? clamp(50 + 25 * Math.log2(1 + Math.max(0, targetRewardRisk)))
+      : aligned
+        ? clamp(25 + targetRewardRisk * 10)
+        : 10;
+  const volatilityAlignment =
+    request.expectedIvDirection === "unchanged"
+      ? 70
+      : (request.expectedIvDirection === "rise" ? core.netVega : -core.netVega) >= 0
+        ? 100
+        : 20;
+  const rewardRiskScore = clamp((targetRewardRisk / Math.max(request.minRewardRisk, 0.25)) * 70);
   // The maxLoss floor is 1% of per-contract notional (underlying × 100
   // multiplier × 1% = underlying dollars), NOT a flat $100 (issue #25):
   // a fixed-dollar floor is an absolute-dollar term in an otherwise
@@ -836,9 +958,15 @@ function buildCandidate(
   // sits under the constant while leaving expensive names untouched, so
   // cross-name comparisons mixed units. A notional-relative floor keeps
   // the guard against tiny-maxLoss blowups at every price scale.
-  const capitalEfficiency = risk.maxLoss > 0
-    ? clamp(Math.max(10, Math.min(100, Math.round(targetPnl / Math.max(underlying, risk.maxLoss) * 100))))
-    : 50;
+  const capitalEfficiency =
+    risk.maxLoss > 0
+      ? clamp(
+          Math.max(
+            10,
+            Math.min(100, Math.round((targetPnl / Math.max(underlying, risk.maxLoss)) * 100)),
+          ),
+        )
+      : 50;
   const effectiveWeights = resolveScoreWeights(request.optimizationBias);
   const scoreBreakdown: StrategyScoreBreakdown = {
     thesisAlignment,
@@ -852,8 +980,10 @@ function buildCandidate(
     capitalEfficiency,
     weights: effectiveWeights,
   };
-  const score = Object.entries(effectiveWeights).reduce((sum, [key, weight]) =>
-    sum + scoreBreakdown[key as keyof typeof effectiveWeights] * weight, 0);
+  const score = Object.entries(effectiveWeights).reduce(
+    (sum, [key, weight]) => sum + scoreBreakdown[key as keyof typeof effectiveWeights] * weight,
+    0,
+  );
 
   const explanations = [
     `${label} matches the ${request.thesis.replaceAll("_", " ")} thesis. ${def.description}`,
@@ -882,8 +1012,14 @@ function buildCandidate(
       targetRewardRisk: Number(targetRewardRisk.toFixed(2)),
       modelImpliedProbabilityOfProfit: Number(core.modelImpliedProbabilityOfProfit.toFixed(4)),
       netGreeks: {
-        delta: legs.reduce((sum, leg) => sum + sideSign(leg) * leg.delta * leg.multiplier * leg.quantity, 0),
-        gamma: legs.reduce((sum, leg) => sum + sideSign(leg) * leg.gamma * leg.multiplier * leg.quantity, 0),
+        delta: legs.reduce(
+          (sum, leg) => sum + sideSign(leg) * leg.delta * leg.multiplier * leg.quantity,
+          0,
+        ),
+        gamma: legs.reduce(
+          (sum, leg) => sum + sideSign(leg) * leg.gamma * leg.multiplier * leg.quantity,
+          0,
+        ),
         theta: core.netTheta,
         vega: core.netVega,
       },
@@ -906,29 +1042,48 @@ function buildCandidate(
 /** Payoff curve and scenario grid are costly, so they are computed only for the candidates that are returned.
  *  Generic over the candidate shape so the no-view path (issue #534) attaches
  *  detail with expiry-anchored scenarios instead of a target date. */
-function attachDetail<T extends Pick<StrategyCandidate, "breakevens" | "legs" | "underlyingPrice" | "estimatedFees" | "payoffCurve" | "scenarios">>(
+function attachDetail<
+  T extends Pick<
+    StrategyCandidate,
+    "breakevens" | "legs" | "underlyingPrice" | "estimatedFees" | "payoffCurve" | "scenarios"
+  >,
+>(
   candidate: T,
   request: Pick<StrategyRequest, "riskFreeRate" | "dividendYield">,
-  targetDays: number
+  targetDays: number,
 ): T {
   const rate = request.riskFreeRate ?? DEFAULT_RATE;
   const dividend = request.dividendYield ?? 0;
   const underlying = candidate.underlyingPrice;
   const fees = candidate.estimatedFees;
   // Strikes and breakevens are included so the kinks of the payoff line are exact.
-  const keyPoints = [...candidate.breakevens, ...candidate.legs.filter((leg) => leg.optionType !== "STOCK").map((leg) => leg.strike)]
-    .filter((price) => price >= underlying * 0.5 && price <= underlying * 1.5);
-  const priceRange = Array.from(new Set([
-    ...Array.from({ length: 41 }, (_, index) => Number((underlying * (0.5 + index * 0.025)).toFixed(2))),
-    ...keyPoints.map((price) => Number(price.toFixed(2))),
-  ])).sort((a, b) => a - b);
+  const keyPoints = [
+    ...candidate.breakevens,
+    ...candidate.legs.filter((leg) => leg.optionType !== "STOCK").map((leg) => leg.strike),
+  ].filter((price) => price >= underlying * 0.5 && price <= underlying * 1.5);
+  const priceRange = Array.from(
+    new Set([
+      ...Array.from({ length: 41 }, (_, index) =>
+        Number((underlying * (0.5 + index * 0.025)).toFixed(2)),
+      ),
+      ...keyPoints.map((price) => Number(price.toFixed(2))),
+    ]),
+  ).sort((a, b) => a - b);
   return {
     ...candidate,
     payoffCurve: priceRange.map((spot) => ({
       underlyingPrice: Number(spot.toFixed(2)),
       pnl: Number(expiryPnl(candidate.legs, spot, fees, rate, dividend).toFixed(2)),
     })),
-    scenarios: makeScenarioGrid(candidate.legs, underlying, horizonDays(candidate.legs), targetDays, fees, rate, dividend),
+    scenarios: makeScenarioGrid(
+      candidate.legs,
+      underlying,
+      horizonDays(candidate.legs),
+      targetDays,
+      fees,
+      rate,
+      dividend,
+    ),
   };
 }
 
@@ -943,52 +1098,103 @@ export interface CandidateRevisionOptions {
 }
 
 /** Re-derives a candidate's cost, risk, payoff and Greeks after its legs were swapped for other strikes/expiries or re-quoted. */
-export function reviseCandidate(candidate: StrategyCandidate, legs: StrategyLeg[], options: CandidateRevisionOptions = {}): StrategyCandidate {
+export function reviseCandidate(
+  candidate: StrategyCandidate,
+  legs: StrategyLeg[],
+  options: CandidateRevisionOptions = {},
+): StrategyCandidate {
   const rate = options.riskFreeRate ?? DEFAULT_RATE;
   const dividend = options.dividendYield ?? 0;
   const underlying = options.underlyingPrice ?? candidate.underlyingPrice;
   const optionLegs = legs.filter((leg) => leg.optionType !== "STOCK");
-  const fees = optionLegs.reduce((sum, leg) => sum + leg.quantity * (options.feesPerContract ?? DEFAULT_FEE_PER_CONTRACT), 0);
+  const fees = optionLegs.reduce(
+    (sum, leg) => sum + leg.quantity * (options.feesPerContract ?? DEFAULT_FEE_PER_CONTRACT),
+    0,
+  );
   const risk = riskProfile(legs, fees, underlying, rate, dividend);
   const horizon = horizonDays(legs);
-  const parsedTarget = options.targetDate ? new Date(`${options.targetDate}T00:00:00Z`).getTime() : NaN;
+  const parsedTarget = options.targetDate
+    ? new Date(`${options.targetDate}T00:00:00Z`).getTime()
+    : NaN;
   const targetDays = Number.isFinite(parsedTarget) ? daysUntil(options.targetDate!) : horizon;
-  const ivMultiplier = options.expectedIvDirection === "rise" ? 1.15 : options.expectedIvDirection === "fall" ? 0.85 : 1;
-  const targetPnl = options.targetPrice && options.targetPrice > 0
-    ? modeledPnl(legs, options.targetPrice, Math.min(targetDays, horizon), fees, rate, dividend, ivMultiplier)
-    : candidate.targetPnl;
+  const ivMultiplier =
+    options.expectedIvDirection === "rise"
+      ? 1.15
+      : options.expectedIvDirection === "fall"
+        ? 0.85
+        : 1;
+  const targetPnl =
+    options.targetPrice && options.targetPrice > 0
+      ? modeledPnl(
+          legs,
+          options.targetPrice,
+          Math.min(targetDays, horizon),
+          fees,
+          rate,
+          dividend,
+          ivMultiplier,
+        )
+      : candidate.targetPnl;
   const maxLossFinite = Number.isFinite(risk.maxLoss) && risk.maxLoss > 0;
   const states = optionLegs.map((leg) => leg.quoteFreshness);
   const nearest = optionLegs.length
-    ? optionLegs.reduce((best, leg) => ((leg.daysToExpiration ?? 0) < (best.daysToExpiration ?? 0) ? leg : best), optionLegs[0])
+    ? optionLegs.reduce(
+        (best, leg) => ((leg.daysToExpiration ?? 0) < (best.daysToExpiration ?? 0) ? leg : best),
+        optionLegs[0],
+      )
     : undefined;
-  const sum = (pick: (leg: StrategyLeg) => number) => legs.reduce((total, leg) => total + sideSign(leg) * pick(leg) * leg.multiplier * leg.quantity, 0);
+  const sum = (pick: (leg: StrategyLeg) => number) =>
+    legs.reduce(
+      (total, leg) => total + sideSign(leg) * pick(leg) * leg.multiplier * leg.quantity,
+      0,
+    );
   const liquidity = optionLegs.length
     ? optionLegs.reduce((total, leg) => {
-      const spread = clamp(100 - leg.spreadPct * 5);
-      const activity = clamp(40 + 12 * Math.log10(Math.max(1, leg.volume)) + 8 * Math.log10(Math.max(1, leg.openInterest)));
-      return total + (spread * 0.7 + activity * 0.3) / optionLegs.length;
-    }, 0)
+        const spread = clamp(100 - leg.spreadPct * 5);
+        const activity = clamp(
+          40 +
+            12 * Math.log10(Math.max(1, leg.volume)) +
+            8 * Math.log10(Math.max(1, leg.openInterest)),
+        );
+        return total + (spread * 0.7 + activity * 0.3) / optionLegs.length;
+      }, 0)
     : candidate.liquidityScore;
 
-  return attachDetail({
-    ...candidate,
-    underlyingPrice: underlying,
-    expirationDate: nearest?.expirationDate ?? candidate.expirationDate,
-    dataFreshness: states.includes("STALE") ? "STALE" : states.includes("UNKNOWN") ? "UNKNOWN" : "FRESH",
-    legs,
-    netDebit: Number(netDebit(legs, fees).toFixed(2)),
-    estimatedFees: Number(fees.toFixed(2)),
-    maxProfit: risk.maxProfit === null ? null : Number(risk.maxProfit.toFixed(2)),
-    maxProfitUnbounded: risk.maxProfitUnbounded,
-    maxLoss: Number.isFinite(risk.maxLoss) ? Number(risk.maxLoss.toFixed(2)) : risk.maxLoss,
-    breakevens: risk.breakevens,
-    targetPnl: Number(targetPnl.toFixed(2)),
-    targetRewardRisk: maxLossFinite ? Number((targetPnl / risk.maxLoss).toFixed(2)) : 0,
-    modelImpliedProbabilityOfProfit: Number(impliedProbabilityOfProfit(legs, risk.breakevens, underlying, fees, rate, dividend).toFixed(4)),
-    netGreeks: { delta: sum((leg) => leg.delta), gamma: sum((leg) => leg.gamma), theta: sum((leg) => leg.theta), vega: sum((leg) => leg.vega) },
-    liquidityScore: Number(liquidity.toFixed(1)),
-  }, { riskFreeRate: rate, dividendYield: dividend } as StrategyRequest, Math.min(targetDays, horizon));
+  return attachDetail(
+    {
+      ...candidate,
+      underlyingPrice: underlying,
+      expirationDate: nearest?.expirationDate ?? candidate.expirationDate,
+      dataFreshness: states.includes("STALE")
+        ? "STALE"
+        : states.includes("UNKNOWN")
+          ? "UNKNOWN"
+          : "FRESH",
+      legs,
+      netDebit: Number(netDebit(legs, fees).toFixed(2)),
+      estimatedFees: Number(fees.toFixed(2)),
+      maxProfit: risk.maxProfit === null ? null : Number(risk.maxProfit.toFixed(2)),
+      maxProfitUnbounded: risk.maxProfitUnbounded,
+      maxLoss: Number.isFinite(risk.maxLoss) ? Number(risk.maxLoss.toFixed(2)) : risk.maxLoss,
+      breakevens: risk.breakevens,
+      targetPnl: Number(targetPnl.toFixed(2)),
+      targetRewardRisk: maxLossFinite ? Number((targetPnl / risk.maxLoss).toFixed(2)) : 0,
+      modelImpliedProbabilityOfProfit: Number(
+        impliedProbabilityOfProfit(legs, risk.breakevens, underlying, fees, rate, dividend).toFixed(
+          4,
+        ),
+      ),
+      netGreeks: {
+        delta: sum((leg) => leg.delta),
+        gamma: sum((leg) => leg.gamma),
+        theta: sum((leg) => leg.theta),
+        vega: sum((leg) => leg.vega),
+      },
+      liquidityScore: Number(liquidity.toFixed(1)),
+    },
+    { riskFreeRate: rate, dividendYield: dividend } as StrategyRequest,
+    Math.min(targetDays, horizon),
+  );
 }
 
 function addRejected(reasons: Map<string, number>, reason: string): void {
@@ -998,19 +1204,33 @@ function addRejected(reasons: Map<string, number>, reason: string): void {
 export function recommendOptionStrategies(
   contracts: ScreenedOptionContractItem[],
   request: StrategyRequest,
-  limit?: number
+  limit?: number,
 ): StrategyRecommendationResult {
   if (!request.symbol.trim()) throw new Error("symbol is required");
-  if (!Number.isFinite(request.targetPrice) || request.targetPrice <= 0) throw new Error("targetPrice must be positive");
-  if (!Number.isFinite(request.maxPlannedLoss) || request.maxPlannedLoss <= 0) throw new Error("maxPlannedLoss must be positive");
-  if (!Number.isFinite(request.minRewardRisk) || request.minRewardRisk < 0) throw new Error("minRewardRisk must be non-negative");
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) throw new Error("candidate limit must be a positive whole number");
-  if (request.maxStrikesPerSide !== undefined && (!Number.isInteger(request.maxStrikesPerSide) || request.maxStrikesPerSide < 1)) throw new Error("maxStrikesPerSide must be a positive whole number");
-  if (request.maxIronCondors !== undefined && (!Number.isInteger(request.maxIronCondors) || request.maxIronCondors < 0)) throw new Error("maxIronCondors must be a non-negative whole number");
+  if (!Number.isFinite(request.targetPrice) || request.targetPrice <= 0)
+    throw new Error("targetPrice must be positive");
+  if (!Number.isFinite(request.maxPlannedLoss) || request.maxPlannedLoss <= 0)
+    throw new Error("maxPlannedLoss must be positive");
+  if (!Number.isFinite(request.minRewardRisk) || request.minRewardRisk < 0)
+    throw new Error("minRewardRisk must be non-negative");
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1))
+    throw new Error("candidate limit must be a positive whole number");
+  if (
+    request.maxStrikesPerSide !== undefined &&
+    (!Number.isInteger(request.maxStrikesPerSide) || request.maxStrikesPerSide < 1)
+  )
+    throw new Error("maxStrikesPerSide must be a positive whole number");
+  if (
+    request.maxIronCondors !== undefined &&
+    (!Number.isInteger(request.maxIronCondors) || request.maxIronCondors < 0)
+  )
+    throw new Error("maxIronCondors must be a non-negative whole number");
   const minDte = request.minDte ?? 0;
   const maxDte = request.maxDte ?? Number.MAX_SAFE_INTEGER;
   if (!Number.isInteger(minDte) || minDte < 0 || !Number.isInteger(maxDte) || maxDte < minDte) {
-    throw new Error("DTE range must use whole days with a maximum greater than or equal to minimum");
+    throw new Error(
+      "DTE range must use whole days with a maximum greater than or equal to minimum",
+    );
   }
   const registry = defaultRegistry;
   const ledger = new EvaluationLedger(registry.list());
@@ -1020,46 +1240,90 @@ export function recommendOptionStrategies(
   // (schema boundaries reject it first, so engine callers see it only
   // when they built the request by hand).
   const strategyMode = resolveStrategyMode(request);
-  const selectedDefs = filterDefinitionsByMode(registry.list(), wanted, strategyMode, request.thesis);
-  const finish = (partial: Omit<StrategyRecommendationResult, "evaluations" | "nameLedger">): StrategyRecommendationResult => {
+  const selectedDefs = filterDefinitionsByMode(
+    registry.list(),
+    wanted,
+    strategyMode,
+    request.thesis,
+  );
+  const finish = (
+    partial: Omit<StrategyRecommendationResult, "evaluations" | "nameLedger">,
+  ): StrategyRecommendationResult => {
     const evaluations = ledger.report();
     return { ...partial, evaluations, nameLedger: buildNameLedger(evaluations) };
   };
 
   if (request.eventPolicy === "exclude" && !request.eventCalendar?.covered) {
-    registry.list().forEach((def) => ledger.onSkipped(def, "Skipped: event-risk exclusion cannot be verified without an event calendar."));
+    registry
+      .list()
+      .forEach((def) =>
+        ledger.onSkipped(
+          def,
+          "Skipped: event-risk exclusion cannot be verified without an event calendar.",
+        ),
+      );
     return finish({
       status: "no_candidates",
       request,
       generatedAt: new Date().toISOString(),
       modelVersion: "options-risk-v2",
       dataSource: "E*TRADE option-chain snapshot",
-      assumptions: ["Candidates were withheld because earnings/dividend calendar verification is unavailable."],
+      assumptions: [
+        "Candidates were withheld because earnings/dividend calendar verification is unavailable.",
+      ],
       scoreWeights: resolveScoreWeights(request.optimizationBias),
       candidates: [],
-      excluded: [{ reason: "Event-risk exclusion cannot be verified without an event calendar", count: contracts.length }],
+      excluded: [
+        {
+          reason: "Event-risk exclusion cannot be verified without an event calendar",
+          count: contracts.length,
+        },
+      ],
     });
   }
   const targetDays = daysUntil(request.targetDate);
-  const strategyDataMaxDte = Math.max(maxDte, ...selectedDefs.map((def) => def.dataHorizonDte ?? 0));
-  const normalized = contracts.filter((contract) =>
-    contract.underlyingSymbol.toUpperCase() === request.symbol.toUpperCase() &&
-    contract.daysToExpiration >= minDte &&
-    contract.daysToExpiration <= strategyDataMaxDte
+  const strategyDataMaxDte = Math.max(
+    maxDte,
+    ...selectedDefs.map((def) => def.dataHorizonDte ?? 0),
+  );
+  const normalized = contracts.filter(
+    (contract) =>
+      contract.underlyingSymbol.toUpperCase() === request.symbol.toUpperCase() &&
+      contract.daysToExpiration >= minDte &&
+      contract.daysToExpiration <= strategyDataMaxDte,
   );
   const byExpiry = new Map<string, ScreenedOptionContractItem[]>();
   for (const contract of normalized) {
-    byExpiry.set(contract.expirationDate, [...(byExpiry.get(contract.expirationDate) || []), contract]);
+    byExpiry.set(contract.expirationDate, [
+      ...(byExpiry.get(contract.expirationDate) || []),
+      contract,
+    ]);
   }
-  const closest = (items: ScreenedOptionContractItem[]) => items
-    .sort((a, b) => Math.abs(a.strikePrice - a.underlyingPrice) - Math.abs(b.strikePrice - b.underlyingPrice))
-    .slice(0, request.maxStrikesPerSide ?? items.length);
-  const chains: ChainView[] = Array.from(byExpiry.entries()).map(([expiration, items]) => ({
-    expiration,
-    dte: items[0].daysToExpiration,
-    calls: new Map(closest(items.filter((item) => item.optionType === "CALL")).map((item) => [item.strikePrice, item])),
-    puts: new Map(closest(items.filter((item) => item.optionType === "PUT")).map((item) => [item.strikePrice, item])),
-  })).sort((a, b) => a.dte - b.dte);
+  const closest = (items: ScreenedOptionContractItem[]) =>
+    items
+      .sort(
+        (a, b) =>
+          Math.abs(a.strikePrice - a.underlyingPrice) - Math.abs(b.strikePrice - b.underlyingPrice),
+      )
+      .slice(0, request.maxStrikesPerSide ?? items.length);
+  const chains: ChainView[] = Array.from(byExpiry.entries())
+    .map(([expiration, items]) => ({
+      expiration,
+      dte: items[0].daysToExpiration,
+      calls: new Map(
+        closest(items.filter((item) => item.optionType === "CALL")).map((item) => [
+          item.strikePrice,
+          item,
+        ]),
+      ),
+      puts: new Map(
+        closest(items.filter((item) => item.optionType === "PUT")).map((item) => [
+          item.strikePrice,
+          item,
+        ]),
+      ),
+    }))
+    .sort((a, b) => a.dte - b.dte);
   const context: StrategyContext = {
     request,
     symbol: request.symbol.toUpperCase(),
@@ -1087,36 +1351,61 @@ export function recommendOptionStrategies(
     // catalog declares that floor, and only that strategy receives those
     // extended expirations. For multi-expiry templates maxDte still bounds
     // eligible near legs (see template.expiryPairs).
-    const strategyNormalized = normalized.filter((contract) =>
-      contract.daysToExpiration <= maxDte ||
-      (def.dataHorizonDte !== undefined && contract.daysToExpiration <= def.dataHorizonDte)
+    const strategyNormalized = normalized.filter(
+      (contract) =>
+        contract.daysToExpiration <= maxDte ||
+        (def.dataHorizonDte !== undefined && contract.daysToExpiration <= def.dataHorizonDte),
     );
     const strategyByExpiry = new Map<string, ScreenedOptionContractItem[]>();
     for (const contract of strategyNormalized) {
-      strategyByExpiry.set(contract.expirationDate, [...(strategyByExpiry.get(contract.expirationDate) || []), contract]);
+      strategyByExpiry.set(contract.expirationDate, [
+        ...(strategyByExpiry.get(contract.expirationDate) || []),
+        contract,
+      ]);
     }
-    const strategyChains: ChainView[] = Array.from(strategyByExpiry.entries()).map(([expiration, items]) => ({
-      expiration,
-      dte: items[0].daysToExpiration,
-      calls: new Map(closest(items.filter((item) => item.optionType === "CALL")).map((item) => [item.strikePrice, item])),
-      puts: new Map(closest(items.filter((item) => item.optionType === "PUT")).map((item) => [item.strikePrice, item])),
-    })).sort((a, b) => a.dte - b.dte);
+    const strategyChains: ChainView[] = Array.from(strategyByExpiry.entries())
+      .map(([expiration, items]) => ({
+        expiration,
+        dte: items[0].daysToExpiration,
+        calls: new Map(
+          closest(items.filter((item) => item.optionType === "CALL")).map((item) => [
+            item.strikePrice,
+            item,
+          ]),
+        ),
+        puts: new Map(
+          closest(items.filter((item) => item.optionType === "PUT")).map((item) => [
+            item.strikePrice,
+            item,
+          ]),
+        ),
+      }))
+      .sort((a, b) => a.dte - b.dte);
     const strategyContext = { ...context, chains: strategyChains };
-    const strategyContractMap = new Map(strategyNormalized.map((contract) => [contractKey(contract), contract]));
+    const strategyContractMap = new Map(
+      strategyNormalized.map((contract) => [contractKey(contract), contract]),
+    );
     if (strategyContext.chains.length === 0) {
-      ledger.onSkipped(def, `Skipped: no ${context.symbol} option contracts are available inside the DTE window.`);
+      ledger.onSkipped(
+        def,
+        `Skipped: no ${context.symbol} option contracts are available inside the DTE window.`,
+      );
       continue;
     }
     if (def.id === "iron_condor" && request.maxIronCondors === 0) {
       ledger.onSkipped(def, "Skipped: iron condor generation is disabled (maxIronCondors = 0).");
       continue;
     }
-    const cap = def.id === "iron_condor" && request.maxIronCondors !== undefined ? request.maxIronCondors : DEFAULT_MAX_COMBINATIONS;
+    const cap =
+      def.id === "iron_condor" && request.maxIronCondors !== undefined
+        ? request.maxIronCondors
+        : DEFAULT_MAX_COMBINATIONS;
     const generated = def.generate(strategyContext, cap);
     ledger.onGenerated(def, generated.sets.length, generated.truncated, generated.skipReason);
     for (const legs of generated.sets) {
       const outcome = buildCandidate(def, legs, strategyContractMap, request, targetDays);
-      const reason = "candidate" in outcome ? runAcceptanceRules(outcome.candidate, request) : outcome.reason;
+      const reason =
+        "candidate" in outcome ? runAcceptanceRules(outcome.candidate, request) : outcome.reason;
       if (reason) {
         ledger.onRejected(def, reason);
         addRejected(rejected, reason);
@@ -1129,7 +1418,9 @@ export function recommendOptionStrategies(
     }
   }
 
-  candidates.sort((a, b) => b.score - a.score || b.liquidityScore - a.liquidityScore || a.id.localeCompare(b.id));
+  candidates.sort(
+    (a, b) => b.score - a.score || b.liquidityScore - a.liquidityScore || a.id.localeCompare(b.id),
+  );
   const selectedCandidates = limit === undefined ? candidates : candidates.slice(0, limit);
   const ranked = selectedCandidates.map((candidate, index) => {
     const withRank = { ...candidate, rank: index + 1 };
@@ -1162,7 +1453,7 @@ function buildNoViewCandidate(
   def: StrategyDefinition,
   legs: StrategyLeg[],
   contractMap: Map<string, ScreenedOptionContractItem>,
-  request: NoViewStrategyRequest
+  request: NoViewStrategyRequest,
 ): NoViewBuildOutcome {
   const built = buildCandidateCore(def, legs, contractMap, request);
   if ("reason" in built) return built;
@@ -1178,9 +1469,8 @@ function buildNoViewCandidate(
   // structure's own payoff — expiry-native, no view anywhere. Unbounded
   // profit records null, never Infinity; the POP and max-loss gates
   // carry those structures instead.
-  const structureRewardRisk = risk.maxProfit === null
-    ? null
-    : Number((risk.maxProfit / risk.maxLoss).toFixed(2));
+  const structureRewardRisk =
+    risk.maxProfit === null ? null : Number((risk.maxProfit / risk.maxLoss).toFixed(2));
   const weights = resolveNoViewScoreWeights(request.optimizationBias);
   const scoreBreakdown: NoViewScoreBreakdown = {
     popAlignment: core.popAlignment,
@@ -1190,7 +1480,10 @@ function buildNoViewCandidate(
     freshness: core.freshnessScore,
     weights,
   };
-  const score = NO_VIEW_SCORE_COMPONENTS.reduce((sum, key) => sum + scoreBreakdown[key] * weights[key], 0);
+  const score = NO_VIEW_SCORE_COMPONENTS.reduce(
+    (sum, key) => sum + scoreBreakdown[key] * weights[key],
+    0,
+  );
   // The strategy type's declared posture is descriptive metadata about
   // the structure (a bull put spread is a bullish-leaning TYPE); it is
   // never an inferred view of the symbol.
@@ -1222,8 +1515,14 @@ function buildNoViewCandidate(
       breakevens: risk.breakevens,
       modelImpliedProbabilityOfProfit: Number(core.modelImpliedProbabilityOfProfit.toFixed(4)),
       netGreeks: {
-        delta: legs.reduce((sum, leg) => sum + sideSign(leg) * leg.delta * leg.multiplier * leg.quantity, 0),
-        gamma: legs.reduce((sum, leg) => sum + sideSign(leg) * leg.gamma * leg.multiplier * leg.quantity, 0),
+        delta: legs.reduce(
+          (sum, leg) => sum + sideSign(leg) * leg.delta * leg.multiplier * leg.quantity,
+          0,
+        ),
+        gamma: legs.reduce(
+          (sum, leg) => sum + sideSign(leg) * leg.gamma * leg.multiplier * leg.quantity,
+          0,
+        ),
         theta: core.netTheta,
         vega: core.netVega,
       },
@@ -1256,22 +1555,40 @@ function buildNoViewCandidate(
 export function recommendNoViewStrategies(
   contracts: ScreenedOptionContractItem[],
   request: NoViewStrategyRequest,
-  limit?: number
+  limit?: number,
 ): NoViewRecommendationResult {
   if (!request.symbol.trim()) throw new Error("symbol is required");
-  if (!Number.isFinite(request.maxPlannedLoss) || request.maxPlannedLoss <= 0) throw new Error("maxPlannedLoss must be positive");
-  if (!Number.isFinite(request.minRewardRisk) || request.minRewardRisk < 0) throw new Error("minRewardRisk must be non-negative");
-  const minProbabilityOfProfit = request.minProbabilityOfProfit ?? NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT;
-  if (!Number.isFinite(minProbabilityOfProfit) || minProbabilityOfProfit <= 0 || minProbabilityOfProfit > 1) {
+  if (!Number.isFinite(request.maxPlannedLoss) || request.maxPlannedLoss <= 0)
+    throw new Error("maxPlannedLoss must be positive");
+  if (!Number.isFinite(request.minRewardRisk) || request.minRewardRisk < 0)
+    throw new Error("minRewardRisk must be non-negative");
+  const minProbabilityOfProfit =
+    request.minProbabilityOfProfit ?? NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT;
+  if (
+    !Number.isFinite(minProbabilityOfProfit) ||
+    minProbabilityOfProfit <= 0 ||
+    minProbabilityOfProfit > 1
+  ) {
     throw new Error("minProbabilityOfProfit must be greater than 0 and at most 1");
   }
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) throw new Error("candidate limit must be a positive whole number");
-  if (request.maxStrikesPerSide !== undefined && (!Number.isInteger(request.maxStrikesPerSide) || request.maxStrikesPerSide < 1)) throw new Error("maxStrikesPerSide must be a positive whole number");
-  if (request.maxIronCondors !== undefined && (!Number.isInteger(request.maxIronCondors) || request.maxIronCondors < 0)) throw new Error("maxIronCondors must be a non-negative whole number");
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1))
+    throw new Error("candidate limit must be a positive whole number");
+  if (
+    request.maxStrikesPerSide !== undefined &&
+    (!Number.isInteger(request.maxStrikesPerSide) || request.maxStrikesPerSide < 1)
+  )
+    throw new Error("maxStrikesPerSide must be a positive whole number");
+  if (
+    request.maxIronCondors !== undefined &&
+    (!Number.isInteger(request.maxIronCondors) || request.maxIronCondors < 0)
+  )
+    throw new Error("maxIronCondors must be a non-negative whole number");
   const minDte = request.minDte ?? 0;
   const maxDte = request.maxDte ?? Number.MAX_SAFE_INTEGER;
   if (!Number.isInteger(minDte) || minDte < 0 || !Number.isInteger(maxDte) || maxDte < minDte) {
-    throw new Error("DTE range must use whole days with a maximum greater than or equal to minimum");
+    throw new Error(
+      "DTE range must use whole days with a maximum greater than or equal to minimum",
+    );
   }
   // The constraint set with its defaults resolved, used for gate
   // evaluation and generation. The caller's object is echoed verbatim
@@ -1286,13 +1603,22 @@ export function recommendNoViewStrategies(
   const ledger = new EvaluationLedger(registry.list());
   const wanted = new Set(registry.resolveMany(effectiveRequest.allowedStrategies ?? []).ids);
   const selectedDefs = registry.list().filter((def) => wanted.has(def.id));
-  const finish = (partial: Omit<NoViewRecommendationResult, "evaluations" | "nameLedger">): NoViewRecommendationResult => {
+  const finish = (
+    partial: Omit<NoViewRecommendationResult, "evaluations" | "nameLedger">,
+  ): NoViewRecommendationResult => {
     const evaluations = ledger.report();
     return { ...partial, evaluations, nameLedger: buildNameLedger(evaluations) };
   };
 
   if (request.eventPolicy === "exclude" && !request.eventCalendar?.covered) {
-    registry.list().forEach((def) => ledger.onSkipped(def, "Skipped: event-risk exclusion cannot be verified without an event calendar."));
+    registry
+      .list()
+      .forEach((def) =>
+        ledger.onSkipped(
+          def,
+          "Skipped: event-risk exclusion cannot be verified without an event calendar.",
+        ),
+      );
     return finish({
       status: "no_candidates",
       request,
@@ -1301,31 +1627,61 @@ export function recommendNoViewStrategies(
       scoreModel: NO_VIEW_SCORE_MODEL,
       expectedIvDirection: NO_VIEW_EXPECTED_IV_DIRECTION,
       dataSource: "E*TRADE option-chain snapshot",
-      assumptions: ["Candidates were withheld because earnings/dividend calendar verification is unavailable."],
+      assumptions: [
+        "Candidates were withheld because earnings/dividend calendar verification is unavailable.",
+      ],
       scoreWeights: resolveNoViewScoreWeights(request.optimizationBias),
       candidates: [],
-      excluded: [{ reason: "Event-risk exclusion cannot be verified without an event calendar", count: contracts.length }],
+      excluded: [
+        {
+          reason: "Event-risk exclusion cannot be verified without an event calendar",
+          count: contracts.length,
+        },
+      ],
     });
   }
-  const strategyDataMaxDte = Math.max(maxDte, ...selectedDefs.map((def) => def.dataHorizonDte ?? 0));
-  const normalized = contracts.filter((contract) =>
-    contract.underlyingSymbol.toUpperCase() === request.symbol.toUpperCase() &&
-    contract.daysToExpiration >= minDte &&
-    contract.daysToExpiration <= strategyDataMaxDte
+  const strategyDataMaxDte = Math.max(
+    maxDte,
+    ...selectedDefs.map((def) => def.dataHorizonDte ?? 0),
+  );
+  const normalized = contracts.filter(
+    (contract) =>
+      contract.underlyingSymbol.toUpperCase() === request.symbol.toUpperCase() &&
+      contract.daysToExpiration >= minDte &&
+      contract.daysToExpiration <= strategyDataMaxDte,
   );
   const byExpiry = new Map<string, ScreenedOptionContractItem[]>();
   for (const contract of normalized) {
-    byExpiry.set(contract.expirationDate, [...(byExpiry.get(contract.expirationDate) || []), contract]);
+    byExpiry.set(contract.expirationDate, [
+      ...(byExpiry.get(contract.expirationDate) || []),
+      contract,
+    ]);
   }
-  const closest = (items: ScreenedOptionContractItem[]) => items
-    .sort((a, b) => Math.abs(a.strikePrice - a.underlyingPrice) - Math.abs(b.strikePrice - b.underlyingPrice))
-    .slice(0, request.maxStrikesPerSide ?? items.length);
-  const chains: ChainView[] = Array.from(byExpiry.entries()).map(([expiration, items]) => ({
-    expiration,
-    dte: items[0].daysToExpiration,
-    calls: new Map(closest(items.filter((item) => item.optionType === "CALL")).map((item) => [item.strikePrice, item])),
-    puts: new Map(closest(items.filter((item) => item.optionType === "PUT")).map((item) => [item.strikePrice, item])),
-  })).sort((a, b) => a.dte - b.dte);
+  const closest = (items: ScreenedOptionContractItem[]) =>
+    items
+      .sort(
+        (a, b) =>
+          Math.abs(a.strikePrice - a.underlyingPrice) - Math.abs(b.strikePrice - b.underlyingPrice),
+      )
+      .slice(0, request.maxStrikesPerSide ?? items.length);
+  const chains: ChainView[] = Array.from(byExpiry.entries())
+    .map(([expiration, items]) => ({
+      expiration,
+      dte: items[0].daysToExpiration,
+      calls: new Map(
+        closest(items.filter((item) => item.optionType === "CALL")).map((item) => [
+          item.strikePrice,
+          item,
+        ]),
+      ),
+      puts: new Map(
+        closest(items.filter((item) => item.optionType === "PUT")).map((item) => [
+          item.strikePrice,
+          item,
+        ]),
+      ),
+    }))
+    .sort((a, b) => a.dte - b.dte);
   const context: StrategyContext = {
     request: effectiveRequest,
     symbol: request.symbol.toUpperCase(),
@@ -1344,36 +1700,63 @@ export function recommendNoViewStrategies(
     }
     // No view filter: every selected definition is eligible. The mode
     // ranks structures under constraints; it does not express a view.
-    const strategyNormalized = normalized.filter((contract) =>
-      contract.daysToExpiration <= maxDte ||
-      (def.dataHorizonDte !== undefined && contract.daysToExpiration <= def.dataHorizonDte)
+    const strategyNormalized = normalized.filter(
+      (contract) =>
+        contract.daysToExpiration <= maxDte ||
+        (def.dataHorizonDte !== undefined && contract.daysToExpiration <= def.dataHorizonDte),
     );
     const strategyByExpiry = new Map<string, ScreenedOptionContractItem[]>();
     for (const contract of strategyNormalized) {
-      strategyByExpiry.set(contract.expirationDate, [...(strategyByExpiry.get(contract.expirationDate) || []), contract]);
+      strategyByExpiry.set(contract.expirationDate, [
+        ...(strategyByExpiry.get(contract.expirationDate) || []),
+        contract,
+      ]);
     }
-    const strategyChains: ChainView[] = Array.from(strategyByExpiry.entries()).map(([expiration, items]) => ({
-      expiration,
-      dte: items[0].daysToExpiration,
-      calls: new Map(closest(items.filter((item) => item.optionType === "CALL")).map((item) => [item.strikePrice, item])),
-      puts: new Map(closest(items.filter((item) => item.optionType === "PUT")).map((item) => [item.strikePrice, item])),
-    })).sort((a, b) => a.dte - b.dte);
+    const strategyChains: ChainView[] = Array.from(strategyByExpiry.entries())
+      .map(([expiration, items]) => ({
+        expiration,
+        dte: items[0].daysToExpiration,
+        calls: new Map(
+          closest(items.filter((item) => item.optionType === "CALL")).map((item) => [
+            item.strikePrice,
+            item,
+          ]),
+        ),
+        puts: new Map(
+          closest(items.filter((item) => item.optionType === "PUT")).map((item) => [
+            item.strikePrice,
+            item,
+          ]),
+        ),
+      }))
+      .sort((a, b) => a.dte - b.dte);
     const strategyContext = { ...context, chains: strategyChains };
-    const strategyContractMap = new Map(strategyNormalized.map((contract) => [contractKey(contract), contract]));
+    const strategyContractMap = new Map(
+      strategyNormalized.map((contract) => [contractKey(contract), contract]),
+    );
     if (strategyContext.chains.length === 0) {
-      ledger.onSkipped(def, `Skipped: no ${context.symbol} option contracts are available inside the DTE window.`);
+      ledger.onSkipped(
+        def,
+        `Skipped: no ${context.symbol} option contracts are available inside the DTE window.`,
+      );
       continue;
     }
     if (def.id === "iron_condor" && request.maxIronCondors === 0) {
       ledger.onSkipped(def, "Skipped: iron condor generation is disabled (maxIronCondors = 0).");
       continue;
     }
-    const cap = def.id === "iron_condor" && request.maxIronCondors !== undefined ? request.maxIronCondors : DEFAULT_MAX_COMBINATIONS;
+    const cap =
+      def.id === "iron_condor" && request.maxIronCondors !== undefined
+        ? request.maxIronCondors
+        : DEFAULT_MAX_COMBINATIONS;
     const generated = def.generate(strategyContext, cap);
     ledger.onGenerated(def, generated.sets.length, generated.truncated, generated.skipReason);
     for (const legs of generated.sets) {
       const outcome = buildNoViewCandidate(def, legs, strategyContractMap, effectiveRequest);
-      const reason = "candidate" in outcome ? runNoViewAcceptanceRules(outcome.candidate, effectiveRequest) : outcome.reason;
+      const reason =
+        "candidate" in outcome
+          ? runNoViewAcceptanceRules(outcome.candidate, effectiveRequest)
+          : outcome.reason;
       if (reason) {
         ledger.onRejected(def, reason);
         addRejected(rejected, reason);
@@ -1386,13 +1769,17 @@ export function recommendNoViewStrategies(
     }
   }
 
-  candidates.sort((a, b) => b.score - a.score || b.liquidityScore - a.liquidityScore || a.id.localeCompare(b.id));
+  candidates.sort(
+    (a, b) => b.score - a.score || b.liquidityScore - a.liquidityScore || a.id.localeCompare(b.id),
+  );
   const selectedCandidates = limit === undefined ? candidates : candidates.slice(0, limit);
   const ranked = selectedCandidates.map((candidate, index) => {
     const withRank = { ...candidate, rank: index + 1 };
     // No view date exists: detail is anchored to the candidate's own
     // expiry — which is also how POP and breakevens are computed.
-    return index < DETAIL_LIMIT ? attachDetail(withRank, request, horizonDays(candidate.legs)) : withRank;
+    return index < DETAIL_LIMIT
+      ? attachDetail(withRank, request, horizonDays(candidate.legs))
+      : withRank;
   });
   const assumptions = [
     "No user view was supplied, derived, or inferred for this run: ranking uses the no-view-v1 score model (POP, cushion, liquidity, theta burden, freshness) under the stated constraints only.",

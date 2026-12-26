@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { RESEARCH_TASK_HEARTBEAT_MS } from "../../supravia/adapters/orchestratorWorkerHost";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../config/researchTaskHeartbeat";
 import {
   AUTOPILOT_STATE_KEY,
   getAutopilotState as getAutopilotStateModule,
@@ -16,8 +16,16 @@ import {
   type AutopilotDeps,
 } from "../../../services/autopilotPolicy";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
-import { createReportConfirmation as createReportConfirmationModule, sendReportEmail as sendReportEmailModule, sendReportWebhook as sendReportWebhookModule, type ReportDispatchDeps } from "@supra/pub/research";
-import { runResearchAndPublish as runResearchAndPublishModule, type ResearchPublishDeps } from "@supra/res/research-publish";
+import {
+  createReportConfirmation as createReportConfirmationModule,
+  sendReportEmail as sendReportEmailModule,
+  sendReportWebhook as sendReportWebhookModule,
+  type ReportDispatchDeps,
+} from "@supra/pub/research";
+import {
+  runResearchAndPublish as runResearchAndPublishModule,
+  type ResearchPublishDeps,
+} from "@supra/res/research-publish";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
 import { resolveSupraSet } from "@supra/set";
 import {
@@ -51,24 +59,43 @@ export const scheduledAgentResearchService = {
   },
 
   /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportEmail); Issue #7215 — the same leg on this host, for the direct research publish. */
-  async sendReportEmail(this: ScheduledAgentRuntime, 
+  async sendReportEmail(
+    this: ScheduledAgentRuntime,
     recipient: string,
     title: string,
     fileName: string,
     attachmentBase64: string,
     userLogin: string,
   ): Promise<boolean> {
-    return sendReportEmailModule(undefined, undefined, this.reportDispatchContext(), recipient, title, fileName, attachmentBase64, userLogin);
+    return sendReportEmailModule(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      recipient,
+      title,
+      fileName,
+      attachmentBase64,
+      userLogin,
+    );
   },
 
   /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (sendReportWebhook); Issue #7215 — the same leg on this host, for the direct research publish. */
-  async sendReportWebhook(this: ScheduledAgentRuntime, 
+  async sendReportWebhook(
+    this: ScheduledAgentRuntime,
     title: string,
     query: string,
     sheets: Array<{ name: string; rows: Array<Record<string, unknown>> }>,
     userLogin: string,
   ): Promise<{ success: boolean; status?: number; error?: string; notConfigured?: boolean }> {
-    return sendReportWebhookModule(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
+    return sendReportWebhookModule(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      title,
+      query,
+      sheets,
+      userLogin,
+    );
   },
 
   /**
@@ -83,13 +110,23 @@ export const scheduledAgentResearchService = {
   },
 
   /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation); Issue #7215 — the same write on this host, for the direct research publish. */
-  createReportConfirmation(this: ScheduledAgentRuntime, 
+  createReportConfirmation(
+    this: ScheduledAgentRuntime,
     kind: "email" | "webhook",
     payloadJson: string,
     reportId?: string | null,
     createdBy?: string | null,
   ): string | Promise<string> {
-    return createReportConfirmationModule(undefined, undefined, this.reportDispatchContext(), REPORT_CONFIRMATION_TTL_MS, kind, payloadJson, reportId, createdBy);
+    return createReportConfirmationModule(
+      undefined,
+      undefined,
+      this.reportDispatchContext(),
+      REPORT_CONFIRMATION_TTL_MS,
+      kind,
+      payloadJson,
+      reportId,
+      createdBy,
+    );
   },
 
   /**
@@ -115,7 +152,8 @@ export const scheduledAgentResearchService = {
    * engine's execute leg and the step deps both call this bound
    * entry; the direct research schedule run passes it through.
    */
-  async runResearchAndPublish(this: ScheduledAgentRuntime, 
+  async runResearchAndPublish(
+    this: ScheduledAgentRuntime,
     trigger: "manual" | "scheduled",
     userLogin?: string,
     selection?: Parameters<typeof runResearchAndPublishModule>[6],
@@ -129,7 +167,15 @@ export const scheduledAgentResearchService = {
     taskId?: string | null;
     executionPath?: unknown;
   }> {
-    return runResearchAndPublishModule(undefined, undefined, this.researchPublishContext(), RESEARCH_TASK_HEARTBEAT_MS, trigger, userLogin, selection);
+    return runResearchAndPublishModule(
+      undefined,
+      undefined,
+      this.researchPublishContext(),
+      RESEARCH_TASK_HEARTBEAT_MS,
+      trigger,
+      userLogin,
+      selection,
+    );
   },
 
   /**
@@ -147,12 +193,22 @@ export const scheduledAgentResearchService = {
 
   /** Issue #992: service src/services/autopilotPolicy.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
   async getAutopilotState(this: ScheduledAgentRuntime): Promise<{ running: boolean }> {
-    return getAutopilotStateModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
+    return getAutopilotStateModule(
+      undefined,
+      undefined,
+      this.autopilotContext(),
+      AUTOPILOT_STATE_KEY,
+    );
   },
 
   /** Issue #992: service src/services/autopilotPolicy.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
   async incrementAutopilotOrdersToday(this: ScheduledAgentRuntime): Promise<void> {
-    return incrementAutopilotOrdersTodayModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
+    return incrementAutopilotOrdersTodayModule(
+      undefined,
+      undefined,
+      this.autopilotContext(),
+      AUTOPILOT_STATE_KEY,
+    );
   },
 
   /** Issue #7215 — the direct research-run deps for this host (core/research.ts). */

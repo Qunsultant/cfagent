@@ -7,6 +7,14 @@
  * re-exports everything here, so existing consumers keep their path.
  */
 import type { SectorId } from "../supra/suprareg/catalogue/sectors";
+import type { NasdaqExchange } from "@supra/tap";
+
+export interface IndexMember {
+  symbol: string;
+  name?: string;
+  sector?: string;
+  exchange?: NasdaqExchange;
+}
 
 /**
  * Indexes this port serves. `sp100` is the S&P 100 (100 names).
@@ -30,13 +38,11 @@ export type IndexId =
   | "lev_etf"
   | SectorId;
 
-
 /** Default freshness budgets: ETF files refresh daily, Wikipedia weekly. */
 export const DEFAULT_MAX_AGE_DAYS: Record<"wikipedia" | "holdings", number> = {
   wikipedia: 10,
   holdings: 3,
 };
-
 
 /**
  * Issue #7358 — the per-index minimum member count: a snapshot
@@ -84,7 +90,6 @@ export interface WikipediaLayout {
   sectorCol: number;
   exchangeCol: number | null;
 }
-
 
 /**
  * Verified against the live pages 2026-10-27 (column layouts, not

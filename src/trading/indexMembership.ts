@@ -62,11 +62,7 @@ import type { NasdaqExchange, NasdaqStockListing } from "@supra/tap";
 import type { ETradeQuote, StockScreenerFilter } from "../types";
 import { resolveUniverse } from "./universes";
 import { DynamicMarketScreener } from "./screener";
-import {
-  acquireUniverse,
-  screenUniverse,
-  type QuoteScreenerDeps,
-} from "./screenerPipeline";
+import { acquireUniverse, screenUniverse, type QuoteScreenerDeps } from "./screenerPipeline";
 import { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId } from "../supra/suprareg/catalogue/sectors";
 import {
   DEFAULT_MAX_AGE_DAYS,
@@ -89,9 +85,7 @@ export { SECTOR_GICS_NAME, SECTOR_IDS, type SectorId };
  * or a table edit may differ in case; the sector name is a
  * label, not an identity, so matching is normalized.
  */
-export function sectorIdForGicsName(
-  name: string | undefined
-): SectorId | undefined {
+export function sectorIdForGicsName(name: string | undefined): SectorId | undefined {
   if (!name) return undefined;
   const norm = name.trim().toLowerCase();
   for (const id of SECTOR_IDS) {
@@ -119,12 +113,8 @@ export const SECTOR_SPDR_ETF: Record<SectorId, string> = {
   "sector-real-estate": "XLRE",
 };
 
-export interface IndexMember {
-  symbol: string;
-  name?: string;
-  sector?: string;
-  exchange?: NasdaqExchange;
-}
+export type { IndexMember } from "./indexMembershipConfig";
+import type { IndexMember } from "./indexMembershipConfig";
 
 export interface IndexMembership {
   index: IndexId;
@@ -150,10 +140,10 @@ export class StaleIndexMembershipError extends Error {
   constructor(
     public readonly index: IndexId,
     public readonly snapshotDate: string,
-    public readonly maxAgeDays: number
+    public readonly maxAgeDays: number,
   ) {
     super(
-      `Index membership for ${index} is stale: snapshot ${snapshotDate} is older than ${maxAgeDays} days. Refusing to serve it silently — refresh the source or allow stale explicitly.`
+      `Index membership for ${index} is stale: snapshot ${snapshotDate} is older than ${maxAgeDays} days. Refusing to serve it silently — refresh the source or allow stale explicitly.`,
     );
     this.name = "StaleIndexMembershipError";
   }
@@ -190,11 +180,7 @@ export function mapExchange(raw: string | undefined): NasdaqExchange | undefined
   const v = raw.trim().toUpperCase();
   if (v === "NASDAQ") return "nasdaq";
   if (v === "NYSE" || v === "NEW YORK STOCK EXCHANGE") return "nyse";
-  if (
-    v === "AMEX" ||
-    v === "NYSE AMERICAN" ||
-    v === "AMERICAN STOCK EXCHANGE"
-  ) {
+  if (v === "AMEX" || v === "NYSE AMERICAN" || v === "AMERICAN STOCK EXCHANGE") {
     return "amex";
   }
   return undefined;
@@ -205,8 +191,7 @@ export function mapExchange(raw: string | undefined): NasdaqExchange | undefined
 // ---------------------------------------------------------------------------
 
 function daysBetween(a: string, b: string): number {
-  const ms =
-    Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);
+  const ms = Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`);
   return Math.floor(ms / 86_400_000);
 }
 
@@ -214,11 +199,10 @@ function daysBetween(a: string, b: string): number {
 export function isStaleSnapshot(
   snapshotDate: string,
   maxAgeDays: number,
-  now: string = new Date().toISOString().slice(0, 10)
+  now: string = new Date().toISOString().slice(0, 10),
 ): boolean {
   return daysBetween(snapshotDate, now) > maxAgeDays;
 }
-
 
 // ---------------------------------------------------------------------------
 // HTML table parsing (Wikipedia adapter)
@@ -252,7 +236,7 @@ export function stripTags(cell: string): string {
   }
   text = text.replace(
     /&(amp|lt|gt|quot|nbsp|#39|#x27);/g,
-    (match) => HTML_ENTITIES[match.slice(1, -1)] ?? match
+    (match) => HTML_ENTITIES[match.slice(1, -1)] ?? match,
   );
   return text
     .replace(/[<>]/g, "")
@@ -264,21 +248,17 @@ export function stripTags(cell: string): string {
 function parseHtmlRows(html: string): string[][] {
   const tables = [...html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)];
   for (const [, body] of tables) {
-    const rows = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(
-      ([, row]) =>
-        [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(([, c]) =>
-          stripTags(c)
-        )
+    const rows = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, row]) =>
+      [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(([, c]) => stripTags(c)),
     );
     const header = rows[0] ?? [];
     const hasSymbol = header.some(
-      (h) => h.toLowerCase() === "symbol" || h.toLowerCase() === "ticker"
+      (h) => h.toLowerCase() === "symbol" || h.toLowerCase() === "ticker",
     );
     if (hasSymbol && rows.length > 1) return rows;
   }
   throw new Error("No Wikipedia component table found in fetched HTML");
 }
-
 
 export type WikipediaFetcher = (url: string) => Promise<string>;
 
@@ -289,7 +269,7 @@ function rowsToMembers(
   nameCol: number,
   sectorCol: number,
   exchangeCol: number | null,
-  sectorFilter?: (sector: string | undefined) => boolean
+  sectorFilter?: (sector: string | undefined) => boolean,
 ): IndexMember[] {
   const symbols: IndexMember[] = [];
   for (const row of rows.slice(1)) {
@@ -307,8 +287,7 @@ function rowsToMembers(
       symbol,
       name: row[nameCol] || undefined,
       sector,
-      exchange:
-        exchangeCol !== null ? mapExchange(row[exchangeCol]) : undefined,
+      exchange: exchangeCol !== null ? mapExchange(row[exchangeCol]) : undefined,
     });
   }
   return symbols;
@@ -346,9 +325,7 @@ export function createWikipediaIndexMembershipAdapter(
       // column — no second taxonomy, no invented list.
       if (isSectorIndex(index)) {
         const layout = layouts.sp500 as WikipediaLayout;
-        const html = await fetchCached(
-          `https://en.wikipedia.org/wiki/${layout.page}`
-        );
+        const html = await fetchCached(`https://en.wikipedia.org/wiki/${layout.page}`);
         const rows = parseHtmlRows(html);
         const symbols = rowsToMembers(
           rows,
@@ -356,11 +333,11 @@ export function createWikipediaIndexMembershipAdapter(
           layout.nameCol,
           layout.sectorCol,
           layout.exchangeCol,
-          (sector) => sectorIdForGicsName(sector) === index
+          (sector) => sectorIdForGicsName(sector) === index,
         );
         if (symbols.length === 0) {
           throw new Error(
-            `Wikipedia table for ${index} yielded no members — refusing an empty list`
+            `Wikipedia table for ${index} yielded no members — refusing an empty list`,
           );
         }
         return {
@@ -372,28 +349,23 @@ export function createWikipediaIndexMembershipAdapter(
           derivedFromHoldings: false,
         };
       }
-      const layout =
-        layouts[index as keyof typeof layouts] as WikipediaLayout | undefined;
+      const layout = layouts[index as keyof typeof layouts] as WikipediaLayout | undefined;
       if (!layout) {
         throw new UnknownIndexError(
-          `${index} is not served by the Wikipedia adapter (use the holdings adapter)`
+          `${index} is not served by the Wikipedia adapter (use the holdings adapter)`,
         );
       }
-      const html = await fetchCached(
-        `https://en.wikipedia.org/wiki/${layout.page}`
-      );
+      const html = await fetchCached(`https://en.wikipedia.org/wiki/${layout.page}`);
       const rows = parseHtmlRows(html);
       const symbols = rowsToMembers(
         rows,
         layout.symbolCol,
         layout.nameCol,
         layout.sectorCol,
-        layout.exchangeCol
+        layout.exchangeCol,
       );
       if (symbols.length === 0) {
-        throw new Error(
-          `Wikipedia table for ${index} yielded no members — refusing an empty list`
-        );
+        throw new Error(`Wikipedia table for ${index} yielded no members — refusing an empty list`);
       }
       return {
         index,
@@ -459,14 +431,11 @@ const MONTHS: Record<string, string> = {
 };
 
 /** iShares files carry an "as of" date in metadata rows; parse it if present. */
-export function parseHoldingsAsOfDate(
-  text: string,
-  fallback: string
-): string {
+export function parseHoldingsAsOfDate(text: string, fallback: string): string {
   const iso = text.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
   const long = text.match(
-    /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})/i
+    /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})/i,
   );
   if (long) {
     const month = MONTHS[long[1].toLowerCase()];
@@ -477,7 +446,6 @@ export function parseHoldingsAsOfDate(
 }
 
 export type HoldingsFetcher = (etf: string) => Promise<string>;
-
 
 /**
  * Parse one holdings file into its as-of date + equity members.
@@ -490,15 +458,13 @@ export type HoldingsFetcher = (etf: string) => Promise<string>;
 function parseHoldingsFile(
   text: string,
   fallbackDate: string,
-  label: string
+  label: string,
 ): { snapshotDate: string; members: IndexMember[] } {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  const headerIdx = lines.findIndex(
-    (l) => parseCsvLine(l)[0]?.toLowerCase() === "ticker"
-  );
+  const headerIdx = lines.findIndex((l) => parseCsvLine(l)[0]?.toLowerCase() === "ticker");
   if (headerIdx === -1) {
     throw new Error(
-      `Holdings file for ${label} has no Ticker header row — refusing to guess columns`
+      `Holdings file for ${label} has no Ticker header row — refusing to guess columns`,
     );
   }
   const header = parseCsvLine(lines[headerIdx]).map((h) => h.toLowerCase());
@@ -508,10 +474,7 @@ function parseHoldingsFile(
   const assetCol = col("asset class");
   const sectorCol = col("sector");
   const exchangeCol = col("exchange");
-  const snapshotDate = parseHoldingsAsOfDate(
-    lines.slice(0, headerIdx).join("\n"),
-    fallbackDate
-  );
+  const snapshotDate = parseHoldingsAsOfDate(lines.slice(0, headerIdx).join("\n"), fallbackDate);
   const members: IndexMember[] = [];
   for (const line of lines.slice(headerIdx + 1)) {
     const row = parseCsvLine(line);
@@ -533,8 +496,7 @@ function parseHoldingsFile(
       symbol,
       name: nameCol !== -1 ? row[nameCol] || undefined : undefined,
       sector: sectorCol !== -1 ? row[sectorCol] || undefined : undefined,
-      exchange:
-        exchangeCol !== -1 ? mapExchange(row[exchangeCol]) : undefined,
+      exchange: exchangeCol !== -1 ? mapExchange(row[exchangeCol]) : undefined,
     });
   }
   return { snapshotDate, members };
@@ -572,10 +534,7 @@ export function createEtfHoldingsIndexMembershipAdapter(
       // construction, so an overlap is a data anomaly, not a
       // second member.
       if (index === "russell3000") {
-        const [iwbText, iwmText] = await Promise.all([
-          fetchCsv("IWB"),
-          fetchCsv("IWM"),
-        ]);
+        const [iwbText, iwmText] = await Promise.all([fetchCsv("IWB"), fetchCsv("IWM")]);
         const iwb = parseHoldingsFile(iwbText, today, "IWB");
         const iwm = parseHoldingsFile(iwmText, today, "IWM");
         const bySymbol = new Map<string, IndexMember>();
@@ -585,14 +544,10 @@ export function createEtfHoldingsIndexMembershipAdapter(
         }
         const symbols = [...bySymbol.values()];
         if (symbols.length === 0) {
-          throw new Error(
-            "Russell 3000 union yielded no equity members — refusing an empty list"
-          );
+          throw new Error("Russell 3000 union yielded no equity members — refusing an empty list");
         }
         const snapshotDate =
-          iwb.snapshotDate < iwm.snapshotDate
-            ? iwb.snapshotDate
-            : iwm.snapshotDate;
+          iwb.snapshotDate < iwm.snapshotDate ? iwb.snapshotDate : iwm.snapshotDate;
         return {
           index,
           snapshotDate,
@@ -613,14 +568,10 @@ export function createEtfHoldingsIndexMembershipAdapter(
       const etf = etfByIndex[index];
       if (!etf) throw new UnknownIndexError(index);
       const text = await fetchCsv(etf);
-      const { snapshotDate, members: symbols } = parseHoldingsFile(
-        text,
-        today,
-        etf
-      );
+      const { snapshotDate, members: symbols } = parseHoldingsFile(text, today, etf);
       if (symbols.length === 0) {
         throw new Error(
-          `Holdings file for ${etf} yielded no equity members — refusing an empty list`
+          `Holdings file for ${etf} yielded no equity members — refusing an empty list`,
         );
       }
       return {
@@ -649,16 +600,19 @@ export type ListingsFetcher = () => Promise<NasdaqStockListing[]>;
  * with the adapter that owns the "tech" list, not in the universe
  * registry. The keyword set is unchanged from the retired case.
  */
-function selectTechKeywordListings(
-  allListings: NasdaqStockListing[]
-): NasdaqStockListing[] {
+function selectTechKeywordListings(allListings: NasdaqStockListing[]): NasdaqStockListing[] {
   const keywords = [
-    "tech", "software", "semiconductor", "computer", "internet",
-    "data", "cloud", "cyber", "chip",
+    "tech",
+    "software",
+    "semiconductor",
+    "computer",
+    "internet",
+    "data",
+    "cloud",
+    "cyber",
+    "chip",
   ];
-  return allListings.filter((l) =>
-    keywords.some((k) => l.companyName.toLowerCase().includes(k))
-  );
+  return allListings.filter((l) => keywords.some((k) => l.companyName.toLowerCase().includes(k)));
 }
 
 /** IndexId → the selector that computes its list over the listings directory. */
@@ -697,15 +651,14 @@ const LISTINGS_SOURCE_LABEL_BY_INDEX: Record<"tech" | "etf" | "lev_etf", string>
  */
 export function createListingsDerivedIndexMembershipAdapter(
   fetchListings: ListingsFetcher,
-  today: string = new Date().toISOString().slice(0, 10)
+  today: string = new Date().toISOString().slice(0, 10),
 ): IndexMembershipPort {
   return {
     async getMembers(index: IndexId): Promise<IndexMembership> {
-      const selector =
-        LISTINGS_SELECTOR_BY_INDEX[index as "tech" | "etf" | "lev_etf"];
+      const selector = LISTINGS_SELECTOR_BY_INDEX[index as "tech" | "etf" | "lev_etf"];
       if (!selector) {
         throw new UnknownIndexError(
-          `${index} is not served by the listings-derived adapter (it serves tech, etf, lev_etf)`
+          `${index} is not served by the listings-derived adapter (it serves tech, etf, lev_etf)`,
         );
       }
       const listings = await fetchListings();
@@ -727,7 +680,7 @@ export function createListingsDerivedIndexMembershipAdapter(
       }
       if (symbols.length === 0) {
         throw new Error(
-          `Listings-directory selector for ${index} yielded no members — refusing an empty list`
+          `Listings-directory selector for ${index} yielded no members — refusing an empty list`,
         );
       }
       return {
@@ -811,24 +764,14 @@ export function createIndexMembershipService(deps: IndexMembershipServiceDeps) {
       return isStaleSnapshot(membership.snapshotDate, maxAgeDays);
     },
     /** Refuse a stale list loudly instead of serving it silently. */
-    requireFresh(
-      membership: IndexMembership,
-      maxAgeDays: number
-    ): IndexMembership {
+    requireFresh(membership: IndexMembership, maxAgeDays: number): IndexMembership {
       if (isStaleSnapshot(membership.snapshotDate, maxAgeDays)) {
-        throw new StaleIndexMembershipError(
-          membership.index,
-          membership.snapshotDate,
-          maxAgeDays
-        );
+        throw new StaleIndexMembershipError(membership.index, membership.snapshotDate, maxAgeDays);
       }
       return { ...membership, stale: false };
     },
     /** Flag a stale list without refusing it (labelled, never silent). */
-    withStalenessFlag(
-      membership: IndexMembership,
-      maxAgeDays: number
-    ): IndexMembership {
+    withStalenessFlag(membership: IndexMembership, maxAgeDays: number): IndexMembership {
       return {
         ...membership,
         stale: isStaleSnapshot(membership.snapshotDate, maxAgeDays),
@@ -868,9 +811,7 @@ export function createIndexMembershipService(deps: IndexMembershipServiceDeps) {
      * differences (capped samples); it does not pick a winner
      * — the union route above stays authoritative.
      */
-    async crossCheckRussell3000Union(
-      iwvCsvText: string
-    ): Promise<Russell3000CrossCheck> {
+    async crossCheckRussell3000Union(iwvCsvText: string): Promise<Russell3000CrossCheck> {
       const union = await deps.holdings.getMembers("russell3000");
       const iwv = parseHoldingsFile(iwvCsvText, union.snapshotDate, "IWV");
       const u = new Set(union.symbols.map((s) => s.symbol));
@@ -893,9 +834,7 @@ export function createIndexMembershipService(deps: IndexMembershipServiceDeps) {
  * to satisfy the listing shape; the member record itself keeps the
  * honest absence.
  */
-export function membersToListings(
-  membership: IndexMembership
-): NasdaqStockListing[] {
+export function membersToListings(membership: IndexMembership): NasdaqStockListing[] {
   return membership.symbols.map((m) => ({
     symbol: m.symbol,
     companyName: m.name ?? m.symbol,
@@ -918,7 +857,7 @@ export async function screenIndexMembers(
   index: IndexId,
   filter: StockScreenerFilter = {},
   quoteDeps: QuoteScreenerDeps,
-  maxSymbols?: number
+  maxSymbols?: number,
 ) {
   const membership = await port.getMembers(index);
   const acquired = await acquireUniverse({
@@ -936,7 +875,7 @@ export async function screenIndexMembers(
 export function createLiveIndexMembershipService(
   fetchHtml: WikipediaFetcher,
   fetchCsv: HoldingsFetcher,
-  fetchListings: ListingsFetcher
+  fetchListings: ListingsFetcher,
 ) {
   return createIndexMembershipService({
     wikipedia: createWikipediaIndexMembershipAdapter(fetchHtml),
