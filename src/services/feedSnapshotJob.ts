@@ -24,34 +24,8 @@ import type { FeedSnapshotLoadParams } from "./feedSnapshotStore";
 import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import type { StrategyRequest } from "../trading";
 
-export interface FeedSnapshotJobPayload {
-  userLogin: string;
-  environment?: string;
-  symbols: Array<{ symbol: string; loadParams?: FeedSnapshotLoadParams }>;
-  /** When present, feed completion plans a generate stage running
-   *  these requests against the fresh artifacts. */
-  chainTo?: {
-    requests: StrategyRequest[];
-    emailTo?: string;
-    slackChannel?: string;
-    webhookUrl?: string;
-  };
-}
-
-export interface FeedSnapshotJobResult {
-  status: "completed" | "partial";
-  artifacts: Array<{
-    artifactId: string;
-    symbol: string;
-    asOf: string;
-    dataSource: string;
-    contractCount: number;
-    loadParams: FeedSnapshotLoadParams;
-  }>;
-  failures: Array<{ symbol: string; error: string }>;
-  chainTo?: FeedSnapshotJobPayload["chainTo"];
-  reason?: string;
-}
+export type { FeedSnapshotJobPayload, FeedSnapshotJobResult } from "../data/feedSnapshotPayload";
+import type { FeedSnapshotJobPayload, FeedSnapshotJobResult } from "../data/feedSnapshotPayload";
 
 const TICKER_RE = /^[A-Z0-9./-]{1,16}$/i;
 
@@ -78,14 +52,15 @@ export async function executeFeedSnapshotJob(
   }
   for (const entry of payload.symbols) {
     if (typeof entry?.symbol !== "string" || !TICKER_RE.test(entry.symbol.trim())) {
-      throw new Error(`feed.snapshot job requires valid ticker symbols; got '${String(entry?.symbol)}'.`);
+      throw new Error(
+        `feed.snapshot job requires valid ticker symbols; got '${String(entry?.symbol)}'.`,
+      );
     }
   }
-  const store = (await buildOptionsDiscoveryPorts(deps.env as { AGENT_DB?: unknown })).feedSnapshots; // #7893 D1
+  const store = (await buildOptionsDiscoveryPorts(deps.env as { AGENT_DB?: unknown }))
+    .feedSnapshots; // #7893 D1
   const etrade = deps.createETradeService(userLogin, payload.environment);
-  const agent = new OptionsDataAgent(
-    new DynamicOptionsScreener(etrade.client as never),
-  );
+  const agent = new OptionsDataAgent(new DynamicOptionsScreener(etrade.client as never));
   const artifacts: FeedSnapshotJobResult["artifacts"] = [];
   const failures: FeedSnapshotJobResult["failures"] = [];
   for (const entry of payload.symbols) {
@@ -156,20 +131,23 @@ export function planFeedGenerateJobs(args: {
     snapshotInput: { artifacts },
   };
   if (result.chainTo.emailTo !== undefined) triggerBody.emailTo = result.chainTo.emailTo;
-  if (result.chainTo.slackChannel !== undefined) triggerBody.slackChannel = result.chainTo.slackChannel;
+  if (result.chainTo.slackChannel !== undefined)
+    triggerBody.slackChannel = result.chainTo.slackChannel;
   if (result.chainTo.webhookUrl !== undefined) triggerBody.webhookUrl = result.chainTo.webhookUrl;
   const headers: Record<string, string> = { "x-user-login": args.userLogin };
   if (args.environment) headers["x-environment"] = args.environment;
-  return [{
-    capability: "http.request",
-    payload: {
-      pathAndQuery: "/api/schedules/trigger-discovery",
-      method: "POST",
-      headers,
-      body: JSON.stringify(triggerBody),
+  return [
+    {
+      capability: "http.request",
+      payload: {
+        pathAndQuery: "/api/schedules/trigger-discovery",
+        method: "POST",
+        headers,
+        body: JSON.stringify(triggerBody),
+      },
+      stage: "generate",
+      chainId: args.chainId,
+      parentJobId: args.feedJobId,
     },
-    stage: "generate",
-    chainId: args.chainId,
-    parentJobId: args.feedJobId,
-  }];
+  ];
 }

@@ -6,7 +6,7 @@
  * screening/validation/report logic between them.
  */
 
-import type { ResearchReport, TriggerSource } from "./researchPipeline";
+import type { ResearchReport, TriggerSource } from "./researchTypes";
 import type { ResearchFeedStageOutput } from "./researchFeedHandoff";
 import type { ResearchEnrichStageOutput } from "./researchEnrichHandoff";
 import type {
@@ -60,14 +60,14 @@ export interface ResearchRunSelection {
 export type PublishEntry<R> = (
   trigger: TriggerSource,
   userLogin?: string,
-  selection?: ResearchRunSelection
+  selection?: ResearchRunSelection,
 ) => Promise<R>;
 
 /** Thin trigger for the manual run route. */
 export function triggerManualResearch<R>(
   publish: PublishEntry<R>,
   userLogin?: string,
-  selection?: ResearchRunSelection
+  selection?: ResearchRunSelection,
 ): Promise<R> {
   return selection ? publish("manual", userLogin, selection) : publish("manual", userLogin);
 }

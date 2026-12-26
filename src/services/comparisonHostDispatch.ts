@@ -32,22 +32,16 @@
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env } from "../types";
 import type { JobPipelineStores } from "../data/jobPipelinePorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { discoveryBrokerStageInput } from "./discoveryService";
-import { mintComparisonRunId } from "./recommendationKernel";
-import {
-  runProductionComparison,
-  type ProductionComparisonDeps,
-  type ProductionComparisonResult,
-} from "./comparisonRunner";
+import { mintComparisonRunId } from "./comparisonRunId";
+import type { ProductionComparisonResult } from "./comparisonTypes";
 import type { BrokerStageInput } from "../workflows/optionsStepPorts";
-import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 import {
   COMPARISON_RESULT_ARTIFACT,
-  optionsEngineStoresFromEnv,
+  optionsArtifactKey,
   optionsStageStorageFromArtifacts,
-  runComparisonViaEngine,
-} from "../workflows/optionsScreenEngine";
+} from "../workflows/optionsScreenPorts";
 import {
   awaitOptionsWorkflowRun,
   optionsWorkflowRunDepsFromEnv,
@@ -120,9 +114,15 @@ export function resolveComparisonHostDispatch(
   brokerId: string,
   overrideEnv: TradingMode | undefined,
   userLogin?: string,
-): { decision: ComparisonHostDispatchDecision; broker: BrokerStageInput | null } {
+): {
+  decision: ComparisonHostDispatchDecision;
+  broker: BrokerStageInput | null;
+} {
   const broker = discoveryBrokerStageInput(brokerId, env, overrideEnv);
-  return { decision: comparisonDispatchRoute({ broker, env, userLogin }), broker };
+  return {
+    decision: comparisonDispatchRoute({ broker, env, userLogin }),
+    broker,
+  };
 }
 
 /**
@@ -217,76 +217,4 @@ export async function runComparisonViaHost(args: {
     );
   }
   return result;
-}
-
-/**
- * Issue #4896 — the panel comparison leg's dispatch: the host
- * when the gate resolves to it, else the route's sync dispatch
- * verbatim. The host envelope carries the banded request — the
- * request the route fetched through — so the resolving step's
- * snapshot fetch matches the route's local fetch exactly (the
- * band is a fetch-only directive; the core never reads it). The
- * sync envelope carries coreArgs.request, the unbanded request
- * the route parsed, exactly as the route built it before the
- * cutover. The route keeps its local fetch on every path: the
- * response envelope needs the snapshot's fields, and the
- * no-candidates check stays pre-dispatch.
- */
-export async function runPanelComparison(args: {
-  env: Env;
-  requestedEnv: TradingMode | undefined;
-  userLogin: string;
-  brokerId: string;
-  request: StrategyRequest;
-  riskProfile: RiskProfile;
-  strategyFilter?: StrategyScreenFilter;
-  coreArgs: ProductionComparisonDeps;
-  hostSeams?: ComparisonHostSeams;
-}): Promise<ProductionComparisonResult> {
-  const { decision, broker } = resolveComparisonHostDispatch(
-    args.env,
-    args.brokerId,
-    args.requestedEnv,
-    args.userLogin,
-  );
-  if (decision.route === "host" && broker) {
-    return runComparisonViaHost({
-      env: args.env,
-      request: args.request,
-      riskProfile: args.riskProfile,
-      ...(args.strategyFilter !== undefined ? { strategyFilter: args.strategyFilter } : {}),
-      runId: mintComparisonRunId(),
-      userLogin: args.userLogin,
-      broker,
-      ...(args.hostSeams ? { seams: args.hostSeams } : {}),
-    });
-  }
-  // The sync branches below are the panel route's dispatch
-  // verbatim, moved here so the route stays under its size
-  // ratchet (#359): the engine dispatch when the host's SQL
-  // handle is available, the direct core call otherwise (the
-  // #4069 accepted-absent discipline).
-  if ((args.env as { AGENT_DB?: unknown }).AGENT_DB) {
-    const runId = mintComparisonRunId();
-    return runComparisonViaEngine(
-      {
-        runId,
-        request: {
-          assetClass: "options",
-          runIdentity: { runId },
-          trigger: "manual",
-          classInput: {
-            comparisonRequest: {
-              request: args.coreArgs.request,
-              riskProfile: args.riskProfile,
-              strategyFilter: args.strategyFilter,
-            },
-          },
-        },
-        engineStores: optionsEngineStoresFromEnv(args.env),
-      },
-      () => runProductionComparison({ ...args.coreArgs, runId }),
-    );
-  }
-  return runProductionComparison(args.coreArgs);
 }

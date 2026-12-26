@@ -16,10 +16,16 @@
  * resolved job's registered source — the carrier selects a job, it
  * never re-points a job at another provider.
  */
-import { jobDefinitionSpec } from "../supra/supraflo/core/jobDefinitionCatalog";
+import { jobDefinitionSpec } from "../supra/supraflo/seeds/jobDefinitionSpecs";
 import { FEED_PIPELINE_CATALOG } from "@supra/tap";
-import { bindJobDefinitionParams, type JobDefinitionParams } from "../supra/supraflo/core/jobDefinitionParamBinders";
-import { buildJobConfigFromSpec, type RawJobConfig } from "../supra/supraflo/core/jobDefinitionSpecBuilder";
+import {
+  bindJobDefinitionParams,
+  type JobDefinitionParams,
+} from "../supra/supraflo/core/jobDefinitionParamBinders";
+import {
+  buildJobConfigFromSpec,
+  type RawJobConfig,
+} from "../supra/supraflo/core/jobDefinitionSpecBuilder";
 
 export interface FeedRunInputDefinition {
   /** The registered feed job the run pulls (source-resolved). */
@@ -102,11 +108,7 @@ export function buildFeedRunInputDefinition(
   // The binder stamps the define-time trigger; a dispatch records its
   // own trigger on the run, so the ephemeral definition carries none.
   // Issue #6762: defaultsApplied likewise rides beside the params.
-  const {
-    trigger: _defineTrigger,
-    defaultsApplied: boundDefaults,
-    ...boundParams
-  } = finalBound;
+  const { trigger: _defineTrigger, defaultsApplied: boundDefaults, ...boundParams } = finalBound;
   const defaultsApplied = Array.isArray(boundDefaults)
     ? (boundDefaults as Array<{ field: string; value: unknown }>)
     : [];

@@ -20,11 +20,7 @@ import {
 } from "../data/d1WorkerApiQueryAdapter";
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../agents/did";
 import { registerDraftOwner } from "../payments/draftOwners";
-import {
-  isSupportedGateway,
-  SUPPORTED_GATEWAYS,
-  type SupportedGateway,
-} from "./payments";
+import { isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "./payments";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   paymentsConfigErrorEvent,
@@ -47,11 +43,8 @@ import {
 } from "../config/knowledgeMemoryModes";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { PlatformCommandRegistry } from "./platformCommandRegistry";
-import {
-  getMarketplacePortsForMcp,
-  listD1CatalogueTableMetadata,
-} from "./workerMcpResources";
+import { executeMcpTool, type McpToolExecutionInput } from "./mcpToolDispatch";
+import { getMarketplacePortsForMcp, listD1CatalogueTableMetadata } from "./workerMcpResources";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/platformDomainCommands",
@@ -76,9 +69,7 @@ export function computePaymentsModeForCommand(
     context.scopedPaymentsModes,
     key,
     run,
-    (context.env as unknown as Record<string, unknown> | undefined)?.[
-      PAYMENTS_SWITCH_NAMES[key]
-    ],
+    (context.env as unknown as Record<string, unknown> | undefined)?.[PAYMENTS_SWITCH_NAMES[key]],
     legacy,
   );
   if (resolved.invalid) {
@@ -106,9 +97,7 @@ export function computeMemoryReadCapMode(
     levelsForMemory(
       context.scopedMemoryModes,
       run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[
-        MEMORY_READ_MODE_SWITCH
-      ],
+      (context.env as unknown as Record<string, unknown> | undefined)?.[MEMORY_READ_MODE_SWITCH],
     ),
     legacy,
   );
@@ -152,8 +141,7 @@ export async function executeDraftPayment(input: any, context: McpToolContext) {
   const action = (input.action || "charge") as "charge" | "refund" | "invoice";
   const createMode = computePaymentsModeForCommand(context, "create", input.mode, "mcp");
   const gatewayInput =
-    input.gateway == null ||
-    (typeof input.gateway === "string" && input.gateway.trim() === "")
+    input.gateway == null || (typeof input.gateway === "string" && input.gateway.trim() === "")
       ? "stripe"
       : String(input.gateway);
   if (createMode === "rest" && !isSupportedGateway(gatewayInput)) {
@@ -581,59 +569,43 @@ export async function executeGetAuditEvents(
   return { count: sliced.length, events: sliced };
 }
 
-function registerBootstrapDomainCommand(
-  commandName: string,
+/**
+ * #7827 item 6 / #7829 — the domain tool estate as an explicit
+ * array (formerly bootstrap-registered into PlatformCommandRegistry,
+ * archived zero-caller). REST routes and payments dispatch these
+ * handlers directly; the MCP estate in commands.ts carries its own
+ * richer-schema command classes for the same names. No registration
+ * side effect: importing this module registers nothing.
+ */
+function domainTool(
+  name: string,
   description: string,
-  executeFn: (input: any, context: McpToolContext) => Promise<any>,
-): void {
-  if (PlatformCommandRegistry.getTool(commandName)) return;
-  const descriptor: IMcpToolCommand = {
-    name: commandName,
-    description,
-    zodSchema: z.record(z.string(), z.unknown()),
-    execute: executeFn,
-  };
-  PlatformCommandRegistry.registerTool(descriptor);
+  execute: (input: any, context: McpToolContext) => Promise<any>,
+): IMcpToolCommand {
+  return { name, description, zodSchema: z.record(z.string(), z.unknown()), execute };
 }
 
-registerBootstrapDomainCommand("draft_payment", "Prepare payment intent draft.", executeDraftPayment);
-registerBootstrapDomainCommand(
-  "confirm_payment_draft",
-  "Authorize or reject payment draft.",
-  executeConfirmPaymentDraft,
-);
-registerBootstrapDomainCommand(
-  "get_payment_gateways",
-  "Query payment gateway statuses.",
-  executeGetPaymentGateways,
-);
-registerBootstrapDomainCommand(
-  "get_transactions",
-  "Query payment transactions.",
-  executeGetTransactions,
-);
-registerBootstrapDomainCommand(
-  "list_database_tables",
-  "Introspect database schema.",
-  executeListDatabaseTables,
-);
-registerBootstrapDomainCommand(
-  "query_table_data",
-  "Query rows from allow-listed tables.",
-  executeQueryTableData,
-);
-registerBootstrapDomainCommand(
-  "get_revenue_summary",
-  "Compute platform revenue summary.",
-  executeGetRevenueSummary,
-);
-registerBootstrapDomainCommand(
-  "manage_session_memory",
-  "Manage session memory facts.",
-  executeManageSessionMemory,
-);
-registerBootstrapDomainCommand(
-  "get_audit_events",
-  "Query observability audit events.",
-  executeGetAuditEvents,
-);
+export const DOMAIN_MCP_TOOLS: readonly IMcpToolCommand[] = [
+  domainTool("draft_payment", "Prepare payment intent draft.", executeDraftPayment),
+  domainTool(
+    "confirm_payment_draft",
+    "Authorize or reject payment draft.",
+    executeConfirmPaymentDraft,
+  ),
+  domainTool("get_payment_gateways", "Query payment gateway statuses.", executeGetPaymentGateways),
+  domainTool("get_transactions", "Query payment transactions.", executeGetTransactions),
+  domainTool("list_database_tables", "Introspect database schema.", executeListDatabaseTables),
+  domainTool("query_table_data", "Query rows from allow-listed tables.", executeQueryTableData),
+  domainTool("get_revenue_summary", "Compute platform revenue summary.", executeGetRevenueSummary),
+  domainTool("manage_session_memory", "Manage session memory facts.", executeManageSessionMemory),
+  domainTool("get_audit_events", "Query observability audit events.", executeGetAuditEvents),
+];
+
+/** Direct gated dispatch of a domain tool by name (payments route). */
+export async function executeDomainMcpTool(
+  toolName: string,
+  args: Record<string, any>,
+  input: McpToolExecutionInput,
+): Promise<any> {
+  return executeMcpTool(DOMAIN_MCP_TOOLS, toolName, args, input);
+}

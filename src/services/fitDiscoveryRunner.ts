@@ -59,13 +59,9 @@ import {
   bindNasdaqUniverseDeps,
   type NasdaqUniverseDeps,
 } from "../trading";
-import type { ResearchDataProvider } from "./researchPipeline";
+import type { ResearchDataProvider } from "./researchTypes";
 import type { Outlook } from "./researchGates";
-import {
-  getStrategyWeightsV2,
-  weightsV2Key,
-  type WeightsV2Regime,
-} from "./strategyWeightsV2";
+import { getStrategyWeightsV2, weightsV2Key, type WeightsV2Regime } from "./strategyWeightsV2";
 import {
   isNlqFitDiscoveryEnabled,
   isWeightsV2RankingEnabled,
@@ -81,7 +77,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/fitDiscoveryRunner",
 });
-
 
 /** Outlook (a view) → Phase 5 regime class (a market state label). Directional views map to the directional regimes; the mapping is fixed and total so a weight lookup never guesses. */
 export const OUTLOOK_TO_WEIGHTS_REGIME: Record<Outlook, WeightsV2Regime> = {
@@ -108,7 +103,7 @@ const STATUS_RANK: Record<string, number> = {
 export function applyWeightsV2Ranking(
   result: DiscoveryModeResult,
   weights: Record<string, number>,
-  regime: WeightsV2Regime
+  regime: WeightsV2Regime,
 ): { result: DiscoveryModeResult; notes: string[] } {
   const notes: string[] = [];
   const weightFor = (structure: string): number => {
@@ -117,9 +112,7 @@ export function applyWeightsV2Ranking(
   };
   const noteApplied = (structure: string, w: number) => {
     if (w !== 1) {
-      notes.push(
-        `${structure} ×${w.toFixed(2)} (strategy weights v2, regime ${regime})`
-      );
+      notes.push(`${structure} ×${w.toFixed(2)} (strategy weights v2, regime ${regime})`);
     }
   };
 
@@ -153,7 +146,8 @@ export function applyWeightsV2Ranking(
     // says loses money in its worst cell.
     return {
       c,
-      worst: c.scenario.worstPnlTotal >= 0 ? c.scenario.worstPnlTotal * w : c.scenario.worstPnlTotal,
+      worst:
+        c.scenario.worstPnlTotal >= 0 ? c.scenario.worstPnlTotal * w : c.scenario.worstPnlTotal,
       mean: c.scenario.meanPnlTotal >= 0 ? c.scenario.meanPnlTotal * w : c.scenario.meanPnlTotal,
     };
   });
@@ -162,7 +156,7 @@ export function applyWeightsV2Ranking(
       (STATUS_RANK[a.c.status] ?? 9) - (STATUS_RANK[b.c.status] ?? 9) ||
       b.worst - a.worst ||
       b.mean - a.mean ||
-      a.c.structure.localeCompare(b.c.structure)
+      a.c.structure.localeCompare(b.c.structure),
   );
   if (notes.length > 0) {
     notes.unshift("Ranking adjusted by strategy weights v2:");
@@ -200,13 +194,15 @@ export function createFitDiscoveryRunner(deps: {
    * history and universe legs write capture rows; without it they keep
    * today's outcome-only contract (never a behavior change).
    */
-  storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> };
+  storage?: {
+    get: (key: string) => Promise<unknown>;
+    put: (key: string, value: unknown) => Promise<void>;
+  };
 }): FitDiscoveryRunner {
-  const settingRead =
-    deps.settingRead ?? (deps.env ? settingReadFromEnv(deps.env) : null);
+  const settingRead = deps.settingRead ?? (deps.env ? settingReadFromEnv(deps.env) : null);
   return {
     async run(request: DiscoveryModeRequest): Promise<FitDiscoveryRunOutcome> {
-      if (settingRead && !await isNlqFitDiscoveryEnabled(settingRead)) {
+      if (settingRead && !(await isNlqFitDiscoveryEnabled(settingRead))) {
         return {
           ok: false,
           weightsApplied: false,
@@ -258,7 +254,7 @@ export function createFitDiscoveryRunner(deps: {
           const universeProvider = nasdaqUniverseProviderFromRoute(
             universeBundle.registry,
             universeBundle.configs,
-            universeBundle.routes
+            universeBundle.routes,
           );
           universeDeps = bindNasdaqUniverseDeps(universeProvider, universeBundle.runContext);
         } catch (err) {
@@ -292,18 +288,14 @@ export function createFitDiscoveryRunner(deps: {
         // does not expose its internal quote/chain); without it, the
         // kernel's missing-quote honesty would demote every
         // candidate to Unverified.
-        const discovery = await discoverStrategiesForName(
-          { provider },
-          config,
-          {
-            symbol: request.symbol,
-            outlook: request.outlook,
-            goalKind: request.goalKind,
-            scenario: request.scenario,
-            now: request.now,
-            repairPosition: request.repairPosition,
-          },
-        );
+        const discovery = await discoverStrategiesForName({ provider }, config, {
+          symbol: request.symbol,
+          outlook: request.outlook,
+          goalKind: request.goalKind,
+          scenario: request.scenario,
+          now: request.now,
+          repairPosition: request.repairPosition,
+        });
         const quote = await provider.getQuote(request.symbol);
         const chain = await provider.getChain(request.symbol);
         const kernelResult = await new RecommendationService().discoverForName({
@@ -317,7 +309,11 @@ export function createFitDiscoveryRunner(deps: {
             ? { price: quote.price, timestamp: quote.timestamp, source: quote.source }
             : undefined,
           gateChain: chain
-            ? { underlyingPrice: chain.underlyingPrice, asOf: chain.asOf, provenance: chain.provenance }
+            ? {
+                underlyingPrice: chain.underlyingPrice,
+                asOf: chain.asOf,
+                provenance: chain.provenance,
+              }
             : undefined,
         });
         raw = {
@@ -334,18 +330,14 @@ export function createFitDiscoveryRunner(deps: {
         // order (tier, fitScore) wins where it disagrees with the
         // direct order (fitScore, symbol); see the order-divergence
         // pin in tests/fit_discovery_kernel.test.ts.
-        const discovery = await discoverNamesForStrategy(
-          { provider },
-          config,
-          {
-            structure: request.structure,
-            outlook: request.outlook,
-            symbols: request.symbols,
-            universe: request.universe,
-            goalKind: request.goalKind,
-            now: request.now,
-          },
-        );
+        const discovery = await discoverNamesForStrategy({ provider }, config, {
+          structure: request.structure,
+          outlook: request.outlook,
+          symbols: request.symbols,
+          universe: request.universe,
+          goalKind: request.goalKind,
+          now: request.now,
+        });
         const kernelResult = await new RecommendationService().discoverNamesForStrategy({
           discoverNamesForStrategy: async () => discovery,
           structure: request.structure,
@@ -364,7 +356,7 @@ export function createFitDiscoveryRunner(deps: {
       let result = raw;
       let weightsApplied = false;
       let notes: string[] = [];
-      if (deps.env && settingRead && await isWeightsV2RankingEnabled(settingRead)) {
+      if (deps.env && settingRead && (await isWeightsV2RankingEnabled(settingRead))) {
         const regime = OUTLOOK_TO_WEIGHTS_REGIME[request.outlook];
         const weights = await getStrategyWeightsV2(deps.env);
         const blended = applyWeightsV2Ranking(raw, weights, regime);
@@ -378,13 +370,17 @@ export function createFitDiscoveryRunner(deps: {
           result.direction === "name_to_strategies"
             ? `Fit discovery (NLQ) for ${result.result.symbol}: ${result.result.candidates.length} candidate(s), ${result.result.rejected.length} rejected${weightsApplied ? "; ranking adjusted by weights v2" : ""}.`
             : `Fit discovery (NLQ) for ${result.result.structure}: ${result.result.ranked.length} name(s) ranked, ${result.result.rejected.length} not scored${weightsApplied ? "; ranking adjusted by weights v2" : ""}.`;
-        await recordScreeningActivity(undefined as never, {
-          userLogin: deps.userLogin,
-          kind: "discovery_run",
-          summary,
-          detail: { direction: result.direction, weightsApplied, notes },
-          actor: "nlq-fit-discovery",
-        }, deps.env);
+        await recordScreeningActivity(
+          undefined as never,
+          {
+            userLogin: deps.userLogin,
+            kind: "discovery_run",
+            summary,
+            detail: { direction: result.direction, weightsApplied, notes },
+            actor: "nlq-fit-discovery",
+          },
+          deps.env,
+        );
       }
 
       return { ok: true, result, weightsApplied, notes };
