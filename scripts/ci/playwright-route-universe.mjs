@@ -16,16 +16,30 @@
 // (config/quality-gates.json `ci.playwright`). Consumers: the e2e spec,
 // scripts/ci/select-playwright-routes.mjs (CI), and the behaviour tests.
 // Playwright is advisory, separate from the blocking screener tests.
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 // No import.meta here: Playwright transpiles the e2e spec to CommonJS
 // and loads this module through require(), where import.meta is a
 // SyntaxError and the whole shard dies at load ("No tests found",
-// #8168 shard-1 fast fail). Every consumer (CI selector, Playwright
-// spec, behaviour tests) runs from the repository root, and callers
-// may pass an explicit root; the default is that working directory.
-export const REPO_ROOT = process.cwd();
+// #8168 shard-1 fast fail). Under CommonJS __dirname anchors the root
+// to this script (scripts/ci -> repo root) regardless of cwd; under
+// ESM __dirname is undefined, so the root is found by walking up
+// from the working directory to config/quality-gates.json.
+// Callers may always pass an explicit root.
+function findRepoRoot(start) {
+  let dir = start;
+  for (;;) {
+    if (existsSync(join(dir, "config/quality-gates.json"))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return start;
+    dir = parent;
+  }
+}
+export const REPO_ROOT =
+  typeof __dirname !== "undefined"
+    ? resolve(join(__dirname, "..", ".."))
+    : findRepoRoot(process.cwd());
 
 export function loadCiConfig(root = REPO_ROOT) {
   return JSON.parse(readFileSync(join(root, "config/quality-gates.json"), "utf8"));

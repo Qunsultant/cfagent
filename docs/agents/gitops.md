@@ -750,6 +750,7 @@ Check for:
 - Unrelated formatting churn.
 - Disabled tests.
 - Unexpected workflow modifications.
+- Script paths: a script under `scripts/` resolves repository paths from its own location (`import.meta.url` / `__file__` / `$PSScriptRoot`), never from the caller's working directory; only explicit path arguments stay caller-relative (#8829).
 
 ***
 
