@@ -3230,9 +3230,7 @@
       "level": "error",
       "template": "No stored data capture was recorded for this run{capture}. Analysis reads stored captures only; without one, the analysis stage cannot be evidenced.",
       "action": "Re-run the screen so feed/gather captures are recorded before analysis.",
-      "params": [
-        "capture"
-      ]
+      "params": ["capture"]
     },
     "RUN_CONNECTOR_UNAVAILABLE": {
       "code": "RUN_CONNECTOR_UNAVAILABLE",
@@ -3240,9 +3238,7 @@
       "level": "error",
       "template": "A connector was unavailable for enriching data during this run{connector}. The stage that needed it could not complete its enrichment.",
       "action": "Check the connector's availability and re-run; the stage trace names the connector and capability.",
-      "params": [
-        "connector"
-      ]
+      "params": ["connector"]
     },
     "RUN_CSV_FAILED": {
       "code": "RUN_CSV_FAILED",
@@ -3250,9 +3246,7 @@
       "level": "error",
       "template": "CSV generation failed for this run{error}. The CSV leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the CSV for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     },
     "RUN_DTE_EXCLUDED_ALL": {
       "code": "RUN_DTE_EXCLUDED_ALL",
@@ -3292,9 +3286,7 @@
       "level": "info",
       "template": "This field predates provenance/lineage recording for this run's store ({store}), so its value is unknown \u2014 it was not recorded, and it is not guessed here.",
       "action": "No action: newer runs for the same family record this field.",
-      "params": [
-        "store"
-      ]
+      "params": ["store"]
     },
     "RUN_NEVER_ATTEMPTED": {
       "code": "RUN_NEVER_ATTEMPTED",
@@ -3302,9 +3294,7 @@
       "level": "info",
       "template": "The {format} leg was never attempted for this run: it is not part of this run type's path, so its absence is by construction, not a failure.",
       "action": "No action: this run type does not produce this format.",
-      "params": [
-        "format"
-      ]
+      "params": ["format"]
     },
     "RUN_NO_ARTIFACT_RECORDED": {
       "code": "RUN_NO_ARTIFACT_RECORDED",
@@ -3312,9 +3302,7 @@
       "level": "error",
       "template": "No {format} artifact was recorded for this run. The run record carries no {format} key, so Docs cannot link a file that was never recorded \u2014 this does not by itself prove the file was never generated.",
       "action": "Re-run the screen, or use a regenerate path for this run once one exists for its family.",
-      "params": [
-        "format"
-      ]
+      "params": ["format"]
     },
     "RUN_PARTIAL_COVERAGE": {
       "code": "RUN_PARTIAL_COVERAGE",
@@ -3330,9 +3318,7 @@
       "level": "error",
       "template": "PDF generation failed for this run{error}. The PDF leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the PDF for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     },
     "RUN_PROVIDER_FETCH_FAILED": {
       "code": "RUN_PROVIDER_FETCH_FAILED",
@@ -3340,9 +3326,7 @@
       "level": "error",
       "template": "A provider data fetch failed during this run{provider}. The stage that needed that data could not complete.",
       "action": "Check the provider's availability and re-run; the stage trace names the provider.",
-      "params": [
-        "provider"
-      ]
+      "params": ["provider"]
     },
     "RUN_QUEUE_DROPPED": {
       "code": "RUN_QUEUE_DROPPED",
@@ -3366,10 +3350,7 @@
       "level": "error",
       "template": "The {stage} stage failed for this run{error}. Later stages were not planned after this failure.",
       "action": "Check the stage trace for the failing stage's error, then resume from the last completed stage or re-run.",
-      "params": [
-        "stage",
-        "error"
-      ]
+      "params": ["stage", "error"]
     },
     "RUN_XLSX_FAILED": {
       "code": "RUN_XLSX_FAILED",
@@ -3377,9 +3358,7 @@
       "level": "error",
       "template": "XLSX generation failed for this run{error}. The XLSX leg failed while the other legs were attempted independently.",
       "action": "Re-run the screen, or regenerate the XLSX for this run once a regenerate path exists for its family.",
-      "params": [
-        "error"
-      ]
+      "params": ["error"]
     }
   }
 }

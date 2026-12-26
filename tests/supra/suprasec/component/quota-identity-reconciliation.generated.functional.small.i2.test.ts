@@ -18,8 +18,7 @@ import {
 import { submitPaidStockScreenOrNull } from "../../../../src/server/routes/handlers/paidStockScreenSeam";
 import { projectScreenerResponse } from "../../../../src/supra/suprares/doors/screenerRoutes";
 
-const read = (p: string) =>
-  readFileSync(new URL(`../../../../${p}`, import.meta.url), "utf8");
+const read = (p: string) => readFileSync(new URL(`../../../../${p}`, import.meta.url), "utf8");
 
 type Sqlite = {
   exec(sql: string): void;
@@ -82,49 +81,38 @@ const IDENTITY_CASES = [
 ] as const;
 
 describe("quota identity reconciliation (#8711)", () => {
-  it.each(IDENTITY_CASES.map((c) => [c.name, c] as const))(
-    "%s",
-    async (_name, testCase) => {
-      const { db, sqlite } = freshDb();
-      testCase.seed(sqlite);
-      if (testCase.charged) {
-        const result = await charge(db, "quota-identity-8711");
-        expect(result.charged).toBe(true);
-        const users = sqlite
-          .prepare(
-            "SELECT tenant_id,user_login,internal_user_id FROM users WHERE user_login='alice' ORDER BY tenant_id",
-          )
-          .all();
-        expect(users).toEqual([
-          { tenant_id: "alice", user_login: "alice", internal_user_id: "u1" },
-          {
-            tenant_id: "login:alice",
-            user_login: "alice",
-            internal_user_id: "u1",
-          },
-        ]);
-        const charges = sqlite
-          .prepare(
-            "SELECT tenant_id,user_login FROM user_request_quota_charges",
-          )
-          .all();
-        expect(charges.length).toBeGreaterThan(0);
-        expect(
-          charges.every(
-            (row) => row.tenant_id === "alice" && row.user_login === "alice",
-          ),
-        ).toBe(true);
-      } else {
-        await expect(charge(db, "quota-identity-8711")).rejects.toThrow(
-          /quota unavailable/i,
-        );
-        const charges = sqlite
-          .prepare("SELECT * FROM user_request_quota_charges")
-          .all();
-        expect(charges).toEqual([]);
-      }
-    },
-  );
+  it.each(IDENTITY_CASES.map((c) => [c.name, c] as const))("%s", async (_name, testCase) => {
+    const { db, sqlite } = freshDb();
+    testCase.seed(sqlite);
+    if (testCase.charged) {
+      const result = await charge(db, "quota-identity-8711");
+      expect(result.charged).toBe(true);
+      const users = sqlite
+        .prepare(
+          "SELECT tenant_id,user_login,internal_user_id FROM users WHERE user_login='alice' ORDER BY tenant_id",
+        )
+        .all();
+      expect(users).toEqual([
+        { tenant_id: "alice", user_login: "alice", internal_user_id: "u1" },
+        {
+          tenant_id: "login:alice",
+          user_login: "alice",
+          internal_user_id: "u1",
+        },
+      ]);
+      const charges = sqlite
+        .prepare("SELECT tenant_id,user_login FROM user_request_quota_charges")
+        .all();
+      expect(charges.length).toBeGreaterThan(0);
+      expect(charges.every((row) => row.tenant_id === "alice" && row.user_login === "alice")).toBe(
+        true,
+      );
+    } else {
+      await expect(charge(db, "quota-identity-8711")).rejects.toThrow(/quota unavailable/i);
+      const charges = sqlite.prepare("SELECT * FROM user_request_quota_charges").all();
+      expect(charges).toEqual([]);
+    }
+  });
 });
 
 async function seamWithWorkflowError(message: string): Promise<Response> {
@@ -132,9 +120,7 @@ async function seamWithWorkflowError(message: string): Promise<Response> {
   const now = new Date().toISOString();
   try {
     sqlite
-      .prepare(
-        "INSERT INTO tenants (id, platform_id, name, created_at) VALUES (?,?,?,?)",
-      )
+      .prepare("INSERT INTO tenants (id, platform_id, name, created_at) VALUES (?,?,?,?)")
       .run("login:alice", "cfagent", "alice", now);
   } catch {
     // Tenant row may already be seeded by the fixture.
@@ -203,8 +189,7 @@ describe("paid seam coded start detail (#8711)", () => {
 describe("screener 403 tenant detail", () => {
   it("projection preserves error-only refusal body (never strips to {})", () => {
     const out = projectScreenerResponse("api_screener_screen_run", {
-      error:
-        "Tenant mismatch: run tenant must equal the verified account tenant.",
+      error: "Tenant mismatch: run tenant must equal the verified account tenant.",
     }) as Record<string, unknown>;
     expect(out.error).toContain("Tenant mismatch");
   });

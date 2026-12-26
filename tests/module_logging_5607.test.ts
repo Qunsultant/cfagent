@@ -90,7 +90,9 @@ function structuredLogEvents(spy: { mock: { calls: unknown[][] } }): StructuredE
 }
 
 /** Run `run` with console.info spied; return its result + the parsed structured events. */
-async function captureInfo<T>(run: () => Promise<T>): Promise<{ result: T; events: StructuredEvent[] }> {
+async function captureInfo<T>(
+  run: () => Promise<T>,
+): Promise<{ result: T; events: StructuredEvent[] }> {
   const spy = vi.spyOn(console, "info").mockImplementation(() => {});
   try {
     const result = await run();
@@ -114,8 +116,7 @@ function has(
     (e) =>
       e.operation === operation &&
       e.level === level &&
-      (fields === undefined ||
-        Object.entries(fields).every(([k, v]) => e.fields[k] === v)),
+      (fields === undefined || Object.entries(fields).every(([k, v]) => e.fields[k] === v)),
   );
 }
 
@@ -260,15 +261,23 @@ async function callTenants(
   body?: unknown,
   envOverrides: Record<string, unknown> = {},
 ) {
-  const res = await handlePlatformTenantRoutes(undefined, undefined, {
+  const res = await handlePlatformTenantRoutes(
+    undefined,
+    undefined,
+    {
       env: { COMMERCIAL_STORE_OPERATORS: "", ...envOverrides } as never,
       commercial: c.commercial as never,
       directory: c.directory as never,
       operators: c.operators as never,
-      ...(c as Record<string, unknown>).audit !== undefined
+      ...((c as Record<string, unknown>).audit !== undefined
         ? { audit: (c as Record<string, unknown>).audit as never }
-        : {},
-    }, tenantReq(path, method, login, body), new URL(`https://worker.test${path}`), path, "session-1");
+        : {}),
+    },
+    tenantReq(path, method, login, body),
+    new URL(`https://worker.test${path}`),
+    path,
+    "session-1",
+  );
   if (!res) return { res, body: null as unknown };
   return { res, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
@@ -314,12 +323,22 @@ describe("module logging #5607: tenants (G2)", () => {
     expect(wrongMethod.res?.status).toBe(405);
     expect(wrongMethod.body.code).toBe("FAILURE_COMMERCIAL_METHOD_NOT_ALLOWED");
 
-    const unbound = await handlePlatformTenantRoutes(undefined, undefined, {
+    const unbound = await handlePlatformTenantRoutes(
+      undefined,
+      undefined,
+      {
         env: {} as never,
         commercial: null,
         directory: null,
-        operators: { listOperators: async () => [{ login: "op", addedBy: "seed", addedAtMs: 1 }] } as never,
-      }, tenantReq("/platform-tenants", "GET", "op"), new URL("https://worker.test/platform-tenants"), "/platform-tenants", "session-1");
+        operators: {
+          listOperators: async () => [{ login: "op", addedBy: "seed", addedAtMs: 1 }],
+        } as never,
+      },
+      tenantReq("/platform-tenants", "GET", "op"),
+      new URL("https://worker.test/platform-tenants"),
+      "/platform-tenants",
+      "session-1",
+    );
     expect(unbound?.status).toBe(503);
     expect(((await unbound?.json()) as Record<string, unknown>).code).toBe(
       "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
@@ -334,24 +353,38 @@ describe("module logging #5607: tenants (G2)", () => {
     );
     expect(created.result.res?.status).toBe(201);
     expect(
-      has(forComponent(created.events, "agents/routes/platformTenants"), "platformTenants.tenant_created", "info", {
-        created: true,
-      }),
+      has(
+        forComponent(created.events, "agents/routes/platformTenants"),
+        "platformTenants.tenant_created",
+        "info",
+        {
+          created: true,
+        },
+      ),
     ).toBeDefined();
     const again = await captureInfo(() =>
       callTenants(c, "/platform-tenants", "POST", "op", { tenantId: "tenant-b" }),
     );
     expect(again.result.res?.status).toBe(200);
     expect(
-      has(forComponent(again.events, "agents/routes/platformTenants"), "platformTenants.tenant_created", "info", {
-        created: false,
-      }),
+      has(
+        forComponent(again.events, "agents/routes/platformTenants"),
+        "platformTenants.tenant_created",
+        "info",
+        {
+          created: false,
+        },
+      ),
     ).toBeDefined();
 
     const detail = await captureInfo(() => callTenants(c, "/platform-tenants/tenant-a", "GET"));
     expect(detail.result.res?.status).toBe(200);
     expect(
-      has(forComponent(detail.events, "agents/routes/platformTenants"), "platformTenants.tenant_detail_read", "info"),
+      has(
+        forComponent(detail.events, "agents/routes/platformTenants"),
+        "platformTenants.tenant_detail_read",
+        "info",
+      ),
     ).toBeDefined();
 
     const settings = await captureInfo(() =>
@@ -438,16 +471,24 @@ async function callChannels(
   body?: unknown,
   envOverrides: Record<string, unknown> = {},
 ) {
-  const res = await handlePlatformChannelRoutes(undefined, undefined, {
+  const res = await handlePlatformChannelRoutes(
+    undefined,
+    undefined,
+    {
       env: { COMMERCIAL_STORE_OPERATORS: "", ...envOverrides } as never,
       channels: c.channels as never,
       directory: c.directory as never,
       auditStore: c.auditStore as never,
       operators: c.operators as never,
-      ...(c as Record<string, unknown>).audit !== undefined
+      ...((c as Record<string, unknown>).audit !== undefined
         ? { audit: (c as Record<string, unknown>).audit as never }
-        : {},
-    }, tenantReq(path, method, login, body), new URL(`https://worker.test${path}`), path, "session-1");
+        : {}),
+    },
+    tenantReq(path, method, login, body),
+    new URL(`https://worker.test${path}`),
+    path,
+    "session-1",
+  );
   if (!res) return { res, body: null as unknown };
   return { res, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
@@ -472,10 +513,15 @@ describe("module logging #5607: channels (G4)", () => {
       error: codedMessage("FAILURE_COMMERCIAL_UNAUTHORIZED"),
     });
     expect(
-      has(forComponent(refused.events, "agents/routes/platformChannels"), "platformChannels.request_refused", "warn", {
-        code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
-        status: 401,
-      }),
+      has(
+        forComponent(refused.events, "agents/routes/platformChannels"),
+        "platformChannels.request_refused",
+        "warn",
+        {
+          code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
+          status: 401,
+        },
+      ),
     ).toBeDefined();
   });
 
@@ -493,7 +539,11 @@ describe("module logging #5607: channels (G4)", () => {
     expect(wrongMethod.res?.status).toBe(405);
     expect(wrongMethod.body.code).toBe("FAILURE_COMMERCIAL_METHOD_NOT_ALLOWED");
 
-    const unbound = await callChannels(channelCtx({ channels: null }), "/platform-channels/tenant-a", "GET");
+    const unbound = await callChannels(
+      channelCtx({ channels: null }),
+      "/platform-channels/tenant-a",
+      "GET",
+    );
     expect(unbound.res?.status).toBe(503);
     expect(unbound.body.code).toBe("FAILURE_COMMERCIAL_STORE_UNAVAILABLE");
   });
@@ -647,9 +697,20 @@ async function callAccounts(
   request: Request,
 ): Promise<{ status: number; body: Record<string, unknown> } | null> {
   const url = new URL(request.url);
-  const res = await handlePlatformAccountRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
+  const res = await handlePlatformAccountRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  );
   if (!res) return null;
-  return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  return {
+    status: res.status,
+    body: (await res.json().catch(() => ({}))) as Record<string, unknown>,
+  };
 }
 
 describe("module logging #5607: accounts (G3)", () => {
@@ -674,10 +735,15 @@ describe("module logging #5607: accounts (G3)", () => {
       getOutcome("FAILURE_COMMERCIAL_UNAUTHORIZED")!.businessMessage,
     );
     expect(
-      has(forComponent(refused.events, "agents/routes/platformAccounts"), "platformAccounts.request_refused", "warn", {
-        code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
-        status: 401,
-      }),
+      has(
+        forComponent(refused.events, "agents/routes/platformAccounts"),
+        "platformAccounts.request_refused",
+        "warn",
+        {
+          code: "FAILURE_COMMERCIAL_UNAUTHORIZED",
+          status: 401,
+        },
+      ),
     ).toBeDefined();
   });
 
@@ -911,16 +977,20 @@ function assuranceReq(path: string, method: string, body?: unknown, login = "tes
   });
 }
 
-async function callAssurance(
-  req: Request,
-  env: unknown,
-  checkoutPorts?: CheckoutPorts | null,
-) {
+async function callAssurance(req: Request, env: unknown, checkoutPorts?: CheckoutPorts | null) {
   const url = new URL(req.url);
-  const res = await handlePaymentAssuranceLiveRoutes(undefined, undefined, {
-    env,
-    ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
-  }, req, url, url.pathname, undefined);
+  const res = await handlePaymentAssuranceLiveRoutes(
+    undefined,
+    undefined,
+    {
+      env,
+      ...(checkoutPorts !== undefined ? { checkoutPorts } : {}),
+    },
+    req,
+    url,
+    url.pathname,
+    undefined,
+  );
   if (!res) return { res, body: null as unknown };
   return { res, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
@@ -1022,7 +1092,12 @@ describe("module logging #5607: payment assurance (G9)", () => {
     expect(noLogin.body.code).toBe("FAILURE_COMMERCIAL_UNAUTHORIZED");
 
     const outsider = await callAssurance(
-      assuranceReq("/api/assurance/payment-workflow/start", "POST", { mode: "coverage" }, "mallory"),
+      assuranceReq(
+        "/api/assurance/payment-workflow/start",
+        "POST",
+        { mode: "coverage" },
+        "mallory",
+      ),
       assuranceEnv({}, b.binding),
     );
     expect(outsider.res?.status).toBe(403);

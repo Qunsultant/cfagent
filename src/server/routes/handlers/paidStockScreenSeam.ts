@@ -107,12 +107,10 @@ export interface PaidStockScreenSeamArgs {
   environment?: TradingMode;
   /** E*TRADE passes its settings reader; market-data passes none (broker parity). */
   readSettingRaw?: (key: string) => string | null | Promise<string | null>;
-  auditType:
-    "etrade.screen_payment_started" | "market_data.screener.payment_started";
+  auditType: "etrade.screen_payment_started" | "market_data.screener.payment_started";
   auditAgent: "trading" | "research";
   audit: (
-    type:
-      "etrade.screen_payment_started" | "market_data.screener.payment_started",
+    type: "etrade.screen_payment_started" | "market_data.screener.payment_started",
     agent: "trading" | "research",
     payload: Record<string, unknown>,
   ) => void;
@@ -151,12 +149,10 @@ export async function submitPaidStockScreenOrNull(
       await import("../../../data/createCommercialPorts");
     const { createSubscriptionAdapter, ensureSubscriptionSchema } =
       await import("../../../data/createSubscriptionPorts");
-    const { submitPaidScreen } =
-      await import("../../../services/paidScreenSubmission");
+    const { submitPaidScreen } = await import("../../../services/paidScreenSubmission");
     const { buildStockScreenWorkflowCommand } =
       await import("../../../workflows/screenExecutionBroker");
-    const { workflowTenantId } =
-      await import("../../../workflows/screenerWorkflowRoutes");
+    const { workflowTenantId } = await import("../../../workflows/screenerWorkflowRoutes");
     const {
       resolveTenantDataProviderSelection,
       resolveTenantBrokerSelection,
@@ -167,16 +163,13 @@ export async function submitPaidStockScreenOrNull(
     // tenant-resolved provider, so deriving the route's provider
     // from spec.provider would make the F9 check vacuous.
     const impliedProvider = args.routeProvider;
-    let selectedProvider: Awaited<
-      ReturnType<typeof resolveTenantDataProviderSelection>
-    > = null;
+    let selectedProvider: Awaited<ReturnType<typeof resolveTenantDataProviderSelection>> = null;
     // Holder object: assignment happens inside the submit closure, so
     // a plain let narrows to null at the read site (tsc never).
     const paidCommandHolder: {
       current: ReturnType<typeof buildStockScreenWorkflowCommand> | null;
     } = { current: null };
-    let storedBroker: Awaited<ReturnType<typeof resolveTenantBrokerSelection>> =
-      null;
+    let storedBroker: Awaited<ReturnType<typeof resolveTenantBrokerSelection>> = null;
     // The ONE submitPaidScreen door owns stores → provider check →
     // account → gate-before-email probe → command → start; this
     // adapter supplies composition, audit, and response shaping.
@@ -203,18 +196,13 @@ export async function submitPaidStockScreenOrNull(
       emailPolicy: {
         kind: "gate_before_email",
         email: args.checkoutEmail,
-        missingMessage:
-          "email (checkout contact) is required when monetization is on.",
+        missingMessage: "email (checkout contact) is required when monetization is on.",
         probeCoverage: (account) => probePaidScreenCoverage(args.env, account),
       },
       routing: { kind: "manual" },
       stores: async () => {
-        const commercial = createCommercialAdapter(
-          args.env as { AGENT_DB?: unknown },
-        );
-        const subscriptions = createSubscriptionAdapter(
-          args.env as { AGENT_DB?: unknown },
-        );
+        const commercial = createCommercialAdapter(args.env as { AGENT_DB?: unknown });
+        const subscriptions = createSubscriptionAdapter(args.env as { AGENT_DB?: unknown });
         if (!commercial || !subscriptions) return null;
         await ensureCommercialSchema(commercial.db);
         await ensureSubscriptionSchema(subscriptions.db);
@@ -227,14 +215,12 @@ export async function submitPaidStockScreenOrNull(
         !email
           ? {
               code: "checkout_email_required",
-              message:
-                "email (checkout contact) is required when monetization is on.",
+              message: "email (checkout contact) is required when monetization is on.",
               status: 400,
             }
           : {
               code: "commercial_store_unavailable",
-              message:
-                "Commercial account store is unavailable; no run started.",
+              message: "Commercial account store is unavailable; no run started.",
               status: 503,
             },
       // Issue #2373 (S1b, F9) — the provider check runs BEFORE the
@@ -273,10 +259,7 @@ export async function submitPaidStockScreenOrNull(
           code: "provider_mismatch",
           message: "",
           status: 409,
-          adapterPayload: providerMismatchResponse(
-            impliedProvider,
-            selectedProvider,
-          ),
+          adapterPayload: providerMismatchResponse(impliedProvider, selectedProvider),
         };
       },
       buildCommand: async ({ tenantId }) => {
@@ -291,11 +274,8 @@ export async function submitPaidStockScreenOrNull(
         // as provenance only when one is stored.
         let portfolioContext: boolean | undefined;
         if (args.readSettingRaw) {
-          const { isPortfolioContextEnabled } =
-            await import("../../../services/screeningFlags");
-          portfolioContext = await isPortfolioContextEnabled(
-            args.readSettingRaw,
-          );
+          const { isPortfolioContextEnabled } = await import("../../../services/screeningFlags");
+          portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
         }
         storedBroker = await resolveTenantBrokerSelection(args.env);
         paidCommandHolder.current = buildStockScreenWorkflowCommand(args.spec, {
@@ -303,16 +283,13 @@ export async function submitPaidStockScreenOrNull(
           tenantId,
           provider: args.spec.provider ?? impliedProvider,
           ...(storedBroker !== null ? { brokerId: storedBroker } : {}),
-          ...(args.environment !== undefined
-            ? { environment: args.environment }
-            : {}),
+          ...(args.environment !== undefined ? { environment: args.environment } : {}),
           ...(portfolioContext !== undefined ? { portfolioContext } : {}),
         });
         return paidCommandHolder.current;
       },
       paymentBinding: paymentWorkflowBinding(args.env) as
-        | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
-        | undefined,
+        import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
       awaitOutcome: { kind: "none" },
     });
     if (outcome.kind === "refused") {
@@ -346,9 +323,7 @@ export async function submitPaidStockScreenOrNull(
             error: outcome.probe.reason,
             code: outcome.probe.outcomeCode,
             status: "approved_free_quota_exhausted",
-            ...(outcome.probe.nextStep !== undefined
-              ? { nextStep: outcome.probe.nextStep }
-              : {}),
+            ...(outcome.probe.nextStep !== undefined ? { nextStep: outcome.probe.nextStep } : {}),
           },
           { status: 402 },
         );

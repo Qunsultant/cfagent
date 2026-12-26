@@ -86,10 +86,7 @@ import {
   userRequestQuotaOverrides,
 } from "../../../data/drizzleSchema";
 import { D1LoginAliasStore, createD1SessionDb } from "./d1SessionAdapter";
-import {
-  D1UserRequestQuota,
-  createD1UserRequestQuotaDb,
-} from "./d1UserRequestQuotaAdapter";
+import { D1UserRequestQuota, createD1UserRequestQuotaDb } from "./d1UserRequestQuotaAdapter";
 import { quotaWindowBounds } from "@supra/sec/throttle/userRequestQuota";
 import type {
   UserRequestQuotaAsyncPort,
@@ -125,9 +122,7 @@ export function createD1QuotaDb(d1: D1Database): IaaaQuotasDb {
 /** Idempotent schema-ensure: applies migration 0108 if unapplied.
  * @deprecated S4 (#6118) — runtime schema migration is deprecated, superseded by drizzle-kit migrate (drizzle.config.ts) (D1 DDL runs pre-deploy only). Do not call from new code.
  */
-export async function ensureIaaaQuotasSchema(
-  db: IaaaQuotasDb,
-): Promise<number[]> {
+export async function ensureIaaaQuotasSchema(db: IaaaQuotasDb): Promise<number[]> {
   void db;
   return []; // D1 DDL runs pre-deployment (#7331)
 }
@@ -151,11 +146,7 @@ export interface QuotaCounter {
  * The tenant segment preserves the #2842 partition inside
  * the Phase 0 (internal_user_id, window) key.
  */
-export function quotaWindowId(
-  tenantId: string,
-  windowKind: string,
-  windowKey: string,
-): string {
+export function quotaWindowId(tenantId: string, windowKind: string, windowKey: string): string {
   return `${tenantId}:${windowKind}:${windowKey}`;
 }
 
@@ -203,10 +194,7 @@ export class D1QuotaStore extends D1QuotaStoreBase {
   }
 
   /** Read one consolidated counter row, or null. */
-  async readUsage(input: {
-    internalUserId: string;
-    window: string;
-  }): Promise<QuotaCounter | null> {
+  async readUsage(input: { internalUserId: string; window: string }): Promise<QuotaCounter | null> {
     await this.ensure();
     const rows = await this.db
       .select()
@@ -324,24 +312,19 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
     private readonly ledger: UserRequestQuotaAsyncPort,
     private readonly store: D1QuotaStore,
     private readonly db: IaaaQuotasDb,
-    private readonly resolveInternalUserId: (
-      userLogin: string,
-    ) => Promise<string | null>,
+    private readonly resolveInternalUserId: (userLogin: string) => Promise<string | null>,
   ) {}
 
   ensureSchema(): Promise<void> {
     if (!this.ensured) {
-      this.ensured = Promise.all([
-        this.ledger.ensureSchema(),
-        this.store.ensureSchema(),
-      ]).then(() => undefined);
+      this.ensured = Promise.all([this.ledger.ensureSchema(), this.store.ensureSchema()]).then(
+        () => undefined,
+      );
     }
     return this.ensured;
   }
 
-  async probe(
-    input: UserRequestQuotaProbeInput,
-  ): Promise<UserRequestQuotaProbe> {
+  async probe(input: UserRequestQuotaProbeInput): Promise<UserRequestQuotaProbe> {
     return this.ledger.probe(input);
   }
 
@@ -357,11 +340,7 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
       const bounds = quotaWindowBounds(input.windowKind, input.nowMs);
       await this.store.recordUsage({
         internalUserId,
-        window: quotaWindowId(
-          input.tenantId,
-          input.windowKind,
-          input.windowKey,
-        ),
+        window: quotaWindowId(input.tenantId, input.windowKind, input.windowKey),
         used: result.usage,
         limit: input.limit,
         windowStartMs: bounds.startMs,
@@ -375,10 +354,7 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
     return result;
   }
 
-  private async ensureQuotaUser(input: {
-    tenantId: string;
-    userLogin: string;
-  }): Promise<string> {
+  private async ensureQuotaUser(input: { tenantId: string; userLogin: string }): Promise<string> {
     // The D1 charge ledger is FK-scoped to this tenant-user master.
     // Reconcile it from the canonical alias before attempting the
     // atomic ledger write, rather than weakening referential integrity.
@@ -387,20 +363,13 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
       this.db
         .select({ internalUserId: users.internalUserId })
         .from(users)
-        .where(
-          and(
-            eq(users.tenantId, input.tenantId),
-            eq(users.userLogin, input.userLogin),
-          ),
-        )
+        .where(and(eq(users.tenantId, input.tenantId), eq(users.userLogin, input.userLogin)))
         .limit(1);
 
     const existing = (await findUser())[0];
     if (existing) {
       if (aliasUserId !== null && aliasUserId !== existing.internalUserId) {
-        throw new Error(
-          "Quota identity does not match the tenant user master.",
-        );
+        throw new Error("Quota identity does not match the tenant user master.");
       }
       return existing.internalUserId;
     }
@@ -439,16 +408,12 @@ export class D1QuotaPort implements UserRequestQuotaAsyncPort {
 
     const provisioned = (await findUser())[0];
     if (!provisioned || provisioned.internalUserId !== identityUserId) {
-      throw new Error(
-        "Quota identity could not be reconciled with the tenant user master.",
-      );
+      throw new Error("Quota identity could not be reconciled with the tenant user master.");
     }
     return provisioned.internalUserId;
   }
 
-  async grantOverride(
-    input: UserRequestQuotaOverrideInput,
-  ): Promise<UserRequestQuotaOverride> {
+  async grantOverride(input: UserRequestQuotaOverrideInput): Promise<UserRequestQuotaOverride> {
     return this.ledger.grantOverride(input);
   }
 
