@@ -39,3 +39,12 @@ Research/recommend only; the CEO is the human investment authority.
 One lossless server-side catalog source; definitions are clean data;
 SupraTap is the one data door — no provider/broker adapters in
 SupraRes; execution/write path lives in SupraExe with human approval.
+
+## Seeding conformance delta (#7827, #8070 successor)
+
+Touched in this slice: 25 file(s) under `src/supra/suprares/`
+(adapters/researchPublish.ts, assets/equity, core/researchA2aDispatch.ts, core/researchExecutor.ts, core/screenerNames.ts, core/screenerOperations.ts, core/screenerPersona.ts, core/screenerSchemas.ts). Seed definitions live in `src/supra/suprares/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+slice stay archived path-mirrored with superseded-by markers
+(SupraOne); merged is not delivered — owner Docker proof
+(readiness ready, catalogue/provider/route counts, clean-reseed
+stages > 0, FK 0) is owed after merge before #7827 closes.

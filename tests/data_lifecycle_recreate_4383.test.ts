@@ -47,10 +47,7 @@ import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SqlStorage } from "../src/orm";
-import {
-  planForLeg,
-  resolveRecreatePlan,
-} from "../src/data/schemaComponent/recreateRunner";
+import { planForLeg, resolveRecreatePlan } from "../src/data/schemaComponent/recreateRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { D1_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/d1Catalogue";
 import { TEST_TIMEOUTS } from "../config/timeouts";
@@ -60,8 +57,9 @@ const OP = "op";
 const OP_ID = "00000000-0000-4000-8000-0000000000a1";
 const ALICE = "alice";
 const BOB = "bob";
-const LEGACY_SEED_CODE =
-  D1_CATALOGUE_ENTRIES.find((e) => e.kind === "seed")?.code ?? "";
+// #7827: seed DML left the migrations for the seeding job, so the
+// catalogue carries no seed entries any more.
+const LEGACY_SEED_CODE = D1_CATALOGUE_ENTRIES.find((e) => e.kind === "seed")?.code ?? "";
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -88,12 +86,10 @@ function makeStores(
   sessions: Map<string, string>,
   etrade: Map<string, string>,
 ): DataLifecycleKvStores {
-  const listFrom =
-    (map: Map<string, string>) =>
-    async (prefix: string) =>
-      [...map.entries()]
-        .filter(([k]) => k.startsWith(prefix))
-        .map(([key, value]) => ({ key, value }));
+  const listFrom = (map: Map<string, string>) => async (prefix: string) =>
+    [...map.entries()]
+      .filter(([k]) => k.startsWith(prefix))
+      .map(([key, value]) => ({ key, value }));
   return {
     listSessions: listFrom(sessions),
     getSessionKey: async (key) => sessions.get(key) ?? null,
@@ -187,7 +183,15 @@ function makeInstance(): FakeInstance {
       const url = new URL(req.url);
       const path = url.pathname;
       if (path.endsWith("/maintenance/recreate-schema")) {
-        const res = await handleMaintenanceRoutes(undefined, undefined, { agentCtx: { storage: { sql: makeSql(db) } } as any, audit: inst.audit }, req, url, path, "sess-1");
+        const res = await handleMaintenanceRoutes(
+          undefined,
+          undefined,
+          { agentCtx: { storage: { sql: makeSql(db) } } as any, audit: inst.audit },
+          req,
+          url,
+          path,
+          "sess-1",
+        );
         return res ?? Response.json({ error: "no route" }, { status: 404 });
       }
       return Response.json({ error: "unknown instance path" }, { status: 404 });
@@ -307,16 +311,23 @@ async function call(
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const url = new URL(`https://worker.test${path}`);
-  const res = await handleDataLifecycleRoutes(undefined, undefined, ctx, req, url, url.pathname, "sess-1");
+  const res = await handleDataLifecycleRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req,
+    url,
+    url.pathname,
+    "sess-1",
+  );
   if (!res) throw new Error(`route did not match ${path}`);
   return { status: res.status, body: (await res.json()) as any };
 }
 
 function tableExists(db: DatabaseSync, table: string): boolean {
   return (
-    db
-      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`)
-      .get(table) !== undefined
+    db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(table) !==
+    undefined
   );
 }
 
@@ -331,9 +342,15 @@ function doPlaneCodes(): string[] {
 describe("recreate gates (#4383)", () => {
   it("401 without a login, 403 for a non-operator, 403 for platform scope without platform-admin", async () => {
     const world = await makeWorld();
-    const anon = await call(world.ctx, PATH, "POST", null, { scope: "tenant", tenantId: "tenant-a" });
+    const anon = await call(world.ctx, PATH, "POST", null, {
+      scope: "tenant",
+      tenantId: "tenant-a",
+    });
     expect(anon.status).toBe(401);
-    const nonOp = await call(world.ctx, PATH, "POST", ALICE, { scope: "tenant", tenantId: "tenant-a" });
+    const nonOp = await call(world.ctx, PATH, "POST", ALICE, {
+      scope: "tenant",
+      tenantId: "tenant-a",
+    });
     expect(nonOp.status).toBe(403);
     // Alice is a tenant-admin, not a platform-admin: platform scope is refused.
     const platform = await call(world.ctx, PATH, "POST", ALICE, { scope: "platform" });
@@ -612,18 +629,14 @@ describe("recreate, tenant scope (#4383)", () => {
       expect(inst.verification.ok).toBe(true);
     }
     expect(body.uncreatableLayers).toHaveLength(5);
-    expect(world.d1.batchCalls).toBe(
-      Math.ceil(body.d1.report.executed.length / 50),
-    );
+    expect(world.d1.batchCalls).toBe(Math.ceil(body.d1.report.executed.length / 50));
     expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
     expect(tableExists(world.d1.sqlite, "mas_reports")).toBe(true);
     // Tenant scope touches only the tenant's member instances
     // (alice, bob) — the operator's own instance is not a member
     // and is left alone. With #7298 retiring DO application tables
     // to D1, neither instance creates mas_reports locally.
-    expect(body.instances.map((inst: any) => inst.login).sort()).toEqual(
-      [ALICE, BOB].sort(),
-    );
+    expect(body.instances.map((inst: any) => inst.login).sort()).toEqual([ALICE, BOB].sort());
     for (const login of [ALICE, BOB, OP]) {
       expect(tableExists(world.instances.get(login)!.db, "mas_reports")).toBe(false);
     }
@@ -667,86 +680,94 @@ describe("recreate, tenant scope (#4383)", () => {
     expect(storedReport.instances).toHaveLength(2);
   });
 
-  it("a second run is a no-op on both legs", async () => {
-    const world = await makeWorld();
-    const preview = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-    });
-    await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-      confirm: true,
-      auditConfirm: true,
-      previewToken: preview.body.previewToken,
-    });
-    const preview2 = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-    });
-    expect(preview2.body.d1.selected).toHaveLength(0);
-    for (const inst of preview2.body.instances) {
-      expect(inst.selected).toHaveLength(0);
-    }
-    const { body } = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-      confirm: true,
-      auditConfirm: true,
-      previewToken: preview2.body.previewToken,
-    });
-    expect(body.d1.report.executed).toHaveLength(0);
-    expect(body.d1.verification.ok).toBe(true);
-    for (const inst of body.instances) {
-      expect(inst.report.executed).toHaveLength(0);
-      expect(inst.verification.ok).toBe(true);
-    }
-    // The second run's D1 leg selects zero steps, so no extra batch runs.
-    expect(world.d1.batchCalls).toBeGreaterThanOrEqual(1);
-  }, TEST_TIMEOUTS.d1RecreateSecondRunMs);
+  it(
+    "a second run is a no-op on both legs",
+    async () => {
+      const world = await makeWorld();
+      const preview = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+      });
+      await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+        confirm: true,
+        auditConfirm: true,
+        previewToken: preview.body.previewToken,
+      });
+      const preview2 = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+      });
+      expect(preview2.body.d1.selected).toHaveLength(0);
+      for (const inst of preview2.body.instances) {
+        expect(inst.selected).toHaveLength(0);
+      }
+      const { body } = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+        confirm: true,
+        auditConfirm: true,
+        previewToken: preview2.body.previewToken,
+      });
+      expect(body.d1.report.executed).toHaveLength(0);
+      expect(body.d1.verification.ok).toBe(true);
+      for (const inst of body.instances) {
+        expect(inst.report.executed).toHaveLength(0);
+        expect(inst.verification.ok).toBe(true);
+      }
+      // The second run's D1 leg selects zero steps, so no extra batch runs.
+      expect(world.d1.batchCalls).toBeGreaterThanOrEqual(1);
+    },
+    TEST_TIMEOUTS.d1RecreateSecondRunMs,
+  );
 
-  it("a failed D1 batch yields a truthful partial report and a safe re-run", async () => {
-    const world = await makeWorld();
-    world.d1.failBatchOnce = true;
-    const preview = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-    });
-    const { status, body } = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-      confirm: true,
-      auditConfirm: true,
-      previewToken: preview.body.previewToken,
-    });
-    expect(status).toBe(200);
-    expect(body.d1.report.outcome).toBe("failed");
-    expect(body.d1.report.executed).toEqual([]);
-    expect(body.d1.verification.ok).toBe(false);
-    // The DO legs still ran (independent stores) and succeeded.
-    for (const inst of body.instances) {
-      expect(inst.report.outcome).toBe("succeeded");
-    }
-    expect(body.audit.auditLog.ok).toBe(true);
-    expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(false);
-    // Safe re-run: a fresh preview + confirm now succeeds.
-    const preview2 = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-    });
-    const retry = await call(world.ctx, PATH, "POST", OP, {
-      scope: "tenant",
-      tenantId: "tenant-a",
-      confirm: true,
-      auditConfirm: true,
-      previewToken: preview2.body.previewToken,
-    });
-    expect(retry.body.d1.report.outcome).toBe("succeeded");
-    expect(retry.body.d1.verification.ok).toBe(true);
-    expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
-  }, TEST_TIMEOUTS.d1RecreateRetryMs);
+  it(
+    "a failed D1 batch yields a truthful partial report and a safe re-run",
+    async () => {
+      const world = await makeWorld();
+      world.d1.failBatchOnce = true;
+      const preview = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+      });
+      const { status, body } = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+        confirm: true,
+        auditConfirm: true,
+        previewToken: preview.body.previewToken,
+      });
+      expect(status).toBe(200);
+      expect(body.d1.report.outcome).toBe("failed");
+      expect(body.d1.report.executed).toEqual([]);
+      expect(body.d1.verification.ok).toBe(false);
+      // The DO legs still ran (independent stores) and succeeded.
+      for (const inst of body.instances) {
+        expect(inst.report.outcome).toBe("succeeded");
+      }
+      expect(body.audit.auditLog.ok).toBe(true);
+      expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(false);
+      // Safe re-run: a fresh preview + confirm now succeeds.
+      const preview2 = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+      });
+      const retry = await call(world.ctx, PATH, "POST", OP, {
+        scope: "tenant",
+        tenantId: "tenant-a",
+        confirm: true,
+        auditConfirm: true,
+        previewToken: preview2.body.previewToken,
+      });
+      expect(retry.body.d1.report.outcome).toBe("succeeded");
+      expect(retry.body.d1.verification.ok).toBe(true);
+      expect(tableExists(world.d1.sqlite, "agent_price_catalogue")).toBe(true);
+    },
+    TEST_TIMEOUTS.d1RecreateRetryMs,
+  );
 
-  it("a failed seed can be re-selected by passing its code (failedCodes)", async () => {
+  it("catalogue carries no seed entries; failedCodes naming none selects nothing (#7827)", async () => {
     const world = await makeWorld();
     // Healthy store (after a full run): nothing is selected — until
     // the client names the failed seed, which re-selects it alone.
@@ -766,8 +787,10 @@ describe("recreate, tenant scope (#4383)", () => {
       tenantId: "tenant-a",
       failedCodes: [LEGACY_SEED_CODE],
     });
-    expect(body.d1.selected).toHaveLength(1);
-    expect(body.d1.selected[0].code).toBe(LEGACY_SEED_CODE);
+    // Seeds live in the seeding job now, not the recreate
+    // catalogue: there is no seed code to re-select.
+    expect(LEGACY_SEED_CODE).toBe("");
+    expect(body.d1.selected).toHaveLength(0);
   });
 });
 
@@ -776,40 +799,44 @@ describe("recreate, tenant scope (#4383)", () => {
 // ---------------------------------------------------------------------------
 
 describe("recreate, platform scope (#4383)", () => {
-  it("requires confirmText CLEAN PLATFORM and auditConfirm, and fans out to every member instance", async () => {
-    const world = await makeWorld();
-    const preview = await call(world.ctx, PATH, "POST", OP, { scope: "platform" });
-    expect(preview.status).toBe(200);
-    // Platform scope covers every member instance (op + alice + bob).
-    expect(preview.body.instances).toHaveLength(3);
-    const noText = await call(world.ctx, PATH, "POST", OP, {
-      scope: "platform",
-      confirm: true,
-      auditConfirm: true,
-      previewToken: preview.body.previewToken,
-    });
-    expect(noText.status).toBe(400);
-    const noAudit = await call(world.ctx, PATH, "POST", OP, {
-      scope: "platform",
-      confirm: true,
-      confirmText: "CLEAN PLATFORM",
-      previewToken: preview.body.previewToken,
-    });
-    expect(noAudit.status).toBe(400);
-    const { status, body } = await call(world.ctx, PATH, "POST", OP, {
-      scope: "platform",
-      confirm: true,
-      confirmText: "CLEAN PLATFORM",
-      auditConfirm: true,
-      previewToken: preview.body.previewToken,
-    });
-    expect(status).toBe(200);
-    expect(body.d1.report.outcome).toBe("succeeded");
-    expect(body.instances).toHaveLength(3);
-    for (const inst of body.instances) {
-      expect(inst.report.outcome).toBe("succeeded");
-    }
-    const lastKey = "data-lifecycle:recreate:last:platform:platform";
-    expect(world.sessions.get(lastKey)).toBeDefined();
-  }, TEST_TIMEOUTS.d1RecreatePlatformScopeMs);
+  it(
+    "requires confirmText CLEAN PLATFORM and auditConfirm, and fans out to every member instance",
+    async () => {
+      const world = await makeWorld();
+      const preview = await call(world.ctx, PATH, "POST", OP, { scope: "platform" });
+      expect(preview.status).toBe(200);
+      // Platform scope covers every member instance (op + alice + bob).
+      expect(preview.body.instances).toHaveLength(3);
+      const noText = await call(world.ctx, PATH, "POST", OP, {
+        scope: "platform",
+        confirm: true,
+        auditConfirm: true,
+        previewToken: preview.body.previewToken,
+      });
+      expect(noText.status).toBe(400);
+      const noAudit = await call(world.ctx, PATH, "POST", OP, {
+        scope: "platform",
+        confirm: true,
+        confirmText: "CLEAN PLATFORM",
+        previewToken: preview.body.previewToken,
+      });
+      expect(noAudit.status).toBe(400);
+      const { status, body } = await call(world.ctx, PATH, "POST", OP, {
+        scope: "platform",
+        confirm: true,
+        confirmText: "CLEAN PLATFORM",
+        auditConfirm: true,
+        previewToken: preview.body.previewToken,
+      });
+      expect(status).toBe(200);
+      expect(body.d1.report.outcome).toBe("succeeded");
+      expect(body.instances).toHaveLength(3);
+      for (const inst of body.instances) {
+        expect(inst.report.outcome).toBe("succeeded");
+      }
+      const lastKey = "data-lifecycle:recreate:last:platform:platform";
+      expect(world.sessions.get(lastKey)).toBeDefined();
+    },
+    TEST_TIMEOUTS.d1RecreatePlatformScopeMs,
+  );
 });

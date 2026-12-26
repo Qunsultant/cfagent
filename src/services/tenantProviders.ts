@@ -32,13 +32,14 @@ import { DATA_PROVIDER_IDS, isStockScreenProvider, type StockScreenProvider } fr
 import type { TenantProviders } from "../data/commercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
 import { codedMessage } from "../outcomes/outcomeAspects";
-import {
-  SCREENER_DATA_MODES,
-  type ScreenerDataModeId,
-} from "../supra/suprareg/catalogue/modes";
+import { SCREENER_DATA_MODES, type ScreenerDataModeId } from "../supra/suprareg/catalogue/modes";
+import { BROKER_DEFINITIONS, PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 
-export const BROKER_IDS = ["etrade", "alpaca", "public", "tastytrade"] as const;
-export type BrokerId = (typeof BROKER_IDS)[number];
+/** Execution-adapter brokers, derived from the one definition list (#7827). */
+export const BROKER_IDS: readonly BrokerId[] = BROKER_DEFINITIONS.filter(
+  (d) => d.executionAdapter,
+).map((d) => d.id as BrokerId);
+export type BrokerId = "alpaca" | "etrade" | "public" | "tastytrade";
 
 /**
  * Issue #3751: the ONE provider-identity map — the home of record
@@ -58,20 +59,20 @@ export interface ProviderIdentity {
   readonly displayName: string;
 }
 
-export const DATA_PROVIDER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> = {
-  etrade: { id: "etrade", displayName: "E*TRADE" },
-  public: { id: "public", displayName: "Public.com" },
-  yahoo: { id: "yahoo", displayName: "Yahoo Finance" },
-  nasdaq: { id: "nasdaq", displayName: "Nasdaq Listings" },
-  alpaca: { id: "alpaca", displayName: "Alpaca" },
-};
+export const DATA_PROVIDER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> =
+  Object.fromEntries(
+    PROVIDER_DEFINITIONS.filter((d) => d.adapterBacked).map((d) => [
+      d.id,
+      { id: d.id, displayName: d.displayName },
+    ]),
+  );
 
-export const BROKER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> = {
-  etrade: { id: "etrade", displayName: "E*TRADE" },
-  alpaca: { id: "alpaca", displayName: "Alpaca" },
-  public: { id: "public", displayName: "Public.com" },
-  tastytrade: { id: "tastytrade", displayName: "Tastytrade" },
-};
+export const BROKER_IDENTITIES: Readonly<Record<string, ProviderIdentity>> = Object.fromEntries(
+  BROKER_DEFINITIONS.filter((d) => d.executionAdapter).map((d) => [
+    d.id,
+    { id: d.id, displayName: d.displayName },
+  ]),
+);
 
 /** Identity for a data-provider id; undefined for an unknown id (never a guessed brand). */
 export function dataProviderIdentity(id: string): ProviderIdentity | undefined {
@@ -83,14 +84,17 @@ export function brokerIdentity(id: string): ProviderIdentity | undefined {
   return BROKER_IDENTITIES[id];
 }
 
-function displayNamesOf(identities: Readonly<Record<string, ProviderIdentity>>): Record<string, string> {
+function displayNamesOf(
+  identities: Readonly<Record<string, ProviderIdentity>>,
+): Record<string, string> {
   const names: Record<string, string> = {};
   for (const identity of Object.values(identities)) names[identity.id] = identity.displayName;
   return names;
 }
 
 /** Derived projection of DATA_PROVIDER_IDENTITIES (kept for existing consumers). */
-export const DATA_PROVIDER_DISPLAY_NAMES: Record<string, string> = displayNamesOf(DATA_PROVIDER_IDENTITIES);
+export const DATA_PROVIDER_DISPLAY_NAMES: Record<string, string> =
+  displayNamesOf(DATA_PROVIDER_IDENTITIES);
 
 /** Derived projection of BROKER_IDENTITIES (kept for existing consumers). */
 export const BROKER_DISPLAY_NAMES: Record<string, string> = displayNamesOf(BROKER_IDENTITIES);
@@ -215,7 +219,13 @@ export async function resolveTenantDataProviderSelection(env: unknown): Promise<
 export function brokerUnavailableResponse(brokerId: string): Response {
   const message = codedMessage("FAILURE_BROKER_UNAVAILABLE");
   return Response.json(
-    { code: "FAILURE_BROKER_UNAVAILABLE", error: message, message, retryable: false, selectedBroker: brokerId },
+    {
+      code: "FAILURE_BROKER_UNAVAILABLE",
+      error: message,
+      message,
+      retryable: false,
+      selectedBroker: brokerId,
+    },
     { status: 409 },
   );
 }
@@ -226,7 +236,10 @@ export function brokerUnavailableResponse(brokerId: string): Response {
  * (code + `error` carrying the coded message, so the client
  * never drops the reason): the run is refused, no fallback
  * provider is used, and nothing was started. */
-export function providerMismatchResponse(requestedProvider: string, selectedProvider: string): Response {
+export function providerMismatchResponse(
+  requestedProvider: string,
+  selectedProvider: string,
+): Response {
   const message = codedMessage("FAILURE_PROVIDER_MISMATCH");
   return Response.json(
     {
@@ -326,7 +339,9 @@ export async function resolveEffectiveTenantProviders(env: unknown): Promise<Ten
  * the caller leaves the provider absent and the planner refuses
  * with FAILURE_NO_SCREENING_PROVIDER instead of screening
  * another provider's data. Never a per-route guess. */
-export async function resolveScreenProviderForRun(env: unknown): Promise<StockScreenProvider | null> {
+export async function resolveScreenProviderForRun(
+  env: unknown,
+): Promise<StockScreenProvider | null> {
   const providers = await resolveEffectiveTenantProviders(env);
   return isStockScreenProvider(providers.dataProviderId) ? providers.dataProviderId : null;
 }
@@ -357,7 +372,10 @@ export async function resolveManualScreenProviders(
     ? (claimed.dataMode as ScreenerDataMode)
     : null;
   if (claimed.dataMode !== undefined && claimed.dataMode !== "" && dataMode === null) {
-    return { ok: false, response: providerMismatchResponse(String(claimed.dataMode), providers.dataProviderId) };
+    return {
+      ok: false,
+      response: providerMismatchResponse(String(claimed.dataMode), providers.dataProviderId),
+    };
   }
   // Explicit per-run provider OPTION (owner: Yahoo selectable, not
   // forced): a valid stock-screen provider claim wins over the
@@ -367,7 +385,10 @@ export async function resolveManualScreenProviders(
     provider = "yahoo";
   } else if (typeof claimed.providerId === "string" && claimed.providerId !== "") {
     if (!isStockScreenProvider(claimed.providerId)) {
-      return { ok: false, response: providerMismatchResponse(claimed.providerId, providers.dataProviderId) };
+      return {
+        ok: false,
+        response: providerMismatchResponse(claimed.providerId, providers.dataProviderId),
+      };
     }
     provider = claimed.providerId;
   }

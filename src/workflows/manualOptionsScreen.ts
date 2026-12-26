@@ -53,10 +53,7 @@ import {
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
 } from "../services/cfpayA2A";
-import type {
-  OptionsDeliverFn,
-  OptionsShapeReportFn,
-} from "./optionsScreenPorts";
+import type { OptionsDeliverFn, OptionsShapeReportFn } from "./optionsScreenPortTypes";
 import type { OptionScreenerFilter } from "../types";
 
 // Issue #4066: the canonical record builder + its helpers live in the
@@ -76,7 +73,6 @@ import { createObservabilitySink } from "../observability/createObservabilityPor
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/manualOptionsScreen",
 });
-
 
 export interface ManualOptionsScreenInput {
   ctx: ManualOptionsScreenCtx;
@@ -109,7 +105,15 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
   shapeReport: OptionsShapeReportFn;
   deliver: OptionsDeliverFn;
 } {
-  const { ctx, screenFilter, screenPushToSlack, screenSlackChannel, screenUniverseLabel, screenEmailTo, deferDelivery } = input;
+  const {
+    ctx,
+    screenFilter,
+    screenPushToSlack,
+    screenSlackChannel,
+    screenUniverseLabel,
+    screenEmailTo,
+    deferDelivery,
+  } = input;
   // Issue #4064: the duplicate-delivery suppressor for this entry
   // — the ONE module, injected store. Absent ⇒ lazy D1 (#7893).
   const suppressor = input.suppressor ?? createLazySupraPubSuppressor(ctx.env); // #7893 D1 only
@@ -124,18 +128,15 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let reportUrl: string | undefined;
     try {
       const { runReportPipeline } = await import("@supra/doc");
-      const pipelineResult = await runReportPipeline(
-        ctx.env as never,
-        {
-          type: "options",
-          trigger: "manual",
-          result,
-          userLogin,
-          title,
-          summary,
-          timestamp: new Date().toISOString(),
-        },
-      );
+      const pipelineResult = await runReportPipeline(ctx.env as never, {
+        type: "options",
+        trigger: "manual",
+        result,
+        userLogin,
+        title,
+        summary,
+        timestamp: new Date().toISOString(),
+      });
       if (pipelineResult.pdfStatus === "generated") {
         pdfKey = pipelineResult.pdfKey;
         reportUrl = `/api/options/report.pdf?key=${encodeURIComponent(pdfKey)}`;
@@ -153,10 +154,10 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       pdfStatus = "failed";
       pdfError = pdfErr instanceof Error ? pdfErr.message : String(pdfErr);
       structuredLog.warn("manualOptionsScreen.pdf_generation_failed", {
-          message: "[Orchestrator] Manual options contract PDF generation failed",
-          runId,
-          error: pdfError,
-        });
+        message: "[Orchestrator] Manual options contract PDF generation failed",
+        runId,
+        error: pdfError,
+      });
     }
 
     let xlsxKey: string | undefined;
@@ -176,7 +177,9 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
         error: xlsxError,
       });
     }
-    const xlsxUrl = xlsxKey ? `/api/options/report.xlsx?key=${encodeURIComponent(xlsxKey)}` : undefined;
+    const xlsxUrl = xlsxKey
+      ? `/api/options/report.xlsx?key=${encodeURIComponent(xlsxKey)}`
+      : undefined;
 
     let csvKey: string | undefined;
     let csvStatus: "generated" | "failed" | undefined;
@@ -221,19 +224,23 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
         reportUrl,
       });
     } else {
-      await recordUnifiedOptionsRun(ctx.getOrm() as never, {
-        ...canonical.record,
-        pdfKey,
-        pdfStatus,
-        pdfError,
-        xlsxKey,
-        xlsxStatus,
-        xlsxError,
-        csvKey,
-        csvStatus,
-        csvError,
-        reportUrl,
-      }, ctx.env as never);
+      await recordUnifiedOptionsRun(
+        ctx.getOrm() as never,
+        {
+          ...canonical.record,
+          pdfKey,
+          pdfStatus,
+          pdfError,
+          xlsxKey,
+          xlsxStatus,
+          xlsxError,
+          csvKey,
+          csvStatus,
+          csvError,
+          reportUrl,
+        },
+        ctx.env as never,
+      );
     }
 
     // A failed format is partial + marked (issue #4067, #3072's
@@ -294,21 +301,25 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       } else {
         try {
           await ctx.scheduleScreenerFollowups(
-            screenerOutcomeFromRunResult("options", {
-              success: true,
-              thesis: screenUniverseLabel,
-              totalScanned: shaped["totalUnderlyingsScanned"],
-              matchedCount: shaped["matchedCount"],
-              pdfKey: shaped["pdfKey"],
-              pdfStatus: shaped["pdfKey"] ? "generated" : undefined,
-              xlsxKey: shaped["xlsxKey"],
-              xlsxStatus: shaped["xlsxStatus"],
-              xlsxError: shaped["xlsxError"],
-              csvKey: shaped["csvKey"],
-              csvStatus: shaped["csvStatus"],
-              csvError: shaped["csvError"],
-              summary: `${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.`,
-            }, (ctx.env as { APP_BASE_URL?: string }).APP_BASE_URL),
+            screenerOutcomeFromRunResult(
+              "options",
+              {
+                success: true,
+                thesis: screenUniverseLabel,
+                totalScanned: shaped["totalUnderlyingsScanned"],
+                matchedCount: shaped["matchedCount"],
+                pdfKey: shaped["pdfKey"],
+                pdfStatus: shaped["pdfKey"] ? "generated" : undefined,
+                xlsxKey: shaped["xlsxKey"],
+                xlsxStatus: shaped["xlsxStatus"],
+                xlsxError: shaped["xlsxError"],
+                csvKey: shaped["csvKey"],
+                csvStatus: shaped["csvStatus"],
+                csvError: shaped["csvError"],
+                summary: `${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.`,
+              },
+              (ctx.env as { APP_BASE_URL?: string }).APP_BASE_URL,
+            ),
             userLogin,
           );
         } catch (scheduleErr) {
@@ -333,9 +344,15 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
         const summary = `📊 Options Contract Screen — ${symbolsLabel(screenFilter, screenUniverseLabel)}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
         try {
           const agent = ctx.getScreenerDoors(userLogin);
-          const pdfData = shaped["pdfKey"] ? await agent.getPdfByKey(String(shaped["pdfKey"])) : null;
-          const xlsxData = shaped["xlsxKey"] ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"])) : null;
-          const csvData = shaped["csvKey"] ? await agent.getOptionsCsvByKey(String(shaped["csvKey"])) : null;
+          const pdfData = shaped["pdfKey"]
+            ? await agent.getPdfByKey(String(shaped["pdfKey"]))
+            : null;
+          const xlsxData = shaped["xlsxKey"]
+            ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"]))
+            : null;
+          const csvData = shaped["csvKey"]
+            ? await agent.getOptionsCsvByKey(String(shaped["csvKey"]))
+            : null;
           const sent = await deliverGatedSlack(ctx.env, {
             text: summary,
             channel: slackChannel,
@@ -351,10 +368,22 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
                 }
               : {}),
             ...(xlsxData
-              ? { files: [{ bytes: xlsxData.bytes, fileName: xlsxData.fileName, title: xlsxData.fileName }] }
+              ? {
+                  files: [
+                    {
+                      bytes: xlsxData.bytes,
+                      fileName: xlsxData.fileName,
+                      title: xlsxData.fileName,
+                    },
+                  ],
+                }
               : {}),
             ...(csvData
-              ? { files: [{ bytes: csvData.bytes, fileName: csvData.fileName, title: csvData.fileName }] }
+              ? {
+                  files: [
+                    { bytes: csvData.bytes, fileName: csvData.fileName, title: csvData.fileName },
+                  ],
+                }
               : {}),
           });
           slackState = sent.ok ? "sent" : "failed";
@@ -398,16 +427,25 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
           const emailSummary = `📊 Options Contract Screen — ${symbols}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
           try {
             const { ETradeEmailTradingService } = await import("../trading");
-            const emailService = new ETradeEmailTradingService(ctx.env as never, ctx.getOrm() as never, userLogin);
+            const emailService = new ETradeEmailTradingService(
+              ctx.env as never,
+              ctx.getOrm() as never,
+              userLogin,
+            );
             const agent = ctx.getScreenerDoors(userLogin);
-            const pdfData = shaped["pdfKey"] ? await agent.getPdfByKey(String(shaped["pdfKey"])) : null;
-            const xlsxData = shaped["xlsxKey"] ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"])) : null;
+            const pdfData = shaped["pdfKey"]
+              ? await agent.getPdfByKey(String(shaped["pdfKey"]))
+              : null;
+            const xlsxData = shaped["xlsxKey"]
+              ? await agent.getOptionsXlsxByKey(String(shaped["xlsxKey"]))
+              : null;
             const sent = await sendOptionsRunEmail(
               {
                 cfpay: getCfpayConfig(ctx.env as never),
                 sendCfpay: (config, a) => cfpaySendEmail(config, a.to, a.subject, a.body),
                 sendCfpayWithAttachments: (config, a) => cfpaySendEmailWithAttachments(config, a),
-                sendLocal: (to, subject, html, text, attachments) => emailService.sendOutboundEmail(to, subject, html, text, attachments),
+                sendLocal: (to, subject, html, text, attachments) =>
+                  emailService.sendOutboundEmail(to, subject, html, text, attachments),
               },
               {
                 to: emailTo,
@@ -415,7 +453,9 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
                 textBody: `${emailSummary}${shaped["reportUrl"] ? `\n\nPDF report: ${shaped["reportUrl"]}` : ""}`,
                 htmlBody: `${emailSummary.replace(/\n/g, "<br/>")}${shaped["reportUrl"] ? `<br/><br/>PDF report: ${shaped["reportUrl"]}` : ""}`,
                 ...(pdfData ? { pdf: { bytes: pdfData.bytes, fileName: pdfData.fileName } } : {}),
-                ...(xlsxData ? { xlsx: { bytes: xlsxData.bytes, fileName: xlsxData.fileName } } : {}),
+                ...(xlsxData
+                  ? { xlsx: { bytes: xlsxData.bytes, fileName: xlsxData.fileName } }
+                  : {}),
               },
             );
             emailState = sent.sent ? "sent" : "failed";
@@ -471,8 +511,11 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             origin: "manual-options-inline",
             createdAt: new Date().toISOString(),
           },
-          resolveIaaaTenant({ IAAA_TENANT_ID: (ctx.env as { IAAA_TENANT_ID?: string } | null | undefined)?.IAAA_TENANT_ID }),
-resolvePlatformId((ctx.env as { PLATFORM_ID?: string } | null | undefined)?.PLATFORM_ID),
+          resolveIaaaTenant({
+            IAAA_TENANT_ID: (ctx.env as { IAAA_TENANT_ID?: string } | null | undefined)
+              ?.IAAA_TENANT_ID,
+          }),
+          resolvePlatformId((ctx.env as { PLATFORM_ID?: string } | null | undefined)?.PLATFORM_ID),
           Date.now(),
         );
       } catch (outcomeErr) {

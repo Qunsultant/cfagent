@@ -18,14 +18,18 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { cancelSingleOrder, recordCancelOutcome, type CancelBrokerPort } from "../src/services/orderCancellation";
+import {
+  cancelSingleOrder,
+  recordCancelOutcome,
+  type CancelBrokerPort,
+} from "../src/services/orderCancellation";
 import {
   mapAlpacaOrderRow,
   mapAlpacaOrderList,
   normalizeCancelStatus,
   parseLadderId,
 } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -46,7 +50,9 @@ function order(overrides: Record<string, any> = {}) {
   };
 }
 
-function port(overrides: Partial<CancelBrokerPort> & { orders?: Record<string, any> } = {}): CancelBrokerPort & {
+function port(
+  overrides: Partial<CancelBrokerPort> & { orders?: Record<string, any> } = {},
+): CancelBrokerPort & {
   cancelled: string[];
 } {
   const orders = overrides.orders ?? {};
@@ -61,7 +67,9 @@ function port(overrides: Partial<CancelBrokerPort> & { orders?: Record<string, a
     async listOpenOrders() {
       return {
         success: true,
-        orders: Object.values(orders).filter((row: any) => row.status === "new" || row.status === "held"),
+        orders: Object.values(orders).filter(
+          (row: any) => row.status === "new" || row.status === "held",
+        ),
       };
     },
     async cancelOrder(orderId: string) {
@@ -71,7 +79,12 @@ function port(overrides: Partial<CancelBrokerPort> & { orders?: Record<string, a
         return { success: false, orderId, message: "insufficient qty available", httpStatus: 422 };
       }
       if (found) found.status = "canceled";
-      return { success: true, orderId, message: `Alpaca order ${orderId} cancelled.`, httpStatus: 204 };
+      return {
+        success: true,
+        orderId,
+        message: `Alpaca order ${orderId} cancelled.`,
+        httpStatus: 204,
+      };
     },
     ...overrides,
   };
@@ -94,7 +107,9 @@ describe("#3883 — the neutral cancel vocabulary", () => {
   });
 
   it("keeps a bracket a bracket even though its entry is a limit order", () => {
-    const mapped = mapAlpacaOrderRow(order({ order_class: "bracket", legs: [{ id: "ord-tp" }, { id: "ord-sl" }] }));
+    const mapped = mapAlpacaOrderRow(
+      order({ order_class: "bracket", legs: [{ id: "ord-tp" }, { id: "ord-sl" }] }),
+    );
     expect(mapped.cancelClass).toBe("bracket");
     expect(mapped.role).toBe("parent");
     expect(mapped.legIds).toEqual(["ord-tp", "ord-sl"]);
@@ -102,7 +117,9 @@ describe("#3883 — the neutral cancel vocabulary", () => {
 
   it("names a simple order's type as the class a user would ask for", () => {
     expect(mapAlpacaOrderRow(order({ type: "limit" })).cancelClass).toBe("limit");
-    expect(mapAlpacaOrderRow(order({ type: "stop", order_class: "simple" })).cancelClass).toBe("stop");
+    expect(mapAlpacaOrderRow(order({ type: "stop", order_class: "simple" })).cancelClass).toBe(
+      "stop",
+    );
     expect(mapAlpacaOrderRow(order({ type: "trailing_stop" })).cancelClass).toBe("simple");
   });
 
@@ -203,7 +220,10 @@ describe("#3883 — cancelling one order", () => {
 
     expect(receipt.success).toBe(true);
     expect(broker.cancelled).toEqual(["tp"]);
-    expect(receipt.target).toMatchObject({ role: "leg", survivingParent: { orderId: "parent", status: "new" } });
+    expect(receipt.target).toMatchObject({
+      role: "leg",
+      survivingParent: { orderId: "parent", status: "new" },
+    });
     expect(receipt.message).toContain("parent parent is 'new'");
   });
 
@@ -217,7 +237,11 @@ describe("#3883 — cancelling one order", () => {
   it("propagates a read failure with the broker's reason", async () => {
     const broker = port({
       async getOrder() {
-        return { success: false, message: "Alpaca rejected the read: 401 unauthorized", httpStatus: 401 };
+        return {
+          success: false,
+          message: "Alpaca rejected the read: 401 unauthorized",
+          httpStatus: 401,
+        };
       },
     });
     const receipt = await cancelSingleOrder(broker, { orderId: "ord-1" });
@@ -252,8 +276,13 @@ describe("#3883 — the ledger records every cancel", () => {
   it("records a confirmed cancel as order:<id> with outcome cancelled and the broker status", async () => {
     const sql = new MockSqlStorage();
     const d1 = new MockD1Database();
-    const receipt = await cancelSingleOrder(port({ orders: { "ord-1": order() } }), { orderId: "ord-1" });
-    await recordCancelOutcome(sql, receipt, "alpaca_cancel_order", { ALPACA_TRADING_TYPE: "paper", AGENT_DB: d1 } as any);
+    const receipt = await cancelSingleOrder(port({ orders: { "ord-1": order() } }), {
+      orderId: "ord-1",
+    });
+    await recordCancelOutcome(receipt, "alpaca_cancel_order", {
+      ALPACA_TRADING_TYPE: "paper",
+      AGENT_DB: d1,
+    } as any);
 
     const row = await latestRun(d1, "order:ord-1");
     expect(row).toBeDefined();
@@ -263,26 +292,38 @@ describe("#3883 — the ledger records every cancel", () => {
       outcome: "success",
       origin: "alpaca_cancel_order",
     });
-    expect(row!.deliveryStates).toMatchObject({ action: "cancel", outcome: "cancelled", brokerStatus: "canceled", broker: "alpaca" });
+    expect(row!.deliveryStates).toMatchObject({
+      action: "cancel",
+      outcome: "cancelled",
+      brokerStatus: "canceled",
+      broker: "alpaca",
+    });
   });
 
   it("records a refused cancel as failed with its code", async () => {
     const sql = new MockSqlStorage();
-    const receipt = await cancelSingleOrder(port({ orders: { "ord-1": order({ status: "filled" }) } }), {
-      orderId: "ord-1",
-    });
+    const receipt = await cancelSingleOrder(
+      port({ orders: { "ord-1": order({ status: "filled" }) } }),
+      {
+        orderId: "ord-1",
+      },
+    );
     const d1 = new MockD1Database();
-    await recordCancelOutcome(sql, receipt, "alpaca_cancel_order", { AGENT_DB: d1 } as any);
+    await recordCancelOutcome(receipt, "alpaca_cancel_order", { AGENT_DB: d1 } as any);
     const row = await latestRun(d1, "order:ord-1");
     expect(row).toBeDefined();
-    expect(row).toMatchObject({ jobId: "order:ord-1", outcome: "failure", codedError: "cancel_not_possible" });
+    expect(row).toMatchObject({
+      jobId: "order:ord-1",
+      outcome: "failure",
+      codedError: "cancel_not_possible",
+    });
     expect(row!.deliveryStates.outcome).toBe("cancel_failed");
   });
 });
 
 describe("#3883 — the tool and the route share one implementation", () => {
   it("registers alpaca_cancel_order on the trade scope", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_order");
+    const tool = getPlatformMcpTool("alpaca_cancel_order");
     expect(tool).toBeDefined();
     expect(resolveToolScope("alpaca_cancel_order")).toBe("mcp:trade");
     expect(tool!.description).toContain("bracket");
@@ -298,17 +339,14 @@ describe("#3883 — the tool and the route share one implementation", () => {
 
   it("the tool audits the attempt with what it targeted", async () => {
     const audits: any[] = [];
-    const tool = McpToolFactory.getTool("alpaca_cancel_order")!;
+    const tool = getPlatformMcpTool("alpaca_cancel_order")!;
     // A tool call with no reachable broker must still answer, not throw.
-    const receipt = (await tool.execute(
-      { orderId: "ord-missing" },
-      {
-        env: {} as any,
-        orm: { getSql: () => new MockSqlStorage() } as any,
-        sessionId: "s1",
-        audit: (type: string, _agent: any, payload: any) => audits.push({ type, payload }),
-      } as any,
-    )) as any;
+    const receipt = (await tool.execute({ orderId: "ord-missing" }, {
+      env: {} as any,
+      orm: { getSql: () => new MockSqlStorage() } as any,
+      sessionId: "s1",
+      audit: (type: string, _agent: any, payload: any) => audits.push({ type, payload }),
+    } as any)) as any;
     expect(receipt.success).toBe(false);
     expect(audits.length).toBeGreaterThan(0);
     expect(audits[0].payload.orderId).toBe("ord-missing");

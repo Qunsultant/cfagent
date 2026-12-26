@@ -28,7 +28,7 @@ import type { CommercialAccount } from "../services/cfpayMonetization";
 // productPorts, never redeclared here.
 import { assertSegment, DEFAULT_SEGMENT } from "./productPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
-import { vocabularyDefaults } from "../config/vocabulary";
+import { vocabularyDefaults } from "../supra/supraflo/seeds/vocabulary";
 
 export type StoreTier = "Free" | "PayPerUse" | "Subscribed";
 
@@ -401,10 +401,7 @@ export interface CommercialStore {
    * an unconfigured tenant) reads through here instead.
    */
   getTenantDataProviderSelection(tenantId: string): Promise<string | null>;
-  setTenantProviders(
-    tenantId: string,
-    providers: TenantProviders,
-  ): Promise<TenantSettingsRecord>;
+  setTenantProviders(tenantId: string, providers: TenantProviders): Promise<TenantSettingsRecord>;
   /**
    * Issue #5423 (#3515 S4): the tenant's STORED per-step timeout
    * for the MAS turn loop, in milliseconds — or null when no
@@ -415,10 +412,7 @@ export interface CommercialStore {
    */
   getTenantTurnStepTimeoutMs(tenantId: string): Promise<number | null>;
   /** Issue #5423 (#3515 S4): store the tenant's per-step timeout (ms). */
-  setTenantTurnStepTimeoutMs(
-    tenantId: string,
-    timeoutMs: number,
-  ): Promise<TenantSettingsRecord>;
+  setTenantTurnStepTimeoutMs(tenantId: string, timeoutMs: number): Promise<TenantSettingsRecord>;
   /**
    * Issue #5425 (#3515 S5): the tenant's STORED uptime target
    * ratio for the API uptime SLO — or null when no target is
@@ -440,10 +434,7 @@ export interface CommercialStore {
    */
   getTenantSloP95LatencyMaxMs(tenantId: string): Promise<number | null>;
   /** Issue #5425 (#3515 S5): store the tenant's P95 API latency max (ms). */
-  setTenantSloP95LatencyMaxMs(
-    tenantId: string,
-    maxMs: number,
-  ): Promise<TenantSettingsRecord>;
+  setTenantSloP95LatencyMaxMs(tenantId: string, maxMs: number): Promise<TenantSettingsRecord>;
   /** Idempotent: re-recording the same claim is a no-op (the DO ledger row is the audit). Issue #3289: the optional productId/versionId/priceUSD record which charge the credit replaces (§3.9). */
   recordCreditClaim(claim: {
     creditRunId: string;

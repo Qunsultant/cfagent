@@ -25,7 +25,7 @@ import {
   type BaseBreakoutSpec,
   type PriceBar,
 } from "../src/trading";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 
 const SESSION = { startMinuteEt: 570, endMinuteEt: 960, extendedHours: false };
 
@@ -35,9 +35,13 @@ function limitsWith(values: Record<string, number> | null, symbol = "AAPL") {
   return resolveTradingLimits({ symbol, readSetting: (key) => store[key] ?? null });
 }
 
-const LIMITS = () => limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 5000, maxOpenOrdersPerTicker: 10 });
+const LIMITS = () =>
+  limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 5000, maxOpenOrdersPerTicker: 10 });
 
-function bars(window: Array<{ high: number; low: number; close: number; volume: number }>, confirmation: { high: number; low: number; close: number; volume: number }): PriceBar[] {
+function bars(
+  window: Array<{ high: number; low: number; close: number; volume: number }>,
+  confirmation: { high: number; low: number; close: number; volume: number },
+): PriceBar[] {
   const series = window.map((bar, index) => ({
     timestamp: `2026-11-0${(index % 9) + 1}T00:00:00.000Z`,
     open: bar.close,
@@ -46,7 +50,14 @@ function bars(window: Array<{ high: number; low: number; close: number; volume: 
     close: bar.close,
     volume: bar.volume,
   }));
-  series.push({ timestamp: "2026-11-09T00:00:00.000Z", open: confirmation.close, high: confirmation.high, low: confirmation.low, close: confirmation.close, volume: confirmation.volume });
+  series.push({
+    timestamp: "2026-11-09T00:00:00.000Z",
+    open: confirmation.close,
+    high: confirmation.high,
+    low: confirmation.low,
+    close: confirmation.close,
+    volume: confirmation.volume,
+  });
   return series;
 }
 
@@ -70,10 +81,26 @@ function spec(over: Partial<BaseBreakoutSpec> = {}): BaseBreakoutSpec {
   };
 }
 
-function controller(placed: BaseBreakoutRung[] = [], over: { cancel?: boolean; openOrders?: number | null; spec?: Partial<BaseBreakoutSpec>; limits?: ReturnType<typeof LIMITS> } = {}) {
-  const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+function controller(
+  placed: BaseBreakoutRung[] = [],
+  over: {
+    cancel?: boolean;
+    openOrders?: number | null;
+    spec?: Partial<BaseBreakoutSpec>;
+    limits?: ReturnType<typeof LIMITS>;
+  } = {},
+) {
+  const detection = detectBase(bars(COILED, BREAKOUT), {
+    bars: 5,
+    maxRangePercent: 4,
+    minVolumeRatio: 1,
+  });
   const definition = spec(over.spec);
-  const plan = planBaseBreakout(definition, detection.inputs.confirmationClose ?? 0, over.limits ?? LIMITS());
+  const plan = planBaseBreakout(
+    definition,
+    detection.inputs.confirmationClose ?? 0,
+    over.limits ?? LIMITS(),
+  );
   let cancelled = over.cancel === true;
   const placements: BaseBreakoutRung[] = [];
   const ladder = BaseBreakoutLadder.resume(
@@ -92,20 +119,41 @@ function controller(placed: BaseBreakoutRung[] = [], over: { cancel?: boolean; o
     SESSION,
     (over.limits ?? LIMITS()).limits.maxOpenOrdersPerTicker.value,
   );
-  return { ladder, plan, detection, placements, cancel: () => { cancelled = true; } };
+  return {
+    ladder,
+    plan,
+    detection,
+    placements,
+    cancel: () => {
+      cancelled = true;
+    },
+  };
 }
 
 describe("#3887 — base detection publishes what it saw", () => {
   it("forms on a coiled range with a volume-backed breakout", () => {
-    const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     expect(detection.formed).toBe(true);
     expect(detection.inputs).toMatchObject({ windowHigh: 101, windowLow: 99, barCount: 6 });
     expect(detection.inputs.rangePercent).toBeCloseTo(2, 5);
   });
 
   it("refuses a range that is too wide and cites the range", () => {
-    const wide = Array.from({ length: 5 }, () => ({ high: 110, low: 90, close: 100, volume: 1000 }));
-    const detection = detectBase(bars(wide, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const wide = Array.from({ length: 5 }, () => ({
+      high: 110,
+      low: 90,
+      close: 100,
+      volume: 1000,
+    }));
+    const detection = detectBase(bars(wide, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     expect(detection.code).toBe("base_not_formed");
     expect(detection.message).toContain("20.00%");
     expect(detection.message).toContain("4% ceiling");
@@ -122,13 +170,21 @@ describe("#3887 — base detection publishes what it saw", () => {
   });
 
   it("refuses thin confirmation volume", () => {
-    const detection = detectBase(bars(COILED, { ...BREAKOUT, volume: 500 }), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, { ...BREAKOUT, volume: 500 }), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     expect(detection.code).toBe("base_not_formed");
     expect(detection.message).toContain("below 1× the base average");
   });
 
   it("refuses when there are not enough bars", () => {
-    const detection = detectBase(bars(COILED.slice(0, 2), BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED.slice(0, 2), BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     expect(detection.code).toBe("base_not_formed");
     expect(detection.message).toContain("needs 6 bars");
   });
@@ -136,24 +192,43 @@ describe("#3887 — base detection publishes what it saw", () => {
 
 describe("#3887 — the rung plan", () => {
   it("prices rungs up from the breakout and reports cumulative spend", () => {
-    const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     const plan = planBaseBreakout(spec(), 103, LIMITS());
     expect(plan.planable).toBe(true);
     expect(plan.rungs.map((rung) => rung.limitPrice)).toEqual([103, 103.5, 104, 104.5]);
     expect(plan.rungs.map((rung) => rung.cumulativeNotional)).toEqual([515, 1032.5, 1552.5, 2075]);
-    expect(plan.rungs[0]).toMatchObject({ takeProfitPrice: 105, stopLossPrice: 102, clientOrderId: "bo_test-r1" });
+    expect(plan.rungs[0]).toMatchObject({
+      takeProfitPrice: 105,
+      stopLossPrice: 102,
+      clientOrderId: "bo_test-r1",
+    });
     expect(detection.formed).toBe(true);
   });
 
   it("keeps the caller's tiers when they are under the configured cap", () => {
     const plan = planBaseBreakout(spec({ tiers: 2 }), 100, LIMITS());
     expect(plan.rungs).toHaveLength(2);
-    expect(plan.caps).toMatchObject({ tierCap: 2, tierCapSource: "caller (within maxRungsPerLadder)" });
+    expect(plan.caps).toMatchObject({
+      tierCap: 2,
+      tierCapSource: "caller (within maxRungsPerLadder)",
+    });
   });
 
   it("raising maxRungsPerLadder changes the plan with no code change (#3888)", () => {
-    const low = planBaseBreakout(spec({ tiers: 10 }), 100, limitsWith({ maxRungsPerLadder: 2, maxNotionalPerTicker: 5000 }));
-    const high = planBaseBreakout(spec({ tiers: 10 }), 100, limitsWith({ maxRungsPerLadder: 6, maxNotionalPerTicker: 5000 }));
+    const low = planBaseBreakout(
+      spec({ tiers: 10 }),
+      100,
+      limitsWith({ maxRungsPerLadder: 2, maxNotionalPerTicker: 5000 }),
+    );
+    const high = planBaseBreakout(
+      spec({ tiers: 10 }),
+      100,
+      limitsWith({ maxRungsPerLadder: 6, maxNotionalPerTicker: 5000 }),
+    );
     expect(low.rungs).toHaveLength(2);
     expect(high.rungs).toHaveLength(6);
     expect(high.caps?.tierCapSource).toBe("maxRungsPerLadder 6");
@@ -167,13 +242,21 @@ describe("#3887 — the rung plan", () => {
   });
 
   it("the configured money budget can only lower the caller's budget", () => {
-    const plan = planBaseBreakout(spec({ budget: 100000 }), 100, limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 700 }));
+    const plan = planBaseBreakout(
+      spec({ budget: 100000 }),
+      100,
+      limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 700 }),
+    );
     expect(plan.caps).toMatchObject({ budget: 700, budgetSource: "maxNotionalPerTicker $700" });
     expect(plan.committedNotional).toBeLessThanOrEqual(700);
   });
 
   it("reports budget_exhausted when one rung does not fit", () => {
-    const plan = planBaseBreakout(spec({ quantityPerRung: 100 }), 100, limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 500 }));
+    const plan = planBaseBreakout(
+      spec({ quantityPerRung: 100 }),
+      100,
+      limitsWith({ maxRungsPerLadder: 4, maxNotionalPerTicker: 500 }),
+    );
     expect(plan.planable).toBe(false);
     expect(plan.code).toBe("budget_exhausted");
   });
@@ -187,7 +270,11 @@ describe("#3887 — the continuation state machine", () => {
     expect(held.code).toBe("base_not_formed");
     expect(placements).toHaveLength(0);
 
-    const first = await ladder.next({ at: "2026-11-09T14:01:00.000Z", price: 103.2, minuteEt: 601 });
+    const first = await ladder.next({
+      at: "2026-11-09T14:01:00.000Z",
+      price: 103.2,
+      minuteEt: 601,
+    });
     expect(first.action).toBe("place");
     expect(first.rung?.rungIndex).toBe(1);
     expect(placements).toHaveLength(1);
@@ -202,7 +289,11 @@ describe("#3887 — the continuation state machine", () => {
     expect(held.action).toBe("hold");
     expect(placements).toHaveLength(1);
 
-    const advanced = await ladder.next({ at: "2026-11-09T14:31:00.000Z", price: 104, minuteEt: 631 });
+    const advanced = await ladder.next({
+      at: "2026-11-09T14:31:00.000Z",
+      price: 104,
+      minuteEt: 631,
+    });
     expect(advanced.action).toBe("place");
     expect(advanced.rung?.rungIndex).toBe(2);
     expect(placements).toHaveLength(2);
@@ -213,7 +304,11 @@ describe("#3887 — the continuation state machine", () => {
     const { ladder } = controller([], { spec: { tiers: 2 } });
     await ladder.next({ at: "2026-11-09T14:00:00.000Z", price: 103, minuteEt: 600 });
     await ladder.next({ at: "2026-11-09T14:01:00.000Z", price: 104, minuteEt: 601 });
-    const stopped = await ladder.next({ at: "2026-11-09T14:02:00.000Z", price: 105, minuteEt: 602 });
+    const stopped = await ladder.next({
+      at: "2026-11-09T14:02:00.000Z",
+      price: 105,
+      minuteEt: 602,
+    });
     expect(stopped.action).toBe("stop");
     expect(stopped.code).toBe("tier_cap_reached");
     expect(stopped.message).toContain("2 rungs placed");
@@ -223,11 +318,19 @@ describe("#3887 — the continuation state machine", () => {
     // 5 shares at ~$103 = $515 per rung, budget $1100 → two rungs, then the stop.
     const { ladder } = controller([], {
       spec: { tiers: 10, budget: 1100 },
-      limits: limitsWith({ maxRungsPerLadder: 10, maxNotionalPerTicker: 1100, maxOpenOrdersPerTicker: 10 }),
+      limits: limitsWith({
+        maxRungsPerLadder: 10,
+        maxNotionalPerTicker: 1100,
+        maxOpenOrdersPerTicker: 10,
+      }),
     });
     await ladder.next({ at: "2026-11-09T14:00:00.000Z", price: 103, minuteEt: 600 });
     await ladder.next({ at: "2026-11-09T14:01:00.000Z", price: 104, minuteEt: 601 });
-    const stopped = await ladder.next({ at: "2026-11-09T14:02:00.000Z", price: 105, minuteEt: 602 });
+    const stopped = await ladder.next({
+      at: "2026-11-09T14:02:00.000Z",
+      price: 105,
+      minuteEt: 602,
+    });
     expect(stopped.action).toBe("stop");
     expect(stopped.code).toBe("budget_exhausted");
     expect(stopped.message).toContain("$1,100");
@@ -236,7 +339,11 @@ describe("#3887 — the continuation state machine", () => {
   it("stops at the live-order cap and names it", async () => {
     const { ladder } = controller([], { openOrders: 10 });
     await ladder.next({ at: "2026-11-09T14:00:00.000Z", price: 103, minuteEt: 600 });
-    const stopped = await ladder.next({ at: "2026-11-09T14:01:00.000Z", price: 104, minuteEt: 601 });
+    const stopped = await ladder.next({
+      at: "2026-11-09T14:01:00.000Z",
+      price: 104,
+      minuteEt: 601,
+    });
     expect(stopped.code).toBe("order_cap_reached");
     expect(stopped.message).toContain("maxOpenOrdersPerTicker");
   });
@@ -249,23 +356,40 @@ describe("#3887 — the continuation state machine", () => {
   });
 
   it("places nothing outside the session window unless extended hours are set", async () => {
-    const outside = await controller().ladder.next({ at: "2026-11-09T11:00:00.000Z", price: 103, minuteEt: 480 });
+    const outside = await controller().ladder.next({
+      at: "2026-11-09T11:00:00.000Z",
+      price: 103,
+      minuteEt: 480,
+    });
     expect(outside.action).toBe("hold");
     expect(outside.code).toBe("outside_session");
 
-    const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     const plan = planBaseBreakout(spec(), 103, LIMITS());
     const placements: BaseBreakoutRung[] = [];
     const ladder = BaseBreakoutLadder.resume(
       spec(),
       plan,
       detection,
-      { placeRung: async (rung) => { placements.push(rung); return { success: true }; } },
+      {
+        placeRung: async (rung) => {
+          placements.push(rung);
+          return { success: true };
+        },
+      },
       [],
       { startMinuteEt: 570, endMinuteEt: 960, extendedHours: true },
       10,
     );
-    const decision = await ladder.next({ at: "2026-11-09T11:00:00.000Z", price: 103, minuteEt: 480 });
+    const decision = await ladder.next({
+      at: "2026-11-09T11:00:00.000Z",
+      price: 103,
+      minuteEt: 480,
+    });
     expect(decision.action).toBe("place");
     expect(placements).toHaveLength(1);
   });
@@ -274,38 +398,72 @@ describe("#3887 — the continuation state machine", () => {
     const context = controller();
     await context.ladder.next({ at: "2026-11-09T14:00:00.000Z", price: 103, minuteEt: 600 });
     context.cancel();
-    const stopped = await context.ladder.next({ at: "2026-11-09T14:05:00.000Z", price: 106, minuteEt: 605 });
+    const stopped = await context.ladder.next({
+      at: "2026-11-09T14:05:00.000Z",
+      price: 106,
+      minuteEt: 605,
+    });
     expect(stopped.action).toBe("stop");
     expect(stopped.code).toBe("ladder_cancelled");
     expect(context.placements).toHaveLength(1);
   });
 
   it("a rung that fails to place does not strand the ladder", async () => {
-    const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     const plan = planBaseBreakout(spec(), 103, LIMITS());
     let attempt = 0;
-    const ladder = BaseBreakoutLadder.resume(spec(), plan, detection, {
-      placeRung: async () => {
-        attempt += 1;
-        return attempt === 1 ? { success: false, message: "insufficient buying power" } : { success: true };
+    const ladder = BaseBreakoutLadder.resume(
+      spec(),
+      plan,
+      detection,
+      {
+        placeRung: async () => {
+          attempt += 1;
+          return attempt === 1
+            ? { success: false, message: "insufficient buying power" }
+            : { success: true };
+        },
       },
-    }, [], SESSION, 10);
+      [],
+      SESSION,
+      10,
+    );
 
     const failed = await ladder.next({ at: "2026-11-09T14:00:00.000Z", price: 103, minuteEt: 600 });
     expect(failed.action).toBe("hold");
     expect(failed.code).toBe("rung_place_failed");
     expect(failed.rungsPlaced).toBe(0);
 
-    const retried = await ladder.next({ at: "2026-11-09T14:01:00.000Z", price: 103.2, minuteEt: 601 });
+    const retried = await ladder.next({
+      at: "2026-11-09T14:01:00.000Z",
+      price: 103.2,
+      minuteEt: 601,
+    });
     expect(retried.action).toBe("place");
     expect(retried.rungsPlaced).toBe(1);
   });
 
   it("resumes with the rungs already placed (threshold and budget continue)", () => {
-    const detection = detectBase(bars(COILED, BREAKOUT), { bars: 5, maxRangePercent: 4, minVolumeRatio: 1 });
+    const detection = detectBase(bars(COILED, BREAKOUT), {
+      bars: 5,
+      maxRangePercent: 4,
+      minVolumeRatio: 1,
+    });
     const plan = planBaseBreakout(spec(), 103, LIMITS());
     const rung = plan.rungs[0];
-    const ladder = BaseBreakoutLadder.resume(spec(), plan, detection, { placeRung: async () => ({ success: true }) }, [rung], SESSION, 10);
+    const ladder = BaseBreakoutLadder.resume(
+      spec(),
+      plan,
+      detection,
+      { placeRung: async () => ({ success: true }) },
+      [rung],
+      SESSION,
+      10,
+    );
     expect(ladder.placedRungs).toHaveLength(1);
     expect(ladder.committedNotional).toBe(rung.notional);
   });
@@ -313,8 +471,11 @@ describe("#3887 — the continuation state machine", () => {
 
 describe("#3887 — the tool surface", () => {
   it("the ladder tool declares baseBreakout and keeps fixedGrid the default", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_bracket_ladder")!;
-    const properties = (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>;
+    const tool = getPlatformMcpTool("alpaca_place_bracket_ladder")!;
+    const properties = (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<
+      string,
+      any
+    >;
     expect(properties.entry_mode.enum).toEqual(["fixedGrid", "baseBreakout"]);
     expect(tool.description).toContain("bracket ladder");
     const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");
@@ -332,12 +493,14 @@ describe("#3887 — the tool surface", () => {
 
   it("the tool reads its caps from configuration, not literals", () => {
     const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");
-    expect(source).toContain("resolveTradingLimits({ symbol, env: context.env, readSetting })");
+    expect(source).toContain(
+      "await resolveTradingLimitsAsync({ symbol, env: context.env, readSetting })",
+    );
     expect(source).toContain("planBaseBreakout(spec, anchorPrice, limits)");
   });
 
   it("the persistence store keeps only rungs the broker took", () => {
-    const store = readFileSync("src/data/doSqliteLadderStateAdapter.ts", "utf8");
+    const store = readFileSync("src/supra/supraexe/adapters/d1LadderStateAdapter.ts", "utf8");
     expect(store).toContain("mas_ladder_states");
     expect(store).toContain("a rung is recorded only after the broker returned an id");
   });

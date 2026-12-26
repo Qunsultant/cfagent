@@ -100,7 +100,7 @@ describe("free-run counter: month key (#3305)", () => {
 describe("free-run counter: externalized seed rows (#3315)", () => {
   it("registers generated Drizzle migrations", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
   });
 
@@ -116,7 +116,14 @@ describe("free-run counter: externalized DDL schema", () => {
     expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_allowances");
     expect(INITIAL_SCHEMA_SQL).toContain("agent_free_run_counts");
     const allowanceColumns = Object.keys(getTableColumns(agentFreeRunAllowances));
-    expect(allowanceColumns).toEqual(["family", "runs", "updatedAtMs"]);
+    expect(allowanceColumns).toEqual([
+      "seedHash",
+      "seedVersion",
+      "operatorModified",
+      "family",
+      "runs",
+      "updatedAtMs",
+    ]); // #7827 item 5 provenance
     const countColumns = Object.keys(getTableColumns(agentFreeRunCounts));
     expect(countColumns).toEqual(["userLogin", "family", "month", "used", "updatedAtMs"]);
   });

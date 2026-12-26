@@ -34,10 +34,7 @@ import type { Env } from "../../../types";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../../../types";
 import type { ScreeningProviderAssetClass } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type {
-  ScreenerRunRequest,
-  ScreenerRunResult,
-} from "../ports/screenerPorts";
+import type { ScreenerRunRequest, ScreenerRunResult } from "../ports/screenerPorts";
 import {
   aggregateShardResults,
   runStockScreenViaEngine,
@@ -49,7 +46,7 @@ import {
 } from "../../../workflows/runGoalScreenViaEngine";
 import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
 import type { GoalScreenSubmissionInput } from "../../../services/goalScreenWorkflowSubmission";
-import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
 import type { ScreenerTask } from "../../../services/screenerTaskLedger";
 import { createScreenerDoors } from "../doors/screenerDoors";
 import type { PlatformContext } from "../../supraset/core/platformContext";
@@ -240,10 +237,7 @@ function triggerArg(args: Record<string, unknown>, operation: string): "manual" 
   );
 }
 
-function environmentArg(
-  args: Record<string, unknown>,
-  operation: string,
-): TradingMode | undefined {
+function environmentArg(args: Record<string, unknown>, operation: string): TradingMode | undefined {
   const value = args.environment;
   if (value === undefined) return undefined;
   if (value === "paper" || value === "live") return value;
@@ -286,8 +280,7 @@ async function executeOperation(
   env: Env,
   deps: ScreenerA2ADeps,
 ): Promise<{ result: unknown; failureError?: string }> {
-  const doors =
-    deps.doors ?? createScreenerDoors(env as unknown as Record<string, unknown>);
+  const doors = deps.doors ?? createScreenerDoors(env as unknown as Record<string, unknown>);
   const seam = deps.runStockScreenViaEngine;
   switch (operation) {
     case "screener.run_screen": {
@@ -298,19 +291,25 @@ async function executeOperation(
       };
       if (args.filters !== undefined) {
         if (!isRecord(args.filters)) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "filters" to be an object when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "filters" to be an object when present.`,
+          );
         }
         req.filters = args.filters as StockScreenerFilter;
       }
       if (args.sector !== undefined) {
         if (typeof args.sector !== "string") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "sector" to be a string when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "sector" to be a string when present.`,
+          );
         }
         req.sector = args.sector;
       }
       if (args.universe !== undefined) {
         if (typeof args.universe !== "string" || args.universe.trim().length === 0) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "universe" to be a non-empty string when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "universe" to be a non-empty string when present.`,
+          );
         }
         req.universe = args.universe as ScreenerRunRequest["universe"];
       }
@@ -320,7 +319,9 @@ async function executeOperation(
       if (maxSymbols !== undefined) req.maxSymbols = maxSymbols;
       if (args.symbols !== undefined) {
         if (!Array.isArray(args.symbols)) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "symbols" to be an array when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "symbols" to be an array when present.`,
+          );
         }
         req.symbols = args.symbols as ScreenerRunRequest["symbols"];
       }
@@ -330,16 +331,22 @@ async function executeOperation(
         // #7743: provider selection validated against the SupraReg
         // catalogue; the stock engine seam's provider set is unchanged.
         if (typeof args.provider !== "string" || !pickerEntry("provider", args.provider)) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be a SupraReg catalogue provider when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "provider" to be a SupraReg catalogue provider when present.`,
+          );
         }
         if (args.provider !== "etrade" && args.provider !== "yahoo") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" provider "${args.provider}" is in the catalogue but not a stock-screen engine provider.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" provider "${args.provider}" is in the catalogue but not a stock-screen engine provider.`,
+          );
         }
         req.provider = args.provider;
       }
       if (args.portfolioContext !== undefined) {
         if (typeof args.portfolioContext !== "boolean") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "portfolioContext" to be a boolean when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "portfolioContext" to be a boolean when present.`,
+          );
         }
         req.portfolioContext = args.portfolioContext;
       }
@@ -372,9 +379,7 @@ async function executeOperation(
         env,
         spec,
         userLogin,
-        ...(deps.chargeScreenQuota
-          ? { chargeScreenQuota: deps.chargeScreenQuota }
-          : {}),
+        ...(deps.chargeScreenQuota ? { chargeScreenQuota: deps.chargeScreenQuota } : {}),
         ...(req.environment !== undefined ? { environment: req.environment } : {}),
         ...(req.portfolioContext !== undefined ? { portfolioContext: req.portfolioContext } : {}),
         commandOverrides: {
@@ -399,45 +404,62 @@ async function executeOperation(
     case "screener.run_goal_screen": {
       const userLogin = serviceLoginOrFail(env, operation);
       if (!isRecord(args.scenario)) {
-        throw new ScreenerA2AInputError(`Operation "${operation}" requires a "scenario" object argument.`);
+        throw new ScreenerA2AInputError(
+          `Operation "${operation}" requires a "scenario" object argument.`,
+        );
       }
       const idempotencyKey = args.idempotencyKey;
       if (typeof idempotencyKey !== "string" || idempotencyKey.trim().length === 0) {
-        throw new ScreenerA2AInputError(`Operation "${operation}" requires a non-empty string "idempotencyKey" argument.`);
+        throw new ScreenerA2AInputError(
+          `Operation "${operation}" requires a non-empty string "idempotencyKey" argument.`,
+        );
       }
       const environment = environmentArg(args, operation);
       let assetClasses: ScreeningProviderAssetClass[] | undefined;
       if (args.assetClasses !== undefined) {
-        if (!Array.isArray(args.assetClasses) || !args.assetClasses.every((v) => typeof v === "string")) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "assetClasses" to be an array of strings when present.`);
+        if (
+          !Array.isArray(args.assetClasses) ||
+          !args.assetClasses.every((v) => typeof v === "string")
+        ) {
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "assetClasses" to be an array of strings when present.`,
+          );
         }
         assetClasses = args.assetClasses as ScreeningProviderAssetClass[];
       }
       let symbols: string[] | undefined;
       if (args.symbols !== undefined) {
         if (!Array.isArray(args.symbols) || !args.symbols.every((v) => typeof v === "string")) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "symbols" to be an array of strings when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "symbols" to be an array of strings when present.`,
+          );
         }
         symbols = args.symbols as string[];
       }
       let baseStockFilter: StockScreenerFilter | undefined;
       if (args.baseStockFilter !== undefined) {
         if (!isRecord(args.baseStockFilter)) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "baseStockFilter" to be an object when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "baseStockFilter" to be an object when present.`,
+          );
         }
         baseStockFilter = args.baseStockFilter as StockScreenerFilter;
       }
       let baseOptionsFilter: OptionScreenerFilter | undefined;
       if (args.baseOptionsFilter !== undefined) {
         if (!isRecord(args.baseOptionsFilter)) {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "baseOptionsFilter" to be an object when present.`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "baseOptionsFilter" to be an object when present.`,
+          );
         }
         baseOptionsFilter = args.baseOptionsFilter as OptionScreenerFilter;
       }
       let provider: "yahoo" | undefined;
       if (args.provider !== undefined) {
         if (args.provider !== "yahoo") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be "yahoo" when present (the goal screen's only alternate provider).`);
+          throw new ScreenerA2AInputError(
+            `Operation "${operation}" requires "provider" to be "yahoo" when present (the goal screen's only alternate provider).`,
+          );
         }
         provider = args.provider;
       }
@@ -470,10 +492,7 @@ async function executeOperation(
         env,
         submission,
         readTask: async (key) => {
-          const tasks = await doors.listScreenerTasks(
-            userLogin,
-            GOAL_TASK_READBACK_LIMIT,
-          );
+          const tasks = await doors.listScreenerTasks(userLogin, GOAL_TASK_READBACK_LIMIT);
           return tasks.find((t) => t.idempotencyKey === key) ?? null;
         },
       });

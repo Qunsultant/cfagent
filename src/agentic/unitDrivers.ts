@@ -86,32 +86,27 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "feed-screener-pipeline",
     kind: "handler",
-    entryPoint:
-      "src/supra/suprares/doors/screenerRoutes.ts#executeScreenerOperation",
+    entryPoint: "src/supra/suprares/core/screenerOperations.ts#executeScreenerOperation",
   },
   {
     capabilityId: "feed-provider-yahoo",
     kind: "provider-adapter",
-    entryPoint:
-      "src/trading/dataProviders/adapters.ts#createYahooDataProvider",
+    entryPoint: "src/trading/dataProviders/adapters.ts#createYahooDataProvider",
   },
   {
     capabilityId: "feed-provider-etrade",
     kind: "provider-adapter",
-    entryPoint:
-      "src/trading/dataProviders/adapters.ts#createETradeDataProvider",
+    entryPoint: "src/trading/dataProviders/adapters.ts#createETradeDataProvider",
   },
   {
     capabilityId: "feed-provider-alpaca",
     kind: "provider-adapter",
-    entryPoint:
-      "src/trading/dataProviders/adapters.ts#createAlpacaDataProvider",
+    entryPoint: "src/trading/dataProviders/adapters.ts#createAlpacaDataProvider",
   },
   {
     capabilityId: "feed-provider-nasdaq",
     kind: "provider-adapter",
-    entryPoint:
-      "src/trading/dataProviders/adapters.ts#createNasdaqDataProvider",
+    entryPoint: "src/trading/dataProviders/adapters.ts#createNasdaqDataProvider",
   },
   {
     capabilityId: "feed-index-refresh",
@@ -165,44 +160,37 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "store-mas-reports",
     kind: "store-handler",
-    entryPoint:
-      "src/services/scheduledReports.ts#storeReportAtGenerationWithR2",
+    entryPoint: "src/services/scheduledReports.ts#storeReportAtGenerationWithR2",
   },
   {
     capabilityId: "store-r2-binaries",
     kind: "store-handler",
-    entryPoint:
-      "src/services/scheduledReports.ts#storeReportAtGenerationWithR2",
+    entryPoint: "src/services/scheduledReports.ts#storeReportAtGenerationWithR2",
   },
   {
     capabilityId: "store-feed-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts#createFeedDatasetAdapter",
+    entryPoint: "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts#createFeedDatasetAdapter",
   },
   {
     capabilityId: "store-enriched-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/data/createEnrichedDatasetPorts.ts#createEnrichedDatasetAdapter",
+    entryPoint: "src/data/createEnrichedDatasetPorts.ts#createEnrichedDatasetAdapter",
   },
   {
     capabilityId: "store-analyzed-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/data/createAnalyzedDatasetPorts.ts#createAnalyzedDatasetPorts",
+    entryPoint: "src/data/createAnalyzedDatasetPorts.ts#createAnalyzedDatasetPorts",
   },
   {
     capabilityId: "store-generated-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/data/createGeneratedDatasetPorts.ts#createGeneratedDatasetPorts",
+    entryPoint: "src/data/createGeneratedDatasetPorts.ts#createGeneratedDatasetPorts",
   },
   {
     capabilityId: "store-delivery-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/data/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts",
+    entryPoint: "src/data/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts",
   },
   {
     capabilityId: "store-resource-rollup",
@@ -218,39 +206,33 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "serve-options-latest",
     kind: "route",
-    entryPoint:
-      "src/server/routes/handlers/etradeOptions.ts#handleEtradeOptionsRoutes",
+    entryPoint: "src/server/routes/handlers/etradeOptions.ts#handleEtradeOptionsRoutes",
   },
   {
     capabilityId: "serve-report-pdf",
     kind: "route",
-    entryPoint:
-      "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
+    entryPoint: "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
   },
   {
     capabilityId: "serve-feed-dataset",
     kind: "store-handler",
-    entryPoint:
-      "src/supra/supratap/feed/ports/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact",
+    entryPoint: "src/supra/supratap/feed/ports/feedDatasetPorts.ts#resolveFeedQuotesFromArtifact",
   },
   // ---- Deliver ----
   {
     capabilityId: "deliver-slack",
     kind: "handler",
-    entryPoint:
-      "src/supra/suprapub/adapters/screenerPublishers.ts#publishScreenerCompleted",
+    entryPoint: "src/supra/suprapub/adapters/screenerPublishers.ts#publishScreenerCompleted",
   },
   {
     capabilityId: "deliver-email",
     kind: "handler",
-    entryPoint:
-      "src/supra/suprapub/adapters/reportDispatch.ts#sendReportEmail",
+    entryPoint: "src/supra/suprapub/adapters/reportDispatch.ts#sendReportEmail",
   },
   {
     capabilityId: "deliver-channel",
     kind: "route",
-    entryPoint:
-      "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
+    entryPoint: "src/server/routes/handlers/screenerResearch.ts#handleScreenerResearchRoutes",
   },
   {
     capabilityId: "deliver-social",
@@ -264,9 +246,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   },
 ];
 
-const DRIVERS_BY_ID = new Map<string, UnitDriver>(
-  UNIT_DRIVERS.map((d) => [d.capabilityId, d]),
-);
+const DRIVERS_BY_ID = new Map<string, UnitDriver>(UNIT_DRIVERS.map((d) => [d.capabilityId, d]));
 
 /** The driver for a capability id, or undefined when none is registered. */
 export function unitDriverFor(capabilityId: string): UnitDriver | undefined {

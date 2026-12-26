@@ -46,10 +46,16 @@ import {
   type JobInstanceRecord,
   type JobPipelineStores,
 } from "./jobPipelinePorts";
-import { remainderAlterSql, remainderFrozenTableSql } from "./schemaComponent/remainderCatalogue.deprecated";
+import {
+  remainderAlterSql,
+  remainderFrozenTableSql,
+} from "./schemaComponent/remainderCatalogue.deprecated";
 import { externalDropTableSql, getLegacyStatement } from "./externalDdl";
 
-type JobDefinitionRow = typeof jobPipelineDefinitions.$inferSelect;
+type JobDefinitionRow = Omit<
+  typeof jobPipelineDefinitions.$inferSelect,
+  "seedHash" | "seedVersion" | "operatorModified"
+>; // #7827 item 5 provenance lives on the D1 table; this store does not carry it
 type JobDefinitionVersionRow = typeof jobPipelineDefinitionVersions.$inferSelect;
 type JobInstanceRow = typeof jobPipelineInstances.$inferSelect;
 type JobArtifactRow = typeof jobPipelineArtifacts.$inferSelect;
@@ -158,13 +164,12 @@ export const JOB_PIPELINE_SCHEMA_MIGRATION: DoSchemaMigration = {
  */
 export const JOB_PIPELINE_DEFINITION_VERSIONS_TABLE = "job_pipeline_definition_versions";
 
-export const JOB_PIPELINE_DEFINITION_VERSIONS_DDL = doTableSql(
-  "job_pipeline_definition_versions",
-);
+export const JOB_PIPELINE_DEFINITION_VERSIONS_DDL = doTableSql("job_pipeline_definition_versions");
 
 /** Every existing job's current definition becomes its first history row. */
-export const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL =
-  getLegacyStatement("seed.do.job_pipeline_definition_versions.backfill");
+export const JOB_PIPELINE_DEFINITION_VERSIONS_BACKFILL = getLegacyStatement(
+  "seed.do.job_pipeline_definition_versions.backfill",
+);
 
 export const JOB_PIPELINE_DEFINITION_VERSIONS_MIGRATION: DoSchemaMigration = {
   version: 2,
@@ -233,8 +238,7 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
     // key; a management row carries "" (the defined domain value
     // for "no run key").
     jobId: record.jobId,
-    runKey:
-      record.instanceScope === "run" && record.runKey ? record.runKey : "", 
+    runKey: record.instanceScope === "run" && record.runKey ? record.runKey : "",
     state: record.state,
     desiredState: record.desiredState,
     currentRunId: record.currentRunId,
@@ -246,9 +250,7 @@ function instanceToRow(record: JobInstanceRecord): JobInstanceRow {
     runAsyncJobId: record.runAsyncJobId,
     runWorkflowInstanceId: record.runWorkflowInstanceId,
     runDefinitionVersion: record.runDefinitionVersion ?? null,
-    runProvenanceJson: record.runProvenance
-      ? JSON.stringify(record.runProvenance)
-      : null,
+    runProvenanceJson: record.runProvenance ? JSON.stringify(record.runProvenance) : null,
     checkpointJson: record.checkpoint ? JSON.stringify(record.checkpoint) : null,
     stageCheckpointJson: record.stageCheckpoint ? JSON.stringify(record.stageCheckpoint) : null,
     stageDesiredJson: record.stageDesired ? JSON.stringify(record.stageDesired) : null,
@@ -407,10 +409,7 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       const row = this.definitionsRepo.findById(jobId);
       return row ? (JSON.parse(row.definitionJson) as JobDefinition) : null;
     },
-    getDefinitionVersion: async (
-      jobId: string,
-      version: number,
-    ): Promise<JobDefinition | null> => {
+    getDefinitionVersion: async (jobId: string, version: number): Promise<JobDefinition | null> => {
       this.ensureSchema();
       const row = this.definitionVersionsRepo.findOne({ jobId, version });
       return row ? (JSON.parse(row.definitionJson) as JobDefinition) : null;
@@ -447,9 +446,7 @@ export class DoSqliteJobPipelineStores implements JobPipelineStores {
       const existing = this.instancesRepo.findOne({ jobId: row.jobId, runKey: row.runKey });
       if (
         existing &&
-        (existing.state === "queued" ||
-          existing.state === "running" ||
-          existing.state === "paused")
+        (existing.state === "queued" || existing.state === "running" || existing.state === "paused")
       ) {
         return false;
       }

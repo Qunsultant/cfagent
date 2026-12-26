@@ -37,6 +37,15 @@ export {
   readPipelineSettings,
   validatePipelinePolicySetting,
 } from "./core/pipelinePolicySettings";
+// SupraPub deliver-job values (SupraPub values, SupraSet resolution, #7885).
+export {
+  PUB_DELIVER_JOB_CHANNELS,
+  PUB_DELIVER_JOB_DEFAULTS,
+  PUB_DELIVER_JOB_SETTING_DEFAULTS,
+  PUB_DELIVER_JOB_SETTING_KEYS,
+  readPubDeliverJobSettings,
+  validatePubDeliverJobSetting,
+} from "./core/pubDeliverJobSettings";
 // SupraPub delivery configuration resolution.
 export {
   resolveManualDelivery,
@@ -75,15 +84,6 @@ export {
   validatePersonaSetting,
   type PersonaId,
 } from "./core/personaSettings";
-// SupraPub deliver-job values (SupraPub values, SupraSet resolution, #7885).
-export {
-  PUB_DELIVER_JOB_CHANNELS,
-  PUB_DELIVER_JOB_DEFAULTS,
-  PUB_DELIVER_JOB_SETTING_DEFAULTS,
-  PUB_DELIVER_JOB_SETTING_KEYS,
-  readPubDeliverJobSettings,
-  validatePubDeliverJobSetting,
-} from "./core/pubDeliverJobSettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,
@@ -99,7 +99,8 @@ export {
 } from "./core/settingsContract";
 export { parseStartupGateEnabled } from "./core/startupGateSettings";
 // Port, adapter, door service.
-export type { SupraSetSettingsStore } from "./ports/settingsStore";
+export type { SupraSetSettingsStore, SettingSeedRow } from "./ports/settingsStore";
+export { SUPRASET_GLOBAL_SEED_SETTINGS } from "./seeds/index";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";
 export {
   SupraSetDoorRefusal,
@@ -183,10 +184,7 @@ export {
   assertLoginId,
   type AsyncSettingsPort,
 } from "./core/settings/settingsPort";
-export {
-  getReportDispatchHitlD1,
-  setReportDispatchHitlD1,
-} from "./core/settings/hitl";
+export { getReportDispatchHitlD1, setReportDispatchHitlD1 } from "./core/settings/hitl";
 export {
   getReportConfirmationTtlMsD1,
   setReportConfirmationTtlMsD1,
@@ -215,8 +213,14 @@ export {
   SUPRASET_DOOR_OPERATIONS,
   SUPRASET_API_ENDPOINTS,
   SUPRASET_MCP_TOOLS,
+  SUPRASET_SETTINGS_FAMILY_OPERATIONS,
+  SUPRASET_ALL_DOOR_OPERATIONS,
+  SUPRASET_MCP_TOOL_METADATA,
+  SUPRASET_DOOR_ENTRY,
+  supraSetOperation,
   SupraSetDoorCatalogueSchema,
   supraSetDoorCatalogue,
-  SUPRASET_REGISTRY_ENTRY,
   type SupraSetDoorCatalogue,
+  type SupraSetDoorOperation,
 } from "./doorCatalogue";
+export { SUPRASET_OPERATION_DECLARATIONS, SUPRASET_REGISTRY_ENTRY } from "./doorCatalogue";

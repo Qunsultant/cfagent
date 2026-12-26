@@ -68,10 +68,7 @@ vi.mock("agents/x402", () => {
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { DatabaseORM } from "../src/orm";
 import { DraftPaymentCommand, ConfirmPaymentDraftCommand } from "../src/mcps/openaimp/commands";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -122,9 +119,7 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     };
     const agent = new OrchestratorAgent(ctx as any, env);
     // #6102: read audit rows from the same mock bound as AGENT_DB.
-    const d1Store = new D1AuditEventStore(
-      createD1AuditEventDb((env as any).AGENT_DB as never),
-    );
+    const d1Store = new D1AuditEventStore(createD1AuditEventDb((env as any).AGENT_DB as never));
     return { agent, sql, d1Store };
   };
 
@@ -134,7 +129,7 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      })
+      }),
     );
 
   const allTx = (sql: FakeD1Database) =>
@@ -170,7 +165,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const res = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "stripe",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "stripe",
     });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
@@ -184,7 +181,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     expect(rows[0].status).toBe("awaiting_confirmation");
     expect(rows[0].checkout_url).toBe("");
     expect(rows[0].gateway_ref).toBe("");
-    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(base.awaiting + 1);
+    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(
+      base.awaiting + 1,
+    );
     expect(await auditsOf(d1Store, "payment.created")).toHaveLength(base.created);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -193,7 +192,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const res = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
     });
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
@@ -209,7 +210,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const res = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
       description: "Q3 consulting engagement",
     });
     expect(res.status).toBe(200);
@@ -221,10 +224,15 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
   it("create keeps #524 amount 400 and #156 gateway 400-before-row-write", async () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
-    const badAmount = await post(agent, "/payments/create", { customer: "Acme Corp", gateway: "sandbox" });
+    const badAmount = await post(agent, "/payments/create", {
+      customer: "Acme Corp",
+      gateway: "sandbox",
+    });
     expect(badAmount.status).toBe(400);
     const badGateway = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "boguspay",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "boguspay",
     });
     expect(badGateway.status).toBe(400);
     const badJson = (await badGateway.json()) as any;
@@ -238,11 +246,13 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const approved = await post(agent, "/payments/confirm", {
-      draftId: "pay_doesnotexist", decision: "approved",
+      draftId: "pay_doesnotexist",
+      decision: "approved",
     });
     expect(approved.status).toBe(404);
     const rejected = await post(agent, "/payments/confirm", {
-      draftId: "pay_doesnotexist", decision: "rejected",
+      draftId: "pay_doesnotexist",
+      decision: "rejected",
     });
     expect(rejected.status).toBe(404);
     expect(newTx(sql, base)).toHaveLength(0);
@@ -254,7 +264,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const created = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
     });
     const draftId = ((await created.json()) as any).transaction.id as string;
     const confirmed = await post(agent, "/payments/confirm", { draftId, decision: "approved" });
@@ -278,12 +290,15 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const created = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
     });
     const draftId = ((await created.json()) as any).transaction.id as string;
     // Simulate an in-flight row from the old immediate-checkout flow.
-    sql.sqlite.prepare("UPDATE mas_transactions SET checkout_url = ?, gateway_ref = ? WHERE id = ?").run(
-      "https://old.example/checkout", "old_ref_123", draftId);
+    sql.sqlite
+      .prepare("UPDATE mas_transactions SET checkout_url = ?, gateway_ref = ? WHERE id = ?")
+      .run("https://old.example/checkout", "old_ref_123", draftId);
     const confirmed = await post(agent, "/payments/confirm", { draftId, decision: "approved" });
     expect(confirmed.status).toBe(200);
     const json = (await confirmed.json()) as any;
@@ -296,7 +311,9 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const created = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
     });
     const draftId = ((await created.json()) as any).transaction.id as string;
     const res = await post(agent, "/payments/confirm", { draftId, decision: "rejected" });
@@ -313,7 +330,10 @@ describe("POST /payments/create — HITL-draft canonical flow (#1690)", () => {
     const { agent, sql, d1Store } = makeAgent(makeEnv());
     const base = await baseline(d1Store, sql);
     const created = await post(agent, "/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "sandbox", action: "refund",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "sandbox",
+      action: "refund",
     });
     const draftId = ((await created.json()) as any).transaction.id as string;
     const res = await post(agent, "/payments/confirm", { draftId, decision: "approved" });
@@ -331,7 +351,10 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
     const orm = new DatabaseORM(sql as never);
     const auditMock = vi.fn();
     const context = {
-      env: makeEnv(), orm, sessionId: "session_unify_pin", audit: auditMock as any,
+      env: makeEnv(),
+      orm,
+      sessionId: "session_unify_pin",
+      audit: auditMock as any,
     } as McpToolContext;
     return { sql, orm, auditMock, context };
   };
@@ -339,21 +362,32 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
   it("omitted description keeps the generic caller-derived default (MCP behavior unchanged)", async () => {
     const { context } = makeCtx();
     const result = await new DraftPaymentCommand().execute(
-      { amount: 25, customer: "Acme Corp", gateway: "sandbox" } as any, context);
+      { amount: 25, customer: "Acme Corp", gateway: "sandbox" } as any,
+      context,
+    );
     expect(result.transaction.note).toBe("Payment intent for Acme Corp");
   });
 
   it("EXPLICITLY empty description stays empty (was: overridden by the generic default)", async () => {
     const { context } = makeCtx();
     const result = await new DraftPaymentCommand().execute(
-      { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any, context);
+      { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any,
+      context,
+    );
     expect(result.transaction.note).toBe("");
   });
 
   it("supplied description passes through unchanged", async () => {
     const { context } = makeCtx();
     const result = await new DraftPaymentCommand().execute(
-      { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "Hosting renewal" } as any, context);
+      {
+        amount: 25,
+        customer: "Acme Corp",
+        gateway: "sandbox",
+        description: "Hosting renewal",
+      } as any,
+      context,
+    );
     expect(result.transaction.note).toBe("Hosting renewal");
   });
 });
@@ -364,29 +398,40 @@ describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
     const orm = new DatabaseORM(sql as never);
     const auditMock = vi.fn();
     const context = {
-      env: makeEnv(), orm, sessionId: "session_unify_confirm", audit: auditMock as any, facade,
+      env: makeEnv(),
+      orm,
+      sessionId: "session_unify_confirm",
+      audit: auditMock as any,
+      facade,
     } as unknown as McpToolContext;
     return { sql, orm, auditMock, context };
   };
 
   const seedDraft = async (context: McpToolContext) => {
     const out = await new DraftPaymentCommand().execute(
-      { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any, context);
+      { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any,
+      context,
+    );
     return out.draftId as string;
   };
 
   it("missing draft throws not-found for approved AND rejected (route maps this to 404)", async () => {
     const { context } = makeCtx({});
     const cmd = new ConfirmPaymentDraftCommand();
-    await expect(cmd.execute({ draftId: "pay_missing", decision: "approved" }, context))
-      .rejects.toThrow(/not found/);
-    await expect(cmd.execute({ draftId: "pay_missing", decision: "rejected" }, context))
-      .rejects.toThrow(/not found/);
+    await expect(
+      cmd.execute({ draftId: "pay_missing", decision: "approved" }, context),
+    ).rejects.toThrow(/not found/);
+    await expect(
+      cmd.execute({ draftId: "pay_missing", decision: "rejected" }, context),
+    ).rejects.toThrow(/not found/);
   });
 
   it("approved audit carries decision + status and NO executorDid; rejected audit carries decision and NO executorDid", async () => {
     const facade = {
-      createCheckout: async () => ({ checkoutUrl: "https://checkout.test/x", gatewayRef: "ref_test" }),
+      createCheckout: async () => ({
+        checkoutUrl: "https://checkout.test/x",
+        gatewayRef: "ref_test",
+      }),
       executeRefund: async () => ({ refundId: "ref_test_refund" }),
     };
     const { context, auditMock } = makeCtx(facade);
@@ -401,7 +446,8 @@ describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
     const draftId2 = await seedDraft(context);
     await cmd.execute({ draftId: draftId2, decision: "rejected" }, context);
     const rejected = auditMock.mock.calls.find(
-      (c) => c[0] === "payment.rejected" && (c[2] as any).draftId === draftId2);
+      (c) => c[0] === "payment.rejected" && (c[2] as any).draftId === draftId2,
+    );
     expect(rejected).toBeDefined();
     expect((rejected[2] as any).decision).toBe("rejected");
     expect("executorDid" in (rejected[2] as Record<string, unknown>)).toBe(false);
@@ -424,8 +470,13 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
       if (url.includes("api.stripe.com/v1/checkout/sessions")) {
         captured = new URLSearchParams(String(init?.body ?? ""));
         return {
-          ok: true, status: 200, statusText: "OK",
-          json: async () => ({ id: "cs_test_1690", url: "https://checkout.stripe.com/c/pay/cs_test_1690" }),
+          ok: true,
+          status: 200,
+          statusText: "OK",
+          json: async () => ({
+            id: "cs_test_1690",
+            url: "https://checkout.stripe.com/c/pay/cs_test_1690",
+          }),
         } as any;
       }
       throw new Error(`Unexpected fetch in test: ${url}`);
@@ -437,17 +488,25 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
   it("stripe: create makes no gateway call; confirm sends the caller's description as the Stripe product name", async () => {
     const sql = new FakeD1Database();
     const agent = new OrchestratorAgent(
-      { id: { toString: () => "payments-unify-1690-stripe" }, storage: { sql }, waitUntil: vi.fn() } as any,
+      {
+        id: { toString: () => "payments-unify-1690-stripe" },
+        storage: { sql },
+        waitUntil: vi.fn(),
+      } as any,
       makeEnv(),
     );
     const post = (path: string, body: Record<string, unknown>) =>
-      agent.onRequest(new Request(`https://agent.internal${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }));
+      agent.onRequest(
+        new Request(`https://agent.internal${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
     const created = await post("/payments/create", {
-      amount: 25, customer: "Acme Corp", gateway: "stripe",
+      amount: 25,
+      customer: "Acme Corp",
+      gateway: "stripe",
       description: "Q3 consulting engagement",
     });
     expect(created.status).toBe(200);
@@ -458,15 +517,17 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
     const json = (await confirmed.json()) as any;
     expect(json.checkoutUrl).toBe("https://checkout.stripe.com/c/pay/cs_test_1690");
     expect(json.gatewayRef).toBe("cs_test_1690");
-    expect(captured?.get("line_items[0][price_data][product_data][name]")).toBe("Q3 consulting engagement");
+    expect(captured?.get("line_items[0][price_data][product_data][name]")).toBe(
+      "Q3 consulting engagement",
+    );
   });
 });
 
 describe("Source pins (#1690, updated by #1711)", () => {
   it("the hitl create/confirm routes delegate to the shared platform commands; payment.created exists ONLY in the immediate-mode branch (#1711, #6769)", () => {
     const routes = src("server/routes/handlers/payments.ts");
-    expect(routes).toContain('executePlatformCommand("draft_payment"');
-    expect(routes).toContain('executePlatformCommand("confirm_payment_draft"');
+    expect(routes).toContain('executeDomainMcpTool("draft_payment"');
+    expect(routes).toContain('executeDomainMcpTool("confirm_payment_draft"');
     // #1711: payment.created is restored for immediate mode only — the
     // hitl path still emits payment.awaiting_confirmation via the
     // command, never payment.created. The old blanket

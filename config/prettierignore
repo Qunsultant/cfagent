@@ -29,3 +29,8 @@ tests/evaluations/injection/v3/cases.json
 tests/evaluations/injection/v3/manifest.json
 tests/news_sentiment_injection_evalset.test.ts
 tests/orchestrator_injection_evalset.test.ts
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#7827); whole-file reformat breaks it.
+archive/src/services/platformCommandRegistry.deprecated.ts
+archive/src/supra/suprareg/core/seedAreas.deprecated.ts
+archive/src/supra/supravia/doorCatalogue.deprecated.ts

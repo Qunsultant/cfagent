@@ -48,7 +48,7 @@ import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
 } from "../../../workflows/runStockScreenViaEngine";
-import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
+import { type StockScreenRunSpec } from "../../../workflows/stockScreenSpecTypes";
 import { workflowStatusUrl, WorkflowError } from "../../../supra/supraflo/ports/workflowPorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { readPipelineSettings, resolveManualDelivery } from "@supra/set";
@@ -94,7 +94,9 @@ export function screenShards<T>(listings: readonly T[], universe?: string | null
       ...(universe ? { universe } : {}),
     });
   }
-  return shards.length ? shards : [{ shardId: "symbols-0", symbols: [], ...(universe ? { universe } : {}) }];
+  return shards.length
+    ? shards
+    : [{ shardId: "symbols-0", symbols: [], ...(universe ? { universe } : {}) }];
 }
 
 /**
@@ -135,7 +137,10 @@ export async function handleBrokerScreenRoutes(
   // Issue #3272 (stock UI): a named universe resolves through the LIVE listings
   // feed. No curated substitution: if the feed fails the answer is coded, not
   // a plausible-looking table (the rule #1554 set for listings).
-  const requestedUniverse = typeof body.universe === "string" && body.universe.trim() ? body.universe.trim().toUpperCase() : null;
+  const requestedUniverse =
+    typeof body.universe === "string" && body.universe.trim()
+      ? body.universe.trim().toUpperCase()
+      : null;
   const symbols: string[] = Array.from(
     new Set<string>(
       rawSymbols
@@ -300,7 +305,14 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("already running")) {
       const details = screenAlreadyRunningDetails(screenErr);
       return Response.json(
-        { error: "Screen already running", code: "FAILURE_SCREENER_ALREADY_RUNNING", message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
+        {
+          error: "Screen already running",
+          code: "FAILURE_SCREENER_ALREADY_RUNNING",
+          message: error,
+          retryable: true,
+          runId: details?.runId ?? null,
+          status: details?.status ?? "running",
+        },
         { status: 429 },
       );
     }
@@ -311,13 +323,28 @@ export async function handleBrokerScreenRoutes(
     if (error.includes("quota exceeded")) {
       const details = quotaExceededDetails(screenErr);
       return Response.json(
-        { error: "Request quota exceeded", code: "FAILURE_SCREENER_QUOTA_EXCEEDED", message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
+        {
+          error: "Request quota exceeded",
+          code: "FAILURE_SCREENER_QUOTA_EXCEEDED",
+          message: error,
+          retryable: true,
+          limit: details?.limit ?? null,
+          usage: details?.usage ?? null,
+          window: details?.window ?? null,
+          resetAt: details?.resetAtIso ?? null,
+          resetAtMs: details?.resetAtMs ?? null,
+        },
         { status: 429 },
       );
     }
     if (error.includes("quota unavailable")) {
       return Response.json(
-        { error: "Request quota unavailable", code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE", message: error, retryable: true },
+        {
+          error: "Request quota unavailable",
+          code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE",
+          message: error,
+          retryable: true,
+        },
         { status: 503 },
       );
     }

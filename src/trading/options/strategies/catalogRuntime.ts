@@ -14,14 +14,10 @@
  * resolvable aliases here (owner decision, 2026-12-10: no alias
  * maps in the build stage).
  */
-import { listFileDefinitions } from "@supra/reg/seeding";
+import { listFileDefinitions } from "../../../supra/suprares/seeds/definitions";
 import { StrategyRegistry, normalizeStrategyName } from "./registry";
 import { createTemplateStrategy, type TemplateSpec } from "./template";
-import type {
-  NameLedgerEntry,
-  StrategyCategory,
-  StrategyEvaluation,
-} from "./types";
+import type { NameLedgerEntry, StrategyCategory, StrategyEvaluation } from "./types";
 import type { OptionThesis } from "../strategyEngine";
 
 const NON_RESOLVABLE_NAMES = new Set(["longcall", "shortput"]);
@@ -44,23 +40,20 @@ function strings(value: unknown): string[] {
 }
 
 function resolvable(names: string[]): string[] {
-  return names.filter(
-    (name) => !NON_RESOLVABLE_NAMES.has(normalizeStrategyName(name)),
-  );
+  return names.filter((name) => !NON_RESOLVABLE_NAMES.has(normalizeStrategyName(name)));
 }
 
 /** Convert a serialized strikeFilter (data) back into a predicate. */
-function strikeFilterPredicate(
-  raw: unknown,
-): TemplateSpec["strikeFilter"] | undefined {
+function strikeFilterPredicate(raw: unknown): TemplateSpec["strikeFilter"] | undefined {
   const filter = record(raw);
   const conditions = Array.isArray(filter.conditions) ? filter.conditions : [];
   if (conditions.length === 0) return undefined;
-  const parsed = conditions.map(record).filter(
-    (condition) =>
-      typeof condition.strikeIndex === "number" &&
-      typeof condition.operator === "string",
-  );
+  const parsed = conditions
+    .map(record)
+    .filter(
+      (condition) =>
+        typeof condition.strikeIndex === "number" && typeof condition.operator === "string",
+    );
   if (parsed.length === 0) return undefined;
   return (strikes, underlying) =>
     parsed.every((condition) => {
@@ -110,21 +103,14 @@ for (const file of definitions) {
   const details = record(file.definition.details);
   const aliases = resolvable(strings(details.aliases));
   const researchNames = resolvable(strings(details.researchNames));
-  const clientForms = Array.isArray(details.clientForms)
-    ? details.clientForms.map(record)
-    : [];
+  const clientForms = Array.isArray(details.clientForms) ? details.clientForms.map(record) : [];
   const clientNames = resolvable(
-    clientForms
-      .map((form) => form.name)
-      .filter((name): name is string => typeof name === "string"),
+    clientForms.map((form) => form.name).filter((name): name is string => typeof name === "string"),
   );
   const notes: NameNote[] = Array.isArray(details.nameNotes)
     ? details.nameNotes
         .map(record)
-        .filter(
-          (note) =>
-            typeof note.name === "string" && typeof note.note === "string",
-        )
+        .filter((note) => typeof note.name === "string" && typeof note.note === "string")
         .map((note) => ({
           name: note.name as string,
           note: note.note as string,
@@ -152,20 +138,24 @@ for (const file of definitions) {
       defaultRegistry.alias(note.name, file.id);
     }
   }
-  for (const name of [file.name, ...aliases, ...researchNames, ...clientNames, ...notes.map((note) => note.name)]) {
+  for (const name of [
+    file.name,
+    ...aliases,
+    ...researchNames,
+    ...clientNames,
+    ...notes.map((note) => note.name),
+  ]) {
     const key = normalizeStrategyName(name);
     if (!NON_RESOLVABLE_NAMES.has(key) && !requestedNames.has(key)) requestedNames.set(key, name);
   }
 }
 
 /** Every resolvable market name for the canonical catalog, derived from the entries. */
-export const REQUESTED_STRATEGY_NAMES: string[] = Array.from(
-  requestedNames.values(),
-).sort((a, b) => a.localeCompare(b));
+export const REQUESTED_STRATEGY_NAMES: string[] = Array.from(requestedNames.values()).sort((a, b) =>
+  a.localeCompare(b),
+);
 
-export function buildNameLedger(
-  evaluations: StrategyEvaluation[],
-): NameLedgerEntry[] {
+export function buildNameLedger(evaluations: StrategyEvaluation[]): NameLedgerEntry[] {
   const byId = new Map(evaluations.map((evaluation) => [evaluation.id, evaluation]));
   const rank: Record<string, number> = { accepted: 3, rejected: 2, skipped: 1 };
   return REQUESTED_STRATEGY_NAMES.map((name) => {
@@ -186,8 +176,7 @@ export function buildNameLedger(
     const explicit = nameNotes.get(normalizeStrategyName(name));
     const canonical =
       ids.length === 1 &&
-      normalizeStrategyName(defaultRegistry.get(ids[0])!.label) ===
-        normalizeStrategyName(name);
+      normalizeStrategyName(defaultRegistry.get(ids[0])!.label) === normalizeStrategyName(name);
     const aliasNote = explicit ?? (canonical ? "" : `Alias of ${labels.join(" / ")}.`);
     const outcome = best ? best.summary : "Not evaluated.";
     return {

@@ -35,7 +35,7 @@ import type {
 } from "../trading";
 import type { ProfileRef } from "../trading";
 import type { LedgerLinkage } from "./jobRunRecordPorts";
-import { isMissingIdLiteral } from "../services/consolidatedScheduling";
+import { isMissingIdLiteral } from "../services/ledgerLinkage";
 
 /** Re-exported so scan-store consumers name the §4 linkage shape
  *  from the port, not from the ledger's home. */
@@ -63,7 +63,11 @@ export const SCAN_RUN_MAX_ROWS = 1000;
 export type ScanRunBroker = "etrade" | "alpaca" | "public" | "tastytrade"; // Issue #3990, #4675
 
 export function normalizeScanRunBroker(value: unknown): ScanRunBroker {
-  return String(value ?? "").trim().toLowerCase() === "alpaca" ? "alpaca" : "etrade";
+  return String(value ?? "")
+    .trim()
+    .toLowerCase() === "alpaca"
+    ? "alpaca"
+    : "etrade";
 }
 
 /**
@@ -203,12 +207,26 @@ export interface ScanRunStore {
    *  onto the row's columns (and the summary) so the row joins its
    *  ledger row; absent, the columns read NULL — an explicit absence,
    *  never a guessed id. */
-  save(result: OpportunityScanResult, options?: { userLogin?: string; id?: string; trigger?: "manual" | "scheduled"; broker?: ScanRunBroker; linkage?: Pick<LedgerLinkage, "scheduleId" | "asyncJobId" | "workflowId"> }): Promise<StoredScanRun>;
+  save(
+    result: OpportunityScanResult,
+    options?: {
+      userLogin?: string;
+      id?: string;
+      trigger?: "manual" | "scheduled";
+      broker?: ScanRunBroker;
+      linkage?: Pick<LedgerLinkage, "scheduleId" | "asyncJobId" | "workflowId">;
+    },
+  ): Promise<StoredScanRun>;
   /** Newest-first summaries (generatedAt descending, id descending on
    *  ties), paginated by limit/offset, filtered by the visibility
    *  rule when a `userLogin` scope is given (and when it is not — an
    *  unscoped caller sees only unscoped runs). */
-  list(options?: { limit?: number; offset?: number; userLogin?: string; broker?: ScanRunBroker }): Promise<ScanRunSummary[]>;
+  list(options?: {
+    limit?: number;
+    offset?: number;
+    userLogin?: string;
+    broker?: ScanRunBroker;
+  }): Promise<ScanRunSummary[]>;
   /** The full stored run, or null when the id is unknown (or pruned)
    *  or the run is not visible to the `userLogin` scope — invisibility
    *  reads exactly like absence, so a run's existence never leaks
@@ -263,7 +281,9 @@ export interface ScanRunStore {
  * An unscoped caller (no userLogin) therefore sees only legacy runs.
  */
 export function visibleToCaller(summary: ScanRunSummary, userLogin?: string): boolean {
-  return summary.userLogin === undefined || summary.userLogin === null || summary.userLogin === userLogin;
+  return (
+    summary.userLogin === undefined || summary.userLogin === null || summary.userLogin === userLogin
+  );
 }
 
 /**
@@ -378,7 +398,11 @@ export function diffScanRuns(a: OpportunityScanResult, b: OpportunityScanResult)
   for (const [symbol, rowA] of rowsA) {
     const rowB = rowsB.get(symbol);
     if (!rowB) continue;
-    if (rowA.gateBucket !== null && rowB.gateBucket !== null && rowA.gateBucket !== rowB.gateBucket) {
+    if (
+      rowA.gateBucket !== null &&
+      rowB.gateBucket !== null &&
+      rowA.gateBucket !== rowB.gateBucket
+    ) {
       bucketChanges.push({ symbol, from: rowA.gateBucket, to: rowB.gateBucket });
     }
   }

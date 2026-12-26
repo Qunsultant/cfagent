@@ -42,6 +42,7 @@ import { applyMigrations } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { agentGovernance } from "../src/data/drizzleSchema";
 import { setGovernedHalt, seedGovernanceHalt } from "../src/data/governedHalt";
+import { FakeD1Database } from "./helpers/fakeD1";
 import type { GovernanceHaltRow, GovernanceStore } from "../src/data/governancePorts";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only). */
@@ -223,7 +224,7 @@ describe("migration 0001 (#1548)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(23); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7385 — version 14 (20261213172223 sessionstore exit) is recorded too. #7894 — version 15 (20261217144600 schedule settings) is recorded too. #7895 — version 16 (20261218001338 research tasks) is recorded too.
+    expect(rows).toHaveLength(24); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
     const tables = mock.sqlite
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'")
       .all();
@@ -248,30 +249,15 @@ describe("migration 0001 (#1548)", () => {
 });
 
 describe("safety-directed halt ordering (#1548)", () => {
-  // #7530 DO-exit: the settings leg is the D1 mas_settings row
-  // (adaptation.killSwitch) over AGENT_DB, not DO storage. The
-  // ordering contract is unchanged: SET mirrors first, CLEAR
-  // writes the setting first, partial failure leaves the
-  // tick-facing mirror halted or the system unchanged.
-  function makeSettingsDb(initial: string | null = null): {
-    db: MockD1Database;
-    value: () => string | null;
-  } {
-    const db = new MockD1Database();
-    if (initial !== null) {
-      db.sqlite
-        .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("adaptation.killSwitch", initial, "1970-01-01T00:00:00.000Z");
-    }
-    return {
-      db,
-      value: () => {
-        const row = db.sqlite
-          .prepare("SELECT value FROM mas_settings WHERE key = ?")
-          .get("adaptation.killSwitch") as { value: string } | undefined;
-        return row?.value ?? null;
-      },
-    };
+  // #7530 DO-exit: both legs are D1 — the mas_settings
+  // adaptation.killSwitch row and the governance mirror row.
+  // The ordering protocol is unchanged; the failing leg is now an
+  // unbound AGENT_DB (fail closed, no DO fallback).
+  function readKillSwitch(db: FakeD1Database): string | null {
+    const row = db.sqlite
+      .prepare("SELECT value FROM mas_settings WHERE key = ?")
+      .get("adaptation.killSwitch") as { value: string } | undefined;
+    return row?.value ?? null;
   }
 
   function throwingWriter(): GovernanceStore & { calls: number } {
@@ -295,11 +281,11 @@ describe("safety-directed halt ordering (#1548)", () => {
   }
 
   it("SET with a failing mirror: setting untouched, error surfaces", async () => {
-    const settings = makeSettingsDb(null);
+    const db = new FakeD1Database();
     const writer = throwingWriter();
     await expect(
       setGovernedHalt({
-        db: settings.db as never,
+        db: db as never,
         writer,
         tenantId: "primary",
         state: "halted",
@@ -308,32 +294,11 @@ describe("safety-directed halt ordering (#1548)", () => {
         nowMs: 5000,
       }),
     ).rejects.toThrow(/mirror unavailable/);
-    expect(settings.value()).toBeNull();
+    expect(readKillSwitch(db)).toBeNull();
     expect(writer.calls).toBe(1);
   });
 
-  it("SET with a failing settings leg: mirror row present, so the tick reads halted", async () => {
-    const store = new InMemoryGovernanceAdapter();
-    const failingDb = {
-      prepare() {
-        throw new Error("settings unavailable");
-      },
-    };
-    await expect(
-      setGovernedHalt({
-        db: failingDb as never,
-        writer: store,
-        tenantId: "primary",
-        state: "halted",
-        setBy: "tester",
-        reason: "test set",
-        nowMs: 5000,
-      }),
-    ).rejects.toThrow(/settings unavailable/);
-    expect(await store.isHalted("primary")).toBe(true);
-  });
-
-  it("SET without the AGENT_DB binding fails closed after the mirror write", async () => {
+  it("SET with an unbound D1: mirror row present, so the tick reads halted", async () => {
     const store = new InMemoryGovernanceAdapter();
     await expect(
       setGovernedHalt({
@@ -345,14 +310,35 @@ describe("safety-directed halt ordering (#1548)", () => {
         reason: "test set",
         nowMs: 5000,
       }),
-    ).rejects.toThrow(/AGENT_DB binding/);
+    ).rejects.toThrow(/AGENT_DB/);
     expect(await store.isHalted("primary")).toBe(true);
   });
 
+  it("SET with a failing settings leg: mirror row present, so the tick reads halted", async () => {
+    const store2 = new InMemoryGovernanceAdapter();
+    const failingDb = {
+      prepare() {
+        throw new Error("settings unavailable");
+      },
+    };
+    await expect(
+      setGovernedHalt({
+        db: failingDb as never,
+        writer: store2,
+        tenantId: "primary",
+        state: "halted",
+        setBy: "tester",
+        reason: "test set",
+        nowMs: 5000,
+      }),
+    ).rejects.toThrow(/settings unavailable/);
+    expect(await store2.isHalted("primary")).toBe(true);
+  });
+
   it("CLEAR with a failing mirror: setting cleared first, mirror still halted (safe side)", async () => {
+    const db = new FakeD1Database();
     const store = new InMemoryGovernanceAdapter();
     await store.recordHalt(haltRow({ eventId: "e-prior", state: "halted" }));
-    const settings = makeSettingsDb("on");
     const failingWriteStore: GovernanceStore = {
       async recordHalt() {
         throw new Error("mirror unavailable");
@@ -366,7 +352,7 @@ describe("safety-directed halt ordering (#1548)", () => {
     };
     await expect(
       setGovernedHalt({
-        db: settings.db as never,
+        db: db as never,
         writer: failingWriteStore,
         tenantId: "primary",
         state: "clear",
@@ -375,15 +361,15 @@ describe("safety-directed halt ordering (#1548)", () => {
         nowMs: 6000,
       }),
     ).rejects.toThrow(/mirror unavailable/);
-    expect(settings.value()).toBe("off");
+    expect(readKillSwitch(db)).toBe("off");
     expect(await store.isHalted("primary")).toBe(true);
   });
 
   it("SET then CLEAR round-trips setting value and mirror state", async () => {
-    const settings = makeSettingsDb(null);
+    const db = new FakeD1Database();
     const store = new InMemoryGovernanceAdapter();
     await setGovernedHalt({
-      db: settings.db as never,
+      db: db as never,
       writer: store,
       tenantId: "primary",
       state: "halted",
@@ -391,10 +377,10 @@ describe("safety-directed halt ordering (#1548)", () => {
       reason: "set",
       nowMs: 1000,
     });
-    expect(settings.value()).toBe("on");
+    expect(readKillSwitch(db)).toBe("on");
     expect(await store.isHalted("primary")).toBe(true);
     await setGovernedHalt({
-      db: settings.db as never,
+      db: db as never,
       writer: store,
       tenantId: "primary",
       state: "clear",
@@ -402,25 +388,18 @@ describe("safety-directed halt ordering (#1548)", () => {
       reason: "clear",
       nowMs: 2000,
     });
-    expect(settings.value()).toBe("off");
+    expect(readKillSwitch(db)).toBe("off");
     expect(await store.isHalted("primary")).toBe(false);
   });
 });
 
 describe("one-time halt seed (#1548)", () => {
-  function makeSettingsDb(value: string | null): MockD1Database {
-    const db = new MockD1Database();
-    if (value !== null) {
-      db.sqlite
-        .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("adaptation.killSwitch", value, "1970-01-01T00:00:00.000Z");
-    }
-    return db;
-  }
-
   it("seeds current halted state, second run is a no-op, setting untouched", async () => {
+    const db = new FakeD1Database();
+    db.sqlite
+      .prepare("INSERT INTO mas_settings (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("adaptation.killSwitch", "on", "2026-12-06T00:00:00.000Z");
     const store = new InMemoryGovernanceAdapter();
-    const db = makeSettingsDb("on");
     const first = await seedGovernanceHalt({
       db: db as never,
       writer: store,
@@ -445,9 +424,10 @@ describe("one-time halt seed (#1548)", () => {
   });
 
   it("seeds clear when no kill switch is set", async () => {
+    const db = new FakeD1Database();
     const store = new InMemoryGovernanceAdapter();
     const result = await seedGovernanceHalt({
-      db: makeSettingsDb(null) as never,
+      db: db as never,
       writer: store,
       tenantId: "primary",
       setBy: "seed:cutover",
@@ -459,19 +439,24 @@ describe("one-time halt seed (#1548)", () => {
 });
 
 describe("port purity (#1548, R1)", () => {
-  it("port and setter modules never import drizzle-orm or a D1 client", () => {
+  it("port and setter modules never import drizzle-orm or reach env.AGENT_DB", () => {
     for (const file of ["governancePorts.ts", "governedHalt.ts"]) {
       const text = readFileSync(resolve(__dirname, "../src/data", file), "utf8");
-      expect(text).not.toMatch(/from "drizzle-orm/);
+      expect(text).not.toMatch(/drizzle-orm/);
+      expect(text).not.toMatch(/env\.AGENT_DB/);
       // #7530: no DO storage leg remains in the setter.
       expect(text).not.toMatch(/ctx\.storage/);
       expect(text).not.toMatch(/DoSql/);
     }
-    // The port itself stays binding-free; only the setter takes
-    // the D1Database handle (fail-closed in the settings port).
+    // The port module stays binding-free; the setter's only D1
+    // surface is its injected D1Database|undefined input (#7530),
+    // written through the settings port — never a client import.
     const port = readFileSync(resolve(__dirname, "../src/data/governancePorts.ts"), "utf8");
     expect(port).not.toMatch(/D1Database/);
     expect(port).not.toMatch(/env\.AGENT_DB/);
+    const setter = readFileSync(resolve(__dirname, "../src/data/governedHalt.ts"), "utf8");
+    expect(setter).not.toMatch(/from\s+["'][^"']*drizzle/);
+    expect(setter).toContain("createSettingsPort(db)");
   });
 
   it("domain modules never import drizzle-orm", () => {

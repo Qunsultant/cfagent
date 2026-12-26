@@ -27,7 +27,7 @@ import {
   tradingLimitTickerSettingKey,
 } from "../src/trading";
 import { handleBrokerLimitRoutes } from "../src/server/routes/handlers/brokerLimits";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { FakeD1Database } from "./helpers/fakeD1";
 
@@ -118,7 +118,9 @@ describe("#3888 — limit resolution and provenance", () => {
   });
 
   it("derives one env var per key, with no hand-written list to drift", () => {
-    expect(tradingLimitEnvVar("maxNotionalPerTicker")).toBe("TRADING_LIMIT_MAX_NOTIONAL_PER_TICKER");
+    expect(tradingLimitEnvVar("maxNotionalPerTicker")).toBe(
+      "TRADING_LIMIT_MAX_NOTIONAL_PER_TICKER",
+    );
     expect(tradingLimitEnvVar("maxOpenOrdersTotal")).toBe("TRADING_LIMIT_MAX_OPEN_ORDERS_TOTAL");
     expect(tradingLimitEnvVar("cancelMaxCount")).toBe("TRADING_LIMIT_CANCEL_MAX_COUNT");
     for (const key of TRADING_LIMIT_KEYS) {
@@ -139,18 +141,30 @@ describe("#3888 — the validator matrix", () => {
   });
 
   it("allows a request inside the limit", () => {
-    expect(evaluateTradingLimit(limits, { key: "maxOpenOrdersPerTicker", requested: 1, used: 1 })).toEqual({
+    expect(
+      evaluateTradingLimit(limits, { key: "maxOpenOrdersPerTicker", requested: 1, used: 1 }),
+    ).toEqual({
       allowed: true,
     });
   });
 
   it("allows the exact boundary (used + requested === limit)", () => {
-    expect(evaluateTradingLimit(limits, { key: "maxOpenOrdersPerTicker", requested: 1, used: 2 }).allowed).toBe(true);
-    expect(evaluateTradingLimit(limits, { key: "maxNotionalPerTicker", requested: 1000, used: 4000 }).allowed).toBe(true);
+    expect(
+      evaluateTradingLimit(limits, { key: "maxOpenOrdersPerTicker", requested: 1, used: 2 })
+        .allowed,
+    ).toBe(true);
+    expect(
+      evaluateTradingLimit(limits, { key: "maxNotionalPerTicker", requested: 1000, used: 4000 })
+        .allowed,
+    ).toBe(true);
   });
 
   it("refuses past the limit with the limit, value, usage and request", () => {
-    const verdict = evaluateTradingLimit(limits, { key: "maxNotionalPerTicker", requested: 1200, used: 4980 });
+    const verdict = evaluateTradingLimit(limits, {
+      key: "maxNotionalPerTicker",
+      requested: 1200,
+      used: 4980,
+    });
     expect(verdict).toMatchObject({
       allowed: false,
       code: "limit_exceeded",
@@ -170,7 +184,10 @@ describe("#3888 — the validator matrix", () => {
   });
 
   it("refuses a non-numeric request instead of coercing it to zero", () => {
-    const verdict = evaluateTradingLimit(limits, { key: "maxOpenOrdersPerTicker", requested: Number.NaN });
+    const verdict = evaluateTradingLimit(limits, {
+      key: "maxOpenOrdersPerTicker",
+      requested: Number.NaN,
+    });
     expect(verdict.allowed).toBe(false);
     expect(verdict.message).toContain("not a usable number");
   });
@@ -185,13 +202,19 @@ describe("#3888 — the validator matrix", () => {
   });
 
   it("formats a refusal in the shape #3889 quotes back", () => {
-    const verdict = evaluateTradingLimit(limits, { key: "maxNotionalPerTicker", requested: 1200, used: 4980 });
+    const verdict = evaluateTradingLimit(limits, {
+      key: "maxNotionalPerTicker",
+      requested: 1200,
+      used: 4980,
+    });
     expect(describeTradingLimitRefusal(verdict, "budget_exhausted")).toBe(
       "budget_exhausted (maxNotionalPerTicker @ $5,000; used $4,980; requested $1,200)",
     );
-    expect(describeTradingLimitRefusal(evaluateTradingLimit(limits, { key: "maxDailyOrders", requested: 1 }))).toBe(
-      "limit_not_configured (maxDailyOrders unset; requested 1)",
-    );
+    expect(
+      describeTradingLimitRefusal(
+        evaluateTradingLimit(limits, { key: "maxDailyOrders", requested: 1 }),
+      ),
+    ).toBe("limit_not_configured (maxDailyOrders unset; requested 1)");
   });
 
   it("formats money keys in dollars and count keys as counts", () => {
@@ -231,7 +254,9 @@ describe("#3888 — a limit change is persisted, recorded and explainable", () =
       after: 6,
       settingKey: TRADING_LIMITS_SETTING_KEY,
     });
-    expect(resolveTradingLimits({ readSetting: s.readSetting }).limits.maxRungsPerLadder.value).toBe(6);
+    expect(
+      resolveTradingLimits({ readSetting: s.readSetting }).limits.maxRungsPerLadder.value,
+    ).toBe(6);
   });
 
   it("writes a per-ticker change into the ticker's own key", () => {
@@ -247,9 +272,15 @@ describe("#3888 — a limit change is persisted, recorded and explainable", () =
     if (!result.ok) return;
     expect(result.change.settingKey).toBe("trading:limits:AAPL");
     const limits = resolveTradingLimits({ symbol: "AAPL", readSetting: s.readSetting });
-    expect(limits.limits.maxNotionalPerTicker).toMatchObject({ value: 2500, source: "ticker-override" });
+    expect(limits.limits.maxNotionalPerTicker).toMatchObject({
+      value: 2500,
+      source: "ticker-override",
+    });
     // Another ticker is unaffected: the override is scoped, not global.
-    expect(resolveTradingLimits({ symbol: "MSFT", readSetting: s.readSetting }).limits.maxNotionalPerTicker.value).toBeNull();
+    expect(
+      resolveTradingLimits({ symbol: "MSFT", readSetting: s.readSetting }).limits
+        .maxNotionalPerTicker.value,
+    ).toBeNull();
   });
 
   it("removes a value when given null, which makes the operation refuse", () => {
@@ -264,7 +295,9 @@ describe("#3888 — a limit change is persisted, recorded and explainable", () =
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.change.after).toBeNull();
-    expect(resolveTradingLimits({ readSetting: s.readSetting }).limits.cancelMaxCount.source).toBe("unset");
+    expect(resolveTradingLimits({ readSetting: s.readSetting }).limits.cancelMaxCount.source).toBe(
+      "unset",
+    );
   });
 
   it("refuses an unknown key with the accepted set", () => {
@@ -312,12 +345,24 @@ describe("#3888 — the read surface", () => {
   }
 
   it("returns the effective values with provenance for a symbol", async () => {
-    const { ctx } = routeContext({ "trading:limits:AAPL": JSON.stringify({ maxRungsPerLadder: 2 }) });
-    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, new Request("https://x/api/broker/limits?symbol=AAPL"), new URL("https://x/api/broker/limits?symbol=AAPL"), "/api/broker/limits");
+    const { ctx } = routeContext({
+      "trading:limits:AAPL": JSON.stringify({ maxRungsPerLadder: 2 }),
+    });
+    const response = await handleBrokerLimitRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://x/api/broker/limits?symbol=AAPL"),
+      new URL("https://x/api/broker/limits?symbol=AAPL"),
+      "/api/broker/limits",
+    );
     expect(response?.status).toBe(200);
     const body = (await response!.json()) as any;
     expect(body.brokerLimits.symbol).toBe("AAPL");
-    expect(body.brokerLimits.limits.maxRungsPerLadder).toMatchObject({ value: 2, source: "ticker-override" });
+    expect(body.brokerLimits.limits.maxRungsPerLadder).toMatchObject({
+      value: 2,
+      source: "ticker-override",
+    });
     expect(body.brokerLimits.limits.maxDailyOrders).toMatchObject({ value: 25, source: "env" });
     expect(body.brokerLimits.limits.maxOpenOrdersTotal.source).toBe("unset");
   });
@@ -330,7 +375,14 @@ describe("#3888 — the read surface", () => {
       headers: { "x-user-login": "analyst@example.com", "content-type": "application/json" },
       body: JSON.stringify({ key: "maxRungsPerLadder", value: 4 }),
     });
-    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, request, new URL("https://x/api/broker/limits"), "/api/broker/limits");
+    const response = await handleBrokerLimitRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL("https://x/api/broker/limits"),
+      "/api/broker/limits",
+    );
     expect(response?.status).toBe(200);
     const body = (await response!.json()) as any;
     expect(body.change).toMatchObject({ key: "maxRungsPerLadder", before: null, after: 4 });
@@ -350,7 +402,14 @@ describe("#3888 — the read surface", () => {
       method: "POST",
       body: JSON.stringify({ key: "maxBananas", value: 1 }),
     });
-    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, request, new URL("https://x/api/broker/limits"), "/api/broker/limits");
+    const response = await handleBrokerLimitRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL("https://x/api/broker/limits"),
+      "/api/broker/limits",
+    );
     expect(response?.status).toBe(400);
     const body = (await response!.json()) as any;
     expect(body.code).toBe("unknown_limit_key");
@@ -359,31 +418,35 @@ describe("#3888 — the read surface", () => {
 
   it("leaves other paths alone", async () => {
     const { ctx } = routeContext({});
-    const response = await handleBrokerLimitRoutes(undefined, undefined, ctx, new Request("https://x/api/broker/orders"), new URL("https://x/api/broker/orders"), "/api/broker/orders");
+    const response = await handleBrokerLimitRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://x/api/broker/orders"),
+      new URL("https://x/api/broker/orders"),
+      "/api/broker/orders",
+    );
     expect(response).toBeNull();
   });
 });
 
 describe("#3888 — the trading_limits tool", () => {
   it("is registered on the trade scope", () => {
-    expect(McpToolFactory.getTool("trading_limits")).toBeDefined();
+    expect(getPlatformMcpTool("trading_limits")).toBeDefined();
     expect(resolveToolScope("trading_limits")).toBe("mcp:trade");
   });
 
   it("resolves the caller's own settings and audits the read", async () => {
     const db = new FakeD1Database();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
-    const result = (await tool.execute(
-      { symbol: "AAPL" },
-      {
-        env: { TRADING_LIMIT_CANCEL_MAX_COUNT: "12", AGENT_DB: db } as any,
-        sessionId: "s1",
-        audit: (type: string, _agent: any, payload: any) => {
-          audits.push({ type, payload });
-        },
-      } as any,
-    )) as any;
+    const tool = getPlatformMcpTool("trading_limits")!;
+    const result = (await tool.execute({ symbol: "AAPL" }, {
+      env: { TRADING_LIMIT_CANCEL_MAX_COUNT: "12", AGENT_DB: db } as any,
+      sessionId: "s1",
+      audit: (type: string, _agent: any, payload: any) => {
+        audits.push({ type, payload });
+      },
+    } as any)) as any;
 
     expect(result.ok).toBe(true);
     expect(result.brokerLimits.limits.cancelMaxCount).toMatchObject({ value: 12, source: "env" });
@@ -394,7 +457,7 @@ describe("#3888 — the trading_limits tool", () => {
   it("applies a change through the tool and audits it", async () => {
     const db = new FakeD1Database();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = getPlatformMcpTool("trading_limits")!;
     const result = (await tool.execute(
       { symbol: "MSFT", apply: { key: "maxRungsPerLadder", value: 2 } },
       {
@@ -408,30 +471,40 @@ describe("#3888 — the trading_limits tool", () => {
 
     expect(result.ok).toBe(true);
     expect(result.change).toMatchObject({ key: "maxRungsPerLadder", after: 2, symbol: "MSFT" });
-    expect(result.brokerLimits.limits.maxRungsPerLadder).toMatchObject({ value: 2, source: "ticker-override" });
+    expect(result.brokerLimits.limits.maxRungsPerLadder).toMatchObject({
+      value: 2,
+      source: "ticker-override",
+    });
     expect(audits.some((entry) => entry.type === "trading.limit_changed")).toBe(true);
   });
 
   it("refuses a change when the session has no settings store", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
-    const result = (await tool.execute(
-      { apply: { key: "maxRungsPerLadder", value: 2 } },
-      { env: {} as any, orm: {} as any, sessionId: "s1" } as any,
-    )) as any;
+    const tool = getPlatformMcpTool("trading_limits")!;
+    const result = (await tool.execute({ apply: { key: "maxRungsPerLadder", value: 2 } }, {
+      env: {} as any,
+      orm: {} as any,
+      sessionId: "s1",
+    } as any)) as any;
     expect(result).toMatchObject({ ok: false, code: "limit_write_unavailable" });
   });
 });
 
 describe("#3888 — the limits module is the only source", () => {
   it("the route delegates to it instead of resolving values inline", () => {
-    const route = require("node:fs").readFileSync("src/server/routes/handlers/brokerLimits.ts", "utf8") as string;
+    const route = require("node:fs").readFileSync(
+      "src/server/routes/handlers/brokerLimits.ts",
+      "utf8",
+    ) as string;
     expect(route).toContain("resolveTradingLimits");
     expect(route).toContain("applyTradingLimitChange");
     expect(route).not.toMatch(/maxNotionalPerTicker\s*=/);
   });
 
   it("the tool delegates to it too", () => {
-    const tool = require("node:fs").readFileSync("src/mcps/openaimp/tradingLimitCommands.ts", "utf8") as string;
+    const tool = require("node:fs").readFileSync(
+      "src/mcps/openaimp/tradingLimitCommands.ts",
+      "utf8",
+    ) as string;
     expect(tool).toContain("resolveTradingLimits");
     expect(tool).toContain("applyTradingLimitChange");
   });

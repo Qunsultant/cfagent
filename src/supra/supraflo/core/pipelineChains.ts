@@ -27,7 +27,7 @@
  */
 import { buildFeedJobRegistry } from "@supra/tap";
 import { pipeId } from "../../../services/executionTreeIds";
-import type { IndexId } from "../../../trading";
+import type { IndexId } from "../../../trading/indexMembershipConfig";
 import { buildEnrichJobRegistry } from "../../../services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";
@@ -40,16 +40,10 @@ export const PIPELINE_CHAIN_CODES = {
   chainNotConfigured: "PIPELINE_CHAIN_NOT_CONFIGURED",
   stageUnknown: "PIPELINE_CHAIN_STAGE_UNKNOWN",
 } as const;
-export type PipelineChainCode =
-  (typeof PIPELINE_CHAIN_CODES)[keyof typeof PIPELINE_CHAIN_CODES];
+export type PipelineChainCode = (typeof PIPELINE_CHAIN_CODES)[keyof typeof PIPELINE_CHAIN_CODES];
 
 /** The chain's stage vocabulary, in chain order. */
-export type PipelineChainStageKind =
-  | "feed"
-  | "enrich"
-  | "analyze"
-  | "generate"
-  | "deliver";
+export type PipelineChainStageKind = "feed" | "enrich" | "analyze" | "generate" | "deliver";
 
 export const PIPELINE_CHAIN_STAGE_ORDER: readonly PipelineChainStageKind[] = [
   "feed",
@@ -156,9 +150,7 @@ export function chainStageNodePath(
 ): string {
   const ref = chain.stages.find((s) => s.stage === stage);
   if (!ref) {
-    throw new Error(
-      `Pipeline chain "${chain.id}" has no "${stage}" stage.`,
-    );
+    throw new Error(`Pipeline chain "${chain.id}" has no "${stage}" stage.`);
   }
   return ref.nodePath;
 }
@@ -204,9 +196,7 @@ export class PipelineChainRegistry {
 
   /** The chain containing a stage job, when the job is one. */
   forStageJob(jobId: string): PipelineChainDefinition | undefined {
-    return [...this.chains.values()].find((c) =>
-      c.nodes.some((n) => n.jobId === jobId),
-    );
+    return [...this.chains.values()].find((c) => c.nodes.some((n) => n.jobId === jobId));
   }
 
   list(): PipelineChainDefinition[] {
@@ -236,12 +226,8 @@ export function buildPipelineChainRegistry(
     if (feed.dataset !== "quotes") continue;
     const enrich = enrichRegistry.forFeedJob(feed.id);
     const analyze = enrich ? analyzeRegistry.forEnrichJob(enrich.id) : undefined;
-    const generate = analyze
-      ? generateRegistry.forAnalyzeJob(analyze.id)
-      : undefined;
-    const deliver = generate
-      ? deliverRegistry.forGenerateJob(generate.id)
-      : undefined;
+    const generate = analyze ? generateRegistry.forAnalyzeJob(analyze.id) : undefined;
+    const deliver = generate ? deliverRegistry.forGenerateJob(generate.id) : undefined;
     if (!enrich || !analyze || !generate || !deliver) {
       throw new Error(
         `Pipeline chain lineage for feed job "${feed.id}" is incomplete ` +
@@ -251,14 +237,11 @@ export function buildPipelineChainRegistry(
       );
     }
     const fundamentalsJobId =
-      enrich.enrichFrom.find((s) => s.dataset === "fundamentals")?.feedJobId ??
-      null;
+      enrich.enrichFrom.find((s) => s.dataset === "fundamentals")?.feedJobId ?? null;
     const technicalsJobId =
-      enrich.enrichFrom.find((s) => s.dataset === "technicals")?.feedJobId ??
-      null;
+      enrich.enrichFrom.find((s) => s.dataset === "technicals")?.feedJobId ?? null;
     const sentimentJobId =
-      enrich.enrichFrom.find((s) => s.dataset === "sentiment")?.feedJobId ??
-      null;
+      enrich.enrichFrom.find((s) => s.dataset === "sentiment")?.feedJobId ?? null;
     // Issue #5430 — same ruled form as the catalog's jobId
     // (chainPipelineJobs.ts); the registry and the catalog must
     // agree, or `forId()` and the catalog lookup diverge.
@@ -269,15 +252,9 @@ export function buildPipelineChainRegistry(
       jobId: string;
     }> = [
       { stage: "feed", jobId: feed.id },
-      ...(fundamentalsJobId
-        ? [{ stage: "feed" as const, jobId: fundamentalsJobId }]
-        : []),
-      ...(technicalsJobId
-        ? [{ stage: "feed" as const, jobId: technicalsJobId }]
-        : []),
-      ...(sentimentJobId
-        ? [{ stage: "feed" as const, jobId: sentimentJobId }]
-        : []),
+      ...(fundamentalsJobId ? [{ stage: "feed" as const, jobId: fundamentalsJobId }] : []),
+      ...(technicalsJobId ? [{ stage: "feed" as const, jobId: technicalsJobId }] : []),
+      ...(sentimentJobId ? [{ stage: "feed" as const, jobId: sentimentJobId }] : []),
       { stage: "enrich", jobId: enrich.id },
       { stage: "analyze", jobId: analyze.id },
       { stage: "generate", jobId: generate.id },
@@ -316,12 +293,7 @@ export function buildPipelineChainRegistry(
       dataset: feed.dataset,
       universe: feed.universe.label,
       universeIndex: feed.universe.index,
-      cadenceMinutes: resolveMinutesKnob(
-        env,
-        id,
-        "CADENCE_MINUTES",
-        feed.cadenceMinutes,
-      ),
+      cadenceMinutes: resolveMinutesKnob(env, id, "CADENCE_MINUTES", feed.cadenceMinutes),
       stages,
       nodes,
     });

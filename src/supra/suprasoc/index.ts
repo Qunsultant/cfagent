@@ -18,4 +18,9 @@ export {
   registerSupraSocMcpTools,
 } from "./doors/bizCopilotMcpTools";
 
-export { registerSupraSocCommercialRoutes, SUPRASOC_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
+export {
+  registerSupraSocCommercialRoutes,
+  SUPRASOC_COMMERCIAL_ROUTE_IDS,
+} from "./doors/commercialRoutes"; // #7388 Phase B batch 1
+/** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
+export { SEED_AREAS as SUPRASOC_SEED_AREAS } from "./seeds/index";

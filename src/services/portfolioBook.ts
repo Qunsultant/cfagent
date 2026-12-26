@@ -7,7 +7,7 @@
  * service and always answers with a snapshot, so the caller never has
  * to catch.
  */
-import type { ETradeService } from "./etrade";
+import type { ETradeServicePort } from "./etradeServicePort";
 import type { PortfolioContextSnapshot } from "./portfolioContextRanking";
 import type { StockScreenProvider } from "../trading";
 
@@ -25,16 +25,13 @@ import type { StockScreenProvider } from "../trading";
  */
 export async function loadPortfolioBook(
   provider: StockScreenProvider,
-  broker: ETradeService | null,
+  broker: ETradeServicePort | null,
 ): Promise<PortfolioContextSnapshot> {
   if (provider !== "etrade" || !broker) {
     return { ok: false, reason: "no-broker" };
   }
   try {
-    const { account, positions } = await broker.fetchPortfolioRemote(
-      undefined,
-      true,
-    );
+    const { account, positions } = await broker.fetchPortfolioRemote(undefined, true);
     return {
       ok: true,
       accountId: account.accountId,

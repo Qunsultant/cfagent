@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { AISearchAgentSearchCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import * as aiSearchPaths from "../src/agents/aiSearchPaths";
 import type { AiSearchAgentSearchResult } from "../src/agents/aiSearchPaths";
@@ -18,9 +18,7 @@ function stubContext(env: unknown, sessionId: string, auditLog: unknown[]) {
   } as any;
 }
 
-const okResult = (
-  over: Partial<AiSearchAgentSearchResult> = {},
-): AiSearchAgentSearchResult => ({
+const okResult = (over: Partial<AiSearchAgentSearchResult> = {}): AiSearchAgentSearchResult => ({
   ok: true,
   path: "namespace",
   correlationId: "corr-1",
@@ -51,9 +49,15 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
 
   it("declares no login field in the schema — identity cannot arrive via arguments", () => {
     const cmd = new AISearchAgentSearchCommand();
-    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("callerLogin");
-    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("login");
-    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain("userLogin");
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain(
+      "callerLogin",
+    );
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain(
+      "login",
+    );
+    expect(Object.keys((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties)).not.toContain(
+      "userLogin",
+    );
     expect(cmd.zodSchema.shape).not.toHaveProperty("callerLogin");
     const parsed = cmd.zodSchema.parse({
       query: "margin rules",
@@ -75,10 +79,7 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
   it("a turn without a verified login passes NO callerLogin — report discipline stays at its safe default", async () => {
     const spy = vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValue(okResult());
     const cmd = new AISearchAgentSearchCommand();
-    await cmd.execute(
-      { query: "quarterly report" },
-      stubContext({}, "", []),
-    );
+    await cmd.execute({ query: "quarterly report" }, stubContext({}, "", []));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][2]?.callerLogin).toBeUndefined();
   });
@@ -86,16 +87,26 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
   it("report-type results are only ever the caller's (#2246 contract)", async () => {
     const corpus = [
       { title: "OCC risk disclosure", snippet: "…", source: "occ.pdf", score: 0.9 },
-      { title: "Report: alice weekly screen", snippet: "…", source: "report:rep-alice", score: 0.8, ownerLogin: "alice" },
-      { title: "Report: bob weekly screen", snippet: "…", source: "report:rep-bob", score: 0.85, ownerLogin: "bob" },
+      {
+        title: "Report: alice weekly screen",
+        snippet: "…",
+        source: "report:rep-alice",
+        score: 0.8,
+        ownerLogin: "alice",
+      },
+      {
+        title: "Report: bob weekly screen",
+        snippet: "…",
+        source: "report:rep-bob",
+        score: 0.85,
+        ownerLogin: "bob",
+      },
     ];
     vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockImplementation(async (_env, _q, opts) =>
       okResult({
         results: corpus
           .filter(
-            (row) =>
-              !row.source.startsWith("report:") ||
-              row.ownerLogin === opts?.callerLogin,
+            (row) => !row.source.startsWith("report:") || row.ownerLogin === opts?.callerLogin,
           )
           .map(({ ownerLogin: _owner, ...row }) => row),
       }),
@@ -125,10 +136,7 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
     ];
     vi.spyOn(aiSearchPaths, "runAiSearchPaths").mockResolvedValue(okResult({ results: rows }));
     const cmd = new AISearchAgentSearchCommand();
-    const answer = await cmd.execute(
-      { query: "NVDA revenue" },
-      stubContext({}, SESSION_LOGIN, []),
-    );
+    const answer = await cmd.execute({ query: "NVDA revenue" }, stubContext({}, SESSION_LOGIN, []));
     expect(answer.data.results).toEqual(rows);
     expect(answer.text).toContain("namespace");
     expect(answer.text).toContain("1 result(s)");
@@ -168,10 +176,7 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
       error: note,
     });
     const cmd = new AISearchAgentSearchCommand();
-    const answer = await cmd.execute(
-      { query: "anything" },
-      stubContext({}, SESSION_LOGIN, []),
-    );
+    const answer = await cmd.execute({ query: "anything" }, stubContext({}, SESSION_LOGIN, []));
     expect(answer.data.ok).toBe(false);
     expect(answer.data.results ?? []).toHaveLength(0);
     expect(answer.text).toContain("No AI Search access path is configured");
@@ -197,10 +202,7 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
 
   it("a missing AI Search binding answers honestly (not configured) without calling any DO", async () => {
     const cmd = new AISearchAgentSearchCommand();
-    const answer = await cmd.execute(
-      { query: "anything" },
-      stubContext({}, SESSION_LOGIN, []),
-    );
+    const answer = await cmd.execute({ query: "anything" }, stubContext({}, SESSION_LOGIN, []));
     expect(answer.data.ok).toBe(false);
     expect(answer.data.code).toBe("not_configured");
     expect(answer.data.results ?? []).toHaveLength(0);
@@ -216,9 +218,9 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
   });
 
   it("is registered in the chat command set exactly once, with the mcp:read scope declared", () => {
-    const cmd = McpToolFactory.getTool("ai_search_agent_search");
+    const cmd = getPlatformMcpTool("ai_search_agent_search");
     expect(cmd).toBeInstanceOf(AISearchAgentSearchCommand);
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(names.filter((n) => n === "ai_search_agent_search")).toHaveLength(1);
     expect(MCP_TOOL_SCOPES["ai_search_agent_search"]).toBe("mcp:read");
   });

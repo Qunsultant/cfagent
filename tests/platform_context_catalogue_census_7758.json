@@ -60,7 +60,7 @@
     "OpenaimpMcpHandlerContext@src/mcps/openaimp/handler.ts",
     "OptionsRunAlertContext@src/supra/suprapub/core/optionsRunAlertFormat.ts",
     "OptionsRunAlertContext@src/supra/suprapub/doors/deliveryEntry.ts",
-    "ParamDerivationContext@src/supra/supraflo/core/jobDefinitionParamRegistry.ts",
+    "ParamDerivationContext@src/supra/supraflo/core/jobDefinitionParams.ts",
     "PipelineStageContext@src/supra/supraflo/doors/pipeline.ts",
     "PlatformStepContext@src/supra/supraflo/core/jobPipelineEngine.ts",
     "PlatformStepContext@src/supra/supraflo/core/stepExecutionPolicy.ts",

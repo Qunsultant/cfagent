@@ -18,22 +18,24 @@ import {
   type ChatNlqScopedModes,
 } from "../config/chatNlqModes";
 import type { CopilotRegistrationId } from "../services/copilotChannels";
-import {
-  resolveAgentCapabilityManifest,
-  type CapabilityState,
-} from "../actors/capabilityManifest";
-import {
-  PlatformCommandRegistry,
-  executePlatformCommand,
-} from "./platformCommandRegistry";
-import type { McpToolContext } from "../patterns/interfaces";
+import { resolveAgentCapabilityManifest, type CapabilityState } from "../actors/capabilityManifest";
+import { executeMcpToolCommand } from "./mcpToolDispatch";
+import { McpSystemFacade } from "../patterns/facade";
+import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import {
   STOCK_COPILOT_OPERATIONS,
   executeStockCopilotTool,
 } from "../supra/suprares/doors/stockCopilotMcpTools";
 import {
+  SCREENER_OPERATIONS,
+  executeScreenerInput,
+  mcpInputToScreenerInput,
+} from "../supra/suprares/core/screenerOperations";
+import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
+  declareToolScope,
+  resolveToolScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { BusinessError } from "../outcomes/outcomeAspects";
@@ -99,7 +101,8 @@ export function computeStockCopilotMcpActivation(deps: {
  * Builds the `tool_openaimp_<name>` ToolSet for in-process chat-turn
  * execution, without `this.mcp` (`cf_agents_mcp_servers` SQLite
  * table) or `/mcp` HTTP loopback: platform commands from
- * `PlatformCommandRegistry`, plus the direct SupraRes Stock Copilot
+ * the explicit PLATFORM_MCP_TOOLS estate (passed in by the
+ * composition root), plus the direct SupraRes Stock Copilot
  * doors (#8129 6d-1) declared from their operations registry — the
  * Stock turn keeps tool_openaimp_stock_copilot_* (#3721) with the
  * same identity guard, SupraSec scope gate and synchronous
@@ -107,9 +110,10 @@ export function computeStockCopilotMcpActivation(deps: {
  */
 export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
+  platformTools: readonly IMcpToolCommand[],
 ): ToolSet {
   const tools: ToolSet = {};
-  for (const command of PlatformCommandRegistry.getAllTools()) {
+  for (const command of platformTools) {
     const key = `${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`;
     tools[key] = tool({
       description: command.description,
@@ -122,7 +126,9 @@ export function createPlatformCatalogTurnTools(
             toolName: command.name,
           });
         }
-        return executePlatformCommand(command.name, input, {
+        return executeMcpToolCommand(command, input, {
+          ...baseContext,
+          facade: new McpSystemFacade(baseContext.env, baseContext.orm, baseContext.sessionId),
           env: baseContext.env,
           orm: baseContext.orm,
           sessionId: baseContext.sessionId,
@@ -160,8 +166,7 @@ export function createPlatformCatalogTurnTools(
             sessionId: baseContext.sessionId,
             audit: baseContext.audit,
             decisionSink:
-              baseContext.permissionDecisionSink ??
-              createObservabilitySink(baseContext.env),
+              baseContext.permissionDecisionSink ?? createObservabilitySink(baseContext.env),
           },
         );
         return executeStockCopilotTool(op.name, input, {
@@ -169,6 +174,75 @@ export function createPlatformCatalogTurnTools(
           principal: { kind: "session", login },
           actingLogin: () => login,
         } as unknown as McpToolContext);
+      },
+    });
+  }
+  // Generated SupraRes screener doors (#7949): the chat prompt
+  // steers at tool_openaimp_mcp_screener_* — the turn must carry
+  // them, dispatched to the generated door exactly like the MCP
+  // server does (identity guard + declared scope + PDP in door).
+  for (const op of SCREENER_OPERATIONS) {
+    if (!resolveToolScope(op.mcpTool)) declareToolScope(op.mcpTool, op.access.scope);
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.mcpTool}`;
+    tools[key] = tool({
+      description: op.summary,
+      inputSchema: (op.mcpInputSchema ??
+        op.requestBody ??
+        op.requestQuery ??
+        op.requestParams) as never,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpTool}' requires an active turn identity.`,
+            toolName: op.mcpTool,
+          });
+        }
+        await authorizeMcpToolCall(
+          baseContext.permissionPort ?? createProductionMcpPermissionPort(),
+          { kind: "session", login },
+          op.mcpTool,
+          {
+            sessionId: baseContext.sessionId,
+            audit: baseContext.audit,
+            decisionSink:
+              baseContext.permissionDecisionSink ?? createObservabilitySink(baseContext.env),
+          },
+        );
+        const res = await executeScreenerInput(
+          op.id,
+          mcpInputToScreenerInput(op.id, input ?? {}),
+          baseContext.env as never,
+          undefined,
+          { userLogin: login, principalKind: "session" },
+        );
+        const text = await res.text();
+        let body: unknown = text;
+        try {
+          body = JSON.parse(text);
+        } catch {
+          // Binary downloads surface status only.
+        }
+        if (res.status >= 400) {
+          const message =
+            body && typeof body === "object" && "error" in body
+              ? String((body as { error: unknown }).error)
+              : `${op.mcpTool} failed with HTTP ${res.status}`;
+          const code =
+            body && typeof body === "object" && "code" in body
+              ? String((body as { code: unknown }).code)
+              : undefined;
+          throw new BusinessError("FAILURE_ASYNC_JOB_FAILED", {
+            detail: code ? `${code}: ${message}` : message,
+            toolName: op.mcpTool,
+          });
+        }
+        return op.binary
+          ? {
+              httpStatus: res.status,
+              contentType: res.headers.get("content-type"),
+            }
+          : body;
       },
     });
   }

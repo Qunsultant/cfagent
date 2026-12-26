@@ -38,10 +38,7 @@
       }
     ],
     "dataRequirements": {
-      "fields": [
-        "close",
-        "volume"
-      ],
+      "fields": ["close", "volume"],
       "barsMinimum": 50,
       "timeframe": "1D",
       "provider": "yahoo",
@@ -50,22 +47,14 @@
     },
     "outputContract": {
       "thesis": "Price above a rising 50-day SMA with volume above its 20-day average — a momentum breakout setup.",
-      "outputs": [
-        "bullish_breakout"
-      ]
+      "outputs": ["bullish_breakout"]
     },
     "details": {
       "entryKind": "pattern",
       "signatureDescription": "Price above rising 50-day SMA with volume above its 20-day average.",
-      "indicators": [
-        "sma",
-        "volume_ratio",
-        "high_52w_distance"
-      ],
+      "indicators": ["sma", "volume_ratio", "high_52w_distance"],
       "momentum": "bullish_breakout",
-      "labels": [
-        "bullish_breakout"
-      ],
+      "labels": ["bullish_breakout"],
       "pairedStrategies": [
         {
           "id": "leaps_call",
@@ -82,7 +71,10 @@
         "Breakouts fail — size for the false-breakout case, not the continuation.",
         "Check earnings and catalysts inside the holding window before entry."
       ],
-      "source": "src/trading/setupCatalog.ts trend_breakout + src/workflows/stockPatternCatalog.ts"
+      "source": "src/supra/suprares/seeds/setups.ts (derived projection; #7955)",
+      "description": "Price and volume moving with the prevailing trend — new highs on expanding volume.",
+      "assetClass": "stock",
+      "setupIndicators": ["sma50", "volume_ratio", "high_52w_distance"]
     }
   },
   "gates": {

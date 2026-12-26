@@ -32,7 +32,7 @@
  * exclude it. Callers are jobs and resolvers, never the
  * discovery hot path, so async costs nothing here.
  */
-import type { IndexId, IndexMember } from "../trading";
+import type { IndexId, IndexMember } from "../trading/indexMembershipConfig";
 
 /** One stored index list: the unit the refresh job writes and the consumer reads. */
 export interface IndexListArtifact {

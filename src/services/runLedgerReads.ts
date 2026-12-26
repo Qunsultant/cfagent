@@ -35,9 +35,12 @@ import type { ProjectedAsyncJobRow } from "../data/runLedgerPorts";
 import { resolveCanonicalReportBody } from "./scheduledReports";
 import type { ScheduledReportHit } from "./scheduledReports";
 import { runSummaryFromReport, type RunSummary } from "./runSummaries";
-import type { WorkflowRunJobRow, WorkflowRunOutcomeRow } from "../supra/supraflo/core/workflowRuns";
+import type {
+  WorkflowRunJobRow,
+  WorkflowRunOutcomeRow,
+} from "../supra/supraflo/ports/workflowRunRows";
 import { listD1JobRunRecords } from "../supra/supraflo/core/jobRunRecordReads";
-import type { JobRunRecord } from "../supra/supraflo/core/jobRunRecords";
+import type { JobRunRecord } from "../data/jobRunRecordPorts";
 import type { Env } from "../types";
 
 /** A projected D1 report row as the DO read's hit shape. */
@@ -94,8 +97,9 @@ export async function listProjectedReportSummaries(
     })),
   );
   const links = rows
-    .filter((r): r is CanonicalReportRow & { linkedJobRunId: string } =>
-      typeof r.linkedJobRunId === "string" && r.linkedJobRunId !== "",
+    .filter(
+      (r): r is CanonicalReportRow & { linkedJobRunId: string } =>
+        typeof r.linkedJobRunId === "string" && r.linkedJobRunId !== "",
     )
     .map((r) => ({ reportId: r.reportId, jobRunId: r.linkedJobRunId }));
   return {

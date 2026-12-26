@@ -30,13 +30,9 @@
  *
  * Long-only, one position, exactly like the sandbox simulation.
  */
-import { listFileDefinitions } from "@supra/reg/seeding";
+import { listFileDefinitions } from "../supra/suprares/seeds/definitions";
 
-export type SandboxStrategyId =
-  | "sma_crossover"
-  | "rsi_reversal"
-  | "mean_reversion"
-  | "breakout";
+export type SandboxStrategyId = "sma_crossover" | "rsi_reversal" | "mean_reversion" | "breakout";
 
 /**
  * Every strategy id the sandbox set accepts. Canonical ids derive
@@ -48,10 +44,7 @@ export type SandboxStrategyId =
 export const SANDBOX_STRATEGY_IDS: readonly SandboxStrategyId[] = [
   ...listFileDefinitions("strategy", "equity")
     .map((definition) => definition.id)
-    .filter(
-      (id): id is SandboxStrategyId =>
-        id === "sma_crossover" || id === "mean_reversion",
-    ),
+    .filter((id): id is SandboxStrategyId => id === "sma_crossover" || id === "mean_reversion"),
   "rsi_reversal",
   "breakout",
 ];
@@ -77,8 +70,7 @@ export interface PatternSignal {
 
 const NO_SIGNAL: PatternSignal = { action: "none", detail: "" };
 
-const mean = (xs: readonly number[]): number =>
-  xs.reduce((a, b) => a + b, 0) / xs.length;
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 function smaCrossoverAt(
   closes: readonly number[],
@@ -144,13 +136,7 @@ export function evaluatePatternSignalAt(
 ): PatternSignal {
   if (index < 0 || index >= closes.length) return NO_SIGNAL;
   if (strategy === "sma_crossover") {
-    return smaCrossoverAt(
-      closes,
-      index,
-      state,
-      params?.fast || 5,
-      params?.slow || 20,
-    );
+    return smaCrossoverAt(closes, index, state, params?.fast || 5, params?.slow || 20);
   }
   return meanReversionFamilyAt(closes, index, state);
 }

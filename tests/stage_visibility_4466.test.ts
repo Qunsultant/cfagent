@@ -22,7 +22,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { jobDefinitionSpec, resolveJobDefinitionSpec } from "../src/supra/supraflo/core/jobDefinitionCatalog";
+import {
+  jobDefinitionSpec,
+  resolveJobDefinitionSpec,
+} from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import { bindStageOverrides } from "../src/supra/supraflo/core/jobDefinitionParamBinders";
 import { handleJobDefinitionsRoutes } from "../src/server/routes/handlers/jobDefinitions";
@@ -42,7 +45,12 @@ const SPEC_WITH_STAGE_INPUTS = {
   id: "stage-inputs",
   name: "Stage inputs",
   version: 1,
-  executionMode: { concurrency: "sequential", pacing: "batch", delivery: "async", shape: "monolith" },
+  executionMode: {
+    concurrency: "sequential",
+    pacing: "batch",
+    delivery: "async",
+    shape: "monolith",
+  },
   stages: [
     {
       kind: "feed",
@@ -52,7 +60,9 @@ const SPEC_WITH_STAGE_INPUTS = {
     {
       kind: "deliver",
       step: "s.deliver",
-      parameters: [{ name: "channel", label: "Channel", type: "select", options: ["slack", "email"] }],
+      parameters: [
+        { name: "channel", label: "Channel", type: "select", options: ["slack", "email"] },
+      ],
     },
   ],
 };
@@ -120,9 +130,9 @@ describe("4466-P03 the flow's per-stage values are validated", () => {
   });
 
   it("refuses an undeclared stage parameter", () => {
-    expect(() =>
-      bindStageOverrides(spec, { stageParams: { feed: { nope: 1 } } }),
-    ).toThrow(/Stage "feed" .* does not declare the parameter "nope"/);
+    expect(() => bindStageOverrides(spec, { stageParams: { feed: { nope: 1 } } })).toThrow(
+      /Stage "feed" .* does not declare the parameter "nope"/,
+    );
   });
 
   it("refuses a missing required stage parameter", () => {
@@ -184,6 +194,8 @@ describe("4466-P05 the engine already honors a per-node override", () => {
     expect(engine).toContain("private effectiveMode(ctx: RunContext, node: JobNodeConfig)");
     expect(engine).toContain("...(node.executionMode ?? {}),");
     const ports = readFileSync(join(root, "src/data/jobPipelinePorts.ts"), "utf8");
-    expect(ports).toContain("Per-node execution-mode overrides, merged over the job's resolved mode.");
+    expect(ports).toContain(
+      "Per-node execution-mode overrides, merged over the job's resolved mode.",
+    );
   });
 });

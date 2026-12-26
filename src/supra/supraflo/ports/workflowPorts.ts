@@ -98,26 +98,30 @@
  */
 
 import type { TradingMode } from "../../../config/modeSwitch";
-import type { StageName } from "../../../messaging/messagingPorts";
-import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
+import type { StageName } from "../../../messaging/stageName";
+import type { ScenarioDefinition } from "../../../services/scenarioTypes";
 import type { OptionScreenerFilter, StageChainConfig, StockScreenerFilter } from "../../../types";
-import type { BrokerId } from "../../../trading";
-import type { StockScreenDelivery } from "../../../workflows/stockScreenRunSpec";
+import type { BrokerId } from "../../../trading/brokerCatalog";
+import { type StockScreenDelivery } from "../../../workflows/stockScreenSpecTypes";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { isYahooDataMode } from "../../../workflows/stockScreenPlanner";
-import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
+import { isYahooDataMode } from "@supra/tap";
+export {
+  DEFAULT_MAX_PARALLEL_SHARDS,
+  DEFAULT_SHARD_TIMEOUT_MS,
+  type ScreenMode,
+} from "./workflowConstants";
+import {
+  DEFAULT_MAX_PARALLEL_SHARDS,
+  DEFAULT_SHARD_TIMEOUT_MS,
+  type ScreenMode,
+} from "./workflowConstants";
 
 /** Re-exported for workflow callers (single import surface). */
 export type { StageName };
 
 /** State-pattern lifecycle states for a workflow job. */
 export type WorkflowRunLifecycle =
-  | "Idle"
-  | "Running"
-  | "BudgetConstrained"
-  | "Completed"
-  | "Failed"
-  | "ReportGenerated";
+  "Idle" | "Running" | "BudgetConstrained" | "Completed" | "Failed" | "ReportGenerated";
 
 /** Liveness of a workflow instance (coarse; detail lives in the projection). */
 export type WorkflowInstanceStatus =
@@ -130,23 +134,6 @@ export type WorkflowInstanceStatus =
   | "errored"
   | "terminated"
   | "unknown";
-
-/** Default cap on concurrently executing shards (provider rate-limit guard). */
-export const DEFAULT_MAX_PARALLEL_SHARDS = 4;
-
-/**
- * Default per-shard deadline (ms): generous vs a typical screen, bounded vs infinite.
- *
- * Issue #6757 — retired onto the stage-deadline knob: this is the pipeline
- * policy's `stageTimeoutMs` default, not a second literal. The one literal
- * home is `DEFAULT_PIPELINE_POLICY.stageTimeoutMs`; the engine resolves the
- * effective value through `resolvePipelinePolicy` (settings > env
- * `STAGE_TIMEOUT_MS` > default). Kept as an export because the frozen
- * deprecated screener flow still imports it; its removal rides with #4776.
- *
- * @deprecated Use the pipeline policy (`pipeline.stageTimeoutMs`) instead.
- */
-export const DEFAULT_SHARD_TIMEOUT_MS = DEFAULT_PIPELINE_POLICY.stageTimeoutMs;
 
 /** Default poll interval (ms) for the parent's shard-status loop. */
 export const DEFAULT_POLL_INTERVAL_MS = 15 * 1000;
@@ -176,8 +163,6 @@ export const MAX_COMMAND_SYMBOLS = 200;
  * deterministic pipeline executes it — execution and replay
  * stay deterministic in both modes (§8 doctrine).
  */
-export type ScreenMode = "deterministic" | "non-deterministic";
-
 /** Max chars of free-form screening intent on one command (the planner-prompt cap precedent). */
 export const MAX_SCREEN_INTENT_CHARS = 2000;
 
@@ -237,7 +222,7 @@ export interface GoalScreenCommand {
   /** Issue #4436: "yahoo" runs the stock leg on the Yahoo engine (scheduled full-dataset runs). */
   provider?: "yahoo";
   /** Issue #4436: the run's explicit data mode, stamped onto the result before artifact generation. */
-  yahooDataMode?: import("../../../workflows/stockScreenPlanner").YahooDataMode;
+  yahooDataMode?: import("@supra/tap").YahooDataMode;
   /**
    * Issue #4279 ([One engine] #3550 S4): caller base filters, merged
    * per-field over the plan defaults (the A2A entry's
@@ -496,9 +481,7 @@ function hashJobId(jobId: string): string {
 }
 
 /** Validate a run-screen command (fail fast, before any start). Throws WorkflowError. */
-export function assertWorkflowJobCommand(
-  command: WorkflowJobCommand,
-): WorkflowJobCommand {
+export function assertWorkflowJobCommand(command: WorkflowJobCommand): WorkflowJobCommand {
   if (!command || typeof command !== "object") {
     throw new WorkflowError("invalid_command", "Workflow command must be an object.");
   }
@@ -509,7 +492,10 @@ export function assertWorkflowJobCommand(
     );
   }
   if (!command.jobId || typeof command.jobId !== "string") {
-    throw new WorkflowError("invalid_command", "Workflow command requires a jobId (idempotency key).");
+    throw new WorkflowError(
+      "invalid_command",
+      "Workflow command requires a jobId (idempotency key).",
+    );
   }
   if (!command.userLogin || typeof command.userLogin !== "string") {
     throw new WorkflowError(
@@ -518,10 +504,16 @@ export function assertWorkflowJobCommand(
     );
   }
   if (!command.source || typeof command.source !== "string") {
-    throw new WorkflowError("invalid_command", "Workflow command requires a source (trigger source for audit).");
+    throw new WorkflowError(
+      "invalid_command",
+      "Workflow command requires a source (trigger source for audit).",
+    );
   }
   if (command.trigger !== "manual" && command.trigger !== "scheduled") {
-    throw new WorkflowError("invalid_command", 'Workflow command trigger must be "manual" or "scheduled".');
+    throw new WorkflowError(
+      "invalid_command",
+      'Workflow command trigger must be "manual" or "scheduled".',
+    );
   }
   if (!Array.isArray(command.shards) || command.shards.length === 0) {
     throw new WorkflowError("invalid_command", "Workflow command requires at least one shard.");
@@ -555,7 +547,10 @@ export function assertWorkflowJobCommand(
   if (command.goalScreen !== undefined) {
     const g = command.goalScreen;
     if (!g || typeof g !== "object") {
-      throw new WorkflowError("invalid_command", "Goal-screen command requires a goalScreen descriptor.");
+      throw new WorkflowError(
+        "invalid_command",
+        "Goal-screen command requires a goalScreen descriptor.",
+      );
     }
     if (
       !g.scenario ||
@@ -585,7 +580,10 @@ export function assertWorkflowJobCommand(
     }
     if (g.symbols !== undefined) {
       if (!Array.isArray(g.symbols) || g.symbols.some((s) => typeof s !== "string")) {
-        throw new WorkflowError("invalid_command", "Goal-screen symbols must be an array of strings.");
+        throw new WorkflowError(
+          "invalid_command",
+          "Goal-screen symbols must be an array of strings.",
+        );
       }
       if (g.symbols.length > MAX_COMMAND_SYMBOLS) {
         throw new WorkflowError(
@@ -608,7 +606,10 @@ export function assertWorkflowJobCommand(
       throw new WorkflowError("invalid_command", "Goal-screen emailTo must be a string.");
     }
     if (g.provider !== undefined && g.provider !== "yahoo") {
-      throw new WorkflowError("invalid_command", 'Goal-screen provider must be "yahoo" when present.');
+      throw new WorkflowError(
+        "invalid_command",
+        'Goal-screen provider must be "yahoo" when present.',
+      );
     }
     if (g.yahooDataMode !== undefined && !isYahooDataMode(g.yahooDataMode)) {
       throw new WorkflowError(
@@ -654,7 +655,7 @@ export function assertWorkflowJobCommand(
   } else if (command.screenIntent !== undefined) {
     throw new WorkflowError(
       "invalid_command",
-      "screenIntent is only valid with screenMode \"non-deterministic\" — an intent on a deterministic command would be silently ignored.",
+      'screenIntent is only valid with screenMode "non-deterministic" — an intent on a deterministic command would be silently ignored.',
     );
   }
   return command;
@@ -881,7 +882,7 @@ export interface ParentScreenReportInput {
    * from the command + collation and stamped onto the parent
    * canonical body at the store seam.
    */
-  resolvedRunContext?: import("../../../services/scheduledReports").ResolvedRunContext;
+  resolvedRunContext?: import("../../../services/resolvedRunContext").ResolvedRunContext;
   /** ISO timestamp for the parent row's created_at. */
   createdAt: string;
 }

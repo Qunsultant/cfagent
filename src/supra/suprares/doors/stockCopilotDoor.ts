@@ -1,5 +1,5 @@
 /**
- * Issue #3513 — the Stock Copilot door (SupraRes home since #8129 slice 6d-1; moved verbatim from the Orchestrator folder, import paths rewritten only): chat turns and external MCP
+ * Issue #3513 — the Stock Copilot door (SupraRes home since #8129 slice 6d-1; moved verbatim from the agent folder, import paths rewritten only): chat turns and external MCP
  * callers query the autonomous trading loop's status, open positions with
  * bracket exit plans, cycle activity, and refusal telemetry through the
  * SAME data-layer ports the REST status route uses (createStockCopilotPositionPort,
@@ -43,10 +43,7 @@ import {
   type AutopilotPolicyLimits,
 } from "../../../services/riskPolicyEngine";
 import type { Env } from "../../../types";
-import {
-  isStockCopilotPaperEnabled,
-  isUsMarketOpen,
-} from "../../../services/stockCopilot";
+import { isStockCopilotPaperEnabled, isUsMarketOpen } from "../../../services/stockCopilot";
 import {
   copilotSessionAt,
   isAroundTheClock,
@@ -74,7 +71,10 @@ import {
   isStockCopilotRsiMode,
   type StockCopilotRsiMode,
 } from "../../../services/stockCopilotRsiMode";
-import { isSelfRsiPipelineImplemented, selfRsiModeNotice } from "../../../services/stockCopilotRsiCapabilities";
+import {
+  isSelfRsiPipelineImplemented,
+  selfRsiModeNotice,
+} from "../../../services/stockCopilotRsiCapabilities";
 import {
   CopilotProposalFilingError,
   COPILOT_PROPOSAL_FILER_UNAVAILABLE,
@@ -114,11 +114,7 @@ export interface StockCopilotDoorDeps {
    *  resolveCopilotProposalFiler when absent; null means the governed
    *  pathway cannot dispatch and says so. */
   proposalFiler?: MeshProposalFiler | null;
-  audit?: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }
 
 export interface StockCopilotOpenPositionView {
@@ -281,12 +277,10 @@ function normalizeDoorAutopilotLimits(
   };
 }
 
-async function readDoorAutopilotRaw(
-  env: Env,
-): Promise<Record<string, unknown>> {
+async function readDoorAutopilotRaw(env: Env): Promise<Record<string, unknown>> {
   try {
     // Issue #7223: the door reads the SAME envelope row as the
-    // OrchestratorAgent (AUTOPILOT_DOOR_STATE_KEY is autopilot_state_v1),
+    // the agent shell (AUTOPILOT_DOOR_STATE_KEY is autopilot_state_v1),
     // so it resolves through the D1-first autopilot ports — the door
     // and the agent must see the same envelope after cutover.
     const port = createAutopilotPorts(env).autopilot;
@@ -298,9 +292,7 @@ async function readDoorAutopilotRaw(
   }
 }
 
-export async function readDoorAutopilotSnapshot(
-  env: Env,
-): Promise<StockCopilotAutopilotSnapshot> {
+export async function readDoorAutopilotSnapshot(env: Env): Promise<StockCopilotAutopilotSnapshot> {
   const raw = await readDoorAutopilotRaw(env);
   const today = new Date().toISOString().slice(0, 10);
   const storedDate = typeof raw.ordersDate === "string" ? raw.ordersDate : today;
@@ -312,7 +304,9 @@ export async function readDoorAutopilotSnapshot(
     killSwitchReason: typeof raw.killSwitchReason === "string" ? raw.killSwitchReason : null,
     mode: running && !killSwitch ? "autonomous" : "hitl",
     ordersToday: storedDate === today ? Number(raw.ordersToday) || 0 : 0,
-    limits: normalizeDoorAutopilotLimits((raw.limits as Partial<StockCopilotAutopilotLimits> | null) ?? null),
+    limits: normalizeDoorAutopilotLimits(
+      (raw.limits as Partial<StockCopilotAutopilotLimits> | null) ?? null,
+    ),
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null,
   };
 }
@@ -350,7 +344,9 @@ async function writeDoorAutopilotState(
     killSwitchReason: typeof next.killSwitchReason === "string" ? next.killSwitchReason : null,
     mode: running && !killSwitch ? "autonomous" : "hitl",
     ordersToday: Number(next.ordersToday) || 0,
-    limits: normalizeDoorAutopilotLimits((next.limits as Partial<StockCopilotAutopilotLimits> | null) ?? null),
+    limits: normalizeDoorAutopilotLimits(
+      (next.limits as Partial<StockCopilotAutopilotLimits> | null) ?? null,
+    ),
     updatedAt,
   };
 }
@@ -360,7 +356,9 @@ export async function resolveCopilotChatExecutionMode(opts: {
   env?: Partial<Env>;
   autopilotRunning?: boolean;
 }): Promise<CopilotChatExecutionMode> {
-  const settingVal = (await opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY))?.trim().toLowerCase();
+  const settingVal = (await opts.readSettingRaw?.(COPILOT_CHAT_EXECUTION_MODE_SETTING_KEY))
+    ?.trim()
+    .toLowerCase();
   if (settingVal === "autonomous" || settingVal === "hitl") {
     return settingVal;
   }
@@ -456,7 +454,10 @@ export async function resolveStockCopilotActiveBinding(
       scope: "copilot",
     });
     if (!res.ok || !res.context.accountId) return null;
-    return { accountType: res.context.accountType, accountId: maskAccountId(res.context.accountId) };
+    return {
+      accountType: res.context.accountType,
+      accountId: maskAccountId(res.context.accountId),
+    };
   } catch {
     return null;
   }
@@ -559,7 +560,10 @@ export async function getStockCopilotStatusViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
+    indexListStore: (() => {
+      const db = resolveAgentDbBinding(deps.env);
+      return db ? createD1IndexListStore(db) : null;
+    })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({
@@ -804,7 +808,10 @@ export async function controlStockCopilotViaDoor(
 
   if (typeof input.killSwitch === "boolean") {
     const reason = input.killSwitch
-      ? String(input.killSwitchReason || "Emergency stop triggered via Stock Copilot chat").slice(0, 200)
+      ? String(input.killSwitchReason || "Emergency stop triggered via Stock Copilot chat").slice(
+          0,
+          200,
+        )
       : null;
     await writeDoorAutopilotState(deps.env, {
       killSwitch: input.killSwitch,
@@ -825,7 +832,11 @@ export async function controlStockCopilotViaDoor(
     });
   }
 
-  if (input.autopilotLimits !== undefined && typeof input.autopilotLimits === "object" && input.autopilotLimits !== null) {
+  if (
+    input.autopilotLimits !== undefined &&
+    typeof input.autopilotLimits === "object" &&
+    input.autopilotLimits !== null
+  ) {
     const currentSnap = await readDoorAutopilotSnapshot(deps.env);
     const mergedLimits = normalizeDoorAutopilotLimits({
       ...currentSnap.limits,
@@ -869,7 +880,10 @@ export async function controlStockCopilotViaDoor(
   const universeResolution = await resolveCopilotUniverseFull({
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
-    indexListStore: (() => { const db = resolveAgentDbBinding(deps.env); return db ? createD1IndexListStore(db) : null; })(),
+    indexListStore: (() => {
+      const db = resolveAgentDbBinding(deps.env);
+      return db ? createD1IndexListStore(db) : null;
+    })(),
   });
   const universe = universeResolution.symbols;
   const strategies = await resolveCopilotStrategies({
@@ -897,7 +911,7 @@ export async function controlStockCopilotViaDoor(
     copilotExecutionMode,
     autopilot,
     rsiMode,
-    ...(rsiModeNotice ?? rsiModeState.notice
+    ...((rsiModeNotice ?? rsiModeState.notice)
       ? { rsiModeNotice: rsiModeNotice ?? rsiModeState.notice ?? undefined }
       : {}),
     universe,
@@ -1000,7 +1014,9 @@ export async function fileStockCopilotProposalViaDoor(
     );
   }
   const available =
-    proposals ?? (await introspectStockCopilotViaDoor(execution, universal, deps, login)).reflection.capabilityProposals;
+    proposals ??
+    (await introspectStockCopilotViaDoor(execution, universal, deps, login)).reflection
+      .capabilityProposals;
   const proposal = available.find((p) => p.gapId === input.gapId);
   if (!proposal) {
     throw new MeshDoorError(
@@ -1009,9 +1025,7 @@ export async function fileStockCopilotProposalViaDoor(
     );
   }
   const filer =
-    deps.proposalFiler === undefined
-      ? resolveCopilotProposalFiler(deps.env)
-      : deps.proposalFiler;
+    deps.proposalFiler === undefined ? resolveCopilotProposalFiler(deps.env) : deps.proposalFiler;
   try {
     const filed = await fileGovernedProposal({
       proposal,
@@ -1063,11 +1077,7 @@ export async function evaluateStockCopilotViaDoor(
       env: deps.env,
     }));
 
-  const result = await evaluateStockCopilotStrategy(
-    symbol,
-    { loadBars },
-    resolvedStrategies,
-  );
+  const result = await evaluateStockCopilotStrategy(symbol, { loadBars }, resolvedStrategies);
 
   deps.audit?.("stock_copilot.evaluate_via_door", "orchestrator", {
     userLogin: login,
@@ -1077,5 +1087,3 @@ export async function evaluateStockCopilotViaDoor(
 
   return result;
 }
-
-

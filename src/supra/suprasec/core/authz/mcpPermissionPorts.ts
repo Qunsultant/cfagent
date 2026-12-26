@@ -60,7 +60,7 @@
  *   route auth: the scope gate composes with them.
  *
  * CHOKE POINTS (all use this gate; no tool execution bypasses it)
- * - McpToolFactory.executeTool (JSON-RPC sync path, REST bridge,
+ * - executePlatformMcpTool (JSON-RPC sync path, REST bridge,
  *   job executor) — principal from context, defaulting to system
  *   for in-process platform callers whose route layer already
  *   authenticated; unknown tools keep the pre-existing

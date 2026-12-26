@@ -30,19 +30,21 @@ import {
   ensureJobRunRecordsSchema,
   type JobRunRecordDb,
 } from "./d1JobRunRecordAdapter";
-import {
-  buildJobRunRecord,
-  type JobRunRecordInput,
-} from "../supra/supraflo/core/jobRunRecords";
+import { buildJobRunRecord, type JobRunRecordInput } from "../supra/supraflo/core/jobRunRecords";
 import type { JobRunRecord } from "./jobRunRecordPorts";
-import type { JobRunRecorder } from "../supra/supraflo/core/jobPipelineEngine";
+import { JobRunRecorder } from "../supra/supraflo/ports/jobRunRecorder";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 /** Build the run-record adapter from Worker env, or null if unbound. */
-export function createJobRunRecordAdapter(env: {
-  AGENT_DB?: unknown;
-} | null | undefined): D1JobRunRecordStore | null {
+export function createJobRunRecordAdapter(
+  env:
+    | {
+        AGENT_DB?: unknown;
+      }
+    | null
+    | undefined,
+): D1JobRunRecordStore | null {
   if (!env || !env.AGENT_DB) return null;
   return new D1JobRunRecordStore(createD1JobRunRecordDb(env.AGENT_DB as D1Database, env));
 }
@@ -53,9 +55,14 @@ export function createJobRunRecordAdapter(env: {
  * merely because the migration was never applied to this D1.
  * Returns null if unbound.
  */
-export async function createEnsuredJobRunRecordAdapter(env: {
-  AGENT_DB?: unknown;
-} | null | undefined): Promise<D1JobRunRecordStore | null> {
+export async function createEnsuredJobRunRecordAdapter(
+  env:
+    | {
+        AGENT_DB?: unknown;
+      }
+    | null
+    | undefined,
+): Promise<D1JobRunRecordStore | null> {
   if (!env || !env.AGENT_DB) return null;
   const db = createD1JobRunRecordDb(env.AGENT_DB as D1Database, env);
   await ensureJobRunRecordsSchema(db);
@@ -101,11 +108,14 @@ export interface LedgerAttribution {
  * caller only — absent stays absent, never guessed from env.
  */
 export function resolveLedgerAttribution(
-  env: {
-    AGENT_DB?: unknown;
-    IAAA_TENANT_ID?: unknown;
-    PLATFORM_ID?: unknown;
-  } | null | undefined,
+  env:
+    | {
+        AGENT_DB?: unknown;
+        IAAA_TENANT_ID?: unknown;
+        PLATFORM_ID?: unknown;
+      }
+    | null
+    | undefined,
   overrides?: Partial<LedgerAttribution>,
 ): LedgerAttribution {
   const envLike = env as Partial<import("../types").Env> | null | undefined;
@@ -113,16 +123,10 @@ export function resolveLedgerAttribution(
     tenantId: overrides?.tenantId ?? resolveIaaaTenant(envLike),
     platformId:
       overrides?.platformId ??
-      resolvePlatformId(
-        typeof env?.PLATFORM_ID === "string" ? env.PLATFORM_ID : undefined,
-      ),
+      resolvePlatformId(typeof env?.PLATFORM_ID === "string" ? env.PLATFORM_ID : undefined),
     ...(overrides?.userId !== undefined ? { userId: overrides.userId } : {}),
-    ...(overrides?.sessionId !== undefined
-      ? { sessionId: overrides.sessionId }
-      : {}),
-    ...(overrides?.correlationId !== undefined
-      ? { correlationId: overrides.correlationId }
-      : {}),
+    ...(overrides?.sessionId !== undefined ? { sessionId: overrides.sessionId } : {}),
+    ...(overrides?.correlationId !== undefined ? { correlationId: overrides.correlationId } : {}),
     ...(overrides?.traceId !== undefined ? { traceId: overrides.traceId } : {}),
   };
 }

@@ -28,41 +28,16 @@
  * never consults refund ports; refund execution remains
  * operator-only.
  */
-import {
-  sagaLegInstanceId,
-  type SagaLegInstanceStatus,
-  type SagaLegPort,
-} from "./sagaLegPort";
-import type {
-  SagaAuditEvent,
-  SagaWorkflowStep,
-} from "./sagaWorkflowFlow";
+import { sagaLegInstanceId, type SagaLegInstanceStatus, type SagaLegPort } from "./sagaLegPort";
+import type { SagaAuditEvent, SagaWorkflowStep } from "./sagaWorkflowFlow";
 import type { JourneySurface } from "./sagaJourneyGate";
 import { pollLegToTerminal, type LegTerminal } from "./sagaWorkflowFlow";
-import {
-  assessSagaTradeRisk,
-  type SagaRiskInputs,
-  type SagaRiskLimits,
-} from "./sagaRiskStage";
+import { assessSagaTradeRisk, type SagaRiskInputs } from "./sagaRiskStage";
+export type { SagaRiskLimits, SagaTradeIntent } from "./sagaTypes";
+import type { SagaRiskLimits, SagaTradeIntent } from "./sagaTypes";
 
 /** Working default (Q2-open): trade poll deadline mirrors the payment leg's 24h + margin. */
 export const SAGA_TRADE_POLL_DEADLINE_MS_DEFAULT = 25 * 60 * 60 * 1000;
-
-/** Trade intent, caller-supplied like screenerCommand. The saga never invents what to trade. */
-export interface SagaTradeIntent {
-  kind: "stock" | "options";
-  symbol: string;
-  action: "buy" | "sell";
-  quantity: number;
-  orderType?: string;
-  limitPrice?: number;
-  stopPrice?: number;
-  optionLegs?: Array<Record<string, unknown>>;
-  strategyNetDebit?: number;
-  provider?: string;
-  /** Issue #3000: caller-supplied risk limits for the risk stage (optional). */
-  riskLimits?: SagaRiskLimits;
-}
 
 /**
  * proposeTrade result: ok/err, NOT throw, for service refusals
@@ -71,9 +46,7 @@ export interface SagaTradeIntent {
  * retries after the operator fixes the binding — a paid saga
  * must not terminal-fail on configuration).
  */
-export type ProposeTradeResult =
-  | { ok: true; orderId: string }
-  | { ok: false; reason: string };
+export type ProposeTradeResult = { ok: true; orderId: string } | { ok: false; reason: string };
 
 export interface SagaTradeDeps {
   legPort: SagaLegPort;
@@ -205,9 +178,7 @@ function tradeOutputToOutcome(
     tradeWorkflowId,
     decidingSurface: args.decidingSurface,
     ...(args.rail ? { rail: args.rail } : {}),
-    ...(args.screenerWorkflowId
-      ? { screenerWorkflowId: args.screenerWorkflowId }
-      : {}),
+    ...(args.screenerWorkflowId ? { screenerWorkflowId: args.screenerWorkflowId } : {}),
   };
   const status = typeof output?.["status"] === "string" ? output["status"] : "";
   if (status === "settled") {
@@ -247,9 +218,7 @@ export async function runTradeLeg(
     runRequestId: args.runRequestId,
     decidingSurface: args.decidingSurface,
     ...(args.rail ? { rail: args.rail } : {}),
-    ...(args.screenerWorkflowId
-      ? { screenerWorkflowId: args.screenerWorkflowId }
-      : {}),
+    ...(args.screenerWorkflowId ? { screenerWorkflowId: args.screenerWorkflowId } : {}),
   };
 
   const tradeLegId = sagaLegInstanceId(args.sagaId, "trade");
@@ -258,16 +227,13 @@ export async function runTradeLeg(
   );
   if (pre && pre.status === "complete") {
     const output = (pre.output ?? {}) as Record<string, unknown>;
-    const orderId =
-      typeof output["orderId"] === "string" ? output["orderId"] : "";
+    const orderId = typeof output["orderId"] === "string" ? output["orderId"] : "";
     const outcome = tradeOutputToOutcome(output, args, orderId, tradeLegId);
     return finish(outcome, {
       type: tradeTerminalType(outcome.status),
       orderId,
       tradeWorkflowId: tradeLegId,
-      ...(outcome.status === "trade_leg_failed"
-        ? { reason: outcome.reason }
-        : {}),
+      ...(outcome.status === "trade_leg_failed" ? { reason: outcome.reason } : {}),
       ...shared,
     });
   }
@@ -389,9 +355,7 @@ async function pollAdoptedTrade(
     runRequestId: args.runRequestId,
     decidingSurface: args.decidingSurface,
     ...(args.rail ? { rail: args.rail } : {}),
-    ...(args.screenerWorkflowId
-      ? { screenerWorkflowId: args.screenerWorkflowId }
-      : {}),
+    ...(args.screenerWorkflowId ? { screenerWorkflowId: args.screenerWorkflowId } : {}),
   };
   const terminal: LegTerminal = await pollLegToTerminal(
     deps,
@@ -404,17 +368,14 @@ async function pollAdoptedTrade(
   if (terminal.terminal === "complete") {
     const output = (terminal.output ?? {}) as Record<string, unknown>;
     const resolvedOrderId =
-      orderId ??
-      (typeof output["orderId"] === "string" ? output["orderId"] : "");
+      orderId ?? (typeof output["orderId"] === "string" ? output["orderId"] : "");
     const outcome = tradeOutputToOutcome(output, args, resolvedOrderId, tradeWorkflowId);
     const terminalType = tradeTerminalType(outcome.status);
     return finish(outcome, {
       type: terminalType,
       orderId: resolvedOrderId,
       tradeWorkflowId,
-      ...(outcome.status === "trade_leg_failed"
-        ? { reason: outcome.reason }
-        : {}),
+      ...(outcome.status === "trade_leg_failed" ? { reason: outcome.reason } : {}),
       ...shared,
     });
   }

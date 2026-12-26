@@ -28,6 +28,8 @@
  * account owner records `skipped`, never a zero success.
  */
 import type { JobRunOutcome } from "../data/jobRunRecordPorts";
+export { SCHEDULE_WATCHDOG_RECORD_ID } from "./scheduleRecordIds";
+import { SCHEDULE_WATCHDOG_RECORD_ID } from "./scheduleRecordIds";
 
 /**
  * The unified-store record id of the stale-ledger-task sweep, named
@@ -64,7 +66,6 @@ export const STALE_ASYNC_JOB_SWEEP_DISPATCH_CRON = "*/15 * * * *";
  * named once here beside its firing rule. Its runs join on the
  * pre-existing heartbeat job id, not this id (see the module doc).
  */
-export const SCHEDULE_WATCHDOG_RECORD_ID = "schedule-watchdog";
 
 /**
  * The watchdog's cadence as a cron, the retired firing rule's
@@ -103,9 +104,7 @@ export interface SweepRunOutcome {
  * row shows them), or `skipped` when the sweep ran with no
  * authenticated account owner — a no-owner run is not a success.
  */
-export function staleLedgerSweepOutcome(
-  result: StaleLedgerSweepResult,
-): SweepRunOutcome {
+export function staleLedgerSweepOutcome(result: StaleLedgerSweepResult): SweepRunOutcome {
   if (!result.userLogin) {
     return { outcome: "skipped", detail: "no authenticated account owner" };
   }
@@ -124,9 +123,7 @@ export function staleLedgerSweepOutcome(
  * `detail` (the home row shows them). A run that found nothing is
  * still a success — the run ran.
  */
-export function staleAsyncJobSweepOutcome(
-  result: StaleAsyncJobSweepResult,
-): SweepRunOutcome {
+export function staleAsyncJobSweepOutcome(result: StaleAsyncJobSweepResult): SweepRunOutcome {
   return {
     outcome: "success",
     descriptor: "stale async-job sweep complete",

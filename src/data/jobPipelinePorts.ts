@@ -35,11 +35,22 @@
  * the in-memory adapter the foundation's InMemoryRepository.
  */
 
-import type { StageRetryBucket, StageRunnerCheckpoint } from "../supra/supraflo/ports/stageRunnerPorts";
 import type {
-  JobRunKind,
-  JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+  StageRetryBucket,
+  StageRunnerCheckpoint,
+} from "../supra/supraflo/ports/stageRunnerPorts";
+import type { JobRunKind, JobRunTrigger } from "../data/jobRunRecordPorts";
+import type { JobExecutionMode } from "../supra/supraflo/core/jobExecutionMode";
+
+export {
+  DEFAULT_JOB_EXECUTION_MODE,
+  type JobConcurrencyMode,
+  type JobDeliveryMode,
+  type JobDurabilityMode,
+  type JobExecutionMode,
+  type JobPacingMode,
+  type JobShapeMode,
+} from "../supra/supraflo/core/jobExecutionMode";
 
 /** DO-SQLite / D1 table names for the pipeline job stores. */
 export const JOB_PIPELINE_DEFINITIONS_TABLE = "job_pipeline_definitions";
@@ -71,17 +82,6 @@ export type JobInstanceScope = "job" | "run";
  * carries its dedup key.
  */
 
-/** How a node's children and shards fan out. */
-export type JobConcurrencyMode = "sequential" | "parallel";
-/** batch = all input items in one pass; online = item-by-item as a stream. */
-export type JobPacingMode = "batch" | "online";
-/** sync = the dispatcher awaits the terminal state; async = it returns a run handle. */
-export type JobDeliveryMode = "sync" | "async";
-/** monolith = one execution unit; sharded = one unit per configured shard key. */
-export type JobShapeMode = "monolith" | "sharded";
-/** durable = persistent DO/D1 checkpoints (default); in-memory = explicit opt-in ephemeral execution (#5282). */
-export type JobDurabilityMode = "durable" | "in-memory";
-
 /** Named ephemeral guarantee contract for opt-in in-memory stage execution (#5282). */
 export const EPHEMERAL_GUARANTEE_CONTRACT = {
   durability: "in-memory",
@@ -91,23 +91,6 @@ export const EPHEMERAL_GUARANTEE_CONTRACT = {
   journalReuse: false,
   optInOnly: true,
 } as const;
-
-/** The execution-mode axes, resolved from configuration at dispatch. */
-export interface JobExecutionMode {
-  concurrency: JobConcurrencyMode;
-  pacing: JobPacingMode;
-  delivery: JobDeliveryMode;
-  shape: JobShapeMode;
-  durability?: JobDurabilityMode;
-}
-
-/** Conservative default trajectory: one unit, in order, all items, async dispatch. */
-export const DEFAULT_JOB_EXECUTION_MODE: JobExecutionMode = {
-  concurrency: "sequential",
-  pacing: "batch",
-  delivery: "async",
-  shape: "monolith",
-};
 
 /** A node's own schedule. Meaningful on any node: sub-jobs are individually schedulable. */
 export interface JobScheduleConfig {
@@ -297,13 +280,7 @@ export interface JobRunInputs {
 
 /** Live management state of a job (the run-record store holds only terminal history). */
 export type JobRunState =
-  | "idle"
-  | "queued"
-  | "running"
-  | "paused"
-  | "completed"
-  | "failed"
-  | "cancelled";
+  "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
 
 /** A control-plane request the engine honors at the next step boundary. */
 export type JobDesiredState = "none" | "pause" | "cancel";
@@ -351,15 +328,12 @@ export interface JobRunProvenance {
  * reads as all four fields, with an explicit null for every fact it did
  * not name. Never a half-parsed object, never an inferred value.
  */
-export function normalizeRunProvenance(
-  value: unknown,
-): JobRunProvenance | null {
+export function normalizeRunProvenance(value: unknown): JobRunProvenance | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const carrier = value as Record<string, unknown>;
   const text = (field: unknown): string | null =>
     typeof field === "string" && field.length > 0 ? field : null;
-  const mode =
-    carrier.mode === "live" || carrier.mode === "paper" ? carrier.mode : null;
+  const mode = carrier.mode === "live" || carrier.mode === "paper" ? carrier.mode : null;
   const modeSource =
     carrier.modeSource === "pin" ||
     carrier.modeSource === "selection" ||
@@ -381,9 +355,7 @@ export function normalizeRunProvenance(
  * serializer and read by three residencies, so a shape drift must fail
  * closed rather than leak a half-parsed object into a run record.
  */
-export function parseRunProvenance(
-  raw: string | null | undefined,
-): JobRunProvenance | null {
+export function parseRunProvenance(raw: string | null | undefined): JobRunProvenance | null {
   if (raw === null || raw === undefined || raw === "") return null;
   let parsed: unknown;
   try {

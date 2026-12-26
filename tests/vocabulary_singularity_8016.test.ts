@@ -11,12 +11,13 @@
  *
  * Zero-duplicate rule pinned here: no second literal definition of any of
  * those vocabularies may reappear in the named duplicate homes, and
- * config/vocabulary.json carries no axes / provider-dataset matrix.
+ * the seed vocabulary.json carries no derived axis (exchange/asset only).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SECTORS } from "../src/supra/suprareg/catalogue/sectors";
-import { UNIVERSES } from "../src/supra/suprareg/catalogue/universes";
+import { SCREENER_UNIVERSES, UNIVERSES } from "../src/supra/suprareg/catalogue/universes";
+import { UNIVERSE_DEFINITIONS } from "../src/supra/supratap/seeds/universes";
 import { PROVIDERS } from "../src/supra/suprareg/catalogue/providers";
 import { BROKERS } from "../src/supra/suprareg/catalogue/brokers";
 import {
@@ -24,11 +25,8 @@ import {
   SCREENER_DATA_MODES,
   SCREEN_MODES,
 } from "../src/supra/suprareg/catalogue/modes";
-import {
-  CAPABILITIES,
-  providerCapabilities,
-} from "../src/supra/suprareg/catalogue/capabilities";
-import { axisIds, getVocabulary } from "../src/config/vocabulary";
+import { CAPABILITIES, providerCapabilities } from "../src/supra/suprareg/catalogue/capabilities";
+import { axisIds, getVocabulary } from "../src/supra/supraflo/seeds/vocabulary";
 import { SECTOR_GICS_NAME, SECTOR_IDS } from "../src/supra/suprareg/catalogue/sectors";
 import { STOCK_SCREEN_PROVIDERS } from "../src/shared/stockScreenProviders";
 import { UNIVERSES as TRADING_UNIVERSES } from "../src/trading/universes";
@@ -57,9 +55,14 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
   });
 
   it("universes: trading registry derives id/name/description from the catalogue", () => {
-    const catalogueIds = UNIVERSES.map((u) => u.id.toUpperCase());
+    // #7827: the catalogue picker is the one universe list — 22
+    // definitions (indices + listings-derived + sectors) + the ALL
+    // shard plan. The trading registry is the screener subset + ALL.
+    expect(UNIVERSE_DEFINITIONS).toHaveLength(22);
+    expect(UNIVERSES.map((u) => u.id)).toEqual([...UNIVERSE_DEFINITIONS.map((d) => d.id), "all"]);
+    const catalogueIds = SCREENER_UNIVERSES.map((u) => u.id.toUpperCase());
     expect(Object.keys(TRADING_UNIVERSES)).toEqual(catalogueIds);
-    for (const entry of UNIVERSES) {
+    for (const entry of SCREENER_UNIVERSES) {
       const def = TRADING_UNIVERSES[entry.id.toUpperCase() as keyof typeof TRADING_UNIVERSES];
       expect(def.name).toBe(entry.shortName);
       expect(def.description).toBe(entry.description);
@@ -72,9 +75,7 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
       (p) => p.id,
     );
     expect([...STOCK_SCREEN_PROVIDERS].sort()).toEqual([...derived].sort());
-    expect(read("src/shared/stockScreenProviders.ts")).not.toMatch(
-      /\[\s*"etrade"\s*,\s*"yahoo"/,
-    );
+    expect(read("src/shared/stockScreenProviders.ts")).not.toMatch(/\[\s*"etrade"\s*,\s*"yahoo"/);
   });
 
   it("capabilities: every provider capability token is a declared capability", () => {
@@ -93,20 +94,33 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
     expect(axisIds("mode")).toEqual(BROKER_MODES.map((m) => m.id));
   });
 
-  it("server vocabulary axes derive from the catalogue, not config/vocabulary.json", () => {
+  it("server vocabulary axes derive from the catalogue, not the seed JSON", () => {
     const vocab = getVocabulary();
     expect(vocab.axes.sector.map((e) => e.id)).toEqual(SECTOR_IDS);
     expect(vocab.axes.universe.filter((e) => e.kind === "screener").map((e) => e.id)).toEqual(
-      UNIVERSES.map((u) => u.id),
+      SCREENER_UNIVERSES.map((u) => u.id),
     );
     for (const entry of vocab.axes.provider) {
-      expect(PROVIDERS.some((p) => p.id === entry.id), entry.id).toBe(true);
+      expect(
+        PROVIDERS.some((p) => p.id === entry.id),
+        entry.id,
+      ).toBe(true);
     }
-    const raw = JSON.parse(read("config/vocabulary.json")) as Record<string, unknown>;
-    expect(raw.axes).toBeUndefined();
-    expect(raw.providerDatasets).toBeUndefined();
-    expect(raw.conflations).toBeUndefined();
-    // Defaults stay externalized operator config; axes never come from JSON.
+    // #7827: config/vocabulary.json is gone; the seed file carries
+    // only the exchange/asset axes (no picker kind), the provider x
+    // dataset matrix, conflations and externalized defaults. The
+    // provider/broker/universe/sector/dataset/mode axes derive from
+    // the one definition lists — never from JSON.
+    expect(existsSync("config/vocabulary.json")).toBe(false);
+    const raw = JSON.parse(read("src/supra/supraflo/seeds/vocabulary.json")) as {
+      axes: Record<string, unknown>;
+      providerDatasets: unknown[];
+      conflations: unknown[];
+      defaults: unknown;
+    };
+    expect(Object.keys(raw.axes).sort()).toEqual(["asset", "exchange"]);
+    expect(raw.providerDatasets.length).toBeGreaterThan(0);
+    expect(raw.conflations.length).toBeGreaterThan(0);
     expect(raw.defaults).toBeTruthy();
   });
   it("providers vs brokers: separate lists, never conflated (CEO settlement 2026-12-20)", () => {

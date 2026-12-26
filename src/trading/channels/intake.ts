@@ -43,7 +43,7 @@ import {
   SLACK_LINK_STORE_NAMESPACE,
 } from "@supra/sec/adapters/d1SlackLinkAdapter";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
-import type { executeNaturalLanguageQuery } from "../../agents/nlq";
+import type { ChannelQueryDeps } from "../../agents/queryPorts";
 
 /**
  * Issue #1262 Phase 4: the NLQ dependency set a channel service
@@ -54,7 +54,7 @@ import type { executeNaturalLanguageQuery } from "../../agents/nlq";
  * input). Built by the route (tradingIntegrations), never by the
  * services themselves, so the services stay constructible in tests.
  */
-export type ChannelNlqDeps = NonNullable<Parameters<typeof executeNaturalLanguageQuery>[6]>;
+export type ChannelNlqDeps = ChannelQueryDeps;
 
 export type ChannelKind = "email" | "slack" | "voice";
 
@@ -63,7 +63,12 @@ export type ChannelKind = "email" | "slack" | "voice";
 // concern, not trading), so the OTel alerting port can import it
 // without crossing the trading boundary (issue #290). This module
 // re-exports it so its trading callers are unchanged.
-import { isTier, parseEmailPrincipals, type ChannelTier, type EmailPrincipalEntry } from "@supra/sec/identity/emailPrincipals";
+import {
+  isTier,
+  parseEmailPrincipals,
+  type ChannelTier,
+  type EmailPrincipalEntry,
+} from "@supra/sec/identity/emailPrincipals";
 export { parseEmailPrincipals, type ChannelTier, type EmailPrincipalEntry };
 
 export interface ChannelIntake {
@@ -88,7 +93,11 @@ export interface ChannelPrincipal {
   notice?: string;
 }
 
-const TIER_RANK: Record<ChannelTier, number> = { read: 0, preview: 1, trade: 2 };
+const TIER_RANK: Record<ChannelTier, number> = {
+  read: 0,
+  preview: 1,
+  trade: 2,
+};
 
 export function tierAtLeast(tier: ChannelTier, minimum: ChannelTier): boolean {
   return TIER_RANK[tier] >= TIER_RANK[minimum];
@@ -103,7 +112,10 @@ export function tierAtLeast(tier: ChannelTier, minimum: ChannelTier): boolean {
  * value (RFC 8601). Anything other than an explicit `=pass` counts as
  * not passed.
  */
-export function parseAuthenticationResults(header: string | undefined | null): { dkimPass: boolean; spfPass: boolean } {
+export function parseAuthenticationResults(header: string | undefined | null): {
+  dkimPass: boolean;
+  spfPass: boolean;
+} {
   if (!header) return { dkimPass: false, spfPass: false };
   return {
     dkimPass: /(?:^|[\s;])dkim=pass(?=[\s;]|$)/i.test(header),
@@ -156,7 +168,7 @@ interface LinkCodePayload extends SlackLinkCodeRecord {
  */
 export function createSlackPrincipalLinkStore(
   kv: KvLike,
-  claim?: (key: string, value: string) => Promise<"consumed" | "duplicate" | "unavailable">
+  claim?: (key: string, value: string) => Promise<"consumed" | "duplicate" | "unavailable">,
 ): SlackPrincipalLinkStore {
   const linkKey = (teamId: string, userId: string) => `link:${teamId}:${userId}`;
   const codeKey = (normalized: string) => `code:${normalized}`;
@@ -252,7 +264,7 @@ export interface ResolvePrincipalDeps {
 export async function resolvePrincipal(
   env: Env,
   intake: ChannelIntake,
-  deps?: ResolvePrincipalDeps
+  deps?: ResolvePrincipalDeps,
 ): Promise<ChannelPrincipal | null> {
   switch (intake.channel) {
     case "email": {
@@ -291,7 +303,11 @@ export async function resolvePrincipal(
     case "voice": {
       const login = (intake.channelUserId || "").trim();
       if (!login) return null;
-      return { userLogin: login, authorizerDid: `did:user:voice:${login}`, tier: "trade" };
+      return {
+        userLogin: login,
+        authorizerDid: `did:user:voice:${login}`,
+        tier: "trade",
+      };
     }
   }
 }
@@ -301,7 +317,13 @@ export async function resolvePrincipal(
 // ---------------------------------------------------------------------------
 
 export type ConfirmSlackLinkResult =
-  | { ok: true; teamId: string; userId: string; login: string; tier: ChannelTier }
+  | {
+      ok: true;
+      teamId: string;
+      userId: string;
+      login: string;
+      tier: ChannelTier;
+    }
   | { ok: false; error: string };
 
 /**
@@ -314,22 +336,37 @@ export async function confirmSlackLink(
   env: Env,
   code: string,
   sessionLogin: string,
-  deps?: ResolvePrincipalDeps
+  deps?: ResolvePrincipalDeps,
 ): Promise<ConfirmSlackLinkResult> {
   const login = (sessionLogin || "").trim();
-  if (!login) return { ok: false, error: "An authenticated session is required to confirm a Slack link code." };
-  if (!code || normalizeLinkCode(code).length === 0) return { ok: false, error: "A link code is required." };
+  if (!login)
+    return {
+      ok: false,
+      error: "An authenticated session is required to confirm a Slack link code.",
+    };
+  if (!code || normalizeLinkCode(code).length === 0)
+    return { ok: false, error: "A link code is required." };
   const store = deps?.slackLinks ?? slackPrincipalLinkStoreFromEnv(env);
   const record = await store.consumeLinkCode(code);
   if (!record) {
-    return { ok: false, error: "That link code is invalid, expired, or already used. DM the bot `link` to get a fresh code." };
+    return {
+      ok: false,
+      error:
+        "That link code is invalid, expired, or already used. DM the bot `link` to get a fresh code.",
+    };
   }
   await store.putLink(record.teamId, record.userId, {
     login,
     tier: "trade",
     linkedAt: new Date().toISOString(),
   });
-  return { ok: true, teamId: record.teamId, userId: record.userId, login, tier: "trade" };
+  return {
+    ok: true,
+    teamId: record.teamId,
+    userId: record.userId,
+    login,
+    tier: "trade",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -353,8 +390,12 @@ export interface ChannelPlanLike {
  *  - Trade previews require tier >= "preview".
  *  - Direct order execution requires tier "trade".
  */
-export function channelPlanRefusal(plan: ChannelPlanLike, principal: ChannelPrincipal): string | null {
-  const paidAction = plan.domain === "agentic_payments" ? plan.agenticPaymentsData?.action : undefined;
+export function channelPlanRefusal(
+  plan: ChannelPlanLike,
+  principal: ChannelPrincipal,
+): string | null {
+  const paidAction =
+    plan.domain === "agentic_payments" ? plan.agenticPaymentsData?.action : undefined;
   if (paidAction === "paid_scan" || paidAction === "paid_research") {
     return "Paid actions (paid scans and paid research) are not available from email or Slack yet — run them from the signed-in app. No payment was made.";
   }

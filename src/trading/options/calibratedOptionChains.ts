@@ -1,5 +1,5 @@
 import type { ETradeOptionChain, ETradeOptionChainContract } from "../../types";
-import { MARKET_DATA_RESEARCH_UNIVERSE } from "../../services/marketDataResearch";
+import { getCuratedStockBySymbol } from "../../config/curatedStockUniverse";
 
 // Standard normal cumulative distribution function (Abramowitz & Stegun approximation)
 function normalCdf(x: number): number {
@@ -13,7 +13,7 @@ function normalCdf(x: number): number {
   const sign = x < 0 ? -1 : 1;
   const absX = Math.abs(x) / Math.SQRT2;
   const t = 1.0 / (1.0 + p * absX);
-  const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-absX * absX);
+  const y = 1.0 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-absX * absX);
 
   return 0.5 * (1.0 + sign * y);
 }
@@ -22,12 +22,19 @@ function normalPdf(x: number): number {
   return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
 }
 
-function calcBlackScholes(s: number, k: number, t: number, v: number, r: number = 0.04, type: "CALL" | "PUT" = "CALL") {
+function calcBlackScholes(
+  s: number,
+  k: number,
+  t: number,
+  v: number,
+  r: number = 0.04,
+  type: "CALL" | "PUT" = "CALL",
+) {
   if (t <= 0.0001) {
     const intrinsic = type === "CALL" ? Math.max(0, s - k) : Math.max(0, k - s);
     return {
       price: intrinsic,
-      delta: type === "CALL" ? (s > k ? 1 : 0) : (s < k ? -1 : 0),
+      delta: type === "CALL" ? (s > k ? 1 : 0) : s < k ? -1 : 0,
       gamma: 0,
       theta: 0,
       vega: 0,
@@ -56,7 +63,8 @@ function calcBlackScholes(s: number, k: number, t: number, v: number, r: number 
     const price = Math.max(0.01, k * Math.exp(-r * t) * nNegD2 - s * nNegD1);
     const delta = nd1 - 1;
     const gamma = nPrimeD1 / (s * v * Math.sqrt(t));
-    const theta = (-(s * nPrimeD1 * v) / (2 * Math.sqrt(t)) + r * k * Math.exp(-r * t) * nNegD2) / 365;
+    const theta =
+      (-(s * nPrimeD1 * v) / (2 * Math.sqrt(t)) + r * k * Math.exp(-r * t) * nNegD2) / 365;
     const vega = (s * Math.sqrt(t) * nPrimeD1) / 100;
     const rho = (-k * t * Math.exp(-r * t) * nNegD2) / 100;
     return { price, delta, gamma, theta, vega, rho };
@@ -70,7 +78,7 @@ function calcBlackScholes(s: number, k: number, t: number, v: number, r: number 
 export function buildCalibratedOptionChains(
   symbols: string[],
   minDte: number = 0,
-  maxDte: number = 90
+  maxDte: number = 90,
 ): ETradeOptionChain[] {
   const chains: ETradeOptionChain[] = [];
   const now = new Date();
@@ -79,7 +87,7 @@ export function buildCalibratedOptionChains(
   // Issue #353 — the grid extends to LEAPS (180/270/365) so the research
   // provider's calibrated fallback can cover the PMCC long-leg band.
   const dteIntervals = [7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365].filter(
-    (dte) => dte >= minDte && dte <= maxDte
+    (dte) => dte >= minDte && dte <= maxDte,
   );
   if (dteIntervals.length === 0) {
     dteIntervals.push(Math.max(1, Math.min(30, maxDte)));
@@ -89,8 +97,16 @@ export function buildCalibratedOptionChains(
     const cleanSym = sym.toUpperCase().trim();
     if (!cleanSym || cleanSym === "BROKEN") continue;
 
-    const profile = MARKET_DATA_RESEARCH_UNIVERSE[cleanSym];
-    const spot = profile?.price || (cleanSym === "NVDA" ? 125.0 : cleanSym === "TSLA" ? 245.0 : cleanSym === "SPY" ? 585.0 : 100.0);
+    const profile = getCuratedStockBySymbol(cleanSym);
+    const spot =
+      profile?.defaultPrice ||
+      (cleanSym === "NVDA"
+        ? 125.0
+        : cleanSym === "TSLA"
+          ? 245.0
+          : cleanSym === "SPY"
+            ? 585.0
+            : 100.0);
     const iv = 0.42; // baseline market IV
     const r = 0.04;
 

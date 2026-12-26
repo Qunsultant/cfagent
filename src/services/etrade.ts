@@ -9,7 +9,7 @@
  */
 
 import type { Env } from "../types";
-import type { DatabaseORM } from "../orm";
+import type { DatabaseORM } from "../data/ormFacade";
 import { withBreaker } from "../breakers/breakerDecorator";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { BreakerRegistry } from "../breakers/breakerPorts";
@@ -105,8 +105,7 @@ export class ETradeService {
       // or dynamically. The worker entry registers the real
       // builder; unregistered contexts resolve to null ports
       // and the seam keeps its legacy path.
-      this.dataProviderPortsPromise =
-        buildRegisteredDataProviderPorts(this.env);
+      this.dataProviderPortsPromise = buildRegisteredDataProviderPorts(this.env);
     }
     return this.dataProviderPortsPromise;
   }
@@ -135,10 +134,7 @@ export class ETradeService {
 
   private tradePorts(): Promise<TradePort | undefined> {
     if (!this.tradePortsPromise) {
-      this.tradePortsPromise = buildRegisteredTradePorts(
-        this.env,
-        this.orm,
-      ).then(
+      this.tradePortsPromise = buildRegisteredTradePorts(this.env, this.orm).then(
         (ports) => ports ?? this.orm?.trades,
       );
     }
@@ -162,13 +158,18 @@ export class ETradeService {
     // a login the route already trusts) — forwarded to the client so
     // service reads see the same token the panel seam sees. Optional;
     // unset keeps exactly today's login-only behavior.
-    opts?: { breakerRegistry?: BreakerRegistry; identity?: ETradeTokenIdentity }
+    opts?: {
+      breakerRegistry?: BreakerRegistry;
+      identity?: ETradeTokenIdentity;
+    },
   ) {
     // Issue #1185: the service resolves the caller's stored per-user
     // token — an explicit login is required; there is no default
     // identity to fall back to.
     if (!userLogin) {
-      throw new Error("ETradeService requires an explicit userLogin (issue #1185: no default identity).");
+      throw new Error(
+        "ETradeService requires an explicit userLogin (issue #1185: no default identity).",
+      );
     }
     if (ormOrEnv && "trades" in (ormOrEnv as any)) {
       this.orm = ormOrEnv as DatabaseORM;
@@ -186,7 +187,13 @@ export class ETradeService {
 
     this.breakerRegistry = opts?.breakerRegistry ?? defaultBreakerRegistry();
     this.client = new ETradeRestClient(this.env, this.userLogin, this.overrideEnv, opts?.identity);
-    this.platform = new ETradeTradingPlatform(this.env, this.orm, this.userLogin, this.overrideEnv, this.client);
+    this.platform = new ETradeTradingPlatform(
+      this.env,
+      this.orm,
+      this.userLogin,
+      this.overrideEnv,
+      this.client,
+    );
     this.screener = new DynamicMarketScreener();
   }
 
@@ -202,7 +209,13 @@ export class ETradeService {
       broker: "etrade",
       name: "E*TRADE by Morgan Stanley Brokerage",
       configured: isMcp || hasApiKey,
-      mode: isMcp ? "mcp_remote" : hasApiKey ? (envConfig.isLive ? "live_oauth" : "sandbox_api") : "simulated_engine",
+      mode: isMcp
+        ? "mcp_remote"
+        : hasApiKey
+          ? envConfig.isLive
+            ? "live_oauth"
+            : "sandbox_api"
+          : "simulated_engine",
       protocol: isMcp ? "mcp_json_rpc" : hasApiKey ? "etrade_oauth_rest" : "sandbox_simulated",
       mcpServerUrl: this.env.ETRADE_MCP_SERVER_URL,
       environment: envConfig.isLive ? "live" : "paper",
@@ -238,7 +251,7 @@ export class ETradeService {
   }
 
   /**
-  * Dynamic all-exchange stock listing screening with explicit listing-data filters.
+   * Dynamic all-exchange stock listing screening with explicit listing-data filters.
    */
   async screenMarkets(filter: StockScreenerFilter = {}): Promise<StockScreenResult> {
     return this.screenMarketsAsync(filter);
@@ -255,11 +268,16 @@ export class ETradeService {
    */
   async screenMarketsAsync(
     filter: StockScreenerFilter = {},
-    seam?: NasdaqUniverseSeam
+    seam?: NasdaqUniverseSeam,
   ): Promise<StockScreenResult> {
     const resolved =
       seam ??
-      (await nasdaqUniverseSeamFromPorts(this.env, this.userLogin, this.storage, await this.dataProviderPorts()));
+      (await nasdaqUniverseSeamFromPorts(
+        this.env,
+        this.userLogin,
+        this.storage,
+        await this.dataProviderPorts(),
+      ));
     return this.screener.screenLive(filter, resolved);
   }
 
@@ -274,7 +292,7 @@ export class ETradeService {
    * throws naming the seam).
    */
   async getUniverseDeps(
-    storage?: Parameters<typeof nasdaqUniverseSeamFromPorts>[2]
+    storage?: Parameters<typeof nasdaqUniverseSeamFromPorts>[2],
   ): Promise<NasdaqUniverseDeps | undefined> {
     // Degrade-to-undefined is this method's contract (route
     // handlers run with mock orms in tests and real orms in
@@ -285,13 +303,13 @@ export class ETradeService {
         this.env,
         this.userLogin,
         storage,
-        await this.dataProviderPorts()
+        await this.dataProviderPorts(),
       );
       if (!seam?.universeRoute) return undefined;
       const provider = nasdaqUniverseProviderFromRoute(
         seam.universeRoute.registry,
         seam.universeRoute.configs,
-        seam.universeRoute.routes
+        seam.universeRoute.routes,
       );
       return bindNasdaqUniverseDeps(provider, seam.universeRoute.runContext);
     } catch (err) {
@@ -313,7 +331,7 @@ export class ETradeService {
    */
   async getQuoteAsync(
     symbol: string,
-    options?: { includeRawResponse?: boolean }
+    options?: { includeRawResponse?: boolean },
   ): Promise<ETradeQuote> {
     return this.fetchQuoteRemote(symbol, options);
   }
@@ -345,8 +363,12 @@ export class ETradeService {
         price: found.lastPrice,
         high52: found.week52High,
         low52: found.week52Low,
-        quoteStatus: found.quoteStatus ?? (envConfig.isLive ? STATIC_FALLBACK_QUOTE_STATUS : "SIMULATED_LEVEL1"),
-        source: envConfig.isLive ? (found.source ?? CACHED_UNIVERSE_QUOTE_SOURCE) : "E*TRADE Market Data Feed",
+        quoteStatus:
+          found.quoteStatus ??
+          (envConfig.isLive ? STATIC_FALLBACK_QUOTE_STATUS : "SIMULATED_LEVEL1"),
+        source: envConfig.isLive
+          ? (found.source ?? CACHED_UNIVERSE_QUOTE_SOURCE)
+          : "E*TRADE Market Data Feed",
       };
     }
     const curated = getCuratedStockBySymbol(cleanSym);
@@ -358,7 +380,7 @@ export class ETradeService {
       // Non-live environments keep the labeled simulated path below.
       if (envConfig.isLive) {
         throw new Error(
-          `E*TRADE live quote unavailable for ${cleanSym}: no live quote was returned and the curated static price is not served in the live environment (issue #922)`
+          `E*TRADE live quote unavailable for ${cleanSym}: no live quote was returned and the curated static price is not served in the live environment (issue #922)`,
         );
       }
       const price = curated.defaultPrice ?? 100.0;
@@ -388,13 +410,13 @@ export class ETradeService {
     // object below. Default "zero-object" preserves this path.
     const unknownMode = resolveQuoteEtradeUnknownMode(
       levelsForQuoteSwitch(opts?.scoped, opts?.unknownMode, this.env?.QUOTE_ETRADE_UNKNOWN_MODE),
-      "zero-object"
+      "zero-object",
     ).mode;
     if (unknownMode === "throw") {
       const throwEnvConfig = resolveEnvironmentConfig(this.env, this.overrideEnv);
       throw new Error(
         `E*TRADE auth required for ${cleanSym}: no valid OAuth tokens available ` +
-        `(quoteStatus=AUTH_REQUIRED, env=${throwEnvConfig.name})`
+          `(quoteStatus=AUTH_REQUIRED, env=${throwEnvConfig.name})`,
       );
     }
     return {
@@ -426,7 +448,8 @@ export class ETradeService {
    */
   async previewOrder(params: OrderPreviewParams): Promise<ETradeOrderDraft> {
     const symbol = params.symbol.trim().toUpperCase();
-    const action = (params.action || params.orderAction || "BUY") as "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+    const action = (params.action || params.orderAction || "BUY") as
+      "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
     const quote = this.getQuote(symbol);
     const orderId = `ord_${crypto.randomUUID().slice(0, 8)}`;
     const sessionId = params.sessionId || this.userLogin;
@@ -445,7 +468,7 @@ export class ETradeService {
     const quoteIsLive = isLiveQuoteStatus(quote.quoteStatus);
     if ((orderType === "LIMIT" || orderType === "STOP_LIMIT") && !hasUserLimit && !quoteIsLive) {
       throw new Error(
-        `Cannot draft a ${orderType} order for ${symbol}: no limit price was supplied and no live quote is available (quote status: ${quote.quoteStatus || "UNKNOWN"}). Provide a limit price — no draft was created and no estimated price was substituted. (issue #3782)`
+        `Cannot draft a ${orderType} order for ${symbol}: no limit price was supplied and no live quote is available (quote status: ${quote.quoteStatus || "UNKNOWN"}). Provide a limit price — no draft was created and no estimated price was substituted. (issue #3782)`,
       );
     }
     // Issue #3782: every draft carries price provenance.
@@ -496,7 +519,8 @@ export class ETradeService {
       authorizerDid: userDid,
       proofSignature: `sig_0x${crypto.randomUUID().slice(0, 16)}`,
       previewMessage,
-      safetyNotice: "SAFETY GUARANTEE: NO CAPITAL HAS BEEN MOVED. HUMAN APPROVAL REQUIRED BEFORE BROKER EXECUTION.",
+      safetyNotice:
+        "SAFETY GUARANTEE: NO CAPITAL HAS BEEN MOVED. HUMAN APPROVAL REQUIRED BEFORE BROKER EXECUTION.",
       placedAt: new Date().toISOString(),
     };
 
@@ -540,13 +564,15 @@ export class ETradeService {
   async executeOrder(
     orderOrDraft: string | ETradeOrderDraft,
     userLogin: string,
-    decision: "approved" | "rejected" = "approved"
+    decision: "approved" | "rejected" = "approved",
   ): Promise<ETradeOrderExecutionResult> {
     const orderId = typeof orderOrDraft === "string" ? orderOrDraft : orderOrDraft.orderId;
     const authorizerDid = userLogin.startsWith("did:") ? userLogin : `did:user:github:${userLogin}`;
 
     if (authorizerDid.startsWith("did:agent:")) {
-      throw new Error(`HITL Violation: Autonomous trade execution is strictly forbidden. Orders require human authorization.`);
+      throw new Error(
+        `HITL Violation: Autonomous trade execution is strictly forbidden. Orders require human authorization.`,
+      );
     }
 
     // #2389: the platform's executeOrder is async now that approval
@@ -578,10 +604,17 @@ export class ETradeService {
         }),
       });
       if (records.length > 0) {
-        const positionsMap = new Map<string, { quantity: number; costBasis: number; symbol: string }>();
+        const positionsMap = new Map<
+          string,
+          { quantity: number; costBasis: number; symbol: string }
+        >();
         for (const r of records) {
           const sym = r.symbol.toUpperCase();
-          const current = positionsMap.get(sym) || { quantity: 0, costBasis: 0, symbol: sym };
+          const current = positionsMap.get(sym) || {
+            quantity: 0,
+            costBasis: 0,
+            symbol: sym,
+          };
           const qty = r.action === "BUY" || r.action === "BUY_TO_COVER" ? r.quantity : -r.quantity;
           const cost = r.totalValue;
           current.quantity += qty;
@@ -597,10 +630,13 @@ export class ETradeService {
         let totalMarketVal = 0;
         for (const [sym, data] of positionsMap.entries()) {
           const q = this.screener.getUniverse().find((s) => s.symbol === sym);
-          const price = q?.lastPrice || (data.quantity > 0 ? Number((data.costBasis / data.quantity).toFixed(2)) : 0);
+          const price =
+            q?.lastPrice ||
+            (data.quantity > 0 ? Number((data.costBasis / data.quantity).toFixed(2)) : 0);
           const marketValue = Number((price * data.quantity).toFixed(2));
           const totalGain = Number((marketValue - data.costBasis).toFixed(2));
-          const totalGainPercent = data.costBasis > 0 ? Number(((totalGain / data.costBasis) * 100).toFixed(2)) : 0;
+          const totalGainPercent =
+            data.costBasis > 0 ? Number(((totalGain / data.costBasis) * 100).toFixed(2)) : 0;
           totalMarketVal += marketValue;
           positions.push({
             symbol: sym,
@@ -680,7 +716,7 @@ export class ETradeService {
    */
   async fetchQuoteRemote(
     symbol: string,
-    options?: { includeRawResponse?: boolean }
+    options?: { includeRawResponse?: boolean },
   ): Promise<ETradeQuote> {
     const cleanSym = symbol.trim().toUpperCase();
     const envConfig = this.client.getEnvConfig();
@@ -697,9 +733,8 @@ export class ETradeService {
       // own SubrequestBudget per fetch — charging again would
       // double-count against the run's remaining budget).
       const { quote: live, error } = (
-        await withBreaker(
-          this.breakerRegistry.breakerFor("etrade"),
-          () => this.client.fetchQuoteDetailed(cleanSym, options)
+        await withBreaker(this.breakerRegistry.breakerFor("etrade"), () =>
+          this.client.fetchQuoteDetailed(cleanSym, options),
         )
       ).value;
       if (live && live.lastPrice > 0) {
@@ -718,11 +753,12 @@ export class ETradeService {
       // Do not turn a failed live request into a stale screener-cache or
       // curated-table price. That was hiding upstream quote errors and made
       // the E*TRADE-only screener report misleading symbol-not-quotable data.
-      const detail = quoteError instanceof Error
-        ? quoteError.message
-        : typeof quoteError === "string" && quoteError
-          ? quoteError
-          : undefined;
+      const detail =
+        quoteError instanceof Error
+          ? quoteError.message
+          : typeof quoteError === "string" && quoteError
+            ? quoteError
+            : undefined;
       throw new Error(detail || `E*TRADE returned no live quote for ${cleanSym}`);
     }
     // Sandbox retains its explicit mock/cache behavior for development.
@@ -742,10 +778,12 @@ export class ETradeService {
    * Returns the quotes E*TRADE actually returned; callers diff against the
    * request to find symbols the broker omitted (no substitute data).
    */
-  async fetchQuotesRemote(symbols: string[], trace?: any, onWireResponse?: (symbols: string[], payload: unknown) => void): Promise<ETradeQuote[]> {
-    const clean = Array.from(
-      new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))
-    );
+  async fetchQuotesRemote(
+    symbols: string[],
+    trace?: any,
+    onWireResponse?: (symbols: string[], payload: unknown) => void,
+  ): Promise<ETradeQuote[]> {
+    const clean = Array.from(new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean)));
     if (clean.length === 0) return [];
     // Sandbox keeps its explicit per-symbol mock behaviour: the batch
     // endpoint has no sandbox fixture, so do not pretend it quoted anything.
@@ -766,7 +804,7 @@ export class ETradeService {
           this.client.fetchQuotes(clean, {
             ...(trace ? { trace } : {}),
             ...(onWireResponse ? { onWireResponse } : {}),
-          })
+          }),
         )
       ).value;
     }
@@ -786,7 +824,6 @@ export class ETradeService {
   async placeOrderRemote(params: any): Promise<ETradeOrderExecutionResult> {
     return this.platform.placeOrderRemote!(params);
   }
-
 
   /**
    * Real E*TRADE REST API: Fetch live portfolio positions with OAuth 1.0a
@@ -808,7 +845,13 @@ export class ETradeService {
    */
   async fetchTransactions(
     accountKey?: string,
-    params?: { startDate?: string; endDate?: string; sortOrder?: "ASC" | "DESC"; marker?: string; count?: number }
+    params?: {
+      startDate?: string;
+      endDate?: string;
+      sortOrder?: "ASC" | "DESC";
+      marker?: string;
+      count?: number;
+    },
   ): Promise<ETradeTransaction[]> {
     return this.client.fetchTransactions(accountKey, params);
   }
@@ -819,7 +862,7 @@ export class ETradeService {
   async fetchTransactionDetails(
     transactionId: string,
     accountKey?: string,
-    storeId?: string
+    storeId?: string,
   ): Promise<ETradeTransactionDetails | null> {
     const key = accountKey || (await this.fetchAccountsRemote())[0]?.accountKey || "";
     return this.client.fetchTransactionDetails(key, transactionId, storeId);
@@ -863,23 +906,32 @@ export class ETradeService {
   /**
    * Real E*TRADE REST API: Get Option Chains with OAuth 1.0a
    */
-  async getOptionChains(params: {
-    symbol: string;
-    expiryYear?: number;
-    expiryMonth?: number;
-    expiryDay?: number;
-    strikePrice?: number;
-    noOfStrikes?: number;
-    includeWeekly?: boolean;
-    chainType?: "CALL" | "PUT" | "CALLPUT";
-  }, requestBudget?: import("../trading").OptionRequestBudget): Promise<ETradeOptionChain | null> {
-    return requestBudget ? this.client.getOptionChains(params, requestBudget) : this.client.getOptionChains(params);
+  async getOptionChains(
+    params: {
+      symbol: string;
+      expiryYear?: number;
+      expiryMonth?: number;
+      expiryDay?: number;
+      strikePrice?: number;
+      noOfStrikes?: number;
+      includeWeekly?: boolean;
+      chainType?: "CALL" | "PUT" | "CALLPUT";
+    },
+    requestBudget?: import("../trading").OptionRequestBudget,
+  ): Promise<ETradeOptionChain | null> {
+    return requestBudget
+      ? this.client.getOptionChains(params, requestBudget)
+      : this.client.getOptionChains(params);
   }
 
   /**
    * Real E*TRADE REST API: Get Option Expire Dates with OAuth 1.0a
    */
-  async getOptionExpireDates(symbol: string, expiryType?: string, requestBudget?: import("../trading").OptionRequestBudget): Promise<ETradeOptionExpireDate[]> {
+  async getOptionExpireDates(
+    symbol: string,
+    expiryType?: string,
+    requestBudget?: import("../trading").OptionRequestBudget,
+  ): Promise<ETradeOptionExpireDate[]> {
     return requestBudget
       ? this.client.getOptionExpireDates(symbol, expiryType, requestBudget)
       : this.client.getOptionExpireDates(symbol, expiryType);
@@ -895,7 +947,14 @@ export class ETradeService {
    */
   async fetchOrdersRemote(
     accountKey?: string,
-    params?: { marker?: string; count?: number; status?: string; fromDate?: string; toDate?: string; symbol?: string }
+    params?: {
+      marker?: string;
+      count?: number;
+      status?: string;
+      fromDate?: string;
+      toDate?: string;
+      symbol?: string;
+    },
   ): Promise<ETradeRemoteOrder[]> {
     return this.client.fetchOrders(accountKey, params);
   }
@@ -903,7 +962,10 @@ export class ETradeService {
   /**
    * Real E*TRADE REST API: Cancel order on exchange with OAuth 1.0a
    */
-  async cancelOrderRemote(orderId: string | number, accountKey?: string): Promise<ETradeCancelOrderResult> {
+  async cancelOrderRemote(
+    orderId: string | number,
+    accountKey?: string,
+  ): Promise<ETradeCancelOrderResult> {
     return this.client.cancelOrder(accountKey, orderId);
   }
 
@@ -921,7 +983,7 @@ export class ETradeService {
       orderType?: string;
       limitPrice?: number;
       stopPrice?: number;
-    }
+    },
   ): Promise<any> {
     return this.client.changeOrderPreview(accountKey, params);
   }
@@ -941,7 +1003,7 @@ export class ETradeService {
       orderType?: string;
       limitPrice?: number;
       stopPrice?: number;
-    }
+    },
   ): Promise<any> {
     return this.client.changeOrderPlace(accountKey, params);
   }
@@ -949,7 +1011,10 @@ export class ETradeService {
   /**
    * Real E*TRADE REST API: Revoke Access Token Remote
    */
-  async revokeRemoteAccessToken(): Promise<{ success: boolean; message: string }> {
+  async revokeRemoteAccessToken(): Promise<{
+    success: boolean;
+    message: string;
+  }> {
     return this.client.revokeRemoteAccessToken();
   }
 
@@ -997,7 +1062,9 @@ export class ETradeService {
    * Get details and quotes for a specific watchlist
    */
   async getWatchlistDetails(idOrName: string | number): Promise<ETradeWatchlist | null> {
-    const isNumericOrApiId = typeof idOrName === "number" || (!String(idOrName).startsWith("wl_") && !isNaN(Number(idOrName)));
+    const isNumericOrApiId =
+      typeof idOrName === "number" ||
+      (!String(idOrName).startsWith("wl_") && !isNaN(Number(idOrName)));
 
     if (isNumericOrApiId) {
       const remote = await this.client.getWatchlistDetails(idOrName);
@@ -1006,7 +1073,8 @@ export class ETradeService {
 
     // Check local store
     const local = this.orm
-      ? ((await this.orm.getWatchlistById(String(idOrName))) || (await this.orm.getWatchlistByName(String(idOrName), this.userLogin)))
+      ? (await this.orm.getWatchlistById(String(idOrName))) ||
+        (await this.orm.getWatchlistByName(String(idOrName), this.userLogin))
       : null;
 
     if (local) {
@@ -1067,20 +1135,24 @@ export class ETradeService {
   async saveScanAsWatchlist(
     name: string,
     symbols: string[],
-    screenItems?: any[]
+    screenItems?: any[],
   ): Promise<SaveWatchlistResult> {
-    const cleanSymbols = Array.from(new Set(symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)));
+    const cleanSymbols = Array.from(
+      new Set(symbols.map((s) => s.toUpperCase().trim()).filter(Boolean)),
+    );
     const cleanName = name.trim();
-    const watchlist = await this.platform.saveWatchlist({ name: cleanName, symbols: cleanSymbols, items: screenItems });
+    const watchlist = await this.platform.saveWatchlist({
+      name: cleanName,
+      symbols: cleanSymbols,
+      items: screenItems,
+    });
     const source = watchlist.source === "etrade_api" ? "etrade_api" : "local_durable_sqlite";
 
     // Record audit event. #6102: the row writes to D1 now; a null
     // port (AGENT_DB unbound) skips. saveScanAsWatchlist is async,
     // so the write is awaited.
     {
-      const port = await auditEventPort(
-        this.env as unknown as { AGENT_DB?: unknown },
-      );
+      const port = await auditEventPort(this.env as unknown as { AGENT_DB?: unknown });
       if (port) {
         await port.create({
           id: `evt_wl_${crypto.randomUUID().slice(0, 10)}`,
@@ -1134,4 +1206,25 @@ export class ETradeService {
   getLastErrorKind(): "token_missing" | "token_expired" | undefined {
     return this.client.getLastErrorKind();
   }
+}
+
+/**
+ * The composition binding for the ETradeServiceFactory port:
+ * NLQ execution and the data provider consume the service only
+ * through this factory, injected by roots that import it here.
+ */
+export function createETradeService(
+  ormOrEnv: unknown,
+  env: Env | undefined,
+  userLogin: string,
+  overrideEnv?: string,
+  storage?: unknown,
+): ETradeService {
+  return new ETradeService(
+    ormOrEnv as DatabaseORM | Env,
+    env,
+    userLogin,
+    overrideEnv,
+    storage as never,
+  );
 }

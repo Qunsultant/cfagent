@@ -16,7 +16,7 @@
  */
 
 import * as XLSX from "@e965/xlsx";
-import type { ResearchReport } from "../../../../services/researchPipeline";
+import type { ResearchReport } from "../../../../services/researchTypes";
 import {
   RESEARCH_IDEA_COLUMNS,
   RESEARCH_TRADE_CARD_COLUMNS,
@@ -47,11 +47,21 @@ const LEG_COLUMNS = [
   "open_interest",
 ] as const;
 
-const WATCHLIST_COLUMNS = ["symbol", "outlook", "structure", "thesis", "reason", "trigger_condition"] as const;
+const WATCHLIST_COLUMNS = [
+  "symbol",
+  "outlook",
+  "structure",
+  "thesis",
+  "reason",
+  "trigger_condition",
+] as const;
 
 const REJECTED_COLUMNS = ["symbol", "outlook", "structure", "gate", "reason"] as const;
 
-function sheet<T extends Record<string, unknown>>(rows: T[], header: readonly string[]): XLSX.WorkSheet {
+function sheet<T extends Record<string, unknown>>(
+  rows: T[],
+  header: readonly string[],
+): XLSX.WorkSheet {
   return XLSX.utils.json_to_sheet(rows, { header: header as string[] });
 }
 
@@ -64,9 +74,21 @@ export function generateResearchReportXlsx(report: ResearchReport): Uint8Array {
     sheet(researchTradeCardRows(report), RESEARCH_TRADE_CARD_COLUMNS),
     "Trade Cards",
   );
-  XLSX.utils.book_append_sheet(wb, sheet(researchWatchlistRows(report) as any, WATCHLIST_COLUMNS), "Watchlist");
-  XLSX.utils.book_append_sheet(wb, sheet(researchRejectedRows(report) as any, REJECTED_COLUMNS), "Rejected");
-  XLSX.utils.book_append_sheet(wb, sheet(researchSymbolEvaluationRows(report), RESEARCH_SYMBOL_EVALUATION_COLUMNS), "Symbol Evaluations");
+  XLSX.utils.book_append_sheet(
+    wb,
+    sheet(researchWatchlistRows(report) as any, WATCHLIST_COLUMNS),
+    "Watchlist",
+  );
+  XLSX.utils.book_append_sheet(
+    wb,
+    sheet(researchRejectedRows(report) as any, REJECTED_COLUMNS),
+    "Rejected",
+  );
+  XLSX.utils.book_append_sheet(
+    wb,
+    sheet(researchSymbolEvaluationRows(report), RESEARCH_SYMBOL_EVALUATION_COLUMNS),
+    "Symbol Evaluations",
+  );
 
   const summary = XLSX.utils.aoa_to_sheet([["field", "value"], ...researchSummaryRows(report)]);
   XLSX.utils.book_append_sheet(wb, summary, "Run Summary");

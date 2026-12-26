@@ -23,7 +23,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
 import {
   RunFeedJobCommand,
   GetFeedJobScheduleCommand,
@@ -120,8 +120,7 @@ async function makeOutcomeHarness(args: {
   };
   const registry = buildFeedJobRegistry({});
   const outcomeStore = new InMemoryJobOutcomeStore();
-  const record =
-    args.record ?? ((input: JobOutcomeInput) => void outcomeStore.record(input));
+  const record = args.record ?? ((input: JobOutcomeInput) => void outcomeStore.record(input));
   const readFeedRun = async (jobId: string, runId: string) => {
     const def = registry.get(jobId);
     if (!def) return null;
@@ -135,8 +134,7 @@ async function makeOutcomeHarness(args: {
     runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
     steps: createFeedStepRegistry({
       registry,
-      providerFor: (def: FeedJobDefinition) =>
-        def.sourceId === "yahoo" ? provider : undefined,
+      providerFor: (def: FeedJobDefinition) => (def.sourceId === "yahoo" ? provider : undefined),
       universeStore,
       datasetStore,
     }),
@@ -268,7 +266,9 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
     });
     const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     await dispatch.completion!;
-    const stored = (await listD1JobOutcomes(env as never, { limit: 10 })).filter((r) => r.kind === "feed");
+    const stored = (await listD1JobOutcomes(env as never, { limit: 10 })).filter(
+      (r) => r.kind === "feed",
+    );
     expect(stored).toHaveLength(1);
     const ctx = {
       ensureTables: () => readerSql,
@@ -278,7 +278,15 @@ describe("feed outcomes at settle (#3530 slice B)", () => {
       writeAutopilotState: async (p: any) => p,
       evaluateAndRecordAutopilotVerdict: async () => ({}),
     } as any;
-    const res = await handleAutopilotRoutes(undefined, undefined, ctx, new Request("https://agent.internal/api/autopilot/jobs", { method: "GET" }), new URL("https://agent.internal/api/autopilot/jobs"), "/api/autopilot/jobs", "s");
+    const res = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request("https://agent.internal/api/autopilot/jobs", { method: "GET" }),
+      new URL("https://agent.internal/api/autopilot/jobs"),
+      "/api/autopilot/jobs",
+      "s",
+    );
     expect(res).not.toBeNull();
     const data = (await res!.json()) as any;
     const feedRows = (data.jobs as any[]).filter((j) => j.kind === "feed");
@@ -340,16 +348,13 @@ describe("feed outcome projection (honest status mapping)", () => {
   });
 
   it("the feed record governs status and counts when it matches the run", () => {
-    const input = buildFeedJobOutcomeInput(
-      { ...base, state: "completed" },
-      {
-        runId: "r1",
-        status: "failed",
-        requested: 2,
-        received: 0,
-        codedError: FEED_JOB_CODES.universeMissing,
-      } as any,
-    );
+    const input = buildFeedJobOutcomeInput({ ...base, state: "completed" }, {
+      runId: "r1",
+      status: "failed",
+      requested: 2,
+      received: 0,
+      codedError: FEED_JOB_CODES.universeMissing,
+    } as any);
     expect(input.status).toBe("failed");
     expect(input.scanned).toBe(2);
     expect(input.matched).toBe(0);
@@ -391,8 +396,7 @@ async function makeScheduleStub() {
     runRecorder: jobRunRecorderFromStore(new InMemoryJobRunRecordStore()),
     steps: createFeedStepRegistry({
       registry,
-      providerFor: (def: FeedJobDefinition) =>
-        def.sourceId === "yahoo" ? provider : undefined,
+      providerFor: (def: FeedJobDefinition) => (def.sourceId === "yahoo" ? provider : undefined),
       universeStore,
       datasetStore,
     }),
@@ -452,7 +456,7 @@ async function makeScheduleContext(withIdentity = true) {
 
 describe("feed-job schedule copilot tools (#3530 slice B)", () => {
   it("the catalog carries both schedule tools with sibling scopes", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = platformMcpToolDefinitions().map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
@@ -515,16 +519,12 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
 
   it("invalid patches refuse typed, before any write (stored schedule untouched)", async () => {
     const { context, control } = await makeScheduleContext();
-    const before = (await control.getJob("yahoo-quotes")).definition.config
-      .schedule;
+    const before = (await control.getJob("yahoo-quotes")).definition.config.schedule;
     await expect(
       new SetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
-        { source: "yahoo", intervalMinutes: 0 },
-        context,
-      ),
+      new SetFeedJobScheduleCommand().execute({ source: "yahoo", intervalMinutes: 0 }, context),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
       new SetFeedJobScheduleCommand().execute(
@@ -533,19 +533,12 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
-        { source: "yahoo", enabled: "yes" as any },
-        context,
-      ),
+      new SetFeedJobScheduleCommand().execute({ source: "yahoo", enabled: "yes" as any }, context),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
-        { source: "yahoo", bogus: 1 } as any,
-        context,
-      ),
+      new SetFeedJobScheduleCommand().execute({ source: "yahoo", bogus: 1 } as any, context),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
-    const after = (await control.getJob("yahoo-quotes")).definition.config
-      .schedule;
+    const after = (await control.getJob("yahoo-quotes")).definition.config.schedule;
     expect(after).toEqual(before);
   });
 
@@ -555,10 +548,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
       new GetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
-        { source: "yahoo", intervalMinutes: 25 },
-        context,
-      ),
+      new SetFeedJobScheduleCommand().execute({ source: "yahoo", intervalMinutes: 25 }, context),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
     // Identity is checked before patch validation (the route's order:
     // session first, body second).
@@ -576,10 +566,7 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
 
   it("run_feed_job still works alongside the new tools", async () => {
     const { context } = await makeScheduleContext();
-    const result = (await new RunFeedJobCommand().execute(
-      { source: "yahoo" },
-      context,
-    )) as any;
+    const result = (await new RunFeedJobCommand().execute({ source: "yahoo" }, context)) as any;
     expect(result.state).toBe("completed");
   });
 });

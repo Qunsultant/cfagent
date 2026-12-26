@@ -58,7 +58,7 @@ import {
   type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import { executeMCPTool, MCP_TOOLS } from "../src/mcps/openaimp";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import { meshTraceStoreForEnv } from "../src/data/createMeshTracePorts";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
 import type { AsyncJobRecord, AsyncJobSubmission, Env } from "../src/types";
@@ -92,7 +92,10 @@ interface MeshDrive {
    */
   mergedTools: (env?: Record<string, unknown>) => Record<string, unknown>;
   /** The CHAT_NLQ_MODE gate over a merged tool-name list (portBeforeTurn's call). */
-  nlqGate: (toolNames: readonly string[], env?: Record<string, unknown>) => { activeTools?: string[] };
+  nlqGate: (
+    toolNames: readonly string[],
+    env?: Record<string, unknown>,
+  ) => { activeTools?: string[] };
 }
 
 /**
@@ -166,7 +169,8 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
     }
     if (url.pathname.endsWith("/mcp")) {
       const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-      const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
+      const { resolveMcpPrincipalFromHeaders } =
+        await import("@supra/sec/authz/mcpPermissionPorts");
       const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
       return handleOpenaimpMcpHttpRequest(request, {
         env: routeCtx.env,
@@ -182,7 +186,15 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
         listJobs: () => routeCtx.listAsyncJobs(),
       });
     }
-    const response = await handleMcpChatNlqRoutes(undefined, undefined, routeCtx, request, url, url.pathname, "session-2496");
+    const response = await handleMcpChatNlqRoutes(
+      undefined,
+      undefined,
+      routeCtx,
+      request,
+      url,
+      url.pathname,
+      "session-2496",
+    );
     if (!response) throw new Error(`route did not handle ${url.pathname}`);
     return response;
   };
@@ -298,10 +310,8 @@ async function executeCapturedJob(
     sessionId: "session-2496",
     audit: () => {},
     principal: { kind: "system", login: null },
-    actingLogin: () =>
-      typeof payload.actingLogin === "string" ? payload.actingLogin : undefined,
-    traceparent: () =>
-      typeof payload.traceparent === "string" ? payload.traceparent : undefined,
+    actingLogin: () => (typeof payload.actingLogin === "string" ? payload.actingLogin : undefined),
+    traceparent: () => (typeof payload.traceparent === "string" ? payload.traceparent : undefined),
     storage: { sql: exec.sql } as never,
   };
   const result = await executeMCPTool(payload.toolName, payload.arguments, context as never);
@@ -352,7 +362,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     ]) {
       expect(native[nativeName], `native turn tool ${nativeName}`).toBeDefined();
     }
-    for (const command of McpToolFactory.getAllTools()) {
+    for (const command of PLATFORM_MCP_TOOLS) {
       expect(native[command.name], `native set must not adapt ${command.name}`).toBeUndefined();
       expect(
         native[`${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`],
@@ -364,13 +374,18 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     // its SDK-namespaced discovered key — execute_nlq included
     // (the CHAT_NLQ_MODE gate restricts it separately, below).
     const merged = drive.mergedTools();
-    for (const command of McpToolFactory.getAllTools()) {
+    for (const command of PLATFORM_MCP_TOOLS) {
       expect(
         merged[`${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`],
         `merged turn tool ${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`,
       ).toBeDefined();
     }
-    for (const nativeName of ["createTaskDraft", "rememberFact", "recallFacts", "compare_stock_valuations"]) {
+    for (const nativeName of [
+      "createTaskDraft",
+      "rememberFact",
+      "recallFacts",
+      "compare_stock_valuations",
+    ]) {
       expect(merged[nativeName], `merged native tool ${nativeName}`).toBeDefined();
     }
 
@@ -412,9 +427,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     const ensured = await second.ensure();
     expect(ensured.ready).toBe(true);
     expect(ensured.toolCount).toBe(MCP_TOOLS.length);
-    expect(
-      second.audits.some((a) => a.type === "mesh_mcp.discovery_ready"),
-    ).toBe(true);
+    expect(second.audits.some((a) => a.type === "mesh_mcp.discovery_ready")).toBe(true);
   });
 });
 
@@ -558,7 +571,10 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
     const drive = makeMeshDrive();
     const request = new Request("https://agent.internal/mcp", {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 8,
@@ -645,7 +661,10 @@ describe("issue #2496 — the loopback identity carrier", () => {
   it("stamps identity headers on tools/call only; discovery traffic carries none", async () => {
     const seen: Array<{ method: string; login: string | null; kind: string | null }> = [];
     const dispatch = async (request: Request): Promise<Response> => {
-      const body = (await request.clone().json().catch(() => ({}))) as { method?: string };
+      const body = (await request
+        .clone()
+        .json()
+        .catch(() => ({}))) as { method?: string };
       seen.push({
         method: body.method ?? "",
         login: request.headers.get("x-user-login"),

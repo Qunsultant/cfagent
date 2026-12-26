@@ -40,7 +40,8 @@
  */
 
 import type { TradingMode } from "../config/modeSwitch";
-import { shardableUniverses, type BrokerId } from "../trading";
+import { shardableUniverses } from "../trading/universes";
+import type { BrokerId } from "../trading/brokerCatalog";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import type { Env, StageChainConfig } from "../types";
 import {
@@ -48,9 +49,13 @@ import {
   tryStartScreenerWorkflow,
   workflowTenantId,
 } from "./screenerWorkflowRoutes";
-import type { WorkflowHandle, WorkflowJobCommand, WorkflowShard } from "../supra/supraflo/ports/workflowPorts";
-import type { StockScreenDelivery, StockScreenRunSpec } from "./stockScreenRunSpec";
-import { workflowTriggerForSpec } from "./stockScreenRunSpec";
+import type {
+  WorkflowHandle,
+  WorkflowJobCommand,
+  WorkflowShard,
+} from "../supra/supraflo/ports/workflowPorts";
+import { type StockScreenDelivery, type StockScreenRunSpec } from "./stockScreenSpecTypes";
+import { workflowTriggerForSpec } from "./stockScreenSpecTypes";
 
 export type ScreenWorkflowStarter = (
   env: Env,
@@ -63,19 +68,8 @@ export interface ScreenExecutionBrokerResult {
   shards: WorkflowShard[];
 }
 
-/**
- * Issue #2867 (Phase 2 Slice 7 under #2764) — the broker's one
- * shard policy, shared by the REST broker, the NLQ chat-screen
- * command builder, and the mesh door's command builder (which
- * previously each wrote this ternary out by hand): universe
- * "ALL" fans out to every shardable universe, any other
- * universe is its own single shard.
- */
-export function shardsForUniverse(universe: string): WorkflowShard[] {
-  return universe === "ALL"
-    ? shardableUniverses().map((u) => ({ shardId: u, universe: u }))
-    : [{ shardId: universe, universe }];
-}
+export { shardsForUniverse } from "../trading/universes";
+import { shardsForUniverse } from "../trading/universes";
 
 /**
  * Issue #2914 (G7) — the one parent command builder. Every
@@ -134,9 +128,7 @@ export interface ParentScreenCommandInput {
   executionMode?: WorkflowJobCommand["executionMode"];
 }
 
-export function buildParentScreenCommand(
-  input: ParentScreenCommandInput,
-): WorkflowJobCommand {
+export function buildParentScreenCommand(input: ParentScreenCommandInput): WorkflowJobCommand {
   return {
     jobId: input.jobId,
     type: "run-screen",
@@ -151,7 +143,9 @@ export function buildParentScreenCommand(
     ...(input.goalId !== undefined ? { goalId: input.goalId } : {}),
     ...(input.patternRef !== undefined ? { patternRef: input.patternRef } : {}),
     ...(input.presetRef !== undefined ? { presetRef: input.presetRef } : {}),
-    ...(input.patternQualifications !== undefined ? { patternQualifications: input.patternQualifications } : {}),
+    ...(input.patternQualifications !== undefined
+      ? { patternQualifications: input.patternQualifications }
+      : {}),
     ...(input.deliver !== undefined ? { deliver: input.deliver } : {}),
     ...(input.deliverSkipReason !== undefined
       ? { deliverSkipReason: input.deliverSkipReason }
@@ -170,9 +164,7 @@ export function buildParentScreenCommand(
     ...(input.traceparent ? { traceparent: input.traceparent } : {}),
     ...(input.environment !== undefined ? { environment: input.environment } : {}),
     ...(input.portfolioContext !== undefined ? { portfolioContext: input.portfolioContext } : {}),
-    ...(input.screenMode
-      ? { screenMode: input.screenMode, screenIntent: input.screenIntent }
-      : {}),
+    ...(input.screenMode ? { screenMode: input.screenMode, screenIntent: input.screenIntent } : {}),
     // Issue #4363 — the run's execution mode, chosen at the door.
     ...(input.executionMode ? { executionMode: input.executionMode } : {}),
   };
@@ -252,14 +244,12 @@ export function buildStockScreenWorkflowCommand(
     ...(spec.goalId !== undefined ? { goalId: spec.goalId } : {}),
     ...(spec.patternRef !== undefined ? { patternRef: spec.patternRef } : {}),
     ...(spec.presetRef !== undefined ? { presetRef: spec.presetRef } : {}),
-    ...(spec.patternQualifications !== undefined ? { patternQualifications: spec.patternQualifications } : {}),
+    ...(spec.patternQualifications !== undefined
+      ? { patternQualifications: spec.patternQualifications }
+      : {}),
     deliver: spec.deliver,
-    ...(spec.deliverSkipReason !== undefined
-      ? { deliverSkipReason: spec.deliverSkipReason }
-      : {}),
-    ...(spec.delivery && Object.keys(spec.delivery).length > 0
-      ? { delivery: spec.delivery }
-      : {}),
+    ...(spec.deliverSkipReason !== undefined ? { deliverSkipReason: spec.deliverSkipReason } : {}),
+    ...(spec.delivery && Object.keys(spec.delivery).length > 0 ? { delivery: spec.delivery } : {}),
     ...(spec.stageChain !== undefined ? { stageChain: spec.stageChain } : {}),
     ...(provider ? { provider } : {}),
     // Issue #2373 (S1b, F9) — the tenant's stored broker, as
@@ -268,9 +258,7 @@ export function buildStockScreenWorkflowCommand(
     filters: spec.filters as unknown as Record<string, unknown>,
     ...(deps.environment !== undefined ? { environment: deps.environment } : {}),
     ...(deps.portfolioContext !== undefined ? { portfolioContext: deps.portfolioContext } : {}),
-    ...(spec.screenMode
-      ? { screenMode: spec.screenMode, screenIntent: spec.screenIntent }
-      : {}),
+    ...(spec.screenMode ? { screenMode: spec.screenMode, screenIntent: spec.screenIntent } : {}),
     // Issue #7838: the spec's validated execution mode rides the command.
     ...(spec.executionMode ? { executionMode: spec.executionMode } : {}),
   });
@@ -311,7 +299,9 @@ export async function startStockScreenWorkflowOrNull(args: {
   const starter =
     args.starter ??
     ((env: Env, command: WorkflowJobCommand) =>
-      tryStartScreenerWorkflow(env, command, { readSettingRaw: args.readSettingRaw }));
+      tryStartScreenerWorkflow(env, command, {
+        readSettingRaw: args.readSettingRaw,
+      }));
   // ND throw propagates by design — see module header.
   // Issue #2373 (Slice A): the command comes from the one
   // spec -> command mapping above, shared with the paid seam.
