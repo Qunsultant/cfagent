@@ -25,6 +25,8 @@ MCP-client leg as NLQ retires.
   scripts; the required Fast-gates build runs `gen:check`
   before bundling, and no prebuild/pretest hook regenerates in
   write mode ahead of it). Deterministic seeded generation;
+  The compare normalizes CRLF/CR to LF (#8737), so a Windows
+  checkout in Docker is not false drift.
   same definition + seed, same artifacts.
 - Operation-contract generator: seeded valid/invalid cases
   from the one zod schema's JSON Schema projection,
@@ -57,6 +59,14 @@ derives bound classes == migration arithmetic == Env
 `DurableObjectNamespace` fields == registry bindings (all zero after
 #8485). No hand-maintained pin/list.
 
+- **Manual-test elimination (#8606):** definition complete ->
+  generator emits contract/property/journey -> equivalence proof
+  (planted violation caught) -> manual archives same PR.
+  Policy Gate check (r) `_manual_census` derives manual per
+  capability family from the tree (no hand list, no lane script);
+  census delta named every PR, manual only shrinks,
+  shrink-required per touched capability. Generated tests run
+  through SupraOps QA generated-tests step, one pipeline.
 - **Manual census ratchet (#8643):** generation pipeline output
   is consumed by Policy Gate check (r) census/pairing verdict;
   generated families retire equivalent manual tests same PR,
@@ -98,6 +108,19 @@ run-all executes gates automatically.
   failing the image build closed. Mirrored generated contract
   `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`
   derives cases from every root `Dockerfile*`.
+- **Docker npm install resilience (#8735):** both Dockerfiles, both
+  stages, one install pattern — BuildKit cache mount
+  `--mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked`,
+  `npm ci --prefer-offline --no-audit --no-fund --fetch-retries=5
+  --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+  --fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
+  resuming from the persisted cache. Locked sharing serializes cache
+  access so stages never download the same tree concurrently. The
+  generated docker contract derives mount/retry/optional invariants
+  from every root `Dockerfile*`; a new image without them fails.
+  The retry loop runs directly in the RUN shell, never an inner
+  `sh -c` with escaped dollars (#8738 dash syntax regression);
+  the contract rejects that form by name.
 
 - **Root layout (#8698):** externalized `config/root-layout.json`
   (allowed root dirs/files + residuals with home/owner/blocker) is

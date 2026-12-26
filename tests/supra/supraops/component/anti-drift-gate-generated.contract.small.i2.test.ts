@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Anti-drift manifest gate (#3833, S10 of #3695).
+ * Retired from flat tests/anti_drift_gate_3833.test.ts into the
+ * mirrored generated suite (#8737, check (r)), titles preserved.
  *
  * The standards doc §6.3 names four anti-drift CI checks (style
  * conformance, color-palette conformance, component re-export
@@ -24,7 +26,7 @@ import { describe, expect, it } from "vitest";
  * guard set has one inventory.
  */
 
-const ROOT = join(__dirname, "..");
+const ROOT = join(__dirname, "..", "..", "..", "..");
 const MANIFEST_PATH = join(ROOT, "tests", "anti_drift_manifest_3833.json");
 
 /** The four §6.3 checks — the manifest must contain all of them. */

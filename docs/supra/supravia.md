@@ -129,7 +129,6 @@ registered event type and timestamp window, claims the replay nonce, records
 the receipt, and hands a claim-check envelope to SupraQue. Every refusal is
 coded by name; an unverified or unregistered event is never queued.
 
-
 ### Designated API surface (one spec, one docs UI)
 
 The platform document is the ONE API specification: generated from the
@@ -262,7 +261,6 @@ capability exists to name both the entry gate and the origin admitted through
 it, while execution, identity policy, cadence, and signal carriage remain with
 their owners.
 
-
 ## Platform qualities, products, and features
 
 This capability is independently configurable through SupraSet and independently
@@ -277,25 +275,24 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Worker explicit-route ingress | Explicit method+path routes before fail-closed terminus; unmatched `/api/*` returns 401/404 JSON in Worker; never DO catch-all | `src/server/routes/core.ts` |
-| Pipeline-policy routes | `GET /api/trading/settings/pipeline-policy`; `POST /api/trading/settings/pipeline-policy` | #6914 |
-| Broker order routes | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident | #6920 |
-| Enrichment routes | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration` | `ENRICHMENT_ROUTES`, #6921 |
-| Chat route | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all | `src/server/routes/core.ts` |
-| Mesh doors | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts`; door identity + coded refusals in `src/supra/supravia/core/doorIdentity.ts` (@supra/via/door-identity, #8128 6c-1) |
-| MCP/API doors | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts` |
-| Schedule/event doors | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required | `supratik.md`, `JOB_RUN_TRIGGERS` |
-| Managed webhook ingress | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156 |
-| Route-gap retirement surface | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open | #6924 |
+| Product                       | Complete features                                                                                                                                                                                                                                          | Evidence                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker explicit-route ingress | Explicit method+path routes before fail-closed terminus; unmatched `/api/*` returns 401/404 JSON in Worker; never DO catch-all                                                                                                                             | `src/server/routes/core.ts`                                                                                                                                                |
+| Pipeline-policy routes        | `GET /api/trading/settings/pipeline-policy`; `POST /api/trading/settings/pipeline-policy`                                                                                                                                                                  | #6914                                                                                                                                                                      |
+| Broker order routes           | `POST /api/broker/order/preview`; `POST /api/broker/order/execute`; `POST /api/broker/order/cancel`; routing-only where drafts remain DO-resident                                                                                                          | #6920                                                                                                                                                                      |
+| Enrichment routes             | `GET /api/enrichment/status`; `GET /api/enrichment/runs`; `GET /api/enrichment/runs/:id`; `POST /api/enrichment/run`; `POST /api/enrichment/killswitch`; `GET /api/enrichment/calibration`                                                                 | `ENRICHMENT_ROUTES`, #6921                                                                                                                                                 |
+| Chat route                    | `POST /api/chat` explicitly routed to `/chat` after caller resolution; server-set `x-user-login`/`x-principal-kind`; no `/api/*` catch-all                                                                                                                 | `src/server/routes/core.ts`                                                                                                                                                |
+| Mesh doors                    | Stock screen door; options strategy door; Stock Copilot door; options stage-control door; research config door; PaymentsAgent budget/overview door; coded refusals for unknown mode, missing intent, ND unavailable, missing receipt email, budget refusal | `src/agents/orchestrator/mesh*Door.ts`, `meshDoors.ts`; door identity + coded refusals in `src/supra/supravia/core/doorIdentity.ts` (@supra/via/door-identity, #8128 6c-1) |
+| MCP/API doors                 | MCP entry context resolution; API caller resolution; client identity headers replaced by verified caller facts; door dispatch into existing engine/capability surfaces                                                                                     | `src/mcps/openaimp/*`, `src/server/resolveApiCaller.ts`                                                                                                                    |
+| Schedule/event doors          | SupraTik schedule firing enters as scheduled/triggered dispatch; SupraQue event trigger enters with origin named; registered job/definition required                                                                                                       | `supratik.md`, `JOB_RUN_TRIGGERS`                                                                                                                                          |
+| Managed webhook ingress       | `POST /api/webhooks/:endpointId`; registered endpoint/event types; fail-closed HMAC verification; timestamp window; replay claim; receipt + outcome records; claim-check SupraQue delivery; coded refusals                                                 | `config/webhook-endpoints.json`, `src/supra/supravia/webhookIngress.ts`, #7156                                                                                             |
+| Route-gap retirement surface  | #6916 reports/run details; #6917 job definitions/controls; #6918 research/screening/adaptation; #6919 options reads; #6922 maintenance; #6923 misc; #6942 broker order drafts read — open                                                                  | #6924                                                                                                                                                                      |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
-
 
 Door identity convergence (#8128 slice 6c-1): `requireActingLogin` and the
 `MeshDoorError` coded-refusal type moved verbatim from the Orchestrator folder
@@ -433,6 +430,7 @@ Copilot reaches tools over MCP protocol only, and the webhook DO exit
 rides the chat terminus (#8480). The binding remains for chat/clear/
 reset (#8480), remaining stub callers (#8559) and final deletion
 (#8485).
+
 ## Residual Orchestrator derefs exit (#8628)
 
 Trading email ingress terminates in the Worker: the Cloudflare
@@ -479,3 +477,10 @@ execution unchanged. MCP input derives from schema.input;
 `schema.input.tool` only where the MCP envelope genuinely
 differs (screener screen_run). Generation CI drift proof remains
 CISO #8116 — not claimed here.
+
+SupraPub family migrated onto the one definition (#8741): the 13
+`pub_*` operations are `defineDoor` definitions (grandfathered
+names, permission from the one access declaration SupraSec static
+scopes derive from), MCP registration through `registerDoors`;
+REST/catalogue are derived projections until the gateway registrar
+family migration (CTO #7677 sequence).

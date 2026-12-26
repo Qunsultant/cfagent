@@ -1,7 +1,10 @@
 /**
- * Generated mirrored contract (#8679): every Docker image that runs
- * wrangler/workerd installs optional dependencies explicitly and
- * fails the image build if the platform workerd binary is absent.
+ * Generated mirrored contract (#8679, #8735, #8738): every Docker image that
+ * runs wrangler/workerd installs optional dependencies explicitly,
+ * fails the image build if the platform workerd binary is absent, and
+ * installs through the shared BuildKit npm cache mount with fetch and
+ * install retries so a network reset resumes from cache instead of
+ * losing the whole build.
  * Cases derived from the Dockerfiles in the repo root — a new
  * Dockerfile* running npm ci without --include=optional fails here.
  */
@@ -25,11 +28,36 @@ describe("docker workerd optional dependency (#8679)", () => {
   for (const name of dockerfiles) {
     it(`${name}: every npm ci includes optional deps`, () => {
       const text = readFileSync(name, "utf8");
-      const installs = text.match(/RUN npm ci[^\n]*/g) ?? [];
+      const installs = text.match(/npm ci[^\n']*/g) ?? [];
       expect(installs.length).toBeGreaterThan(0);
       for (const line of installs) {
         expect(line, `${name}: ${line}`).toContain("--include=optional");
       }
+    });
+
+    it(`${name}: every npm ci uses the shared cache mount with retries (#8735)`, () => {
+      const text = readFileSync(name, "utf8");
+      const installs = text.match(/npm ci[^\n']*/g) ?? [];
+      const mounts =
+        text.match(
+          /RUN --mount=type=cache,id=cfagent-npm,target=\/root\/\.npm,sharing=locked/g,
+        ) ?? [];
+      expect(mounts.length).toBe(installs.length);
+      for (const line of installs) {
+        expect(line, `${name}: ${line}`).toContain("--prefer-offline");
+        expect(line, `${name}: ${line}`).toContain("--fetch-retries=");
+        expect(line, `${name}: ${line}`).toContain("--fetch-timeout=");
+      }
+      const loops = text.match(/for attempt in 1 2 3/g) ?? [];
+      expect(loops.length).toBe(installs.length);
+      // #8738 regression: RUN shell form already runs under sh -c;
+      // an inner sh -c with escaped dollars is a dash syntax error
+      // (owner build 2026-12-25) and must never return.
+      expect(text).not.toContain("sh -c 'for attempt");
+      expect(text).not.toContain("\\$attempt");
+      expect(text).not.toContain("\\$((");
+      const backoffs = text.match(/sleep \$\(\(attempt \* 15\)\)/g) ?? [];
+      expect(backoffs.length).toBe(installs.length);
     });
 
     it(`${name}: runtime fails build if workerd platform binary absent`, () => {

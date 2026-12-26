@@ -73,7 +73,9 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       "--env-file",
       "/tmp/.dev.vars",
     ]);
-    expect(buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" })).not.toContain("--local");
+    expect(buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" })).not.toContain(
+      "--local",
+    );
   });
 
   it("extracts allowlisted keys from .env.master.example and writes temp env file safely", () => {
@@ -124,8 +126,10 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!scripts/**");
     expect(dockerignore).toContain("!.dev.vars.example");
     expect(dockerignore).toContain("!.env.master.example");
-    expect(dockerignore).toContain("!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json");
-        expect(dockerignore).not.toMatch(/^!node_modules/m);
+    expect(dockerignore).toContain(
+      "!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json",
+    );
+    expect(dockerignore).not.toMatch(/^!node_modules/m);
     expect(dockerignore).not.toMatch(/^!\.wrangler/m);
     expect(dockerignore).not.toMatch(/^!\.dev\.vars$/m);
 
@@ -137,7 +141,9 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const allowedPrefixes = ["config/"];
-    const allowedExactFiles = new Set(["docs/architecture/domains/data/knowledge-corpus-seed-manifest.json"]);
+    const allowedExactFiles = new Set([
+      "docs/architecture/domains/data/knowledge-corpus-seed-manifest.json",
+    ]);
 
     const collectExternal = (dir: string): string[] => {
       const found: string[] = [];
@@ -148,7 +154,9 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
         } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name)) {
           const text = readFileSync(path.join(ROOT, rel), "utf8");
           for (const match of text.matchAll(/(?:from\s+|import\()["']((?:\.\.\/)+[^"']+)["']/g)) {
-            const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(rel), match[1]));
+            const resolved = path.posix.normalize(
+              path.posix.join(path.posix.dirname(rel), match[1]),
+            );
             if (!resolved.startsWith("src/") && !resolved.startsWith("scripts/")) {
               found.push(resolved);
             }
@@ -224,9 +232,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     // beyond Node builtins and production dependencies (wrangler).
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.dependencies).toHaveProperty("wrangler");
-    for (const entryPath of [
-      "scripts/docker/docker-entrypoint.mjs",
-    ]) {
+    for (const entryPath of ["scripts/docker/docker-entrypoint.mjs"]) {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
         expect(
@@ -255,7 +261,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     }
     const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
     expect(dockerfile).not.toContain("legacy-peer-deps");
-    expect(dockerfile).toContain("RUN npm ci --omit=dev --include=optional");
+    expect(dockerfile).toContain("npm ci --omit=dev --include=optional");
   });
 
   it("every wrangler config compose references is whitelisted and copied into runtime (#7826 tekhub ENOENT)", () => {

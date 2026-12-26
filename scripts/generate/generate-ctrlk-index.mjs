@@ -34,6 +34,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const configPath = path.join(root, "src", "supra", "supraexp", "config", "nav-config.json");
@@ -281,7 +282,7 @@ if (isMain) {
   if (check) {
     let stale = false;
     for (const o of outputs) {
-      if (readFileSync(o.path, "utf8") !== o.source) {
+      if (!generatedOutputMatches(readFileSync(o.path, "utf8"), o.source)) {
         console.error(`${o.code}: ${o.rel} is stale — CI/CD generation (prebuild/pretest) regenerates it; run \`npm run ctrlk:gen\` locally.`);
         stale = true;
       }

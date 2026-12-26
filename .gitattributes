@@ -19,3 +19,11 @@
 # for the CHANGELOG race is changelog.d fragments (see gitops §6) — the
 # union line only helps local merges and rebases.
 CHANGELOG.md merge=union
+
+# Generated outputs are emitted LF and drift-checked by gen:check in the
+# Docker build. A CRLF Windows checkout copied into the image must not
+# read as generated drift (#8737); keep them LF at checkout too.
+*.generated.ts text eol=lf
+*.generated.json text eol=lf
+src/generated/** text eol=lf
+src/client/restEndpointsData.ts text eol=lf

@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outPath = path.join(root, "src", "client", "restEndpointsData.ts");
@@ -67,7 +68,7 @@ await rm(bundle, { force: true });
 const source = generateRestCatalogSource();
 if (check) {
   const current = readFileSync(outPath, "utf8");
-  if (current !== source) {
+  if (!generatedOutputMatches(current, source)) {
     console.error(
       "src/client/restEndpointsData.ts is stale — run `npm run rest-catalog:gen` to regenerate it.",
     );

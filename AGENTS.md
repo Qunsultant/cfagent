@@ -104,6 +104,16 @@ deployment improvement is a slice of each capability program.
   client -> MCP server over MCP protocol only, never in-process communication.
   Fleet work: batch writes, one agent for single/simple tasks, no census or
   analysis loops in place of tracing code and fixing.
+- **Capability definition (owner direction 2026-12-25, #8695 under #8116):**
+  every capability is authored once in its capability home as one
+  definition — identity/owner/hub, operations (schema, permission,
+  service), data, UI surfaces, test invariants — per
+  [`docs/architecture/standards/application-integration-standard.md`](docs/architecture/standards/application-integration-standard.md).
+  The one CTO generation pipeline generates the SupraReg catalogue,
+  API, MCP, DB/Zod, UI, tests and docs stubs from it. No new manual
+  catalogue/registry/door file: Policy Gate check (u) rejects added
+  manual surfaces outside generated/definition paths. SupraIVV
+  verifies; it is not a second generator.
 - **Generation routine, every PR (owner direction 2026-12-25, #8606):**
   generation first, platform-wide. Generated tests from definitions
   (fast-check property + generated contract tests), validated in SupraOps

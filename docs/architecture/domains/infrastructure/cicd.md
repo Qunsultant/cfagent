@@ -425,7 +425,9 @@ component (`src/supra/supraops/generation/`, pipeline #8163) —
 (operations/REST+MCP parity, client, OpenAPI, REST + deep-link
 + Ctrl+K catalogues, seed index, operation-contract artifact),
 and Fast gates' `npm run build` runs `gen:check` before
-bundling, so drift fails the required check. A dedicated
+bundling, so drift fails the required check. The compare is
+EOL-normalizing (#8737), so a CRLF Windows checkout copied into
+Docker is not false drift. A dedicated
 `gen:check` step in ci.yml is the explicit form (workflow files
 arrive via web UI only). `npm run gen:all` regenerates. The
 SupraOps QA runner
@@ -483,4 +485,4 @@ move on touch. Residuals: `changelog.d/` + `e2e/` real-git
 renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
 eslint/playwright) via workflow GUI under CTO #8516.
 
-Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). SupraIVV owns the verdict; no parallel gate.
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.

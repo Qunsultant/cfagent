@@ -20,6 +20,7 @@ import { build } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
@@ -58,7 +59,7 @@ try {
     const target = path.join(root, artifact.path);
     if (check) {
       const current = existsSync(target) ? readFileSync(target, "utf8") : null;
-      if (current !== artifact.content) {
+      if (!generatedOutputMatches(current, artifact.content)) {
         console.error(
           `${artifact.path}: drift from definition — regenerate with npm run gen:all, never hand-edit`,
         );

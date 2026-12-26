@@ -36,7 +36,6 @@ SupraFlo queue port. The compatibility operations view derived
 from the declarations keeps the SupraReg aggregator and
 catalog/chat dispatch unchanged in this slice.
 
-
 ## One D1 preset ledger + default presets (#8015)
 
 Design: preset CRUD, run-time resolution, and the default set share
@@ -50,8 +49,8 @@ store/port is removed; the DO-SQLite adapter was already archived
 (#7531). Schema: predeploy migration
 `20261224230000_preset_scope_8015.sql` (`scope`, `cloned_from`,
 scope index). Live proof owed while deploys are paused.
-## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 ## ResearchAgent DO exit (#8468)
 
@@ -81,3 +80,14 @@ permission (scope/persona/audience), named
 REST routes and MCP tools derive from the definitions; dispatch
 executes `definition.service.execute`. Paths/names/scopes/
 persona minimums unchanged (tasks stays tenant-minimum).
+
+## Screener quota/start detail (#8711)
+
+Paid-seam start failures are coded by cause in
+`src/server/routes/handlers/paidStockScreenSeam.ts`: quota-counter
+causes keep `FAILURE_SCREENER_QUOTA_UNAVAILABLE`; all other
+`submitPaidScreen` start failures answer
+`FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE` (catalogued in
+`src/outcomes/outcomeCatalog.json`) with the exact cause in
+`detail`. Quota identity reconciliation lives in the one SupraSec
+quota port, consumed by every screener charge caller.

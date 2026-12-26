@@ -5,6 +5,16 @@ Generation pipeline: #8163 (CDO-mha7 pipeline collaborator,
 CTO-mbshr single accountable owner platform-wide #8116).
 Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solution/supraops-solution.md).
 
+## Capability-definition gate (#8695)
+
+SupraOps CI enforces the capability definition in the existing
+application-integration standard
+(`docs/architecture/standards/application-integration-standard.md`)
+through Policy Gate check (u): added manual catalogue/registry/door
+files fail named. Generation/drift remain the one CTO pipeline
+(#8116/#8163/#8646); SupraIVV verifies generated output.
+
+
 SupraOps owns delivery automation: CI/CD machinery, the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the
@@ -29,6 +39,10 @@ Ctrl+K/nav catalogue, generated operation-contract artifact in
 `gen:check` before bundling — drift fails the required check
 by name instead of being regenerated and discarded in the CI
 workspace. The SupraOps QA runner executes the
+Since #8737 every gen:check generator compares through the one
+EOL-normalizing compare (`generated-output-compare.mjs`), so a CRLF
+Windows checkout copied into Docker does not read as drift; content
+drift still fails closed.
 generated-tests step automatically for every lane. The
 operation-contract test generator derives deterministic seeded
 contract cases, invariants, REST/MCP + catalogue parity, and
@@ -67,6 +81,20 @@ Both Docker images (`Dockerfile`, `Dockerfile.hub`) install with
 dependency is a build failure, never an owner runtime crash-loop.
 CISO #8548 Docker-build CI gate proves the image build in CI when
 its workflow install lands.
+
+## Docker npm install resilience (#8735)
+
+Every `npm ci` in both Dockerfiles runs through one pattern:
+BuildKit cache mount (`id=cfagent-npm`, `sharing=locked`) persisting
+the npm tarball cache across builds, `--prefer-offline` with fetch
+retries/timeout, and a bounded 3-attempt install retry resuming from
+cache. A network reset (owner ECONNRESET after 4015s, 2026-12-25)
+retries the missing tarballs only; it never restarts the download
+from zero, and the runtime stage reuses build-stage downloads
+instead of re-downloading the same tree in parallel. The retry
+loop runs directly in the RUN shell — no inner `sh -c`, no
+escaped dollars (#8738: escaped arithmetic is a dash syntax
+error and blocks the build before `npm ci` runs).
 
 ## Root layout (#8698)
 

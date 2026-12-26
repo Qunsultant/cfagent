@@ -22,8 +22,8 @@ before capital is risked; SupraAud judges live performance.
 
 ## Ownership (owner decision 2026-12-22)
 
-| Owns | Does not own |
-|---|---|
+| Owns                                                          | Does not own                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------- |
 | Screens, strategies, opportunities, collation, latest/history | Provider/broker adapters (consumes SupraTap), order placement |
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
@@ -153,15 +153,15 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Stock screens | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
-| Options screens | Strategy screens; options reports; premium path; per-broker chain pulls through SupraTap | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live |
-| OODA research | `analyze.ooda` + evaluate stage; ooda view | Job `research`/`oodares`, PRD-OODA live |
-| Opportunity hunt | Feed → evaluate → generate → deliver | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live |
-| Discovery | Setup/strategy discovery runs | `discoveryService`, PRD-DISC live |
-| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia + iShares holdings bound (#8032) | `mas_index_lists`, `executeIndexListRefreshJob` |
-| Multi-asset screening | Screeners-hub view (forex, futures, commodities, bonds) | TradeHub `renderScreenersHub`, feature flag `screener` |
+| Product               | Complete features                                                                                      | Evidence                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Stock screens         | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs              | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
+| Options screens       | Strategy screens; options reports; premium path; per-broker chain pulls through SupraTap               | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live                               |
+| OODA research         | `analyze.ooda` + evaluate stage; ooda view                                                             | Job `research`/`oodares`, PRD-OODA live                                                                     |
+| Opportunity hunt      | Feed → evaluate → generate → deliver                                                                   | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live                                                         |
+| Discovery             | Setup/strategy discovery runs                                                                          | `discoveryService`, PRD-DISC live                                                                           |
+| Index lists           | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia + iShares holdings bound (#8032) | `mas_index_lists`, `executeIndexListRefreshJob`                                                             |
+| Multi-asset screening | Screeners-hub view (forex, futures, commodities, bonds)                                                | TradeHub `renderScreenersHub`, feature flag `screener`                                                      |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
@@ -287,6 +287,7 @@ server zod field keys, count and names, both asset classes; full
 providers) stay SupraReg-owned (#7954) and are validated server-side,
 never redefined in the form schema. Preset criteria are the same
 filter definition, validated by the run path's strict parsers.
+
 ## OODA + Opportunity Hunt on one PlatformContext (#7743, 2026-12-20)
 
 OODA (`oodares`) and Opportunity Hunt (`opphunt`) consume the one
@@ -329,8 +330,8 @@ No HTTP route is mounted by this slice; the recorded catalogue
 path is grandfathered as-is.
 
 SupraFlo slice 8 (#7948): screener port imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraRes semantics unchanged.
-## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
+## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 ## ResearchAgent DO exit (#8468)
 
@@ -356,3 +357,11 @@ permission (scope/persona/audience), named
 REST routes and MCP tools derive from the definitions; dispatch
 executes `definition.service.execute`. Paths/names/scopes/
 persona minimums unchanged (tasks stays tenant-minimum).
+
+**Screener quota/start detail (#8711):** a quota charge for a
+first-run `login:<login>` account reconciles identity in the one
+SupraSec quota port instead of refusing quota-unavailable. The paid
+seam reserves `FAILURE_SCREENER_QUOTA_UNAVAILABLE` for quota-counter
+causes; any other payment-workflow start failure answers
+`FAILURE_SCREENER_PAYMENT_WORKFLOW_UNAVAILABLE` with the exact cause
+in `detail`, never a masked quota label.
