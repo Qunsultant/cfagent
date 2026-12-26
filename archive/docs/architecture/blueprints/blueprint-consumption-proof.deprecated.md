@@ -4,7 +4,7 @@
 type: blueprint
 hub: platform
 owner: CPO-dhmp
-status: active
+status: deprecated
 version: 1.0.0
 issue: "#8823"
 ---

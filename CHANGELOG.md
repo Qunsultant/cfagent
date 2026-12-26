@@ -9,7 +9,7 @@ and releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **How to cut a release:** open a PR that moves the `## [Unreleased]` entries into a
 
 ### SupraHub solution as executable generative SDLC instructions (#8838)
-- `docs/architecture/solution/suprahub-solution.md` optimized in place (CTO-owned, v2.1.0): stage-gate table intent to closure/archive with inputs/outputs, owner/collaborator, commands/proof, fail-closed rules; generation CTO-owned and already existing, collaborators complete named gaps; definition validator fail-closed in CI; all generated surfaces named; owner-not-bottleneck feedback via Slack/Muse Network/issue comments; successor creator closes predecessor himself. No parallel document. #CTO-mbshr
+- `docs/architecture/solution/suprahub-solution.md` optimized in place (CTO-owned, v2.1.0): stage-gate table intent to closure/archive with inputs/outputs, owner/collaborator, commands/proof, fail-closed rules; generation CTO-owned and already existing, collaborators complete named gaps; definition validator fail-closed in CI; all generated surfaces named; owner-not-bottleneck feedback via Slack/Muse Network/issue comments; successor creator closes predecessor himself. Blueprint-consumption-proof lifecycle substance absorbed into the solution document (sections 12.5, 15, 16), SupraOps executes/enforces, source deprecated in place and archives only after absorption merges with zero live references re-proven. No parallel document. #CTO-mbshr
   versioned `## [X.Y.Z] - YYYY-MM-DD` section. CI's *Test & Build* job
   (typecheck + vitest + build) is the required gate on every release PR.
 - **Tagging and publication:** the `tag-release` job in `deploy.yml` tags every

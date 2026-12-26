@@ -28,9 +28,13 @@ system.
 
 The real document pair is this solution baseline
 (`docs/architecture/solution/suprahub-solution.md`) and the SupraOps
-operations document (`docs/supra/supraops.md`, section 12). No blueprint
-document is a substitute for either, and none is the baseline or the
-software-development-lifecycle instructions.
+operations document (`docs/supra/supraops.md`, section 12). This document
+defines the fully generative lifecycle; SupraOps executes and enforces it.
+The former blueprint-consumption-proof lifecycle substance is absorbed in
+sections 12.5, 15, and 16 of this document. It is not a third baseline:
+its live references sweep to this document, and the source archives
+path-mirrored in this change only after that absorption and zero live
+references are proven in the diff (section 17).
 
 This document is executable instructions, not background reading. An
 agent starting any change follows section 16 stage by stage; each stage
@@ -728,64 +732,100 @@ live. Runtime surfaces are then proven where they live: APIs through the
 API explorer, MCP tools through the MCP explorer, experience surfaces
 rendered. Proof names exactly what was exercised and what remains owed.
 
-### 12.5 The chain SupraOps executes: definition to proof
+### 12.5 Blueprint absorption — consumption, proof, producer gates, metrics
 
-Establish the definition, consume it, generate proof journeys, fix what
-is missing — that is the autonomous agent's job, and SupraOps executes
-the chain end to end. Legacy exits with each and every PR through the
-mechanisms, not in one PR. The chain is Definition, Generate, Consume,
-Prove, Merge; no hop is hand-carried across a boundary. A gate that only
-detects manual work is a half mechanism: production mechanisms produce
-the correct thing, and gates verify the produced output.
+The chain is definition -> generate -> consume -> prove -> merge ->
+observe -> census shrink, with security, monetization, and audit generated
+into every stage rather than bolted on. A gate that only detects manual
+work is a half mechanism: producers generate the correct artifact and
+gates verify it. Nothing downstream hand-authors what an upstream stage
+generates; a missing edge is the named mechanism defect to complete in its
+owning issue, never a permanent hand-carried boundary.
 
-1. **Definition** — authored once in the capability home (section 5),
-   denominator census and owner decisions as inputs; a second copy
-   beside the definition is a defect.
-2. **Generation** — the one pipeline in CI (section 8) emits registry,
-   API and MCP gateway surfaces, client, form, navigation and Ctrl+K,
-   tests, docs, and the audit matrix; hand-edited generated output is
-   red.
-3. **Consumption** — callers move onto generated client and interface by
-   codemod; the hand seam archives at zero callers in the same change,
-   proven by the derived zero-caller and residency censuses. A surviving
-   hand seam means the census did not fall.
-4. **Proof journeys** — generated from the definition's operations and
-   surfaces, run against the real operation in the Docker container and
-   rendered surface; missing, silent-zero, or generic-error results fail
-   closed by exact coded error. The verdict is independent of the
-   builder (section 12.2).
-5. **Producer gates** — PR title, body, labels, and generation
-   declaration are produced from the issue and diff
-   (`scripts/ci/pr-metadata.mjs`, preflighted by
-   `scripts/ci/pr-preflight.mjs`, composed by
-   `scripts/ci/full-verification.mjs`); the Policy Gate verifies produced
-   metadata. Hand prose written to satisfy the gate is the retired
-   failure mode.
-6. **Merge automation** — enrollment waits on pending checks, never
-   terminal-fails on pending; red fails named; green enrolls serially,
-   merges through the queue, and proof-closes superseded work
-   (section 12.3).
-7. **Ratchet every PR** — every change shrinks a named census or names
-   mechanically-none with a verified reason; the next PR starts from a
-   smaller denominator (sections 14 and 15).
-8. **Security, monetization, audit** — generated into every stage from
-   the definition permission, never bolted on after: persona denial,
-   credit debit, and the audit matrix are produced surfaces.
-9. **Observability and deployment** — Docker only (section 12.4), run
-   record and exact coded errors for every execution; a live claim
-   without Docker and rendered proof is not made.
+Definition elements generate, mechanically and only from the one
+definition: identity to catalogue, documentation, and pull-request
+metadata; operations to API, MCP, client, and contract tests; field
+schemas to validation, forms, columns, and picker bindings;
+permission/audience/payment to gateway enforcement, audit matrix,
+credit-consumption wiring, and persona journeys; surface declarations to
+navigation, Ctrl+K, deep links, and generated sections; data declarations
+to shapes, canonical picker lists, and seed index; invariants to
+contract/property tests, journey specs, and evidence schema; coded errors
+to the one envelope, run-record trace, and coded-error metric; relevant
+documents to doc-sync and generated pull-request sections.
 
-Wiring order for what is not yet wired, each step one issue, one PR,
-serial queue, census shrink named, done only when its section 15 row
-flips to exists-wired with workflow evidence — describing the wiring is
-not the wiring: named `gen:check` step in CI (#8116); definition
-validator consumable by the generator (#8578); consumption codemod and
-zero-caller census producer (#8157, #8720); proof-journey suite and
-Docker CI leg (#8800, #8549); PR-metadata producer and enrollment
-wait-not-fail audit; archive-marker and SupraOne census gate (#8290).
-Every metric on the chain is derived mechanically from the tree,
-registry, or run record, with target zero or 100 percent; a hand-counted
-metric is residue.
+Consumption is mechanical: a codemod or syntax-tree rewrite moves callers
+to the generated client and surface, composition derives from the
+definition, and a derived import-graph census proves zero callers of the
+hand seam both ways before it archives path-mirrored in the same change.
+Residency move-on-touch applies; monetization consumes through the
+definition with no bypass for anyone, and coded errors surface verbatim.
+
+Proof journeys generate from definition operations and surfaces into the
+one live-proof harness: discovered specs, no hand registry,
+duplicate/missing/unclassified fails closed named, selection
+all/one/some/related-plus-smoke from quality-gate configuration, additive
+evidence JSON, and a missing verdict fails closed. A journey signs in as
+the role, proves menus and Ctrl+K, opens the agreed address, fills the
+generated form, runs the real operation in the deployed container, and
+asserts a nonzero result with delivery, filters, record, and audit — or
+the exact coded error verbatim. Silent zero and generic errors fail. A
+disallowed direct call is denied and audited; a view filter is never the
+gate. Merged is not working until container and browser proof passes.
+
+Producer gates generate pull-request title, body, labels, generation and
+doc-sync lines, and SupraOne identification from definition and issue;
+Policy Gate verifies, it does not author. Hand prose satisfying a gate is
+the retired failure mode. Canonical `npm run preflight` orchestrates
+locally; parallel producer scripts converge into it or retire. The
+definition validator extends in place — never a second validator — to
+sections denominator, generated-versus-custom per section, Ctrl+K
+entries, persona/audience, and monetization, with planted
+invalid-definition tests failing closed by exact coded error; zero
+discovered definitions already fails and stays failing. Validator
+completeness is required before generation, not identity/operations only.
+
+Every metric is derived at measurement time from tree, registry, CI, or
+run records; no hand list, literal expected count, or hand baseline is a
+metric source, and a number that cannot be re-derived is not reported.
+Legacy metrics converge to zero: manual test files, hand
+seams/doors/clients, direct tool registrations, non-resident files,
+archive entries without canonical superseded-by marker or named existing
+successor, duplicate archive copies, deprecated-but-live files, and
+unmigrated operations. Production metrics converge to 100%: generated and
+mapped tests, generated-client consumers, residency, authored consumable
+definitions, generation CI coverage, journey coverage and pass rate,
+scanned-greater-than-zero proof, coded errors, persona denial proof,
+Docker proof coverage, doc-sync completeness, and SupraOne
+identification. Generation drift, silent-zero/generic-error journeys,
+terminal enrollment failure on pending checks, and monetization bypass
+target zero. Each change reports derived base-to-head deltas for metrics
+it touches; a wrong-way or unnamed delta fails named.
+
+Mechanical status uses exactly three states: exists-wired (component
+invoked by a workflow on the stated trigger), exists-unwired (component
+present, no workflow invokes it), and missing (row defines what the
+owning issue must build, never a parallel mechanism). Current named
+residue from the absorbed blueprint, to re-derive before citing:
+`gen:check` exists but its named required CI step and planted-drift CI
+proof are owed (#8116); definition-validator completeness is completing
+(#8578/#8823); consumption codemod and zero-caller producer are
+completing (#8157/#8720); journeys suite, `ci.ivv` selection, and Docker
+live-proof leg are completing (#8800/#8549); pull-request metadata
+producer is completing under CFO gates; archive-marker/SupraOne census
+gate is completing (#8290). Wiring order is that sequence, one issue and
+one change at a time, serial queue, census shrink named; a row is done
+only when workflow evidence flips it to exists-wired.
+
+Worked acceptance — StockHub: denominator 114/114 section occurrences,
+generated-versus-custom named per section, custom only
+digest/charts/KPI/diagnostics/monetization presentation, residency in the
+experience home, both addresses preserved exactly (`?tab=stock-hub`
+untouched, `?tab=stock-screener-v2` additive), menus and Ctrl+K proven,
+Run scanned greater than zero or exact coded error, hand client seam
+retired only at zero callers with evidence. Acceptance is generated
+output plus CI drift-fail plus census delta, serial merge, live proof
+owed named; merged is not live and deployment is held.
 
 ## 13. Technology matrix
 
@@ -894,6 +934,10 @@ rebase onto the landed mechanism rather than building around it.
 | Documentation sync | Baseline and doc-sync landed; generation completing | COO with CFO, every change | #8685 | Unmeasured residue — measuring issue #8116 | Stale and duplicate document down |
 | Definition validator | Landed, fail-closed in SupraOps QA CI; section/denominator completeness gap count unmeasured — denominator named before it is claimed completing | CTO with CPO | #8823 | Unmeasured residue — measuring issue #8823 | Invalid or missing definition down |
 | Standards residue | Verified main fact only: application-integration-standard is archived on main and its standards-index pointer is removed in this change, no second normative home; residue ownership beyond that record is not settled here | Standards index correction in this change | #8838 | 1 broken pointer before, 0 in docs/architecture/standards/index.md after | Broken pointer down |
+| Consumption codemod and zero-caller producer | Generated client exists; caller rewiring and derived zero-caller census completing | CTO with CPO | #8157 | Unmeasured residue — measuring issue #8157 | Hand seam caller down |
+| Proof journeys and Docker leg | Harness exists-unwired as named journey gate; journeys suite, selection, and Docker leg completing | CPO builds, COO Docker, verdict owner pending reconciliation | #8800 | Unmeasured residue — measuring issue #8800 | Unproven surface down |
+| Producer pull-request metadata | Policy Gate verifies; metadata producer completing, hand prose retired as failure mode | CFO | #8743 | Unmeasured residue — measuring issue #8116 | Hand metadata down |
+| Archive-marker census gate | Archive proof process landed; in-repo marker/successor census gate completing | Programme owners, CFO gate | #8290 | Archive 609 entries, machine superseded-by 102/609 (duty census, 2026-12-26) | Unmarked archive down |
 | Surface residue: UX | Residue — generated form/nav/Ctrl+K completing, hand seam retiring at zero callers | CPO with CTO | #8720 | Unmeasured residue — measuring issue #8720 | Hand UX seam down |
 | Surface residue: API | Residue — 524 API operations unmigrated | CTO, family owners | #8116 | 524 unmigrated (generation census, 2026-12-25) | Hand API surface down |
 | Surface residue: MCP | Residue — 316 MCP operations unmigrated | CTO, family owners | #8116 | 316 unmigrated (generation census, 2026-12-25) | Hand MCP surface down |
@@ -978,8 +1022,16 @@ agent. Overlapping documents follow the same lifecycle: substance
 consolidates into the one successor, references sweep to zero stale
 pointers, and the source archives path-mirrored. The development-process
 document, the full-stack generation standard substance, and the
-application-integration standard substance consolidate into this solution;
-no duplicate normative home remains. Naming standards are not
+application-integration standard substance, and the
+blueprint-consumption-proof lifecycle substance consolidate into this
+solution; no duplicate normative home remains. For that blueprint source
+specifically: absorption is sections 12.5, 15, and 16; live references
+repoint to this document; archive to
+`archive/docs/architecture/blueprints/blueprint-consumption-proof.deprecated.md`
+only with this absorption and zero live references proven in the diff,
+and the structured archival record in the pull-request body names this document as successor with
+equivalence, consumed, zero-caller, data, survivor, identical-copy,
+rollback, who/why, observation-window, and docs evidence. Naming standards are not
 consolidated: they remain standards, linked and applicable. Capability
 and SupraWay documents with outdated content are updated in place by
 their owners on touch, never absorbed.
