@@ -289,7 +289,7 @@ describe("provenance merge — refresh writes IDP fields only (#5160)", () => {
 describe("externalized DDL — IDP attributes on the profile (#5160)", () => {
   it("carries the rebuilt profile + lookup-index table, and both tables exist in the drizzle schema", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     const indexSql = externalTableSql("agent_identity_attribute_index");
     const profileSql = externalTableSql("agent_user_profiles");

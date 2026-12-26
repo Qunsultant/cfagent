@@ -12,7 +12,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { handleMCPRequest } from "../src/mcps/openaimp/handler";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { getPlatformMcpTool, executePlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { BusinessError } from "../src/outcomes/outcomeAspects";
 import type { ObservabilitySink } from "../src/observability/observabilityPorts";
@@ -65,17 +65,20 @@ describe("permission gate helper (#1744)", () => {
         audit,
         decisionSink: sink,
         run,
-      })
+      }),
     ).rejects.toMatchObject({ name: "BusinessError", code: MCP_PERMISSION_DENIED_CODE });
     expect(run).not.toHaveBeenCalled();
     expect(audit).toHaveBeenCalledWith(
       "mcp.permission_denied",
       "mcp",
-      expect.objectContaining({ tool: "draft_payment", requiredScope: "mcp:payments" })
+      expect.objectContaining({ tool: "draft_payment", requiredScope: "mcp:payments" }),
     );
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("mcp.permission_denied");
-    expect(events[0].fields).toMatchObject({ tool: "draft_payment", requiredScope: "mcp:payments" });
+    expect(events[0].fields).toMatchObject({
+      tool: "draft_payment",
+      requiredScope: "mcp:payments",
+    });
     expect(JSON.stringify(events[0].fields)).not.toContain("draft_payment_secret");
   });
 
@@ -101,7 +104,7 @@ describe("permission gate helper (#1744)", () => {
     await expect(
       authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "etrade_execute_order", {
         audit: vi.fn(),
-      })
+      }),
     ).rejects.toBeInstanceOf(BusinessError);
     const decision = await authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "etrade_get_quote", {
       audit: vi.fn(),
@@ -126,40 +129,52 @@ describe("factory choke point (#1744)", () => {
 
   it("denies a restricted principal before the command runs", async () => {
     await expect(
-      McpToolFactory.executeTool("draft_payment", {}, {
-        env: mockEnv,
-        orm,
-        sessionId: "session_1",
-        audit: auditMock,
-        principal: READ_ONLY_API_KEY,
-        permissionPort: READ_ONLY,
-      })
+      executePlatformMcpTool(
+        "draft_payment",
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "session_1",
+          audit: auditMock,
+          principal: READ_ONLY_API_KEY,
+          permissionPort: READ_ONLY,
+        },
+      ),
     ).rejects.toMatchObject({ code: MCP_PERMISSION_DENIED_CODE });
     expect(auditLogs.some((l) => l.type === "mcp.permission_denied")).toBe(true);
   });
 
   it("allows a held scope through the factory", async () => {
-    const out = await McpToolFactory.executeTool("list_database_tables", {}, {
-      env: mockEnv,
-      orm,
-      sessionId: "session_1",
-      audit: auditMock,
-      principal: FULL_SESSION,
-      permissionPort: createInMemoryMcpPermissionPort(),
-    });
-    expect(out.tables.some((t: { name: string }) => t.name === "agent_categories")).toBe(true);
-  });
-
-  it("unknown tools keep the existing not-registered error (lookup precedes the gate)", async () => {
-    await expect(
-      McpToolFactory.executeTool("no_such_tool", {}, {
+    const out = await executePlatformMcpTool(
+      "list_database_tables",
+      {},
+      {
         env: mockEnv,
         orm,
         sessionId: "session_1",
         audit: auditMock,
         principal: FULL_SESSION,
         permissionPort: createInMemoryMcpPermissionPort(),
-      })
+      },
+    );
+    expect(out.tables.some((t: { name: string }) => t.name === "agent_categories")).toBe(true);
+  });
+
+  it("unknown tools keep the existing not-registered error (lookup precedes the gate)", async () => {
+    await expect(
+      executePlatformMcpTool(
+        "no_such_tool",
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "session_1",
+          audit: auditMock,
+          principal: FULL_SESSION,
+          permissionPort: createInMemoryMcpPermissionPort(),
+        },
+      ),
     ).rejects.toThrow("MCP Tool 'no_such_tool' is not registered");
   });
 });
@@ -185,7 +200,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
     // (its choke point is the server-side gate — the JSON-RPC
     // describe below); the adapter remains the in-process choke
     // point and is driven directly here.
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("draft_payment")!, {
+    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("draft_payment")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -226,7 +241,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
   it("allows a held scope through the adapter", async () => {
     const { McpAgentToolAdapter } = await import("../src/agents/mcpAdapter");
     const { McpSystemFacade } = await import("../src/patterns/facade");
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("list_database_tables")!, {
+    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("list_database_tables")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -269,7 +284,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         audit: auditMock,
         principal: READ_ONLY_API_KEY,
         permissionPort: READ_ONLY,
-      }
+      },
     );
     expect(resp.error?.message).toContain("[FAILURE_MCP_PERMISSION_DENIED]");
     expect(auditLogs.some((l) => l.type === "mcp.permission_denied")).toBe(true);
@@ -296,7 +311,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         submitJob,
         principal: READ_ONLY_API_KEY,
         permissionPort: READ_ONLY,
-      }
+      },
     );
     expect(submitJob).not.toHaveBeenCalled();
     expect(resp.error?.message).toContain("[FAILURE_MCP_PERMISSION_DENIED]");
@@ -320,7 +335,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         audit: auditMock,
         principal: READ_ONLY_API_KEY,
         permissionPort: READ_ONLY,
-      }
+      },
     );
     expect(resp.error?.message).toContain("[FAILURE_MCP_PERMISSION_DENIED]");
   });
@@ -334,16 +349,16 @@ describe("principal resolution from headers (#1744)", () => {
   it("session header wins when both login and kind are present", () => {
     expect(
       resolveMcpPrincipalFromHeaders(
-        headers({ "x-user-login": "alice", "x-principal-kind": "session" })
-      )
+        headers({ "x-user-login": "alice", "x-principal-kind": "session" }),
+      ),
     ).toEqual({ login: "alice", kind: "session" });
   });
 
   it("api-key kind is honored", () => {
     expect(
       resolveMcpPrincipalFromHeaders(
-        headers({ "x-user-login": "alice", "x-principal-kind": "api-key" })
-      )
+        headers({ "x-user-login": "alice", "x-principal-kind": "api-key" }),
+      ),
     ).toEqual({ login: "alice", kind: "api-key" });
   });
 

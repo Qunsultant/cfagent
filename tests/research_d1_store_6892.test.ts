@@ -102,7 +102,7 @@ describe("research D1 home (#6892)", () => {
     const db = createD1ResearchStoreDb(mock as any);
     const applied = await applyMigrations(db as unknown as MigrationDb);
     expect(applied).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     for (const table of [
       "research_settings",
@@ -143,6 +143,7 @@ describe("research D1 home (#6892)", () => {
       "20261224150000_eneo_s6_tenant_fk_6122",
       "20261224230000_preset_scope_8015",
       "20261225160000_eneo_s8_json_6128",
+      "20261225235900_supraset_seed_provenance_7827",
     ]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
   });
 
@@ -277,7 +278,7 @@ describe("research D1 home (#6892)", () => {
     const db = createD1ResearchStoreDb(mock as any);
     expect(await ensureResearchStoreSchema(db)).toEqual([]);
     expect(await applyMigrations(db as unknown as MigrationDb)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
     ]);
     const ports = createD1ResearchStorePorts(db);
     await ports.ensureSchema();
@@ -310,6 +311,7 @@ describe("research D1 home (#6892)", () => {
       "20261224150000_eneo_s6_tenant_fk_6122",
       "20261224230000_preset_scope_8015",
       "20261225160000_eneo_s8_json_6128",
+      "20261225235900_supraset_seed_provenance_7827",
     ]); // Issue #7353 — version 3 (0002 restore); #7320 S2 — version 4 (0003 tick history); #7146 — version 5 (0004 spine parents); #7481 — version 6 (0005 loop settings); #6117 — version 7 (0006 atomic keys); #7146 — version 8 (0007 job definition seeds); version 9 (0008 async jobs ledger); version 10 (0009 profile broker) Issue #7424 — version 11 (0010 watchdog markers) is recorded too.
   });
 

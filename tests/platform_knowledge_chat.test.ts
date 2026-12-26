@@ -1,6 +1,14 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { searchPlatformKnowledge, PLATFORM_WORKFLOWS_KNOWLEDGE } from "../src/services/platformKnowledge";
-import { McpToolFactory, QueryPlatformKnowledgeCommand, KnowledgeSearchCommand } from "../src/mcps/openaimp/commands";
+import {
+  searchPlatformKnowledge,
+  PLATFORM_WORKFLOWS_KNOWLEDGE,
+} from "../src/services/platformKnowledge";
+import {
+  PLATFORM_MCP_TOOLS,
+  getPlatformMcpTool,
+  QueryPlatformKnowledgeCommand,
+  KnowledgeSearchCommand,
+} from "../src/mcps/openaimp/commands";
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../src/services/platformTurnTools";
 import { McpSystemFacade } from "../src/patterns/facade";
@@ -47,7 +55,9 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
 
     it("returns general platform overview when query is empty or broad", () => {
       const result = searchPlatformKnowledge("");
-      expect(result.formattedAnswer).toContain("Platform Capabilities & How to Use Multi-Agent Studio");
+      expect(result.formattedAnswer).toContain(
+        "Platform Capabilities & How to Use Multi-Agent Studio",
+      );
       expect(result.formattedAnswer).toContain("8 core workflows");
       expect(result.formattedAnswer).toContain("Stock Screener");
       expect(result.formattedAnswer).toContain("Options Strategy Discovery");
@@ -57,7 +67,9 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
     it("retrieves stock screener instructions and fallback hierarchy", () => {
       const result = searchPlatformKnowledge("How do I use the stock screener?");
       expect(result.count).toBeGreaterThan(0);
-      const hasStockWorkflow = result.results.some((r) => r.id === "chain:stockscr" || r.id === "stock-screener-logic");
+      const hasStockWorkflow = result.results.some(
+        (r) => r.id === "chain:stockscr" || r.id === "stock-screener-logic",
+      );
       expect(hasStockWorkflow).toBe(true);
       expect(result.formattedAnswer).toContain("trading");
       expect(result.formattedAnswer).toMatch(/nasdaq|fallback|rsi/i);
@@ -71,17 +83,21 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
     });
 
     it("retrieves PickBestTrades decision engine logic and composite scoring", () => {
-      const result = searchPlatformKnowledge("Explain how PickBestTrades evaluates and scores setups");
+      const result = searchPlatformKnowledge(
+        "Explain how PickBestTrades evaluates and scores setups",
+      );
       expect(result.count).toBeGreaterThan(0);
       const match = result.results.find(
-        (r) => r.id === "pickbesttrades-engine" || /pick\s*best\s*trade/i.test(r.title)
+        (r) => r.id === "pickbesttrades-engine" || /pick\s*best\s*trade/i.test(r.title),
       );
       expect(match).toBeDefined();
       expect(result.formattedAnswer).toMatch(/expected value|pop|liquidity|score/i);
     });
 
     it("retrieves Human-in-the-Loop (HITL) order execution workflow and DID attestation", () => {
-      const result = searchPlatformKnowledge("How does HITL order execution and DID attestation work?");
+      const result = searchPlatformKnowledge(
+        "How does HITL order execution and DID attestation work?",
+      );
       expect(result.count).toBeGreaterThan(0);
       const match = result.results.find((r) => r.id === "automated-execution-hitl");
       expect(match).toBeDefined();
@@ -97,7 +113,9 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
     });
 
     it("retrieves the complete 14-workflow directory breakdown for analysis and execution", () => {
-      const result = searchPlatformKnowledge("how many workflows are there for both analysis and execution and what components/apis are leveraged to enable them");
+      const result = searchPlatformKnowledge(
+        "how many workflows are there for both analysis and execution and what components/apis are leveraged to enable them",
+      );
       expect(result.count).toBe(14);
       expect(result.formattedAnswer).toContain("14 Total Workflows");
       expect(result.formattedAnswer).toContain("Part 1: Analysis Workflows (8 Workflows");
@@ -108,8 +126,8 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
   });
 
   describe("2. MCP Command: QueryPlatformKnowledgeCommand", () => {
-    it("is registered in McpToolFactory", () => {
-      const tool = McpToolFactory.getTool("query_platform_knowledge");
+    it("is listed in PLATFORM_MCP_TOOLS", () => {
+      const tool = getPlatformMcpTool("query_platform_knowledge");
       expect(tool).toBeDefined();
       expect(tool?.name).toBe("query_platform_knowledge");
     });
@@ -141,7 +159,10 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
         audit: auditMock,
       };
 
-      const result = await cmd.execute({ query: "How to use the stock screener and options flows?" }, context);
+      const result = await cmd.execute(
+        { query: "How to use the stock screener and options flows?" },
+        context,
+      );
       expect(result.count).toBeGreaterThan(0);
       expect(result.chunks.length).toBeGreaterThan(0);
       expect(result.message).toContain("Platform Knowledge Base");
@@ -163,11 +184,15 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       expect(decision2.agent).toBe("search");
       expect(decision2.needsConfirmation).toBe(false);
 
-      const decision3 = await judge.route("Explain how PickBestTrades evaluates and ranks options strategies");
+      const decision3 = await judge.route(
+        "Explain how PickBestTrades evaluates and ranks options strategies",
+      );
       expect(decision3.agent).toBe("search");
       expect(decision3.needsConfirmation).toBe(false);
 
-      const decision4 = await judge.route("How to execute an option strategy with max profit > 0 and max loss <= 30?");
+      const decision4 = await judge.route(
+        "How to execute an option strategy with max profit > 0 and max loss <= 30?",
+      );
       expect(decision4.agent).toBe("search");
       expect(decision4.needsConfirmation).toBe(false);
     });
@@ -205,13 +230,16 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       // createPlatformCatalogTurnTools, under tool_openaimp_<name>
       // keys. The retired mesh MCP client discovery leg and its
       // testkit are archived (6c-0).
-      const discoveredTools = createPlatformCatalogTurnTools({
-        env: mockEnv,
-        orm,
-        sessionId,
-        actingLogin: () => "knowledge-suite",
-        audit: auditMock,
-      });
+      const discoveredTools = createPlatformCatalogTurnTools(
+        {
+          env: mockEnv,
+          orm,
+          sessionId,
+          actingLogin: () => "knowledge-suite",
+          audit: auditMock,
+        },
+        PLATFORM_MCP_TOOLS,
+      );
       expect(discoveredTools["tool_openaimp_query_platform_knowledge"]).toBeDefined();
       expect(discoveredTools["tool_openaimp_knowledge_search"]).toBeDefined();
     });
