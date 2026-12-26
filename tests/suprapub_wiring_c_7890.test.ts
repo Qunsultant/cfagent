@@ -22,12 +22,9 @@ import {
   createAsyncDeliverySuppressor,
   supraPubSend,
   consumeDeliveryRetry,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
 } from "@supra/pub";
-import {
-  deliveryOutcomeRecordId,
-  type DeliveryOutcomeRecord,
-} from "@supra/rec/ports";
+import { deliveryOutcomeRecordId, type DeliveryOutcomeRecord } from "@supra/rec/ports";
 import {
   buildDeliveryRetryEnvelope,
   extractDeliveryRetryClaimCheck,
@@ -40,7 +37,7 @@ import {
   SUPRASET_SETTING_FAMILIES,
 } from "@supra/set";
 
-const caller: SupraPubDoorCaller = {
+const caller: SupraPubOperationCaller = {
   userLogin: "octocat",
   principalKind: "session",
   executionContext: {
@@ -57,8 +54,7 @@ function recorder() {
     recordOutcome: async (r: DeliveryOutcomeRecord) => {
       records.push(r);
     },
-    readOutcome: async (id: string) =>
-      records.find((r) => r.recordId === id) ?? null,
+    readOutcome: async (id: string) => records.find((r) => r.recordId === id) ?? null,
   };
 }
 
@@ -271,10 +267,7 @@ describe("suprapub wiring slice C (#7890)", () => {
     const routes = readFileSync("src/api/v2/routes/suprapubRoutes.ts", "utf8");
     expect(routes).toContain("requestExecutionContext(c.req.raw)");
     expect(routes).toContain("executionContext");
-    const gated = readFileSync(
-      "src/supra/suprapub/adapters/gatedSlackDelivery.ts",
-      "utf8",
-    );
+    const gated = readFileSync("src/supra/suprapub/adapters/gatedSlackDelivery.ts", "utf8");
     expect(gated).toContain("resolveTenantChannelGateForTenant");
     const queue = readFileSync("src/server/routes/queue.ts", "utf8");
     expect(queue).toContain("dispatchDeliveryRetry");
@@ -283,15 +276,9 @@ describe("suprapub wiring slice C (#7890)", () => {
   });
 
   it("Tik/Via direction: registered deliver job definitions; Via entry exists", () => {
-    const catalogue = readFileSync(
-      "src/supra/supraflo/seeds/catalogueDefinitions.ts",
-      "utf8",
-    );
+    const catalogue = readFileSync("src/supra/supraflo/seeds/catalogueDefinitions.ts", "utf8");
     expect(catalogue).toContain("buildAllDeliverPipelineJobDefinitions");
-    const deliverJobs = readFileSync(
-      "src/supra/suprapub/adapters/deliverPipelineJobs.ts",
-      "utf8",
-    );
+    const deliverJobs = readFileSync("src/supra/suprapub/adapters/deliverPipelineJobs.ts", "utf8");
     expect(deliverJobs).toContain("schedule:");
     const via = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
     expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");

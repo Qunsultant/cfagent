@@ -441,7 +441,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "supratap",
     "slug": "tap",
     "operation": "index_list_refresh",
-    "operationId": null,
+    "operationId": "api_tap_index_list_refresh",
     "api": {
       "name": "api_tap_index_list_refresh",
       "method": "POST",
@@ -456,7 +456,1063 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiTapIndexListRefresh",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_approve",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_approve",
+    "operationId": "api_tik_approval_approve",
+    "api": {
+      "name": "api_tik_approval_approve",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_approval_approve"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_approve",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_approval_approve",
+    "canonicalMcpName": "mcp_tik_approval_approve",
+    "clientFunction": "apiTikApprovalApprove",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_get",
+    "operationId": "api_tik_approval_get",
+    "api": {
+      "name": "api_tik_approval_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_approval_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_approval_get",
+    "canonicalMcpName": "mcp_tik_approval_get",
+    "clientFunction": "apiTikApprovalGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_list",
+    "operationId": "api_tik_approval_list",
+    "api": {
+      "name": "api_tik_approval_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_approval_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_approval_list",
+    "canonicalMcpName": "mcp_tik_approval_list",
+    "clientFunction": "apiTikApprovalList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:approval_reject",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_reject",
+    "operationId": "api_tik_approval_reject",
+    "api": {
+      "name": "api_tik_approval_reject",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_approval_reject"
+    },
+    "mcp": {
+      "name": "mcp_tik_approval_reject",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_approval_reject",
+    "canonicalMcpName": "mcp_tik_approval_reject",
+    "clientFunction": "apiTikApprovalReject",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:callback_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "callback_list",
+    "operationId": "api_tik_callback_list",
+    "api": {
+      "name": "api_tik_callback_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_callback_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_callback_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_callback_list",
+    "canonicalMcpName": "mcp_tik_callback_list",
+    "clientFunction": "apiTikCallbackList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:catalogue",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "catalogue",
+    "operationId": "api_tik_catalogue",
+    "api": {
+      "name": "api_tik_catalogue",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_catalogue"
+    },
+    "mcp": {
+      "name": "mcp_tik_catalogue",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_catalogue",
+    "canonicalMcpName": "mcp_tik_catalogue",
+    "clientFunction": "apiTikCatalogue",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_builtin_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_builtin_list",
+    "operationId": "api_tik_goal_builtin_list",
+    "api": {
+      "name": "api_tik_goal_builtin_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_builtin_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_builtin_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_builtin_list",
+    "canonicalMcpName": "mcp_tik_goal_builtin_list",
+    "clientFunction": "apiTikGoalBuiltinList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_create",
+    "operationId": "api_tik_goal_create",
+    "api": {
+      "name": "api_tik_goal_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_create",
+    "canonicalMcpName": "mcp_tik_goal_create",
+    "clientFunction": "apiTikGoalCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_delete",
+    "operationId": "api_tik_goal_delete",
+    "api": {
+      "name": "api_tik_goal_delete",
+      "method": "DELETE",
+      "path": "/api/v2/tik/api_tik_goal_delete"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_delete",
+    "canonicalMcpName": "mcp_tik_goal_delete",
+    "clientFunction": "apiTikGoalDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_get",
+    "operationId": "api_tik_goal_get",
+    "api": {
+      "name": "api_tik_goal_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_get",
+    "canonicalMcpName": "mcp_tik_goal_get",
+    "clientFunction": "apiTikGoalGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_list",
+    "operationId": "api_tik_goal_list",
+    "api": {
+      "name": "api_tik_goal_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_goal_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_goal_list",
+    "canonicalMcpName": "mcp_tik_goal_list",
+    "clientFunction": "apiTikGoalList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_pause",
+    "operationId": "api_tik_goal_pause",
+    "api": {
+      "name": "api_tik_goal_pause",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_pause"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_pause",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_pause",
+    "canonicalMcpName": "mcp_tik_goal_pause",
+    "clientFunction": "apiTikGoalPause",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_resume",
+    "operationId": "api_tik_goal_resume",
+    "api": {
+      "name": "api_tik_goal_resume",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_resume"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_resume",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_resume",
+    "canonicalMcpName": "mcp_tik_goal_resume",
+    "clientFunction": "apiTikGoalResume",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_run_now",
+    "operationId": "api_tik_goal_run_now",
+    "api": {
+      "name": "api_tik_goal_run_now",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_goal_run_now"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_run_now",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_run_now",
+    "canonicalMcpName": "mcp_tik_goal_run_now",
+    "clientFunction": "apiTikGoalRunNow",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:goal_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_update",
+    "operationId": "api_tik_goal_update",
+    "api": {
+      "name": "api_tik_goal_update",
+      "method": "PUT",
+      "path": "/api/v2/tik/api_tik_goal_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_goal_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_goal_update",
+    "canonicalMcpName": "mcp_tik_goal_update",
+    "clientFunction": "apiTikGoalUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:health",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "health",
+    "operationId": "api_tik_health",
+    "api": {
+      "name": "api_tik_health",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_health"
+    },
+    "mcp": {
+      "name": "mcp_tik_health",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_health",
+    "canonicalMcpName": "mcp_tik_health",
+    "clientFunction": "apiTikHealth",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:retire_async_job_alarms",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "retire_async_job_alarms",
+    "operationId": "api_tik_retire_async_job_alarms",
+    "api": {
+      "name": "api_tik_retire_async_job_alarms",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_retire_async_job_alarms"
+    },
+    "mcp": {
+      "name": "mcp_tik_retire_async_job_alarms",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_retire_async_job_alarms",
+    "canonicalMcpName": "mcp_tik_retire_async_job_alarms",
+    "clientFunction": "apiTikRetireAsyncJobAlarms",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_artifacts",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_artifacts",
+    "operationId": "api_tik_run_artifacts",
+    "api": {
+      "name": "api_tik_run_artifacts",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_artifacts"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_artifacts",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_artifacts",
+    "canonicalMcpName": "mcp_tik_run_artifacts",
+    "clientFunction": "apiTikRunArtifacts",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_cancel",
+    "operationId": "api_tik_run_cancel",
+    "api": {
+      "name": "api_tik_run_cancel",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_run_cancel"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_cancel",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_run_cancel",
+    "canonicalMcpName": "mcp_tik_run_cancel",
+    "clientFunction": "apiTikRunCancel",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_get",
+    "operationId": "api_tik_run_get",
+    "api": {
+      "name": "api_tik_run_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_get",
+    "canonicalMcpName": "mcp_tik_run_get",
+    "clientFunction": "apiTikRunGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_list",
+    "operationId": "api_tik_run_list",
+    "api": {
+      "name": "api_tik_run_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_list",
+    "canonicalMcpName": "mcp_tik_run_list",
+    "clientFunction": "apiTikRunList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_logs",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_logs",
+    "operationId": "api_tik_run_logs",
+    "api": {
+      "name": "api_tik_run_logs",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_run_logs"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_logs",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_run_logs",
+    "canonicalMcpName": "mcp_tik_run_logs",
+    "clientFunction": "apiTikRunLogs",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:run_retry",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_retry",
+    "operationId": "api_tik_run_retry",
+    "api": {
+      "name": "api_tik_run_retry",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_run_retry"
+    },
+    "mcp": {
+      "name": "mcp_tik_run_retry",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_run_retry",
+    "canonicalMcpName": "mcp_tik_run_retry",
+    "clientFunction": "apiTikRunRetry",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_bulk_action",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_bulk_action",
+    "operationId": "api_tik_schedule_bulk_action",
+    "api": {
+      "name": "api_tik_schedule_bulk_action",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_bulk_action"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_bulk_action",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_bulk_action",
+    "canonicalMcpName": "mcp_tik_schedule_bulk_action",
+    "clientFunction": "apiTikScheduleBulkAction",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel",
+    "operationId": "api_tik_schedule_cancel",
+    "api": {
+      "name": "api_tik_schedule_cancel",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_cancel"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_cancel",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_cancel",
+    "canonicalMcpName": "mcp_tik_schedule_cancel",
+    "clientFunction": "apiTikScheduleCancel",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_cancel_all",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel_all",
+    "operationId": "api_tik_schedule_cancel_all",
+    "api": {
+      "name": "api_tik_schedule_cancel_all",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_cancel_all"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_cancel_all",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_cancel_all",
+    "canonicalMcpName": "mcp_tik_schedule_cancel_all",
+    "clientFunction": "apiTikScheduleCancelAll",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_clone",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_clone",
+    "operationId": "api_tik_schedule_clone",
+    "api": {
+      "name": "api_tik_schedule_clone",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_clone"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_clone",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_clone",
+    "canonicalMcpName": "mcp_tik_schedule_clone",
+    "clientFunction": "apiTikScheduleClone",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_controls_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_get",
+    "operationId": "api_tik_schedule_controls_get",
+    "api": {
+      "name": "api_tik_schedule_controls_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_controls_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_controls_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_controls_get",
+    "canonicalMcpName": "mcp_tik_schedule_controls_get",
+    "clientFunction": "apiTikScheduleControlsGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_controls_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_update",
+    "operationId": "api_tik_schedule_controls_update",
+    "api": {
+      "name": "api_tik_schedule_controls_update",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_controls_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_controls_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_controls_update",
+    "canonicalMcpName": "mcp_tik_schedule_controls_update",
+    "clientFunction": "apiTikScheduleControlsUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_create",
+    "operationId": "api_tik_schedule_create",
+    "api": {
+      "name": "api_tik_schedule_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_create",
+    "canonicalMcpName": "mcp_tik_schedule_create",
+    "clientFunction": "apiTikScheduleCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_delete",
+    "operationId": "api_tik_schedule_delete",
+    "api": {
+      "name": "api_tik_schedule_delete",
+      "method": "DELETE",
+      "path": "/api/v2/tik/api_tik_schedule_delete"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_delete",
+    "canonicalMcpName": "mcp_tik_schedule_delete",
+    "clientFunction": "apiTikScheduleDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_flags_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_get",
+    "operationId": "api_tik_schedule_flags_get",
+    "api": {
+      "name": "api_tik_schedule_flags_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_flags_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_flags_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_flags_get",
+    "canonicalMcpName": "mcp_tik_schedule_flags_get",
+    "clientFunction": "apiTikScheduleFlagsGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_flags_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_update",
+    "operationId": "api_tik_schedule_flags_update",
+    "api": {
+      "name": "api_tik_schedule_flags_update",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_flags_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_flags_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_flags_update",
+    "canonicalMcpName": "mcp_tik_schedule_flags_update",
+    "clientFunction": "apiTikScheduleFlagsUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_get",
+    "operationId": "api_tik_schedule_get",
+    "api": {
+      "name": "api_tik_schedule_get",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_get"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_get",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_get",
+    "canonicalMcpName": "mcp_tik_schedule_get",
+    "clientFunction": "apiTikScheduleGet",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_list",
+    "operationId": "api_tik_schedule_list",
+    "api": {
+      "name": "api_tik_schedule_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_list",
+    "canonicalMcpName": "mcp_tik_schedule_list",
+    "clientFunction": "apiTikScheduleList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_occurrences",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_occurrences",
+    "operationId": "api_tik_schedule_occurrences",
+    "api": {
+      "name": "api_tik_schedule_occurrences",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_occurrences"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_occurrences",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_occurrences",
+    "canonicalMcpName": "mcp_tik_schedule_occurrences",
+    "clientFunction": "apiTikScheduleOccurrences",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_operation_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_operation_list",
+    "operationId": "api_tik_schedule_operation_list",
+    "api": {
+      "name": "api_tik_schedule_operation_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_operation_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_operation_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_operation_list",
+    "canonicalMcpName": "mcp_tik_schedule_operation_list",
+    "clientFunction": "apiTikScheduleOperationList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_pause",
+    "operationId": "api_tik_schedule_pause",
+    "api": {
+      "name": "api_tik_schedule_pause",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_pause"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_pause",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_pause",
+    "canonicalMcpName": "mcp_tik_schedule_pause",
+    "clientFunction": "apiTikSchedulePause",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_preview",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_preview",
+    "operationId": "api_tik_schedule_preview",
+    "api": {
+      "name": "api_tik_schedule_preview",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_preview"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_preview",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_preview",
+    "canonicalMcpName": "mcp_tik_schedule_preview",
+    "clientFunction": "apiTikSchedulePreview",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_resume",
+    "operationId": "api_tik_schedule_resume",
+    "api": {
+      "name": "api_tik_schedule_resume",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_resume"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_resume",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_resume",
+    "canonicalMcpName": "mcp_tik_schedule_resume",
+    "clientFunction": "apiTikScheduleResume",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_run_now",
+    "operationId": "api_tik_schedule_run_now",
+    "api": {
+      "name": "api_tik_schedule_run_now",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_run_now"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_run_now",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_run_now",
+    "canonicalMcpName": "mcp_tik_schedule_run_now",
+    "clientFunction": "apiTikScheduleRunNow",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_tick_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_tick_list",
+    "operationId": "api_tik_schedule_tick_list",
+    "api": {
+      "name": "api_tik_schedule_tick_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_schedule_tick_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_tick_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_tick_list",
+    "canonicalMcpName": "mcp_tik_schedule_tick_list",
+    "clientFunction": "apiTikScheduleTickList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_update",
+    "operationId": "api_tik_schedule_update",
+    "api": {
+      "name": "api_tik_schedule_update",
+      "method": "PUT",
+      "path": "/api/v2/tik/api_tik_schedule_update"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_update",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_schedule_update",
+    "canonicalMcpName": "mcp_tik_schedule_update",
+    "clientFunction": "apiTikScheduleUpdate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:schedule_validate_cron",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_validate_cron",
+    "operationId": "api_tik_schedule_validate_cron",
+    "api": {
+      "name": "api_tik_schedule_validate_cron",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_schedule_validate_cron"
+    },
+    "mcp": {
+      "name": "mcp_tik_schedule_validate_cron",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_schedule_validate_cron",
+    "canonicalMcpName": "mcp_tik_schedule_validate_cron",
+    "clientFunction": "apiTikScheduleValidateCron",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:system_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_list",
+    "operationId": "api_tik_system_list",
+    "api": {
+      "name": "api_tik_system_list",
+      "method": "GET",
+      "path": "/api/v2/tik/api_tik_system_list"
+    },
+    "mcp": {
+      "name": "mcp_tik_system_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_tik_system_list",
+    "canonicalMcpName": "mcp_tik_system_list",
+    "clientFunction": "apiTikSystemList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:system_trigger",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_trigger",
+    "operationId": "api_tik_system_trigger",
+    "api": {
+      "name": "api_tik_system_trigger",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_system_trigger"
+    },
+    "mcp": {
+      "name": "mcp_tik_system_trigger",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_system_trigger",
+    "canonicalMcpName": "mcp_tik_system_trigger",
+    "clientFunction": "apiTikSystemTrigger",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:tick_evaluate",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "tick_evaluate",
+    "operationId": "api_tik_tick_evaluate",
+    "api": {
+      "name": "api_tik_tick_evaluate",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_tick_evaluate"
+    },
+    "mcp": {
+      "name": "mcp_tik_tick_evaluate",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_tick_evaluate",
+    "canonicalMcpName": "mcp_tik_tick_evaluate",
+    "clientFunction": "apiTikTickEvaluate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "id": "tik:workflow_stage_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "workflow_stage_create",
+    "operationId": "api_tik_workflow_stage_create",
+    "api": {
+      "name": "api_tik_workflow_stage_create",
+      "method": "POST",
+      "path": "/api/v2/tik/api_tik_workflow_stage_create"
+    },
+    "mcp": {
+      "name": "mcp_tik_workflow_stage_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_tik_workflow_stage_create",
+    "canonicalMcpName": "mcp_tik_workflow_stage_create",
+    "clientFunction": "apiTikWorkflowStageCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
   }
 ];
 
@@ -706,6 +1762,630 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/tap/api_tap_index_list_refresh",
     "scope": "write",
-    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS"
+    "source": "supratap/doors/indexListDoors.ts:SUPRATAP_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_approve",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_approve",
+    "apiName": "api_tik_approval_approve",
+    "mcpName": "mcp_tik_approval_approve",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_approval_approve",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_get",
+    "apiName": "api_tik_approval_get",
+    "mcpName": "mcp_tik_approval_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_approval_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_list",
+    "apiName": "api_tik_approval_list",
+    "mcpName": "mcp_tik_approval_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_approval_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:approval_reject",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "approval_reject",
+    "apiName": "api_tik_approval_reject",
+    "mcpName": "mcp_tik_approval_reject",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_approval_reject",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:callback_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "callback_list",
+    "apiName": "api_tik_callback_list",
+    "mcpName": "mcp_tik_callback_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_callback_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:catalogue",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "catalogue",
+    "apiName": "api_tik_catalogue",
+    "mcpName": "mcp_tik_catalogue",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_catalogue",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_builtin_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_builtin_list",
+    "apiName": "api_tik_goal_builtin_list",
+    "mcpName": "mcp_tik_goal_builtin_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_builtin_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_create",
+    "apiName": "api_tik_goal_create",
+    "mcpName": "mcp_tik_goal_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_delete",
+    "apiName": "api_tik_goal_delete",
+    "mcpName": "mcp_tik_goal_delete",
+    "method": "DELETE",
+    "path": "/api/v2/tik/api_tik_goal_delete",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_get",
+    "apiName": "api_tik_goal_get",
+    "mcpName": "mcp_tik_goal_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_list",
+    "apiName": "api_tik_goal_list",
+    "mcpName": "mcp_tik_goal_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_goal_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_pause",
+    "apiName": "api_tik_goal_pause",
+    "mcpName": "mcp_tik_goal_pause",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_pause",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_resume",
+    "apiName": "api_tik_goal_resume",
+    "mcpName": "mcp_tik_goal_resume",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_resume",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_run_now",
+    "apiName": "api_tik_goal_run_now",
+    "mcpName": "mcp_tik_goal_run_now",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_goal_run_now",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:goal_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "goal_update",
+    "apiName": "api_tik_goal_update",
+    "mcpName": "mcp_tik_goal_update",
+    "method": "PUT",
+    "path": "/api/v2/tik/api_tik_goal_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:health",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "health",
+    "apiName": "api_tik_health",
+    "mcpName": "mcp_tik_health",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_health",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:retire_async_job_alarms",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "retire_async_job_alarms",
+    "apiName": "api_tik_retire_async_job_alarms",
+    "mcpName": "mcp_tik_retire_async_job_alarms",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_retire_async_job_alarms",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_artifacts",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_artifacts",
+    "apiName": "api_tik_run_artifacts",
+    "mcpName": "mcp_tik_run_artifacts",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_artifacts",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_cancel",
+    "apiName": "api_tik_run_cancel",
+    "mcpName": "mcp_tik_run_cancel",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_run_cancel",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_get",
+    "apiName": "api_tik_run_get",
+    "mcpName": "mcp_tik_run_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_list",
+    "apiName": "api_tik_run_list",
+    "mcpName": "mcp_tik_run_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_logs",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_logs",
+    "apiName": "api_tik_run_logs",
+    "mcpName": "mcp_tik_run_logs",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_run_logs",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:run_retry",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "run_retry",
+    "apiName": "api_tik_run_retry",
+    "mcpName": "mcp_tik_run_retry",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_run_retry",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_bulk_action",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_bulk_action",
+    "apiName": "api_tik_schedule_bulk_action",
+    "mcpName": "mcp_tik_schedule_bulk_action",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_bulk_action",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_cancel",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel",
+    "apiName": "api_tik_schedule_cancel",
+    "mcpName": "mcp_tik_schedule_cancel",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_cancel",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_cancel_all",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_cancel_all",
+    "apiName": "api_tik_schedule_cancel_all",
+    "mcpName": "mcp_tik_schedule_cancel_all",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_cancel_all",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_clone",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_clone",
+    "apiName": "api_tik_schedule_clone",
+    "mcpName": "mcp_tik_schedule_clone",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_clone",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_controls_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_get",
+    "apiName": "api_tik_schedule_controls_get",
+    "mcpName": "mcp_tik_schedule_controls_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_controls_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_controls_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_controls_update",
+    "apiName": "api_tik_schedule_controls_update",
+    "mcpName": "mcp_tik_schedule_controls_update",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_controls_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_create",
+    "apiName": "api_tik_schedule_create",
+    "mcpName": "mcp_tik_schedule_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_delete",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_delete",
+    "apiName": "api_tik_schedule_delete",
+    "mcpName": "mcp_tik_schedule_delete",
+    "method": "DELETE",
+    "path": "/api/v2/tik/api_tik_schedule_delete",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_flags_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_get",
+    "apiName": "api_tik_schedule_flags_get",
+    "mcpName": "mcp_tik_schedule_flags_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_flags_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_flags_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_flags_update",
+    "apiName": "api_tik_schedule_flags_update",
+    "mcpName": "mcp_tik_schedule_flags_update",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_flags_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_get",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_get",
+    "apiName": "api_tik_schedule_get",
+    "mcpName": "mcp_tik_schedule_get",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_get",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_list",
+    "apiName": "api_tik_schedule_list",
+    "mcpName": "mcp_tik_schedule_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_occurrences",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_occurrences",
+    "apiName": "api_tik_schedule_occurrences",
+    "mcpName": "mcp_tik_schedule_occurrences",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_occurrences",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_operation_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_operation_list",
+    "apiName": "api_tik_schedule_operation_list",
+    "mcpName": "mcp_tik_schedule_operation_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_operation_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_pause",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_pause",
+    "apiName": "api_tik_schedule_pause",
+    "mcpName": "mcp_tik_schedule_pause",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_pause",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_preview",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_preview",
+    "apiName": "api_tik_schedule_preview",
+    "mcpName": "mcp_tik_schedule_preview",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_preview",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_resume",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_resume",
+    "apiName": "api_tik_schedule_resume",
+    "mcpName": "mcp_tik_schedule_resume",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_resume",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_run_now",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_run_now",
+    "apiName": "api_tik_schedule_run_now",
+    "mcpName": "mcp_tik_schedule_run_now",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_run_now",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_tick_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_tick_list",
+    "apiName": "api_tik_schedule_tick_list",
+    "mcpName": "mcp_tik_schedule_tick_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_schedule_tick_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_update",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_update",
+    "apiName": "api_tik_schedule_update",
+    "mcpName": "mcp_tik_schedule_update",
+    "method": "PUT",
+    "path": "/api/v2/tik/api_tik_schedule_update",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:schedule_validate_cron",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "schedule_validate_cron",
+    "apiName": "api_tik_schedule_validate_cron",
+    "mcpName": "mcp_tik_schedule_validate_cron",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_schedule_validate_cron",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:system_list",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_list",
+    "apiName": "api_tik_system_list",
+    "mcpName": "mcp_tik_system_list",
+    "method": "GET",
+    "path": "/api/v2/tik/api_tik_system_list",
+    "scope": "read",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:system_trigger",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "system_trigger",
+    "apiName": "api_tik_system_trigger",
+    "mcpName": "mcp_tik_system_trigger",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_system_trigger",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:tick_evaluate",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "tick_evaluate",
+    "apiName": "api_tik_tick_evaluate",
+    "mcpName": "mcp_tik_tick_evaluate",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_tick_evaluate",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:tik:workflow_stage_create",
+    "capability": "supratik",
+    "slug": "tik",
+    "operation": "workflow_stage_create",
+    "apiName": "api_tik_workflow_stage_create",
+    "mcpName": "mcp_tik_workflow_stage_create",
+    "method": "POST",
+    "path": "/api/v2/tik/api_tik_workflow_stage_create",
+    "scope": "write",
+    "source": "supratik/doors/operations.ts:SUPRATIK_OPERATIONS"
   }
 ];

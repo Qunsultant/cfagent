@@ -402,3 +402,4 @@ Deterministic options-run history code moved whole-file into
 delegate re-export only, archived after importers move to the
 barrel (named follow-on). Retiring the legacy `options:last_runs`
 writer cache is likewise a named follow-on, not claimed here.
+Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.

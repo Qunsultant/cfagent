@@ -1,7 +1,7 @@
 /**
  * SupraExe trading MCP doors — Declared Doors (supravia-SW-11).
  * The eight trading tools formerly registered as mesh-door
- * command classes declare once here; registerDoors owns direct
+ * command classes declare once here; registerMcpOperations owns direct
  * registerTool, the SupraSec gate, audit-once, OTEL span.
  * Parity: same names, descriptions, schemas, scopes
  * (mcp:trade proposals/approval, mcp:read reads/status — static
@@ -18,8 +18,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
-import { defineDoor, doorMcpToolMetadata } from "@supra/via/define-door";
-import { registerDoors, type AnyDoorDeclaration } from "@supra/via/doors";
+import { defineOperation, operationMcpToolMetadata } from "@supra/via/define-operation";
+import { registerMcpOperations, type AnyOperationDeclaration } from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import { resolveTenantBrokerSelection } from "../../../services/tenantProviders";
@@ -83,8 +83,8 @@ const base = {
   execution: "sync" as const,
 };
 
-export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
-  defineDoor({
+export const TRADING_DOORS: readonly AnyOperationDeclaration[] = [
+  defineOperation({
     ...base,
     operation: "propose_stock_trade",
     apiName: "propose_stock_trade",
@@ -119,7 +119,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "propose_options_trade",
     apiName: "propose_options_trade",
@@ -155,7 +155,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     execution: "supraflo" as const,
     operation: "get_trading_accounts",
@@ -183,7 +183,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     execution: "supraflo" as const,
     operation: "get_trading_positions",
@@ -216,7 +216,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     execution: "supraflo" as const,
     operation: "get_trading_quote",
@@ -249,7 +249,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "start_trade_approval",
     apiName: "start_trade_approval",
@@ -282,7 +282,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "decide_trade_approval",
     apiName: "decide_trade_approval",
@@ -310,7 +310,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     execution: "supraflo" as const,
     operation: "get_trade_approval_status",
@@ -338,7 +338,7 @@ export const TRADING_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "slack_send_pre_trade_approval",
     apiName: "slack_send_pre_trade_approval",
@@ -387,7 +387,7 @@ export const TRADING_OPERATIONS: readonly TradingOperation[] = TRADING_DOORS.map
     door.handler(door.inputSchema.parse(input ?? {}) as never, context),
 }));
 
-export const TRADING_MCP_TOOL_METADATA = doorMcpToolMetadata(TRADING_DOORS);
+export const TRADING_MCP_TOOL_METADATA = operationMcpToolMetadata(TRADING_DOORS);
 
 export function isTradingTool(name: string): boolean {
   return TRADING_DOORS.some((door) => door.mcpName === name);
@@ -408,7 +408,7 @@ export function registerTradingMcpTools(
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
-  registerDoors(server, env, caller, TRADING_DOORS, {
+  registerMcpOperations(server, env, caller, TRADING_DOORS, {
     submitQueued: ({ env: jobEnv, ownerLogin, toolName, payload, runner }) =>
       submitSupraFloMcpJob({
         env: jobEnv,

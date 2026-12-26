@@ -174,11 +174,11 @@ messages are not fallback context.
 (v) registerTool ratchet (#8333, supravia-SW-11): derived census
     of hand `.registerTool(` call sites in src/** outside the one
     approved registrar home
-    src/supra/supravia/doors/registerDoors.ts (generated-header and
+    src/supra/supravia/gateway/registerMcpOperations.ts (generated-header and
     deprecated files exempt, comments/strings not counted). Total
     and per-file counts never increase (renames carry their base
     count); no hand allowlist/baseline — existing hand sites only
-    shrink as families migrate to defineDoor/registerDoors or the
+    shrink as families migrate to defineOperation/registerMcpOperations or the
     generated gateway, end state wrapper only. Extends, never
     duplicates, check (u) manual-surface gate (#8695). Alias and
     bracket forms (server["registerTool"](, const rt =
@@ -1160,7 +1160,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "Exemption is proven only: @generated/DO NOT EDIT header, "
                 "exact definition name/dir declaring "
                 "identity/operations/data/ui/test markers, or "
-                "defineDoor/defineOperation in the same file"
+                "defineOperation in the same file"
             )
         elif _definition_exact_name(path) and _missing_definition_markers(content):
             failures.append(
@@ -1272,7 +1272,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 f"(u) capability definition: hand operation registry in "
                 f"{path} ({pattern}) — declare operations once via "
-                "defineDoor/defineOperation in the capability definition "
+                "defineOperation in the capability definition "
                 "and generate API/MCP/catalogue/tests via the one CTO "
                 "pipeline (#8116/#8695/#8743); expanding or renaming a "
                 "manual registry is not a bypass, removing it passes. "
@@ -1311,7 +1311,7 @@ _REGISTER_TOOL_RE = re.compile(
     r"|\[\s*registerTool\s*\]\s*\("
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
-_APPROVED_REGISTRAR = "src/supra/supravia/doors/registerDoors.ts"
+_APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:
@@ -1365,8 +1365,8 @@ def _register_tool_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 "(v) registerTool ratchet: hand registerTool in "
                 f"{path} {allowed}->{head_census[path]} — declare the "
-                "operation once with defineDoor/defineOperation and "
-                "register through registerDoors/the generated gateway "
+                "operation once with defineOperation and "
+                "register through registerMcpOperations/the generated gateway "
                 "(#8333, supravia-SW-11); hand registerTool outside "
                 f"{_APPROVED_REGISTRAR} only shrinks, no allowlist"
             )

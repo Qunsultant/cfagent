@@ -57,10 +57,7 @@
  */
 import { z } from "zod";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
-import {
-  deliveryOutcomeRecordId,
-  type DeliveryOutcomeRecorder,
-} from "@supra/rec/ports";
+import { deliveryOutcomeRecordId, type DeliveryOutcomeRecorder } from "@supra/rec/ports";
 import type { MessageProducer } from "../../../messaging/messagingPorts";
 import type { PubRetryPolicy } from "@supra/set";
 import { deliverOnce } from "../core/deliver";
@@ -107,12 +104,7 @@ export type SupraPubSendInput = z.infer<typeof SupraPubSendInputSchema>;
 export const SupraPubSendOutputSchema = z
   .object({
     ok: z.boolean(),
-    status: z.enum([
-      "delivered",
-      "already_delivered",
-      "failed",
-      "not_configured",
-    ]),
+    status: z.enum(["delivered", "already_delivered", "failed", "not_configured"]),
     channel: z.enum(["slack", "email", "webhook", "social"]),
     error: z.string().optional(),
   })
@@ -126,7 +118,7 @@ export type SupraPubSendOutput = z.infer<typeof SupraPubSendOutputSchema>;
  * Only the identity fields the door authorizes on — never a
  * session or credential.
  */
-export interface SupraPubDoorCaller {
+export interface SupraPubOperationCaller {
   userLogin: string;
   principalKind: string;
   /**
@@ -159,13 +151,9 @@ export interface SupraPubSendSlackDelivery {
  */
 export interface SupraPubSendDeps {
   suppressor?: AsyncDeliverySuppressor;
-  slackSend?: (
-    delivery: SupraPubSendSlackDelivery,
-  ) => Promise<{ ok: boolean; error?: string }>;
+  slackSend?: (delivery: SupraPubSendSlackDelivery) => Promise<{ ok: boolean; error?: string }>;
   emailTransport?: DeliveryTransportPort<EmailMessage> | null;
-  resolveDefaultDestination?: (
-    channel: "slack" | "email",
-  ) => Promise<string | undefined>;
+  resolveDefaultDestination?: (channel: "slack" | "email") => Promise<string | undefined>;
   validateEmailRecipient?: (
     email: string,
     allowedDomainsCsv?: string,
@@ -211,23 +199,20 @@ function escapeHtml(text: string): string {
  */
 async function supraSetDefaultDestination(
   env: unknown,
-  caller: SupraPubDoorCaller,
+  caller: SupraPubOperationCaller,
   channel: "slack" | "email",
 ): Promise<string | undefined> {
   const db = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
   if (!db) return undefined;
   try {
-    const { createSupraSetSettingsStore, readSupraSetSettings } =
-      await import("@supra/set");
+    const { createSupraSetSettingsStore, readSupraSetSettings } = await import("@supra/set");
     const read = await readSupraSetSettings(
       createSupraSetSettingsStore(db as never),
       caller.userLogin,
       "pipeline",
     );
     const key =
-      channel === "slack"
-        ? "pipeline.delivery.slackChannel"
-        : "pipeline.delivery.emailTo";
+      channel === "slack" ? "pipeline.delivery.slackChannel" : "pipeline.delivery.emailTo";
     const value = read.settings[key]?.trim();
     return value ? value : undefined;
   } catch {
@@ -244,7 +229,7 @@ async function supraSetDefaultDestination(
 export async function supraPubSend(
   env: unknown,
   input: SupraPubSendInput,
-  caller: SupraPubDoorCaller | null | undefined,
+  caller: SupraPubOperationCaller | null | undefined,
   deps?: SupraPubSendDeps,
 ): Promise<SupraPubSendOutput> {
   const { channel } = input;
@@ -283,9 +268,7 @@ export async function supraPubSend(
     const slackSend =
       deps?.slackSend ??
       (async (delivery: SupraPubSendSlackDelivery) => {
-        const { createSlackTransport } = await import(
-          "../adapters/slackTransport"
-        );
+        const { createSlackTransport } = await import("../adapters/slackTransport");
         return createSlackTransport(env).send(delivery);
       });
     const tenantId = caller.executionContext?.tenantId?.trim();
@@ -307,11 +290,9 @@ export async function supraPubSend(
     }
     const validate =
       deps?.validateEmailRecipient ??
-      (await import("@supra/sec/throttle/webhookReplay"))
-        .validateEmailRecipient;
-    const allowedDomains = (
-      env as { EMAIL_TO_ALLOWED_DOMAINS?: string } | null | undefined
-    )?.EMAIL_TO_ALLOWED_DOMAINS;
+      (await import("@supra/sec/throttle/webhookReplay")).validateEmailRecipient;
+    const allowedDomains = (env as { EMAIL_TO_ALLOWED_DOMAINS?: string } | null | undefined)
+      ?.EMAIL_TO_ALLOWED_DOMAINS;
     const check = validate(destination, allowedDomains);
     if (!check.ok) {
       return result(channel, "failed", check.reason);
@@ -319,9 +300,7 @@ export async function supraPubSend(
     const emailTransport =
       deps && "emailTransport" in deps
         ? deps.emailTransport
-        : (await import("../adapters/emailTransport")).createEmailTransport(
-            env as never,
-          );
+        : (await import("../adapters/emailTransport")).createEmailTransport(env as never);
     if (!emailTransport) {
       return result(
         channel,
@@ -342,16 +321,10 @@ export async function supraPubSend(
   let suppressor = deps?.suppressor;
   if (!suppressor) {
     try {
-      const { createSupraPubSuppressor } = await import(
-        "../core/suppressor"
-      );
+      const { createSupraPubSuppressor } = await import("../core/suppressor");
       suppressor = createSupraPubSuppressor(env);
     } catch (err) {
-      return result(
-        channel,
-        "failed",
-        err instanceof Error ? err.message : String(err),
-      );
+      return result(channel, "failed", err instanceof Error ? err.message : String(err));
     }
   }
   const attempt = deps?.attempt ?? 1;
@@ -400,17 +373,12 @@ export async function supraPubSend(
     try {
       const { publishDeliveryRetry, resolveDeliveryRetryPolicy } =
         await import("../adapters/deliveryRetry");
-      const policy =
-        deps?.retryPolicy ??
-        (await resolveDeliveryRetryPolicy(env, caller.userLogin));
+      const policy = deps?.retryPolicy ?? (await resolveDeliveryRetryPolicy(env, caller.userLogin));
       if (policy.enabled && attempt < policy.maxAttempts) {
         let producer = deps?.retryProducer;
         if (producer === undefined) {
-          const { createMessagingPorts } = await import(
-            "../../../messaging/createMessagingPorts"
-          );
-          producer =
-            createMessagingPorts(env as never)?.producer ?? null;
+          const { createMessagingPorts } = await import("../../../messaging/createMessagingPorts");
+          producer = createMessagingPorts(env as never)?.producer ?? null;
         }
         await publishDeliveryRetry({
           producer,
@@ -432,4 +400,3 @@ export async function supraPubSend(
   }
   return result(channel, delivered.status, delivered.error);
 }
-

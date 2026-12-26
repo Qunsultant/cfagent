@@ -25,7 +25,7 @@
  */
 import { z } from "zod";
 import { SupraPubDoorError } from "./doorError";
-import type { SupraPubDoorCaller } from "./sendDoors";
+import type { SupraPubOperationCaller } from "./sendDoors";
 
 export const SupraPubSlackTransactionSnapInputSchema = z
   .object({
@@ -80,14 +80,10 @@ export const SupraPubSlackTransactionSnapOutputSchema = z
 type SnapInput = z.infer<typeof SupraPubSlackTransactionSnapInputSchema>;
 
 function requireCaller(
-  caller: SupraPubDoorCaller | null | undefined,
-): SupraPubDoorCaller {
+  caller: SupraPubOperationCaller | null | undefined,
+): SupraPubOperationCaller {
   if (!caller) {
-    throw new SupraPubDoorError(
-      401,
-      "unauthenticated",
-      "Unauthorized: Please log in.",
-    );
+    throw new SupraPubDoorError(401, "unauthenticated", "Unauthorized: Please log in.");
   }
   return caller;
 }
@@ -95,22 +91,16 @@ function requireCaller(
 export async function supraPubSlackTransactionSnap(
   env: unknown,
   input: SnapInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   const who = requireCaller(caller);
   const { dispatchTransactionSnapViaDoor } = await import("./snapDoor");
-  const result = await dispatchTransactionSnapViaDoor(
-    env as never,
-    who.userLogin,
-    input,
-  );
+  const result = await dispatchTransactionSnapViaDoor(env as never, who.userLogin, input);
   // Projected: slackWebhookUrl and screenshotBase64 from the
   // agent result are never returned by this door.
   return {
     success: result.success,
-    ...(result.transactionId !== undefined
-      ? { transactionId: result.transactionId }
-      : {}),
+    ...(result.transactionId !== undefined ? { transactionId: result.transactionId } : {}),
     ...(result.symbol !== undefined ? { symbol: result.symbol } : {}),
     ...(result.url !== undefined ? { url: result.url } : {}),
     ...(result.channel !== undefined ? { channel: result.channel } : {}),

@@ -31,7 +31,7 @@ module.exports = {
       from: { path: "^src/(?!agents/nlq)" },
       to: { path: "nlq" },
     },
-    { name: "no-doors", severity: "error", from: {}, to: { path: "/doors/", pathNot: "^src/supra/supravia/doors/index\\.ts$" } },
+    { name: "no-doors", severity: "error", from: {}, to: { path: "/doors/", pathNot: "^src/supra/supravia/gateway/index\\.ts$" } },
     {
       name: "no-legacy-command",
       severity: "error",
