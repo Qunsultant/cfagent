@@ -1,0 +1,78 @@
+{
+  "steps": [
+    {
+      "id": "policy",
+      "command": ["bash", "scripts/ci/verify-tier1.sh"],
+      "required": true,
+      "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch"
+    },
+    {
+      "id": "format",
+      "command": ["npm", "run", "qa:format"],
+      "required": true,
+      "fix": "Run prettier on changed files"
+    },
+    {
+      "id": "typecheck",
+      "command": ["npm", "run", "typecheck"],
+      "required": true,
+      "fix": "Fix type errors at definition"
+    },
+    {
+      "id": "related-tests",
+      "command": ["npx", "vitest", "run", "--changed"],
+      "required": true,
+      "fix": "Fix failing related tests"
+    },
+    {
+      "id": "gen-check",
+      "command": ["node", "scripts/ci/gen-check.mjs"],
+      "required": true,
+      "fix": "Regenerate gen:all, commit output"
+    },
+    {
+      "id": "validator",
+      "command": ["node", "scripts/ci/validate-definitions.mjs"],
+      "required": true,
+      "fix": "Fix definition coded DEF_* errors"
+    },
+    {
+      "id": "archive-census",
+      "command": ["node", "scripts/ci/archive-census.mjs"],
+      "required": true,
+      "fix": "Name successor / shrink census"
+    },
+    {
+      "id": "pr-preflight",
+      "command": [
+        "node",
+        "scripts/ci/pr-preflight.mjs",
+        "--base",
+        "{base}",
+        "--head",
+        "{head}",
+        "--body-file",
+        "{bodyFile}",
+        "--title",
+        "{title}",
+        "--labels",
+        "{labels}"
+      ],
+      "required": true,
+      "fix": "Run with --body-file <pr-body.md> --title <real title> --labels lane:<lane>,auto-merge; apply every FIX line (body lines, Relevant documents same PR, merge-tree/catalog/migration) before push",
+      "skipIfMissing": ["bodyFile"]
+    },
+    {
+      "id": "journeys-dry",
+      "command": ["node", "scripts/ci/live-proof.mjs", "--suite", "journeys", "--dry-run"],
+      "required": true,
+      "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+    },
+    {
+      "id": "enrollment-sim",
+      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
+      "required": true,
+      "fix": "Wait pending, fail red, enroll green"
+    }
+  ]
+}

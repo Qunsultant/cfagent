@@ -53,7 +53,7 @@ Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architect
 
 Stock screens run through the engine (`src/workflows/runStockScreenViaEngine.ts`,
 `src/services/goalDrivenScreen.ts`) on R2 workflow residency (A3, #6798):
-the Equity Hub, the screeners tab, and the goal-screen tab render them. The
+the Stock Hub, the screeners tab, and the goal-screen tab render them. The
 goal screen is job `goalScreen` with quota/plan/ledger legs (PRD-GOALSCR,
 live).
 
@@ -158,7 +158,7 @@ that reader's validation, not copied into this document as a second list.
 
 | Product               | Complete features                                                                                      | Evidence                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Stock screens         | Engine screen runs; Equity Hub, screeners tab; goal-screen tab with quota/plan/ledger legs              | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
+| Stock screens         | Engine screen runs; Stock Hub, screeners tab; goal-screen tab with quota/plan/ledger legs              | `src/workflows/runStockScreenViaEngine.ts`, `src/services/goalDrivenScreen.ts`, PRD-STKSCR/PRD-GOALSCR live |
 | Options screens       | Strategy screens; options reports; premium path; per-broker chain pulls through SupraTap               | `optionsPipelineJobs`, `optionsChainPipelineJobs`, PRD-OPTSCR/PRD-OPTCHN live                               |
 | OODA research         | `analyze.ooda` + evaluate stage; ooda view                                                             | Job `research`/`oodares`, PRD-OODA live                                                                     |
 | Opportunity hunt      | Feed → evaluate → generate → deliver                                                                   | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live                                                         |
