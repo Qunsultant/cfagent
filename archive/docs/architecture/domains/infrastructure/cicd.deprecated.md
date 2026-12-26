@@ -1,3 +1,4 @@
+<!-- @deprecated superseded-by: docs/architecture/domains/cicd/machinery-reference.md (#8758 slice 1; CI/CD own domain) -->
 # CI/CD machinery reference
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -45,7 +46,6 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/deletion-watchdog.yml.deprecated` | Deletion watchdog | Retired: consolidated into `watchdog.yml` (`watch-deletions` job, #6578); backstop for file deletions landing on main (#1894) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/deploy.yml` | Deploy NextGenTP | Build & deploy to Cloudflare, secret sync, release tag, post-deploy QA; binds to the queue-validated tree via push to main (#7096) | push (main), workflow_dispatch | — | TekHub (CTO) | active |
 | `archive/.github/workflows/ops-dispatch.yml.deprecated` | Ops dispatch | Retired 2026-12-23: manual migration duplicates deploy pre-deploy `drizzle-kit migrate`; clean/reseed is a SupraFlo job (S7); Public.com MCP probe artifact had no consumer | — (never runs) | — | CDO | retired |
-| `.github/workflows/supraops-qa.yml` | SupraOps QA | Generated/static quality gates (ts-morph, ast-grep, Knip, dependency-cruiser, Stryker, fast-check) over the capability tree | pull_request, merge_group | — | SupraOps (COO lane) | active |
 | `.github/workflows/cobit-scorecard.yml` | Governance scorecard | Monthly governance scorecard posted to epic #1872 (#1893) | schedule (1st, 14:00 UTC), workflow_dispatch | — | CISO (governance) | active |
 | `.github/workflows/auto-update-prs-app.yml.deprecated` | Auto Update Open PRs | Retired legacy branch updater: manual-only since the queue landed; enrollment duplicated in `auto-merge-trusted.yml`; its merge-commit branch updates were the #1748 hazard. Inert (`.deprecated` suffix — GitHub Actions runs only `.yml`/`.yaml`) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/ci-failure-self-heal.yml.deprecated` | Workflow Failure Watch | Retired: superseded by `watchdog.yml` (`workflow-failures` target, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
@@ -54,7 +54,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/dependency-audit.yml.deprecated` | Scheduled Dependency Audit | Retired: superseded by `watchdog.yml` (`dependency-audit` target, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/close-merged-issues.yml.deprecated` | Close merged issues | Retired: superseded by `pr-closed.yml` (`close-merged` job, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/pr-closure-watchdog.yml.deprecated` | PR Closure Watchdog | Retired: superseded by `pr-closed.yml` (`closure-watchdog` job, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
-| `archive/.github/workflows/d1-regenerate.yml.deprecated` | Regenerate D1 | Retired: superseded by `ops-dispatch.yml` (`d1-regenerate` operation, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
+| `.github/workflows/d1-regenerate.yml.deprecated` | Regenerate D1 | Retired: superseded by `ops-dispatch.yml` (`d1-regenerate` operation, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/probe-public-mcp-schema.yml.deprecated` | Probe external MCP Schema | Retired: superseded by `ops-dispatch.yml` (`probe-public-mcp-schema` operation, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `archive/workflows/main-audit.yml.deprecated` | Main audit | Retired: superseded by the protectmain ruleset (direct pushes impossible); inert, archive-moved out of the workflows directory | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `archive/workflows/self-heal-fixer-nocopilot.yml.deprecated` | Self-heal fixer (no-Copilot stub) | Retired inert no-op stub, superseded by the Muse fixer pollers (#7096); archive-moved out of the workflows directory | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
@@ -82,7 +82,6 @@ The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 | Key | Allowed values | Current value | Effect |
 |---|---|---|---|
 | `_comment` | free text | (file header) | Documents the file's role; no behavioral effect |
-| `_enrollment_comment` | free text | (rationale note) | Documents the enrollment policy declaration (#8454); no behavioral effect |
 | `label` | string (label name) | `auto-merge` | Label applied to PRs eligible for automation |
 | `sweepLimit` | positive integer | `100` | Maximum PRs evaluated per enrollment sweep |
 | `_excludedAuthors_comment` | free text | (rationale note) | Documents why `excludedAuthors` exists; no behavioral effect |
@@ -465,18 +464,6 @@ the mechanism PR itself shrinks the manual-test census under
 check (r). `registerTool` (CBO #8333), check (p) (CEO #8450), and
 residency (COO #8716) remain their owners' gates, serial after
 this slice where they touch the same file.
-
-Definition-conformance + residency extension (#8716, owner exact
-bypass 2026-12-26): check (u) exemption is proven only — generator-
-naming header, structured definition keys, or a conforming
-defineDoor/defineOperation declaration; retired entries,
-push-expansion, and fake generated projections fail even beside a
-conforming declaration. Check (q) requires named evidence for
-`Generation: generated`. Check (v) counts registerTool alias and
-bracket forms. Check (w) derives the residency census outside
-`src/supra/<capability>/` per family (allowlist
-`config/residency.json`, trusted-base read): never up, strictly
-down on capability-code PRs until zero.
 
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and

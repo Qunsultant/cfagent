@@ -1,3 +1,4 @@
+# @deprecated superseded-by: scripts/ci/pr_closure/ (#8758 slice 1)
 #!/usr/bin/env python3
 """Verify PR / Branch Closure Anti-Work-Loss Guardrail (issue #3437, gitops §11, §24).
 
@@ -953,7 +954,7 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
 # the classic zero-diff check reopens it forever (#8402). The governed
 # exit is a structured disposition comment, never a label:
 #   Closure-Disposition: rejected reason=<why the delta is discarded>
-# authored by a repo MEMBER/OWNER/COLLABORATOR who is not the PR author
+# authored by a repo MEMBER/OWNER who is not the PR author
 # (approver != proposer; authorship/association from GitHub comment
 # records in the bundle -- free text proves nothing). The discarded
 # delta stays named in the watchdog alert history and the disposition
@@ -969,7 +970,7 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
     Bundle: {old_pr, old_author, old_files,
     old_comments: [{author, author_association, body}]}.
     PASS iff a structured rejected disposition with a named reason is
-    authored by a MEMBER/OWNER/COLLABORATOR other than the PR author.
+    authored by a MEMBER/OWNER other than the PR author.
     """
     old_pr = int(bundle.get("old_pr") or 0)
     old_author = str(bundle.get("old_author") or "")
@@ -991,9 +992,9 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
                 f"disposition by @{author or 'unknown'})"
             )
             continue
-        if association not in ("MEMBER", "OWNER", "COLLABORATOR"):
+        if association not in ("MEMBER", "OWNER"):
             reasons.append(
-                "closure disposition author must be a repo MEMBER/OWNER/COLLABORATOR "
+                "closure disposition author must be a repo MEMBER/OWNER "
                 f"(@{author} association {association or 'unknown'})"
             )
             continue
@@ -1002,7 +1003,7 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
     if not approver and not reasons:
         reasons.append(
             "no structured Closure-Disposition: rejected reason=<...>"
-            " comment by a MEMBER/OWNER/COLLABORATOR other than the PR author"
+            " comment by a MEMBER/OWNER other than the PR author"
         )
     safe = bool(approver) and not reasons
     return {

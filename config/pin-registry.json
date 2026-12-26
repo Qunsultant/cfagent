@@ -59,7 +59,7 @@
         ".github/workflows",
         "config/auto-merge.json",
         "config/watchdogs.json",
-        "docs/architecture/domains/infrastructure/cicd.md"
+        "docs/architecture/domains/cicd/machinery-reference.md"
       ]
     },
     {
@@ -72,7 +72,7 @@
       "kind": "pin",
       "triggers": [
         "src/agents/orchestrator",
-        "docs/architecture/planning/transition/deprecations.md",
+        "docs/architecture/adr/deprecations/consolidated-deprecations.md",
         "src/mcps/openaimp/commands.ts",
         "src/services/platformDomainCommands.ts",
         "src/services/platformCommandRegistry.ts"

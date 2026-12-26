@@ -1,72 +1,69 @@
 {
- "description": "Doc-sync mapping registry: PR document requirements defined here, enforced by Policy Gate check (o). Code path patterns -> owning documentation. docsAll: every listed doc required in diff; docsAny: at least one; docsGroups: each named group requires at least one matching path pattern in diff. Capability minimum (owner 2026-12-25, #8685): capability doc + SupraWay doc + plan + solution doc, plus every other relevant document named on the PR 'Relevant documents:' line (gate-verified in-diff). Missing required doc fails named. Exemption only via 'Process documentation impact: none — <reason>'. Capability rules use {cap} template from src/supra/<cap>/ — never hand-list capabilities.",
- "exemption": {
-  "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[—–-]\\s*\\S.{9,}",
-  "description": "Exempt only with an explicit reason of at least 10 characters after 'none —'."
- },
- "rules": [
-  {
-   "code": [
-    "src/supra/{cap}/**"
-   ],
-   "docsAll": [
-    "docs/supra/{cap}.md",
-    "docs/supra/supraways/{cap}-supraway.md",
-    "docs/architecture/solution/{cap}-solution.md"
-   ],
-   "docsGroups": [
+  "description": "Doc-sync mapping registry: PR document requirements defined here, enforced by Policy Gate check (o). Code path patterns -> owning documentation. docsAll: every listed doc required in diff; docsAny: at least one; docsGroups: each named group requires at least one matching path pattern in diff. Capability minimum (owner 2026-12-25, #8685): capability doc + SupraWay doc + plan + solution doc, plus every other relevant document named on the PR 'Relevant documents:' line (gate-verified in-diff). Missing required doc fails named. Exemption only via 'Process documentation impact: none \u2014 <reason>'. Capability rules use {cap} template from src/supra/<cap>/ \u2014 never hand-list capabilities.",
+  "exemption": {
+    "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[\u2014\u2013-]\\s*\\S.{9,}",
+    "description": "Exempt only with an explicit reason of at least 10 characters after 'none \u2014'."
+  },
+  "rules": [
     {
-     "any": [
-      "docs/plans/{cap}-plan.md",
-      "docs/plans/{cap}*.md",
-      "docs/plans/**/{cap}*.md",
-      "docs/plans/*{cap}*.md"
-     ],
-     "id": "plan"
+      "code": ["src/supra/{cap}/**"],
+      "docsAll": [
+        "docs/supra/{cap}.md",
+        "docs/supra/supraways/{cap}-supraway.md",
+        "docs/architecture/solution/{cap}-solution.md"
+      ],
+      "docsGroups": [
+        {
+          "any": [
+            "docs/plans/{cap}-plan.md",
+            "docs/plans/{cap}*.md",
+            "docs/plans/**/{cap}*.md",
+            "docs/plans/*{cap}*.md"
+          ],
+          "id": "plan"
+        }
+      ],
+      "id": "supra-capability",
+      "owner": "minimum four: capability doc + SupraWay doc + plan + solution doc (each missing one fails named), plus every relevant document named on the PR Relevant documents line"
+    },
+    {
+      "code": [".github/workflows/**", "scripts/ci/**"],
+      "docsAny": ["docs/architecture/domains/cicd/machinery-reference.md", "docs/agents/gitops.md"],
+      "id": "cicd",
+      "owner": "CI/CD machinery reference / gitops rulebook"
+    },
+    {
+      "code": ["src/config/**", "config/**"],
+      "docsAny": [
+        "docs/supra/supraset.md",
+        "docs/architecture/solution/supraset-solution.md",
+        "docs/agents/gitops.md",
+        "docs/architecture/domains/cicd/machinery-reference.md",
+        "docs/agents/documentation-promotion.md"
+      ],
+      "id": "config",
+      "owner": "SupraSet configuration capability"
+    },
+    {
+      "code": ["scripts/**"],
+      "docsAny": [
+        "docs/agents/gitops.md",
+        "docs/agents/process-index.md",
+        "docs/architecture/domains/cicd/machinery-reference.md"
+      ],
+      "id": "process",
+      "owner": "process index / gitops"
+    },
+    {
+      "code": ["scripts/ci/pr_closure/**", "scripts/ci/shared/**", "config/ci/pr-closure.json"],
+      "docsAny": [
+        "docs/architecture/domains/cicd/machinery-reference.md",
+        "docs/agents/gitops.md",
+        "docs/supra/supraops.md"
+      ],
+      "id": "pr-closure",
+      "owner": "CI/CD machinery reference / gitops closure policy / SupraOps"
     }
-   ],
-   "id": "supra-capability",
-   "owner": "minimum four: capability doc + SupraWay doc + plan + solution doc (each missing one fails named), plus every relevant document named on the PR Relevant documents line"
-  },
-  {
-   "code": [
-    ".github/workflows/**",
-    "scripts/ci/**"
-   ],
-   "docsAny": [
-    "docs/architecture/domains/infrastructure/cicd.md",
-    "docs/agents/gitops.md"
-   ],
-   "id": "cicd",
-   "owner": "CI/CD machinery reference / gitops rulebook"
-  },
-  {
-   "code": [
-    "src/config/**",
-    "config/**"
-   ],
-   "docsAny": [
-    "docs/supra/supraset.md",
-    "docs/architecture/solution/supraset-solution.md",
-    "docs/agents/gitops.md",
-    "docs/architecture/domains/infrastructure/cicd.md",
-    "docs/agents/documentation-promotion.md"
-   ],
-   "id": "config",
-   "owner": "SupraSet configuration capability"
-  },
-  {
-   "code": [
-    "scripts/**"
-   ],
-   "docsAny": [
-    "docs/agents/gitops.md",
-    "docs/agents/process-index.md",
-    "docs/architecture/domains/infrastructure/cicd.md"
-   ],
-   "id": "process",
-   "owner": "process index / gitops"
-  }
- ],
- "version": 2
+  ],
+  "version": 2
 }

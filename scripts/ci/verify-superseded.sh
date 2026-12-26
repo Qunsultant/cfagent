@@ -15,5 +15,5 @@ if [ $# -lt 1 ]; then
   exit 1
 fi
 
-python3 scripts/ci/verify_pr_closure.py "$@"
+PYTHONPATH=scripts/ci python3 -m pr_closure "$@"
 

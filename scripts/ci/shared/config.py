@@ -1,0 +1,80 @@
+"""Shared CI config loading (one-way helper, #8758).
+
+Policy lives in config/ci/*.json, never as literals in code/YAML.
+This module validates the pr-closure policy shape and fails closed
+on any missing or mistyped field.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any, Dict
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_POLICY_PATH = _REPO_ROOT / "config" / "ci" / "pr-closure.json"
+
+
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(f"config/ci/pr-closure.json: {message}")
+
+
+def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
+    """Load and schema-validate the PR-closure policy.
+
+    PR_CLOSURE_POLICY overrides the path (tests/replay); the default
+    is the repo config home. Any shape error raises, failing closed.
+    """
+    policy_path = Path(path or os.environ.get("PR_CLOSURE_POLICY") or _POLICY_PATH)
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    _require(isinstance(policy, dict), "top level must be an object")
+    _require(policy.get("version") == 1, "version must be 1")
+    allowance = policy.get("allowance") or {}
+    _require(
+        isinstance(allowance.get("prefixes"), list)
+        and all(isinstance(p, str) for p in allowance["prefixes"]),
+        "allowance.prefixes must be a list of strings",
+    )
+    _require(
+        isinstance(allowance.get("suffixes"), list)
+        and all(isinstance(s, str) for s in allowance["suffixes"]),
+        "allowance.suffixes must be a list of strings",
+    )
+    _require(
+        isinstance(policy.get("sensitive_path_pattern"), str)
+        and bool(policy["sensitive_path_pattern"]),
+        "sensitive_path_pattern must be a non-empty string",
+    )
+    _require(
+        isinstance(policy.get("absorption_kinds"), list)
+        and bool(policy["absorption_kinds"])
+        and all(isinstance(k, str) for k in policy["absorption_kinds"]),
+        "absorption_kinds must be a non-empty list of strings",
+    )
+    labels = policy.get("labels") or {}
+    superseded = labels.get("superseded") or {}
+    for field in ("name", "color", "description"):
+        _require(
+            isinstance(superseded.get(field), str) and bool(superseded[field]),
+            f"labels.superseded.{field} must be a non-empty string",
+        )
+    _require(
+        isinstance(labels.get("unmerged_work_detected"), str)
+        and bool(labels["unmerged_work_detected"]),
+        "labels.unmerged_work_detected must be a non-empty string",
+    )
+    workflow = policy.get("workflow") or {}
+    for field in (
+        "proof_comment_file",
+        "bundle_file",
+        "alert_file",
+        "old_text_file",
+        "successor_body_file",
+        "disposition_bundle_file",
+    ):
+        _require(
+            isinstance(workflow.get(field), str) and bool(workflow[field]),
+            f"workflow.{field} must be a non-empty string",
+        )
+    return policy

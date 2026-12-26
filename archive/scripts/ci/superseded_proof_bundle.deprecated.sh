@@ -1,3 +1,4 @@
+# @deprecated superseded-by: scripts/ci/pr_closure/bundle.py (#8758 slice 1)
 #!/usr/bin/env bash
 # Build a successor-proof bundle JSON for verify_pr_closure.py (#8112).
 # Usage: superseded_proof_bundle.sh <old_pr> <successor_pr[,successor_pr...]> <bundle.json>

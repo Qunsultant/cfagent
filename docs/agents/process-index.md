@@ -21,6 +21,7 @@
 
 - [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
 - [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
+- [`../architecture/domains/cicd/machinery-reference.md`](../architecture/domains/cicd/machinery-reference.md) — CI/CD machinery reference (single home, #8758); target architecture [`workflow-script-architecture.md`](../architecture/domains/cicd/workflow-script-architecture.md).
 - [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
 - [`docs/supra/supraone.md`](../supra/supraone.md) — collaboration and exceptions (claiming, parallel streams, exception record); collaboration substance lives in [`../collaboration/`](../supra/supraone.md), communication cadence in [`../communication/`](../supra/supraone.md), documentation impact in [`../documentation/impact-and-synchronization.md`](../documentation/impact-and-synchronization.md).
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
