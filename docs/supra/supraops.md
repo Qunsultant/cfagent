@@ -1511,3 +1511,5 @@ Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-on
 Baseline rule: every PR regenerates `config/archive-census-baseline.json` mechanically (`node scripts/ci/archive-census.mjs --write-baseline`); the gate fails `ARCHIVE_CENSUS_BASELINE_STALE` if the committed baseline differs from current counts in either direction — no hand-edited or stale baseline merges.
 
 Baseline idempotence: the DB baseline is final-schema only; every `CREATE TABLE`/`CREATE INDEX` uses `IF NOT EXISTS`, no ALTER/DROP history, seed rows `INSERT OR IGNORE` — reapplying the baseline twice is a no-op, proven each PR by the baseline-idempotent generated contract + double-apply proof. Baseline regenerated mechanically each PR; stale baseline fails the gate.
+
+Post-process: `scripts/ci/baseline-idempotent.mjs` rewrites all baseline DDL to `IF NOT EXISTS` / `INSERT OR IGNORE`; `--check` wired into SupraOps QA (run-all) each PR fails `BASELINE_NOT_IDEMPOTENT` on any non-idempotent DDL.
