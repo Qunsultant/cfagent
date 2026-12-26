@@ -19,8 +19,9 @@
  * mcp:trade scope preserved end-to-end): a new operation
  * declares the uniform fields in its door home and migrates —
  * it is never indexed into the legacy census to make this pass.
- * Other capabilities' definitions land with #8072, which rebases
- * onto this generator. The unmigrated legacy
+ * Other capabilities' definitions land per capability under the
+ * CTO generation contract (#8578/#8116); #8072/#8005 are superseded
+ * by this generator + mirrored suite for the migrated set. The unmigrated legacy
  * census is disjoint from the migrated set and shrink-only
  * (generator-enforced in gen:check, which also proves served MCP
  * parity); legacy is never claimed as registered or at parity.
@@ -70,7 +71,7 @@ const DEFINITIONS = [
 
 const legacyCensus = JSON.parse(
   readFileSync(
-    join(process.cwd(), "generated", "operations", "legacy-census.json"),
+    join(process.cwd(), "src", "generated", "operations", "legacy-census.json"),
     "utf8",
   ),
 ) as { api: string[]; mcp: string[] };
@@ -96,6 +97,15 @@ describe("#7793 operation generation parity (migrated set)", () => {
       expect(door?.hasOutputSchema).toBe(Boolean(def.outputSchema));
       expect(door?.source).toBe(def.source);
       expect(def.path.startsWith("/api/v2/"), def.path).toBe(true);
+      const legacyNames = [`${def.slug}_${def.operation}`, def.operation];
+      expect(
+        [`api_${def.slug}_${def.operation}`, ...legacyNames].includes(def.apiName),
+        `${def.source} apiName ${def.apiName}`,
+      ).toBe(true);
+      expect(
+        [`mcp_${def.slug}_${def.operation}`, ...legacyNames].includes(def.mcpName),
+        `${def.source} mcpName ${def.mcpName}`,
+      ).toBe(true);
       expect(def.description.trim().length).toBeGreaterThan(0);
     }
     const mcpNames = DEFINITIONS.map((d) => d.mcpName);
@@ -157,13 +167,13 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
-      join(process.cwd(), "scripts", "generate-operations.mjs"),
+      join(process.cwd(), "scripts", "generate", "generate-operations.mjs"),
       "utf8",
     );
     expect(generator).toContain("scanDefinitionRegistries");
     expect(generator).not.toMatch(/_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/);
     const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
-    expect(pkg.scripts.build).toContain("generate-operations.mjs");
+    expect(pkg.scripts.build).toContain("gen:check");
     expect(pkg.scripts["gen:operations"]).toContain("generate-operations.mjs");
     expect(pkg.scripts["gen:check"]).toContain("generate-operations.mjs --check");
     expect(pkg.scripts["test:pins"]).toContain("operation-generation.generated.contract.medium.i2.test.ts");

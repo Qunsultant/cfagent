@@ -10,8 +10,6 @@ from pr_closure.parsers import (
     ABSORPTION_KINDS,
     is_allowance_file,
     is_sensitive_path,
-    parse_obsolete_approvals,
-    parse_obsolete_claims,
 )
 
 
@@ -74,13 +72,10 @@ def judge_absorption(
                 if entry.get(field) is not None:
                     record[field] = int(entry[field])  # type: ignore[arg-type]
             absorption[str(entry["path"])] = record
-    claims = parse_obsolete_claims(bundle.get("old_comments"))
     generated_records: Dict[str, Dict[str, object]] = {}
     for entry in bundle.get("generated_obsolete") or []:
         if isinstance(entry, dict) and entry.get("path"):
             generated_records[str(entry["path"])] = entry
-    approvals = parse_obsolete_approvals(bundle.get("old_comments"))
-    old_author = str(bundle.get("old_author") or "")
 
     absorbed: List[Dict[str, object]] = []
     unabsorbed: List[str] = []
@@ -89,11 +84,9 @@ def judge_absorption(
         if is_allowance_file(path):
             continue
         entry = absorption.get(path)
-        claim = claims.get(path)
-        # An obsolete claim is itself the named evidence for kind=obsolete,
-        # and the equivalence/approval record for kind=deleted.
-        if entry is None and claim is not None:
-            entry = {"path": path, "kind": "obsolete", "evidence": claim["equivalence"]}
+        # Zero approval (#8818, Mars 2026-12-26): no comment, claim or
+        # approval satisfies absorption. Discard exceptions below fail
+        # closed until harvested or proven absorbed mechanically.
         if entry is None:
             unabsorbed.append(path)
             continue
@@ -171,69 +164,29 @@ def judge_absorption(
                     "successor-evolved counts disagree with the bundle "
                     f"old-delta for this path ({delta})"
                 )
-        elif kind == "obsolete-generated":
-            record = generated_records.get(path)
-            record_id = str(entry.get("record_id") or "")
-            approver = approvals.get(record_id, "")
-            if not record or str(record.get("record_id") or "") != record_id:
-                problem = (
-                    "obsolete-generated absorption needs the bundle's "
-                    "generated evidence record for this path/record id"
-                )
-            elif not evidence:
-                problem = "obsolete-generated absorption must name its generated evidence"
-            elif not approver:
-                problem = (
-                    "generated obsolete record awaits approval: post "
-                    f"`Obsolete-Approval: record={record_id}` "
-                    "(approver != proposer)"
-                )
-            elif not old_author or approver == old_author:
-                problem = (
-                    "generated obsolete approval approver must differ "
-                    f"from proposer (old PR author @{old_author or 'unknown'}, "
-                    f"approved-by @{approver})"
-                )
-        elif kind == "obsolete" and not (claim and claim["equivalence"]):
-            problem = "obsolete absorption needs an Obsolete-Evidence claim with equivalence"
+        elif kind in ("obsolete-generated", "obsolete"):
+            problem = (
+                "discard exception fails closed (zero approval, #8818): "
+                f"{kind} is not proven absorption; harvest the delta or "
+                "prove it absorbed in the successor merge tree; no "
+                "approval or claim closes it"
+            )
         if (
             not problem
             and (
-                kind in ("deleted", "obsolete", "obsolete-import")
-                or (
-                    # obsolete-generated carries its own approver !=
-                    # proposer check above; every other kind whose
-                    # evidence is obsolescence (incl. a relabelled
-                    # main-absorbed/archived/moved-evolved entry, and
-                    # any entry surfacing structured absent_symbols,
-                    # #8475) trips the sensitive gate (#8478).
-                    kind != "obsolete-generated"
-                    and (
-                        bool(entry.get("absent_symbols"))
-                        or "obsolete" in evidence.lower()
-                        or "absent" in evidence.lower()
-                    )
-                )
+                kind in ("deleted", "obsolete-import")
+                or bool(entry.get("absent_symbols"))
+                or "obsolete" in evidence.lower()
+                or "absent" in evidence.lower()
             )
             and is_sensitive_path(path)
         ):
-            if not (claim and claim["equivalence"]):
-                problem = (
-                    "security/money path: deleted/obsolete needs an "
-                    "equivalence statement (Obsolete-Evidence claim)"
-                )
-            elif claim.get("proposer_authenticated") != "True":
-                problem = (
-                    "security/money path: proposer is unauthenticated "
-                    "free text; an Obsolete-Proposal comment authored "
-                    f"by @{claim['proposer']} is required"
-                )
-            elif not claim["approver"] or claim["approver"] == claim["proposer"]:
-                problem = (
-                    "security/money path: equivalence approver must differ "
-                    f"from proposer (proposed-by @{claim['proposer']}, "
-                    f"approved-by @{claim['approver'] or 'unknown'})"
-                )
+            problem = (
+                "security/money discard exception fails closed "
+                "(zero approval, #8818): harvest the delta or prove "
+                "it absorbed in the successor merge tree; no approval "
+                "or equivalence claim closes it"
+            )
         if problem:
             unabsorbed.append(path)
             absorption_reasons.append(f"{path}: {problem}")
@@ -253,10 +206,6 @@ def judge_absorption(
                     record[field] = entry[field]
             if entry.get("record_id"):
                 record["record_id"] = entry["record_id"]
-            if claim and kind in ("deleted", "obsolete"):
-                record["equivalence"] = claim["equivalence"]
-                record["proposer"] = claim["proposer"]
-                record["approver"] = claim["approver"]
             absorbed.append(record)
 
     old_only_functional = [f for f in unabsorbed if f in old_only]

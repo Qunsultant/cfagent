@@ -147,6 +147,10 @@ successor/superseding PR itself, verifies it itself, and closes its
 own superseded PR itself; when the disposition names the merged
 successor (`reason=superseded-by-...`) the PR author may author it.
 Plain self-approval without a named merged successor still fails.
+The `approver ≠ proposer` lines above govern only the generated
+obsolete-record / equivalence-claim paths; they never make a lane
+wait on a collaborator to close its own superseded PR once the
+merged successor is named and verified.
 Joint successors
 (content landed through several PRs, e.g. #7813 via #8242 + #8296) are
 declared with `Joint-Successors: #<a>, #<b>` (or `Supersedes #<old>
@@ -259,3 +263,12 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 3. **Delta Harvest Protocol**:
    - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.
