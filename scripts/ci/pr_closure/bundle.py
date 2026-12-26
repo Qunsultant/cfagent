@@ -23,7 +23,6 @@ from pr_closure.bundle_content import BundleContext, Successor
 from pr_closure.bundle_evolved import evolved_evidence
 from pr_closure.bundle_mechanical import (
     mechanical_evidence,
-    obsolete_claim_entries,
 )
 from pr_closure.parsers import is_allowance_file
 from shared.gh import gh_api, gh_api_json
@@ -235,11 +234,6 @@ def build_bundle(
             print(f"successor-evolved: {exc}", file=sys.stderr)
             evolved, old_delta, generated_obsolete = [], [], []
     absorption = absorption + evolved
-    if all_merged:
-        try:
-            absorption = absorption + obsolete_claim_entries(ctx, absorption)
-        except Exception:
-            pass
 
     return {
         "old_pr": old_pr,

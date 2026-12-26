@@ -77,18 +77,20 @@ def _alert(old: int, successor_pr: int, headline: str,
 
 
 def run_close_superseded(args: CloseArgs) -> int:
+    """Structured Supersedes dispatch: verdict per declared old PR.
+
+    Every declared old PR gets its own successor-proof verdict
+    (posted audit bundle + named PASS/FAIL), whether replayed by
+    workflow_dispatch or on successor merge. Close only on PASS
+    with successor merged and old PR open; exceptions fail closed.
+    """
     successor = pr_json(args.repo, args.successor_pr)
-    if successor.get("merged") is not True:
-        log(f"Successor PR #{args.successor_pr} is not merged; "
-            "nothing to close.")
-        return 0
+    successor_merged = successor.get("merged") is True
     body = successor.get("body") or ""
     write_temp(POLICY["workflow"]["successor_body_file"], body)
     for old in parse_supersedes(body):
         old_json = pr_json(args.repo, old)
-        if (old_json.get("state") or "missing") != "open":
-            log(f"Superseded target #{old} is not open; skipping.")
-            continue
+        old_open = (old_json.get("state") or "missing") == "open"
         old_text = pr_text_and_comments(args.repo, old)
         write_temp(POLICY["workflow"]["old_text_file"], old_text)
         joint_set = unique_ints(
@@ -122,7 +124,16 @@ def run_close_superseded(args: CloseArgs) -> int:
         log(json.dumps(result, indent=2))
         proof = proof_markdown(result)
         write_temp(POLICY["workflow"]["proof_comment_file"], proof)
-        if not result["safe_to_close"]:
+        log(f"Supersedes verdict PR #{old} via successor "
+            f"#{args.successor_pr}: "
+            f"{'PASS' if result['safe_to_close'] else 'FAIL'} "
+            f"bundle={result.get('bundle_hash')} "
+            f"successor_merged={successor_merged} old_open={old_open}")
+        if not result["safe_to_close"] or not successor_merged or not old_open:
+            if result["safe_to_close"] and (not successor_merged or not old_open):
+                # Verdict recorded; nothing to close yet/anymore.
+                comment_pr(old, POLICY["workflow"]["proof_comment_file"])
+                continue
             _alert(
                 old, args.successor_pr,
                 f"Superseded proof mismatch for PR #{old} "
