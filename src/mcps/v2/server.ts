@@ -35,6 +35,7 @@ import {
 } from "@supra/set";
 import { registerSupraSetMcpTools, SUPRASET_MCP_TOOL_METADATA } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
+import { registerSupraPayMcpTools, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
 import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/doors";
 import { SUPRASEC_MCP_TOOL_METADATA, registerSupraSecMcpTools } from "@supra/sec";
 import { registerSupraLinMcpTools, SUPRALIN_MCP_TOOL_METADATA } from "@supra/lin";
@@ -88,6 +89,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
   ...SUPRASEC_MCP_TOOL_METADATA,
   ...SUPRATIK_MCP_TOOL_METADATA,
+  ...SUPRAPAY_MCP_TOOL_METADATA,
   ...SUPRATAP_MCP_TOOL_METADATA,
   ...SCREENER_MCP_TOOL_METADATA,
   ...OPTIONS_MCP_TOOL_METADATA,
@@ -198,9 +200,11 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // SupraPub pub_* tools generated from the operations registry.
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
-  registerSupraTikMcpTools(server, env);
+  registerSupraTikMcpTools(server, env, caller);
+  // SupraPay payment tools generated from the one definitions (#8030 successor).
+  registerSupraPayMcpTools(server, env, caller);
   // SupraTap mcp_tap_* tools generated from the one Zod door definition (#8045).
-  registerSupraTapMcpTools(server, env);
+  registerSupraTapMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",
