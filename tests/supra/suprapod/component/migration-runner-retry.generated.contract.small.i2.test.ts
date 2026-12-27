@@ -1,3 +1,6 @@
+// Generated mirrored contract for SupraPod migration convergence (#7530):
+// flat manual tests/migration_runner_retry_7249.test.ts retired into
+// this suite, titles preserved; comment-prefixed ALTER cases added.
 // @vitest-environment node
 /**
  * Issue #7249 — the migration runner must converge on retry after a
@@ -31,7 +34,7 @@ import {
   applyMigrations,
   type DataMigration,
   type MigrationDb,
-} from "../src/data/migrationRunner";
+} from "../../../../src/data/migrationRunner";
 
 const dialect = new SQLiteSyncDialect();
 
@@ -250,5 +253,39 @@ describe("migration runner retry convergence (#7249)", () => {
     );
     // Retry is a no-op (marker recorded).
     await expect(applyMigrations(batchDb, [migration])).resolves.toEqual([]);
+  });
+  it("comment-prefixed ADD COLUMN converges when column exists, no marker (#7530)", async () => {
+    const db = new SqliteMigrationDb();
+    db.sqlite.exec(
+      "CREATE TABLE stock_copilot_activity (id TEXT PRIMARY KEY, mode TEXT, critic_verdict_json TEXT)",
+    );
+    const migration: DataMigration = {
+      version: 9997530,
+      name: "9997530_stock_copilot_activity_mode",
+      sql: [
+        "-- Issue #7530 — mode/critic columns.",
+        "-- Leading comments must not defeat already-achieved skip.",
+        "ALTER TABLE `stock_copilot_activity` ADD COLUMN `mode` text",
+        "--> statement-breakpoint",
+        "ALTER TABLE `stock_copilot_activity` ADD COLUMN `critic_verdict_json` text",
+      ].join("\n"),
+    };
+    await expect(applyMigrations(db, [migration])).resolves.toEqual([9997530]);
+    await expect(applyMigrations(db, [migration])).resolves.toEqual([]);
+  });
+
+  it("comment-prefixed ADD COLUMN applies on fresh table (#7530)", async () => {
+    const db = new SqliteMigrationDb();
+    db.sqlite.exec("CREATE TABLE stock_copilot_activity (id TEXT PRIMARY KEY)");
+    const migration: DataMigration = {
+      version: 9997531,
+      name: "9997531_stock_copilot_activity_mode_fresh",
+      sql: "-- #7530 fresh\nALTER TABLE `stock_copilot_activity` ADD COLUMN `mode` text",
+    };
+    await expect(applyMigrations(db, [migration])).resolves.toEqual([9997531]);
+    const cols = db.sqlite
+      .prepare("PRAGMA table_info(stock_copilot_activity)")
+      .all() as { name: string }[];
+    expect(cols.map((c) => c.name)).toContain("mode");
   });
 });

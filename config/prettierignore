@@ -34,6 +34,15 @@ tests/orchestrator_injection_evalset.test.ts
 archive/src/services/platformCommandRegistry.deprecated.ts
 archive/src/supra/suprareg/core/seedAreas.deprecated.ts
 archive/src/supra/supravia/doorCatalogue.deprecated.ts
+
+# Generated REST catalogue: generator output is the format authority
+# (gen:check byte-compare); formatter excluded like other generated
+# artifacts (#8612).
+src/client/restEndpointsData.ts
+
+# Residency move kept identical to the deleted original for Policy
+# Gate (i) rename pairing (#8716); remove in the slice that reformats it.
+src/supra/supravia/core/doorInput.ts
 archive/tests/pr_closure_watchdog_5741.deprecated.ts
 # Pre-existing unformatted scripts touched by #8829 only for repo-root
 # path anchoring; whole-file reformat is churn outside the bug fix.

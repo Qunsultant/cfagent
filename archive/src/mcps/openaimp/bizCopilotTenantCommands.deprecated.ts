@@ -1,4 +1,12 @@
 /**
+ * @deprecated ARCHIVED (#7793 BIZ/TENANT slice) — superseded by the SupraSoc
+ * direct doors: src/supra/suprasoc/core/bizService.ts (manageTenants)
+ * + src/supra/suprasoc/doors/operations.ts (mcp_soc_manage_tenants /
+ * api_soc_manage_tenants). Content preserved path-mirrored; zero
+ * live implementation remains at the original path.
+ * superseded-by: src/supra/suprasoc/doors/operations.ts
+ */
+/**
  * Issue #4741 (BizCopilot, umbrella #4514) — MCP tool for tenant
  * administration through BizCopilot chat as the primary path via the
  * LLM, with the deterministic branch (src/services/bizCopilotTenants.ts)

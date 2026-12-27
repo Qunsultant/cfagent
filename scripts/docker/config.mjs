@@ -177,8 +177,30 @@ export function buildMigrateArgs(cfg) {
 
 export const MIGRATIONS_DIR = "src/data/migrations";
 
+/**
+ * Forward-only immutable migrations (#8399 recurrence): a journal entry
+ * whose SQL file is missing or comment-only makes drizzle-kit exit 1
+ * with no SQL error. Fail first with an exact coded error instead.
+ */
+export function validateMigrationJournal(migrationsDir = MIGRATIONS_DIR) {
+  const journal = JSON.parse(readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"));
+  for (const entry of journal.entries) {
+    const file = path.join(migrationsDir, `${entry.tag}.sql`);
+    if (!existsSync(file)) throw new Error(`MIGRATION_JOURNAL_MISMATCH missing ${file}`);
+    const statements = readFileSync(file, "utf8")
+      .split("\n")
+      .filter((line) => line.trim() && !line.trim().startsWith("--"));
+    if (statements.length === 0)
+      throw new Error(
+        `MIGRATION_EMPTY ${entry.tag}: comment-only migration; applied migrations are immutable, restore original SQL`,
+      );
+  }
+  return journal.entries.length;
+}
+
 /** Run drizzle-kit migrate, surfacing state drizzle-kit itself swallows (#8399). */
 export function runDrizzleMigrate(cfg, dbFile, env = process.env, exec = execFileSync) {
+  validateMigrationJournal();
   try {
     exec(process.execPath, buildMigrateArgs(cfg), {
       stdio: "inherit",

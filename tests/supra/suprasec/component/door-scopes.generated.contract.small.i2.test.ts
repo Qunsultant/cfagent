@@ -17,9 +17,9 @@
  *   destroyed on end. Cross-execution and post-end opens fail.
  */
 import { describe, it, expect } from "vitest";
-import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
-import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
-import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { PLATFORM_MCP_TOOLS } from "../../../../src/mcps/openaimp/commands";
+import { V2_MCP_TOOL_METADATA } from "../../../../src/mcps/v2/server";
+import { SCREENER_MCP_TOOL_METADATA } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import {
   MCP_SCOPES,
   MCP_TOOL_SCOPES,

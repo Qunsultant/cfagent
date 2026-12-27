@@ -1,3 +1,20 @@
+/**
+ * @generated from the one operation definition set (#7793 suprasoc slice):
+ * synchronous classification derives from the door definitions, never
+ * a hand list. Generated mirrored test per QA grammar (#8621).
+ */
+import { describe, expect, it } from "vitest";
+import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJobModes";
+import { BROKER_CATALOG } from "../../../../src/trading/brokerCatalog";
+
+describe("sync classification generated from door definitions", () => {
+  it("retired legacy names are not synchronous; renamed door keeps its class", () => {
+    expect(isSynchronousMcpTool("manage_tenants")).toBe(false);
+    expect(isSynchronousMcpTool("mcp_soc_manage_tenants")).toBe(true);
+  });
+});
+
+// Retired manual equivalent folded in (#8643): tests/synchronous_broker_tools_4102.test.ts
 // @vitest-environment node
 /**
  * Issue #4102 — every copilot tool a broker declares in BROKER_CATALOG must
@@ -15,9 +32,6 @@
  * broker, or a tool to one, without registering it fails here by name. This is
  * the pin #3990 lacked.
  */
-import { describe, it, expect } from "vitest";
-import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
-import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 
 type BrokerId = keyof typeof BROKER_CATALOG;
 const SLOTS = ["quote", "preview", "place", "orders", "cancel"] as const;

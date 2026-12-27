@@ -2,7 +2,7 @@
  * Issue #4701 / #7466 — every BizCopilot quick chip must send a prompt
  * the chat path can act on. The deterministic BizCopilot branches and
  * their parsers are deleted (#7466, Orchestrator extraction #7456);
- * chips now reach the LLM, which acts through the manage_tenants /
+ * chips now reach the LLM, which acts through the mcp_soc_manage_tenants /
  * manage_accounts / manage_channels MCP tools named in the prompt
  * steering. This pins both halves: chips exist with non-empty
  * prompts, and the steering names all three tools with the
@@ -31,7 +31,7 @@ describe("BizCopilot quick chips (#4701, MCP path #7466)", () => {
       vectorContext: "",
     });
     for (const tool of [
-      "tool_openaimp_manage_tenants",
+      "tool_openaimp_mcp_soc_manage_tenants",
       "tool_openaimp_manage_accounts",
       "tool_openaimp_manage_channels",
     ]) {

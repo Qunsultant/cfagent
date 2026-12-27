@@ -93,7 +93,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     expect(existsSync("archive/src/services/platformCommandRegistry.deprecated.ts")).toBe(true);
     expect(findMcpTool(DOMAIN_MCP_TOOLS, "list_database_tables")).toBeDefined();
     expect(findMcpTool(DOMAIN_MCP_TOOLS, "get_payment_gateways")).toBeDefined();
-    expect(getPlatformMcpTool("manage_categories")).toBeDefined();
+    expect(getPlatformMcpTool("manage_categories")).toBeUndefined(); // #7793 SupraSoc generated door
     // One estate, no duplicate names within it.
     const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
@@ -115,7 +115,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     );
 
     const createdCat = await executeMCPTool(
-      "manage_categories",
+      "mcp_soc_manage_categories",
       { action: "create", name: "Cloud Analytics", slug: "cloud-analytics" },
       { env, sessionId: "worker-stateless", audit },
     );
