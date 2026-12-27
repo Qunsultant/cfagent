@@ -289,3 +289,4 @@ archive/src/supra/supravia/doors/operations.deprecated.ts
 archive/src/workflows/jobPipelineWorkflow.deprecated.ts
 archive/tests/suprapub_door_registry_7647.test.deprecated.ts
 archive/tests/supratik_door_parity_7853.test.deprecated.ts
+archive/src/client/authOutcome.deprecated.ts

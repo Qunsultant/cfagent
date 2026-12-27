@@ -82,7 +82,7 @@ This PR completes its linked issue in full (gitops §5, issue #4072: one sub-iss
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
 - [ ] Mark ready with auto-merge on as soon as PR CI is green, and let the merge queue validate (merge_group) against current main and merge — do NOT hold the PR as a draft while main moves. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, re-derive invariants/census, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
-- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; no routine rebase (docs/supra/supraops.md §11)
+- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; no routine rebase; same PR by default, successor only when same-PR genuinely impossible, named in body (docs/supra/supraops.md §11)
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist

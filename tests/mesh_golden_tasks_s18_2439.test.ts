@@ -33,7 +33,7 @@
  * module graph, which takes a different mock set).
  *
  * handleQAFailure: this suite also pins the S18 disposition —
- * deprecated in place in src/qa/self-healing.ts naming its
+ * archived at archive/src/qa/self-healing.deprecated.ts naming its
  * successors, with a no-production-caller pin (evidence in the
  * issue body: the live QA loop in scripts/qa/smoke/qa-smoke.mjs +
  * POST /api/qa/investigate replaced the design; the function's
@@ -376,8 +376,12 @@ describe("golden catalog vs the S15 census (#2439)", () => {
 describe("handleQAFailure disposition (#2439)", () => {
   const root = path.resolve(__dirname, "..");
 
-  it("self-healing.ts is deprecated in place, naming both successors", () => {
-    const src = fs.readFileSync(path.join(root, "src/qa/self-healing.ts"), "utf8");
+  it("self-healing.ts is archived, naming both successors", () => {
+    expect(fs.existsSync(path.join(root, "src/qa/self-healing.ts"))).toBe(false);
+    const src = fs.readFileSync(
+      path.join(root, "archive/src/qa/self-healing.deprecated.ts"),
+      "utf8",
+    );
     expect(src).toContain("DEPRECATED");
     expect(src).toMatch(/superseded by/);
     expect(src).toContain("scripts/qa/smoke/qa-smoke.mjs");
