@@ -107,12 +107,14 @@ export async function grantTrialExtension(
   if (dayCount >= rules.maxExtensionsPerDay) {
     return { extension: null, outcome: "cap_refused" };
   }
-  const monthCount = await deps.lifecycle.countExtensionsSince(referrerUserId, startOfUtcMonth(nowMs));
+  const monthCount = await deps.lifecycle.countExtensionsSince(
+    referrerUserId,
+    startOfUtcMonth(nowMs),
+  );
   if (monthCount >= rules.maxExtensionsPerMonth) {
     return { extension: null, outcome: "cap_refused" };
   }
-  const expiresAtMs =
-    rules.expiryPeriodMs > 0 ? nowMs + rules.expiryPeriodMs : null;
+  const expiresAtMs = rules.expiryPeriodMs > 0 ? nowMs + rules.expiryPeriodMs : null;
   const trial = activeTrialEnd(await deps.subs.listSubscriptions(referrerUserId), nowMs);
   if (trial) {
     const newEndMs = trial.periodEndMs + rules.extensionDays * MS_PER_DAY;
@@ -261,5 +263,7 @@ export function renderShareMessage(
   if (!template.includes("{link}")) {
     throw new BusinessError("FAILURE_COMMERCIAL_REQUEST_INVALID"); // #5606 (G-3)
   }
-  return template.replaceAll("{trialDays}", String(input.trialDays)).replaceAll("{link}", input.link);
+  return template
+    .replaceAll("{trialDays}", String(input.trialDays))
+    .replaceAll("{link}", input.link);
 }

@@ -190,14 +190,8 @@ async function countRows(db: LegacyTransformDb, sql: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-async function tableColumns(
-  db: LegacyTransformDb,
-  table: string,
-): Promise<Set<string>> {
-  const out = await db
-    .prepare(`PRAGMA table_info(\`${table}\`)`)
-    .bind()
-    .all<{ name: string }>();
+async function tableColumns(db: LegacyTransformDb, table: string): Promise<Set<string>> {
+  const out = await db.prepare(`PRAGMA table_info(\`${table}\`)`).bind().all<{ name: string }>();
   const rows = Array.isArray(out) ? out : out.results;
   return new Set(rows.map((r) => r.name));
 }
