@@ -49,20 +49,15 @@ import {
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
+import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
-import { SUPRAPAY_OPERATIONS } from "@supra/pay";
-import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS } from "../../supraexe/doors/tradingMcpTools";
 import { OPTIONS_OPERATIONS } from "../../suprares/doors/optionsRoutes";
-import {
-  defineOperation,
-  type OperationDeclaration,
-  type OperationScope,
-} from "./operations";
+import { defineOperation, type OperationDeclaration, type OperationScope } from "./operations";
 
 export type { OperationDeclaration } from "./operations";
 export {
@@ -74,8 +69,9 @@ export {
   type OperationScope,
 } from "./operations";
 
-// Catalogue entries project the one defineOperation definition
-// (#8769) field-for-field — never a parallel declaration.
+// Catalogue entries are generated projections of the one
+// defineOperation definition (#8769) — never a parallel
+// declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
   SUPRATIK_OPERATIONS.map((op) =>
     defineOperation({
@@ -96,24 +92,6 @@ const tikOperations = (): OperationDeclaration[] =>
 
 const tapOperations = (): OperationDeclaration[] =>
   SUPRATAP_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: op.capability,
-      slug: op.slug,
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: op.source,
-    }),
-  );
-
-const payOperations = (): OperationDeclaration[] =>
-  SUPRAPAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: op.capability,
       slug: op.slug,
@@ -182,11 +160,7 @@ const screenerOperations = (): OperationDeclaration[] =>
       method: op.method,
       path: op.path,
       description: op.summary,
-      inputSchema:
-        op.mcpInputSchema ??
-        op.requestBody ??
-        op.requestQuery ??
-        op.requestParams,
+      inputSchema: op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
       outputSchema: op.responseSchema,
       source: "suprares/core/screenerOperations.ts:SCREENER_OPERATIONS",
     }),
@@ -225,8 +199,7 @@ const socOperations = (): OperationDeclaration[] =>
       path: `/api/v2/soc/bizcopilot/${op.name.replace(/^manage_/, "")}`,
       description: op.description,
       inputSchema: op.inputSchema,
-      source:
-        "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
+      source: "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
     }),
   );
 
@@ -263,8 +236,7 @@ const optionsCopilotOperations = (): OperationDeclaration[] =>
       path: `/api/v2/res/options-copilot/${op.name}`,
       description: op.description,
       inputSchema: op.inputSchema,
-      source:
-        "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_OPERATIONS",
+      source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_OPERATIONS",
     }),
   );
 
@@ -329,7 +301,6 @@ const optionsOperations = (): OperationDeclaration[] =>
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
   ...tapOperations(),
-  ...payOperations(),
   ...pubOperations(),
   ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
     defineOperation({
@@ -345,8 +316,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
       path: `/api/v2/rsi/browser/${op.name}`,
       description: op.description,
       inputSchema: op.inputSchema,
-      source:
-        "suprarsi/doors/browserToolMcpTools.ts:SUPRARSI_BROWSER_OPERATIONS",
+      source: "suprarsi/doors/browserToolMcpTools.ts:SUPRARSI_BROWSER_OPERATIONS",
     }),
   ),
   ...secOperations(),
@@ -364,9 +334,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
 
 /** Picker-style read: all operations, or one capability slug's. */
 export function operationEntries(slug?: string): OperationDeclaration[] {
-  return slug
-    ? OPERATION_CATALOGUE.filter((op) => op.slug === slug)
-    : [...OPERATION_CATALOGUE];
+  return slug ? OPERATION_CATALOGUE.filter((op) => op.slug === slug) : [...OPERATION_CATALOGUE];
 }
 
 /** Look up by actual or canonical api/mcp name; null when absent. */

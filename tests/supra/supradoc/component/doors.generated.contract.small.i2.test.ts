@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SUPRADOC_DOORS,
-  SUPRADOC_MCP_TOOLS,
+  SUPRADOC_MCP_OPERATIONS,
   isSupraDocTool,
 } from "../../../../src/supra/supradoc/doors/mcpTools";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -10,7 +10,6 @@ import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJ
 import { readFileSync, existsSync as existsSync7827 } from "node:fs";
 import { join } from "node:path";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
-import { readDoorInput } from "../../supra/supravia/core/doorInput";
 
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
@@ -59,7 +58,7 @@ describe("SupraDoc report Declared Doors (#8358)", () => {
       expect(scope).toBe(MCP_TOOL_SCOPES[door.mcpName as keyof typeof MCP_TOOL_SCOPES]);
       expect(isSupraDocTool(door.mcpName)).toBe(true);
     }
-    expect(SUPRADOC_MCP_TOOLS.map((o) => o.scope)).toEqual([
+    expect(SUPRADOC_MCP_OPERATIONS.map((o) => o.scope)).toEqual([
       "mcp:read",
       "mcp:read",
       "mcp:write",
@@ -92,14 +91,5 @@ describe("supradoc gateway definitions (#8769)", () => {
       expect(op.permission).toBeDefined();
       expect(op.service.name.length).toBeGreaterThan(0);
     }
-describe("SupraDoc door input residency (#8716)", () => {
-  it("reads door input from the SupraVia capability home", async () => {
-    await expect(
-      readDoorInput({
-        method: "POST",
-        url: "https://example.invalid/api/v2/doc",
-        text: async () => JSON.stringify({ action: "list" }),
-      }),
-    ).resolves.toEqual({ ok: true, input: { action: "list" } });
   });
 });

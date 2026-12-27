@@ -80,7 +80,7 @@ describe("defineOperation declaration (#8167)", () => {
   it("refuses a public door without a reviewable reason", () => {
     expect(() =>
       defineOperation({ ...baseDoor, permission: { public: true, reason: " ", hitl: "none" } } as never),
-    ).toThrow(/public door requires/);
+    ).toThrow(/public operation requires/);
   });
 
   it("projects onto the SupraReg catalogue shape field-for-field", () => {

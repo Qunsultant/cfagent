@@ -19,10 +19,14 @@
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import {
   defineOperation,
   operationCatalogueDeclaration,
   operationMcpToolMetadata,
+  readGatewayInput,
+  registerApiOperations,
   registerMcpOperations,
   type AnyOperationDeclaration,
   type OperationCaller,
@@ -334,15 +338,6 @@ export const SUPRAPAY_CATALOGUE = SUPRAPAY_OPERATIONS.map(operationCatalogueDecl
 
 export const SUPRAPAY_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRAPAY_OPERATIONS);
 
-/** Platform-estate tool objects derived from the one definition. */
-export const SUPRAPAY_MCP_TOOLS = SUPRAPAY_OPERATIONS.map((op) => ({
-  name: op.mcpName,
-  description: op.description,
-  zodSchema: op.inputSchema,
-  execute: (input: Record<string, unknown>, context: McpToolContext) =>
-    executeSupraPayTool(op.mcpName, input, context),
-}));
-
 /**
  * MCP tools generated from the same definitions through the one
  * gateway registrar (#8769): SupraSec mcp:payments gate, audit and
@@ -355,4 +350,17 @@ export function registerSupraPayMcpTools(
   caller: OperationCaller,
 ): void {
   registerMcpOperations(server, env, caller, SUPRAPAY_OPERATIONS);
+}
+
+/** REST surface in the capability home (#8716 residency): the API
+ * app supplies only its error schema port. */
+export function registerV2SupraPayRoutes(
+  app: OpenAPIHono<V2HonoEnv>,
+  errorSchema: z.ZodTypeAny,
+): void {
+  registerApiOperations(app, SUPRAPAY_OPERATIONS, {
+    tags: ["SupraPay"],
+    errorSchema,
+    readInput: readGatewayInput,
+  });
 }

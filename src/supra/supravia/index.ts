@@ -35,7 +35,6 @@ export {
   type GatewayInputResult,
   type ApiRegistrarDeps,
 } from "./gateway/registerApiOperations";
-export type { GatewayCaller, GatewayOperation } from "./gateway/defineOperation";
 export {
   registerMcpOperations,
   type OperationAuditEvent,
@@ -58,4 +57,3 @@ export {
 export { SupraViaDoorCatalogueSchema, type SupraViaDoorCatalogue } from "./dispatchContract";
 export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
 export { MeshDoorError, requireActingLogin, type MeshDoorErrorCode } from "./core/doorIdentity";
-export { readDoorInput, type DoorInputResult } from "./core/doorInput";

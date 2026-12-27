@@ -528,7 +528,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/services/cfpayLedger.ts",
   "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
   "src/services/corpusAiSearchIndex.ts",
-  "src/services/corpusSync.ts",
+  "src/supra/suprakno/corpusSync.ts",
   "src/services/createBillingCheckoutPorts.ts",
   "src/services/createBillingPorts.ts",
   "src/services/createCheckoutPorts.ts",
