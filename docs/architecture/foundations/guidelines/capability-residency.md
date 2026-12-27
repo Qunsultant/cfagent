@@ -74,3 +74,5 @@ here instead of restating it.
 ---
 
 #CISO-bhdm — Issue #8121
+
+- Consumption (#8157): generated operation client consumed by EquityHub screener; screener definitions in one generator (37 migrated); hand client archived zero-caller.

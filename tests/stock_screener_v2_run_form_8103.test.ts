@@ -15,7 +15,7 @@
  * validator the page uses, and proves the exact page payload
  * is accepted by the strict server schema + parser and that a
  * dispatch-level run is recorded. One definition: page form
- * data and wire body both come from buildStockScreenRunPayload.
+ * data and wire body are the generated-client payload (#8157).
  */
 import { describe, it, expect, vi } from "vitest";
 vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
@@ -29,9 +29,8 @@ import { StockScreenRequestSchema } from "../src/supra/suprares/doors/screenerSc
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import { executeScreenerOperation } from "../src/supra/suprares/doors/screenerRoutes";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../src/config/stockScreenerDelivery";
+import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../src/supra/supraexp/config/equityScreenerDelivery";
 import {
-  buildStockScreenRunPayload,
   deriveGeneratedSection,
   EQUITY_GENERATED_SECTIONS,
   projectFormDataToSchema,
@@ -42,8 +41,8 @@ const PAGE_SELECTION = {
   universe: "NASDAQ100",
   providerId: "yahoo",
   dataMode: "yahoo-only" as const,
-  pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
-  generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+  pushToSlack: EQUITY_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+  generatePdf: EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
 };
 
 /** OpenAPI document carrying the real published door schema. */
@@ -88,7 +87,7 @@ describe("#8103 generated run form accepts the exact page form data", () => {
     )!;
     const derived = deriveGeneratedSection(publishedDoc(), descriptor);
     expect(derived.formSchema).toBeTruthy();
-    const formData = buildStockScreenRunPayload(PAGE_SELECTION);
+    const formData = { ...PAGE_SELECTION };
     const result = validator.validateFormData(formData, derived.formSchema as never);
     expect(result.errors.map((e) => e.message)).toEqual([]);
     // Delivery selection is presented in the generated form,
@@ -109,7 +108,7 @@ describe("#8103 generated run form accepts the exact page form data", () => {
     )!;
     const derived = deriveGeneratedSection(publishedDoc(), descriptor);
     const projected = projectFormDataToSchema(
-      { ...buildStockScreenRunPayload(PAGE_SELECTION), staleLegacyField: true },
+      { ...{ ...PAGE_SELECTION }, staleLegacyField: true },
       derived.formSchema,
     );
     expect(projected).not.toHaveProperty("staleLegacyField");
@@ -120,7 +119,7 @@ describe("#8103 generated run form accepts the exact page form data", () => {
 
 describe("#8103 exact page payload accepted by strict server schema + dispatch", () => {
   it("payload keys are a subset of the door schema and parse strict-clean", () => {
-    const payload = buildStockScreenRunPayload(PAGE_SELECTION);
+    const payload = { ...PAGE_SELECTION };
     const declared = Object.keys(
       (StockScreenRequestSchema as unknown as { shape: Record<string, unknown> }).shape,
     );
@@ -185,7 +184,7 @@ describe("#8103 exact page payload accepted by strict server schema + dispatch",
     const req = new Request("https://platform.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(buildStockScreenRunPayload(PAGE_SELECTION)),
+      body: JSON.stringify({ ...PAGE_SELECTION }),
     });
     const res = await executeScreenerOperation(
       "api_screener_screen_run",

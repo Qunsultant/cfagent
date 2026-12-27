@@ -550,3 +550,5 @@ Required `Docker image build (compose)` job: `docker compose config --quiet` + `
 Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` when every substantive old added line was present at the same path in current main or its ancestor history (first-parent merge diffs) and current main evolved to a different blob; never-on-main delta and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
+
+- Consumption (#8157): generated operation client consumed by EquityHub screener; screener definitions in one generator (37 migrated); hand client archived zero-caller.

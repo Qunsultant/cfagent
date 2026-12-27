@@ -31,7 +31,7 @@ import {
   SCREENER_DATA_MODES,
   STOCK_SCREEN_PROVIDER_IDS,
 } from "@supra/reg/client";
-import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
+import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../../../config/equityScreenerDelivery";
 import {
   apiScreenerHistoryList,
   apiScreenerScreenRun,
@@ -73,12 +73,12 @@ export function deriveRunSchema(doc: any): any {
   if (properties.pushToSlack)
     properties.pushToSlack = {
       ...(properties.pushToSlack as any),
-      default: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+      default: EQUITY_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
     };
   if (properties.generatePdf)
     properties.generatePdf = {
       ...(properties.generatePdf as any),
-      default: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+      default: EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
     };
   const base = {
     type: "object",
@@ -101,8 +101,8 @@ const RUN_FORM_DATA: Record<string, unknown> = {
   universe: "NASDAQ100",
   providerId: "yahoo",
   dataMode: "yahoo-only",
-  pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
-  generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+  pushToSlack: EQUITY_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+  generatePdf: EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
 };
 
 /** Coded failure verbatim: catalogued code renders coded message +
@@ -212,11 +212,11 @@ export async function runStockScreenGenerated(
   }
 }
 
-export async function listStockScreenerRunsGenerated(): Promise<
+export async function listStockScreenerRunsGenerated(call: typeof apiScreenerHistoryList = apiScreenerHistoryList): Promise<
   ClientResult<Array<Record<string, unknown>>>
 > {
   try {
-    const out: any = await apiScreenerHistoryList();
+    const out: any = await call();
     const body: any = out.data ?? out.error ?? {};
     if (!out.response.ok) {
       const failure = screenerOutcomeMessage(
@@ -358,11 +358,11 @@ export function StockScreenerV2FluentSurface() {
         pushToSlack:
           typeof fd.pushToSlack === "boolean"
             ? fd.pushToSlack
-            : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+            : EQUITY_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
         generatePdf:
           typeof fd.generatePdf === "boolean"
             ? fd.generatePdf
-            : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+            : EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
         checkoutEmail,
       });
       if (!out.ok) {
