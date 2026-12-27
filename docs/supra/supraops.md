@@ -466,9 +466,19 @@ implement.
 
 - **Ruleset (owner-side setting, §19.4).** `main` must be protected
   by a ruleset that blocks direct pushes, force pushes, and
-  deletions, requires a pull request, and requires five status checks:
-  Load Active Environment, Gitleaks secret scan, Test & Build (Node 22)
-  [PROD], Policy Gate, and Analyze (javascript-typescript).
+  deletions, requires a pull request, and requires six status checks
+  (five until owner decision 2026-12-26 22:53 EST added SupraOps QA;
+  SupraOps QA was never in the §19.4 spec verified 2026-11-09 #3917 —
+  it was not removed, it was never required):
+
+  | Required check | Workflow |
+  | --- | --- |
+  | Load Active Environment | `.github/workflows/ci.yml` |
+  | Test & Build (Node 22) [PROD] | `.github/workflows/ci.yml` |
+  | Policy Gate | `.github/workflows/policy-gate.yml` |
+  | Gitleaks secret scan | `.github/workflows/gitleaks.yml` |
+  | Analyze (javascript-typescript) | `.github/workflows/codeql.yml` |
+  | SupraOps QA (owner decision 2026-12-26) | `.github/workflows/supraops-qa.yml` |
 
   **Verified against the live ruleset 2026-11-09 (#3917).** Ruleset
   `protectmain` (id 25543527) is active with `deletion`,
@@ -483,7 +493,11 @@ implement.
   be up to date with `main` before merging — the queue rebuilds the
   merge group when `main` moves. Earlier text in this bullet claimed
   strict was false; that is superseded. Re-verify with
-  `gh api repos/<owner>/<repo>/rulesets` before relying on this. The bypass list must be empty, except for
+  `gh api repos/<owner>/<repo>/rulesets` before relying on this.
+  **Bypass drift (verified live 2026-12-26):** live bypass is
+  Organization admin, always allow — that drifts from the spec below
+  and is named here, not blessed; owner decision owed to remove it
+  or amend the spec. The bypass list must be empty, except for
   a documented owner emergency path: an owner bypass is permitted
   only when it files a restore issue in the same action (§18.1
   emergency exception), and the bypass is recorded in the ruleset
@@ -497,28 +511,25 @@ implement.
   ruleset's required checks. Treat the gate as active only after
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
-- **Required checks reality (verified live 2026-12-26).** The
-  `protectmain` ruleset requires exactly five checks: Load Active
-  Environment, Test & Build (Node 22) [PROD], Policy Gate, Gitleaks
-  secret scan, and Analyze (javascript-typescript). SupraOps QA and
-  Fast gates (typecheck + build) are NOT required: the merge queue
-  merges with them red (proven #8890, #8922, #8938). Ruleset bypass:
-  Organization admin, always allow. Who excluded SupraOps QA from
-  required checks, and when, is unknown — the audit log is
-  Enterprise-gated and no repo trace records the change; do not
-  invent an actor or date. The `supraops-qa.yml` workflow comment
-  claims the check is required for the merge queue; that contradicts
-  the live ruleset — the ruleset is reality, the comment is wrong
-  until the owner decides otherwise. SupraOps QA's value when green:
+- **Required checks reality (verified live 2026-12-26).** Until
+  2026-12-26 the `protectmain` ruleset required exactly the five
+  §19.4 checks above; SupraOps QA and Fast gates (typecheck + build)
+  were NOT required and the merge queue merged with them red (proven
+  #8890, #8922, #8938). SupraOps QA was never in the §19.4 spec
+  (verified 2026-11-09, #3917) — not removed by anyone; who/when
+  questions do not arise, and the audit log is Enterprise-gated with
+  no repo trace either way. The `supraops-qa.yml` workflow comment
+  claiming the check is required for the merge queue contradicted
+  the ruleset until the decision below. SupraOps QA's value:
   `gen:check` generated-artifact drift, definition validator,
   archive census (successorLess), full verification, and the
   `qa:supraops` run-all steps (architecture, format, generated
-  tests, knip). Owner decision pending: make SupraOps QA required —
-  blocked until the archive census is green (successorLess 575 after
-  #8941); requiring it before then would block every merge on a
-  pre-existing census failure. Until that decision lands, a red
-  SupraOps QA / Fast gates is a named defect to fix in place, never
-  proof a PR cannot merge, and never silently ignored.
+  tests, knip). **Owner decision made 2026-12-26 22:53 EST: make
+  SupraOps QA required in `protectmain`** (sixth check, §19.4 table
+  above). Consequence, accepted with the decision: the archive
+  census is red (successorLess 575 after #8941), so merges block
+  until successorLess is fixed — no bypassing the red check to land
+  PRs meanwhile. Fast gates remains not required.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
