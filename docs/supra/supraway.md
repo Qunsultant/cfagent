@@ -1402,3 +1402,5 @@ carry pointer only. Census regression is a named duty failure.
 Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+Client boundary: pure seed definitions via narrow client entries only; server barrels never enter the client graph (#8912).
