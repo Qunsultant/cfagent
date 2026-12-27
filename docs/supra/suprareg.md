@@ -446,5 +446,3 @@ shrink-only in the generated census. No hand-built doors, NLQ, manual
 catalogue, or manual pins are added by the absorption.
 
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
-
-
