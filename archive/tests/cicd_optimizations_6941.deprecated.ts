@@ -1,8 +1,9 @@
+// @deprecated superseded-by: tests/supra/supraops/component/closure-enforcement.generated.contract.small.i2.test.ts
 // =====================================================================
 // DEPRECATED — archived copy, never runs (#8758 slice 2).
 // Superseded by the generated mirrored contract:
 //   tests/supra/supraops/component/
-//     cicd-optimizations.generated.contract.small.i2.test.ts
+//     closure-enforcement.generated.contract.small.i2.test.ts
 // Titles preserved in the successor; the deploy-trigger assertion was
 // updated to current main truth and the watchdog config path moved to
 // config/ci/watchdog.json in the same PR. Retained path-mirrored for

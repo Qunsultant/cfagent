@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "Watchdog targets for .github/workflows/watchdog.yml (#7712) \u2014 the single source for every scheduled sweep-and-file watch. Edit here, not in the workflow YAML. The workflow reads this file from the default branch (the trusted-config pattern config/auto-merge.json uses), so a pull request cannot widen its own watch eligibility; the run that introduces this file reads its own ref and logs a warning (bootstrap only). Adding a watch = one target entry here; a new target kind is the only change that needs workflow YAML. cadenceMinutes is evaluated against timestamps (the last completed run of the target's job), never against the cron clock: GitHub throttles schedules on this repo to hours, so a throttled tick still evaluates correctly \u2014 the */15 cron is a floor, not a promise. runOnWorkflowRun marks the one target that also fires on CodeQL completion (fresh analysis -> fresh alerts).",
+  "_comment": "Watchdog targets for .github/workflows/watchdog.yml (#7712) \u2014 the single source for every scheduled sweep-and-file watch. Edit here, not in the workflow YAML. The workflow reads this file from the default branch (the trusted-config pattern config/ci/enrollment.json uses), so a pull request cannot widen its own watch eligibility; the run that introduces this file reads its own ref and logs a warning (bootstrap only). Adding a watch = one target entry here; a new target kind is the only change that needs workflow YAML. cadenceMinutes is evaluated against timestamps (the last completed run of the target's job), never against the cron clock: GitHub throttles schedules on this repo to hours, so a throttled tick still evaluates correctly \u2014 the */15 cron is a floor, not a promise. runOnWorkflowRun marks the one target that also fires on CodeQL completion (fresh analysis -> fresh alerts).",
   "targets": [
     {
       "cadenceMinutes": 15,
@@ -39,7 +39,7 @@
       "labels": ["self-heal", "dependency"]
     },
     {
-      "cadenceMinutes": 360,
+      "cadenceMinutes": 60,
       "id": "closed-pr-sweep",
       "kind": "closed-pr-sweep",
       "labels": ["self-heal", "ci-failure"],

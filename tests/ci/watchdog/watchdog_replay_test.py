@@ -15,7 +15,7 @@ FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 
 from watchdog.gate import is_due, validate_config  # noqa: E402
 from watchdog.targets.audit import audit_issue, existing_issue  # noqa: E402
-from watchdog.targets.closed_pr import sweep_candidates  # noqa: E402
+from watchdog.targets import closed_pr  # noqa: E402
 from watchdog.targets.deletion import deletion_issue  # noqa: E402
 from watchdog.targets.run_failures import (  # noqa: E402
     already_filed, failed_runs)
@@ -43,6 +43,9 @@ class GateReplay(unittest.TestCase):
                          ["workflow-failures", "codeql-stale",
                           "security-alerts", "dependency-audit",
                           "closed-pr-sweep"])
+        sweep = [t for t in config["targets"]
+                 if t["id"] == "closed-pr-sweep"][0]
+        self.assertEqual(sweep["cadenceMinutes"], 60)
 
 
 class TargetReplay(unittest.TestCase):
@@ -99,23 +102,28 @@ class TargetReplay(unittest.TestCase):
         self.assertIn("<!-- deletion-watchdog-sha:abcdef123456 -->",
                       deletion["body"])
 
-    def test_closed_pr_candidates(self):
-        now = datetime.datetime(2025, 6, 15,
-                                tzinfo=datetime.timezone.utc)
-        prs = [
-            {"number": 1, "mergedAt": None,
-             "closedAt": "2025-06-14T00:00:00Z", "labels": []},
-            {"number": 2, "mergedAt": "2025-06-14T00:00:00Z",
-             "closedAt": "2025-06-14T00:00:00Z", "labels": []},
-            {"number": 3, "mergedAt": None,
-             "closedAt": "2025-05-01T00:00:00Z", "labels": []},
-            {"number": 4, "mergedAt": None,
-             "closedAt": "2025-06-14T00:00:00Z",
-             "labels": [{"name": "work-harvested"}]},
-        ]
-        self.assertEqual(
-            [p["number"] for p in sweep_candidates(prs, 14, now)], [1])
+    def test_closed_pr_delegates_to_verdict_core(self):
+        # No label bypass / old candidate verdict: the target delegates
+        # to pr_closure.workflow_sweep.run_sweep with window + dry_run.
+        import pr_closure.workflow_sweep as sweep_module
 
+        seen = {}
+
+        def fake_run_sweep(args):
+            seen["args"] = args
+            return 7
+
+        original = sweep_module.run_sweep
+        sweep_module.run_sweep = fake_run_sweep
+        try:
+            result = closed_pr.run(
+                "Qunsultant/cfagent", {"windowDays": 14}, dry_run=True)
+        finally:
+            sweep_module.run_sweep = original
+        self.assertEqual(result, 7)
+        self.assertEqual(seen["args"].repo, "Qunsultant/cfagent")
+        self.assertEqual(seen["args"].window_days, 14)
+        self.assertTrue(seen["args"].dry_run)
 
 if __name__ == "__main__":
     unittest.main()
