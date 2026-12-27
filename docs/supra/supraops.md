@@ -1494,9 +1494,11 @@ machinery; no new system. #CDO-mha7
 
 Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
-ratchet, generated mirrored contract. Residual sequence:
-changelog.d/e2e real-git renames, tmp + default-discovery tool
-configs via workflow GUI under CTO #8516.
+ratchet, generated mirrored contract. Residual sequence (#8956):
+changelog.d -> docs/changelog/fragments (CDO #8162) and e2e ->
+tests/e2e (CISO #7772) real-git renames; .gitleaks.toml +
+drizzle.config.ts -> config/ via workflow GUI packet under CTO
+#8516 (exact diff in machinery-reference). tmp/temp gone.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
 generator set, required build fails on drift; explicit ci.yml
 step via web-UI packet on #8645.

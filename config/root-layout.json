@@ -40,7 +40,7 @@
   "description": "Root layout registry (#8698, owner direction 2026-12-25: no files in root, place them where they belong). Policy Gate check (t) reads this from the trusted base first: a PR may not add a root file or top-level folder outside allowedRootFiles/allowedRootDirs, and modifying a residual root file requires moving it into its home in the same PR. Residuals shrink only; each names its owner and blocker. Tool-mandated root files stay because their tools discover them at root only.",
   "residualRootDirs": [
     {
-      "blocker": "2305 fragments exceed snapshot transport cap and per-file delete approvals; real-git/GUI rename, references in policy gate/scripts/templates",
+      "blocker": "fragments exceed 2000-file snapshot transport cap and per-file delete approvals; real-git/GUI rename, Policy Gate check (d) + references must accept docs/changelog/fragments first (CDO successor sub-issue under #8162)",
       "home": "docs/changelog/fragments",
       "owner": "CDO-mha7 #8162",
       "path": "changelog.d"
@@ -54,13 +54,13 @@
   ],
   "residualRootFiles": [
     {
-      "blocker": "gitleaks workflow invokes gitleaks git with root default discovery, no --config; workflow YAML edit via GitHub GUI only",
+      "blocker": "gitleaks workflow invokes gitleaks git with root default discovery, no --config; add --config config/gitleaks.toml via GitHub GUI in same PR as move (exact packet in machinery-reference #8956)",
       "home": "config/gitleaks.toml",
       "owner": "CTO-mbshr #8516",
       "path": ".gitleaks.toml"
     },
     {
-      "blocker": "deploy workflow invokes npx drizzle-kit migrate with root default discovery, no --config; workflow YAML edit via GitHub GUI only (package/entrypoint callers can be pointed in same GUI slice)",
+      "blocker": "deploy workflow invokes npx drizzle-kit migrate with root default discovery, no --config; add --config=config/drizzle.config.ts via GitHub GUI in same PR as move, package/docker/deploy callers pointed in same slice (exact packet in machinery-reference #8956)",
       "home": "config/drizzle.config.ts",
       "owner": "CTO-mbshr #8516",
       "path": "drizzle.config.ts"
