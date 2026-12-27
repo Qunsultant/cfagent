@@ -111,11 +111,16 @@ export function archiveCandidates(deleted) {
   const dot = deleted.lastIndexOf(".");
   const stem = dot > 0 ? deleted.slice(0, dot) : deleted;
   const ext = dot > 0 ? deleted.slice(dot + 1) : "";
-  return [
+  const candidates = [
     `archive/${deleted}`,
     ext ? `archive/${stem}.deprecated.${ext}` : `archive/${deleted}.deprecated`,
     ext ? `${stem}.deprecated.${ext}` : `${deleted}.deprecated`,
   ];
+  // Double-archive allowance (policy_gate.py #8959): deleting
+  // archive/archive/X where the single-archive home archive/X already
+  // exists on head removes a duplicate copy, not content.
+  if (deleted.startsWith("archive/archive/")) candidates.push(deleted.slice("archive/".length));
+  return candidates;
 }
 
 /** Outcome-catalog union: no code present on base may be lost on head. */
@@ -149,6 +154,12 @@ export function migrationRegistryCheck(baseVersions, headVersions) {
 
 function archivePairs(deleted, oldContent, headContentByPath) {
   if (oldContent == null) return null;
+  // Double-archive duplicate: paired by path regardless of version
+  // drift between the two archived copies (policy_gate.py #8959).
+  if (deleted.startsWith("archive/archive/")) {
+    const home = deleted.slice("archive/".length);
+    if (headContentByPath.has(home)) return home;
+  }
   for (const candidate of archiveCandidates(deleted)) {
     const content = headContentByPath.get(candidate);
     if (content == null) continue;

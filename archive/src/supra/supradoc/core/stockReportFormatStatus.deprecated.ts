@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supradoc/core/stockReportFormatStatus.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2911 (G4): one status vocabulary for every stock report format
  * (PDF/XLSX/CSV), shared by writers, the canonical row, and the client.

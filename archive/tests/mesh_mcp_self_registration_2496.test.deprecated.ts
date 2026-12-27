@@ -1,3 +1,4 @@
+// superseded-by: tests/mesh_mcp_self_registration_2496.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2496 / #7829 — explicit-array proof in miniature: a
  * command added as one PLATFORM_MCP_TOOLS entry (plus its scope
