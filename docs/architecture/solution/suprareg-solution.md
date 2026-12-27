@@ -27,7 +27,7 @@ Design: aggregator reads uniform fields from SUPRAPUB_DOOR_OPERATIONS entries; s
 Problem: no schedulable/UI-runnable full clean+reseed job
 existed; partial pieces were scripts/YAML
 (`regenerate-d1-from-master.mjs` + `ops-dispatch.yml` archived
-in #8392; `scripts/ci/postdeploy-seed.mjs` still live until
+in #8392; `scripts/ci/deploy/postdeploy-seed.mjs` still live until
 smart-seeding equivalence, #7827).
 
 Design: one SupraFlo chain job `suprareg-clean-reseed`
@@ -102,4 +102,7 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
+Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
+The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

@@ -23,7 +23,7 @@ export {
   SUPRASOC_COMMERCIAL_ROUTE_IDS,
 } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
 // #7793 BIZ/TENANT slice: five operations defined once
-// (defineOperation) generating api_soc_*/mcp_soc_* over core.
+// (defineDoor) generating api_soc_*/mcp_soc_* over core.
 export {
   SUPRASOC_BIZ_MCP_TOOL_METADATA,
   SUPRASOC_DOOR_DEFINITIONS,

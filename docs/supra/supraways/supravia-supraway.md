@@ -120,7 +120,7 @@ The one way to serve an API route (P2, #1024, programme #6439): the route is a f
 
 This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same definition and zod schema produce the same mounted route and spec entry on every build. Evidence is the pin tests, the generated `/openapi.json`, and the adapter-served route (`GET /api/me`, the proof route).
 
-### Screener operation way (supravia-SW-5)
+### Screener door way (supravia-SW-5)
 
 Every screener operation is a SupraVia door built the v2 way
 (supravia-SW-2): one strict per-field Zod schema per operation,
@@ -284,7 +284,7 @@ Combines/Owned-by lines (SupraWho included).
   OpenAPI document over all mounts, no hand-maintained
   grandfather list (owners on #7949).
 
-### The capability operation home way (supravia-SW-9)
+### The capability door home way (supravia-SW-9)
 
 Every API operation lives in its owning capability's existing door
 home (`src/supra/<capability>/doors/`, behind the one barrel),
@@ -320,7 +320,7 @@ Door-identity way (#8128 slice 6c-1): resolve acting identity through the
 one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
 synthetic identities with the coded `MeshDoorError`; never default an identity.
 
-### Gateway operations — one definition per operation (supravia-SW-11)
+### Declared Doors — one declaration per endpoint (supravia-SW-11)
 
 Every API operation and every MCP tool is declared once, in its
 owning capability's door home, in one standard format; everything
@@ -353,7 +353,7 @@ beside its service and schemas. SupraVia owns the way; it applies
 platform-wide to every API and MCP endpoint, no exceptions by hand.
 
 ```ts
-export const stockEvaluateDoor = defineOperation({
+export const stockEvaluateDoor = defineDoor({
   operationId: 'stock.evaluate',       // immutable; consumers bind by this
   name: 'stock_copilot_evaluate',
   description: 'Evaluate a stock symbol',
@@ -386,14 +386,14 @@ references only, never secret values.
 
 **Homes.** The declaration belongs to the capability that owns
 the tool (Stock's in SupraRes, beside its service). The mechanism
-— `defineOperation` plus the one registration loop (`registerMcpOperations`) —
+— `defineDoor` plus the one registration loop (`registerDoors`) —
 belongs to SupraVia. The catalogue belongs to SupraReg and is
 generated from the declarations, carrying only what MCP
 `tools/list` cannot say (owning capability, scope, HITL, the
 matching REST operation); it is never a second hand-kept list of
 names, and if it merely repeats `tools/list` it is a duplicate
 and retires under SupraOne. Declaration consumers import
-`defineOperation`/`registerMcpOperations` via the narrow `@supra/via/doors`
+`defineDoor`/`registerDoors` via the narrow `@supra/via/doors`
 entrypoint, never the whole `@supra/via` barrel (#8421): the
 barrel re-exports route dispatch first, whose graph reaches door
 modules, and top-level declarations must not depend on barrel
@@ -459,9 +459,9 @@ as above; mechanism build tracked in Qunsultant/cfagent#8167
 under SupraVia Qunsultant/cfagent#7677. Added 2026-12-23 by
 owner direction, proposed for fleet ratification.
 
-### The gateway framework way (supravia-SW-11, #8167)
+### The framework door way (supravia-SW-11, #8167)
 
-Declare once with `defineOperation`, register through `registerMcpOperations`:
+Declare once with `defineDoor`, register through `registerDoors`:
 no door hand-rolls its register/parse/gate/audit/trace wrapper.
 Auth declared fail-closed (no default; public needs a reason),
 HITL and execution mode copied verbatim, credentials stay
@@ -484,7 +484,7 @@ never a DO forwarder hop for deterministic ingress.
 
 Gateway registrar way (#8575): a generated operations registry
 registers its REST/OpenAPI surface through the one SupraVia
-gateway registrar (`registerApiOperations`, `@supra/via/doors`)
+gateway registrar (`registerGatewayOperations`, `@supra/via/doors`)
 — never a hand-repeated route/auth/parse/error block per family.
 The registrar owns OpenAPI construction, caller-presence refusal,
 door-input reading (injected transport port), error shaping, and
@@ -493,7 +493,7 @@ keeps only its registry plus ports. Duplicate method+path
 refuses at registration. SupraTik is the proving consumer;
 remaining families migrate in sequenced follow-up slices, archive
 zero-caller only. Enforcement:
-`tests/supravia_gateway_registrar_8575.test.ts` (behavior +
+`tests/supra/supravia/component/gateway-registrar.generated.contract.medium.i2.test.ts` (behavior +
 derived invariant that the consumer module hand-rolls nothing).
 
 Implements: #8575 under SupraVia #7677.
@@ -508,7 +508,7 @@ ports, no hand-repeated block, registrar unchanged. A family
 whose shape is not identical does not grow a registrar feature
 or a hand block; it waits for the one-definition extensions
 (#8578) and migrates in its sequenced slice. Enforcement:
-`tests/supravia_gateway_registrar_8575.test.ts` SupraTap
+`tests/supra/supravia/component/gateway-registrar.generated.contract.medium.i2.test.ts` SupraTap
 consumer parity (exact 401/invalid_json bodies, parsed
 dispatch envelope, derived invariant that the consumer module
 hand-rolls nothing).
@@ -566,7 +566,7 @@ is not live-proven.
 
 ## One operation definition (#8578 slice 1, 2026-12-25)
 
-`defineOperation` is the one operation definition: `schema`
+`defineDoor` is the one operation definition: `schema`
 (input params/query/body/tool + output + successStatus/binary),
 `permission` (SupraSec scope or public-with-reason, HITL,
 persona, audience), named `service { name, execute }`, and an
@@ -594,4 +594,4 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
+`registerGatewayOperations` passes the verified caller to the handler fail-closed and shapes malformed JSON as the exact `invalid_json` envelope, so caller-needing generated operations keep identical gate/audit/session behaviour on REST and MCP (#7793).

@@ -1,25 +1,26 @@
 /**
  * #7853 / #8575 — SupraTik REST surface on the v2 Hono API,
- * generated from the one operation definitions (@supra/tik) through
- * the one Hono middleware gateway (#8769): each definition
- * generates its route + OpenAPI here and its MCP tool in
- * registerSupraTikMcpTools, so the surfaces cannot drift. The
- * middleware chain owns error format, audit, user/tenant/broker
- * checks, limits/rate limit and validation once; this module
- * keeps only the definitions plus its transport/error ports.
+ * generated from the one operations registry (@supra/tik) through
+ * the one SupraVia gateway registrar (@supra/via/doors): each
+ * operation's strict Zod schemas generate its route + OpenAPI
+ * here and its MCP tool in registerSupraTikMcpTools, so the
+ * surfaces cannot drift. Route construction, caller-presence
+ * authentication, door-input reading, error shaping, and
+ * input/output parsing are owned once by the registrar; this
+ * module keeps only the registry plus its transport/error ports.
  * No hand-written tik route in this file.
  */
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { SUPRATIK_OPERATIONS } from "@supra/tik";
+import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { registerApiOperations } from "@supra/via/gateway";
+import { registerGatewayOperations } from "@supra/via/doors";
 import { V2ErrorSchema } from "../schemas";
-import { readOperationInput } from "@supra/via/gateway";
+import { readDoorInput } from "@supra/via/doors";
 
 export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
-  registerApiOperations(app, SUPRATIK_OPERATIONS, {
+  registerGatewayOperations(app, SUPRATIK_DOOR_OPERATIONS, {
     tags: ["SupraTik"],
     errorSchema: V2ErrorSchema,
-    readInput: readOperationInput,
+    readInput: readDoorInput,
   });
 }

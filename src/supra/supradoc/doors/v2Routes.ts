@@ -1,4 +1,4 @@
-import { readOperationInput } from "@supra/via/gateway";
+import { readDoorInput } from "@supra/via/doors";
 /** SupraDoc V2 door: transport only. One core, one schema home
  * (src/supra/supradoc/doors/schema.ts) shared with the MCP door;
  * coded outcomes map to HTTP via supraDocHttpStatus — never 200 on failure. */
@@ -102,7 +102,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
     async (c) => {
       if (!guard(c as never))
         return c.json(unauthenticated, supraDocHttpStatus(unauthenticated)) as never;
-      const parsedInput = await readOperationInput(c.req.raw);
+      const parsedInput = await readDoorInput(c.req.raw);
       if (parsedInput.ok === false) {
         const result = {
           ok: false as const,
