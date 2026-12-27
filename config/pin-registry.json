@@ -5,7 +5,9 @@
     {
       "test": "tests/adr_structure_pin_8051.test.ts",
       "kind": "pin",
-      "triggers": ["docs/architecture/adr/"]
+      "triggers": [
+        "docs/architecture/adr/"
+      ]
     },
     {
       "test": "tests/aop_migration_pins_2363.test.ts",
@@ -95,11 +97,6 @@
       ]
     },
     {
-      "test": "tests/context_census_6998.test.ts",
-      "kind": "census",
-      "triggers": []
-    },
-    {
       "test": "tests/cross_store_consistency_pin_4935.test.ts",
       "kind": "pin",
       "triggers": [
@@ -150,9 +147,12 @@
       "triggers": []
     },
     {
-      "test": "tests/deprecated_dependency_census.test.ts",
+      "test": "tests/supra/supraops/component/auto-merge-excluded-paths.generated.contract.small.i2.test.ts",
       "kind": "census",
-      "triggers": ["package.json", "package-lock.json"]
+      "triggers": [
+        "package.json",
+        "package-lock.json"
+      ]
     },
     {
       "test": "tests/di_bag_reappearance_pin_6983.test.ts",
@@ -167,7 +167,9 @@
     {
       "test": "tests/do_exit_zero_do_pin_7533.test.ts",
       "kind": "pin",
-      "triggers": ["src/supra"]
+      "triggers": [
+        "src/supra"
+      ]
     },
     {
       "test": "tests/docsync_pin.test.ts",
@@ -435,7 +437,9 @@
     {
       "test": "tests/pin_catalogue.test.ts",
       "kind": "pin",
-      "triggers": ["config/pin-registry.json"]
+      "triggers": [
+        "config/pin-registry.json"
+      ]
     },
     {
       "test": "tests/platform_context_catalogue_census_7758.test.ts",

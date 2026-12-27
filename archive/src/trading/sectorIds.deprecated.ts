@@ -1,4 +1,4 @@
-// @deprecated superseded-by: src/trading/sectorIds.ts (archive census marker, #8290)
+// @deprecated superseded-by: src/supra/suprareg/catalogue/sectors.ts (archive census marker, #8290)
 /* DEPRECATED — superseded by src/supra/suprareg/catalogue/sectors.ts (issue #8016, 2026-12-20). Redundant duplicate sector vocabulary; surviving home is the SupraReg catalogue. Archived path-mirrored; never import from archive/. */
 /**
  * Issue #6733 — DEPRECATED re-export shim. The sector vocabulary

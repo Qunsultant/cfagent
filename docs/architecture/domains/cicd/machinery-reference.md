@@ -623,3 +623,6 @@ SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proo
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
+
+
+Daily proof machinery (#8719): the scheduled CI step runs the existing archive census, then `generate-supraone-proof.mjs --check --json`; the census baseline is the ratchet prior and any gap-count rise fails the nightly named, with the verdict consumed in the job summary. No parallel workflow or census.

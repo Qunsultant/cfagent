@@ -1693,3 +1693,5 @@ pass and the break threshold is enforced. The one canonical preflight
 build, and SupraOps QA CI runs the same gates, so green means the
 stack ran. Knip (report artifact) and jscpd (threshold 100) remain
 named shrink-only residue, not gates.
+
+Proof status 2026-12-27 (#8719): generated artifact verdict PASS against census baseline (no rise), absolute gaps named including evidence-record gaps; daily scheduled CI consumes the same artifact.
