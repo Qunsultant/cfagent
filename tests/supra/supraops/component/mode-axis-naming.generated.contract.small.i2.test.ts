@@ -1,4 +1,9 @@
 /**
+ * Generated mirrored contract (#8823): mode-axis naming, retired from
+ * flat manual tests/mode_axis_naming_4772.test.ts with every title and
+ * assertion preserved; manual census -1. Equity naming cases added.
+ */
+/**
  * Issue #4772 — the workflow catalogue and the engine name the four
  * execution-mode axes the same way, with one spelling of the unsharded
  * value. The catalogue's old names (timing / volume / partitioning) and
@@ -16,8 +21,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_JOB_EXECUTION_MODE } from "../src/data/jobPipelinePorts";
-import { WORKFLOW_CATALOG } from "../src/supra/supraflo/core/workflowCatalog";
+import { DEFAULT_JOB_EXECUTION_MODE } from "../../../../src/data/jobPipelinePorts";
+import { WORKFLOW_CATALOG } from "../../../../src/supra/supraflo/core/workflowCatalog";
 
 const ENGINE_AXES = ["concurrency", "delivery", "pacing", "shape"] as const;
 type EngineAxis = (typeof ENGINE_AXES)[number];
@@ -65,5 +70,20 @@ describe("mode axes: one naming, catalogue and engine (#4772)", () => {
     const catalogSource = readFileSync("src/supra/supraflo/core/workflowCatalog.ts", "utf8");
     expect(catalogSource).not.toContain('"monolithic"');
     expect(catalogSource).not.toMatch(/^\s*(timing|volume|partitioning)\s*:/m);
+  });
+});
+
+describe("naming standard: Equity not Stock, one home (#8823)", () => {
+  it("naming standard carries the Equity rule and no false enforcement claim", () => {
+    const standard = readFileSync("docs/architecture/standards/naming-standard.md", "utf8");
+    expect(standard).toContain("Equity, not Stock");
+    expect(standard).toContain("equityhub");
+    expect(standard).not.toContain("Enforcement\nscripts/ci/naming-conformance.mjs");
+  });
+
+  it("policy gate cites suprahub-solution, not the archived AIS", () => {
+    const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+    expect(gate).not.toContain("standards/application-integration-standard.md");
+    expect(gate).toContain("suprahub-solution.md capability definition");
   });
 });
