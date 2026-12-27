@@ -611,7 +611,7 @@ the pin rule).
 | Token parity | The `designTokens.ts` mirror is in sync with `tokens.css` | `npm run tokens:gen -- --check` |
 | Token coverage | TOTAL raw = 0 for client changes | `node scripts/qa/tokens/token-coverage.mjs` |
 | Route table + nav derivation | Route completeness and nav derivation from the table | `tests/route_table.test.ts`, `tests/nav_derivation.test.ts` |
-| Shell conformance | Pages migrated onto the shell (list frozen at S4 — see §4, C2) | `tests/shell_conformance_1804.json` + `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` (shell conformance case) |
+| Shell conformance | Pages migrated onto the shell (list frozen at S4 — see §4, C2) | `tests/shell_conformance_1804.json` + `tests/supra/supraops/component/archive-resolution.generated.contract.small.i2.test.ts` (shell conformance case) |
 | Wiring gate | Every `src/client` component file is imported somewhere or listed in `KNOWN_ORPHANS` with a reason; listed orphans are asserted not imported | `tests/tab_content_wiring_gates.test.ts` |
 | Loading/empty pins | No EmptyState title contains "Loading" (scan tracks `{}` depth, so JSX-valued props cannot hide a title); no Button child ternary swaps to an ellipsis label | `tests/ux_no_loading_empty_2283.test.ts`, `tests/ux_button_loading_2283.test.ts` |
 | Density ratchet | Density tokens respected; no per-page spacing scale | `tests/ux_density_ratchet_1580.test.ts` |
