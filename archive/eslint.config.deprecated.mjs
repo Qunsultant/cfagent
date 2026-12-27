@@ -1,4 +1,3 @@
-// superseded-by: package.json (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #3926 (slice: lint + coverage) — the lint ratchet.
  *

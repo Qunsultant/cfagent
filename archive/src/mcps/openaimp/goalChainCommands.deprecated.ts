@@ -1,4 +1,3 @@
-// superseded-by: src/mcps/openaimp/goalChainCommands.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #1466 ([AGENTIC] Phase 5, sub-issue of #1362) — MCP exposure
  * of the Phase 1–4 definitions.

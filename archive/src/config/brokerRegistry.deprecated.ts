@@ -1,4 +1,3 @@
-// superseded-by: src/config/brokerRegistry.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #7952 — runtime-configurable broker/asset/account registry
  * (#5097) PROJECTION: the default registry is derived from the one

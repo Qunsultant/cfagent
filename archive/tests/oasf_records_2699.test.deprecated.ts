@@ -1,4 +1,3 @@
-// superseded-by: tests/oasf_records_2699.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2699 (programme #2494, AGNTCY slice 1) — OASF record
  * generation drift pins.
