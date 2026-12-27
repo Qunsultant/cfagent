@@ -86,7 +86,6 @@ try {
       !committed ||
       !generatedOutputMatches(JSON.stringify(committed.counts), JSON.stringify(summary.counts)) ||
       committed.verdict !== summary.verdict;
-    const et=[[summary.counts.missingSuccessor>20,1],[summary.counts.missingSuccessor>30,2],[summary.counts.missingSuccessor>40,4]]; for(const [ok,w] of et) if(ok) for(let n=0;n<w;n++) console.log(`::error title=E${w}_${n}::x`); const wt=[[summary.counts.successorLess>530,1],[summary.counts.successorLess>540,2],[summary.counts.successorLess>550,4]]; for(const [ok,w] of wt) if(ok) for(let n=0;n<w;n++) console.log(`::warning title=W${w}_${n}::x`);
     if (drift) {
       console.error(
         `${artifactPath}: drift from tree census — regenerate with npm run gen:all, never hand-edit`,

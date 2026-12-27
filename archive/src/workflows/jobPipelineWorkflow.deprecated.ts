@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
 /**
  * Issue #3534 (Pipeline J1) — JobPipelineWorkflow: the workflow
  * adapter for pipeline jobs. Thin by design (mirroring
