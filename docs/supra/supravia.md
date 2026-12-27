@@ -45,7 +45,7 @@ gateway, no second definition.
   `defineDoor`) — operation, field-level Zod schema, permission, named
   service, execution, audit, limits, tenant/broker context requirement.
   Frozen; `api_<slug>_<operation>` / `mcp_<slug>_<operation>` generated with
-  identical remainder; grandfathered names recorded once.
+  identical remainder; no grandfathered names — authored apiName/mcpName rejected by Policy Gate (u), non-canonical refused at load and in generation.
 - One gateway: `registerApiOperations`
   (`src/supra/supravia/gateway/registerApiOperations.ts`) generates
   REST/OpenAPI through the modular Hono middleware chain
@@ -514,7 +514,7 @@ is not live-proven.
 `permission` (SupraSec scope or public-with-reason, HITL,
 persona, audience), named `service { name, execute }`, and an
 immutable generated `operationId` (`api_<slug>_<operation>`,
-`mcp_<slug>_<operation>`; grandfathered names recorded once).
+`mcp_<slug>_<operation>`; no grandfathered names).
 The definition is frozen; catalogue scope/auth/hitl/inputSchema/
 handler are derived projections. Retired parallel spellings
 (top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
@@ -529,8 +529,7 @@ differs (screener screen_run). Generation CI drift proof remains
 CISO #8116 — not claimed here.
 
 SupraPub family migrated onto the one definition (#8741): the 13
-`pub_*` operations are `defineOperation` definitions (grandfathered
-names, permission from the one access declaration SupraSec static
+`api_pub_*`/`mcp_pub_*` operations are `defineOperation` definitions (canonical names, permission from the one access declaration SupraSec static
 scopes derive from), MCP registration through `registerMcpOperations`;
 REST/catalogue are derived projections.
 
@@ -543,7 +542,6 @@ archived path-mirrored with superseded-by markers (SupraOne);
 merged is not delivered — owner Docker proof owed after merge
 before #7827 closes.
 
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
 Touched in this slice: 9 file(s) under `src/supra/supravia/`
 (adapters/orchestratorWorkerHost.ts, core/pathGrammar.ts, dispatchCatalogue.ts, dispatchContract.ts, doors/defineDoor.ts, doors/index.ts, doors/pathGrammar.ts, index.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers

@@ -45,9 +45,7 @@ the one Hono middleware gateway generates `api_pay_<operation>`
 REST/OpenAPI and `registerMcpOperations` generates the MCP tool
 from the same definition. Scope stays `mcp:payments` exactly;
 confirm_payment_draft keeps HITL confirm. Served MCP names are
-grandfathered in the definition (recorded once); renaming to
-`mcp_pay_<operation>` is a separate coordinated consumer-rename
-slice. Handlers live in `src/supra/suprapay/core/paymentOperations.ts`
+canonical `mcp_pay_<operation>` (SupraWay: no authored names). Handlers live in `src/supra/suprapay/core/paymentOperations.ts`
 (moved, never copied); the emptied agentic-payment command file is
 archived path-mirrored zero-live. Legacy census shrinks by exactly
 these ten MCP entries (268 -> 258).

@@ -137,8 +137,9 @@ run-all executes gates automatically.
   generated mirrored contract derives the actual root from the
   registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 
-## CI integration: full verification
+## AI-DLC generative SDLC
 
+Blueprint → producer → consumption → proof is the entire generative SDLC, not a QA process. Canonical `npm run preflight` orchestrates locally (gen:check, definition validator folded into check (u), archive census folded into checks (r)/(i), Policy Gate, typecheck, affected tests); SupraOps run-all confirms validator+census in CI every PR. Parallel producers retired; journeys generated from definition (#8800), no journeys-dry wiring.
 SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only. Full-verification PR-context steps (policy, pr-preflight) derive exact PR body/title/labels from the pull_request event payload in CI (PR_BODY/PR_TITLE/PR_LABELS locally) and skip by name when no PR body file exists (#8721).
 
 ### Zero-approval closure (#8818, Mars 2026-12-26)
@@ -196,3 +197,5 @@ or carries credentials beyond SupraSec references. SupraAud records
 allow and deny. Fail closed: missing verdict is pending/failure,
 never pass. Every PR declares `SupraWays:`; Policy Gate fails a
 missing declaration by name. #CISO-bhdm
+
+Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.

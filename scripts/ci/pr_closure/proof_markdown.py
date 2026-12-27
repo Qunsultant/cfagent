@@ -35,6 +35,10 @@ def proof_markdown(result: Dict[str, object]) -> str:
     return (
         f"<!-- superseded-proof: old={result['old_pr']} "
         f"successor={result['successor_pr']} verdict={verdict}{joint_suffix} -->\n"
+        f"<!-- closure-proof-bound: old={result['old_pr']} "
+        f"successor={result['successor_pr']} verdict={verdict} "
+        f"head={result.get('old_head_sha') or 'unknown'} "
+        f"main={result.get('main_sha') or 'unknown'} -->\n"
         f"## Superseded proof bundle (#8112)\n\n"
         f"- Old PR: #{result['old_pr']}\n"
         f"{successor_lines}\n"

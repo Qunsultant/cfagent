@@ -170,8 +170,7 @@ measured on the MCP side as 18 known absences (`10` K6).
 **Definition.** Generated API operations are named
 `api_<slug>_<operation>` with path `/api/v2/<slug>/...`, generated
 from the one `defineOperation` definition and registered through
-the Hono middleware gateway (`registerApiOperations`); grandfathered
-names recorded once in the definition. Error envelope is the one
+the Hono middleware gateway (`registerApiOperations`); no grandfathered names: an authored apiName/mcpName is rejected by Policy Gate check (u), a non-canonical name is refused by defineOperation at load and by the operations generator (OPERATION_NAME_NONCANONICAL). Error envelope is the one
 gateway envelope `{ ok: false, code, error }` (J5). Platform naming
 coordination: CDO naming-standard draft PR #8772; baseline:
 [`suprahub-solution.md`](../../solution/suprahub-solution.md).

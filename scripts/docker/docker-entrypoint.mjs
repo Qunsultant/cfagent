@@ -258,7 +258,14 @@ export async function runContainerEntrypoint(env = process.env) {
     }
     const dbFile = findLocalDbFile(cfg.persistPath);
     if (!dbFile) throw new Error(`Local database file not found under ${cfg.persistPath}`);
-    runDrizzleMigrate(cfg, dbFile, env);
+    // #8399 complete DB evolution: backup -> recover empty/short
+    // journal -> drizzle-kit migrate -> verify; rollback on failure.
+    // Exact coded errors (DB_EVOLUTION_*) surface, never generic.
+    const { evolve } = await import("../ci/db-evolution.mjs");
+    const result = evolve(dbFile);
+    console.log(
+      `[docker-entrypoint] DB_EVOLUTION_OK migrations=${result.migrations} recovered=${result.recovered} backup=${result.backupFile ?? "none"}`,
+    );
   } else {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
   }

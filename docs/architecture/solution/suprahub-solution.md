@@ -133,6 +133,24 @@ Precedence, without exception:
   the business service, and the capability data adapters. Every other
   surface is generated and mechanically checked. Generated artifacts are
   never hand-edited; drift fails closed.
+- **Vendor-, cloud-, and technology-agnostic; cloud-, API-, AI-, MCP-,
+  service-, and observability-native.** No capability depends on a named
+  vendor, cloud, framework, model, or runtime: vendor SDKs live only
+  behind ports/adapters seams, replaceable without touching capability
+  logic. Every capability is cloud-native (stateless, containerized,
+  horizontally scalable, twelve-factor configuration), API-native and
+  MCP-native (generated API + MCP surfaces from the one definition,
+  protocol only, never in-process), AI-native (thin agent over the same
+  generated surfaces, deterministic core owns logic/data), service-native
+  (one owner, one implementation, contract-first, independently
+  deployable), and observability-native (structured logs, metrics,
+  traces, health, and exact coded errors generated with the surface, not
+  bolted on). Modern architecture throughout: event-driven where async,
+  expand-contract data evolution, security/privacy by design, resilience
+  (timeouts, retries, idempotency, backpressure), and accessibility.
+  Enforced mechanically: ast-grep `no-vendor-sdk-outside-adapter` and
+  dependency-cruiser `vendor-sdk-only-in-adapters` reject vendor SDK
+  imports outside adapter seams; drift fails closed.
 - **No old surfaces, no bridges.** No old handler, route, endpoint, schema,
   fallback, alias, bridge, command layer, or dual path. Old surfaces
   exit by the deprecation lifecycle in section 17, with consumers
@@ -1221,3 +1239,16 @@ Per-capability documents follow the minimum in section 16: capability
 document, SupraWay document, capability plan, and capability solution
 document, created from the documentation templates and updated in the
 slice that touches the capability.
+
+Unique URL rule: every menu/submenu/tab/subtab/action has one canonical URL from nav-config.json; aliases carry nav=<parent:id>; Ctrl+K ?tab=chat&palette=open; credits ?tab=checkout&checkoutTab=topup; subscription ?tab=checkout&checkoutTab=subscriptions. Census scripts/ci/unique-url-census.mjs.
+
+Unique URLs are generated platform-wide from the one nav definition (`nav-config.json`) by `generate-deep-link-catalog.mjs`: every menu/sub-menu/tab/sub-tab/action gets a canonical `nav=`/`action=` URL, destination aliases are named in `GENERATED_NAV_ALIASES`, duplicate canonical URLs fail generation, and `gen:check` drift-fails. Hand-written URLs are not a source of truth.
+
+## DB evolution — complete, tool-based (#8399)
+
+Persistent DB, evolving forever, never recreated, never journal-mismatch fatal.
+Schema changes only via `drizzle-kit generate` (expand-contract: add nullable/backfill in seeding/contract later; merged migrations immutable, hash-verified). Apply only via `drizzle-kit migrate`. No hand SQL, no custom migration engine, no comment-only migrations (drizzle-kit exits 1 on zero statements — RCA of the Dec 26 Docker fatal, 0012).
+Mechanism `scripts/ci/db-evolution.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
+CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
+Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
+Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
