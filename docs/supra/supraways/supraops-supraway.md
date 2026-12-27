@@ -58,3 +58,5 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
+
+Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.

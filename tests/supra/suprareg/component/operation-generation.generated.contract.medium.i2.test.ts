@@ -47,6 +47,7 @@ import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/options
 import { SCREENER_DOOR_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";
+import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/core/screenerOperations";
 import {
   GENERATED_OPERATION_DOORS,
   OPERATION_SEED_ROWS,

@@ -97,7 +97,8 @@ try {
           `entries carry this source; every definition in a registry must.`,
       );
     }
-    definitions.push(...matching);
+    // Clone: defineDoor definitions are frozen; generator annotates.
+    definitions.push(...matching.map((d) => ({ ...d })));
   }
   const SLUG = /^[a-z][a-z0-9]*$/;
   const OPERATION = /^[a-z][a-z0-9_]*$/;
@@ -196,6 +197,13 @@ try {
       );
     }
     if (apiServed.get(routeKey) !== def.apiName && !view) {
+    // View operations share one served route (screener latest/history
+    // GET /runs?view=latest): served operationId is the non-view
+    // sibling; parity holds when served id is a definition on route.
+    const routeSiblings = definitions
+      .filter((d) => `${d.method.toUpperCase()} ${d.path}` === routeKey)
+      .map((d) => d.apiName);
+    if (!routeSiblings.includes(apiServed.get(routeKey))) {
       fail(
         `OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`,
       );

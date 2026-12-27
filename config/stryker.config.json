@@ -1,9 +1,22 @@
 {
   "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
+  "vitest": {
+    "related": false,
+    "pool": "forks"
+  },
   "mutate": ["src/supra/supratik/core/chainAuthority.ts"],
   "reporters": ["clear-text", "progress"],
-  "thresholds": { "high": 90, "low": 70, "break": 60 },
+  "thresholds": {
+    "high": 90,
+    "low": 70,
+    "break": 60
+  },
   "concurrency": 2,
-  "timeoutMS": 60000
+  "timeoutMS": 60000,
+  "tempDirName": ".stryker-tmp",
+  "testFiles": [
+    "tests/supra/supratik/component/data-foundation.generated.contract.small.i2.test.ts",
+    "tests/supra/supratik/component/qa-generated-tools.property.small.i2.test.ts"
+  ]
 }

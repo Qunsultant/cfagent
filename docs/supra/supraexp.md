@@ -1,5 +1,7 @@
 # SupraExp — the UX Platform (Experience)
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability record, 2026-11-30. Issue: #6947.
 **Owner direction 2026-11-30:** name the UX capability **SupraExp** — the UX platform,
 agentic, independently deployable, highly cohesive, loosely coupled, composable.
@@ -930,6 +932,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+- EquityHub screener consumption (#8157): the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.

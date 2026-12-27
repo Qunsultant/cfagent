@@ -459,3 +459,4 @@ The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
 
 EquityHub screener seed rows (#8823): `src/supra/suprareg/operations.generated.ts` now carries the thirteen screener operations emitted from `SCREENER_DOOR_OPERATIONS` registration into the CTO pipeline; SupraReg consumes the generated rows only and hand-edits none of them — drift fails gen:check.
+- Registry (#8157): `src/supra/suprareg/operations.generated.ts` now carries the 37 migrated screener operations derived from their door definitions; SupraReg records them, it does not hand-maintain a parallel screener catalogue.

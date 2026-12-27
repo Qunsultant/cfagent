@@ -38,7 +38,7 @@
       "labels": ["self-heal", "dependency"]
     },
     {
-      "cadenceMinutes": 360,
+      "cadenceMinutes": 60,
       "id": "closed-pr-sweep",
       "kind": "closed-pr-sweep",
       "labels": ["self-heal", "ci-failure"],

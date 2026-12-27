@@ -1411,3 +1411,4 @@ EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefi
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
 
 Generation way, EquityHub instance (#8823): the screener definition is the one source for API, MCP, OpenAPI, client, SupraReg seed rows, and contract cases; residency moves (tableSort, generated screener suite) follow the capability home, and drift in any generated surface fails gen:check rather than being hand-patched.
+- Generation way (#8157): screener door definitions joined the one generator (37 migrated, legacy census shrink-only at 512 api + 298 mcp); definitions are authored once and the API, MCP, client, and registry surfaces are generated from them.
