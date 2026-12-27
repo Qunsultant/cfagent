@@ -1,6 +1,6 @@
 # Naming Standard
 
-Status: Draft fleet feedback 2026-12-25. Owner CDO.
+Status: Active naming home (CDO #8772 merged; Equity rule owner-directed 2026-12-26). Owner CDO, CTO ruling authority. This file is the one normative naming home; `docs/architecture/domains/code/11-coding-and-naming.md` M1-M8 is code-shape practice pointing here, never a second naming standard.
 
 ## Purpose
 One convention, one definition, generated surfaces, mechanical gate. Today mixed bag census ratchet.
@@ -103,5 +103,18 @@ Yes belong here, generated registry names.
 ## Mapping
 Slug+entity+operation generates all surfaces. Table=entity, operation=action.
 
+## Equity, not Stock (owner-directed 2026-12-26)
+The equity hub and every generated surface use Equity terminology only:
+`EquityHub`, `equityhub`, `equity-hub`, `equities`, operation ids
+`equityhub.*`. `StockHub`, `stockhub`, `stock-hub`, `stocks` as hub naming
+are retired: no new occurrence in definition, generated API/MCP/client/UI,
+routes/URLs, Ctrl+K, registry, tests, or docs. Existing occurrences are a
+shrinking census cleared on touch through the one definition and
+regeneration, never hand-renamed in generated output. Historical changelog
+and archive entries keep their original names as records.
+
 ## Enforcement
-scripts/ci/naming-conformance.mjs, Policy Gate CI, preflight, census ratchet.
+Policy Gate CI and preflight census ratchet: Stock hub-naming census only
+falls, new Stock hub naming fails. `scripts/ci/naming-conformance.mjs` does
+not exist on main; naming it here as enforcement was a false claim, removed
+until that gate is built and planted-violation proven in CI.
