@@ -43,11 +43,9 @@ const EXTENSIONS = new Set([".css", ".ts", ".tsx"]);
 
 // Comments are prose, not styles: an issue reference like "#450" inside a
 // comment must not count as a hex literal. Mirrors stripComments in
-// scripts/qa/token-coverage.mjs — keep the two implementations in sync.
+// scripts/qa/tokens/token-coverage.mjs — keep the two implementations in sync.
 function stripComments(text: string): string {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[\s;{}(])\/\/[^\n]*/g, "$1 ");
+  return text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[\s;{}(])\/\/[^\n]*/g, "$1 ");
 }
 
 const HEX_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/g;
@@ -56,7 +54,7 @@ const THEME_CLASS_RE = /(^|[\s,>+~])\.(?:dark|light|theme-dark|theme-light)(?=[\
 
 // The CSS named-color keywords (CSS Color 4), minus `transparent` — a
 // <color> keyword the gate treats as a value keyword, not a literal (see
-// the header comment). Mirrors NAMED_COLORS in scripts/qa/token-coverage.mjs.
+// the header comment). Mirrors NAMED_COLORS in scripts/qa/tokens/token-coverage.mjs.
 const NAMED_COLORS =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(
     " ",
@@ -67,10 +65,14 @@ const NAMED_COLOR_RE = new RegExp(`(?<![\\w-])(?:${NAMED_COLORS.join("|")})(?![\
 // properties (border, background, box-shadow, …) are included: the value
 // scan looks for standalone named-color words anywhere in the value.
 const COLOR_KEBAB_PROPS = new Set(
-  "color background background-color border-color border-top-color border-right-color border-bottom-color border-left-color outline-color text-decoration-color caret-color accent-color column-rule-color fill stroke stop-color flood-color lighting-color box-shadow text-shadow border border-top border-right border-bottom border-left outline column-rule".split(" "),
+  "color background background-color border-color border-top-color border-right-color border-bottom-color border-left-color outline-color text-decoration-color caret-color accent-color column-rule-color fill stroke stop-color flood-color lighting-color box-shadow text-shadow border border-top border-right border-bottom border-left outline column-rule".split(
+    " ",
+  ),
 );
 const COLOR_CAMEL_PROPS = new Set(
-  "color background backgroundColor borderColor borderTopColor borderRightColor borderBottomColor borderLeftColor outlineColor textDecorationColor caretColor accentColor columnRuleColor fill stroke stopColor floodColor lightingColor boxShadow textShadow border borderTop borderRight borderBottom borderLeft outline columnRule".split(" "),
+  "color background backgroundColor borderColor borderTopColor borderRightColor borderBottomColor borderLeftColor outlineColor textDecorationColor caretColor accentColor columnRuleColor fill stroke stopColor floodColor lightingColor boxShadow textShadow border borderTop borderRight borderBottom borderLeft outline columnRule".split(
+    " ",
+  ),
 );
 const COLOR_JSX_ATTR_RE =
   /\b(?:fill|stroke|stop-color|stopColor|flood-color|floodColor|lighting-color|lightingColor)\s*=\s*(?:\{\s*)?(["'])([^"']*)\1/g;
@@ -111,9 +113,15 @@ function countNamedInTs(text: string): number {
   for (const m of text.matchAll(/(["']?)([A-Za-z][\w-]*)\1\s*:\s*(["'`])([^"'`]*)\3/g)) {
     const prop = m[2];
     const isColorProp =
-      COLOR_CAMEL_PROPS.has(prop) || COLOR_KEBAB_PROPS.has(prop.toLowerCase()) || prop.startsWith("--");
+      COLOR_CAMEL_PROPS.has(prop) ||
+      COLOR_KEBAB_PROPS.has(prop.toLowerCase()) ||
+      prop.startsWith("--");
     if (!isColorProp) continue;
-    if (!spans.some(([a, b]) => m.index >= a && m.index <= b) && !objSpans.some(([a, b]) => m.index >= a && m.index <= b)) continue;
+    if (
+      !spans.some(([a, b]) => m.index >= a && m.index <= b) &&
+      !objSpans.some(([a, b]) => m.index >= a && m.index <= b)
+    )
+      continue;
     n += (m[4].match(NAMED_COLOR_RE) ?? []).length;
   }
   for (const m of text.matchAll(COLOR_JSX_ATTR_RE)) {
@@ -130,10 +138,12 @@ function countNamedInTs(text: string): number {
 // objects actually used as a style value, resolved in-file from a
 // direct const/let/var definition. Call expressions, ternaries, and
 // cross-file style objects are out of scope for this pass.
-// Mirrors scripts/qa/token-coverage.mjs; keep the two in sync.
+// Mirrors scripts/qa/tokens/token-coverage.mjs; keep the two in sync.
 function styleObjectSpans(text: string): Array<[number, number]> {
   const spans: Array<[number, number]> = [];
-  for (const m of text.matchAll(/style\s*=\s*\{\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\}/g)) {
+  for (const m of text.matchAll(
+    /style\s*=\s*\{\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\}/g,
+  )) {
     const ident = m[1];
     const defRe = new RegExp(`(?:const|let|var)\\s+${ident}\\s*(?::[^=]+)?=\\s*\\{`, "g");
     for (const d of text.matchAll(defRe)) {
@@ -199,7 +209,9 @@ describe("UX token coverage gate (#470, #476)", () => {
     const counts = scanNamedColors();
     const violations: string[] = [];
     for (const [file, n] of counts) {
-      violations.push(`${file}: ${n} named-color literals (use the paired token, not a named color)`);
+      violations.push(
+        `${file}: ${n} named-color literals (use the paired token, not a named color)`,
+      );
     }
     expect(violations).toEqual([]);
   });
@@ -246,7 +258,8 @@ describe("no dangling var() references (#492 follow-up)", () => {
     }
     const dangling: string[] = [];
     for (const [name, files] of used) {
-      if (!defined.has(name)) dangling.push(`${name} (used in ${[...new Set(files)].slice(0, 3).join(", ")})`);
+      if (!defined.has(name))
+        dangling.push(`${name} (used in ${[...new Set(files)].slice(0, 3).join(", ")})`);
     }
     expect(dangling).toEqual([]);
   });
@@ -290,7 +303,7 @@ describe("token governance (#1337)", () => {
     // and must not exceed its registered size: a PR that grows one
     // bumps the baseline in-PR, so growth is visible in the diff.
     const baseline = JSON.parse(
-      readFileSync(join(ROOT, "tests", "one_off_stylesheets_1337.json"), "utf8")
+      readFileSync(join(ROOT, "tests", "one_off_stylesheets_1337.json"), "utf8"),
     ) as Array<{ path: string; lines: number; reason: string }>;
     const registered = new Map(baseline.map((b) => [b.path, b]));
     const violations: string[] = [];
@@ -300,7 +313,9 @@ describe("token governance (#1337)", () => {
       if (rel.includes("components/ui/") || TOKEN_SOURCES.has(rel)) continue;
       const entry = registered.get(rel);
       if (!entry) {
-        violations.push(`${rel}: unregistered one-off stylesheet (add it to tests/one_off_stylesheets_1337.json with a reason)`);
+        violations.push(
+          `${rel}: unregistered one-off stylesheet (add it to tests/one_off_stylesheets_1337.json with a reason)`,
+        );
         continue;
       }
       if (!entry.reason) violations.push(`${rel}: registered without a reason`);
@@ -324,12 +339,16 @@ describe("token governance (#1337)", () => {
     // definition. Baseline files are grandfathered, not pinned:
     // deleting one needs no baseline edit.
     const gov = JSON.parse(
-      readFileSync(join(ROOT, "tests", "ui_primitives_1337.json"), "utf8")
+      readFileSync(join(ROOT, "tests", "ui_primitives_1337.json"), "utf8"),
     ) as { baseline: string[]; exemptions: Array<{ path: string; reason: string }> };
     const baseline = new Set(gov.baseline);
     const exempted = new Map(gov.exemptions.map((e) => [e.path, e]));
     const violations: string[] = [];
-    const DOM_TAGS = new Set("div span p button table section h1 h2 h3 h4 h5 h6 ul ol li input select form a img tr td th thead tbody header footer nav main label textarea".split(" "));
+    const DOM_TAGS = new Set(
+      "div span p button table section h1 h2 h3 h4 h5 h6 ul ol li input select form a img tr td th thead tbody header footer nav main label textarea".split(
+        " ",
+      ),
+    );
     for (const file of walk(CLIENT_DIR)) {
       const rel = relative(ROOT, file).split("\\").join("/");
       if (!rel.endsWith(".tsx")) continue;
@@ -362,7 +381,9 @@ describe("token governance (#1337)", () => {
       if (usesPrimitive) continue;
       const exemption = exempted.get(rel);
       if (exemption?.reason) continue;
-      violations.push(`${rel}: new surface renders JSX without importing a ui/ primitive (import one; exemptions are prohibited by ADR-0004)`);
+      violations.push(
+        `${rel}: new surface renders JSX without importing a ui/ primitive (import one; exemptions are prohibited by ADR-0004)`,
+      );
     }
     expect(violations).toEqual([]);
   });
@@ -374,7 +395,7 @@ describe("token governance (#1337)", () => {
     // not be added here. This pin fails CI the moment any entry
     // appears in the exemptions list.
     const gov = JSON.parse(
-      readFileSync(join(ROOT, "tests", "ui_primitives_1337.json"), "utf8")
+      readFileSync(join(ROOT, "tests", "ui_primitives_1337.json"), "utf8"),
     ) as { baseline: string[]; exemptions: Array<{ path: string; reason: string }> };
     expect(gov.exemptions).toEqual([]);
   });

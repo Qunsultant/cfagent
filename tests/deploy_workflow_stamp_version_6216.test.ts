@@ -20,6 +20,10 @@ const workflow = readFileSync(
   "utf-8",
 );
 const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf-8");
+const worker = readFileSync(
+  new URL("../scripts/ci/deploy/worker.mjs", import.meta.url), "utf-8");
+const policy = JSON.parse(readFileSync(
+  new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
 
 describe("deploy.yml — deploy version stamp (#6216)", () => {
   it("has a step that stamps the deployed SHA into wrangler.jsonc", () => {
@@ -28,21 +32,20 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
 
   it("stamps the commit selected and validated by load-environment", () => {
     expect(workflow).toContain(
-      'DEPLOY_SHA="${{ needs.load-environment.outputs.deploy_sha }}"',
+      "DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}",
     );
+    expect(workflow).toContain("node scripts/ci/deploy/worker.mjs stamp");
   });
 
   it("replaces the CF_DEPLOY_VERSION placeholder with the SHA", () => {
-    expect(workflow).toContain('sed -i "s/<DEPLOY_VERSION>/$DEPLOY_SHA/g" wrangler.jsonc');
+    expect(policy.worker.deployVersionPlaceholder).toBe("<DEPLOY_VERSION>");
+    expect(worker).toContain("stampDeployVersion");
   });
 
   it("fails closed when the SHA cannot be resolved or the stamp does not land", () => {
-    const stamp = workflow.slice(
-      workflow.indexOf("Stamp deploy version into wrangler.jsonc"),
-    );
-    expect(stamp).toContain('if [ -z "$DEPLOY_SHA" ]');
-    expect(stamp).toContain('grep -q "$DEPLOY_SHA" wrangler.jsonc');
-    expect(stamp.match(/exit 1/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(worker).toContain("Failed to resolve the deployed commit SHA");
+    expect(worker).toContain("CF_DEPLOY_VERSION was not stamped into wrangler.jsonc");
+    expect(worker.match(/return 1/g)?.length).toBeGreaterThanOrEqual(2);
   });
 
   it("stamps the version before the Worker version upload runs", () => {

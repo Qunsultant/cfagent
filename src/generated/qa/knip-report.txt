@@ -166,6 +166,8 @@ Unlisted dependencies (3)
 src/observability/otelLogs.ts: @opentelemetry/core
 src/observability/otelMetrics.ts: @opentelemetry/core
 src/observability/otelTraces.ts: @opentelemetry/core
+Unlisted binaries (1)
+scripts/ci/security/gitleaks.mjs: sha256sum
 Unresolved imports (70)
 archive/tests/ibkr_mcp_4676.test.ts: ./mock-d1, ../src/config/ibkr, ../src/agents/orchestrator/meshMcpClient, ../src/types
 archive/tests/mesh_mcp_client_2496.test.ts: ./mock-sql, ./mock-d1, ../src/agents/orchestrator/meshMcpClient, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/chatTurnHelpers, ../src/mcps/openaimp/commands, ../src/data/createMeshTracePorts, ../src/observability/observabilityPorts, ../src/types, ../src/mcps/openaimp/handler

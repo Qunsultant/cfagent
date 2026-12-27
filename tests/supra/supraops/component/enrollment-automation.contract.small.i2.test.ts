@@ -6,13 +6,14 @@ import {
   STATE_QUERY,
   enrollDecision,
   isRetryableEnqueueError,
+  nextPendingAction,
   // @ts-expect-error script module has no types
-} from "../../../../scripts/ci/enrollment.mjs";
+} from "../../../../scripts/ci/enrollment/queue.mjs";
 // @ts-expect-error script module has no types
-import { generateAutoMergeWorkflow } from "../../../../scripts/ci/generate-auto-merge-workflow.mjs";
+import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/generate.mjs";
 
 const config = JSON.parse(
-  readFileSync(new URL("../../../../config/auto-merge.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
 const workflow = readFileSync(
   new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
@@ -39,6 +40,20 @@ describe("enrollment automation (#8618)", () => {
     expect(pending.pending).toBe(true);
   });
 
+  it("pending wait is declared, bounded by job timeout, exits neutral (#8837)", () => {
+    const wait = config.enrollment.pendingWait;
+    expect(wait.attempts).toBeGreaterThan(1);
+    expect(wait.backoffSeconds).toBeGreaterThan(0);
+    expect(nextPendingAction(1, wait).action).toBe("poll-again");
+    expect(nextPendingAction(wait.attempts, wait).action).toBe("wait-pending");
+    const budgetSeconds =
+      (wait.attempts - 1) * wait.backoffSeconds +
+      (config.enrollment.enqueueRetry.attempts - 1) *
+        config.enrollment.enqueueRetry.backoffSeconds +
+      config.enrollment.settleSeconds;
+    expect(budgetSeconds).toBeLessThan(config.enrollment.timeoutMinutes * 60);
+  });
+
   it("enqueue in-progress rejection is retryable in-job", () => {
     expect(isRetryableEnqueueError("UNPROCESSABLE required check is in progress")).toBe(true);
     expect(isRetryableEnqueueError("FORBIDDEN")).toBe(false);
@@ -46,7 +61,7 @@ describe("enrollment automation (#8618)", () => {
 
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
-    expect(workflow).toContain("scripts/ci/enrollment.mjs");
+    expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
   });
@@ -76,7 +91,7 @@ describe("enrollment automation (#8618)", () => {
     expect(workflow).toContain(
       "MECHANISM_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}",
     );
-    expect(workflow).toContain('?ref=$MECHANISM_REF');
+    expect(workflow).toContain("?ref=$MECHANISM_REF");
     expect(workflow).not.toContain("FALLBACK_REF");
   });
 

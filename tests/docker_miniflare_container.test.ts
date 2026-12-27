@@ -236,7 +236,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
         expect(
-          match[1].startsWith("node:"),
+          match[1].startsWith("node:") || match[1].startsWith("./"),
           `${entryPath} imports ${match[1]} — must be a production dependency for --omit=dev`,
         ).toBe(true);
       }

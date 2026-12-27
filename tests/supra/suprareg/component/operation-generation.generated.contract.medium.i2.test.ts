@@ -180,7 +180,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
     // pin job + preflight gen:check, no second mechanism.)
     execFileSync(
       process.execPath,
-      ["scripts/generate/generate-operations.mjs", "--check"],
+      ["scripts/generate/operations/generate-operations.mjs", "--check"],
       { cwd: process.cwd(), stdio: "pipe", timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
     );
   });

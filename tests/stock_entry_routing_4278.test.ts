@@ -724,7 +724,7 @@ async function handleMarketDataCompareScreenRoutes(
 }
 
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
-import { dispatchScreenerA2A } from "../src/agents/screenerA2aDispatch";
+import { dispatchScreenerA2A } from "../src/supra/suprares/doors/screenerA2aDoors";
 
 function seamFake(outcome: EngineScreenRunOutcome | Error) {
   return async (input: unknown) => {
