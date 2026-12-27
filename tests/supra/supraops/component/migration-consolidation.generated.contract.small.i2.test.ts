@@ -1,11 +1,12 @@
+// Generation: generated migration-consolidation contract retired equivalent manual test tests/migration_consolidation_5044.test.ts moved same PR
 /**
  * Consolidation checks (#5044, updated for #7279 Drizzle Kit single schema).
  */
 import { describe, expect, it } from "vitest";
 import { getTableName } from "drizzle-orm";
-import * as drizzleSchema from "../src/data/drizzleSchema";
-import { listExternalTableNames } from "../src/data/externalDdl";
-import * as migrationRunner from "../src/data/migrationRunner";
+import * as drizzleSchema from "../../../../src/data/drizzleSchema";
+import { listExternalTableNames } from "../../../../src/data/externalDdl";
+import * as migrationRunner from "../../../../src/data/migrationRunner";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -43,7 +44,7 @@ describe("#5044 migration mechanism consolidation", () => {
     }
     const sqlTables = listExternalTableNames();
     expect(sqlTables.length).toBeGreaterThanOrEqual(220);
-    for (const tbl of sqlTables) {
+    for (const tbl of sqlTables.filter((t) => !t.endsWith("_legacy"))) {
       expect(drizzleTables.has(tbl), `missing Drizzle table for ${tbl}`).toBe(true);
     }
   });

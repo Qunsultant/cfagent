@@ -1,5 +1,5 @@
 /**
- * StockHub capability definition (#8823 slice A) — the one authored
+ * EquityHub capability definition (#8823 slice A) — the one authored
  * blueprint. Identity, operations (field-level Zod), audience, routes,
  * Ctrl+K and the 114-section generated-vs-custom map live here once;
  * API+MCP+client+form+nav+tests generate from it (CTO #8578 shape).
@@ -14,7 +14,7 @@ import {
 } from "../../composition/equityHubComposition";
 import { EQUITY_GENERATED_SECTIONS } from "../../invhub/equity/generated/sections";
 
-export const stockHubRunInput = z.object({
+export const equityHubRunInput = z.object({
   universe: z.string().min(1).describe("SupraReg universe picker, canonical list only"),
   providerId: z.string().min(1).describe("SupraReg provider picker; Yahoo-only proof mode"),
   dataMode: z.string().min(1),
@@ -29,20 +29,20 @@ export const stockHubRunInput = z.object({
     })
     .optional(),
 });
-export type StockHubRunInput = z.infer<typeof stockHubRunInput>;
+export type EquityHubRunInput = z.infer<typeof equityHubRunInput>;
 
-export const stockHubRunOutput = z.object({
+export const equityHubRunOutput = z.object({
   runId: z.string(),
   scanned: z.number().int().nonnegative(),
   matched: z.number().int().nonnegative(),
   codedError: z.string().optional().describe("exact coded error verbatim, never generic"),
 });
 
-export const STOCKHUB_DEFINITION = {
+export const EQUITYHUB_DEFINITION = {
   identity: {
-    slug: "stock-hub",
+    slug: "equity-hub",
     name: "Equity Hub",
-    shortName: "Stocks",
+    shortName: "Equities",
     hub: "ExpHub",
     capability: "SupraExp",
     ownerLane: "CPO-dhmp",
@@ -62,31 +62,31 @@ export const STOCKHUB_DEFINITION = {
   },
   operations: [
     {
-      id: "stockhub.screener.run",
+      id: "equityhub.screener.run",
       method: "post",
       path: "/api/v2/screener/screens",
-      input: stockHubRunInput,
-      output: stockHubRunOutput,
+      input: equityHubRunInput,
+      output: equityHubRunOutput,
       permission: "consumer",
       payment: "credits-or-subscription",
       journey: { assert: "scanned>0 or exact coded error; silent zero fails" },
     },
     {
-      id: "stockhub.screener.runs.latest",
+      id: "equityhub.screener.runs.latest",
       method: "get",
       path: "/api/v2/screener/runs?view=latest",
       permission: "consumer",
       payment: "free",
     },
     {
-      id: "stockhub.presets.list",
+      id: "equityhub.presets.list",
       method: "get",
       path: "/api/v2/screener/presets",
       permission: "consumer",
       payment: "free",
     },
     {
-      id: "stockhub.patterns.apply",
+      id: "equityhub.patterns.apply",
       method: "post",
       path: null,
       published: false,
@@ -94,7 +94,7 @@ export const STOCKHUB_DEFINITION = {
       payment: "free",
     },
     {
-      id: "stockhub.opportunity-hunt.run",
+      id: "equityhub.opportunity-hunt.run",
       method: "post",
       path: null,
       published: false,
@@ -128,7 +128,7 @@ export const STOCKHUB_DEFINITION = {
  * descriptors. Shrink-only; delete when pipeline consumes the
  * definition directly. No new callers.
  */
-export const stockHubDefinitionAdapterDeprecated = () => ({
-  sections: STOCKHUB_DEFINITION.generatedSections,
-  ctrlK: STOCKHUB_DEFINITION.ctrlK,
+export const equityHubDefinitionAdapterDeprecated = () => ({
+  sections: EQUITYHUB_DEFINITION.generatedSections,
+  ctrlK: EQUITYHUB_DEFINITION.ctrlK,
 });
