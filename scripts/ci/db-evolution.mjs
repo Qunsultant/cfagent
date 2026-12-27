@@ -310,7 +310,9 @@ export function proof() {
       `INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`,
     );
     for (let i = 0; i < 35; i += 1) ins.run(i + 1, `pre-baseline-${i}`, i);
-    db.exec("CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at_ms INTEGER)");
+    db.exec(
+      "CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at_ms INTEGER)",
+    );
     db.close();
     const up = evolve(upgrade, { backupDir: dir });
     out.push(
