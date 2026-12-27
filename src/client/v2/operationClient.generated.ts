@@ -179,6 +179,66 @@ export function apiPayPaidOptionsScreener(
   } as never) as Promise<OperationResult<"api_pay_paid_options_screener">>;
 }
 
+/** POST /api/v2/soc/api_soc_get_revenue_summary — api_soc_get_revenue_summary / mcp_soc_get_revenue_summary. */
+export function apiSocGetRevenueSummary(
+  init: OperationCallInit<"api_soc_get_revenue_summary"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/soc/api_soc_get_revenue_summary", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_soc_get_revenue_summary">>;
+}
+
+/** POST /api/v2/soc/api_soc_manage_categories — api_soc_manage_categories / mcp_soc_manage_categories. */
+export function apiSocManageCategories(
+  init: OperationCallInit<"api_soc_manage_categories"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/soc/api_soc_manage_categories", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_soc_manage_categories">>;
+}
+
+/** POST /api/v2/soc/api_soc_manage_external_ads — api_soc_manage_external_ads / mcp_soc_manage_external_ads. */
+export function apiSocManageExternalAds(
+  init: OperationCallInit<"api_soc_manage_external_ads"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/soc/api_soc_manage_external_ads", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_soc_manage_external_ads">>;
+}
+
+/** POST /api/v2/soc/api_soc_manage_referrals — api_soc_manage_referrals / mcp_soc_manage_referrals. */
+export function apiSocManageReferrals(
+  init: OperationCallInit<"api_soc_manage_referrals"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/soc/api_soc_manage_referrals", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_soc_manage_referrals">>;
+}
+
+/** POST /api/v2/soc/api_soc_manage_tenants — api_soc_manage_tenants / mcp_soc_manage_tenants. */
+export function apiSocManageTenants(
+  init: OperationCallInit<"api_soc_manage_tenants"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/soc/api_soc_manage_tenants", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_soc_manage_tenants">>;
+}
+
 /** POST /api/v2/tap/api_tap_index_list_refresh — api_tap_index_list_refresh / mcp_tap_index_list_refresh. */
 export function apiTapIndexListRefresh(
   init: OperationCallInit<"api_tap_index_list_refresh"> = {},
