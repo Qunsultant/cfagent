@@ -328,6 +328,19 @@ jobs:
 
       - name: 🏗️ Verify Frontend Production Bundle Build
         run: npm run build
+      - name: SupraOne daily proof (generation + consumer, #8719)
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          node scripts/ci/archive-census.mjs
+          node scripts/generate/generate-supraone-proof.mjs --check --json > supraone-proof.txt
+          cat supraone-proof.txt
+          {
+            echo "## SupraOne daily proof"
+            echo '```json'
+            cat supraone-proof.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 🛡️ Verify Cloudflare Worker Configuration
         # #3924: a version print validates nothing. A dry-run builds the Worker
