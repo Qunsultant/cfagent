@@ -1402,3 +1402,5 @@ carry pointer only. Census regression is a named duty failure.
 Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).

@@ -238,7 +238,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (731)
+Unused exports (733)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -317,6 +317,7 @@ src/client/components/AskAgentWidget.tsx: TAB_QUICK_PROMPTS
 src/client/components/AutopilotControlCenter.tsx: JOB_OUTCOME_STATUS_TONES, orderRefProvenance, AUTOPILOT_SOURCE_LINES
 src/client/components/NavigationMenu.tsx: LeftNavBar
 src/client/dataProvidersApi.ts: postFeedRun, postFeedJobAction, postFeedJobSchedule, postSeedTrigger, postEnrichJobAction, postAnalyzeJobAction, postGenerateJobAction, postDeliverJobAction, postPipelineChainAction, fmtFeedAge
+src/client/deepLinks.generated.ts: GENERATED_NAV_ALIASES
 src/client/deepLinks.ts: deepLinkFromUrl, DEEP_LINK_CATALOG
 src/client/delegationContract.ts: formatBudgetCents
 src/client/designTokens.ts: persistDensity
@@ -383,6 +384,7 @@ src/data/analyzedDatasetPorts.ts: ANALYZED_DATASETS_TABLE, compareAnalyzedArtifa
 src/data/auditReportProjection.ts: AUDIT_REPORT_TEXT_MAX, capText
 src/data/billingPolicyPorts.ts: BILLING_POLICY_KEYS, assertBillingPeriodsAllowed, assertDunningRetryDelayDays, assertGracePeriodDays, assertDowngradeTiming, assertProrationBehavior, assertRepurchaseMigration, assertCfpayChannelFixedPriceUSD, assertTopUpMinUSD, assertTopUpMaxUSD, assertStripePriceByPlan, assertStripePriceByBundle
 src/data/billingServicing.ts: REFERRAL_RULES_NOTE
+src/data/commercialUrlCatalog.ts: COMMERCIAL_BARE_BASE, commercialPathParams, COMMERCIAL_ROUTE_INCLUDES
 src/data/createFleetRegistryPorts.ts: ensureFleetRegistrySchema
 src/data/createGovernancePorts.ts: createGovernanceAdapter
 src/data/createJobRunRecordPorts.ts: createEnsuredJobRunRecordAdapter, jobRunRecorderUnbound, ensureJobRunRecordsSchema
@@ -970,7 +972,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (732)
+Unused exported types (733)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1039,6 +1041,7 @@ src/client/confirmationCard.ts: ConfirmationDecision
 src/client/copilotChannelsApi.ts: CopilotChannelsStatus, CopilotVoiceBackendStatus
 src/client/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult
 src/client/dataProvidersApi.ts: DataProviderVerification, DataProviderCaptureAggregates, DataProviderFetchFailureKind, FeedJobRunRecordView, FeedJobDatasetView, FeedJobScheduleView, FeedJobScheduleResult, FeedDatasetStatusView, FeedRunResultView, FeedJobActionName, EnrichJobDatasetView, EnrichJobView, EnrichJobActionName, SeedTriggerResult, AnalyzeJobRunRecordView, AnalyzeJobSummaryView, AnalyzeJobDatasetView, AnalyzeJobView, AnalyzeJobActionName, GenerateJobRunRecordView, GenerateJobReportView, GenerateJobDatasetView, GenerateJobView, GenerateJobActionName, DeliverJobRunRecordView, DeliverJobChannelView, DeliverJobReportView, DeliverJobDatasetView, DeliverJobView, DeliverJobActionName, PipelineChainStageView, PipelineChainView, PipelineChainActionName, DataProviderTier
+src/client/deepLinks.generated.ts: GeneratedNavKey
 src/client/designTokens.ts: SurfaceRole
 src/client/docsAndReports.ts: DocumentSortDirection
 src/client/feedJobConfigApi.ts: FeedJobConfigEntry, FeedJobConfigJobView

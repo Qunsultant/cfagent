@@ -2109,12 +2109,7 @@
       "surface": "screeners-hub",
       "page": "assets-hub",
       "param": "view",
-      "values": [
-        "forex",
-        "futures",
-        "commodities",
-        "bonds"
-      ],
+      "values": ["forex", "futures", "commodities", "bonds"],
       "audience": "consumer"
     },
     {
@@ -2136,10 +2131,7 @@
       "surface": "stock-screener-v2",
       "page": "stock-screener-v2",
       "param": "view",
-      "values": [
-        "screener",
-        "runs"
-      ],
+      "values": ["screener", "runs"],
       "audience": "consumer"
     },
     {
@@ -2180,50 +2172,28 @@
       "surface": "data-hub",
       "page": "data-hub",
       "param": "view",
-      "values": [
-        "data-providers",
-        "data-lifecycle",
-        "downloads",
-        "pipeline-policy"
-      ],
+      "values": ["data-providers", "data-lifecycle", "downloads", "pipeline-policy"],
       "audience": "tenant"
     },
     {
       "surface": "security-hub",
       "page": "security-hub",
       "param": "view",
-      "values": [
-        "iaaa-admin",
-        "users",
-        "admin-access",
-        "profile",
-        "pdp",
-        "pep",
-        "pip",
-        "pap"
-      ],
+      "values": ["iaaa-admin", "users", "admin-access", "profile", "pdp", "pep", "pip", "pap"],
       "audience": "admin"
     },
     {
       "surface": "observability",
       "page": "observability",
       "param": "view",
-      "values": [
-        "archive"
-      ],
+      "values": ["archive"],
       "audience": "admin"
     },
     {
       "surface": "payments",
       "page": "payments",
       "param": "view",
-      "values": [
-        "create",
-        "gateways",
-        "ledger",
-        "stats",
-        "wallet"
-      ],
+      "values": ["create", "gateways", "ledger", "stats", "wallet"],
       "audience": "consumer"
     },
     {
@@ -2231,13 +2201,7 @@
       "page": "marketing-hub",
       "pageView": "social",
       "param": "socialTab",
-      "values": [
-        "approvals",
-        "brief",
-        "goal",
-        "posts",
-        "tokens"
-      ],
+      "values": ["approvals", "brief", "goal", "posts", "tokens"],
       "audience": "consumer"
     },
     {
@@ -2245,10 +2209,7 @@
       "page": "marketing-hub",
       "pageView": "ads",
       "param": "adsTab",
-      "values": [
-        "offers",
-        "submit"
-      ],
+      "values": ["offers", "submit"],
       "audience": "tenant"
     },
     {
@@ -2256,61 +2217,35 @@
       "page": "marketing-hub",
       "pageView": "referrals",
       "param": "referralsTab",
-      "values": [
-        "activity",
-        "community",
-        "links",
-        "share"
-      ],
+      "values": ["activity", "community", "links", "share"],
       "audience": "consumer"
     },
     {
       "surface": "marketing-hub",
       "page": "marketing-hub",
       "param": "view",
-      "values": [
-        "referrals",
-        "ads",
-        "social"
-      ],
+      "values": ["referrals", "ads", "social"],
       "audience": "tenant"
     },
     {
       "surface": "revenue",
       "page": "revenue",
       "param": "view",
-      "values": [
-        "ads",
-        "categories",
-        "metrics",
-        "placements",
-        "schemas"
-      ],
+      "values": ["ads", "categories", "metrics", "placements", "schemas"],
       "audience": "admin"
     },
     {
       "surface": "workflows",
       "page": "workflows",
       "param": "view",
-      "values": [
-        "faq",
-        "workflows",
-        "decisioning",
-        "matrix",
-        "improvements",
-        "capabilities"
-      ],
+      "values": ["faq", "workflows", "decisioning", "matrix", "improvements", "capabilities"],
       "audience": "platform"
     },
     {
       "surface": "checkout",
       "page": "checkout",
       "param": "checkoutTab",
-      "values": [
-        "pay",
-        "subscriptions",
-        "topup"
-      ],
+      "values": ["pay", "subscriptions", "topup"],
       "audience": "consumer"
     },
     {
@@ -2318,14 +2253,7 @@
       "page": "security-hub",
       "pageView": "iaaa-admin",
       "param": "iaaaTab",
-      "values": [
-        "overview",
-        "members",
-        "api",
-        "mcp",
-        "iaaa",
-        "correlations"
-      ],
+      "values": ["overview", "members", "api", "mcp", "iaaa", "correlations"],
       "audience": "admin"
     },
     {
@@ -2350,38 +2278,21 @@
       "surface": "reports-panel",
       "page": "reports",
       "param": "reportsTab",
-      "values": [
-        "reports",
-        "ideas",
-        "track",
-        "supradoc"
-      ],
+      "values": ["reports", "ideas", "track", "supradoc"],
       "audience": "consumer"
     },
     {
       "surface": "risk-analysis",
       "page": null,
       "param": "riskTab",
-      "values": [
-        "anatomy",
-        "playbook",
-        "scenarios",
-        "ai"
-      ],
+      "values": ["anatomy", "playbook", "scenarios", "ai"],
       "audience": "consumer"
     },
     {
       "surface": "autopilot",
       "page": "autopilot",
       "param": "view",
-      "values": [
-        "performance",
-        "status",
-        "limits",
-        "job-outcomes",
-        "actions",
-        "policy-decisions"
-      ],
+      "values": ["performance", "status", "limits", "job-outcomes", "actions", "policy-decisions"],
       "audience": "consumer"
     },
     {
@@ -2404,20 +2315,14 @@
       "surface": "workflow-catalog",
       "page": "workflow-catalog",
       "param": "view",
-      "values": [
-        "workflows",
-        "define"
-      ],
+      "values": ["workflows", "define"],
       "audience": "platform"
     },
     {
       "surface": "audit-vault",
       "page": "audit-vault",
       "param": "view",
-      "values": [
-        "audit",
-        "nlq"
-      ],
+      "values": ["audit", "nlq"],
       "audience": "tenant"
     },
     {
@@ -2425,14 +2330,7 @@
       "page": "options",
       "pageView": "options-flows",
       "param": "flowsTab",
-      "values": [
-        "summary",
-        "live",
-        "historical",
-        "news",
-        "congress",
-        "insider"
-      ],
+      "values": ["summary", "live", "historical", "news", "congress", "insider"],
       "audience": "consumer"
     },
     {
@@ -2440,28 +2338,14 @@
       "page": "stock-hub",
       "pageView": "research",
       "param": "researchTab",
-      "values": [
-        "screener",
-        "report",
-        "quoting",
-        "fundamentals",
-        "bars",
-        "snapshot",
-        "compare"
-      ],
+      "values": ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],
       "audience": "consumer"
     },
     {
       "surface": "order",
       "page": "order",
       "param": "orderTab",
-      "values": [
-        "stock",
-        "options",
-        "risk",
-        "approvals",
-        "nlq-guarantee"
-      ],
+      "values": ["stock", "options", "risk", "approvals", "nlq-guarantee"],
       "audience": "consumer"
     },
     {
@@ -2469,11 +2353,7 @@
       "page": "product-hub",
       "pageView": "admin-products",
       "param": "adminTab",
-      "values": [
-        "products",
-        "create-product",
-        "create-version"
-      ],
+      "values": ["products", "create-product", "create-version"],
       "audience": "admin"
     },
     {
@@ -2497,12 +2377,7 @@
       "surface": "payment-assurance",
       "page": "payment-assurance",
       "param": "view",
-      "values": [
-        "simulation",
-        "live",
-        "prices",
-        "operators"
-      ],
+      "values": ["simulation", "live", "prices", "operators"],
       "audience": "admin"
     },
     {
@@ -2510,14 +2385,7 @@
       "page": "schedules",
       "pageView": "goals",
       "param": "section",
-      "values": [
-        "goals",
-        "add",
-        "resources",
-        "seed",
-        "ticks",
-        "runs"
-      ],
+      "values": ["goals", "add", "resources", "seed", "ticks", "runs"],
       "audience": "tenant"
     },
     {
@@ -2525,13 +2393,15 @@
       "page": "schedules",
       "pageView": "queue",
       "param": "section",
-      "values": [
-        "queue",
-        "cancel",
-        "wipe",
-        "recreate"
-      ],
+      "values": ["queue", "cancel", "wipe", "recreate"],
       "audience": "admin"
+    },
+    {
+      "surface": "command-palette",
+      "page": "chat",
+      "param": "palette",
+      "values": ["open"],
+      "audience": "consumer"
     }
   ],
   "hostedIds": [
