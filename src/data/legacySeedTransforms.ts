@@ -39,7 +39,8 @@ export interface LegacyTransform {
 }
 
 const cols = (list: string): string[] => list.split(",").map((c) => c.trim());
-const quoted = (list: readonly string[]): string[] => list.map((c) => `\`${c}\``);
+const quoted = (list: readonly string[]): string[] =>
+  list.map((c) => `\`${c}\``);
 
 /** Identity copy: same columns both sides. */
 function identity(
@@ -196,7 +197,9 @@ async function existingTables(
 ): Promise<Set<string>> {
   const marks = names.map(() => "?").join(", ");
   const out = await db
-    .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${marks})`)
+    .prepare(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${marks})`,
+    )
     .bind(...names)
     .all<{ name: string }>();
   const rows = Array.isArray(out) ? out : out.results;
@@ -247,7 +250,10 @@ export async function runLegacySeedTransforms(
           pkExprs: quoted(transform.pkColumns),
         }
       : transform;
-    const expected = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``);
+    const expected = await countRows(
+      db,
+      `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``,
+    );
     const aliasedPkExprs = effective.pkExprs
       .map((expr, i) => `${expr} AS \`${transform.pkColumns[i]}\``)
       .join(", ");
@@ -261,7 +267,10 @@ export async function runLegacySeedTransforms(
         `LEGACY_TRANSFORM_KEY_COLLISION: ${transform.legacyTable} has ${expected} rows but ${distinctKeys} distinct transformed keys for ${transform.table} — refusing to merge rows silently; legacy table retained.`,
       );
     }
-    const targetBefore = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.table}\``);
+    const targetBefore = await countRows(
+      db,
+      `SELECT COUNT(*) AS n FROM \`${transform.table}\``,
+    );
     await db
       .prepare(
         `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${effective.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
@@ -298,7 +307,9 @@ export async function runLegacySeedTransforms(
     );
     if (strategiesKindUpdated > 0) {
       await db
-        .prepare("UPDATE `strategies` SET `kind` = 'equity' WHERE `kind` = 'stock'")
+        .prepare(
+          "UPDATE `strategies` SET `kind` = 'equity' WHERE `kind` = 'stock'",
+        )
         .bind()
         .run();
       const remaining = await countRows(

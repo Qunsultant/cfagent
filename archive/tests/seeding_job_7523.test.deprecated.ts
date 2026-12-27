@@ -38,7 +38,9 @@ import { resolveJobDefinition } from "../src/supra/supraflo/core/jobPipelineConf
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 
 function makeDeps(): SeedingStepDeps & {
-  definitionsStore: ReturnType<typeof createInMemoryJobPipelineStores>["definitions"];
+  definitionsStore: ReturnType<
+    typeof createInMemoryJobPipelineStores
+  >["definitions"];
 } {
   return {
     providerConfigStore: new InMemoryProviderConfigAdapter(),
@@ -87,7 +89,11 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(second.routesAdded).toBe(0);
     expect(second.definitionsWritten).toBe(0);
     expect(second.retiredDisabled).toBe(0);
-    expect(second.driftBefore).toEqual({ missing: [], stale: [], retiredLive: [] });
+    expect(second.driftBefore).toEqual({
+      missing: [],
+      stale: [],
+      retiredLive: [],
+    });
     for (const row of await deps.definitionsStore.listDefinitions()) {
       expect(row.version).toBe(versionsBefore.get(row.jobId));
     }
@@ -107,9 +113,11 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     const run = await runSeedingJob(deps);
     expect(run.driftBefore.retiredLive).toEqual(["yahoo-sp500-quotes"]);
     expect(run.retiredDisabled).toBe(1);
-    const retired = (await deps.definitionsStore.getDefinition("yahoo-sp500-quotes"))!;
-    const schedule = (retired.rawConfig as { root: { schedule: { enabled: boolean } } }).root
-      .schedule;
+    const retired =
+      (await deps.definitionsStore.getDefinition("yahoo-sp500-quotes"))!;
+    const schedule = (
+      retired.rawConfig as { root: { schedule: { enabled: boolean } } }
+    ).root.schedule;
     expect(schedule.enabled).toBe(false);
 
     // Idempotent: an already-disabled copy is not drift.
@@ -126,15 +134,23 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     const layered = createLayeredJobDefinitionStore(primary, fallback);
 
     expect(await primary.listDefinitions()).toEqual([]);
-    expect((await layered.getDefinition("yahoo-quotes"))?.jobId).toBe("yahoo-quotes");
-    expect((await layered.getDefinition(SEEDING_JOB_ID))?.jobId).toBe(SEEDING_JOB_ID);
+    expect((await layered.getDefinition("yahoo-quotes"))?.jobId).toBe(
+      "yahoo-quotes",
+    );
+    expect((await layered.getDefinition(SEEDING_JOB_ID))?.jobId).toBe(
+      SEEDING_JOB_ID,
+    );
     expect(await layered.listDefinitions()).toHaveLength(14);
     // The fallback read wrote nothing into the primary.
     expect(await primary.listDefinitions()).toEqual([]);
 
     // A primary row wins on conflict (DB-first).
     const fileRow = (await fallback.getDefinition("yahoo-quotes"))!;
-    await primary.saveDefinition({ ...fileRow, version: 7, name: "stored row" });
+    await primary.saveDefinition({
+      ...fileRow,
+      version: 7,
+      name: "stored row",
+    });
     const merged = await layered.getDefinition("yahoo-quotes");
     expect(merged?.version).toBe(7);
     expect(merged?.name).toBe("stored row");
@@ -152,11 +168,14 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
 
   it("no feed job default schedule is shorter than monthly (owner 2026-12-10)", () => {
     for (const seed of FEED_JOB_SEEDS) {
-      expect(seed.cadenceMinutes ?? 43200, seed.jobId).toBeGreaterThanOrEqual(43200);
+      expect(seed.cadenceMinutes ?? 43200, seed.jobId).toBeGreaterThanOrEqual(
+        43200,
+      );
     }
     for (const raw of buildAllFeedPipelineJobDefinitions({})) {
       const def = resolveJobDefinition(raw);
-      const interval = (raw as { schedule?: { interval?: string } }).schedule?.interval;
+      const interval = (raw as { schedule?: { interval?: string } }).schedule
+        ?.interval;
       if (interval) {
         const minutes = Number(/every (\d+) minutes/.exec(interval)?.[1]);
         expect(minutes, def.jobId).toBeGreaterThanOrEqual(43200);
@@ -174,30 +193,27 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
         ...raw,
         root: { ...raw.root, schedule: { enabled: true, interval } },
       });
-    const repaired = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw,
-      stored("every 10080 minutes"),
-      "wikipedia-universe",
-    );
+    const repaired = effectiveFeedJobDefinition<{
+      root: { schedule: { interval: string } };
+    }>(raw, stored("every 10080 minutes"), "wikipedia-universe");
     expect(repaired.root.schedule.interval).toBe("every 43200 minutes");
-    const operator = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw,
-      stored("every 20160 minutes"),
-      "wikipedia-universe",
-    );
+    const operator = effectiveFeedJobDefinition<{
+      root: { schedule: { interval: string } };
+    }>(raw, stored("every 20160 minutes"), "wikipedia-universe");
     expect(operator.root.schedule.interval).toBe("every 20160 minutes");
   });
 
   it("the cadence defaults monthly and refuses a shorter knob by name", () => {
     expect(resolveSeedingCadenceMinutes({})).toBe(43200);
-    expect(resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "86400" })).toBe(86400);
-    expect(() => resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "1440" })).toThrow(
-      /SEEDING_JOB_CADENCE_MINUTES.*monthly/,
-    );
-    expect(() => resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "soon" })).toThrow(
-      /SEEDING_JOB_CADENCE_MINUTES/,
-    );
+    expect(
+      resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "86400" }),
+    ).toBe(86400);
+    expect(() =>
+      resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "1440" }),
+    ).toThrow(/SEEDING_JOB_CADENCE_MINUTES.*monthly/);
+    expect(() =>
+      resolveSeedingCadenceMinutes({ SEEDING_JOB_CADENCE_MINUTES: "soon" }),
+    ).toThrow(/SEEDING_JOB_CADENCE_MINUTES/);
   });
 });
 // superseded-by: tests/supra/supraflo/component/seeding-conformance.generated.contract.small.i2.test.ts
-
