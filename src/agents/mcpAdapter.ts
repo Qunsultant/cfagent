@@ -84,7 +84,7 @@ export class McpAgentToolAdapter {
         };
         if (
           context.submitJob &&
-          (!isSynchronousMcpTool(command.name) || command.name === "browser_scrape_tables")
+          (!isSynchronousMcpTool(command.name) || command.name === "mcp_rsi_browser_scrape_tables")
         ) {
           await authorizeMcpToolCall(port, principal, command.name, gateOpts);
           // #2341 (Agent Mesh S5): stamp the turn's acting identity
@@ -187,7 +187,7 @@ export function createAgentMcpTools(context: McpToolContext) {
         requiresConfirmation: true,
         ...input,
         message:
-          "Task draft created. Awaiting human confirmation via 'confirm_payment_draft' or 'confirmDraft'.",
+          "Task draft created. Awaiting human confirmation via 'mcp_pay_confirm_payment_draft' or 'confirmDraft'.",
       };
       context.audit("task.drafted", "tasks", payload);
       return payload;

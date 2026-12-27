@@ -33,3 +33,5 @@ registerTool loops for these operations are forbidden; enforcement
 is Policy Gate checks (u)/(v) plus the generated contract suite.
 
 Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).
+
+Gateway #8769: one definition generates api_soc_/mcp_soc_ surfaces through the Hono middleware gateway.

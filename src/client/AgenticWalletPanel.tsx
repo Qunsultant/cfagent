@@ -4,7 +4,7 @@
  * to the gateway cards and the multi-gateway transaction ledger.
  *
  * Before this panel the wallet was reachable only via NLQ chat, the MCP
- * `agentic_wallet_status` tool, or a raw API call — a capability with no
+ * `mcp_pay_agentic_wallet_status` tool, or a raw API call — a capability with no
  * UI. This panel renders the FULL status from
  * GET /api/payments/agentic/wallet plus the wallet's ledger (the
  * x402/mpp rows of GET /api/payments/transactions).
@@ -110,7 +110,13 @@ export function AgenticWalletPanel() {
       <div className="awp-header">
         <CardHeader title="🤖 Agentic Wallet — x402 / MPP Micropayments" />
         {status && simulated && <span className="awp-sim-badge">Simulated</span>}
-        <Button type="button" className="awp-refresh" onClick={() => void load()} disabled={loading} loading={loading}>
+        <Button
+          type="button"
+          className="awp-refresh"
+          onClick={() => void load()}
+          disabled={loading}
+          loading={loading}
+        >
           {"🔄 Refresh"}
         </Button>
       </div>
@@ -119,7 +125,8 @@ export function AgenticWalletPanel() {
 
       {error && (
         <div className="awp-error" role="alert">
-          ⚠ Agentic wallet unavailable — {error} No balance is shown because the wallet status could not be loaded.
+          ⚠ Agentic wallet unavailable — {error} No balance is shown because the wallet status could
+          not be loaded.
         </div>
       )}
 
@@ -137,7 +144,8 @@ export function AgenticWalletPanel() {
               {typeof status.startingCreditUSD === "number" && (
                 <> · Starting credit {fmtUsd(status.startingCreditUSD, 2)} USD</>
               )}{" "}
-              · Network: {status.network} · Protocol: {String(status.protocol || "hybrid").toUpperCase()}
+              · Network: {status.network} · Protocol:{" "}
+              {String(status.protocol || "hybrid").toUpperCase()}
             </p>
           </div>
 
@@ -164,7 +172,8 @@ export function AgenticWalletPanel() {
             Wallet address: <code>{status.walletAddress}</code>
             {status.facilitatorUrl && (
               <>
-                {" "}· Facilitator: <code>{status.facilitatorUrl}</code>
+                {" "}
+                · Facilitator: <code>{status.facilitatorUrl}</code>
               </>
             )}
           </p>
@@ -172,16 +181,21 @@ export function AgenticWalletPanel() {
           <div className="awp-ledger">
             <SmallHeader title={<>Payment ledger{ledger ? ` (${ledger.length})` : ""}</>} />
             <p className="awp-ledger-sub">
-              Locally recorded agentic payments (x402 / MPP rows of the durable transaction ledger), newest first.
+              Locally recorded agentic payments (x402 / MPP rows of the durable transaction ledger),
+              newest first.
             </p>
             {ledgerError && (
               <div className="awp-error" role="alert">
                 ⚠ The agentic payment ledger could not be loaded — {ledgerError}
               </div>
             )}
-            {!ledgerError && ledger === null && <p className="awp-loading">Loading payment ledger…</p>}
+            {!ledgerError && ledger === null && (
+              <p className="awp-loading">Loading payment ledger…</p>
+            )}
             {!ledgerError && ledger !== null && ledger.length === 0 && (
-              <p className="awp-empty">No agentic payments recorded yet — the local ledger is empty.</p>
+              <p className="awp-empty">
+                No agentic payments recorded yet — the local ledger is empty.
+              </p>
             )}
             {!ledgerError && ledger !== null && ledger.length > 0 && (
               <div className="awp-ledger-list">
@@ -192,7 +206,9 @@ export function AgenticWalletPanel() {
                         {fmtUsd(entry.amount, 2)} {entry.currency}
                       </span>
                       <span className="awp-entry-direction">{ledgerDirectionLabel(entry)}</span>
-                      <span className={`awp-status-chip${isSimulatedLedgerEntry(entry) ? " simulated" : ""}`}>
+                      <span
+                        className={`awp-status-chip${isSimulatedLedgerEntry(entry) ? " simulated" : ""}`}
+                      >
                         {ledgerStatusLabel(entry)}
                       </span>
                       <span className="awp-entry-time">{fmtLedgerTime(entry.createdAt)}</span>
@@ -211,15 +227,17 @@ export function AgenticWalletPanel() {
           <div className="awp-ledger">
             <SmallHeader title={<>Paid-call receipts{receipts ? ` (${receipts.length})` : ""}</>} />
             <p className="awp-ledger-sub">
-              Your own paid calls, tier decisions, and joined gateway rows — newest first. Simulated rows are
-              labeled, never shown as real.
+              Your own paid calls, tier decisions, and joined gateway rows — newest first. Simulated
+              rows are labeled, never shown as real.
             </p>
             {receiptsError && (
               <div className="awp-error" role="alert">
                 ⚠ The paid-call receipts could not be loaded — {receiptsError}
               </div>
             )}
-            {!receiptsError && receipts === null && <p className="awp-loading">Loading paid-call receipts…</p>}
+            {!receiptsError && receipts === null && (
+              <p className="awp-loading">Loading paid-call receipts…</p>
+            )}
             {!receiptsError && receipts !== null && receipts.length === 0 && (
               <p className="awp-empty">No receipts recorded yet.</p>
             )}
@@ -232,7 +250,9 @@ export function AgenticWalletPanel() {
                         {entry.amountUSD !== null ? `${fmtUsd(entry.amountUSD, 2)} USD` : "—"}
                       </span>
                       <span className="awp-entry-direction">{receiptKindLabel(entry)}</span>
-                      <span className={`awp-status-chip${entry.provenance === "simulated" ? " simulated" : ""}`}>
+                      <span
+                        className={`awp-status-chip${entry.provenance === "simulated" ? " simulated" : ""}`}
+                      >
                         {receiptProvenanceLabel(entry)}
                       </span>
                       <span className="awp-entry-time">{fmtLedgerTime(entry.createdAt)}</span>
