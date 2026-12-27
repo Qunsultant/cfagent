@@ -161,12 +161,7 @@ import {
 } from "@supra/tik/config";
 import type { ScheduleProvenance } from "../schedule";
 import { SCHEDULE_ROW_COLUMN_LABELS } from "@supra/tik/config";
-import {
-  nextTableSort,
-  sortTableRows,
-  tableSortAria,
-  type TableSort,
-} from "@supra/exp";
+import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "@supra/exp";
 import { classifyScheduleKind, countSchedulesByKind } from "../services/scheduleKinds";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";

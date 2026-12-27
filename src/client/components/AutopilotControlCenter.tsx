@@ -4,12 +4,7 @@ import { navigateToTab, subscribeToRouteChanges } from "../router";
 import { parseRawViewFromSearch, resolveView } from "../viewResolution";
 import { getDefaultView } from "../routes";
 import { UnknownView } from "./UnknownView";
-import {
-  nextTableSort,
-  sortTableRows,
-  tableSortAria,
-  type TableSort,
-} from "@supra/exp";
+import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "@supra/exp";
 import {
   EmptyState,
   Table,
