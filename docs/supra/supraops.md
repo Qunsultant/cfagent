@@ -229,6 +229,58 @@ archived and SupraOps is the one delivery home, owner 2026-12-25.)
   source; SupraHub keeps the domain, catalogue, context, and
   deterministic rules.
 
+## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
+
+The fleet must not file issues or pull requests that are not needed
+or not owner-asked as part of daily duty. Daily duty is review,
+report, and proof only: findings are reported to the CEO and the
+owner, not filed as GitHub issues. Broad standing directives —
+SupraOne, residency, Docker-green, generation, documentation,
+strategic enhancement — do not by themselves authorize filing an
+issue or a pull request; they govern how owner-authorized work is
+done and what the daily proof reports. The owner explicitly asking
+for an issue or pull request authorizes exactly that item.
+
+Sole exceptions, neither of which needs a new issue:
+
+1. A successor or fix pull request that closes an existing pull
+   request toward zero (PR-zero, below).
+2. A main-breaking defect named to the CEO first (stop-the-line,
+   below).
+
+Out-of-scope items, verified gaps, and mechanism-fix needs found
+during duty or authorized work are named in the report to the
+CEO/owner with root cause and the fix that would be made; they are
+filed only when the owner asks. The CEO reviews every merged pull
+request and gates unasked work: an unasked issue or pull request is
+closed or held, never merged to justify its existence.
+
+## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
+
+The fleet must not file issues or pull requests that are not needed
+or not owner-asked as part of daily duty. Daily duty is review,
+report, and proof only: findings are reported to the CEO and the
+owner, not filed as GitHub issues. Broad standing directives —
+SupraOne, residency, Docker-green, generation, documentation,
+strategic enhancement — do not by themselves authorize filing an
+issue or a pull request; they govern how owner-authorized work is
+done and what the daily proof reports. The owner explicitly asking
+for an issue or pull request authorizes exactly that item.
+
+Sole exceptions, neither of which needs a new issue:
+
+1. A successor or fix pull request that closes an existing pull
+   request toward zero (PR-zero, below).
+2. A main-breaking defect named to the CEO first (stop-the-line,
+   below).
+
+Out-of-scope items, verified gaps, and mechanism-fix needs found
+during duty or authorized work are named in the report to the
+CEO/owner with root cause and the fix that would be made; they are
+filed only when the owner asks. The CEO reviews every merged pull
+request and gates unasked work: an unasked issue or pull request is
+closed or held, never merged to justify its existence.
+
 ## Merge process — queue only, no merge windows (owner, 2026-12-25)
 
 Delivery relies on mechanisms, not manual coordination. There are
@@ -741,7 +793,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
-- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
@@ -763,7 +815,7 @@ Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
-Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+Loose-ends register: <every out-of-scope item reported to CEO/owner, filed only if owner asks, or none>
 
 ## Full-stack proof
 Full-stack proof: <verification evidence for every touched surface>
