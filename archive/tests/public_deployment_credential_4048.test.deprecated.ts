@@ -1,3 +1,4 @@
+// superseded-by: tests/public_deployment_credential_4048.test.ts (#8070 archive absorption, Joint-Successors #8763)
 // @vitest-environment node
 /**
  * Issue #4048 — the deployment credential, and the account read the copilot

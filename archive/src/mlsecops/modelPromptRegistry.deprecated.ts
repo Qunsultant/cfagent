@@ -1,3 +1,4 @@
+// superseded-by: src/mlsecops/modelPromptRegistry.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #769 (parent #764, MLSecOps) — model/prompt registry.
  *

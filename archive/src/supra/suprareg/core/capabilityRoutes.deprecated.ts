@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprareg/core/capabilityRoutes.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7654 — capability routes are SupraReg registry bindings
  * (moved from the SupraTap seed file, #7523): the ONE canonical
