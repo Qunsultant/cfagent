@@ -44,7 +44,6 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { SUPRADOC_OPERATIONS } from "../../../../src/supra/supradoc/doors/schema";
 import { SUPRATAP_DOOR_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
-import { SCREENER_DOOR_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";
 import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/core/screenerOperations";
@@ -62,7 +61,7 @@ const DEFINITIONS = [
   ...OPTIONS_OPERATIONS,
   ...SUPRAPUB_DOOR_OPERATIONS,
   ...SUPRASOC_DOOR_OPERATIONS,
-  ...SCREENER_DOOR_OPERATIONS,
+  ...SCREENER_DOOR_DEFINITIONS,
 ] as readonly {
   capability: string;
   slug: string;

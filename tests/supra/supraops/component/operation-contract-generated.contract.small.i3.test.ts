@@ -37,7 +37,7 @@ import {
   SUPRATAP_DOOR_CATALOGUE,
   SUPRATAP_DOOR_OPERATIONS,
 } from "../../../../src/supra/supratap/doors/indexListDoors";
-import { SCREENER_DOOR_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 
 // One context (#8645): the same definitions + options the
 // gen:all/gen:check generator script consumes.
@@ -135,7 +135,7 @@ describe("generated operation-contract component (#8612)", () => {
     // SupraTap + EquityHub screener, one artifact.
     const allDefinitions: OperationDefinition[] = operationContractDefinitions([
       ...SUPRATAP_DOOR_OPERATIONS,
-      ...SCREENER_DOOR_OPERATIONS,
+      ...SCREENER_DOOR_DEFINITIONS,
     ]);
     const runner = new GenerationRunner(defaultGeneratorRegistry());
     const artifacts = runner.runAll({ definitions: allDefinitions, options });

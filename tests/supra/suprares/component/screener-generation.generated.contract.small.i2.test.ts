@@ -1,14 +1,14 @@
 // @vitest-environment node
 /** Generated parity (#8823): screener definitions in CTO pipeline. */
 import { describe, expect, it } from "vitest";
-import { SCREENER_DOOR_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
 describe("screener generation", () => {
   it("every screener operation generated", () => {
-    for (const op of SCREENER_DOOR_OPERATIONS) {
+    for (const op of SCREENER_DOOR_DEFINITIONS) {
       expect(GENERATED_OPERATION_DOORS.some((d) => d.api.name === op.apiName)).toBe(true);
     }
-    expect(SCREENER_DOOR_OPERATIONS.length).toBeGreaterThan(0);
+    expect(SCREENER_DOOR_DEFINITIONS.length).toBeGreaterThan(0);
   });
 });
 
