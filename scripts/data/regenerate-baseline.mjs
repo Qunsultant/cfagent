@@ -17,15 +17,9 @@ const MIGRATIONS = CONFIG.migrationsDir;
 export function makeIdempotent(sql) {
   return sql
     .replace(/\bCREATE TABLE (?!IF NOT EXISTS)/g, "CREATE TABLE IF NOT EXISTS ")
-    .replace(
-      /\bCREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/g,
-      "CREATE $1INDEX IF NOT EXISTS ",
-    )
+    .replace(/\bCREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/g, "CREATE $1INDEX IF NOT EXISTS ")
     .replace(/\bCREATE VIEW (?!IF NOT EXISTS)/g, "CREATE VIEW IF NOT EXISTS ")
-    .replace(
-      /\bCREATE TRIGGER (?!IF NOT EXISTS)/g,
-      "CREATE TRIGGER IF NOT EXISTS ",
-    )
+    .replace(/\bCREATE TRIGGER (?!IF NOT EXISTS)/g, "CREATE TRIGGER IF NOT EXISTS ")
     .replace(/\bDROP TABLE (?!IF EXISTS)/g, "DROP TABLE IF EXISTS ")
     .replace(/\bDROP INDEX (?!IF EXISTS)/g, "DROP INDEX IF EXISTS ")
     .replace(/\bDROP VIEW (?!IF EXISTS)/g, "DROP VIEW IF EXISTS ")
@@ -35,12 +29,9 @@ export function makeIdempotent(sql) {
 export function violations(sql) {
   const bad = [];
   sql.split("\n").forEach((line, i) => {
-    if (/\bCREATE (TABLE|VIEW|TRIGGER) (?!IF NOT EXISTS)/.test(line))
-      bad.push(i + 1);
-    else if (/\bCREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/.test(line))
-      bad.push(i + 1);
-    else if (/\bDROP (TABLE|INDEX|VIEW) (?!IF EXISTS)/.test(line))
-      bad.push(i + 1);
+    if (/\bCREATE (TABLE|VIEW|TRIGGER) (?!IF NOT EXISTS)/.test(line)) bad.push(i + 1);
+    else if (/\bCREATE (UNIQUE )?INDEX (?!IF NOT EXISTS)/.test(line)) bad.push(i + 1);
+    else if (/\bDROP (TABLE|INDEX|VIEW) (?!IF EXISTS)/.test(line)) bad.push(i + 1);
     else if (/\bINSERT INTO\b/.test(line)) bad.push(i + 1);
     else if (/\bALTER TABLE\b.*\bADD COLUMN\b/.test(line)) bad.push(i + 1);
   });
@@ -55,9 +46,7 @@ function main() {
   const args = process.argv.slice(2);
   const files = baselineFiles();
   if (files.length !== 1) {
-    console.error(
-      `BASELINE_ACCUMULATED_MIGRATIONS count=${files.length} files=${files.join(",")}`,
-    );
+    console.error(`BASELINE_ACCUMULATED_MIGRATIONS count=${files.length} files=${files.join(",")}`);
     process.exit(1);
   }
   const path = join(MIGRATIONS, files[0]);
@@ -89,22 +78,13 @@ function main() {
     }
     const header =
       "-- Baseline (#8399): final-schema, idempotent, regenerated each PR by scripts/data/regenerate-baseline.mjs --regenerate; zero accumulated migrations.\n";
-    const body = rows
-      .map((r) => makeIdempotent(r.sql) + ";\n--> statement-breakpoint")
-      .join("\n");
-    const seedBody = seeds
-      .map((s) => s + "\n--> statement-breakpoint")
-      .join("\n");
+    const body = rows.map((r) => makeIdempotent(r.sql) + ";\n--> statement-breakpoint").join("\n");
+    const seedBody = seeds.map((s) => s + "\n--> statement-breakpoint").join("\n");
     writeFileSync(
       path,
-      (header + body + "\n" + seedBody).replace(
-        /--> statement-breakpoint\s*$/,
-        "",
-      ) + "\n",
+      (header + body + "\n" + seedBody).replace(/--> statement-breakpoint\s*$/, "") + "\n",
     );
-    console.log(
-      `BASELINE_REGENERATED ${path} objects=${rows.length} seeds=${seeds.length}`,
-    );
+    console.log(`BASELINE_REGENERATED ${path} objects=${rows.length} seeds=${seeds.length}`);
     return;
   }
   if (args.includes("--write")) {
@@ -121,17 +101,12 @@ function main() {
   }
   const baseIdx = args.indexOf("--base");
   if (baseIdx >= 0 && args[baseIdx + 1]) {
-    const changed = execSync(
-      `git diff --name-only ${args[baseIdx + 1]}...HEAD`,
-      {
-        encoding: "utf8",
-      },
-    )
+    const changed = execSync(`git diff --name-only ${args[baseIdx + 1]}...HEAD`, {
+      encoding: "utf8",
+    })
       .split("\n")
       .filter(Boolean);
-    const schemaChanged = changed.some((f) =>
-      (CONFIG.baseline?.schemaPatterns ?? []).includes(f),
-    );
+    const schemaChanged = changed.some((f) => (CONFIG.baseline?.schemaPatterns ?? []).includes(f));
     if (schemaChanged && !changed.includes(path)) {
       console.error(
         `BASELINE_REGEN_REQUIRED schema changed without regenerating ${path} in this PR`,

@@ -31,10 +31,7 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 
 export const CONFIG = JSON.parse(
-  readFileSync(
-    new URL("../../config/db-evolution.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../../config/db-evolution.json", import.meta.url), "utf8"),
 );
 const C = CONFIG.codes;
 
@@ -46,9 +43,7 @@ export class DbEvolutionError extends Error {
 }
 
 export function journalEntries(migrationsDir = CONFIG.migrationsDir) {
-  const j = JSON.parse(
-    readFileSync(path.join(migrationsDir, "meta/_journal.json"), "utf8"),
-  );
+  const j = JSON.parse(readFileSync(path.join(migrationsDir, "meta/_journal.json"), "utf8"));
   return j.entries.map((e) => {
     const sql = readFileSync(path.join(migrationsDir, `${e.tag}.sql`), "utf8");
     // drizzle-orm migrator hash: sha256 of the migration query text.
@@ -61,8 +56,7 @@ function open(dbFile, readOnly = false) {
 }
 
 export function inspect(dbFile) {
-  if (!existsSync(dbFile))
-    return { exists: false, tables: [], journalRows: [] };
+  if (!existsSync(dbFile)) return { exists: false, tables: [], journalRows: [] };
   const db = open(dbFile, true);
   try {
     const tables = db
@@ -72,11 +66,7 @@ export function inspect(dbFile) {
       .all()
       .map((r) => r.name);
     const journalRows = tables.includes(CONFIG.journalTable)
-      ? db
-          .prepare(
-            `SELECT id, hash, created_at FROM ${CONFIG.journalTable} ORDER BY id`,
-          )
-          .all()
+      ? db.prepare(`SELECT id, hash, created_at FROM ${CONFIG.journalTable} ORDER BY id`).all()
       : [];
     return { exists: true, tables, journalRows };
   } finally {
@@ -137,10 +127,7 @@ export function integrity(dbFile) {
   try {
     const r = db.prepare("PRAGMA integrity_check").get();
     if (r.integrity_check !== "ok")
-      throw new DbEvolutionError(
-        C.restoreFailed,
-        `${dbFile} integrity_check=${r.integrity_check}`,
-      );
+      throw new DbEvolutionError(C.restoreFailed, `${dbFile} integrity_check=${r.integrity_check}`);
   } finally {
     db.close();
   }
@@ -154,10 +141,7 @@ export function restore(backupFile, dbFile) {
     integrity(dbFile);
     return dbFile;
   } catch (e) {
-    throw new DbEvolutionError(
-      C.restoreFailed,
-      `${backupFile} -> ${dbFile}: ${e.message}`,
-    );
+    throw new DbEvolutionError(C.restoreFailed, `${backupFile} -> ${dbFile}: ${e.message}`);
   }
 }
 
@@ -190,11 +174,7 @@ export function migrate(
       env: { ...env, DATABASE_URL: `file:${path.resolve(dbFile)}` },
     });
   } catch (e) {
-    const tail = `${e.stdout ?? ""}${e.stderr ?? ""}`
-      .trim()
-      .split("\n")
-      .slice(-5)
-      .join(" | ");
+    const tail = `${e.stdout ?? ""}${e.stderr ?? ""}`.trim().split("\n").slice(-5).join(" | ");
     throw new DbEvolutionError(
       C.migrateFailed,
       `drizzle-kit migrate exit=${e.status} db=${dbFile} ${tail}`,
@@ -219,10 +199,7 @@ export function referenceDb(k = Infinity) {
         path.join(CONFIG.migrationsDir, `${e.tag}.sql`),
         path.join(migDir, `${e.tag}.sql`),
       );
-    writeFileSync(
-      path.join(migDir, "meta/_journal.json"),
-      JSON.stringify({ ...journal, entries }),
-    );
+    writeFileSync(path.join(migDir, "meta/_journal.json"), JSON.stringify({ ...journal, entries }));
     configPath = path.join(dir, "drizzle.config.json");
     writeFileSync(
       configPath,
@@ -287,8 +264,7 @@ export function recover(dbFile) {
       const ins = db.prepare(
         `INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`,
       );
-      for (const r of inspect(ref.dbFile).journalRows)
-        ins.run(r.id, r.hash, r.created_at);
+      for (const r of inspect(ref.dbFile).journalRows) ins.run(r.id, r.hash, r.created_at);
     } finally {
       db.close();
     }
@@ -366,9 +342,7 @@ export function proof() {
     // schema fingerprint equal -> adopt new journal, seeded data preserved.
     const regen = path.join(dir, "regen.sqlite");
     copyFileSync(clean, regen);
-    const seedTable = inspect(regen).tables.find(
-      (x) => !CONFIG.bookkeepingTables.includes(x),
-    );
+    const seedTable = inspect(regen).tables.find((x) => !CONFIG.bookkeepingTables.includes(x));
     const rdb = open(regen);
     const seedCols = rdb
       .prepare(`PRAGMA table_info(${seedTable})`)
@@ -402,15 +376,10 @@ export function proof() {
     const ddb2 = open(dataDb);
     const rowCountsBefore = inspect(dataDb)
       .tables.filter((x) => !CONFIG.bookkeepingTables.includes(x))
-      .map(
-        (x) =>
-          `${x}:${ddb2.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`,
-      )
+      .map((x) => `${x}:${ddb2.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`)
       .join(",");
     // Seed one real user row (first table; typed values for NOT NULL cols).
-    const seedT = inspect(dataDb).tables.find(
-      (x) => !CONFIG.bookkeepingTables.includes(x),
-    );
+    const seedT = inspect(dataDb).tables.find((x) => !CONFIG.bookkeepingTables.includes(x));
     const cols = ddb2.prepare(`PRAGMA table_info("${seedT}")`).all();
     const names = cols.map((c) => `"${c.name}"`).join(",");
     const vals = cols
@@ -424,14 +393,9 @@ export function proof() {
     const ddb3 = open(dataDb, true);
     const rowCountsAfter = inspect(dataDb)
       .tables.filter((x) => !CONFIG.bookkeepingTables.includes(x))
-      .map(
-        (x) =>
-          `${x}:${ddb3.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`,
-      )
+      .map((x) => `${x}:${ddb3.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`)
       .join(",");
-    const seededAfter = ddb3
-      .prepare(`SELECT COUNT(*) AS n FROM "${seedT}"`)
-      .get().n;
+    const seededAfter = ddb3.prepare(`SELECT COUNT(*) AS n FROM "${seedT}"`).get().n;
     ddb3.close();
     out.push(
       `baseline-regenerated-data-preserved ${rd.code} recovered=${rd.recovered} rowsPreserved=${seededAfter === seeded && seeded > 0} seededTable=${seedT} seededRows=${seeded} tables=${rowCountsBefore.split(",").length}`,
@@ -506,16 +470,12 @@ export function proof() {
   }
 }
 
-if (
-  process.argv[1] &&
-  pathToFileURL(process.argv[1]).href === import.meta.url
-) {
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
     if (process.argv.includes("--proof")) {
       for (const l of proof()) console.log(`DB_EVOLUTION_PROOF ${l}`);
       console.log("DB_EVOLUTION_PASS");
-    } else if (process.argv[2])
-      console.log(JSON.stringify(evolve(process.argv[2])));
+    } else if (process.argv[2]) console.log(JSON.stringify(evolve(process.argv[2])));
     else {
       console.error("usage: db-evolution.mjs --proof | <dbFile>");
       process.exit(2);
