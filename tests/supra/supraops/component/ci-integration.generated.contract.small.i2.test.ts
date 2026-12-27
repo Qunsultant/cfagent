@@ -24,7 +24,12 @@ describe("CI integration wiring (SupraOps QA)", () => {
       new URL("../../../../.github/workflows/supraops-qa.yml", import.meta.url),
       "utf8",
     );
-    for (const s of ["gen-check", "validate-definitions", "archive-census", "full-verification"])
+    for (const s of [
+      "gen:check",
+      "validate-definitions",
+      "archive-census",
+      "full-verification",
+    ])
       expect(y).toContain(s);
     const cfg = readFileSync(
       new URL("../../../../config/full-verification.json", import.meta.url),
@@ -34,7 +39,10 @@ describe("CI integration wiring (SupraOps QA)", () => {
   });
   it("quality-gates required", () => {
     const q = JSON.parse(
-      readFileSync(new URL("../../../../config/quality-gates.json", import.meta.url), "utf8"),
+      readFileSync(
+        new URL("../../../../config/quality-gates.json", import.meta.url),
+        "utf8",
+      ),
     );
     for (const k of [
       "genCheck",
@@ -72,7 +80,9 @@ describe("impacted-test preflight proof (#7903)", () => {
     expect(proofVerdict({ ...proof, changed: [] }, expected).ok).toBe(false);
     expect(proofVerdict({ ...proof, mode: "full" }, expected).ok).toBe(false);
     expect(proofVerdict({ ...proof, affected: [] }, expected).ok).toBe(false);
-    expect(proofVerdict({ ...proof, result: "failed" }, expected).ok).toBe(false);
+    expect(proofVerdict({ ...proof, result: "failed" }, expected).ok).toBe(
+      false,
+    );
   });
   it("preflight wires record + verify, preview writes nothing", () => {
     const src = readFileSync(
@@ -83,7 +93,10 @@ describe("impacted-test preflight proof (#7903)", () => {
     expect(src).toContain("--verify-proof");
     expect(src).toContain("recordProof");
     expect(src).toContain("no proof recorded");
-    const gitignore = readFileSync(new URL("../../../../.gitignore", import.meta.url), "utf8");
+    const gitignore = readFileSync(
+      new URL("../../../../.gitignore", import.meta.url),
+      "utf8",
+    );
     expect(gitignore).toContain(".preflight-proof.json");
   });
 });
@@ -93,9 +106,13 @@ const read = (p: string) => readFileSync(p, "utf8");
 
 describe("db evolution generated contract", () => {
   it("entrypoint evolves with coded errors, CI proof wired", () => {
-    expect(read("scripts/docker/docker-entrypoint.mjs")).toContain("db-evolution.mjs");
+    expect(read("scripts/docker/docker-entrypoint.mjs")).toContain(
+      "db-evolution.mjs",
+    );
     expect(read("scripts/supraops/run-all.mjs")).toContain("db-evolution");
-    expect(JSON.parse(read("package.json")).scripts["qa:db-evolution"]).toContain("--proof");
+    expect(
+      JSON.parse(read("package.json")).scripts["qa:db-evolution"],
+    ).toContain("--proof");
     const cfg = JSON.parse(read("config/db-evolution.json"));
     expect(cfg.codes.schemaDiverged).toBe("DB_EVOLUTION_SCHEMA_DIVERGED");
   });
@@ -103,7 +120,10 @@ describe("db evolution generated contract", () => {
     const journal = JSON.parse(read("src/data/migrations/meta/_journal.json"));
     for (const e of journal.entries) {
       const sql = read(`src/data/migrations/${e.tag}.sql`);
-      expect(sql.split("\n").some((l) => l.trim() && !l.trim().startsWith("--")), e.tag).toBe(true);
+      expect(
+        sql.split("\n").some((l) => l.trim() && !l.trim().startsWith("--")),
+        e.tag,
+      ).toBe(true);
     }
   });
 });
@@ -112,7 +132,9 @@ describe("db evolution generated contract", () => {
 // tests/affected_test_selection_ci.test.ts (manual census shrink).
 describe("classify: affected-only, no full fallback (#8168)", () => {
   it("src/tests/docs diff is affected", () => {
-    expect(classify(["src/foo.ts", "tests/foo.test.ts", "docs/x.md"]).mode).toBe("affected");
+    expect(
+      classify(["src/foo.ts", "tests/foo.test.ts", "docs/x.md"]).mode,
+    ).toBe("affected");
   });
   it.each([
     ".github/workflows/ci.yml",
@@ -145,7 +167,9 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
   put(
     "tsconfig.json",
     JSON.stringify({
-      compilerOptions: { paths: { "@supra/sec": ["./src/supra/suprasec/index.ts"] } },
+      compilerOptions: {
+        paths: { "@supra/sec": ["./src/supra/suprasec/index.ts"] },
+      },
     }),
   );
   put("src/core.ts", "export const x = 1;");
@@ -182,17 +206,26 @@ describe("selectAffected: depth-bounded importers + changed tests, pins excluded
     expect(got).not.toContain("tests/far.test.ts");
   });
   it("resolves tsconfig aliases and includes changed test files", () => {
-    const got = selectAffected(["src/supra/suprasec/index.ts", "tests/changed.test.ts"], root);
+    const got = selectAffected(
+      ["src/supra/suprasec/index.ts", "tests/changed.test.ts"],
+      root,
+    );
     expect(got).toContain("tests/alias.test.ts");
     expect(got).toContain("tests/changed.test.ts");
   });
   it("docs/ change selects the document index pin despite pin exclusion (#8051)", () => {
-    expect(selectAffected(["docs/new-document.md"], root)).toContain(DOCUMENT_INDEX_PIN);
-    expect(selectAffected(["scripts/generate/generate-document-index.mjs"], root)).toContain(
+    expect(selectAffected(["docs/new-document.md"], root)).toContain(
       DOCUMENT_INDEX_PIN,
     );
-    expect(selectAffected(["config/document-index.json"], root)).toContain(DOCUMENT_INDEX_PIN);
-    expect(selectAffected(["src/core.ts"], root)).not.toContain(DOCUMENT_INDEX_PIN);
+    expect(
+      selectAffected(["scripts/generate/generate-document-index.mjs"], root),
+    ).toContain(DOCUMENT_INDEX_PIN);
+    expect(selectAffected(["config/document-index.json"], root)).toContain(
+      DOCUMENT_INDEX_PIN,
+    );
+    expect(selectAffected(["src/core.ts"], root)).not.toContain(
+      DOCUMENT_INDEX_PIN,
+    );
   });
   it("shard partition is disjoint and complete", () => {
     const all = ["a", "b", "c", "d", "e"];

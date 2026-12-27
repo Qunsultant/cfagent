@@ -76,6 +76,16 @@
       "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
     },
     {
+      "id": "journeys-docker",
+      "command": [
+        "bash",
+        "-c",
+        "docker compose up -d --build --no-deps suprahub && LIVE_PROOF_BASE_URL=http://localhost:8787 npm run proof:journeys -- --base-url http://localhost:8787 --health-timeout-ms 600000; rc=$?; if [ $rc -ne 0 ]; then docker compose logs --tail=100 suprahub; fi; docker compose down -v; exit $rc"
+      ],
+      "required": true,
+      "fix": "Docker journeys failed: health /api/v2/health or screener scanned>0 journey; fix app/journey, never skip"
+    },
+    {
       "id": "enrollment-sim",
       "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
       "required": true,
@@ -137,5 +147,6 @@
       "src/supra/suprares/doors/**",
       "src/supra/suprares/adapters/**"
     ]
-  }
+  },
+  "output": { "maxBufferBytes": 67108864, "failureTailChars": 8000 }
 }
