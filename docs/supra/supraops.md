@@ -1568,7 +1568,7 @@ or API error fails closed to reopen/block. The standalone
      applied by the close door after successor merge + proof PASS;
      a successor/survivor declaring `Supersedes #<old>` must not
      carry it — the open/edit guard and hourly sweep remove and
-     report mislabelled successors by number.
+     report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.

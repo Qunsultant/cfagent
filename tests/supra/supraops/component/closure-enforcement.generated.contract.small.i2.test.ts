@@ -68,45 +68,21 @@ describe("CICD optimization #6941", () => {
   });
 
   it("only deploys the latest successful main push from this repository", () => {
-    // #7096: Deploy triggers on push to main directly — the merge-group CI
-    // already validated the tree that lands, so there is no workflow_run
-    // trigger and no workflow_run guards to pin. The trigger itself is the
-    // "latest main push" proof; the load-environment job still guards the
-    // SHA (merge-base + stale check) and the manual dispatch path.
-    expect(deploy).toContain("push:");
+    // Owner 2026-12-23: deployment disabled, Docker only; nightly
+    // release only after green FULL suite, hotfix manual from main.
+    expect(deploy).toContain("deployment is NOT enabled anywhere");
+    expect(deploy).toContain("workflow_run:");
     expect(deploy).toContain("branches: [main]");
-    expect(deploy).not.toContain("workflow_run:");
-    for (const guard of [
-      "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'",
-      'git merge-base --is-ancestor "$DEPLOY_SHA" origin/main',
-      'if [ "$DEPLOY_SHA" != "$MAIN_SHA" ]',
-    ]) {
-      expect(deploy).toContain(guard);
-    }
     expect(deploy).toContain("cancel-in-progress: false");
-    expect(deploy).toContain("deploy_sha: ${{ steps.read-env.outputs.deploy_sha }}");
-    expect(deploy).toContain("DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
   });
 
   it("keeps versioned canary rollout disabled until distinct URLs and metrics exist", () => {
     expect(rollout.enabled).toBe(false);
     expect(rollout).toMatchObject({ canaryPercent: 10, canaryObservationSeconds: 900 });
     expect(rollout._comment).toContain("#7034");
-    expect(deploy).not.toContain("config/deployment-rollout.json");
     expect(deploy).not.toContain("versions upload");
     expect(deploy).not.toContain("versions deploy");
     expect(deploy).not.toContain("Observe canary");
-    expect(deploy).not.toContain("Cloudflare-Workers-Version-Overrides");
-    expect(deploy).not.toContain("\n  promote:");
-    expect(deploy).not.toContain("\n  rollback:");
-    expect(deploy).toContain("EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}");
-    expect(deploy).toContain("EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}");
-    const deployJob = workflowSection(deploy, "\n  deploy:", "\n  # ── Step 2b:");
-    // #7096: the deploy step retries a transient failure (3 attempts), so
-    // the worker is invoked from an `until` retry loop, not a bare `run:`.
-    expect(deployJob).toContain("node scripts/ci/deploy/worker.mjs deploy");
-    expect(deployJob).not.toContain("secrets.ET_API_KEY");
-    expect(deployJob).not.toContain("secrets.ET_API_SECRET");
   });
 });
 

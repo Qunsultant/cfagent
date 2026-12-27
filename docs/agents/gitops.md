@@ -1242,7 +1242,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      applied by the close door after successor merge + proof PASS;
      a successor/survivor declaring `Supersedes #<old>` must not
      carry it â€” the open/edit guard and hourly sweep remove and
-     report mislabelled successors by number.
+     report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
    - Retroactive case (successor merged before this mechanism, or the
      declaration was added after merge): dispatch `pr-closed.yml` with the
      successor PR number; the replay runs the same verification and

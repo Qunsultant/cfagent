@@ -281,7 +281,7 @@ def reopen_unproven(args: WatchdogArgs, verdict: ClosureVerdict) -> int:
     code, _, _ = run_gh(["pr", "reopen", str(args.pr_number)])
     if code == 0:
         run_gh(["pr", "edit", str(args.pr_number), "--add-label",
-                enforcement()["blocked_label"]])
+                (enforcement()["blocked_label"] or POLICY["labels"]["unmerged_work_detected"])])
         upsert_marker_comment(args.repo, args.pr_number, marker, body)
         log(f"Reopened unproven closure PR #{args.pr_number} "
             f"(mode={verdict.mode}).")
@@ -303,7 +303,7 @@ def reopen_unproven(args: WatchdogArgs, verdict: ClosureVerdict) -> int:
         "-f", f"title=[watchdog] PR #{args.pr_number} closed "
               f"with unmerged work: {args.pr_title}",
         "-f", f"body={issue_body}",
-        "-f", "labels=anomaly," + enforcement()["blocked_label"],
+        "-f", "labels=anomaly," + (enforcement()["blocked_label"] or POLICY["labels"]["unmerged_work_detected"]),
         "--jq", ".html_url"])
     if out.strip():
         log(out.strip())

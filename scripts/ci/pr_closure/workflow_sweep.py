@@ -79,6 +79,32 @@ def _mislabelled_successors(args: SweepArgs) -> list:
     return found
 
 
+def _successor_chains(args: SweepArgs) -> list:
+    """Chains >1 open successor: reconform same PR, do not chain.
+
+    A chain is an open PR declaring Supersedes #<old> where <old>
+    is itself an open PR declaring Supersedes. One survivor per
+    issue; sweep reports every chain by number.
+    """
+    from pr_closure.parsers import parse_supersedes
+    code, out, err = gh_api(
+        f"repos/{args.repo}/pulls?state=open"
+        f"&per_page={int(enforcement()['sweep']['page_size'])}")
+    if code != 0:
+        raise RuntimeError(f"list open PRs failed: {err.strip()}")
+    declaring = {}
+    for pr in json.loads(out or "[]"):
+        declared = parse_supersedes(str(pr.get("body") or ""))
+        if declared:
+            declaring[int(pr["number"])] = declared
+    chains = [[n, old] for n, olds in declaring.items()
+              for old in olds if old in declaring]
+    if chains:
+        log(f"Successor chains >1 (reconform same PR, one survivor "
+            f"per issue): {chains}")
+    return chains
+
+
 def run_sweep(args: SweepArgs) -> int:
     policy = enforcement()["sweep"]
     window = args.window_days or int(policy["window_days"])
@@ -118,7 +144,8 @@ def run_sweep(args: SweepArgs) -> int:
         if not args.dry_run:
             reopen_unproven(watch, verdict)
     mislabelled = _mislabelled_successors(args)
+    chains = _successor_chains(args)
     print(f"sweep: checked={checked} reopened={reopened} "
-          f"mislabelled_successors={mislabelled} "
+          f"mislabelled_successors={mislabelled} chains={chains} "
           f"window_days={window} dry_run={args.dry_run}")
     return 0
