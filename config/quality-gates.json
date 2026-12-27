@@ -189,9 +189,9 @@
     "archiveCensus": {
       "command": "node scripts/ci/archive-census.mjs",
       "required": true,
-      "fix": "See FIX plan output; regenerate, never hand-patch",
-      "foldedInto": "existing Policy Gate checks (r)/(i) census/deletion ratchet; orchestrated by canonical npm run preflight + SupraOps run-all, no new census"
       "fix": "See FIX plan output; regenerate, never hand-patch"
+      
+      
     },
     "prPreflight": {
       "command": "node scripts/ci/pr-preflight.mjs",
