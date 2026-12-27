@@ -1,7 +1,7 @@
 /**
  * superseded-by: src/supra/supravia/gateway/defineOperation.ts (defineOperation)
  *
- * DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
+ * @deprecated DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
  * #CFO-qunso). Successor is the one Hono middleware gateway in
  * src/supra/supravia/gateway/, consumed by SupraTik/SupraTap REST+MCP and
  * every renamed definition family. Zero callers both ways proven by grep
@@ -9,7 +9,6 @@
  * across src/tests/scripts/config (only a neutrality baseline path string
  * remains, generator-owned). Archived path-mirrored, never deleted.
  */
-
 /**
  * Issue #8578 (SupraVia #7677) — the ONE operation definition.
  *
