@@ -43,7 +43,7 @@ import {
   readScreeningControls,
   SCREENING_FLAG_KEYS,
 } from "../src/services/screeningFlags";
-import { CORPUS_SYNC_LAST_RUN_KEY } from "../src/services/corpusSync";
+import { CORPUS_SYNC_LAST_RUN_KEY } from "../src/supra/suprakno/corpusSync";
 import {
   setGovernedHalt,
   seedGovernanceHalt,

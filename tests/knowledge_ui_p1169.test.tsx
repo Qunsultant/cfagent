@@ -34,7 +34,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { runCorpusIntegrityCheck } from "../src/services/corpusSync";
+import { runCorpusIntegrityCheck } from "../src/supra/suprakno/corpusSync";
 import { sha256Hex, KNOWLEDGE_CATEGORIES } from "../src/services/knowledgeCorpus";
 import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import { SearchHub, SEARCH_HUB_TABS } from "../src/client/search/SearchHub";

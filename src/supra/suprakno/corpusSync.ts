@@ -5,7 +5,7 @@
  * Two legs, both honest about what they could and could not check:
  *
  * 1. INTEGRITY (unconditional, read-only): the seed manifest
- *    (docs/architecture/domains/data/knowledge-corpus-seed-manifest.json) checked against the
+ *    (src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json) checked against the
  *    DO-record store (the corpus module's get/put store — it has NO
  *    key listing, so the record set is exactly the manifest keys
  *    plus whatever R2 lists) and a paginated R2 `bucket.list` on the
@@ -74,12 +74,12 @@ import {
   parseKnowledgeBucketKey,
   type SeedManifestEntry,
   type KnowledgeDocMeta,
-} from "./knowledgeCorpus";
+} from "../../services/knowledgeCorpus";
 import { r2KeyForStorageKey } from "@supra/doc/storage";
-import type { BlobStore } from "./blobStorePorts";
-import type { CorpusIndexBackfillOutcome } from "./corpusAiSearchIndex";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { BlobStore } from "../../services/blobStorePorts";
+import type { CorpusIndexBackfillOutcome } from "../../services/corpusAiSearchIndex";
+import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

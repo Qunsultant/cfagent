@@ -1,3 +1,6 @@
+// Generated mirrored contract for SupraKno knowledge corpus (#8550):
+// flat manual tests/r2_knowledge_corpus_p1169.test.ts retired into
+// this suite, titles preserved; seed manifest residency updated.
 import { describe, it, expect, beforeEach } from "vitest";
 import { r2KeyForStorageKey } from "@supra/doc/storage";
 import {
@@ -6,8 +9,8 @@ import {
   sha256Hex,
   knowledgeStorageKey,
   KnowledgeCorpusError,
-} from "../src/services/knowledgeCorpus";
-import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
+} from "../../../../src/services/knowledgeCorpus";
+import { handleKnowledgeCorpusRoutes } from "../../../../src/server/routes/handlers/knowledgeCorpus";
 
 /**
  * #1169 (S1): knowledge-corpus storage in R2 (bucket `screener`).
@@ -24,7 +27,7 @@ import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowl
  *   401 without login / 400 on bad input; non-matching paths return null.
  *
  * Fixture bytes below are small synthetic markers, NOT corpus content:
- * real seed documents live in docs/architecture/domains/data/knowledge-corpus-seed-manifest.json
+ * real seed documents live in src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json
  * and are ingested through the upload route, never committed here.
  */
 
