@@ -621,3 +621,4 @@ SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archi
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
+- Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).
