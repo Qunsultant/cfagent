@@ -16,12 +16,13 @@
  * Auth: LIVE_PROOF_TOKEN (bearer) or LIVE_PROOF_COOKIE (session).
  */
 import { loadDeployPolicy } from "./config.mjs";
-import {
-  LIVE_PROOF_SUITES, dryRunPlan, parseArgs,
-} from "./live-proof-support.mjs";
+import { LIVE_PROOF_SUITES, dryRunPlan, parseArgs } from "./live-proof-support.mjs";
 
 export {
-  LIVE_PROOF_SUITES, DRY_RUN_SUITES, discoverJourneys, dryRunPlan,
+  LIVE_PROOF_SUITES,
+  DRY_RUN_SUITES,
+  discoverJourneys,
+  dryRunPlan,
   formatFailureIssue,
 } from "./live-proof-support.mjs";
 
@@ -270,7 +271,10 @@ async function main() {
     token: process.env.LIVE_PROOF_TOKEN ?? "",
     cookie: process.env.LIVE_PROOF_COOKIE ?? "",
     timeoutMs: Number(
-      args["timeout-ms"] ?? process.env.LIVE_PROOF_TIMEOUT_MS ?? policy.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      args["timeout-ms"] ??
+        process.env.LIVE_PROOF_TIMEOUT_MS ??
+        policy.timeoutMs ??
+        DEFAULT_TIMEOUT_MS,
     ),
     suites: selectedSuites,
   });
