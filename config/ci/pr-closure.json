@@ -14,19 +14,10 @@
     "obsolete-generated"
   ],
   "allowance": {
-    "prefixes": [
-      "changelog.d/",
-      "docs/"
-    ],
-    "suffixes": [
-      ".md"
-    ]
+    "prefixes": ["changelog.d/", "docs/"],
+    "suffixes": [".md"]
   },
-  "gh_retry_delays_seconds": [
-    2,
-    5,
-    15
-  ],
+  "gh_retry_delays_seconds": [2, 5, 15],
   "labels": {
     "superseded": {
       "color": "ededed",
@@ -52,11 +43,7 @@
     "bundle": "audit-record-only"
   },
   "enforcement": {
-    "modes": [
-      "door",
-      "watchdog",
-      "sweep"
-    ],
+    "modes": ["door", "watchdog", "sweep"],
     "proof_marker": "closure-proof-bound",
     "alert_marker": "closure-enforcement",
     "blocked_label": "unmerged-work-detected",
