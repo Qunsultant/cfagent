@@ -1,3 +1,5 @@
+// superseded-by: scripts/qa/smoke/qa-smoke.mjs
+// Archival record: approver CBO-mlops (#8719 residency shrink); observation: no production caller, disposition pinned by tests/mesh_golden_tasks_s18_2439.test.ts; successor scripts/qa/smoke/qa-smoke.mjs + src/qa/investigate.ts live.
 /**
  * DEPRECATED — superseded by scripts/qa/smoke/qa-smoke.mjs (issue filing,
  * `fileSelfHealIssues`) and src/qa/investigate.ts (the supervised

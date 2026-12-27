@@ -483,25 +483,6 @@ bracket forms. Check (w) derives the residency census outside
 `config/residency.json`, trusted-base read): never up, strictly
 down on capability-code PRs until zero.
 
-Archive convergence (owner 2026-12-27, SupraOne #8287): Policy
-Gate check (z) makes archive/deprecate proof mechanical in the
-existing gate — every archive entry a PR adds, renames to, or
-modifies carries the canonical `superseded-by: <path>` marker
-naming a successor that exists on head and is itself live (not
-archived/deprecated), and `archive/archive/**` double-archive
-copies are rejected. The derived census (successorLess,
-deprecatedSuccessor, doubleArchive; same definitions as
-`scripts/ci/archive-census.mjs`, which now also ratchets
-doubleArchive in SupraOps QA) never increases base->head, counts
-derived from both trees so no stored baseline can be raised in
-the same PR to pass. Successor-less debt only shrinks toward
-zero; untouched legacy entries are census debt, touched entries
-must be proven in the touching PR. An archive rename of a manual
-test is not a retired manual for check (r): the PR Generation line
-must not name the archive-renamed test as retired (pr-preflight
-fails it named); retirement counts only deletion or
-rename-to-generated with assertions carried into the family.
-
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and
 head — net/per-family manual growth fails named with counts,
@@ -616,3 +597,5 @@ Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equ
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
+
+SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.

@@ -199,3 +199,7 @@ never pass. Every PR declares `SupraWays:`; Policy Gate fails a
 missing declaration by name. #CISO-bhdm
 
 Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Solution view: the proof component sits in the SupraOps generation home and consumes the existing census; see docs/supra/supraops.md for the generated artifact contract (#8719).
