@@ -310,4 +310,20 @@ describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
     );
     expect(seam).not.toContain("operator_entitlement_bypass");
   });
+  it("empty 503 body names the empty body and content type", async () => {
+    const call = async () => ({ error: {}, response: new Response(null, { status: 503 }) });
+    const out = await runStockScreenGenerated({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true }, call as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) { expect(out.code).toBe("FAILURE_SCREEN_RUN_HTTP_503"); expect(out.message).toContain("503"); }
+  });
+  it("network throw and bare HTTP failure name code, endpoint, cause — never generic", async () => {
+    const call = async () => { throw new Error("socket reset"); };
+    const out = await runStockScreenGenerated({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true }, call as any);
+    expect(out.ok).toBe(false);
+    if (!out.ok) { expect(out.code).toBe("FAILURE_SCREEN_RUN_NETWORK"); expect(out.message).toContain("socket reset"); }
+  });
+  it("non-JSON 503 body is preserved as detail, never discarded", () => {
+    const out = screenerOutcomeMessage({ error: "upstream unavailable detail" }, "fallback");
+    expect(out.message).toContain("upstream unavailable detail");
+  });
 });

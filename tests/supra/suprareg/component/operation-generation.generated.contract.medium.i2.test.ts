@@ -31,13 +31,8 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-vi.mock("@cloudflare/ai-chat", () => ({
-  AIChatAgent: class MockAIChatAgent {},
-}));
-vi.mock("agents", () => ({
-  routeAgentRequest: async () => null,
-  Agent: class MockAgent {},
-}));
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class MockAIChatAgent {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class MockAgent {} }));
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
@@ -91,20 +86,14 @@ describe("#7793 operation generation parity (migrated set)", () => {
     const byId = new Map(GENERATED_OPERATION_DOORS.map((d) => [d.id, d]));
     for (const def of DEFINITIONS) {
       const door = byId.get(`${def.slug}:${def.operation}`);
-      expect(
-        door,
-        `${def.slug}:${def.operation} missing from generated doors`,
-      ).toBeDefined();
+      expect(door, `${def.slug}:${def.operation} missing from generated doors`).toBeDefined();
       expect(door?.api).toEqual({
         name: def.apiName,
         method: def.method.toUpperCase(),
         path: def.path,
       });
       // Served mcp:-prefixed scopes normalize prefix-only; trade preserved.
-      expect(door?.mcp).toEqual({
-        name: def.mcpName,
-        scope: def.scope.replace(/^mcp:/, ""),
-      });
+      expect(door?.mcp).toEqual({ name: def.mcpName, scope: def.scope.replace(/^mcp:/, "") });
       expect(door?.canonicalApiName).toBe(`api_${def.slug}_${def.operation}`);
       expect(door?.canonicalMcpName).toBe(`mcp_${def.slug}_${def.operation}`);
       expect(door?.hasInputSchema).toBe(Boolean(def.inputSchema));
@@ -139,12 +128,8 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("typed client has one callable per migrated operation", () => {
     for (const door of GENERATED_OPERATION_DOORS) {
-      const fn = (operationClient as Record<string, unknown>)[
-        door.clientFunction
-      ];
-      expect(typeof fn, `client function ${door.clientFunction}`).toBe(
-        "function",
-      );
+      const fn = (operationClient as Record<string, unknown>)[door.clientFunction];
+      expect(typeof fn, `client function ${door.clientFunction}`).toBe("function");
     }
   });
 
@@ -153,13 +138,12 @@ describe("#7793 operation generation parity (migrated set)", () => {
       paths: Record<string, Record<string, { operationId?: string }>>;
     };
     for (const door of GENERATED_OPERATION_DOORS) {
-      const operation =
-        doc.paths[door.api.path]?.[door.api.method.toLowerCase()];
-      expect(
-        operation,
-        `${door.api.method} ${door.api.path} not served`,
-      ).toBeDefined();
-      // View ops share a served route; operationId is a sibling definition.
+      const operation = doc.paths[door.api.path]?.[door.api.method.toLowerCase()];
+      expect(operation, `${door.api.method} ${door.api.path} not served`).toBeDefined();
+      // View siblings share one served route (e.g. screener
+      // latest/history GET /runs?view=latest): OpenAPI carries one
+      // operationId per path+method, the non-view sibling; parity is
+      // served id is a definition on that route (generator rule).
       const siblings = GENERATED_OPERATION_DOORS.filter(
         (d) => d.api.method === door.api.method && d.api.path === door.api.path,
       ).map((d) => d.api.name);
@@ -171,70 +155,44 @@ describe("#7793 operation generation parity (migrated set)", () => {
     const migratedRoutes = new Set(
       GENERATED_OPERATION_DOORS.map((d) => `${d.api.method} ${d.api.path}`),
     );
-    const migratedTools = new Set(
-      GENERATED_OPERATION_DOORS.map((d) => d.mcp.name),
-    );
+    const migratedTools = new Set(GENERATED_OPERATION_DOORS.map((d) => d.mcp.name));
     for (const route of legacyCensus.api) {
-      expect(
-        migratedRoutes.has(route),
-        `legacy census lists migrated ${route}`,
-      ).toBe(false);
+      expect(migratedRoutes.has(route), `legacy census lists migrated ${route}`).toBe(false);
     }
     for (const tool of legacyCensus.mcp) {
-      expect(
-        migratedTools.has(tool),
-        `legacy census lists migrated ${tool}`,
-      ).toBe(false);
+      expect(migratedTools.has(tool), `legacy census lists migrated ${tool}`).toBe(false);
     }
     expect(new Set(legacyCensus.api).size).toBe(legacyCensus.api.length);
     expect(new Set(legacyCensus.mcp).size).toBe(legacyCensus.mcp.length);
   });
 
-  it(
-    "generator reads definitions directly and is wired into build/gen:check/pins",
-    { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
-    () => {
-      const generator = readFileSync(
-        join(process.cwd(), "scripts", "generate", "generate-operations.mjs"),
-        "utf8",
-      );
-      expect(generator).toContain("scanDefinitionRegistries");
-      expect(generator).not.toMatch(
-        /_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/,
-      );
-      const pkg = JSON.parse(
-        readFileSync(join(process.cwd(), "package.json"), "utf8"),
-      );
-      expect(pkg.scripts.build).toContain("gen:check");
-      expect(pkg.scripts["gen:operations"]).toContain(
-        "generate-operations.mjs",
-      );
-      expect(pkg.scripts["gen:check"]).toContain(
-        "generate-operations.mjs --check",
-      );
-      expect(pkg.scripts["test:pins"]).toContain(
-        "operation-generation.generated.contract.medium.i2.test.ts",
-      );
-      const preflight = readFileSync(
-        join(process.cwd(), "scripts", "ci", "preflight.mjs"),
-        "utf8",
-      );
-      expect(preflight).toContain('"gen:check"');
-      // CI enforcement: this suite runs in CI via test:pins, and the
-      // generator --check below fails closed on any hand-edit of the
-      // generated manifest/client/OpenAPI or a grown legacy census.
-      // (The workflow file itself is not editable by the GitHub
-      // integration — 403 on push — so enforcement rides the existing
-      // pin job + preflight gen:check, no second mechanism.)
-      execFileSync(
-        process.execPath,
-        ["scripts/generate/operations/generate-operations.mjs", "--check"],
-        {
-          cwd: process.cwd(),
-          stdio: "pipe",
-          timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs,
-        },
-      );
-    },
-  );
+  it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
+    const generator = readFileSync(
+      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
+      "utf8",
+    );
+    expect(generator).toContain("scanDefinitionRegistries");
+    expect(generator).not.toMatch(/_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/);
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+    expect(pkg.scripts.build).toContain("gen:check");
+    expect(pkg.scripts["gen:operations"]).toContain("generate-operations.mjs");
+    expect(pkg.scripts["gen:check"]).toContain("generate-operations.mjs --check");
+    expect(pkg.scripts["test:pins"]).toContain("operation-generation.generated.contract.medium.i2.test.ts");
+    const preflight = readFileSync(
+      join(process.cwd(), "scripts", "ci", "preflight.mjs"),
+      "utf8",
+    );
+    expect(preflight).toContain('"gen:check"');
+    // CI enforcement: this suite runs in CI via test:pins, and the
+    // generator --check below fails closed on any hand-edit of the
+    // generated manifest/client/OpenAPI or a grown legacy census.
+    // (The workflow file itself is not editable by the GitHub
+    // integration — 403 on push — so enforcement rides the existing
+    // pin job + preflight gen:check, no second mechanism.)
+    execFileSync(
+      process.execPath,
+      ["scripts/generate/operations/generate-operations.mjs", "--check"],
+      { cwd: process.cwd(), stdio: "pipe", timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
+    );
+  });
 });

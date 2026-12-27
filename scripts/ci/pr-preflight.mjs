@@ -316,7 +316,7 @@ export function analyze(input) {
   ];
   const genLine = body.match(/generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im);
   const namedRetired = new Set(
-    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)/g)].map(
+    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)/g)].map(
       (m) => m[0],
     ),
   );

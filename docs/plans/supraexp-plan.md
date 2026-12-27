@@ -1,4 +1,6 @@
 ---
+
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
 type: plans
 hub: exphub
 owner: cpo-dhmp
@@ -195,8 +197,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+Plan dependency: EquityHub definition (#8823) — see `docs/supra/supraexp.md`.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
-- Consumption (#8157): EquityHub Fluent screener consumes the generated operation client (`apiScreenerScreenRun`/`apiScreenerHistoryList` from `src/client/v2/operationClient.generated.ts`); screener definitions feed the one generator (37 migrated, legacy census shrink-only); hand `stockScreenerV2Client` archived zero-caller. Docker/Chrome proof still owed — merged != working.
+- Plan status (#8157): generated-client consumption slice built and rebased for serial merge; next step after merge is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim.

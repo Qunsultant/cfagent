@@ -1,5 +1,7 @@
 # SupraWay — the ways of working in SupraHub
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
@@ -1405,4 +1407,6 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 
 **Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).
 
-- Consumption (#8157): generated operation client consumed by EquityHub screener; screener definitions in one generator (37 migrated); hand client archived zero-caller.
+EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
+Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
+- Generation way (#8157): screener door definitions joined the one generator (37 migrated, legacy census shrink-only at 512 api + 298 mcp); definitions are authored once and the API, MCP, client, and registry surfaces are generated from them.

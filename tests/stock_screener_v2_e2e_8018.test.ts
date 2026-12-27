@@ -201,23 +201,48 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
 });
 
 describe("#8018 one client seam", () => {
-  const selection = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true };
+  const selection = {
+    universe: "NASDAQ100",
+    providerId: "yahoo",
+    dataMode: "yahoo-only",
+    pushToSlack: true,
+    generatePdf: true,
+  };
   it("run body carries the UX delivery selection, never hardcoded off", async () => {
     let sent: any;
-    const call = async (args: any) => { sent = args.body; return { data: { totalScanned: 3, matchedCount: 1, stocks: [] }, error: undefined, response: new Response(null, { status: 200 }) }; };
+    const call = async (args: any) => {
+      sent = args.body;
+      return {
+        data: { totalScanned: 3, matchedCount: 1, stocks: [] },
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      };
+    };
     const out = await runStockScreenGenerated(selection, call as never);
     expect(out.ok).toBe(true);
     expect(sent.pushToSlack).toBe(true);
     expect(sent.generatePdf).toBe(true);
   });
   it("coded failure surfaces the catalogued coded message", async () => {
-    const call = async () => ({ data: undefined, error: { error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" }, response: new Response(null, { status: 403 }) });
+    const call = async () => ({
+      data: undefined,
+      error: { error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" },
+      response: new Response(null, { status: 403 }),
+    });
     const out = await runStockScreenGenerated(selection, call as never);
     expect(out.ok).toBe(false);
-    if (!out.ok) { expect(out.code).toBe("SCREENER_AUDIENCE_FORBIDDEN"); expect(out.message).toContain("SCREENER_AUDIENCE_FORBIDDEN"); expect(out.message).not.toContain("raw detail"); }
+    if (!out.ok) {
+      expect(out.code).toBe("SCREENER_AUDIENCE_FORBIDDEN");
+      expect(out.message).toContain("SCREENER_AUDIENCE_FORBIDDEN");
+      expect(out.message).not.toContain("raw detail");
+    }
   });
   it("history failure surfaces its code instead of empty runs", async () => {
-    const call = async () => ({ data: undefined, error: { error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" }, response: new Response(null, { status: 503 }) });
+    const call = async () => ({
+      data: undefined,
+      error: { error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" },
+      response: new Response(null, { status: 503 }),
+    });
     const out = await listStockScreenerRunsGenerated(call as never);
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.message).toContain("SCREENER_RUN_LEDGER_NOT_CONFIGURED");

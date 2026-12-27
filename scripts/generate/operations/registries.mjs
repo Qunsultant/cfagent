@@ -31,11 +31,7 @@ export function scanDefinitionRegistries(root) {
         for (const match of text.matchAll(
           /export const ([A-Z][A-Z0-9_]*(?:_OPERATIONS|_DOOR_DEFINITIONS))\b/g,
         )) {
-          if (
-            !rel.includes("/doors/") &&
-            !match[1].endsWith("_DOOR_DEFINITIONS")
-          )
-            continue;
+          if (!rel.includes("/doors/") && !match[1].endsWith("_DOOR_DEFINITIONS")) continue;
           found.push({
             file: full,
             exportName: match[1],
@@ -46,10 +42,7 @@ export function scanDefinitionRegistries(root) {
     }
   };
   walk(supraRoot);
-  found.sort(
-    (a, b) =>
-      a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName),
-  );
+  found.sort((a, b) => a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName));
   if (found.length === 0)
     fail(
       "OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.",

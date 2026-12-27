@@ -1,5 +1,7 @@
 # SupraExp Design — Composed Experience (#7838)
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 Capability: SupraExp (ExpHub), program SupraExp #7672 under Composable
 Platform #7665. Capability doc: `docs/supra/supraexp.md`; ways:
 `docs/supra/supraways/supraexp-supraway.md` (supraexp-SW-6); plan:
@@ -307,8 +309,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition home and validation: see `docs/supra/supraexp.md` (EquityHub definition, #8823).
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
-- Consumption (#8157): EquityHub Fluent screener consumes the generated operation client (`apiScreenerScreenRun`/`apiScreenerHistoryList` from `src/client/v2/operationClient.generated.ts`); screener definitions feed the one generator (37 migrated, legacy census shrink-only); hand `stockScreenerV2Client` archived zero-caller. Docker/Chrome proof still owed — merged != working.
+- Solution (#8157): one definition path — `SCREENER_DOOR_DEFINITIONS` feed the operation generator, which emits the client the EquityHub page consumes; monetization 402 resubmits the paid body through that same generated client with no bypass. Docker/Chrome Run scanned>0 proof is still owed; merged is not working.

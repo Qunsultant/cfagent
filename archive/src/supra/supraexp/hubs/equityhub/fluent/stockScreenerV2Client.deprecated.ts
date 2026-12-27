@@ -59,8 +59,7 @@ export function buildStockScreenRunPayload(
 }
 
 export type StockScreenerClientResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; code?: string; message: string };
+  { ok: true; value: T } | { ok: false; code?: string; message: string };
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -68,7 +67,10 @@ type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
  * detail (`error`/`message` on the wire body — e.g. the run result's
  * failure cause); discarding it collapsed every run failure into the
  * generic catalog line. Any other code names itself with its detail. */
-export function screenerOutcomeMessage(body: unknown, fallback: string): { code?: string; message: string } {
+export function screenerOutcomeMessage(
+  body: unknown,
+  fallback: string,
+): { code?: string; message: string } {
   const record =
     body !== null && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
   const code = typeof record?.code === "string" ? record.code : undefined;
@@ -84,7 +86,10 @@ export function screenerOutcomeMessage(body: unknown, fallback: string): { code?
         : undefined;
   if (code && resolveOutcome(code).entry) {
     const entry = resolveOutcome(code).entry!;
-    return { code, message: codedMessage(code, detail && detail !== entry.businessMessage ? detail : undefined) };
+    return {
+      code,
+      message: codedMessage(code, detail && detail !== entry.businessMessage ? detail : undefined),
+    };
   }
   if (code) return { code, message: `[${code}] ${detail ?? fallback}` };
   return { message: detail ?? fallback };
@@ -120,7 +125,10 @@ async function readBody(res: Response): Promise<ScreenerResponseBody> {
 }
 
 /** Exact coded failure, never generic: network throw names endpoint + cause. */
-export function networkFailure(endpoint: string, cause: unknown): { ok: false; code: string; message: string } {
+export function networkFailure(
+  endpoint: string,
+  cause: unknown,
+): { ok: false; code: string; message: string } {
   const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
   return {
     ok: false,
@@ -158,7 +166,8 @@ export async function runStockScreen(
 ): Promise<StockScreenerClientResult<Record<string, unknown>>> {
   const variantId = selection.dataMode === "yahoo-only" ? "yahoo-finance" : "selected-broker";
   const { getScreeningProviders } = await import("../../../../../client/screeningAdapters");
-  const endpoint = getScreeningProviders("stocks").find((x) => x.id === variantId)?.endpointByAssetClass.stocks;
+  const endpoint = getScreeningProviders("stocks").find((x) => x.id === variantId)
+    ?.endpointByAssetClass.stocks;
   if (!endpoint) {
     return { ok: false, message: "No screening provider endpoint is configured for this mode." };
   }
@@ -186,13 +195,17 @@ export async function runStockScreen(
   // started run request, not rows.
   const { isMonetizationWorkflowError, buildPaidScreenBody, isPaymentStarted } =
     await import("../../../../../client/paidScreenSubmit");
-  if (isMonetizationWorkflowError(first.res.status, String(first.body.error ?? first.body.code ?? ""))) {
+  if (
+    isMonetizationWorkflowError(first.res.status, String(first.body.error ?? first.body.code ?? ""))
+  ) {
     let retry: Awaited<ReturnType<typeof post>>;
     try {
-      retry = await post(buildPaidScreenBody(
-        { ...buildStockScreenRunPayload(selection) },
-        { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
-      ));
+      retry = await post(
+        buildPaidScreenBody(
+          { ...buildStockScreenRunPayload(selection) },
+          { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
+        ),
+      );
     } catch (cause) {
       return networkFailure(endpoint, cause);
     }
@@ -213,11 +226,19 @@ export async function listStockScreenerRuns(
     res = await fetchFn("/api/v2/screener/runs");
   } catch (cause) {
     const detail = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
-    return { ok: false, code: "FAILURE_SCREEN_RUNS_NETWORK", message: `[FAILURE_SCREEN_RUNS_NETWORK] Run history request to /api/v2/screener/runs did not complete — ${detail}` };
+    return {
+      ok: false,
+      code: "FAILURE_SCREEN_RUNS_NETWORK",
+      message: `[FAILURE_SCREEN_RUNS_NETWORK] Run history request to /api/v2/screener/runs did not complete — ${detail}`,
+    };
   }
   const read = await readBody(res);
-  if (!res.ok) return { ok: false, ...httpFailure("/api/v2/screener/runs", res.status, read, true) };
+  if (!res.ok)
+    return { ok: false, ...httpFailure("/api/v2/screener/runs", res.status, read, true) };
   const body = read.body;
-  const list = body.ok === true && Array.isArray(body.result) ? (body.result as Array<Record<string, unknown>>) : [];
+  const list =
+    body.ok === true && Array.isArray(body.result)
+      ? (body.result as Array<Record<string, unknown>>)
+      : [];
   return { ok: true, value: list };
 }
