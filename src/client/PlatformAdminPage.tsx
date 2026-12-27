@@ -66,7 +66,7 @@ import {
   saveStoredAdBannerConfig,
   type AdBannerConfig,
 } from "./adBannerConfig";
-import { ApiKeysPanel } from "./ApiKeysPanel";
+import { ApiKeysPanel } from "@supra/exp";
 import { TenantAdminPanel } from "./TenantAdminPanel";
 import { ChannelsAdminPanel } from "./ChannelsAdminPanel";
 import { SupraPubGeneratedSurface } from "./SupraPubGeneratedSurface";

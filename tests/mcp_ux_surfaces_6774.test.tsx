@@ -9,7 +9,8 @@ describe("#6774 FS-1 UX-URL: Worker-hosted MCP UI surfaces", () => {
     const files = [
       "McpApiExplorer.tsx",
       "IaaaAdminPanel.tsx",
-      "ApiKeysPanel.tsx",
+      // #8602 residency: ApiKeysPanel lives in the SupraExp home.
+      "../supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
       "search/tabs/ToolSearchTab.tsx",
       "WorkflowsHub.tsx",
     ];

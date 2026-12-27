@@ -41,7 +41,7 @@ import {
   saveStoredAdBannerConfig,
   type AdBannerConfig,
 } from "./adBannerConfig";
-import { ApiKeysPanel } from "./ApiKeysPanel";
+import { ApiKeysPanel } from "@supra/exp";
 import {
   DEFAULT_PLATFORM_ADMIN_CONFIG,
   platformAdminItems,
