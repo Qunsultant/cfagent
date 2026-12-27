@@ -272,3 +272,18 @@ archive/tests/user_profile_3261.test.deprecated.ts
 archive/tests/vocabulary_singularity_8016.test.deprecated.ts
 archive/tests/worker_mcp_services_6769.test.deprecated.ts
 archive/tests/workflow_run_correlation_d1_2989.test.deprecated.ts
+# Archive marker-only touches (#7827 successor-marker fixes); whole-file
+# reformat breaks successor proof line coverage.
+archive/scripts/generate-operations.deprecated.mjs
+archive/src/agents/scheduledTasksPipeline.deprecated.ts
+archive/src/supra/supradoc/doors/operationDeclarations.deprecated.ts
+archive/src/supra/suprapub/doors/operations.deprecated.ts
+archive/src/supra/suprareg/catalogue/index.deprecated.ts
+archive/src/supra/suprareg/catalogue/operationDoors.deprecated.ts
+archive/src/supra/suprares/doors/screenerRoutes.deprecated.ts
+archive/src/supra/suprasec/doors/operations.deprecated.ts
+archive/src/supra/supratik/doors/operations.deprecated.ts
+archive/src/supra/supravia/doors/operations.deprecated.ts
+archive/src/workflows/jobPipelineWorkflow.deprecated.ts
+archive/tests/suprapub_door_registry_7647.test.deprecated.ts
+archive/tests/supratik_door_parity_7853.test.deprecated.ts
