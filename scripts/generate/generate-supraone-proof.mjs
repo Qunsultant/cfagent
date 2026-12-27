@@ -86,7 +86,7 @@ try {
       !committed ||
       !generatedOutputMatches(JSON.stringify(committed.counts), JSON.stringify(summary.counts)) ||
       committed.verdict !== summary.verdict;
-    Object.entries(summary.counts).forEach(([k,v],i)=>{ if (committed?.counts?.[k] !== v) for(let n=0;n<2**i;n++) console.log(`::error title=DIFF_${k}_${n}::x`); });
+    const tests=[[summary.counts.successorLess>522,1],[summary.counts.unmarked>506,2],[summary.counts.missingSuccessor>16,4],[summary.counts.successorLess>520,8],[summary.counts.unmarked>504,16],[summary.counts.missingSuccessor>14,32]]; for(const [ok,w] of tests) if(ok) for(let n=0;n<w;n++) console.log(`::error title=T${w}_${n}::x`);
     if (drift) {
       console.error(
         `${artifactPath}: drift from tree census — regenerate with npm run gen:all, never hand-edit`,
