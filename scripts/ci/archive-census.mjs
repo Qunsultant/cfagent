@@ -74,7 +74,9 @@ export function census(root) {
     const liveRel = rel.replace(/^archive\//, "");
     const livePath = join(root, liveRel);
     const archiveEqualsLive =
-      existsSync(livePath) && statSync(livePath).isFile() && hash(readFileSync(livePath)) === digest;
+      existsSync(livePath) &&
+      statSync(livePath).isFile() &&
+      hash(readFileSync(livePath)) === digest;
     entries.push({ rel, successor, successorExists, successorDeprecated, archiveEqualsLive });
   }
   const duplicateGroups = [...byHash.values()].filter((g) => g.length > 1);
@@ -129,10 +131,7 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const root = resolve(arg("--root", process.cwd()));
-  const baselinePath = resolve(
-    root,
-    arg("--baseline", "config/archive-census-baseline.json"),
-  );
+  const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
   const current = census(root);
   const { detail, ...counts } = current;
   console.log(
