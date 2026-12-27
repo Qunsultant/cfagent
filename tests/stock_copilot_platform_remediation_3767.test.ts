@@ -55,17 +55,17 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
 
   describe("Sub-Issue #3768: Payment Budget Tool Availability (tool_openaimp_get_payment_budget)", () => {
     it("GetPaymentBudgetCommand is registered with correct permissions and schema", () => {
-      const cmd = payOp("get_payment_budget");
-      expect(cmd.name).toBe("get_payment_budget");
-      expect(MCP_TOOL_SCOPES["get_payment_budget"]).toBe("mcp:payments");
+      const cmd = payOp("mcp_pay_get_payment_budget");
+      expect(cmd.name).toBe("mcp_pay_get_payment_budget");
+      expect(MCP_TOOL_SCOPES["mcp_pay_get_payment_budget"]).toBe("mcp:payments");
 
       // Verify registry contains get_payment_budget
       const payFamily = MESH_TOOL_FAMILIES.find((r) => r.id === "suprapay-gateway-doors");
-      expect(payFamily?.toolNames).toContain("get_payment_budget");
+      expect(payFamily?.toolNames).toContain("mcp_pay_get_payment_budget");
     });
 
     it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaDoor with default or custom parameters", async () => {
-      const cmd = payOp("get_payment_budget");
+      const cmd = payOp("mcp_pay_get_payment_budget");
       const mockEnv = {
         PAYMENTS_AGENT: {
           idFromName: vi.fn(() => ({})),
@@ -88,7 +88,7 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       const res = await cmd.execute({}, context as any);
       expect(res.allowed).toBe(true);
       expect(auditMock).toHaveBeenCalledWith(
-        "get_payment_budget",
+        "mcp_pay_get_payment_budget",
         "mcp",
         expect.objectContaining({
           actingLogin: "trader_test",

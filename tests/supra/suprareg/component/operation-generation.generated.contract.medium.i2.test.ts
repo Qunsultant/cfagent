@@ -41,6 +41,8 @@ import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexL
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";
+import { SUPRAPAY_OPERATIONS } from "../../../../src/supra/suprapay/operations";
+import { SUPRATIK_OPERATIONS } from "../../../../src/supra/supratik/doors/operations";
 import {
   GENERATED_OPERATION_DOORS,
   OPERATION_SEED_ROWS,
@@ -50,7 +52,13 @@ import * as operationClient from "../../../../src/client/v2/operationClient.gene
 
 /** The one definitions, read directly from their door homes. */
 const DEFINITIONS = [
-  ...Object.values(SUPRADOC_OPERATIONS),
+  ...Object.values(SUPRADOC_OPERATIONS).map((op) => ({
+    ...op,
+    apiName: `api_${op.slug}_${op.operation}`,
+    mcpName: `mcp_${op.slug}_${op.operation}`,
+  })),
+  ...SUPRAPAY_OPERATIONS,
+  ...SUPRATIK_OPERATIONS,
   ...SUPRATAP_OPERATIONS,
   ...OPTIONS_OPERATIONS,
   ...SUPRAPUB_DOOR_OPERATIONS,
@@ -159,7 +167,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
-      join(process.cwd(), "scripts", "generate", "generate-operations.mjs"),
+      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
       "utf8",
     );
     expect(generator).toContain("scanDefinitionRegistries");

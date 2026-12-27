@@ -367,7 +367,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       valid: true,
       receipt: { receiptId: "synthetic-receipt", txHash: "0xsynthetic" },
     } as never);
-    const cmd = payOp("paid_options_screener");
+    const cmd = payOp("mcp_pay_paid_options_screener");
     const out = (await cmd.execute(
       { underlying: "NVDA", contractType: "CALL", paymentSignature: "synthetic-signature" },
       { env, orm, sessionId: "mcp-session", audit: vi.fn() } as never,

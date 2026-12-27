@@ -16,8 +16,8 @@ const base = {
   capability: "supradoc",
   slug: "doc",
   operation: "generate_report_asset",
-  apiName: "generate_report_asset",
-  mcpName: "generate_report_asset",
+  apiName: "api_doc_generate_report_asset",
+  mcpName: "mcp_doc_generate_report_asset",
   method: "post",
   path: "/api/v2/supradoc/generate",
   description: "Generate a report asset",
@@ -39,6 +39,16 @@ describe("defineOperation generated contract (#7800/#8621)", () => {
     ["execution", "later"],
   ] as const)("rejects bad %s", (field, value) => {
     expect(() => defineOperation({ ...(base as object), [field]: value } as never)).toThrow();
+  });
+  it.each([
+    ["apiName", "generate_report_asset"],
+    ["mcpName", "generate_report_asset"],
+    ["apiName", "api_doc_other"],
+    ["mcpName", "mcp_pay_generate_report_asset"],
+  ] as const)("rejects non-canonical %s (no grandfathered names)", (field, value) => {
+    expect(() => defineOperation({ ...(base as object), [field]: value } as never)).toThrow(
+      /no grandfathered names/,
+    );
   });
   it("rejects bad permission.hitl", () => {
     expect(() =>

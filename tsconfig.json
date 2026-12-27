@@ -40,6 +40,7 @@
       "@supra/exp/config": ["./src/supra/supraexp/config/navConfigData.ts"],
       "@supra/exp/seeds": ["./src/supra/supraexp/seeds/index.ts"],
       "@supra/exp": ["./src/supra/supraexp/index.ts"],
+      "@supra/res/client": ["./src/supra/suprares/client/index.ts"],
       "@supra/res/taxonomy": ["./src/supra/suprares/taxonomy/index.ts"],
       "@supra/res/research-publish": ["./src/supra/suprares/adapters/researchPublish.ts"],
       "@supra/res/research-schedule": ["./src/supra/suprares/adapters/researchScheduleRun.ts"],

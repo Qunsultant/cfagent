@@ -13,6 +13,14 @@ describe("full-verification policy step PR-context inputs", () => {
     expect(byId.policy.command).toContain("scripts/ci/policy_gate.py");
     expect(byId.policy.skipIfMissing).toEqual(["bodyFile"]);
   });
+  it("gen-check runs npm gen:check, not archived script", () => {
+    const cfg = JSON.parse(
+      readFileSync(new URL("../../../../config/full-verification.json", import.meta.url), "utf8"),
+    );
+    const byId = Object.fromEntries(cfg.steps.map((s) => [s.id, s]));
+    expect(byId["gen-check"].command).toEqual(["npm", "run", "gen:check"]);
+    expect(JSON.stringify(cfg)).not.toContain("scripts/ci/gen-check.mjs");
+  });
   it("derives PR context from PR_* env", () => {
     expect(prContextFromEnv({ PR_BODY: "b", PR_TITLE: "t", PR_LABELS: "lane:x" })).toEqual({
       body: "b",

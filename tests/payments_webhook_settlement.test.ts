@@ -473,7 +473,7 @@ describe("every draft create path records the owning instance (#932)", () => {
   it("the MCP draft_payment command registers its draft's owner", async () => {
     const sql = new FakeD1Database();
     const orm = new DatabaseORM(sql as never);
-    const cmd = payOp("draft_payment");
+    const cmd = payOp("mcp_pay_draft_payment");
     const out = (await cmd.execute(
       { amount: 10, currency: "USD", customer: "Acme Corp", gateway: "stripe" },
       {

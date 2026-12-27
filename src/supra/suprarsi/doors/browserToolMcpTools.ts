@@ -58,22 +58,20 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
   defineOperation({
     ...base,
     operation: "browser_snap_transaction",
-    apiName: "browser_snap_transaction",
-    mcpName: "browser_snap_transaction",
     method: "post",
     path: "/api/v2/rsi/browser/browser_snap_transaction",
     description:
       "Generate a transaction snap receipt through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim: a not-delivered outcome is reported as such, never as a success. Requires the chat turn's acting identity.",
     schema: { input: { tool: BrowserSnapTransactionInputSchema } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
-    audit: { event: "browser_snap_transaction" },
+    audit: { event: "mcp_rsi_browser_snap_transaction" },
     service: {
       name: "suprarsi.browser_snap_transaction",
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "browser_snap_transaction");
+        await recordDoorHop(context, "mcp_rsi_browser_snap_transaction");
         const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
-        context.audit("browser_snap_transaction", "mcp", {
+        context.audit("mcp_rsi_browser_snap_transaction", "mcp", {
           actingLogin: actingLogin ?? null,
           transactionId: input.transaction.transactionId,
           symbol: input.transaction.symbol,
@@ -86,22 +84,20 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
   defineOperation({
     ...base,
     operation: "browser_capture_page",
-    apiName: "browser_capture_page",
-    mcpName: "browser_capture_page",
     method: "post",
     path: "/api/v2/rsi/browser/browser_capture_page",
     description:
       "Capture a rendered page snapshot through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity.",
     schema: { input: { tool: BrowserCapturePageInputSchema } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
-    audit: { event: "browser_capture_page" },
+    audit: { event: "mcp_rsi_browser_capture_page" },
     service: {
       name: "suprarsi.browser_capture_page",
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "browser_capture_page");
+        await recordDoorHop(context, "mcp_rsi_browser_capture_page");
         const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
-        context.audit("browser_capture_page", "mcp", {
+        context.audit("mcp_rsi_browser_capture_page", "mcp", {
           actingLogin: actingLogin ?? null,
           url: input.url,
           success: result.success,
@@ -113,22 +109,20 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
   defineOperation({
     ...base,
     operation: "browser_scrape_tables",
-    apiName: "browser_scrape_tables",
-    mcpName: "browser_scrape_tables",
     method: "post",
     path: "/api/v2/rsi/browser/browser_scrape_tables",
     description:
       "Scrape structured DOM tables from a rendered page through BrowserAgent. Read-only. The inspect result is returned verbatim, including its provenance labelling: when no real browser capture was available, the screenshot is labelled a placeholder and must not be presented as a capture of the page. Requires the chat turn's acting identity.",
     schema: { input: { tool: BrowserScrapeTablesInputSchema } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
-    audit: { event: "browser_scrape_tables" },
+    audit: { event: "mcp_rsi_browser_scrape_tables" },
     service: {
       name: "suprarsi.browser_scrape_tables",
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "browser_scrape_tables");
+        await recordDoorHop(context, "mcp_rsi_browser_scrape_tables");
         const result = await scrapePageTablesViaDoor(context.env, actingLogin, input.url);
-        context.audit("browser_scrape_tables", "mcp", {
+        context.audit("mcp_rsi_browser_scrape_tables", "mcp", {
           actingLogin: actingLogin ?? null,
           url: input.url,
           success: result.success,

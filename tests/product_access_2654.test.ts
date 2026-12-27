@@ -13,10 +13,7 @@
  * retired with the door.
  */
 import { describe, expect, it } from "vitest";
-import {
-  buildProductCatalog,
-  type ProductEntry,
-} from "../src/data/productCatalogue";
+import { buildProductCatalog, type ProductEntry } from "../src/data/productCatalogue";
 import type { PriceEntry } from "../src/data/priceCataloguePorts";
 import {
   PRODUCT_CHAT_ROUTES,
@@ -79,18 +76,14 @@ describe("product access resolution (listed products)", () => {
     ]);
     expect(access.routable).toBe(true);
     expect(access.servingAgent).toBe("screener");
-    expect(access.canonicalName).toBe(
-      TRADING_PAID_SERVICES.STOCK_SIGNALS.name,
-    );
+    expect(access.canonicalName).toBe(TRADING_PAID_SERVICES.STOCK_SIGNALS.name);
     expect(access.chat?.command).toBe("mcp_screener_screen_run");
     expect(access.chat?.workflow).toBe("JobPipelineWorkflow");
     expect(access.chat?.workflowBinding).toBe("JOB_PIPELINE_WORKFLOW");
     expect(access.chat?.durable).toBe(true);
     expect(access.api?.gateEndpoint).toBe("/api/premium/stock-signals");
     expect(access.api?.priceUSD).toBe(2);
-    expect(access.panel.runStatusSurface).toBe(
-      "AsyncJobsPanel / WorkflowRunsPanel",
-    );
+    expect(access.panel.runStatusSurface).toBe("AsyncJobsPanel / WorkflowRunsPanel");
   });
 
   it("stock×PayPerUse parity is DIVERGENT with gate + operation named", () => {
@@ -106,9 +99,7 @@ describe("product access resolution (listed products)", () => {
     // ($0.02, F3) while the API charges the approved premium price
     // ($2). The note must name the approved catalogue price.
     expect(access.parity.dimensions.price.verdict).toBe("divergent");
-    expect(access.parity.dimensions.price.note).toMatch(
-      /approved catalogue price/,
-    );
+    expect(access.parity.dimensions.price.note).toMatch(/approved catalogue price/);
   });
 
   it("stock price dimension diverges when the operator catalogue moves", () => {
@@ -125,9 +116,7 @@ describe("product access resolution (listed products)", () => {
     // The door honors NO approval state: the read path is raw
     // regardless of approvalStatus. #2547 discipline is NOT honored
     // on the door path — pinned here so it cannot silently change.
-    expect(access.chat?.paidPriceSource).toBe(
-      "operator catalogue (raw, no approval check)",
-    );
+    expect(access.chat?.paidPriceSource).toBe("operator catalogue (raw, no approval check)");
     expect(access.parity.notes.join(" ")).toMatch(/#2547/);
   });
 
@@ -137,7 +126,7 @@ describe("product access resolution (listed products)", () => {
     ]);
     expect(access.routable).toBe(true);
     expect(access.servingAgent).toBe("trading");
-    expect(access.chat?.command).toBe("paid_options_screener");
+    expect(access.chat?.command).toBe("mcp_pay_paid_options_screener");
     expect(access.api?.gateEndpoint).toBe("/api/premium/options-scan");
     expect(access.api?.priceUSD).toBe(5);
     expect(access.parity.verdict).toBe("parity");
@@ -146,9 +135,7 @@ describe("product access resolution (listed products)", () => {
     expect(access.parity.dimensions.operation.verdict).toBe("agree");
     // The free-form strategy door is inline (no workflow/job) — it
     // is recorded, not mistaken for the PayPerUse route.
-    expect(access.chat?.freeForm?.command).toBe(
-      "run_options_strategy_screen",
-    );
+    expect(access.chat?.freeForm?.command).toBe("mcp_res_run_options_strategy_screen");
     expect(access.chat?.freeForm?.durable).toBe(false);
   });
 
@@ -179,9 +166,7 @@ describe("product access resolution (unlisted products)", () => {
     if (!entry) throw new Error("strategy:PayPerUse missing");
     const access = resolveProductAccess(entry, []);
     expect(access.routable).toBe(false);
-    expect(access.nonRoutableReasons.join(" ")).toMatch(
-      /missing serving capability/,
-    );
+    expect(access.nonRoutableReasons.join(" ")).toMatch(/missing serving capability/);
     expect(access.chat).toBeNull();
   });
 
@@ -218,21 +203,15 @@ describe("dual-card resolution (F4)", () => {
 describe("drift pins", () => {
   it("chat command map and gate values are pinned", () => {
     expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("mcp_screener_screen_run");
-    expect(PRODUCT_CHAT_ROUTES.options?.command).toBe(
-      "paid_options_screener",
-    );
+    expect(PRODUCT_CHAT_ROUTES.options?.command).toBe("mcp_pay_paid_options_screener");
     expect(PRODUCT_CHAT_ROUTES.goal).toBeNull();
     expect(PRODUCT_CHAT_ROUTES.strategy).toBeNull();
     // #5609 (G-7): the descriptor carries no price — the price lives
     // in the catalogue. The descriptor's resource + rate limit pins
     // stay; the price pins move to the catalogue seeds.
-    expect(TRADING_PAID_SERVICES.STOCK_SIGNALS.resource).toBe(
-      "/api/premium/stock-signals",
-    );
+    expect(TRADING_PAID_SERVICES.STOCK_SIGNALS.resource).toBe("/api/premium/stock-signals");
     expect(TRADING_PAID_SERVICES.STOCK_SIGNALS.rateLimitPerMin).toBe(120);
-    expect(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource).toBe(
-      "/api/premium/options-scan",
-    );
+    expect(TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource).toBe("/api/premium/options-scan");
     expect(TRADING_PAID_SERVICES.OPTIONS_SCREENER.rateLimitPerMin).toBe(60);
     expect("priceUSD" in TRADING_PAID_SERVICES.STOCK_SIGNALS).toBe(false);
     expect("priceUSD" in TRADING_PAID_SERVICES.OPTIONS_SCREENER).toBe(false);
@@ -243,15 +222,9 @@ describe("drift pins", () => {
   });
 
   it("panel surfaces are pinned (options routes, stock provider endpoints)", () => {
-    expect(PRODUCT_PANEL_SURFACES.options.trigger).toMatch(
-      /\/api\/premium\/options-scan/,
-    );
-    expect(PRODUCT_PANEL_SURFACES.stock.trigger).toMatch(
-      /provider endpointByAssetClass/,
-    );
-    expect(PRODUCT_PANEL_SURFACES.stock.trigger).not.toBe(
-      "/api/premium/stock-signals",
-    );
+    expect(PRODUCT_PANEL_SURFACES.options.trigger).toMatch(/\/api\/premium\/options-scan/);
+    expect(PRODUCT_PANEL_SURFACES.stock.trigger).toMatch(/provider endpointByAssetClass/);
+    expect(PRODUCT_PANEL_SURFACES.stock.trigger).not.toBe("/api/premium/stock-signals");
   });
 });
 

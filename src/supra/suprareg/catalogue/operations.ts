@@ -100,12 +100,15 @@ export const canonicalMcpNameFor = (slug: string, operation: string): string =>
   `mcp_${slug}_${operation}`;
 
 /**
- * Declare one operation for the SupraReg catalogue. Derivation
- * and shape validation live here once; capability registries and
- * the aggregator both go through this helper, so a malformed
- * declaration fails at module load, not at catalogue read time.
+ * Project one served operation into the SupraReg catalogue.
+ * This is a projection, not a definition: the one definition is
+ * gateway defineOperation, which generates canonical
+ * api_<slug>_<operation>/mcp_<slug>_<operation> names and refuses
+ * authored names (no grandfather). Legacy served names recorded
+ * here are census remainder until their family migrates; the
+ * canonical fields carry the generated target.
  */
-export function defineOperation(input: OperationDeclarationInput): OperationDeclaration {
+export function projectOperation(input: OperationDeclarationInput): OperationDeclaration {
   if (!SLUG.test(input.slug)) {
     throw new OperationDeclarationError(`operation declaration: bad slug "${input.slug}" (${input.source})`);
   }

@@ -303,10 +303,10 @@ describe("RCA residuals (#3839)", () => {
       "etrade_get_quote",
       "etrade_preview_order",
       "etrade_execute_order",
-      "propose_stock_trade",
-      "propose_options_trade",
-      "start_trade_approval",
-      "decide_trade_approval",
+      "mcp_exe_propose_stock_trade",
+      "mcp_exe_propose_options_trade",
+      "mcp_exe_start_trade_approval",
+      "mcp_exe_decide_trade_approval",
     ]) {
       expect(isSynchronousMcpTool(name)).toBe(true);
     }

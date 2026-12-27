@@ -50,11 +50,11 @@
  * handler/scope/mcpInputSchema, caller-supplied operationId) are
  * refused at module load: one definition, no parallel shape.
  *
- * Grandfathered operations may record their existing apiName/mcpName
- * once in the definition (renaming a live tool is a separate
- * slice); operationId then equals that recorded apiName. New
- * operations omit both and get api_<slug>_<operation> /
- * mcp_<slug>_<operation> (#7843).
+ * Names are generated, never authored: apiName is exactly
+ * api_<slug>_<operation> and mcpName exactly
+ * mcp_<slug>_<operation> (#7843). An explicit apiName/mcpName that
+ * differs is refused at module load — no grandfathered names, no
+ * exception list. Consumers reroute in the same PR that renames.
  *
  * This is NOT a registry and NOT a platform command: the
  * definition is data. Credentials stay SupraSec — the definition
@@ -150,9 +150,9 @@ export interface OperationDefinitionInput<I = unknown, O = unknown, C = McpToolC
   slug: string;
   /** Operation remainder, e.g. "screen_run". */
   operation: string;
-  /** Grandfathered API name recorded once; omit to generate. */
+  /** Generated api_<slug>_<operation>; explicit non-canonical refused. */
   apiName?: string;
-  /** Grandfathered MCP tool name recorded once; omit to generate. */
+  /** Generated mcp_<slug>_<operation>; explicit non-canonical refused. */
   mcpName?: string;
   /** Typed resource declaration the path is generated from. */
   resource?: ResourceDecl;
@@ -339,8 +339,18 @@ export function defineOperation<I, O, C = McpToolContext>(
     throw new OperationDefinitionError(`operation declaration: audit.event is required (${where})`);
   }
 
-  const apiName = declaration.apiName ?? `api_${declaration.slug}_${declaration.operation}`;
-  const mcpName = declaration.mcpName ?? `mcp_${declaration.slug}_${declaration.operation}`;
+  const apiName = `api_${declaration.slug}_${declaration.operation}`;
+  const mcpName = `mcp_${declaration.slug}_${declaration.operation}`;
+  if (declaration.apiName !== undefined && declaration.apiName !== apiName) {
+    throw new OperationDefinitionError(
+      `operation declaration: apiName "${declaration.apiName}" is not canonical "${apiName}" — names are generated api_<slug>_<operation>, no grandfathered names (${where})`,
+    );
+  }
+  if (declaration.mcpName !== undefined && declaration.mcpName !== mcpName) {
+    throw new OperationDefinitionError(
+      `operation declaration: mcpName "${declaration.mcpName}" is not canonical "${mcpName}" — names are generated mcp_<slug>_<operation>, no grandfathered names (${where})`,
+    );
+  }
   const permission = declaration.permission;
   const auth: OperationAuth =
     "public" in permission

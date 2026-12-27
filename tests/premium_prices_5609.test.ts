@@ -243,7 +243,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
 
   it("the MCP paid tool refuses 503 PriceUnavailable on a null price", async () => {
     const orm = new DatabaseORM(new FakeD1Database() as never);
-    const res = await payOp("paid_options_screener").execute(
+    const res = await payOp("mcp_pay_paid_options_screener").execute(
       { underlying: "NVDA" },
       { env: baseEnv(), orm, sessionId: "mcp-5609", audit: vi.fn() },
     );
@@ -254,7 +254,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
 
   it("the MCP paid tool challenges 402 at the approved price once the price is approved", async () => {
     const orm = new DatabaseORM(new FakeD1Database() as never);
-    const res = await payOp("paid_options_screener").execute(
+    const res = await payOp("mcp_pay_paid_options_screener").execute(
       { underlying: "NVDA" },
       {
         env: baseEnv({ AGENT_DB: await approvedD1() }),

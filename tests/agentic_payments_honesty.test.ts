@@ -100,7 +100,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
     });
 
     it("MCP wallet status result carries the same markers (consumer surface)", async () => {
-      const cmd = payOp("agentic_wallet_status");
+      const cmd = payOp("mcp_pay_agentic_wallet_status");
       const res: any = await cmd.execute(
         {},
         {

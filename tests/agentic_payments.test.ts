@@ -599,13 +599,13 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       // as generated tools, not McpToolFactory commands.
       const names = MCP_TOOLS.map((t) => t.name);
 
-      expect(names).toContain("paid_options_screener");
-      expect(names).toContain("paid_market_research");
-      expect(names).toContain("agentic_wallet_status");
+      expect(names).toContain("mcp_pay_paid_options_screener");
+      expect(names).toContain("mcp_pay_paid_market_research");
+      expect(names).toContain("mcp_pay_agentic_wallet_status");
     });
 
     it("PaidOptionsScreenerCommand returns 402 challenge when unpaid", async () => {
-      const cmd = payOp("paid_options_screener");
+      const cmd = payOp("mcp_pay_paid_options_screener");
       const res = await cmd.execute(
         { underlying: "NVDA" },
         {
@@ -624,7 +624,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidOptionsScreenerCommand executes screening when valid paymentSignature is supplied", async () => {
-      const cmd = payOp("paid_options_screener");
+      const cmd = payOp("mcp_pay_paid_options_screener");
       const challenge = paymentService.createX402Challenge("/api/premium/options-scan", 0.05);
       const proof: X402PaymentProof = {
         payer: "0xMcpSubscriber",
@@ -652,7 +652,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidMarketResearchCommand returns 402 when unpaid and reports when paid", async () => {
-      const cmd = payOp("paid_market_research");
+      const cmd = payOp("mcp_pay_paid_market_research");
       const unpaidRes = await cmd.execute(
         { symbol: "NVDA" },
         {
@@ -802,7 +802,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("AgenticWalletStatusCommand returns wallet status and transaction aggregates", async () => {
-      const cmd = payOp("agentic_wallet_status");
+      const cmd = payOp("mcp_pay_agentic_wallet_status");
       const res = await cmd.execute(
         {},
         {

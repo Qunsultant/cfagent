@@ -249,7 +249,7 @@ describe("suprapay gateway operations (#8030 successor)", () => {
     expect(SUPRAPAY_OPERATIONS.map((op) => op.operation)).toEqual(EXPECTED);
     for (const op of SUPRAPAY_OPERATIONS) {
       expect(op.apiName).toBe(`api_pay_${op.operation}`);
-      expect(op.mcpName).toBe(op.operation);
+      expect(op.mcpName).toBe(`mcp_pay_${op.operation}`);
       expect(op.path).toBe(`/api/v2/pay/api_pay_${op.operation}`);
       expect(op.permission.scope).toBe("mcp:payments");
       expect(Object.isFrozen(op)).toBe(true);
@@ -259,6 +259,8 @@ describe("suprapay gateway operations (#8030 successor)", () => {
   it("preserves HITL confirm and generated metadata parity", () => {
     const confirm = SUPRAPAY_OPERATIONS.find((op) => op.operation === "confirm_payment_draft")!;
     expect(confirm.hitl).toBe("confirm");
-    expect(SUPRAPAY_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(EXPECTED);
+    expect(SUPRAPAY_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(
+      EXPECTED.map((operation) => `mcp_pay_${operation}`),
+    );
   });
 });

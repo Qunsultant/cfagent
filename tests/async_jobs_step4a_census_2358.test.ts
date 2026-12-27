@@ -120,13 +120,17 @@ describe("step-4a family census (#2358)", () => {
     // remainderCatalogue.ts) — same disposition: a DDL-only
     // writer, executed by the adapter through
     // remainderAlterSql. The writer set gains that home.
-    const WRITER = /(INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE(?:\s+IF NOT EXISTS)?|CREATE INDEX(?:\s+IF NOT EXISTS)?\s+`?\w+`?\s+ON|ALTER TABLE)\s+(?:IF NOT EXISTS `?\w+`? ON\s+)?`?mas_async_jobs`?\b/;
+    const WRITER =
+      /(INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE(?:\s+IF NOT EXISTS)?|CREATE INDEX(?:\s+IF NOT EXISTS)?\s+`?\w+`?\s+ON|ALTER TABLE)\s+(?:IF NOT EXISTS `?\w+`? ON\s+)?`?mas_async_jobs`?\b/;
     const writers: string[] = [];
     const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) walk(path);
-        else if ((entry.name.endsWith(".ts") || entry.name.endsWith(".sql")) && WRITER.test(readFileSync(path, "utf8"))) {
+        else if (
+          (entry.name.endsWith(".ts") || entry.name.endsWith(".sql")) &&
+          WRITER.test(readFileSync(path, "utf8"))
+        ) {
           writers.push(path.replace(/\\/g, "/"));
         }
       }
@@ -134,8 +138,7 @@ describe("step-4a family census (#2358)", () => {
     walk("src");
     expect(writers.sort()).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
-      "src/data/migrations/0000_initial_schema.sql",
-      "src/data/migrations/0008_async_jobs_d1_ledger_7505.sql",
+      "src/data/migrations/20261226214246_baseline_8399.sql",
       "src/data/schemaComponent/dmlEntries.ts",
     ]);
   });

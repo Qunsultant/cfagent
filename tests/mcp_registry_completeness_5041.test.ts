@@ -37,9 +37,9 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "list_scheduled_reports",
   "get_scheduled_report",
   "mcp_screener_screen_run",
-  "run_options_strategy_screen",
-  "paid_options_screener",
-  "paid_market_research",
+  "mcp_res_run_options_strategy_screen",
+  "mcp_pay_paid_options_screener",
+  "mcp_pay_paid_market_research",
   "discover_stock_opportunities",
   "run_trade_evaluation",
   "list_agent_learnings",
@@ -69,13 +69,13 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_calibration_decisions",
   "apply_calibration_decision",
   "reject_calibration_decision",
-  "browser_scrape_tables",
+  "mcp_rsi_browser_scrape_tables",
   "knowledge_search",
   "query_platform_knowledge",
-  "draft_payment",
-  "confirm_payment_draft",
-  "get_payment_gateways",
-  "get_transactions",
+  "mcp_pay_draft_payment",
+  "mcp_pay_confirm_payment_draft",
+  "mcp_pay_get_payment_gateways",
+  "mcp_pay_get_transactions",
   "execute_nlq",
   "mcp_soc_manage_external_ads",
   "manage_session_memory",
@@ -107,14 +107,14 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "chain.run",
   "list_scheduled_goals",
   "trigger_scheduled_goal",
-  "get_trading_accounts",
-  "get_trading_positions",
-  "get_trading_quote",
-  "generate_report_asset",
-  "list_report_assets",
-  "get_report_asset",
-  "get_trade_approval_status",
-  "options_copilot_stage_control",
+  "mcp_exe_get_trading_accounts",
+  "mcp_exe_get_trading_positions",
+  "mcp_exe_get_trading_quote",
+  "mcp_doc_generate_report_asset",
+  "mcp_doc_list_report_assets",
+  "mcp_doc_get_report_asset",
+  "mcp_exe_get_trade_approval_status",
+  "mcp_res_options_copilot_stage_control",
 ]);
 
 describe("#5041 MCP registry completeness", () => {
@@ -162,7 +162,7 @@ describe("#5041 MCP registry completeness", () => {
   });
 
   it("queueing paid_options_screener returns queued receipt without executing payment", async () => {
-    const cmd = getPlatformMcpTool("paid_options_screener")!;
+    const cmd = getPlatformMcpTool("mcp_pay_paid_options_screener")!;
     expect(cmd).toBeDefined();
     const submitJob = vi.fn().mockResolvedValue({ jobId: "job-paid-1", status: "queued" });
     const authorize = vi.fn().mockResolvedValue({ allowed: true });

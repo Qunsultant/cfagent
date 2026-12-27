@@ -60,7 +60,7 @@ describe("permission gate helper (#1744)", () => {
       executeWithPermissionGate({
         port: READ_ONLY,
         principal: READ_ONLY_API_KEY,
-        toolName: "draft_payment",
+        toolName: "mcp_pay_draft_payment",
         sessionId: "session_1",
         audit,
         decisionSink: sink,
@@ -71,12 +71,12 @@ describe("permission gate helper (#1744)", () => {
     expect(audit).toHaveBeenCalledWith(
       "mcp.permission_denied",
       "mcp",
-      expect.objectContaining({ tool: "draft_payment", requiredScope: "mcp:payments" }),
+      expect.objectContaining({ tool: "mcp_pay_draft_payment", requiredScope: "mcp:payments" }),
     );
     expect(events).toHaveLength(1);
     expect(events[0].type).toBe("mcp.permission_denied");
     expect(events[0].fields).toMatchObject({
-      tool: "draft_payment",
+      tool: "mcp_pay_draft_payment",
       requiredScope: "mcp:payments",
     });
     expect(JSON.stringify(events[0].fields)).not.toContain("draft_payment_secret");
@@ -130,7 +130,7 @@ describe("factory choke point (#1744)", () => {
   it("denies a restricted principal before the command runs", async () => {
     await expect(
       executePlatformMcpTool(
-        "draft_payment",
+        "mcp_pay_draft_payment",
         {},
         {
           env: mockEnv,
@@ -200,7 +200,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
     // (its choke point is the server-side gate — the JSON-RPC
     // describe below); the adapter remains the in-process choke
     // point and is driven directly here.
-    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("draft_payment")!, {
+    const tool = McpAgentToolAdapter.adapt(getPlatformMcpTool("mcp_pay_draft_payment")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -275,7 +275,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
-        params: { name: "draft_payment", arguments: {} },
+        params: { name: "mcp_pay_draft_payment", arguments: {} },
       },
       {
         env: mockEnv,
@@ -301,7 +301,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
-        params: { name: "draft_payment", arguments: {} },
+        params: { name: "mcp_pay_draft_payment", arguments: {} },
       },
       {
         env: mockEnv,
@@ -324,7 +324,7 @@ describe("JSON-RPC choke point (#1744)", () => {
         id: 3,
         method: "tools/call",
         params: {
-          name: "draft_payment",
+          name: "mcp_pay_draft_payment",
           arguments: { scope: "mcp:payments", scopes: ["mcp:payments", "mcp:trade"] },
         },
       },

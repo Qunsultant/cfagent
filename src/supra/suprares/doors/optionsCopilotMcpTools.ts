@@ -153,8 +153,6 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
     capability: "suprares",
     slug: "res",
     operation: "run_options_strategy_screen",
-    apiName: "run_options_strategy_screen",
-    mcpName: "run_options_strategy_screen",
     method: "post",
     path: "/api/v2/res/options-copilot/run_options_strategy_screen",
     description:
@@ -163,13 +161,13 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
-    audit: { event: "run_options_strategy_screen" },
+    audit: { event: "mcp_res_run_options_strategy_screen" },
     service: {
       name: "suprares.run_options_strategy_screen",
       execute: async (parsed, context) => {
         const input = parsed as MeshOptionsStrategyDoorInput;
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "run_options_strategy_screen", "SupraResOptionsDoor");
+        await recordDoorHop(context, "mcp_res_run_options_strategy_screen", "SupraResOptionsDoor");
         const result = await runOptionsStrategyScreenViaDoor(
           undefined,
           undefined,
@@ -177,7 +175,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
           actingLogin,
           input,
         );
-        context.audit("run_options_strategy_screen", "mcp", {
+        context.audit("mcp_res_run_options_strategy_screen", "mcp", {
           actingLogin: actingLogin ?? null,
           universe: result.universe,
           status: result.status,
@@ -195,8 +193,6 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
     capability: "suprares",
     slug: "res",
     operation: "options_copilot_stage_control",
-    apiName: "options_copilot_stage_control",
-    mcpName: "options_copilot_stage_control",
     method: "post",
     path: "/api/v2/res/options-copilot/options_copilot_stage_control",
     description:
@@ -205,13 +201,17 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
     source: "suprares/doors/optionsCopilotMcpTools.ts:OPTIONS_COPILOT_DOORS",
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
     execution: "supraflo",
-    audit: { event: "options_copilot_stage_control" },
+    audit: { event: "mcp_res_options_copilot_stage_control" },
     service: {
       name: "suprares.options_copilot_stage_control",
       execute: async (parsed, context) => {
         const input = parsed as OptionsStageControlDoorInput;
         const actingLogin = context.actingLogin?.();
-        await recordDoorHop(context, "options_copilot_stage_control", "SupraResStageControlDoor");
+        await recordDoorHop(
+          context,
+          "mcp_res_options_copilot_stage_control",
+          "SupraResStageControlDoor",
+        );
         const result = await controlOptionsStageViaDoor(
           undefined,
           undefined,
@@ -219,7 +219,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
           actingLogin,
           input,
         );
-        context.audit("options_copilot_stage_control", "mcp", {
+        context.audit("mcp_res_options_copilot_stage_control", "mcp", {
           actingLogin: actingLogin ?? null,
           runId: result.runId,
           stage: result.stage,
@@ -240,7 +240,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
  * metadata, and to registration in the same motion.
  */
 export interface OptionsCopilotOperation {
-  name: "run_options_strategy_screen" | "options_copilot_stage_control";
+  name: "mcp_res_run_options_strategy_screen" | "mcp_res_options_copilot_stage_control";
   description: string;
   scope: "mcp:write";
   executionMode: "supraflo";

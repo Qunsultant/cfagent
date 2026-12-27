@@ -1225,16 +1225,20 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const h = makeTradeHarness();
         const ctx = makeCommandContext(h.env, () => LOGIN);
         const proposed = (await executeTradingTool(
-          "propose_stock_trade",
+          "mcp_exe_propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           ctx,
         )) as { proposal: { orderId: string } };
         const orderId = proposed.proposal.orderId;
-        const started = (await executeTradingTool("start_trade_approval", { orderId }, ctx)) as {
+        const started = (await executeTradingTool(
+          "mcp_exe_start_trade_approval",
+          { orderId },
+          ctx,
+        )) as {
           workflowId: string;
         };
         await executeTradingTool(
-          "decide_trade_approval",
+          "mcp_exe_decide_trade_approval",
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
@@ -1258,13 +1262,13 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const h = makeTradeHarness();
         const idCtx = makeCommandContext(h.env, () => LOGIN);
         const proposed = (await executeTradingTool(
-          "propose_stock_trade",
+          "mcp_exe_propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           idCtx,
         )) as { proposal: { orderId: string } };
         try {
           await executeTradingTool(
-            "start_trade_approval",
+            "mcp_exe_start_trade_approval",
             { orderId: proposed.proposal.orderId },
             makeCommandContext(h.env),
           );
@@ -1336,7 +1340,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
         const result: { allowed: boolean; agentId: string } = await payOp(
-          "check_payment_budget",
+          "mcp_pay_check_payment_budget",
         ).execute({ operation: "search.query", amountCents: 250 }, ctx);
         return {
           outcome: "completed",

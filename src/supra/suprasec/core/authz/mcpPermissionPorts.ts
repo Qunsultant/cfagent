@@ -296,19 +296,19 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2349 (mesh S6): the TradingAgent door's reads (accounts,
   // positions, quote) and the ReportAssetAgent door's list/get —
   // pure reads of the acting user's own data through their agents.
-  get_trading_accounts: "mcp:read",
-  get_trading_positions: "mcp:read",
-  get_trading_quote: "mcp:read",
-  list_report_assets: "mcp:read",
-  get_report_asset: "mcp:read",
-  generate_report_asset: "mcp:write",
+  mcp_exe_get_trading_accounts: "mcp:read",
+  mcp_exe_get_trading_positions: "mcp:read",
+  mcp_exe_get_trading_quote: "mcp:read",
+  mcp_doc_list_report_assets: "mcp:read",
+  mcp_doc_get_report_asset: "mcp:read",
+  mcp_doc_generate_report_asset: "mcp:write",
   // #2375 (mesh S9): the trade approval run's status read — a pure
   // read of the workflow binding's own status surface.
-  get_trade_approval_status: "mcp:read",
+  mcp_exe_get_trade_approval_status: "mcp:read",
   // #2351 (mesh S7): the BrowserAgent door's scrape — a pure read of
   // a rendered page through the agent (its snap/capture siblings
   // deliver to Slack, so they sit in write).
-  browser_scrape_tables: "mcp:read",
+  mcp_rsi_browser_scrape_tables: "mcp:read",
   // #3513: Stock Copilot loop telemetry and status read
   stock_copilot_status: "mcp:read",
   // #3588: Stock Copilot runtime tool introspection & self-explanation
@@ -372,8 +372,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2351 (mesh S7): the BrowserAgent/SlackAgent doors' deliveries —
   // each posts a snap to the configured Slack destination (an
   // outbound side effect; no caller-supplied webhook is accepted).
-  browser_snap_transaction: "mcp:write",
-  browser_capture_page: "mcp:write",
+  mcp_rsi_browser_snap_transaction: "mcp:write",
+  mcp_rsi_browser_capture_page: "mcp:write",
   // #8741: all 13 SupraPub MCP doors declare permission in the
   // one access declaration (SUPRAPUB_OPERATION_ACCESS) consumed
   // by defineOperation — generated here, never hand-listed.
@@ -396,12 +396,12 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // evaluation engine over a universe batch (a read-shaped
   // scan that persists nothing itself and moves no money; the
   // write scope matches its sibling screen door).
-  run_options_strategy_screen: "mcp:write",
+  mcp_res_run_options_strategy_screen: "mcp:write",
   // #4066: Options Copilot per-stage chat control — drives one stage
   // of one options run through the engine control plane (a write
   // operation on the run's stage state, same scope as the screen
   // door and stock_copilot_control).
-  options_copilot_stage_control: "mcp:write",
+  mcp_res_options_copilot_stage_control: "mcp:write",
   // #3513: Stock Copilot loop control (pause/resume & sessions)
   stock_copilot_control: "mcp:write",
   // #3769: Stock Copilot autonomous platform gap remediation
@@ -415,19 +415,19 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   think_trade_validation: "mcp:execute",
   browser_screenshot: "mcp:execute",
   // payments (9)
-  draft_payment: "mcp:payments",
-  confirm_payment_draft: "mcp:payments",
-  get_transactions: "mcp:payments",
-  get_payment_gateways: "mcp:payments",
-  paid_options_screener: "mcp:payments",
-  paid_market_research: "mcp:payments",
-  agentic_wallet_status: "mcp:payments",
+  mcp_pay_draft_payment: "mcp:payments",
+  mcp_pay_confirm_payment_draft: "mcp:payments",
+  mcp_pay_get_transactions: "mcp:payments",
+  mcp_pay_get_payment_gateways: "mcp:payments",
+  mcp_pay_paid_options_screener: "mcp:payments",
+  mcp_pay_paid_market_research: "mcp:payments",
+  mcp_pay_agentic_wallet_status: "mcp:payments",
   // #2341 (mesh S5): the PaymentsAgent door — payment-domain verdicts
   // and payment-domain data (a check records nothing; the overview is
   // ledger data, so both sit in the payments scope, not read).
-  check_payment_budget: "mcp:payments",
-  get_payment_budget: "mcp:payments",
-  get_payments_overview: "mcp:payments",
+  mcp_pay_check_payment_budget: "mcp:payments",
+  mcp_pay_get_payment_budget: "mcp:payments",
+  mcp_pay_get_payments_overview: "mcp:payments",
   // trade (11)
   etrade_preview_order: "mcp:trade",
   etrade_execute_order: "mcp:trade",
@@ -468,9 +468,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2349 (mesh S6): the TradingAgent door's proposal commands —
   // preview-only (a proposal is a pending-approval preview, never a
   // placed order), in the trade scope alongside etrade_preview_order.
-  propose_stock_trade: "mcp:trade",
-  slack_send_pre_trade_approval: "mcp:trade",
-  propose_options_trade: "mcp:trade",
+  mcp_exe_propose_stock_trade: "mcp:trade",
+  mcp_exe_slack_send_pre_trade_approval: "mcp:trade",
+  mcp_exe_propose_options_trade: "mcp:trade",
   // #2351 (mesh S7): the SlackAgent door's approval-ticket command —
   // it posts the strict HITL gate card for a trade draft (part of
   // the trade flow, alongside the proposal commands); the ticket
@@ -479,8 +479,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // commands — submitting a proposal to the approval door and
   // delivering the human's decision are order-flow acts (the start
   // places nothing; the decision is what authorizes settlement).
-  start_trade_approval: "mcp:trade",
-  decide_trade_approval: "mcp:trade",
+  mcp_exe_start_trade_approval: "mcp:trade",
+  mcp_exe_decide_trade_approval: "mcp:trade",
   // admin (5)
   get_audit_events: "mcp:admin",
   list_database_tables: "mcp:admin",

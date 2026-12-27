@@ -280,7 +280,7 @@ describe("MCP draft_payment — amount is required, never defaulted (#524)", () 
 
   it("amount missing (customer present): throws the contract error and creates no transaction", async () => {
     const before = allTx().length;
-    const cmd = payOp("draft_payment");
+    const cmd = payOp("mcp_pay_draft_payment");
     await expect(cmd.execute({ customer: "Acme Corp" } as any, context)).rejects.toThrow(
       AMOUNT_ERROR,
     );
@@ -290,7 +290,7 @@ describe("MCP draft_payment — amount is required, never defaulted (#524)", () 
 
   it("amount unparseable ('x'): throws the contract error and creates no transaction", async () => {
     const before = allTx().length;
-    const cmd = payOp("draft_payment");
+    const cmd = payOp("mcp_pay_draft_payment");
     await expect(
       cmd.execute({ customer: "Acme Corp", amount: "x" } as any, context),
     ).rejects.toThrow(AMOUNT_ERROR);
@@ -300,7 +300,7 @@ describe("MCP draft_payment — amount is required, never defaulted (#524)", () 
 
   it("control — a valid amount drafts exactly as before (awaiting_confirmation, one row)", async () => {
     const before = allTx().length;
-    const cmd = payOp("draft_payment");
+    const cmd = payOp("mcp_pay_draft_payment");
     const result = await cmd.execute(
       { amount: 25, customer: "Acme Corp", gateway: "stripe" },
       context,
