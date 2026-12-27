@@ -1558,3 +1558,19 @@ final-schema idempotent DDL, regenerated each PR
 (`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
 `qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
 `BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
+## QA stack unmasked (#8109)
+
+No QA command masks failure (`|| true` is banned in `qa:*` scripts).
+Spectral lints the generated OpenAPI document
+(`src/generated/openapi/platformV2.json`, emitted by the one operations
+generator and drift-checked by `gen:check`) at error severity;
+warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
+Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
+brotlied against the 5 MB limit; missing dist fails coded
+`QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated
+test files for its mutate target with related mode; the dry-run must
+pass and the break threshold is enforced. The one canonical preflight
+(`npm run preflight`) runs spectral, size and mutation after the
+build, and SupraOps QA CI runs the same gates, so green means the
+stack ran. Knip (report artifact) and jscpd (threshold 100) remain
+named shrink-only residue, not gates.

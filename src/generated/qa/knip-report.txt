@@ -1,4 +1,4 @@
-Unused files (158)
+Unused files (157)
 src/api/handlers/me.ts: src/api/handlers/me.ts
 src/api/v2/routes/workflowRunDoorRoutes.ts: src/api/v2/routes/workflowRunDoorRoutes.ts
 src/client/ETradeDynamicMenu.tsx: src/client/ETradeDynamicMenu.tsx
@@ -12,7 +12,6 @@ src/client/options/OptionsResearchHost.tsx: src/client/options/OptionsResearchHo
 src/client/options/index.ts: src/client/options/index.ts
 src/client/scheduledOptionsManager/index.ts: src/client/scheduledOptionsManager/index.ts
 src/config/ibkr.ts: src/config/ibkr.ts
-src/config/sessionSecret.ts: src/config/sessionSecret.ts
 src/config/shardPacing.ts: src/config/shardPacing.ts
 src/config/tastytrade.ts: src/config/tastytrade.ts
 src/containerWorkerEntry.ts: src/containerWorkerEntry.ts
@@ -178,7 +177,6 @@ archive/tests/report-asset-agent.test.ts: ../archive/src/agents/report-asset-age
 archive/tests/research_agentic_5123.test.ts: ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/outcomes/outcomeAspects
 archive/tests/research_door_mcp_durable_5286.test.ts: ../src/data/inMemoryJobPipelineAdapter, ../src/data/inMemoryJobRunRecordAdapter, ../src/supra/supraflo/core/jobPipelineEngine, ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/mcps/openaimp/researchJobCommands, ../src/workflows/researchScreenEngine
 archive/tests/research_real_deps_5287.test.ts: ../src/data/inMemoryJobPipelineAdapter, ../src/data/inMemoryJobRunRecordAdapter, ../src/supra/supraflo/core/jobPipelineEngine, ../src/supra/supraflo/core/jobPipelineSteps, ../src/services/researchPipelineJobs, ../src/services/enrichPipelineJobs, ../archive/src/agents/orchestrator/meshResearchDoor.deprecated, ../src/workflows/researchScreenEngine, ../src/server/routes/handlers/screenerResearch, ./mock-d1
-archive/tests/stock_copilot_mcp_client_activation_3721.test.ts: ./mesh-mcp-testkit, ../src/server/routes/handlers/mcpChatNlq, ../src/agents/orchestrator/meshMcpClient, ../src/agents/chatPrompt, ../src/actors/capabilityManifest, ../src/client/chat/copilotRegistry, ../src/mcps/openaimp/commands, ../src/types, ../src/mcps/openaimp/handler
 tests/agent_schedule_loop_runtime.test.ts: ../src/agents/scheduled-agent
 tests/autopilot_monthly_schedule_4411.test.ts: ../src/agents/scheduled-agent
 tests/blank_broker_repair_6301.test.ts: ../src/agents/scheduled-agent
@@ -227,6 +225,7 @@ tests/sessions_runs_quota_2840.test.ts: ../src/agents/scheduled-agent
 tests/social_live_transport_pipeline_wiring.test.ts: ../src/agents/scheduled-agent
 tests/social_live_transport_wiring.test.ts: ../src/agents/scheduled-agent
 tests/strategy_scan_schedule.test.ts: ../src/agents/scheduled-agent
+tests/supra/suprareg/component/operation-catalogue.generated.contract.medium.i2.test.ts: ../src/supra/suprareg/catalogue/operationCatalogue, ../src/supra/suprareg/catalogue/operations
 tests/supratik_phase1_item1_schedules_routes.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item2_callback_dispatch.test.ts: ../src/agents/scheduled-agent
 tests/supratik_phase1_item3_reconcile_watchdog.test.ts: ../src/agents/scheduled-agent
@@ -768,8 +767,8 @@ src/supra/suprarec/core/seedingRunRecord.ts: seedingRunSummary
 src/supra/suprarec/index.ts: SUPRAREC_IDENTITY, deliveryOutcomeRecordId, isDeliveryOutcomeRecord, DELIVERY_OUTCOME_EVENT_TYPE
 src/supra/suprarec/ports/index.ts: SUPRAREC_PORTS, isDeliveryOutcomeRecord
 src/supra/suprareg/catalogue/index.ts: BROKER_MODES_BY_ID, BROKER_MODES, SCREEN_MODES, SECTOR_GICS_NAME, SECTOR_IDS, ACCOUNT_TYPES, ASSET_TYPES, CHANNELS, HORIZONS, MODES, REPORT_FORMATS, SESSIONS, TIER_PLANS
-src/supra/suprareg/catalogue/operationCatalogue.ts: canonicalApiNameFor, canonicalMcpNameFor, defineOperation
-src/supra/suprareg/catalogue/operations.ts: OperationDeclarationError
+src/supra/suprareg/catalogue/operationCatalogue.ts: canonicalApiNameFor, canonicalMcpNameFor, defineOperation, OPERATION_CATALOGUE, operationEntry
+src/supra/suprareg/catalogue/operations.ts: OperationDeclarationError, canonicalApiNameFor, canonicalMcpNameFor
 src/supra/suprareg/client/catalogApi.ts: getCatalogEntry, listCatalogDefinitions
 src/supra/suprareg/client/index.ts: pickerEntry, PLATFORM_CATALOGUE, BROKERS, SECTORS, MODES, BROKER_MODES, SCREEN_MODES, CAPABILITIES, DATASETS, NAV_SURFACES
 src/supra/suprareg/client/strategyCatalogView.ts: StrategyCatalogViewError, catalogEntryToStrategyDefinition, loadStrategyCatalog, resetStrategyCatalogCache
@@ -922,7 +921,7 @@ src/supra/supratik/config/scheduledJobAlert.ts: SCHEDULED_JOB_ALERT_ENV_VAR, DEF
 src/supra/supratik/config/systemSchedules.ts: validateSystemSchedules, isSystemScheduleId
 src/supra/supratik/core/asyncJobAlarmRetirement.ts: AsyncJobRecoveryResultSchema, ASYNC_JOB_ALARM_CALLBACKS, AsyncJobAlarmRetirementSchema
 src/supra/supratik/core/callbacks.ts: recordScheduleCallbackRun, nameLedgerWriteFailure
-src/supra/supratik/core/chainAuthority.ts: assertChainOperationAllowed
+src/supra/supratik/core/chainAuthority.ts: chainOperationMatrix, assertChainOperationAllowed
 src/supra/supratik/core/copilot.ts: createDirectCopilotDeps
 src/supra/supratik/core/dispatchScheduleCallback.ts: WORKER_EXECUTABLE_CALLBACKS
 src/supra/supratik/core/goals.ts: claimGoalFiring, goalFiringKey, releaseGoalFiring, createFirstSeenStore, createGoalFiringMarkerStore
@@ -972,7 +971,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (735)
+Unused exported types (736)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1530,6 +1529,7 @@ src/supra/suprareg/core/cleanReseed.ts: CleanReseedCleanResult
 src/supra/suprareg/seeding/fileDefinitions.ts: CatalogLayer
 src/supra/suprareg/seeding/index.ts: CatalogDefinition, CatalogEntryInput
 src/supra/suprares/adapters/researchPublish.ts: ResearchDeliverDeps, ResearchDeliveryOutcome
+src/supra/suprares/client/index.ts: ResearchServiceDefinition
 src/supra/suprares/components/screenerFilterFields.ts: ScreenerFilterFieldKind
 src/supra/suprares/core/optionsRunHistory.ts: OptionsRunStorage
 src/supra/suprares/core/researchA2aDispatch.ts: ResearchA2AOperation

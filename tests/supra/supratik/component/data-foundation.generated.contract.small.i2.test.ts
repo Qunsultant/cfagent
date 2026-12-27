@@ -24,7 +24,7 @@
  *    drizzle-orm.
  */
 import { describe, it, expect } from "vitest";
-import { initTestD1Sqlite } from "./mock-d1";
+import { initTestD1Sqlite } from "../../../mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,29 +33,29 @@ import {
   createD1AuditReportDb,
   D1AuditReportAdapter,
   ensureAuditReportSchema,
-} from "../src/data/d1AuditReportAdapter";
-import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapter";
-import { applyMigrations } from "../src/data/migrationRunner";
-import { externalTableSql } from "../src/data/externalDdl";
-import { agentChainAudit, agentReports } from "../src/data/drizzleSchema";
+} from "../../../../src/data/d1AuditReportAdapter";
+import { InMemoryAuditReportAdapter } from "../../../../src/data/inMemoryAuditReportAdapter";
+import { applyMigrations } from "../../../../src/data/migrationRunner";
+import { externalTableSql } from "../../../../src/data/externalDdl";
+import { agentChainAudit, agentReports } from "../../../../src/data/drizzleSchema";
 import type {
   AuditEventDraft,
   AuditReportStore,
   CanonicalReportRow,
-} from "../src/data/auditReportPorts";
-import { deleteCanonicalReport, recordAuditEvent } from "../src/data/auditReportProjection";
+} from "../../../../src/data/auditReportPorts";
+import { deleteCanonicalReport, recordAuditEvent } from "../../../../src/data/auditReportProjection";
 import {
   isChainOperationAllowed,
   type ChainOperation,
   type ChainRole,
-} from "../src/supra/supratik/core/chainAuthority";
+} from "../../../../src/supra/supratik/core/chainAuthority";
 import {
   handleAuditHistoryRoute,
   handleReportsRoute,
   handleSeedReportsRoute,
-} from "../src/data/auditReportRoute";
-import { handleReconcileChainsRoute } from "../src/supra/supratik/doors/chainStatusRoute";
-import { storeReportAtGeneration } from "../src/services/scheduledReports";
+} from "../../../../src/data/auditReportRoute";
+import { handleReconcileChainsRoute } from "../../../../src/supra/supratik/doors/chainStatusRoute";
+import { storeReportAtGeneration } from "../../../../src/services/scheduledReports";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0–2). */
 class MockD1Database {
@@ -376,9 +376,9 @@ describe("canonical reports (#1688)", () => {
       "d1AuditReportAdapter.ts",
       "inMemoryAuditReportAdapter.ts",
     ]);
-    for (const file of readdirSync(resolve(__dirname, "../src/data"))) {
+    for (const file of readdirSync(resolve(__dirname, "../../../../src/data"))) {
       if (!file.endsWith(".ts") || allowlist.has(file)) continue;
-      const text = readFileSync(resolve(__dirname, "../src/data", file), "utf8");
+      const text = readFileSync(resolve(__dirname, "../../../../src/data", file), "utf8");
       expect(text).not.toContain("deleteReport");
     }
   });
@@ -437,7 +437,7 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
     // CODE is still gone, only the file is present. Pin the stub
     // state, not the absence.
     const stub = readFileSync(
-      resolve(__dirname, "../archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts"),
+      resolve(__dirname, "../../../../archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts"),
       "utf8",
     );
     expect(stub).toContain("@deprecated");
@@ -453,12 +453,12 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
       expect(stub, gone).not.toContain(gone);
     }
     const orchestrator = readFileSync(
-      resolve(__dirname, "../src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
+      resolve(__dirname, "../../../../src/supra/supravia/adapters/orchestratorWorkerHost.ts"),
       "utf8",
     );
     expect(orchestrator).not.toContain("seedCanonicalReports");
     const projection = readFileSync(
-      resolve(__dirname, "../src/data/auditReportProjection.ts"),
+      resolve(__dirname, "../../../../src/data/auditReportProjection.ts"),
       "utf8",
     );
     expect(projection).not.toContain("seedCanonicalReports");
@@ -621,7 +621,7 @@ describe("audit + report routes (#1688)", () => {
 describe("retention + catalog contract (#1688)", () => {
   it("storageRetention names both new tables", () => {
     const text = readFileSync(
-      resolve(__dirname, "../src/supra/suprasec/core/audit/storageRetention.ts"),
+      resolve(__dirname, "../../../../src/supra/suprasec/core/audit/storageRetention.ts"),
       "utf8",
     );
     expect(text).toContain("agent_chain_audit");
@@ -629,7 +629,7 @@ describe("retention + catalog contract (#1688)", () => {
   });
 
   it("every new route is catalogued", () => {
-    const text = readFileSync(resolve(__dirname, "../src/client/iaaaEndpointCatalog.ts"), "utf8");
+    const text = readFileSync(resolve(__dirname, "../../../../src/client/iaaaEndpointCatalog.ts"), "utf8");
     for (const path of ["/api/audit/history", "/api/reports/list", "/api/reports/seed-canonical"]) {
       expect(text).toContain(path);
     }
@@ -639,9 +639,9 @@ describe("retention + catalog contract (#1688)", () => {
 describe("port purity (#1688, R1/R9)", () => {
   it("port, projection, and authority modules never import a store client or write SQL", () => {
     for (const file of [
-      "../src/data/auditReportPorts.ts",
-      "../src/data/auditReportProjection.ts",
-      "../src/supra/supratik/core/chainAuthority.ts",
+      "../../../../src/data/auditReportPorts.ts",
+      "../../../../src/data/auditReportProjection.ts",
+      "../../../../src/supra/supratik/core/chainAuthority.ts",
     ]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
@@ -652,7 +652,7 @@ describe("port purity (#1688, R1/R9)", () => {
   });
 
   it("no audit/report writer accepts auth material of any kind", () => {
-    const text = readFileSync(resolve(__dirname, "../src/data/auditReportPorts.ts"), "utf8");
+    const text = readFileSync(resolve(__dirname, "../../../../src/data/auditReportPorts.ts"), "utf8");
     expect(text).not.toMatch(/session|credential/i);
   });
 
@@ -660,7 +660,7 @@ describe("port purity (#1688, R1/R9)", () => {
     // #6101 step 8: canonicalReportSeed.ts is deleted with the
     // retired seed (see the retirement describe above); only the
     // route module remains in this list.
-    for (const file of ["../src/data/auditReportRoute.ts"]) {
+    for (const file of ["../../../../src/data/auditReportRoute.ts"]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);
     }

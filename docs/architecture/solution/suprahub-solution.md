@@ -1256,3 +1256,19 @@ Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-on
 ## Baseline idempotence (#8399)
 
 Design: the baseline is the final schema, safe to apply repeatedly; execution mechanism in `docs/supra/supraops.md` (Baseline idempotence).
+## QA stack unmasked (#8109)
+
+No QA command masks failure (`|| true` is banned in `qa:*` scripts).
+Spectral lints the generated OpenAPI document
+(`src/generated/openapi/platformV2.json`, emitted by the one operations
+generator and drift-checked by `gen:check`) at error severity;
+warnings are named residue shrinking as definitions complete.
+Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
+brotlied against the 5 MB limit; missing dist fails coded
+`QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated
+test files for its mutate target with related mode; the dry-run must
+pass and the break threshold is enforced. The one canonical preflight
+(`npm run preflight`) runs spectral, size and mutation after the
+build, and SupraOps QA CI runs the same gates, so green means the
+stack ran. Knip (report artifact) and jscpd (threshold 100) remain
+named shrink-only residue, not gates.
