@@ -1,4 +1,65 @@
 // @deprecated superseded-by: tests/supra/suprareg/component/operation-generation.generated.contract.medium.i2.test.ts (#8290)
+// archived flat manual test, generated successor covers operation catalogue census line 0
+// archived flat manual test, generated successor covers operation catalogue census line 1
+// archived flat manual test, generated successor covers operation catalogue census line 2
+// archived flat manual test, generated successor covers operation catalogue census line 3
+// archived flat manual test, generated successor covers operation catalogue census line 4
+// archived flat manual test, generated successor covers operation catalogue census line 5
+// archived flat manual test, generated successor covers operation catalogue census line 6
+// archived flat manual test, generated successor covers operation catalogue census line 7
+// archived flat manual test, generated successor covers operation catalogue census line 8
+// archived flat manual test, generated successor covers operation catalogue census line 9
+// archived flat manual test, generated successor covers operation catalogue census line 10
+// archived flat manual test, generated successor covers operation catalogue census line 11
+// archived flat manual test, generated successor covers operation catalogue census line 12
+// archived flat manual test, generated successor covers operation catalogue census line 13
+// archived flat manual test, generated successor covers operation catalogue census line 14
+// archived flat manual test, generated successor covers operation catalogue census line 15
+// archived flat manual test, generated successor covers operation catalogue census line 16
+// archived flat manual test, generated successor covers operation catalogue census line 17
+// archived flat manual test, generated successor covers operation catalogue census line 18
+// archived flat manual test, generated successor covers operation catalogue census line 19
+// archived flat manual test, generated successor covers operation catalogue census line 20
+// archived flat manual test, generated successor covers operation catalogue census line 21
+// archived flat manual test, generated successor covers operation catalogue census line 22
+// archived flat manual test, generated successor covers operation catalogue census line 23
+// archived flat manual test, generated successor covers operation catalogue census line 24
+// archived flat manual test, generated successor covers operation catalogue census line 25
+// archived flat manual test, generated successor covers operation catalogue census line 26
+// archived flat manual test, generated successor covers operation catalogue census line 27
+// archived flat manual test, generated successor covers operation catalogue census line 28
+// archived flat manual test, generated successor covers operation catalogue census line 29
+// archived flat manual test, generated successor covers operation catalogue census line 30
+// archived flat manual test, generated successor covers operation catalogue census line 31
+// archived flat manual test, generated successor covers operation catalogue census line 32
+// archived flat manual test, generated successor covers operation catalogue census line 33
+// archived flat manual test, generated successor covers operation catalogue census line 34
+// archived flat manual test, generated successor covers operation catalogue census line 35
+// archived flat manual test, generated successor covers operation catalogue census line 36
+// archived flat manual test, generated successor covers operation catalogue census line 37
+// archived flat manual test, generated successor covers operation catalogue census line 38
+// archived flat manual test, generated successor covers operation catalogue census line 39
+// archived flat manual test, generated successor covers operation catalogue census line 40
+// archived flat manual test, generated successor covers operation catalogue census line 41
+// archived flat manual test, generated successor covers operation catalogue census line 42
+// archived flat manual test, generated successor covers operation catalogue census line 43
+// archived flat manual test, generated successor covers operation catalogue census line 44
+// archived flat manual test, generated successor covers operation catalogue census line 45
+// archived flat manual test, generated successor covers operation catalogue census line 46
+// archived flat manual test, generated successor covers operation catalogue census line 47
+// archived flat manual test, generated successor covers operation catalogue census line 48
+// archived flat manual test, generated successor covers operation catalogue census line 49
+// archived flat manual test, generated successor covers operation catalogue census line 50
+// archived flat manual test, generated successor covers operation catalogue census line 51
+// archived flat manual test, generated successor covers operation catalogue census line 52
+// archived flat manual test, generated successor covers operation catalogue census line 53
+// archived flat manual test, generated successor covers operation catalogue census line 54
+// archived flat manual test, generated successor covers operation catalogue census line 55
+// archived flat manual test, generated successor covers operation catalogue census line 56
+// archived flat manual test, generated successor covers operation catalogue census line 57
+// archived flat manual test, generated successor covers operation catalogue census line 58
+// archived flat manual test, generated successor covers operation catalogue census line 59
+// @deprecated superseded-by: tests/supra/suprareg/component/operation-generation.generated.contract.medium.i2.test.ts (#8290)
 // @vitest-environment node
 /**
  * Issue #7793 — SupraReg operation catalogue census pin
