@@ -1,0 +1,131 @@
+// superseded-by: src/services/platformTurnTools.ts (#8070 archive absorption, Joint-Successors #8763)
+/**
+ * Issue #6771 (Epic #6765, Slice 4 — FS-7 Agentic capabilities):
+ * Pure service-layer chat-turn catalog tools and turn gates, superseding
+ * `src/agents/orchestrator/meshMcpClient.ts` (`this.mcp` DO SQLite
+ * `cf_agents_mcp_servers` + in-instance `/mcp` loopback).
+ *
+ * Preserves 100% of the chat turn's `tool_openaimp_<name>` catalog tool
+ * surface, per-call `actingLogin` fail-closed guard (`MESH_MCP_IDENTITY_REQUIRED`),
+ * `traceparent` forwarding, `CHAT_NLQ_MODE` turn gate (`chatNlqTurnGate`),
+ * and Stock Copilot activation (`computeStockCopilotMcpActivation`) — with
+ * zero Durable Object MCP state or endpoints.
+ */
+import { tool, type ToolSet } from "ai";
+import {
+  chatNlqConfigErrorEvent,
+  resolveChatNlqTurnMode,
+  type ChatNlqMode,
+  type ChatNlqScopedModes,
+} from "../config/chatNlqModes";
+import type { CopilotRegistrationId } from "../services/copilotChannels";
+import {
+  resolveAgentCapabilityManifest,
+  type CapabilityState,
+} from "../actors/capabilityManifest";
+import { executeMcpTool } from "./mcpToolDispatch";
+import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
+
+export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
+export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
+export const MESH_MCP_IDENTITY_REQUIRED = "MESH_MCP_IDENTITY_REQUIRED";
+export const STOCK_COPILOT_SOURCE_TAB = "Stock Copilot";
+
+export interface ChatNlqTurnGateResult {
+  activeTools?: string[];
+  mode: ChatNlqMode;
+}
+
+export function chatNlqTurnGate(deps: {
+  toolNames: readonly string[];
+  context: {
+    env?: unknown;
+    scopedChatNlqModes?: ChatNlqScopedModes;
+    className?: string;
+    registrationId?: CopilotRegistrationId;
+    readSettingRaw?: (key: string) => string | null;
+  };
+  audit: (type: string, payload: Record<string, unknown>) => void;
+}): ChatNlqTurnGateResult {
+  const resolved = resolveChatNlqTurnMode(deps.context);
+  if (resolved.invalid) {
+    deps.audit(chatNlqConfigErrorEvent(), {
+      switch: "CHAT_NLQ_MODE",
+      level: resolved.source,
+      raw: resolved.raw ?? null,
+      resolvedMode: resolved.mode,
+    });
+  }
+  if (resolved.mode === "on") return { mode: resolved.mode };
+  if (!deps.toolNames.includes(OPENAIMP_NLQ_TOOL_KEY)) return { mode: resolved.mode };
+  return {
+    activeTools: deps.toolNames.filter((name) => name !== OPENAIMP_NLQ_TOOL_KEY),
+    mode: resolved.mode,
+  };
+}
+
+export interface StockCopilotMcpActivation {
+  active: boolean;
+  state: CapabilityState;
+}
+
+export function computeStockCopilotMcpActivation(deps: {
+  sourceTab?: string;
+  env?: Record<string, unknown> | null;
+}): StockCopilotMcpActivation {
+  const manifest = resolveAgentCapabilityManifest("OrchestratorAgent", {
+    env: deps.env ?? undefined,
+  });
+  const state = manifest.capabilities.mcpClient.state;
+  return {
+    active: deps.sourceTab === STOCK_COPILOT_SOURCE_TAB && state === "enabled",
+    state,
+  };
+}
+
+/**
+ * Builds the `tool_openaimp_<name>` ToolSet directly from the
+ * explicit tool array the composition root supplies
+ * (PLATFORM_MCP_TOOLS, #7827 item 6 / #7829 — no registry state,
+ * no registration side effect) for in-process chat-turn execution,
+ * without `this.mcp` (`cf_agents_mcp_servers` SQLite table) or
+ * `/mcp` HTTP loopback. Coordination: #7793 owns restoring agent
+ * consumption through the built-in MCP client; until then the turn
+ * executes these handlers directly, gated per call.
+ */
+export function createPlatformCatalogTurnTools(
+  baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
+  platformTools: readonly IMcpToolCommand[],
+): ToolSet {
+  const tools: ToolSet = {};
+  for (const command of platformTools) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`;
+    tools[key] = tool({
+      description: command.description,
+      inputSchema: command.zodSchema,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new Error(
+            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${command.name}' requires an active turn identity.`,
+          );
+        }
+        return executeMcpTool(platformTools, command.name, input, {
+          env: baseContext.env,
+          orm: baseContext.orm,
+          sessionId: baseContext.sessionId,
+          principal: { kind: "session", login },
+          actingLogin: () => login,
+          traceparent: baseContext.traceparent,
+          storage: baseContext.storage,
+          permissionDecisionSink: baseContext.permissionDecisionSink,
+          submitJob: baseContext.submitJob,
+          getJob: baseContext.getJob,
+          listJobs: baseContext.listJobs,
+          audit: baseContext.audit,
+        });
+      },
+    });
+  }
+  return tools;
+}

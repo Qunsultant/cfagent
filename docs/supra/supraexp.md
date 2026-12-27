@@ -1,5 +1,7 @@
 # SupraExp — the UX Platform (Experience)
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability record, 2026-11-30. Issue: #6947.
 **Owner direction 2026-11-30:** name the UX capability **SupraExp** — the UX platform,
 agentic, independently deployable, highly cohesive, loosely coupled, composable.

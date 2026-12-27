@@ -122,3 +122,5 @@ delegate only (route handler, agent re-export); the service
 exposes `goalHistory`/`optionsHistory` beside the stock
 latest/history reads. No new route, door, schema, or durable
 object is added; live proof is owed after merge/deploy.
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

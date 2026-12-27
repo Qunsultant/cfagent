@@ -731,3 +731,11 @@ describe("#7827 item 5: all seed areas smart-seed with provenance", () => {
     expect(tenant.display_name).toBe("Operator Tenant");
   });
 });
+
+describe("catalogue client projections (#8912)", () => {
+  it("derive from SupraRes seed definitions via the client entry", async () => {
+    const { listFileDefinitions: listClient } = await import("@supra/res/client");
+    expect(PATTERNS).toHaveLength(listClient("pattern").length);
+    expect(STRATEGIES).toHaveLength(listClient("strategy").length);
+  });
+});

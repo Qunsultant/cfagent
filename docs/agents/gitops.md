@@ -446,7 +446,7 @@ All development on this issue must follow:
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
-- Pre-merge: rebase onto fresh main, run scripts/ci/verify-before-merge.sh, green gate expires when main advances; post-merge Deploy verification is mandatory
+- Pre-merge: no routine rebase (docs/supra/supraops.md §11); run scripts/ci/verify-before-merge.sh; post-merge Deploy verification is mandatory
 - Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 
@@ -828,7 +828,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
 - [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/ci/enrollment/delivery-state-cli.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
-- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
+- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; no routine rebase (docs/supra/supraops.md §11)
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist
@@ -850,7 +850,9 @@ Live verification: <non-cloud browser production-surface evidence with expected-
 Process documentation impact: <none, or what process docs this PR changes>
 
 ## Relevant documents
-Relevant documents: <every relevant document beyond the minimum four (capability + SupraWay + plan + solution) updated in this PR, docs/…md paths | none beyond minimum — reason>
+Owning capability: <supraX — one owner; doc-sync model docs/supra/supraops.md>
+Doc-sync no-change: <path|plan|way — reason, per owning doc not in diff>
+Relevant documents: <actually relevant docs updated in this PR, docs/…md paths | none beyond owning — reason>
 
 ## Out of scope
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
@@ -1072,7 +1074,7 @@ Queue grouping (issue #4088): the queue groups at most 5 entries per group with 
 
 **`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
-**Linear history on the PR branch (moved from repo AGENTS.md, #3816).** Maintain linear history by rebasing (`git rebase origin/main`) rather than creating merge commits on the PR branch. While the Policy Gate dynamically resolves PR branch parents on merge commits (#2546), clean rebased commits prevent accidental history distortion and speed up merge-queue evaluation.
+**Branch updates:** no routine rebase — see docs/supra/supraops.md §11 (governing).
 
 ### Staleness is the queue's job, not a rebase habit (#3917)
 
@@ -1091,8 +1093,7 @@ Deletion enforcement belongs to check (i), which fails every deletion
 (with its narrow test-rename allowance) and so still catches a branch
 that genuinely removes a file `main` holds.
 
-Rebase when the branch is **conflicted** (`mergeable: CONFLICTING`), or
-when a failing check names a conflict — not to chase `main`.
+Update the same branch only as docs/supra/supraops.md §11 directs.
 
 The no-stale rule (issue #4044, amended by #4051) governs the **merge**, not branch publication: a branch published from a base that later moves is normal — pushing to a feature branch cannot revert anything on `main`. Staleness is resolved at merge time, by the queue rebuilding the merge group on current `main` and by strict required status checks (see §19.5). The live-main re-check (issue #4044) therefore applies before opening the PR and before pushing further commits onto a PR branch — not before first publication, where the branch is created from live `main` by construction.
 
@@ -1120,7 +1121,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    ```
    Do not assume equivalence from the title or issue association alone.
 2. **Diff-before-close enforcement (§24)**: If `pr_closure` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
-   - Rebase the branch onto latest `origin/main` to preserve and merge the remaining delta, or
+   - Merge latest `origin/main` into the same branch to preserve and merge the remaining delta, or
    - Carve out the unique changes into a distinct follow-up issue and branch before closing.
 3. Only close your PR as superseded once `pr_closure` confirms zero unmerged functional diff, or successor-proof verification (#8112, point 5) passes against the merged successor, carrying that verification evidence and linking the landed PR in the closure comment.
 4. Reconcile the issue from the landed PR (completion report, checklist state).
@@ -1217,20 +1218,28 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      collaborator's approval to close its own superseded PRs.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.
-   - Manual superseded closure also works: label the old PR `superseded`
-     and name the successor in a comment (`Superseded by #<new>` or
-     `Content successor: #<new>`), then close. The closure watchdog
-     parses that successor reference (or a recorded proof marker, or the
-     successor's `Supersedes` declaration), builds the proof bundle
-     itself, and verifies successor merged + same issue + successor
-     merge-tree absorption of every old functional file;
-     on PASS it posts the proof marker, deletes the branch, and the PR
-     stays closed. This covers duplicate old PRs a successor declaration
-     does not name. An unmerged successor or a proof mismatch reopens
-     and alerts — a `superseded` label alone never skips reopen, and no
-     pre-recorded proof marker is required. (Requiring the marker was
-     the root cause of the 2026-12-23 manual closures reopening within
-     a minute despite merged successors.)
+   - Manual closure is not a path (owner 2026-12-26): GitHub write
+     access includes Close, so a lane can click it, but an unproven
+     closure cannot stay closed. The watchdog (mode=watchdog) and
+     hourly sweep (mode=sweep) run the one verdict core
+     (`pr_closure.workflow_watchdog.evaluate_closure`): zero-diff,
+     else successor proof against the merged successor, else
+     structured disposition. Survivor claims and labels (incl.
+     `work-harvested`) are ignored; policy
+     `config/ci/pr-closure.json` `enforcement.*` (markers, blocked
+     label, sweep window/max/page, alert limits, fail_closed,
+     label_bypasses=[]) and cadence
+     `config/watchdogs.json` closed-pr-sweep.cadenceMinutes=60.
+     Proof markers bind old PR + successor + head SHA + main SHA
+     and expire on head change. FAIL or verifier/API error
+     auto-reopens, applies the blocked label, and upserts one
+     marker comment naming missing files/reasons.
+     The `superseded` label (name externalized in
+     `config/ci/pr-closure.json` labels) is predecessor-only,
+     applied by the close door after successor merge + proof PASS;
+     a successor/survivor declaring `Supersedes #<old>` must not
+     carry it — the open/edit guard and hourly sweep remove and
+     report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
    - Retroactive case (successor merged before this mechanism, or the
      declaration was added after merge): dispatch `pr-closed.yml` with the
      successor PR number; the replay runs the same verification and
@@ -1509,7 +1518,7 @@ For each merged issue, before marking it Done:
 
 If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after local verification (`tsc` + relevant vitest files), per standing authorization. This is a degraded mode, not the norm — and it is conditional on a mandatory compensating control, not a softer version of the gate:
 
-1. **Before merging**, run `scripts/ci/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
+1. **Before merging**, run `scripts/ci/verify-before-merge.sh` (or its checks by hand): fetch `main`, update the same branch only as docs/supra/supraops.md §11 directs, and pass typecheck plus the full test suite on that updated head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
 2. Verify the deploy run on `main` for the merged commit (Deploy NextGenTP, push-triggered) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue. (There is no post-merge CI run: #7096 removed the `push: branches: [main]` trigger from `ci.yml` — the merge-group CI already proved the exact tree that lands, so re-running the full suite after the merge is redundant. Deploy triggers directly on `push: branches: [main]`, matching the push-only behavior this document already stated for `deploy.yml`.)
 3. **If the post-merge Deploy run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
 4. **If the post-merge Deploy run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
@@ -1600,7 +1609,7 @@ unrelated implementation does not wait for CI or post-merge verification.
 Once the merge queue is enabled (§19.5), the agent never waits for the
 merge moment:
 
-- Enable GitHub auto-merge on the PR (rebase strategy, matching §11) as
+- Enable GitHub auto-merge on the PR (squash queue default, §11) as
   soon as the local gate is green and the PR description is complete.
   Auto-merge fires only when branch protection is satisfied — required
   checks green on the queue's combination commit, branch current through
@@ -1611,7 +1620,7 @@ merge moment:
   re-queues instead of merging manually.
 - Manual merge is the fallback only when the queue or auto-merge is
   unavailable, and then the §11 checklist applies in full (fetch, update
-  in place, re-test on the rebased head, confirm green checks).
+  in place, re-test on the updated head, confirm green checks).
 - Never enable auto-merge on a PR whose scope, acceptance, or rollback
   is not yet written up: auto-merge removes the waiting, not the review.
 
@@ -1620,7 +1629,7 @@ merge moment:
   (a PR against current `main` plus earlier queued PRs) instead of each
   lane chasing `main` manually.
 - Until the queue is enabled, the manual substitute stands and is not
-  waived by parallelism: update in place, re-test on the rebased head,
+  waived by parallelism: update in place, re-test on the updated head,
   verify post-merge CI — per merge, per branch.
 
 ### Rule of thumb

@@ -405,3 +405,5 @@ Deterministic options-run history code moved whole-file into
 delegate re-export only, archived after importers move to the
 barrel (named follow-on). Retiring the legacy `options:last_runs`
 writer cache is likewise a named follow-on, not claimed here.
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
