@@ -83888,19 +83888,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_create"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_list": {
@@ -83956,19 +83945,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_get": {
@@ -84024,19 +84002,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_update": {
@@ -84092,19 +84059,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_update"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_delete": {
@@ -84160,19 +84116,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_delete"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_pause": {
@@ -84249,19 +84194,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_pause"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_resume": {
@@ -84338,19 +84272,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_resume"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_run_now": {
@@ -84427,19 +84350,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_run_now"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_preview": {
@@ -84527,19 +84439,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_preview"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_validate_cron": {
@@ -84627,19 +84528,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_validate_cron"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_occurrences": {
@@ -84727,19 +84617,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_occurrences"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_clone": {
@@ -84816,19 +84695,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_clone"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_create": {
@@ -84951,19 +84819,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_create"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_list": {
@@ -85019,19 +84876,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_get": {
@@ -85087,19 +84933,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_update": {
@@ -85155,19 +84990,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_update"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_delete": {
@@ -85223,19 +85047,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_delete"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_pause": {
@@ -85312,19 +85125,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_pause"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_resume": {
@@ -85401,19 +85203,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_resume"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_run_now": {
@@ -85490,19 +85281,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_run_now"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_list": {
@@ -85558,19 +85338,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_get": {
@@ -85626,19 +85395,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_cancel": {
@@ -85715,19 +85473,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_cancel"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_retry": {
@@ -85804,19 +85551,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_retry"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_logs": {
@@ -85872,19 +85608,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_logs"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_artifacts": {
@@ -85940,19 +85665,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_artifacts"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_list": {
@@ -86008,19 +85722,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_get": {
@@ -86076,19 +85779,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_approve": {
@@ -86165,19 +85857,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_approve"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_reject": {
@@ -86254,19 +85935,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_reject"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_tick_list": {
@@ -86322,19 +85992,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_tick_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_bulk_action": {
@@ -86417,19 +86076,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_bulk_action"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_cancel_all": {
@@ -86500,19 +86148,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_cancel_all"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_cancel": {
@@ -86589,19 +86226,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_cancel"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_operation_list": {
@@ -86657,19 +86283,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_operation_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_builtin_list": {
@@ -86725,19 +86340,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_builtin_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_system_list": {
@@ -86793,19 +86397,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_system_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_callback_list": {
@@ -86861,19 +86454,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_callback_list"
+        }
       }
     },
     "/api/v2/tik/api_tik_workflow_stage_create": {
@@ -86971,19 +86553,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_workflow_stage_create"
+        }
       }
     },
     "/api/v2/tik/api_tik_system_trigger": {
@@ -87062,19 +86633,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_system_trigger"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_flags_get": {
@@ -87130,19 +86690,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_flags_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_flags_update": {
@@ -87221,19 +86770,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_flags_update"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_controls_get": {
@@ -87289,19 +86827,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_controls_get"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_controls_update": {
@@ -87405,19 +86932,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_controls_update"
+        }
       }
     },
     "/api/v2/tik/api_tik_catalogue": {
@@ -87473,19 +86989,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_catalogue"
+        }
       }
     },
     "/api/v2/tik/api_tik_health": {
@@ -87541,19 +87046,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_health"
+        }
       }
     },
     "/api/v2/tik/api_tik_tick_evaluate": {
@@ -87641,19 +87135,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_tick_evaluate"
+        }
       }
     },
     "/api/v2/tik/api_tik_retire_async_job_alarms": {
@@ -87720,19 +87203,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_retire_async_job_alarms"
+        }
       }
     },
     "/api/v2/tap/api_tap_index_list_refresh": {
@@ -87820,16 +87292,6 @@
           },
           "401": {
             "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
             "content": {
               "application/json": {
                 "schema": {
@@ -87951,16 +87413,6 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
         "operationId": "api_soc_manage_categories"
@@ -88060,16 +87512,6 @@
           },
           "401": {
             "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
             "content": {
               "application/json": {
                 "schema": {
@@ -88222,16 +87664,6 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
         "operationId": "api_soc_manage_external_ads"
@@ -88293,16 +87725,6 @@
           },
           "401": {
             "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
             "content": {
               "application/json": {
                 "schema": {
@@ -88416,16 +87838,6 @@
           },
           "401": {
             "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
             "content": {
               "application/json": {
                 "schema": {
