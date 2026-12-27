@@ -19,6 +19,19 @@
  * an actual (here: mocked) claim verification.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 import { readFileSync } from "node:fs";
 import {
   ETradeAgenticPaymentService,
@@ -30,7 +43,6 @@ import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import type { Env, X402PaymentProof } from "../src/types";
-import { AgenticWalletStatusCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 
@@ -88,13 +100,16 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
     });
 
     it("MCP wallet status result carries the same markers (consumer surface)", async () => {
-      const cmd = new AgenticWalletStatusCommand();
-      const res: any = await cmd.execute({}, {
-        env: mockEnv,
-        orm,
-        sessionId: "mcp_client",
-        audit: vi.fn(),
-      });
+      const cmd = payOp("agentic_wallet_status");
+      const res: any = await cmd.execute(
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "mcp_client",
+          audit: vi.fn(),
+        },
+      );
       expect(res.simulated).toBe(true);
       expect(res.source).toBe("local-ledger");
       expect(res.startingCreditUSD).toBe(50);
@@ -124,7 +139,10 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
   describe("proofs", () => {
     it("signPaymentProof produces no signature-shaped fabrication and marks the proof simulated", async () => {
       const challenge = paymentService.createX402Challenge("/feed/quote", 0.04, "Quote");
-      const { x402Proof, headers } = await paymentService.signPaymentProof(challenge, "0xAgentWallet");
+      const { x402Proof, headers } = await paymentService.signPaymentProof(
+        challenge,
+        "0xAgentWallet",
+      );
 
       expect(x402Proof).toBeDefined();
       expect(x402Proof!.simulated).toBe(true);
@@ -134,7 +152,9 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       expect(x402Proof!.txHash).toBeUndefined();
       expect(x402Proof!.facilitatorToken).toBeUndefined();
 
-      const decoded = JSON.parse(Buffer.from(headers["PAYMENT-SIGNATURE"], "base64").toString("utf-8"));
+      const decoded = JSON.parse(
+        Buffer.from(headers["PAYMENT-SIGNATURE"], "base64").toString("utf-8"),
+      );
       expect(decoded.simulated).toBe(true);
       expect(decoded.signature).toBe(SIMULATED_PROOF_SIGNATURE);
       expect(decoded.txHash).toBeUndefined();
@@ -161,7 +181,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       };
       const verification = await paymentService.verifyPayment(
         { "PAYMENT-SIGNATURE": Buffer.from(JSON.stringify(proof)).toString("base64") },
-        challenge
+        challenge,
       );
       expect(verification.valid).toBe(true);
       expect(verification.receipt?.status).toBe("verified");
@@ -172,15 +192,22 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
 
   describe("receipts", () => {
     it("outbound flow without a server receipt records a SIMULATED local receipt, never 'paid' with a fabricated txHash", async () => {
-      const challenge = paymentService.createX402Challenge("/feed/quote", 0.04, "Stock Quote Micropayment");
+      const challenge = paymentService.createX402Challenge(
+        "/feed/quote",
+        0.04,
+        "Stock Quote Micropayment",
+      );
       const initial402 = paymentService.createPaymentRequiredResponse(challenge);
       const paid200 = new Response(JSON.stringify({ quote: 125.5 }), { status: 200 }); // no PAYMENT-RESPONSE header
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(initial402)
         .mockResolvedValueOnce(paid200);
 
-      const res = await paymentService.requestWithAgenticPayment("https://external-feed.com/feed/quote");
+      const res = await paymentService.requestWithAgenticPayment(
+        "https://external-feed.com/feed/quote",
+      );
       expect(res.success).toBe(true);
       expect(res.receipt).toBeDefined();
       expect(res.receipt!.status).toBe("simulated");
@@ -202,7 +229,11 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
     });
 
     it("a complete server-issued receipt in PAYMENT-RESPONSE is used as-is (not re-labelled simulated)", async () => {
-      const challenge = paymentService.createX402Challenge("/feed/quote", 0.04, "Stock Quote Micropayment");
+      const challenge = paymentService.createX402Challenge(
+        "/feed/quote",
+        0.04,
+        "Stock Quote Micropayment",
+      );
       const initial402 = paymentService.createPaymentRequiredResponse(challenge);
       const serverReceipt = {
         receiptId: "rcpt_server_1",
@@ -220,14 +251,19 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
       };
       const paid200 = new Response(JSON.stringify({ quote: 99.0 }), {
         status: 200,
-        headers: { "PAYMENT-RESPONSE": Buffer.from(JSON.stringify(serverReceipt)).toString("base64") },
+        headers: {
+          "PAYMENT-RESPONSE": Buffer.from(JSON.stringify(serverReceipt)).toString("base64"),
+        },
       });
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(initial402)
         .mockResolvedValueOnce(paid200);
 
-      const res = await paymentService.requestWithAgenticPayment("https://external-feed.com/feed/quote");
+      const res = await paymentService.requestWithAgenticPayment(
+        "https://external-feed.com/feed/quote",
+      );
       expect(res.success).toBe(true);
       expect(res.receipt!.receiptId).toBe("rcpt_server_1");
       expect(res.receipt!.status).toBe("verified");
@@ -251,7 +287,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
           timestamp: new Date().toISOString(),
           proposerDid: "did:agent:openaimp:trading",
         },
-        "inbound"
+        "inbound",
       );
       expect(tx.status).toBe("completed");
       expect(tx.proofSignature).not.toMatch(/^sig_/);
@@ -272,22 +308,24 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
             month: expiryDate.getUTCMonth() + 1,
             day: expiryDate.getUTCDate(),
           },
-          pairs: [{
-            call: {
-              timeStamp: quoteTimestamp,
-              adjustedFlag: false,
-              optionType: "CALL",
-              strikePrice: 100,
-              symbol: "NVDATESTC100",
-              bid: 2,
-              ask: 2.2,
-              lastPrice: 2.1,
-              volume: 500,
-              openInterest: 1000,
-              delta: 0.52,
-              impliedVolatility: 0.38,
+          pairs: [
+            {
+              call: {
+                timeStamp: quoteTimestamp,
+                adjustedFlag: false,
+                optionType: "CALL",
+                strikePrice: 100,
+                symbol: "NVDATESTC100",
+                bid: 2,
+                ask: 2.2,
+                lastPrice: 2.1,
+                volume: 500,
+                openInterest: 1000,
+                delta: 0.52,
+                impliedVolatility: 0.38,
+              },
             },
-          }],
+          ],
         },
       });
       const plan = {
@@ -300,7 +338,13 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
         limit: 10,
       };
 
-      const result: any = await executeNLQQueryAsync(orm, "session_trader", plan, mockEnv, "session_trader");
+      const result: any = await executeNLQQueryAsync(
+        orm,
+        "session_trader",
+        plan,
+        mockEnv,
+        "session_trader",
+      );
       expect(result.status).toBe("error");
       // #5609 (G-7): the async refusal states the resolved approved
       // price — this env binds no catalogue, so no figure is stated
@@ -322,7 +366,10 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
     });
 
     it("source pins: no fabricated signature/hash formats remain in the payments layer or NLQ paid paths", () => {
-      const serviceSrc = readFileSync(new URL("../src/services/agenticPayments.ts", import.meta.url), "utf-8");
+      const serviceSrc = readFileSync(
+        new URL("../src/services/agenticPayments.ts", import.meta.url),
+        "utf-8",
+      );
       expect(serviceSrc).not.toContain("0x_sig_");
       expect(serviceSrc).not.toContain("0x_tx_");
       expect(serviceSrc).not.toContain("fac_tok_");
