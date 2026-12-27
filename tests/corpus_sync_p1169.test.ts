@@ -39,7 +39,7 @@ import {
   shouldFireCorpusSyncTick,
   runCorpusIntegrityCheck,
   runCorpusSync,
-} from "../src/services/corpusSync";
+} from "../src/supra/suprakno/corpusSync";
 import { sha256Hex } from "../src/services/knowledgeCorpus";
 import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 import {

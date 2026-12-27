@@ -68,7 +68,7 @@ import {
   shouldFireCorpusSyncTick,
   CORPUS_SYNC_LAST_RUN_KEY,
   type CorpusSyncResult,
-} from "../../../services/corpusSync";
+} from "@supra/kno";
 // Issue #3527 S5 — the corpus sync is a registered scheduled job
 // now: its outcomes record into the same #2037 sink + #1333 run
 // store as the other tick jobs. Helpers live below the context
