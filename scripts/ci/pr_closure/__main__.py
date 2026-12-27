@@ -50,6 +50,7 @@ from pr_closure.workflow_close import (
     run_label_superseded,
 )
 from pr_closure.workflow_preview import PreviewArgs, run_preview
+from pr_closure.workflow_sweep import SweepArgs, run_sweep
 from pr_closure.workflow_watchdog import WatchdogArgs, run_watchdog
 
 
@@ -137,6 +138,18 @@ def _close_main(argv: List[str]) -> int:
     ))
 
 
+def _sweep_main(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(prog="pr_closure sweep")
+    parser.add_argument("--repo", default=None)
+    parser.add_argument("--window-days", type=int, default=0,
+                        help="0 = policy enforcement.sweep.window_days")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    return run_sweep(SweepArgs(repo=_repo(args.repo),
+                               window_days=args.window_days,
+                               dry_run=args.dry_run))
+
+
 def _preview_main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(prog="pr_closure preview")
     parser.add_argument("--repo", default=None)
@@ -153,6 +166,7 @@ _SUBCOMMANDS = {
     "label-superseded": _label_main,
     "close-superseded": _close_main,
     "preview": _preview_main,
+    "sweep": _sweep_main,
 }
 
 
