@@ -49,6 +49,29 @@ hand-written copy, no parallel generator, no manual pins
 where generation covers; generated artifacts are never
 hand-edited and drift fails CI.
 
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Existing solution, optimized not replaced: the daily SupraOne proof
+is mechanically generated in the one generation pipeline (#8163):
+`scripts/generate/generate-supraone-proof.mjs` (in
+`gen:all`/`gen:check`) consumes the existing archive census
+(`scripts/ci/archive-census.mjs`, the #8290 census layer — no
+parallel census) through the one proof component
+(`src/supra/supraops/generation/supraOneProof.ts`) and writes
+`src/generated/supraone-proof.generated.json` (ratchet counts incl.
+evidence-record gaps, verdict, failures, delta vs the existing
+census baseline `config/archive-census-baseline.json` — the one
+authoritative count store, never the artifact itself; baseline and
+artifact regenerate in the same PR that moves the counts).
+`--json` prints every named gap: successor-less entries, deprecated
+successors, duplicate groups, archive-equals-live, evidence-record
+gaps. Verdict PASS means proof integrity and no gap count rising vs
+the baseline; absolute gaps stay named in failures until zero, and
+any rise fails `gen:check` named. Daily mechanism: the existing
+scheduled workflow runs the generator `--check` daily and surfaces
+the verdict to the named consumer (see workflow); no hand list, no
+hand pin. This section is the one home; other docs link here.
+
 ## Generation module (#8612)
 
 `src/supra/supraops/generation/` is the pipeline module home:

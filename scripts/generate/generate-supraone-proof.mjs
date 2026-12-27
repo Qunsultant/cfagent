@@ -7,8 +7,8 @@
  * the #8290 census layer — no parallel census) and the one proof
  * component (src/supra/supraops/generation/supraOneProof.ts).
  * Regenerate writes the generated artifact (counts, verdict,
- * failures, delta vs prior artifact); --check fails closed on drift
- * or on any gap count rising vs the prior artifact, naming the
+ * failures, delta vs census baseline); --check fails closed on drift
+ * or on any gap count rising vs the census baseline, naming the
  * metric. --json prints the full proof with every named gap.
  *
  * Usage:
@@ -47,13 +47,17 @@ try {
     pathToFileURL(bundle).href
   );
   const current = census(root);
-  const prior = existsSync(path.join(root, artifactPath))
-    ? JSON.parse(readFileSync(path.join(root, artifactPath), "utf8")).counts
+  // Optimize existing survivor: prior is the one authoritative
+  // census baseline, never the committed artifact itself
+  // (self-referential ratchet erased rises on regenerate+commit).
+  const baselinePath = "config/archive-census-baseline.json";
+  const prior = existsSync(path.join(root, baselinePath))
+    ? JSON.parse(readFileSync(path.join(root, baselinePath), "utf8"))
     : null;
   const proof = deriveSupraOneProof(current, current.detail.evidenceRecordGaps, prior);
   if (process.argv.includes("--json")) console.log(JSON.stringify(proof, null, 2));
-  // Artifact summary carries the baseline ratchet metrics only;
-  // the full named proof (entries/marked/evidence gaps) is --json.
+  // Artifact summary carries every ratchet metric incl.
+  // evidenceRecordGaps; full named proof is --json.
   const summaryCounts = Object.fromEntries(
     [
       "successorLess",
@@ -62,6 +66,7 @@ try {
       "deprecatedSuccessor",
       "duplicateExtra",
       "archiveEqualsLive",
+      "evidenceRecordGaps",
     ].map((k) => [k, proof.counts[k]]),
   );
   const summary = {
@@ -70,7 +75,7 @@ try {
     verdict: proof.verdict,
     counts: summaryCounts,
     deltaVsPrior: proof.deltaVsPrior,
-    failures: proof.failures.filter((f) => !f.startsWith("evidence-record gaps")),
+    failures: proof.failures,
   };
   const content = `${JSON.stringify(summary, null, 2)}\n`;
   const ratchet = supraOneProofRatchetFailures(proof);
@@ -78,14 +83,10 @@ try {
     const onDisk = existsSync(path.join(root, artifactPath))
       ? readFileSync(path.join(root, artifactPath), "utf8")
       : null;
-    // Delta is vs the committed prior artifact, so a regenerated
-    // summary legitimately differs in deltaVsPrior alone; compare
-    // the derived counts/verdict/failures, and fail on any rise.
-    const committed = onDisk ? JSON.parse(onDisk) : null;
-    const drift =
-      !committed ||
-      !generatedOutputMatches(JSON.stringify(committed.counts), JSON.stringify(summary.counts)) ||
-      committed.verdict !== summary.verdict;
+    // Delta vs census baseline is deterministic, so the full
+    // summary (counts, verdict, delta, failures) must match the
+    // committed artifact exactly; any drift fails closed.
+    const drift = !onDisk || !generatedOutputMatches(onDisk, content);
     if (drift) {
       console.error(
         `${artifactPath}: drift from tree census — regenerate with npm run gen:all, never hand-edit`,

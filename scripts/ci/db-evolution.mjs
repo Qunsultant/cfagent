@@ -235,7 +235,16 @@ export function recover(dbFile) {
   // Baseline regenerated (same tag, new hash): fall through to fingerprint
   // adoption below — equal fingerprint adopts, differing fails closed.
   // Valid prefix journal = upgrade/partial-apply resume: tool migrate continues.
-  if (journalRows.length > 0 && journalRows.every((r, i) => r.hash === entries[i].hash))
+  // Prefix check must bound length first: a journal longer than the
+  // squashed baseline (baseline row + extra rows, Mars Docker
+  // 2026-12-27) indexed entries[i] past the end and died reading
+  // .hash of undefined. Longer journal falls through to fingerprint
+  // adoption below (equal schema adopts, diverged fails named).
+  if (
+    journalRows.length > 0 &&
+    journalRows.length <= entries.length &&
+    journalRows.every((r, i) => r.hash === entries[i].hash)
+  )
     return { code: C.ok, action: `resume-${journalRows.length}` };
   const ref = referenceDb();
   try {
@@ -332,6 +341,21 @@ export function proof() {
     const up = evolve(upgrade, { backupDir: dir });
     out.push(
       `upgrade-squash ${up.code} recovered=${up.recovered} from=35 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`,
+    );
+
+    // Journal longer than squashed baseline with matching prefix
+    // (baseline row + extra row): must adopt by fingerprint, never
+    // index entries past the end (Mars Docker hash fatal).
+    const longer = path.join(dir, "longer-journal.sqlite");
+    copyFileSync(clean, longer);
+    const ldb = open(longer);
+    ldb
+      .prepare(`INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`)
+      .run(999, "extra-post-baseline", 999);
+    ldb.close();
+    const lg = evolve(longer, { backupDir: dir });
+    out.push(
+      `longer-journal ${lg.code} recovered=${lg.recovered} fingerprintEqual=${fingerprint(longer).hash === fingerprint(clean).hash}`,
     );
 
     // Baseline regenerated under same tag: journal length equal, hash stale,

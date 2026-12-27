@@ -36,6 +36,7 @@ const RATCHET = [
   "duplicateHome",
   "nonResident",
   "manualTest",
+  "evidenceRecordGaps",
 ];
 
 function walk(dir) {
@@ -106,6 +107,7 @@ export function census(root) {
     duplicateExtra: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
     archiveEqualsLive: count((e) => e.archiveEqualsLive),
     doubleArchive: count((e) => e.rel.startsWith("archive/archive/")),
+    evidenceRecordGaps: count((e) => e.successor && !e.hasEvidenceRecord),
     detail: {
       unmarked: entries.filter((e) => !e.successor).map((e) => e.rel),
       missingSuccessor: entries
