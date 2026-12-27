@@ -9,7 +9,7 @@
     "deprecatedSuccessor": 21,
     "duplicateExtra": 1,
     "archiveEqualsLive": 0,
-    "evidenceRecordGaps": 458
+    "evidenceRecordGaps": 461
   },
   "deltaVsPrior": {
     "successorLess": 0,
@@ -24,6 +24,6 @@
     "successor-less archive entries: 518 (unnamed survivor fails the proof)",
     "deprecated successors: 21",
     "duplicate archive copies: 1 extra",
-    "evidence-record gaps: 458"
+    "evidence-record gaps: 461"
   ]
 }
