@@ -147,7 +147,6 @@ the way files themselves by generated census, never by hand.
 
 ### Singular responsibility and implementation way (suprahub-SW-1)
 
-
 A responsibility and its implementation must be singular, and a change must be holistic, platform-wide, and full-stack. Intent: one responsibility has exactly one owner and exactly one implementation — a second implementation is drift unless the owner approves it as distinct. A change moves the whole responsibility (all surfaces, all layers), not a narrow patch. Determinism: n/a (build rule). Dispatch: n/a. Residency: n/a. Evidence: the one implementation's home (a single `src/supra/<capability>/` directory), a pin test that fails on any second implementation of the same responsibility, and the §15 completion report naming the one home.
 
 The way has three rules. (1) Singularity: a responsibility is named once, owned once, implemented once. If two implementations of the same responsibility exist, one of them is the drift — the change retires it, not the other way round. (2) Holistic change: a change covers the whole responsibility — every surface that uses it, every layer it touches (engine, stage, data, config, doors, UX, chat/MCP). A patch that fixes one surface while leaving the same defect in another is not a change, it is a new loose end. (3) No extraneous guards: a guard that suppresses a symptom is not a fix. When a defect is found, the cause is fixed and the guard is removed — not moved, not kept "just in case". A guard that remains after its cause is fixed is itself drift, and the next change removes it.
@@ -158,16 +157,13 @@ First application (#7165, SupraPub): delivery is one responsibility with one imp
 
 ### The isolate way (suprahub-SW-2)
 
-
 Intent: a capability is one logical unit — it works as a single logical unit, but may be physically deployed across one or many workers. It scales, deploys, and fails independently as a unit. A platform of several capabilities may deploy them all on one worker or spread them across many. Determinism: as the capability's. Dispatch: any door to the capability. Residency: R2. Exec mode: as the capability's. Attendance: n/a. Evidence: the run records naming the capability as one logical unit. Granularity is logical (user, 2026-12-04): "one Worker per hub" in suprahub.md §4 is the physical deployment shape, not a logical constraint. **Enforcement:** the capability registry in SupraReg holds one logical identity per capability regardless of worker count; a pin test fails on a second registry identity for the same capability or a capability directory split across hubs without a registry entry naming the one logical unit.
 
 ### The consume way (suprahub-SW-3)
 
-
 Intent: platforms consume each other only through defined ports, never direct imports. Value: swap an implementation without touching any consumer. Determinism: as the consumed capability's. Dispatch: through the port contract. Residency: as the consumed capability's. Exec mode: as the consumed capability's. Attendance: n/a. Evidence: the port contract version recorded on the run record. Mechanism (module level): one barrel per capability (`index.ts`); one alias map (`tsconfig` paths `@supra/*`); one registry (SupraReg name → module binding, single composition root). Forbidden: deep relative imports, importing another capability's internals, hardcoded paths in routes or config. **Enforcement:** ESLint import-boundary rules over the `@supra/*` alias map fail CI on a deep import or a cross-capability internal import; the composition root is the single place bindings resolve.
 
 ### The unify way (suprahub-SW-4)
-
 
 Intent: one ledger, one registry, one config via SupraRec / SupraReg / SupraSet. Value: one source of truth across all platforms. Determinism: n/a (substrate). Dispatch: n/a. Residency: n/a. Exec mode: n/a. Attendance: n/a. Evidence: the single SupraRec record, the single SupraReg identity, the single SupraSet definition for the value in question. A second ledger, registry, or config path is drift. **Enforcement:** census pins over ledger/registry/config homes fail CI on a second store, registry, or config resolution path; SupraRec, SupraReg, and SupraSet are the single registered homes.
 
@@ -178,7 +174,6 @@ merge sequencing, census deletion, no foundation-only completion, and
 build-versus-adopt are defined once in
 [`supraops.md`](supraops.md) "Delivery model"; this catalogue names
 the ways and points there.
-
 
 Skills-based agentic SDLC for building modular, reliable, scalable, secure, and reusable systems with consistency and uniformity. Qualified name: Agentic DevOps — One-Way Building: the one way of building the system, enforced. Family: Agentic DevOps (§6).
 
@@ -200,16 +195,13 @@ What each word means:
 
 ### The AOP-by-default way (suprahub-SW-6)
 
-
 Cross-cutting concerns — exception handling, coded messages, logging, externalized configuration, security, and transaction management — are applied by default through the framework at composition boundaries, never hand-rolled per feature. A new surface inherits the aspects; it does not re-implement them, and it does not opt out silently. There are no literal fallbacks: a missing value, an unconfigured channel, or an unresolvable selection fails closed with a coded outcome from the one catalog (supraaud-SW-1), named so the caller can act on it. Configuration is read through the one config path (SupraSet), never by direct environment reads in domain code. The way is the operating pattern behind ADR 0028 (AOP by default, owner mandate 2026-11-06, #2363): AOP is the rule for all new work, not a per-slice choice.
 
 **Intent:** every cross-cutting concern handled once, uniformly, by default. **Determinism:** deterministic — the same failure yields the same coded outcome on every surface; enforcement is mechanical, not review-only. **Dispatch:** n/a — the way governs how code is written, not how work is dispatched. **Residency:** as the caller's. **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the outcome catalog + single resolver (#2381), the success catalog + audit rendering (#2371), ADD.md Standards conformance naming AOP, and the defined enforcement — Policy Gate check (k) (no new raw throws, no new raw `console.log`, ADD.md conformance line, no new direct env reads) plus conformance pins ratcheting the backlog counts down. The gate check and pins are defined; their build rides the next code PR.
 
 The way is defined by #2363 (owner mandate 2026-11-06); its mechanism is the aspect framework at composition boundaries + the outcome catalog, with Policy Gate check (k) and the conformance pins as the defined enforcement. Steward: OrgHub stewards the catalogue; each aspect is owned by the hub whose capability it serves. Added 2026-12-11. Numbering note: SW-59 and SW-60 are claimed in flight by other lanes (#7574 SW-59; #7581 SW-59/SW-60); this way takes suprahub-SW-6 to avoid the collision.
 
-
 ### The split-on-touch way (suprahub-SW-7)
-
 
 A slice that touches an oversized file extracts the responsibility it touches into its proper SupraHub home (`src/supra/<capability>/`) in the same slice. One single responsibility per class and per file; no new file and no grown file exceeds the line budget. The extraction is behavior-preserving: same contract, same tests green, imports updated through the capability barrel (suprahub-SW-3).
 
@@ -217,18 +209,15 @@ A slice that touches an oversized file extracts the responsibility it touches in
 
 ### The move-on-touch way (suprahub-SW-8)
 
-
 A slice that touches a file moves it into its proper SupraHub home (`src/supra/<capability>/`) in the same slice, when the file's responsibility belongs to a capability. The move is a rename with imports updated through the barrel and alias map (suprahub-SW-3); the registry entry (SupraReg) names the one home. Files whose responsibility is genuinely platform-shared stay in their shared home, named as such.
 
 **Intent:** code lives in its capability home; every touch converges the layout. **Determinism:** deterministic — one responsibility, one home, recorded in the registry. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** the registry entry naming the home, imports resolving through `@supra/*`, census green. **Enforcement (defined):** a layout census pin fails CI on a capability-owned file outside its `src/supra/<capability>/` home once its capability home exists, ratcheting down as slices move files. Build rides the next code PR under epic #7048.
 
 ### The capability-maintenance way (suprahub-SW-9)
 
-
 Every change that touches a capability maintains that capability's record in the same change: its design doc (`docs/architecture/solution/`), its SupraWay entries in this catalogue, and its capability doc (`docs/supra/<capability>.md`) are updated to the landed state — pattern, enforcement, implementation fact lines. A lane learns the other capabilities from `docs/supra/` before building, and optimizes the capabilities its work touches (reuse, enhance, consolidate) rather than building beside them. Documentation rides the code PR; it never trails as a separate cleanup.
 
 **Intent:** the catalogue and capability docs always state the landed truth, so the next agent follows them without interpretation. **Determinism:** deterministic — the doc state matches main after every merge. **Dispatch:** n/a (build rule). **Residency:** n/a. **Exec mode:** n/a. **Attendance:** n/a. **Evidence:** capability doc, design doc, and way entries updated in the same PR as the code. **Enforcement (defined):** the Policy Gate process-documentation check requires the PR body to name the capability docs updated or state why none apply; a census pin fails on a capability directory without its `docs/supra/<capability>.md` home. Build rides the next code PR under epic #7048.
-
 
 ### The one-way verifying way (suprahub-SW-10)
 
@@ -361,7 +350,6 @@ Every change that touches a capability maintains that capability's record in the
 **Attendance:** attended lane work; owner decisions follow suprahub-SW-13.
 **Evidence:** SupraReg capability identity naming the owning lane, lane labels, MERGE WINDOW/CLEAR posts, structured handoff records naming issue, PR, hash, and scope.
 **Enforcement (defined):** the one-way register census (suprahub-SW-5) fails CI on a duplicate implementation, lane-label and Policy Gate body checks prove attribution on every PR, and a registry census pin fails on a capability with zero or two owning lanes. Implementation fact: register census and registry pin build under epic #7048; lane labels, merge-window protocol, and Policy Gate checks are on main; #5828 coordinates its capability pieces lane by lane through ports.
-
 
 ### The quality way (suprahub-SW-21)
 
@@ -521,7 +509,6 @@ deployed, and cron trigger state is declared configuration.
 `tests/screener_direct_doors_7838.test.ts` (#7838). Added 2026-12-17
 (owner direction, #7838).
 Composition design: [`../architecture/solution/suprahub-solution.md`](../architecture/solution/suprahub-solution.md).
-
 
 | SW-21 | suprares-SW-5 | Failed-load-is-never-an-empty-state way |
 | SW-22 | suprares-SW-6 | One-implementation-irrespective-of-dispatch-mode way |
@@ -1410,5 +1397,3 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
 
-Generation way, EquityHub instance (#8823): the screener definition is the one source for API, MCP, OpenAPI, client, SupraReg seed rows, and contract cases; residency moves (tableSort, generated screener suite) follow the capability home, and drift in any generated surface fails gen:check rather than being hand-patched.
-- Generation way (#8157): screener door definitions joined the one generator (37 migrated, legacy census shrink-only at 512 api + 298 mcp); definitions are authored once and the API, MCP, client, and registry surfaces are generated from them.

@@ -128,7 +128,6 @@ related tests green, standalone Docker build, rendered in owner's
 Chrome (research Run scanned > 0, exact coded error), SupraOne
 identification and doc-sync in the same PR.
 
-
 ## Combined from prior plans (preserved, not lost)
 
 - `archive/docs/plans/supraexp-platform-plan.md` — end state and
@@ -201,4 +200,4 @@ Plan dependency: EquityHub definition (#8823) — see `docs/supra/supraexp.md`.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
-- Plan status (#8157): generated-client consumption slice built and rebased for serial merge; next step after merge is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim.
+- Plan status (#8157): generated-client consumption merged in #8928; next step is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim — merged is not working.

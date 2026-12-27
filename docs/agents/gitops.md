@@ -14,7 +14,6 @@ This policy supports parallel issue work on separate branches. Each PR follows i
 
 ***
 
-
 SupraOps phase sections in `docs/supra/supraops.md` are the sole home for phase rules; this file points there and keeps GitHub mechanics only (#8758 slice 5).
 
 SupraOps sections (single reference): [supraops/README.md](supraops/README.md) — build, verify, deliver, release, operate, automate documents live there. This file keeps issue lifecycle and completion report. #CDO-mha7
@@ -1624,7 +1623,6 @@ merge moment:
 - Never enable auto-merge on a PR whose scope, acceptance, or rollback
   is not yet written up: auto-merge removes the waiting, not the review.
 
-
 - Where the merge queue is enabled, use it: it validates combinations
   (a PR against current `main` plus earlier queued PRs) instead of each
   lane chasing `main` manually.
@@ -1949,7 +1947,6 @@ then the pending capability and documentation slices.
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
-
 CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
 nightly checks, parameters in `config/quality-gates.json`, deployment
@@ -2025,8 +2022,6 @@ AI-DLC generative SDLC: canonical `npm run preflight` orchestrates gen:check + d
 CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
 
 Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).
-
-EquityHub generation process note (#8823): a capability registers into the CTO generation pipeline by exporting its uniform *_OPERATIONS registry from its door home with a self-naming source; discovery is mechanical, and contract-case generation names the same export — no per-capability generator or hand-kept catalogue entry is added to the process.
 
 ## Baseline idempotence (#8399)
 

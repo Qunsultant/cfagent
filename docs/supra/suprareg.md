@@ -6,7 +6,6 @@ Client boundary (#8912): pure seed definitions via narrow client entries only (`
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
-
 ## Capability definition (#8695)
 
 SupraReg is the generated catalogue surface, not a hand-maintained
@@ -293,7 +292,6 @@ must agree).
 - #5828 — bespoke screener step-family deletion; registry convergence is not
   complete while bespoke steps remain registered.
 
-
 ## Platform qualities, products, and features
 
 This capability is independently configurable through SupraSet and independently
@@ -377,7 +375,6 @@ SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub registry
 operation pub_slack_transaction_snap, approval ticket through
 TRADING_OPERATIONS. No per-operation catalogue list edit.
 
-
 ## SupraPub uniform fields (#8446)
 
 SupraPub declares uniform fields in-place on its 13 door operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.
@@ -458,5 +455,3 @@ The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
 
-EquityHub screener seed rows (#8823): `src/supra/suprareg/operations.generated.ts` now carries the thirteen screener operations emitted from `SCREENER_DOOR_OPERATIONS` registration into the CTO pipeline; SupraReg consumes the generated rows only and hand-edits none of them — drift fails gen:check.
-- Registry (#8157): `src/supra/suprareg/operations.generated.ts` now carries the 37 migrated screener operations derived from their door definitions; SupraReg records them, it does not hand-maintain a parallel screener catalogue.
