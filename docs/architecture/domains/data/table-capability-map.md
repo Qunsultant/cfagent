@@ -2,6 +2,7 @@
 
 Source of truth for table ownership. Issues link here; issue is not documentation. Generated from `src/data/schema/<hub>/<capability>.ts` sqliteTable definitions, checked against baseline SQL. Regenerate on schema change; drift fails gate.
 
+- Ownable capabilities: 32 (docs/supra/suprahub.md); schema-owning capabilities in this map: 28; capabilities without schema tables: suprabox, supracap, supraexe, supraops (suprapod/supraway are not ownable capabilities)
 - Mapped tables: 248
 - Baseline tables: 244
 - Unmapped baseline tables: 0 (owner ruling required, never guessed)
