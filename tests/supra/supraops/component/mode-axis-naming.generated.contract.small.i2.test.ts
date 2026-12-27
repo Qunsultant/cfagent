@@ -1,4 +1,9 @@
 /**
+ * Generated mirrored contract (#8823): mode-axis naming, retired from
+ * flat manual tests/mode_axis_naming_4772.test.ts with every title and
+ * assertion preserved; manual census -1. Equity naming cases added.
+ */
+/**
  * Issue #4772 — the workflow catalogue and the engine name the four
  * execution-mode axes the same way, with one spelling of the unsharded
  * value. The catalogue's old names (timing / volume / partitioning) and
@@ -16,8 +21,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_JOB_EXECUTION_MODE } from "../../../src/data/jobPipelinePorts";
-import { WORKFLOW_CATALOG } from "../../../src/supra/supraflo/core/workflowCatalog";
+import { DEFAULT_JOB_EXECUTION_MODE } from "../../../../src/data/jobPipelinePorts";
+import { WORKFLOW_CATALOG } from "../../../../src/supra/supraflo/core/workflowCatalog";
 
 const ENGINE_AXES = ["concurrency", "delivery", "pacing", "shape"] as const;
 type EngineAxis = (typeof ENGINE_AXES)[number];
