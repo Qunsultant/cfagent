@@ -9,7 +9,7 @@
  * The body carries base64 (not multipart) mirroring the repo's
  * DO-storage precedent; admin uploads are infrequent and small
  * (seed documents are KBs to low MBs — see
- * docs/architecture/domains/data/knowledge-corpus-seed-manifest.json).
+ * src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json).
  *
  * Responses:
  * - 201 + full metadata + idempotent:false on a fresh ingest.
@@ -68,7 +68,7 @@ import {
   shouldFireCorpusSyncTick,
   CORPUS_SYNC_LAST_RUN_KEY,
   type CorpusSyncResult,
-} from "../../../services/corpusSync";
+} from "@supra/kno";
 // Issue #3527 S5 — the corpus sync is a registered scheduled job
 // now: its outcomes record into the same #2037 sink + #1333 run
 // store as the other tick jobs. Helpers live below the context
@@ -110,7 +110,7 @@ import type { SqlStorage } from "../../../orm";
 // researchEvaluationDatasets.ts importing src/data/evaluations/*/manifest.json).
 // Entries are mapped to SeedManifestEntry below; the manifest itself
 // is never rewritten by this route.
-import seedManifest from "../../../../docs/architecture/domains/data/knowledge-corpus-seed-manifest.json";
+import { knowledgeCorpusSeedManifest as seedManifest } from "@supra/kno";
 import {
   putKnowledgeDoc,
   getKnowledgeDoc,

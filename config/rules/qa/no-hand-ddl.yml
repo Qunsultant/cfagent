@@ -1,0 +1,16 @@
+id: no-hand-ddl
+language: TypeScript
+severity: error
+message: Hand DDL string outside data seam rejected (#8399) - schema only via drizzle-kit generate/migrate
+files:
+  - src/**/*.ts
+ignores:
+  - src/data/**
+  # Legacy #8485 chat-table lift; named ratchet exception, shrink on retirement.
+  - src/supra/supravia/adapters/orchestratorWorkerHost.ts
+rule:
+  any:
+    - kind: string
+      regex: "(?i)\\b(CREATE|ALTER|DROP)\\s+(TABLE|INDEX|VIEW|TRIGGER)\\b"
+    - kind: template_string
+      regex: "(?i)\\b(CREATE|ALTER|DROP)\\s+(TABLE|INDEX|VIEW|TRIGGER)\\b"

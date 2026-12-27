@@ -33,3 +33,5 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+Seed-manifest residency (#8550): knowledge-corpus seed data lives in `src/supra/suprakno/seeds/`, imported via `@supra/kno`; code never imports from `docs/` (Policy Gate check (y)).

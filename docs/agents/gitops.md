@@ -113,7 +113,11 @@ Before coding:
 
 1. Search for an existing matching issue.
 2. Reuse it when appropriate.
-3. Otherwise prepare and create a new issue with required approval.
+3. Otherwise create a new issue only when the owner explicitly asked
+   for that issue or work (owner 2026-12-26; full rule in
+   `docs/supra/supraops.md` "No unasked filing"). Daily duty and
+   broad standing directives never authorize filing; findings are
+   reported to CEO/owner.
 4. Establish ownership to avoid duplicate implementation.
 
 Documentation, dependencies, CI fixes, refactors, and release automation also require issues.
@@ -286,7 +290,7 @@ Existing machinery reused/enhanced:
 Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
 
 ## Loose-ends register (REQUIRED)
-List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
+List every out-of-scope or not-considered item reported to CEO/owner, or write None. Out-of-scope items are filed only when the owner asks (owner 2026-12-26); §15 cannot be posted as PASS while any out-of-scope item is unreported.
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
@@ -462,7 +466,7 @@ All development on this issue must follow:
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
 - Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
 - Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
-- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Loose-ends register actuals (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
 - Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
@@ -471,7 +475,7 @@ All development on this issue must follow:
 - How to harness this value from UX:
 - Process docs updated (file + commit, or none with reason):
 - Follow-ups ledger (G2 rule — every follow-up IS a sub-issue under this issue; list its sub-issue number here, or an explicit owner deferral with date and reason):
-- Out-of-scope items filed (issue #4099): `[Out-of-Scope]` sub-issue numbers for anything this issue surfaced as out of scope or not considered, or none.
+- Out-of-scope items reported (issue #4099): anything this issue surfaced as out of scope or not considered, reported to CEO/owner and filed only if the owner asks, or none.
 - Remaining work (issue #4071 — handoff-ready completion): next sub-issues with numbers and state (open / in progress / blocked + reason); branch/PR state (merged / closed / open, with numbers); where the evidence lives (logs, comments, files). A completed issue with no remaining-work statement is incomplete.
 - Next-step gate (PASS / BLOCKED + reason):
 ```
@@ -816,7 +820,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
-- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
@@ -838,7 +842,7 @@ Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
-Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+Loose-ends register: <every out-of-scope item reported to CEO/owner, filed only if owner asks, or none>
 
 ## Full-stack proof
 Full-stack proof: <verification evidence for every touched surface>
@@ -886,7 +890,7 @@ A submit from the GitHub web UI creates a patch branch (e.g. `OpenAIMP-patch-15`
 2. **Linked issue, full reference.** Write the linked issue as `Qunsultant/cfagent#<number>` (or `OpenAIMP/cfagent#<number>`, which redirects to the same issue) in `## Linked issue`. Either form satisfies the gate without auto-closing the issue. Use a closing keyword (`Closes #<number>`) only when the PR fully resolves the issue.
 3. **Changelog fragment as a second file.** Before the PR merges, add a second file on the same patch branch via the web UI (branch view → Add file → Create new file) at `changelog.d/<issue>-<slug>.md` with a `### ` section header and at least one entry line. Do not edit CHANGELOG.md — that reintroduces the prepend race the fragments exist to end.
 
-If the gate still fails after fixing the body: body edits re-trigger Policy Gate (the workflow triggers on `edited`), so a re-run reflects the new body; a stale-base failure means the branch predates files added to main — update the branch to current main and let checks re-run. No exemption class exists for web submits, and none is proposed: workflow files are the highest-privilege files in the repo and deserve the gate most. If the gate shows a failure you believe is wrong, read the failing check's name — (a) linked issue, (b) lane, (c) hashtag, (d) changelog, (e) docs scope, (f) stale base, (i) no deletion, (j) deprecation, (k) out of scope, (l) reuse class + dependencies, (n) pin discipline, (o) doc-sync, (p) client bundle boundary, (q) generation + decision documentation — and fix that item, not the gate.
+If the gate still fails after fixing the body: body edits re-trigger Policy Gate (the workflow triggers on `edited`), so a re-run reflects the new body; a stale-base failure means the branch predates files added to main — update the branch to current main and let checks re-run. No exemption class exists for web submits, and none is proposed: workflow files are the highest-privilege files in the repo and deserve the gate most. If the gate shows a failure you believe is wrong, read the failing check's name — (a) linked issue, (b) lane, (c) hashtag, (d) changelog, (e) docs scope, (f) stale base, (i) no deletion, (j) deprecation, (k) out of scope, (l) reuse class + dependencies, (n) pin discipline, (o) doc-sync, (p) client bundle boundary, (q) generation + decision documentation, (y) no code imports from `docs/` (#8550: seed/reference data lives in its owning capability, e.g. `src/supra/<capability>/seeds/`, never imported from the documentation tree) — and fix that item, not the gate.
 
 ### Review rules
 
@@ -1438,7 +1442,7 @@ delivery mechanics.
 - Use-case and user-journey capability actuals (use-case, user-journey, and every SupraStack capability built/optimized/retired with its verb):
 - Surface checklist actuals (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason):
 - Systemic check actuals (existing machinery reused/enhanced and census/pin evidence):
-- Loose-ends register actuals (every out-of-scope item with its filed sub-issue link, or none):
+- Loose-ends register actuals (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none):
 - Live verification (non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists):
 - Value and impact (value created, capabilities enhanced, competencies improved, value proposition, delivery channels, user journey):
 - Risk and limitations (security, tenant isolation, compatibility, performance/cost; known test-coverage gaps stated explicitly):
@@ -1447,7 +1451,7 @@ delivery mechanics.
 - How to harness this value from UX:
 - Process docs updated (file + commit, or none with reason):
 - Follow-ups ledger (G2 rule — every follow-up IS a sub-issue under this issue; list its sub-issue number here, or an explicit owner deferral with date and reason):
-- Out-of-scope items filed (issue #4099): `[Out-of-Scope]` sub-issue numbers for anything this issue surfaced as out of scope or not considered, or none.
+- Out-of-scope items reported (issue #4099): anything this issue surfaced as out of scope or not considered, reported to CEO/owner and filed only if the owner asks, or none.
 - Remaining work (issue #4071 — handoff-ready completion): next sub-issues with numbers and state (open / in progress / blocked + reason); branch/PR state (merged / closed / open, with numbers); where the evidence lives (logs, comments, files). A completed issue with no remaining-work statement is incomplete.
 - Next-step gate (PASS / BLOCKED + reason):
 ```
@@ -1460,7 +1464,7 @@ Do not report `PASS` when:
 - Delivery is unexpectedly broken.
 - Material acceptance criteria remain unverified.
 - A known test-coverage gap for the changed behavior is undisclosed.
-- §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
+- §15 cannot be posted as PASS while any out-of-scope item is unreported to CEO/owner (filed only if owner asks).
 - A touched live surface lacks non-cloud-browser live verification, or the report does not name why no live surface exists.
 
 The Risks and limitations section MUST state known test-coverage gaps for the changed behavior explicitly — behavior that shipped without dedicated tests, paths exercised only in production, suites known to be load-flaky. A gap disclosed in the report is a tracked limitation; a gap discovered later is a misreport. (Standing example: #218's digest behavior shipped without dedicated tests; the gap belonged in its completion report, not in a verification pass weeks later. See also §18.4 on stub honesty.)
@@ -2012,6 +2016,7 @@ only, import nothing heavy, and exist so SupraSec derives static
 scopes from the capability definition without loading its barrel
 (#8741).
 
+AI-DLC generative SDLC: canonical `npm run preflight` orchestrates gen:check + definition validator (folded into check (u)) + archive census (folded into checks (r)/(i)) locally; SupraOps run-all confirms in CI. No parallel producer (pr-preflight/gen-check/full-verification retired), no journeys-dry wiring.
 CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
 
 Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).

@@ -333,7 +333,7 @@ describe("conformance 4e: source-scan pins (the census deltas, local form)", () 
       expect(adapter).toContain(fragment);
     }
     expect(adapter).not.toMatch(/CREATE TABLE/i);
-    const initialSql = read("../src/data/migrations/0000_initial_schema.sql");
+    const initialSql = read("../src/data/migrations/20261226214246_baseline_8399.sql");
     expect(initialSql).toMatch(/CREATE TABLE `?screen_run_locks`?/i);
   });
 

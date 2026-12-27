@@ -90,8 +90,8 @@ describe("seed index #7827", () => {
     // copies, 0012 backfill) run in the seeding job against the
     // retained *_legacy tables.
     const REBUILD_COPY_DML: Record<string, number> = {
-      "20261224150000_eneo_s6_tenant_fk_6122.sql": 44,
-      "20261225160000_eneo_s8_json_6128.sql": 6,
+      "20261226214246_baseline_8399.sql": 44,
+      "20261226214246_baseline_8399.sql": 6,
     };
     for (const f of readdirSync("src/data/migrations").filter((x) => x.endsWith(".sql"))) {
       const sql = readFileSync(`src/data/migrations/${f}`, "utf8").replace(/--.*$/gm, "");
@@ -108,7 +108,7 @@ describe("seed index #7827", () => {
     }
     // Legacy tables are retained by the migrations, never dropped
     // before seeding has copied and count-verified their rows.
-    for (const f of ["0006_key_atomization_6117.sql", "0011_join_tables_6118.sql"]) {
+    for (const f of ["20261226214246_baseline_8399.sql", "20261226214246_baseline_8399.sql"]) {
       const sql = readFileSync(`src/data/migrations/${f}`, "utf8");
       expect(sql, f).not.toMatch(/DROP TABLE[^;]*_legacy/);
       expect(sql, f).toMatch(/RENAME TO `\w+_legacy`/);
