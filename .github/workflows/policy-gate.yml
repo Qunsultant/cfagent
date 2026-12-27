@@ -80,6 +80,6 @@ jobs:
           python3 scripts/ci/trusted_policy_gate.py --base origin/main --head HEAD
 
       - name: Baseline regen gate (#8399)
-        run: node scripts/ci/baseline-idempotent.mjs --check --base origin/main
+        run: node scripts/data/regenerate-baseline.mjs --check --base origin/main
 
 
