@@ -9,7 +9,7 @@ import {
   sortTableRows,
   tableSortAria,
   type TableSort,
-} from "../../supra/supraexp/core/tableSort";
+} from "@supra/exp";
 import {
   EmptyState,
   Table,

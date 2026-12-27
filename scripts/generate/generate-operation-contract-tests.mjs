@@ -55,9 +55,9 @@ try {
     stdin: {
       contents: [
         'import { SUPRATAP_DOOR_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
-        'import { SCREENER_DOOR_OPERATIONS } from "./src/supra/suprares/doors/screenerRoutes.ts";',
+        'import { SCREENER_DOOR_DEFINITIONS } from "./src/supra/suprares/core/screenerOperations.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
-        "export const artifacts = operationContractArtifacts([...SUPRATAP_DOOR_OPERATIONS, ...SCREENER_DOOR_OPERATIONS]);",
+        "export const artifacts = operationContractArtifacts([...SUPRATAP_DOOR_OPERATIONS, ...SCREENER_DOOR_DEFINITIONS]);",
       ].join("\n"),
       resolveDir: root,
       loader: "ts",

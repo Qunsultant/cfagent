@@ -460,7 +460,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "capability": "suprares",
     "slug": "screener",
     "operation": "history_list",
-    "operationId": null,
+    "operationId": "api_screener_history_list",
     "servedOperationId": "api_screener_history_list",
     "api": {
       "name": "api_screener_history_list",
@@ -476,14 +476,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerHistoryList",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:latest_read",
     "capability": "suprares",
     "slug": "screener",
     "operation": "latest_read",
-    "operationId": null,
+    "operationId": "api_screener_latest_read",
     "servedOperationId": "api_screener_history_list",
     "api": {
       "name": "api_screener_latest_read",
@@ -499,14 +499,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerLatestRead",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:presets_create",
     "capability": "suprares",
     "slug": "screener",
     "operation": "presets_create",
-    "operationId": null,
+    "operationId": "api_screener_presets_create",
     "servedOperationId": "api_screener_presets_create",
     "api": {
       "name": "api_screener_presets_create",
@@ -522,14 +522,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerPresetsCreate",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:presets_delete",
     "capability": "suprares",
     "slug": "screener",
     "operation": "presets_delete",
-    "operationId": null,
+    "operationId": "api_screener_presets_delete",
     "servedOperationId": "api_screener_presets_delete",
     "api": {
       "name": "api_screener_presets_delete",
@@ -545,14 +545,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerPresetsDelete",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:presets_list",
     "capability": "suprares",
     "slug": "screener",
     "operation": "presets_list",
-    "operationId": null,
+    "operationId": "api_screener_presets_list",
     "servedOperationId": "api_screener_presets_list",
     "api": {
       "name": "api_screener_presets_list",
@@ -568,14 +568,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerPresetsList",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:report_csv_download",
     "capability": "suprares",
     "slug": "screener",
     "operation": "report_csv_download",
-    "operationId": null,
+    "operationId": "api_screener_report_csv_download",
     "servedOperationId": "api_screener_report_csv_download",
     "api": {
       "name": "api_screener_report_csv_download",
@@ -591,14 +591,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerReportCsvDownload",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:report_pdf_download",
     "capability": "suprares",
     "slug": "screener",
     "operation": "report_pdf_download",
-    "operationId": null,
+    "operationId": "api_screener_report_pdf_download",
     "servedOperationId": "api_screener_report_pdf_download",
     "api": {
       "name": "api_screener_report_pdf_download",
@@ -614,14 +614,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerReportPdfDownload",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:report_regenerate_run",
     "capability": "suprares",
     "slug": "screener",
     "operation": "report_regenerate_run",
-    "operationId": null,
+    "operationId": "api_screener_report_regenerate_run",
     "servedOperationId": "api_screener_report_regenerate_run",
     "api": {
       "name": "api_screener_report_regenerate_run",
@@ -637,14 +637,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerReportRegenerateRun",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:report_xlsx_download",
     "capability": "suprares",
     "slug": "screener",
     "operation": "report_xlsx_download",
-    "operationId": null,
+    "operationId": "api_screener_report_xlsx_download",
     "servedOperationId": "api_screener_report_xlsx_download",
     "api": {
       "name": "api_screener_report_xlsx_download",
@@ -660,14 +660,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerReportXlsxDownload",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:run_read",
     "capability": "suprares",
     "slug": "screener",
     "operation": "run_read",
-    "operationId": null,
+    "operationId": "api_screener_run_read",
     "servedOperationId": "api_screener_run_read",
     "api": {
       "name": "api_screener_run_read",
@@ -683,14 +683,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerRunRead",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:screen_read",
     "capability": "suprares",
     "slug": "screener",
     "operation": "screen_read",
-    "operationId": null,
+    "operationId": "api_screener_screen_read",
     "servedOperationId": "api_screener_screen_read",
     "api": {
       "name": "api_screener_screen_read",
@@ -706,14 +706,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerScreenRead",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:screen_run",
     "capability": "suprares",
     "slug": "screener",
     "operation": "screen_run",
-    "operationId": null,
+    "operationId": "api_screener_screen_run",
     "servedOperationId": "api_screener_screen_run",
     "api": {
       "name": "api_screener_screen_run",
@@ -729,14 +729,14 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerScreenRun",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "screener:tasks_list",
     "capability": "suprares",
     "slug": "screener",
     "operation": "tasks_list",
-    "operationId": null,
+    "operationId": "api_screener_tasks_list",
     "servedOperationId": "api_screener_tasks_list",
     "api": {
       "name": "api_screener_tasks_list",
@@ -752,7 +752,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "clientFunction": "apiScreenerTasksList",
     "hasInputSchema": true,
     "hasOutputSchema": true,
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "id": "soc:get_revenue_summary",
@@ -1140,7 +1140,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/runs",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1153,7 +1153,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/runs",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1166,7 +1166,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/screener/presets",
     "scope": "write",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1179,7 +1179,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "DELETE",
     "path": "/api/v2/screener/presets/{id}",
     "scope": "write",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1192,7 +1192,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/presets",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1205,7 +1205,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/reports.csv",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1218,7 +1218,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/reports.pdf",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1231,7 +1231,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/screener/reports:regenerate",
     "scope": "write",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1244,7 +1244,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/reports.xlsx",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1257,7 +1257,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/runs/{runId}",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1270,7 +1270,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/screens",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1283,7 +1283,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "POST",
     "path": "/api/v2/screener/screens",
     "scope": "write",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
@@ -1296,7 +1296,7 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "method": "GET",
     "path": "/api/v2/screener/tasks",
     "scope": "read",
-    "source": "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS"
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",

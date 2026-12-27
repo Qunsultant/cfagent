@@ -1583,20 +1583,7 @@
     }
   ],
   "invariantViolations": [
-    "post /api/v2/screener/screens: undeclared scope mcp:write",
-    "get /api/v2/screener/screens: undeclared scope mcp:read",
-    "get /api/v2/screener/presets: undeclared scope mcp:read",
-    "post /api/v2/screener/presets: undeclared scope mcp:write",
-    "delete /api/v2/screener/presets/{id}: undeclared scope mcp:write",
-    "post /api/v2/screener/reports:regenerate: undeclared scope mcp:write",
-    "get /api/v2/screener/reports.pdf: undeclared scope mcp:read",
-    "get /api/v2/screener/reports.xlsx: undeclared scope mcp:read",
-    "get /api/v2/screener/reports.csv: undeclared scope mcp:read",
-    "get /api/v2/screener/runs: undeclared scope mcp:read",
-    "get /api/v2/screener/runs/{runId}: undeclared scope mcp:read",
-    "get /api/v2/screener/runs: duplicate declaration",
-    "get /api/v2/screener/runs: undeclared scope mcp:read",
-    "get /api/v2/screener/tasks: undeclared scope mcp:read"
+    "get /api/v2/screener/runs: duplicate declaration"
   ],
   "missingSecurityMetadata": [
     "post /api/v2/tap/api_tap_index_list_refresh: missing persona",

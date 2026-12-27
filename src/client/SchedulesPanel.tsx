@@ -166,7 +166,7 @@ import {
   sortTableRows,
   tableSortAria,
   type TableSort,
-} from "../supra/supraexp/core/tableSort";
+} from "@supra/exp";
 import { classifyScheduleKind, countSchedulesByKind } from "../services/scheduleKinds";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";

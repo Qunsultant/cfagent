@@ -196,7 +196,6 @@ try {
         `OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`,
       );
     }
-    if (apiServed.get(routeKey) !== def.apiName && !view) {
     // View operations share one served route (screener latest/history
     // GET /runs?view=latest): served operationId is the non-view
     // sibling; parity holds when served id is a definition on route.

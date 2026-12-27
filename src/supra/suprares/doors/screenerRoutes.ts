@@ -148,31 +148,6 @@ export const SUPRARES_SCREENER_REGISTRY_ENTRY = {
   operations: SCREENER_OPERATIONS.map((op) => op.id),
 } as const;
 
-/**
- * Uniform generation registry (#8823): projection of the one
- * SCREENER_DOOR_DEFINITIONS into the CTO pipeline shape, so
- * generate-operations emits API+MCP+OpenAPI+client+SupraReg seed
- * parity for EquityHub screener operations. Derived, never
- * hand-kept; source names this file:export per generator rule.
- */
-export const SCREENER_DOOR_OPERATIONS = SCREENER_OPERATIONS.map((op) => ({
-  capability: "suprares" as const,
-  slug: "screener" as const,
-  operation: op.definition.operation,
-  apiName: op.definition.apiName,
-  mcpName: op.definition.mcpName,
-  source: "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS" as const,
-  description: op.summary,
-  scope: op.access.scope,
-  method: op.method,
-  path: op.path,
-  inputSchema: op.mcpInputSchema,
-  outputSchema: op.responseSchema,
-  permission: op.definition.permission,
-  resource: op.resource,
-  definition: op.definition,
-}));
-
 export const SCREENER_MCP_TOOL_METADATA = SCREENER_OPERATIONS.map((op) => ({
   name: op.mcpTool,
   scope: op.access.scope,
