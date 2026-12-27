@@ -1025,6 +1025,22 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "Generated from the one SupraSoc operations registry (#7793 BIZ/TENANT slice): not McpToolFactory/platform commands; caller consumes the generated door directly, core service executes. Tenant administration (#4741) keeps its store-operator gate, identity, and audit through the door.",
   },
   {
+    id: "generated-soc-doors",
+    name: "Generated SupraSoc doors (BizHub)",
+    source: "src/supra/suprasoc/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_soc_manage_categories",
+      "mcp_soc_manage_referrals",
+      "mcp_soc_manage_external_ads",
+      "mcp_soc_get_revenue_summary",
+      "mcp_soc_manage_tenants",
+    ],
+    notes:
+      "Generated from the one SupraSoc operations registry (#7793 BIZ/TENANT slice): not McpToolFactory/platform commands; caller consumes the generated door directly, core service executes. Tenant administration (#4741) keeps its store-operator gate, identity, and audit through the door.",
+  },
+  {
     id: "mas-tools",
     name: "MAS tools",
     source: "src/agents/mas.ts (createMAS)",

@@ -854,7 +854,9 @@ Live verification: <non-cloud browser production-surface evidence with expected-
 Process documentation impact: <none, or what process docs this PR changes>
 
 ## Relevant documents
-Relevant documents: <every relevant document beyond the minimum four (capability + SupraWay + plan + solution) updated in this PR, docs/…md paths | none beyond minimum — reason>
+Owning capability: <supraX — one owner; doc-sync model docs/supra/supraops.md>
+Doc-sync no-change: <path|plan|way — reason, per owning doc not in diff>
+Relevant documents: <actually relevant docs updated in this PR, docs/…md paths | none beyond owning — reason>
 
 ## Out of scope
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>

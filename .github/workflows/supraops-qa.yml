@@ -42,7 +42,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: gen:check
-        run: node scripts/ci/gen-check.mjs
+        run: npm run gen:check
 
       - name: definition validator
         run: node scripts/ci/validate-definitions.mjs
