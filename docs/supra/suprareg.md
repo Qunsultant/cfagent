@@ -429,8 +429,14 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 The superseded #8070 delta not absorbed by merged #8763 (231 paths:
 src 129, tests 79, archive 20, config 1, eslint 1, scripts 1) is
 preserved path-mirrored under `archive/` (zero-live) with superseded-by
-markers naming the live successor on main. Joint successors #8763 and
-this absorption close #8070 on mechanical successor proof; no live
+markers naming the live successor on main. The 20 already-archived
+paths are preserved once at their single-archive homes; the
+`archive/archive/**` double-archive copies are removed (20 files,
+7,789 lines) and superseded-by markers restored on the 39
+single-archive paths that had them stripped (census baseline
+regenerated exact, successorLess 575 to 519, unmarked 560 to 504).
+Joint successors #8763, #8913 and this absorption close #8070 on
+mechanical successor proof; no live
 surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
 not delivered: owner Docker proof for #7827 remains owed.
 
