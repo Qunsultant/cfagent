@@ -1,0 +1,592 @@
+// superseded-by: src/data/externalDdl.ts (#8070 archive absorption, Joint-Successors #8763)
+import {
+  DO_FRAMEWORK_INDEXES_SQL,
+  DO_LEGACY_COMPAT_SQL,
+  GENERATED_SQL_MIGRATIONS,
+  INITIAL_SCHEMA_SQL,
+  RECREATE_SEEDS_SQL,
+  RUNNER_BOOKKEEPING_SQL,
+  SEEDS_SQL,
+  splitSqlBreakpoints,
+} from "./migrations/index.deprecated";
+import type {
+  CatalogueEntry,
+  SchemaPlane,
+  StatementKind,
+} from "./schemaComponent/catalogueTypes";
+
+export type DdlStatementClass =
+  | "create_table"
+  | "create_index"
+  | "alter_table"
+  | "drop_table"
+  | "drop_index"
+  | "seed"
+  | "other";
+
+export interface LegacyCompatRecord {
+  code: string;
+  plane: SchemaPlane;
+  table: string;
+  index?: string;
+  kind: StatementKind;
+  parameters?: string[];
+  statement: string;
+}
+
+interface ParsedExternalDdl {
+  tables: Map<string, string>;
+  indexes: Map<string, string>;
+  tableIndexes: Map<string, string[]>;
+  doFrameworkIndexes: Map<string, string>;
+  bookkeepingStatements: string[];
+  seedStatements: string[];
+  recreateSeedStatements: string[];
+  /**
+   * Issue #7353 — statements of the Drizzle migrations after the
+   * 0001 seeds (version 3+: data-only restores such as
+   * 0002_restore_stock_market_screen.sql), each tagged with its
+   * migration version so the catalogue can map version → codes.
+   * Convention: post-0001 migrations are data-only. A future DDL
+   * migration re-opens this mapping (its statements are schema, not
+   * seed) — see D1_MIGRATION_CODES in d1Catalogue.ts.
+   */
+  laterMigrationSeedStatements: Array<{ version: number; statement: string }>;
+  allSchemaStatements: string[];
+  legacyByCode: Map<string, LegacyCompatRecord>;
+  legacyRecords: LegacyCompatRecord[];
+}
+
+function unquoteIdent(token: string): string {
+  return token.replace(/^[`"(]+/, "").replace(/[`"(;]+.*$/, "").trim();
+}
+
+export function classifyDdlStatement(stmt: string): {
+  kind: DdlStatementClass;
+  name?: string;
+  targetTable?: string;
+  unique?: boolean;
+} {
+  const words = stmt.trim().split(/\s+/);
+  const w0 = words[0]?.toUpperCase();
+  const w1 = words[1]?.toUpperCase();
+  const w2 = words[2]?.toUpperCase();
+
+  if (w0 === "INSERT" || w0 === "UPDATE" || w0 === "DELETE") {
+    const targetIdx =
+      w0 === "INSERT"
+        ? words.findIndex((w, i) => i > 0 && w.toUpperCase() === "INTO") + 1
+        : w0 === "UPDATE"
+          ? 1
+          : words.findIndex((w, i) => i > 0 && w.toUpperCase() === "FROM") + 1;
+    const targetTable =
+      targetIdx > 0 && words[targetIdx]
+        ? unquoteIdent(words[targetIdx])
+        : undefined;
+    return { kind: "seed", targetTable };
+  }
+  if (w0 === "ALTER" && w1 === "TABLE") {
+    return {
+      kind: "alter_table",
+      targetTable: words[2] ? unquoteIdent(words[2]) : undefined,
+    };
+  }
+  if (w0 === "DROP" && (w1 === "TABLE" || w1 === "INDEX")) {
+    let idx = 2;
+    if (
+      words[idx]?.toUpperCase() === "IF" &&
+      words[idx + 1]?.toUpperCase() === "EXISTS"
+    ) {
+      idx += 2;
+    }
+    const name = words[idx] ? unquoteIdent(words[idx]) : undefined;
+    return {
+      kind: w1 === "TABLE" ? "drop_table" : "drop_index",
+      name,
+      targetTable: w1 === "TABLE" ? name : undefined,
+    };
+  }
+  if (w0 !== "CREATE") {
+    return { kind: "other" };
+  }
+  let idx = 1;
+  const isUnique = w1 === "UNIQUE";
+  if (isUnique) {
+    idx += 1;
+  }
+  const objKind = words[idx]?.toUpperCase();
+  idx += 1;
+  if (
+    words[idx]?.toUpperCase() === "IF" &&
+    words[idx + 1]?.toUpperCase() === "NOT" &&
+    words[idx + 2]?.toUpperCase() === "EXISTS"
+  ) {
+    idx += 3;
+  }
+  const name = words[idx] ? unquoteIdent(words[idx]) : "";
+  if (objKind === "TABLE" && name) {
+    return { kind: "create_table", name, targetTable: name };
+  }
+  if (objKind === "INDEX" && name) {
+    const onPos = words.findIndex((w, i) => i > idx && w.toUpperCase() === "ON");
+    const targetTable =
+      onPos !== -1 && words[onPos + 1]
+        ? unquoteIdent(words[onPos + 1])
+        : undefined;
+    return { kind: "create_index", name, targetTable, unique: isUnique };
+  }
+  return { kind: "other" };
+}
+
+/** The column an `ALTER … ADD COLUMN <column> …` statement adds, or undefined for other ALTER forms. */
+function alterTableAddColumnName(stmt: string): string | undefined {
+  const words = stmt.trim().split(/\s+/);
+  const addIdx = words.findIndex((w) => w.toUpperCase() === "ADD");
+  if (addIdx === -1) return undefined;
+  const colIdx = words.findIndex(
+    (w, i) => i > addIdx && w.toUpperCase() === "COLUMN",
+  );
+  if (colIdx === -1 || !words[colIdx + 1]) return undefined;
+  return unquoteIdent(words[colIdx + 1]);
+}
+
+function ensureIfNotExists(stmt: string): string {
+  const trimmed = stmt.trim();
+  const upper = trimmed.toUpperCase();
+  if (upper.includes("IF NOT EXISTS")) {
+    return trimmed;
+  }
+  const words = trimmed.split(/\s+/);
+  const w0 = words[0]?.toUpperCase();
+  const w1 = words[1]?.toUpperCase();
+  const w2 = words[2]?.toUpperCase();
+  if (w0 === "CREATE" && w1 === "UNIQUE" && w2 === "INDEX") {
+    const pos = upper.indexOf("INDEX") + 5;
+    return `${trimmed.slice(0, pos)} IF NOT EXISTS${trimmed.slice(pos)}`;
+  }
+  if (w0 === "CREATE" && (w1 === "TABLE" || w1 === "INDEX")) {
+    const pos = upper.indexOf(w1) + w1.length;
+    return `${trimmed.slice(0, pos)} IF NOT EXISTS${trimmed.slice(pos)}`;
+  }
+  return trimmed;
+}
+
+function parseLegacyBlocks(rawSql: string): LegacyCompatRecord[] {
+  const records: LegacyCompatRecord[] = [];
+  for (const block of splitSqlBreakpoints(rawSql)) {
+    const lines = block.split(/\r?\n/);
+    const metaLine = lines[0]?.startsWith("-- @code:") ? lines[0] : "";
+    const sqlBody = metaLine
+      ? lines.slice(1).join("\n").trim().replace(/;+$/, "")
+      : block.trim().replace(/;+$/, "");
+    if (!sqlBody) continue;
+
+    const attrs = new Map<string, string>();
+    if (metaLine) {
+      for (const part of metaLine.slice(2).split("|")) {
+        const idx = part.indexOf(":");
+        if (idx === -1) continue;
+        const k = part.slice(0, idx).trim().replace(/^@/, "");
+        const v = part.slice(idx + 1).trim();
+        attrs.set(k, v);
+      }
+    }
+    const code = attrs.get("code") ?? "";
+    const codePlane = code.split(".")[1] as SchemaPlane | undefined;
+    const plane =
+      (codePlane && ["d1", "do", "orm", "index", "route"].includes(codePlane)
+        ? codePlane
+        : (attrs.get("plane") as SchemaPlane)) ?? "do";
+    const table = attrs.get("table") ?? "";
+    const index = attrs.get("index");
+    const kind = (attrs.get("kind") as StatementKind) ?? "schema";
+    const paramsRaw = attrs.get("params");
+    const parameters = paramsRaw
+      ? paramsRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+    if (code) {
+      records.push({
+        code,
+        plane,
+        table,
+        index,
+        kind,
+        parameters,
+        statement: sqlBody,
+      });
+    }
+  }
+  return records;
+}
+
+let cached: ParsedExternalDdl | undefined;
+
+function getParsed(): ParsedExternalDdl {
+  if (cached) return cached;
+
+  const tables = new Map<string, string>();
+  const indexes = new Map<string, string>();
+  const tableIndexes = new Map<string, string[]>();
+  // Schema migrations after the initial schema (journal version 3+,
+  // #7320 slice 2 first): each version's statements join the initial
+  // schema here, in journal order, so the catalogue always reflects
+  // every applied schema migration — not just the initial snapshot.
+  const laterSchemaSql = GENERATED_SQL_MIGRATIONS.filter(
+    (migration) =>
+      migration.version > 2 &&
+      migration.tag !== "0006_key_atomization_6117" &&
+      migration.tag !== "0011_join_tables_6118",
+  ).map((migration) => migration.sql);
+  const allSchemaStatements = [
+    ...splitSqlBreakpoints(INITIAL_SCHEMA_SQL),
+    ...laterSchemaSql.flatMap((sql) => splitSqlBreakpoints(sql)),
+  ].map(ensureIfNotExists);
+
+  // Later DDL migrations add columns by ALTER (0008 mas_async_jobs):
+  // the catalogue's create_table statement is the table's full
+  // current shape, so fold each added column into the creation.
+  // The ALTER entries themselves stay in the catalogue (recreate
+  // selects them against a pre-migration store); a fresh creation
+  // already carries the columns, so selection skips them there.
+  const alterColumnsByTable = new Map<string, string[]>();
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind !== "alter_table" || !info.targetTable) continue;
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+?);?$/i);
+    if (!m) continue;
+    const list = alterColumnsByTable.get(info.targetTable) ?? [];
+    list.push(m[1].trim());
+    alterColumnsByTable.set(info.targetTable, list);
+  }
+  for (const stmt of allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind === "create_table" && info.name) {
+      const added = (alterColumnsByTable.get(info.name) ?? []).filter(
+        (def) => !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(stmt),
+      );
+      // Folded columns must precede table constraints
+      // (FOREIGN KEY / PRIMARY KEY(...) / UNIQUE / CHECK):
+      // SQLite rejects a column definition after a constraint.
+      const folded = !added.length
+        ? stmt
+        : /\n\s*(FOREIGN KEY|PRIMARY KEY\s*\(|UNIQUE\s*\(|CHECK\s*\()/.test(stmt)
+          ? stmt.replace(
+              /\n(\s*)(FOREIGN KEY|PRIMARY KEY\s*\(|UNIQUE\s*\(|CHECK\s*\()/,
+              `\n\t${added.join(",\n\t")},\n$1$2`,
+            )
+          : stmt.replace(/\s*\);?\s*$/, `, ${added.join(", ")});`);
+      tables.set(info.name, folded);
+    } else if (info.kind === "create_index" && info.name) {
+      indexes.set(info.name, stmt);
+      if (info.targetTable) {
+        const list = tableIndexes.get(info.targetTable) ?? [];
+        list.push(stmt);
+        tableIndexes.set(info.targetTable, list);
+      }
+    }
+  }
+
+  const doFrameworkIndexes = new Map<string, string>();
+  for (const stmt of splitSqlBreakpoints(DO_FRAMEWORK_INDEXES_SQL).map(
+    ensureIfNotExists,
+  )) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind === "create_index" && info.name) {
+      doFrameworkIndexes.set(info.name, stmt);
+    }
+  }
+
+  const legacyRecords = parseLegacyBlocks(DO_LEGACY_COMPAT_SQL);
+  const legacyByCode = new Map<string, LegacyCompatRecord>();
+  for (const rec of legacyRecords) {
+    legacyByCode.set(rec.code, rec);
+  }
+
+  cached = {
+    tables,
+    indexes,
+    tableIndexes,
+    doFrameworkIndexes,
+    bookkeepingStatements: splitSqlBreakpoints(RUNNER_BOOKKEEPING_SQL),
+    // Issue #7654 — migrations are DDL-only; seed statements in
+    // migration/recreate files are retired (seeding job inserts).
+    // Only actual DML classifies as seed; comment-only files
+    // contribute none.
+    seedStatements: splitSqlBreakpoints(SEEDS_SQL)
+      .map((s) => s.trim().replace(/;+$/, ""))
+      .filter((s) => classifyDdlStatement(s).kind === "seed"),
+    recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL)
+      .map((s) => s.trim().replace(/;+$/, ""))
+      .filter((s) => classifyDdlStatement(s).kind === "seed"),
+    // Issue #7353, #7320 slice 2 — post-0001 migrations enter the
+    // catalogue as seed entries under their migration version (see
+    // buildExternalD1CatalogueEntries), but ONLY their data (seed-kind)
+    // statements: a DDL migration's table/index statements are
+    // schema entries (via allSchemaStatements above), not seeds — listing
+    // them here too would double-count them and break the version → codes
+    // assembly. Version 3 (0002 restore) contributes its INSERT; version
+    // 4 (0003 tick history, DDL) contributes none.
+    laterMigrationSeedStatements: GENERATED_SQL_MIGRATIONS.filter(
+      (m) =>
+        m.version > 2 &&
+        m.tag !== "0006_key_atomization_6117" &&
+        m.tag !== "0011_join_tables_6118",
+    ).flatMap((m) =>
+      m.statements
+        .filter((s) => classifyDdlStatement(s).kind === "seed")
+        .map((s) => ({
+          version: m.version,
+          statement: s.trim().replace(/;+$/, ""),
+        })),
+    ),
+    allSchemaStatements,
+    legacyByCode,
+    legacyRecords,
+  };
+  return cached;
+}
+
+export function substituteTemplateParams(
+  template: string,
+  params: Record<string, string> = {},
+): string {
+  return template.replace(/\$\{([A-Za-z0-9_]+)\}/g, (_full, key: string) => {
+    const val = params[key];
+    if (val === undefined) {
+      throw new Error(`MISSING_PARAMETER: ${key}`);
+    }
+    return val;
+  });
+}
+
+export function makeIdempotentDdlStatement(stmt: string): string {
+  return ensureIfNotExists(stmt);
+}
+
+export function externalTableSql(tableName: string): string {
+  const sql = getParsed().tables.get(tableName);
+  if (!sql) {
+    throw new Error(`No externalized SQL DDL found for table "${tableName}"`);
+  }
+  return sql;
+}
+
+export function tryExternalTableSql(tableName: string): string | undefined {
+  return getParsed().tables.get(tableName);
+}
+
+export function externalIndexSql(indexName: string): string {
+  const parsed = getParsed();
+  const sql =
+    parsed.indexes.get(indexName) ??
+    parsed.doFrameworkIndexes.get(indexName) ??
+    parsed.legacyRecords.find((r) => r.index === indexName)?.statement;
+  if (!sql) {
+    throw new Error(`No externalized SQL DDL found for index "${indexName}"`);
+  }
+  return sql;
+}
+
+export function tryExternalIndexSql(indexName: string): string | undefined {
+  const parsed = getParsed();
+  return (
+    parsed.indexes.get(indexName) ??
+    parsed.doFrameworkIndexes.get(indexName) ??
+    parsed.legacyRecords.find((r) => r.index === indexName)?.statement
+  );
+}
+
+export function externalTableIndexStatements(tableName: string): string[] {
+  return getParsed().tableIndexes.get(tableName) ?? [];
+}
+
+export function getDoFrameworkIndexSql(indexName: string): string {
+  const sql = getParsed().doFrameworkIndexes.get(indexName);
+  if (!sql) {
+    throw new Error(
+      `No externalized DO framework index SQL found for "${indexName}"`,
+    );
+  }
+  return sql;
+}
+
+export function listDoFrameworkIndexNames(): string[] {
+  return Array.from(getParsed().doFrameworkIndexes.keys());
+}
+
+export function getRunnerBookkeepingStatements(): string[] {
+  return [...getParsed().bookkeepingStatements];
+}
+
+export function getExternalSeedStatements(): string[] {
+  return [...getParsed().seedStatements];
+}
+
+export function getAllExternalSchemaStatements(): string[] {
+  return [...getParsed().allSchemaStatements];
+}
+
+export function listExternalTableNames(): string[] {
+  return Array.from(getParsed().tables.keys());
+}
+
+export function listExternalIndexNames(): string[] {
+  return Array.from(getParsed().indexes.keys());
+}
+
+export function getLegacyStatement(
+  code: string,
+  params?: Record<string, string>,
+): string {
+  const rec = getParsed().legacyByCode.get(code);
+  if (!rec) {
+    throw new Error(`No externalized legacy SQL found for "${code}"`);
+  }
+  return params ? substituteTemplateParams(rec.statement, params) : rec.statement;
+}
+
+export function tryGetLegacyStatement(code: string): LegacyCompatRecord | undefined {
+  return getParsed().legacyByCode.get(code);
+}
+
+export function listLegacyRecords(): LegacyCompatRecord[] {
+  return [...getParsed().legacyRecords];
+}
+
+export function externalDropTableSql(tableName: string): string {
+  const byCode =
+    getParsed().legacyByCode.get(`schema.do.${tableName}.drop_table`) ??
+    getParsed().legacyByCode.get(`schema.sdk.${tableName}.drop_table`);
+  if (!byCode) {
+    throw new Error(`No externalized DROP DDL found for table "${tableName}"`);
+  }
+  return byCode.statement;
+}
+
+export function findLegacyAlterSql(table: string, column: string): string {
+  const suffix = `alter_table_add_column_${column}`;
+  const rec = getParsed().legacyRecords.find(
+    (r) => r.table === table && r.code.endsWith(suffix),
+  );
+  if (!rec) {
+    throw new Error(
+      `No externalized ALTER statement found for ${table}.${column}`,
+    );
+  }
+  return rec.statement;
+}
+
+export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
+  const parsed = getParsed();
+  // Table-rebuild migrations (the #6117 0006 pattern, reused by S4
+  // #6118 0010) re-issue a table's DDL statements, so their codes
+  // would duplicate the initial schema's.
+  // They are excluded from the catalogue in getParsed (like 0006):
+  // their changes already live in the updated initial schema, and
+  // the catalogue is the current schema — so no dedup is needed here
+  // and a duplicate code would be a real error, not a rebuild.
+  const entries: CatalogueEntry[] = [];
+  for (const stmt of parsed.allSchemaStatements) {
+    const info = classifyDdlStatement(stmt);
+    if (info.kind === "create_table" && info.name) {
+      entries.push({
+        code: `schema.d1.${info.name}.create_table`,
+        plane: "d1",
+        table: info.name,
+        statement: stmt,
+        kind: "schema",
+        form: "literal",
+      });
+    } else if (info.kind === "alter_table" && info.targetTable) {
+      const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
+      if (col) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_add_column_${col}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
+    } else if (info.kind === "create_index" && info.name && info.targetTable) {
+      const action = info.unique ? "create_unique_index" : "create_index";
+      entries.push({
+        code: `schema.d1.${info.targetTable}.${action}_${info.name}`,
+        plane: "d1",
+        table: info.targetTable,
+        index: info.name,
+        statement: stmt,
+        kind: "schema",
+        form: "literal",
+      });
+    } else if (info.kind === "alter_table" && info.targetTable) {
+      // Issue #7402 S3 — the first externalized D1 migration with an
+      // ALTER (0007 adds the broker column to mas_strategy_profiles):
+      // an ADD COLUMN is a schema entry, not a seed, so the catalogue
+      // reproduces the migration SQL, the recreate runner executes it
+      // in phase 1 (after the table's creation), and the equality pin
+      // sees the column. Code form mirrors the DO legacy compat
+      // (`schema.do.<table>.alter_table_add_column_<column>`).
+      const column = alterTableAddColumnName(stmt);
+      if (column) {
+        entries.push({
+          code: `schema.d1.${info.targetTable}.alter_table_add_column_${column}`,
+          plane: "d1",
+          table: info.targetTable,
+          statement: stmt,
+          kind: "schema",
+          form: "literal",
+        });
+      }
+    }
+  }
+  parsed.seedStatements.forEach((stmt, idx) => {
+    const info = classifyDdlStatement(stmt);
+    const tbl = info.targetTable ?? "unknown";
+    entries.push({
+      code: `seed.d1.${tbl}.seed_${idx + 1}`,
+      plane: "d1",
+      table: tbl,
+      statement: stmt,
+      kind: "seed",
+      form: "literal",
+    });
+  });
+  parsed.recreateSeedStatements.forEach((stmt, idx) => {
+    const info = classifyDdlStatement(stmt);
+    const tbl = info.targetTable ?? "unknown";
+    entries.push({
+      code: `seed.d1.${tbl}.recreate_${idx + 1}`,
+      plane: "d1",
+      table: tbl,
+      statement: stmt,
+      kind: "seed",
+      form: "literal",
+    });
+  });
+  // Issue #7353, #7320 slice 2 — post-0001 migration DATA statements
+  // enter the catalogue as seed entries under their migration version
+  // (`seed.d1.<table>.v<version>_seed_<n>`), so the version → codes
+  // map in d1Catalogue.ts assembles every Drizzle migration's SQL.
+  // DDL statements are schema entries, not seeds (see getParsed).
+  const laterIdxByVersion = new Map<number, number>();
+  for (const { version, statement } of parsed.laterMigrationSeedStatements) {
+    const info = classifyDdlStatement(statement);
+    const tbl = info.targetTable ?? "unknown";
+    const idx = (laterIdxByVersion.get(version) ?? 0) + 1;
+    laterIdxByVersion.set(version, idx);
+    entries.push({
+      code: `seed.d1.${tbl}.v${version}_seed_${idx}`,
+      plane: "d1",
+      table: tbl,
+      statement,
+      kind: "seed",
+      form: "literal",
+    });
+  }
+  return entries;
+}
