@@ -201,7 +201,20 @@ import posixpath
 import re
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
+
+
+def _repo_root() -> Path:
+    # Trusted-base extraction (#2556) runs this file from /tmp, where
+    # parents[2] does not exist; fall back to the checkout cwd (#8843).
+    parents = Path(__file__).resolve().parents
+    if len(parents) > 2 and (parents[2] / "CHANGELOG.md").exists():
+        return parents[2]
+    return Path.cwd()
+
+
+REPO_ROOT = _repo_root()
 
 
 def unreleased_section(text_content: str) -> List[str]:
@@ -894,6 +907,9 @@ _DEFINITION_HOME_FILES = {
     "src/supra/supravia/doors/defineDoor.ts",
     "src/supra/supravia/doors/registerDoors.ts",
     "src/supra/supravia/doors/gatewayRegistrar.ts",
+    "src/supra/supravia/gateway/defineOperation.ts",
+    "src/supra/supravia/gateway/registerMcpOperations.ts",
+    "src/supra/supravia/gateway/registerApiOperations.ts",
     "src/supra/suprareg/catalogue/operations.ts",
 }
 _DEFINE_DOOR_REQUIRED = {
@@ -1312,6 +1328,7 @@ _REGISTER_TOOL_RE = re.compile(
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
 _APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
+_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR}
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:
@@ -1325,7 +1342,7 @@ def _register_tool_census(ref: str) -> Dict[str, int]:
         if path.endswith((".ts", ".tsx"))
         and ".test." not in path and ".spec." not in path
         and ".deprecated." not in path
-        and path != _APPROVED_REGISTRAR
+        and path not in _APPROVED_REGISTRARS
     ]
     contents = _contents_at(ref, candidates)
     census: Dict[str, int] = {}
@@ -1755,7 +1772,7 @@ def evaluate_policy(
             if head_changelog_proc.returncode == 0:
                 head_changelog = head_changelog_proc.stdout
             else:
-                with open("CHANGELOG.md", encoding="utf-8") as handle:
+                with open(REPO_ROOT / "CHANGELOG.md", encoding="utf-8") as handle:
                     head_changelog = handle.read()
 
             base_lines = {line for line in unreleased_section(base_changelog) if line.strip()}

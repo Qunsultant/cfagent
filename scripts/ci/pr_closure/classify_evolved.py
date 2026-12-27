@@ -17,7 +17,8 @@ from pr_closure.classify import (
 
 
 def evolved_covered(hunks, merge_text, merge_lines, base_lines,
-                    imported, merge_census_keys, absent_symbols):
+                    imported, merge_census_keys, absent_symbols,
+                    added_only=False, old_head_lines=None):
     # Clauses 3+5: evolved v2 per hunk.
     for hunk in hunks:
         for line in hunk["added"]:
@@ -45,7 +46,13 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
                 ):
                     continue
                 return False
-            if merge_lines[line] > 0:
+            if merge_lines[line] > 0 and (
+                not added_only or old_head_lines is None
+                or merge_lines[line] >= old_head_lines[line]
+            ):
+                # Added-only exact coverage is multiplicity-aware
+                # vs old head: one surviving copy never proves a
+                # second added occurrence was absorbed (#8878).
                 continue
             if IMPORT_RE.match(line):
                 symbols = import_symbols(line)
@@ -136,7 +143,11 @@ def evolved_covered(hunks, merge_text, merge_lines, base_lines,
             ):
                 continue
             return False
-        for line in hunk["removed"]:
+        # Added-only (#8878): removed lines are successor/main
+        # evolution retained in the merge tree, not judged here.
+        # Deletion-only delta never reaches this clause (caller
+        # and classify_delta both require an added line).
+        for line in ([] if added_only else hunk["removed"]):
             if merge_lines[line] == 0:
                 continue
             if IMPORT_RE.match(line):

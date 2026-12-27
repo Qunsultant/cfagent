@@ -16,6 +16,9 @@
  */
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 import process from "node:process";
 import { ESLint } from "eslint";
 
@@ -23,6 +26,7 @@ const LINTABLE = /^(src|scripts)\/.*\.(ts|tsx|mjs|js)$/;
 
 function git(args, options = {}) {
   return execFileSync("git", args, {
+    cwd: REPO_ROOT,
     encoding: "utf-8",
     stdio: options.stdio ?? ["ignore", "pipe", "pipe"],
   }).trim();
@@ -94,9 +98,9 @@ async function main() {
   }
 
   const eslint = new ESLint({
-    cwd: process.cwd(),
+    cwd: REPO_ROOT,
     warnIgnored: false,
-    overrideConfigFile: "config/eslint.config.mjs",
+    overrideConfigFile: path.join(REPO_ROOT, "config/eslint.config.mjs"),
   });
   const results = await eslint.lintFiles(files);
   const formatter = await eslint.loadFormatter("stylish");

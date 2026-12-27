@@ -166,7 +166,7 @@ on generated equivalence is.
 ## Automated Docker live proof (#8614)
 
 Merged is not live, and live proof is not a manual chat checklist.
-`scripts/ci/live-proof.mjs` (`npm run proof:live`) runs against the
+`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) runs against the
 rebuilt Docker/compose system and consumes only generated surfaces:
 app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
 schemes, catalogue path documented), Scalar UI, and the served MCP

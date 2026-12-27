@@ -379,7 +379,7 @@ The fullest single discussion to date. Decisions:
 
 - **Squash is the one merge method, held as a parameter** (owner direction
   2026-12-13): the merge method becomes a config value (`mergeMethod` in
-  `config/auto-merge.json`), not hard-coded workflow behavior. GitHub's
+  `config/ci/enrollment.json`), not hard-coded workflow behavior. GitHub's
   rebase computation ejected provably clean PR #7704 three times; squash
   merged the identical tree. The flip to `SQUASH` (with
   `branchUpdateMode: queue`) happens in a drained-queue coordinated window

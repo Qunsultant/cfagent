@@ -1,12 +1,11 @@
-"""Mechanical classification for still-unabsorbed files (#8478).
+"""Mechanical classification for still-unabsorbed files (#8478, #8878).
 
 Typed Python port of the second embedded-python block in
 superseded_proof_bundle.sh: main-absorbed / archived /
 moved-evolved hunk coverage, then a GENERATED obsolete evidence
-record. Fail closed: no coverage and no approval means the
-verifier still refuses closure, file named. Also emits
-kind=obsolete entries from structured Obsolete-Evidence claims
-(#8416); emitting never bypasses verifier equivalence/approval.
+record (audit only). Fail closed: discard exceptions block until
+harvested or proven absorbed; zero approval (#8818) — no comment
+or claim satisfies absorption.
 """
 from __future__ import annotations
 
@@ -21,15 +20,155 @@ from pr_closure.classify import (
 )
 from pr_closure.classify_delta import classify_delta
 from pr_closure.parsers import is_allowance_file, is_sensitive_path
+from shared.git import run_git_bytes
 
-_CLAIM_RE = re.compile(
-    r"(?im)^\s*obsolete-evidence:\s*path=(\S+)\s+proposed-by=@?([\w.-]+)\s+"
-    r"equivalence=(.+?)\s*$"
-)
-_CLAIM_PATH_RE = re.compile(r"(?im)^\s*obsolete-evidence:\s*path=(\S+)")
-_APPROVAL_RE = re.compile(
-    r"(?im)^\s*obsolete-approval:\s*record=([0-9a-f]{16})\b"
-)
+
+_FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _historical_main_commit(
+    ctx: BundleContext, path: str, old_blob: str
+) -> str:
+    """Commit on current main's history where old_blob was the blob
+    at exactly this path, or "" when unproven (fail closed).
+
+    Local git only (CI checks out fetch-depth 0): --find-object
+    names commits where the blob entered/left the tree, the raw
+    diff is pathspec-limited to the literal path, and the raw
+    old/new blob at that path must equal old_blob. A blob that was
+    only ever at another path, or only on a side branch, never
+    qualifies; unknown history yields no evidence (#8878).
+    """
+    if not _FULL_SHA_RE.match(ctx.main_sha or ""):
+        return ""
+    if not _FULL_SHA_RE.match(old_blob or ""):
+        return ""
+    code, out, _ = run_git_bytes([
+        "--literal-pathspecs", "log", "--no-renames", "--raw",
+        "--no-abbrev", "--format=%H",
+        f"--find-object={old_blob}", ctx.main_sha, "--", path,
+    ])
+    if code != 0:
+        return ""
+    commit = ""
+    for raw in out.splitlines():
+        line = raw.decode("utf-8", "replace")
+        if _FULL_SHA_RE.match(line.strip()):
+            commit = line.strip()
+            continue
+        if not line.startswith(":"):
+            continue
+        meta, sep, raw_path = line.partition("\t")
+        if not sep or raw_path != path:
+            continue
+        parts = meta.split()
+        if len(parts) >= 4 and old_blob in (parts[2], parts[3]):
+            return commit
+    return ""
+
+
+def _stale_base_entry(
+    ctx: BundleContext, path: str, old_blob: str,
+    main_tree: Dict[str, str], hunks: List[Dict[str, Any]],
+    lines_total: int,
+) -> Optional[Dict[str, Any]]:
+    """Stale-base absorption (#8878): old-head blob is a historical
+    blob on main for the same path AND current main evolved to a
+    different blob at that path. Present-but-evolved is required:
+    deleted on current main, identical current blob, truncated
+    main tree, or unproven history never qualifies here."""
+    if not hunks or not old_blob or "main" in ctx.truncated:
+        return None
+    main_blob = main_tree.get(path, "")
+    if not main_blob or main_blob == old_blob:
+        return None
+    commit = _historical_main_commit(ctx, path, old_blob)
+    if not commit:
+        return None
+    return {
+        "path": path, "kind": "main-absorbed",
+        "successor_prs": [],
+        "hunks_total": len(hunks),
+        "hunks_covered": len(hunks),
+        "delta_lines_total": lines_total,
+        "delta_lines_covered": lines_total,
+        "evidence": (
+            f"main-absorbed stale-base: old-head blob {old_blob} "
+            f"historical on main for {path} at {commit}; current "
+            f"main {ctx.main_sha} evolved to blob {main_blob}; "
+            f"{len(hunks)} old-delta hunk(s) superseded by main "
+            "evolution, no unique old content discarded"
+        ),
+    }
+
+
+def _successor_added_entry(
+    ctx: BundleContext, path: str, patch: Any,
+    hunks: List[Dict[str, Any]], lines_total: int,
+) -> Optional[Dict[str, Any]]:
+    """Successor-evolved added-lines absorption (#8878): a merged
+    successor touched the file and every substantive old added
+    line is covered in the successor merge tree (classify_delta
+    added-only clauses). Removed lines are not judged: composed
+    delta retained successor/main evolution the old patch removed
+    relative to its merge-base. Deletion-only delta, untouched
+    file, unknown rename map, unknown merge/old-head text, and
+    sensitive-path absent-symbol/obsolete-import outcomes never
+    qualify (sensitive gate not weakened)."""
+    added = [line for hunk in hunks for line in hunk["added"]]
+    if not added:
+        return None
+    merge_texts: List[str] = []
+    contributing: List[int] = []
+    for successor in ctx.successors:
+        if successor.renames_unknown:
+            continue
+        if path not in successor.files:
+            continue
+        text = ctx.content_text(
+            path, successor.merge_commit, str(successor.pr)
+        )
+        if text:
+            merge_texts.append(text)
+            contributing.append(successor.pr)
+    if not contributing:
+        return None
+    old_head_text = ctx.content_text(
+        path, ctx.old_head_sha, "old-head"
+    )
+    if old_head_text is None:
+        return None
+    outcome = classify_delta(
+        path, patch, merge_texts, "",
+        added_only=True, old_head_text=old_head_text,
+    )
+    if not outcome:
+        return None
+    absent = outcome.get("absent_symbols") or []
+    if is_sensitive_path(path) and (
+        absent or outcome["kind"] == "obsolete-import"
+    ):
+        return None
+    trees = ", ".join(
+        f"#{s.pr}@{s.merge_commit}"
+        for s in ctx.successors if s.pr in contributing
+    )
+    return {
+        "path": path, "kind": "successor-evolved",
+        "absent_symbols": absent,
+        "successor_prs": contributing,
+        "hunks_total": len(hunks),
+        "hunks_covered": len(hunks),
+        "delta_lines_total": lines_total,
+        "delta_lines_covered": lines_total,
+        "evidence": (
+            f"successor-evolved added-lines: successor touched "
+            f"{path}; every old added line covered in successor "
+            f"merge tree union {trees}; {len(hunks)} old-delta "
+            f"hunk(s) covered by added-line proof; "
+            + outcome["evidence"]
+        ),
+    }
 
 
 def mechanical_evidence(
@@ -40,13 +179,6 @@ def mechanical_evidence(
 ) -> List[Dict[str, Any]]:
     """Append mechanical entries to absorption; return generated
     obsolete records."""
-    claim_paths = set()
-    approval_records = set()
-    for comment in ctx.old_comments:
-        body = comment.get("body") or "" if isinstance(comment, dict) else ""
-        claim_paths.update(_CLAIM_PATH_RE.findall(body))
-        approval_records.update(_APPROVAL_RE.findall(body))
-
     successor_trees = [
         (s.pr, s.merge_commit, ctx.tree_paths(str(s.pr)))
         for s in ctx.successors
@@ -160,6 +292,16 @@ def mechanical_evidence(
             if entry:
                 entry.pop("moved_to", None)
                 outcome_entry = entry
+        if not outcome_entry:
+            # #8878: composed successor delta first (successor
+            # touched + added lines covered), then stale-base
+            # historical-main identity. Both fail closed to the
+            # generated discard exception below.
+            outcome_entry = _successor_added_entry(
+                ctx, path, patch, hunks, lines_total
+            ) or _stale_base_entry(
+                ctx, path, old_blob, main_tree, hunks, lines_total
+            )
         if outcome_entry:
             absorption.append(outcome_entry)
             absorbed_paths.add(path)
@@ -202,38 +344,20 @@ def mechanical_evidence(
         }
         record = generated_obsolete_record(ctx.old_pr, path, facts)
         generated_obsolete.append(record)
-        if path not in claim_paths or (
-            record["record_id"] in approval_records
-        ):
-            absorption.append(
-                {
-                    "path": path,
-                    "kind": "obsolete-generated",
-                    "record_id": record["record_id"],
-                    "evidence": (
-                        "generated obsolete evidence record "
-                        f"{record['record_id']}: facts {facts}; "
-                        "approval required, approver != proposer"
-                    ),
-                }
-            )
+        absorption.append(
+            {
+                "path": path,
+                "kind": "obsolete-generated",
+                "record_id": record["record_id"],
+                "evidence": (
+                    "generated obsolete evidence record "
+                    f"{record['record_id']}: facts {facts}; "
+                    "discard exception, zero approval: harvest or "
+                    "prove absorbed"
+                ),
+            }
+        )
     return generated_obsolete
 
 
-def obsolete_claim_entries(
-    ctx: BundleContext, absorbed: List[Dict[str, Any]]
-) -> List[Dict[str, Any]]:
-    """kind=obsolete entries for claimed files with no other entry."""
-    absorbed_paths = {entry["path"] for entry in absorbed}
-    claims: Dict[str, str] = {}
-    for comment in ctx.old_comments:
-        body = comment.get("body") or "" if isinstance(comment, dict) else ""
-        for match in _CLAIM_RE.finditer(body):
-            claims[match.group(1)] = match.group(3).strip()
-    return [
-        {"path": path, "kind": "obsolete", "evidence": claims[path]}
-        for path in ctx.old_files
-        if path in claims
-        and path not in absorbed_paths
-        and not is_allowance_file(path)
-    ]
+

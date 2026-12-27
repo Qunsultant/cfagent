@@ -255,9 +255,14 @@ parallel enqueue.
    released on merge proof — required checks green on main —
    never on expiry. A diff-only red (for example Dependency
    Review on one PR's diff) is that PR's fix, not a fleet hold.
-5. Finish existing PRs before new work; superseded PRs close
-   only on successor proof PASS. PR count is driven to zero
-   before new slices start.
+5. Finish existing PRs before new work (PR-zero, owner
+   directive 2026-12-25/26): every lane merges or closes its
+   PRs to zero before new work, except a fix/successor PR that
+   closes existing work. Once a successor is built and merged,
+   the owning lane closes its own superseded PRs individually,
+   without relying on any collaborator, approver, or other lane,
+   verifies no genuine loss, and verifies each stays closed.
+   Superseded PRs close only on successor proof PASS.
 
 <!-- consolidated verbatim from docs/agents/supraops/README.md (archived path-mirrored) -->
 ## SupraOps — build, verify, deliver, release, operate, automate
@@ -692,7 +697,7 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ## SupraHub title fields
 SupraHub capability:
-Product:
+Product: SupraHub
 Feature:
 Verb:
 Use-case:
@@ -1471,3 +1476,22 @@ in the closure path, replay fixtures in `tests/ci/pr_closure/`.
 Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
 the target architecture; documentation updates ride every PR.
 CEO verification requested for this Supra doc update.
+Closure bundle determinism (#8843): bundle trees/blobs/content read
+from the local git checkout first (fetch-depth 0; GitHub API fallback
+only for absent objects), `gh` reads retry transient rate limits
+(delays in `config/ci/pr-closure.json`), and a watchdog reopen alert
+names the exact successor/disposition proof failure reason — a reopen
+with no named reason is a mechanism defect, never a silent verdict.
+
+### Zero-approval closure (#8818, Mars 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured Supersedes dispatch
+posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic
+`scripts/ci/pr_closure/`.
+
+### PR-closure stale-base and composed-delta absorption (#8878)
+
+Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.

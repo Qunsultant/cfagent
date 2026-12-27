@@ -1,12 +1,17 @@
-"""Bundle content/tree access (#8112/#8758 slice 1).
+"""Bundle content/tree access (#8112/#8758 slice 1, #8843).
 
 Typed Python replacement for the tree/blob helpers in
-superseded_proof_bundle.sh. Blob lookups come from recursive trees
-fetched once per ref; a truncated tree falls back to the contents
-API for that ref, so absence evidence (deleted) is never read off a
-partial tree. Content reads use the git blob API by tree sha (no
-1MB contents cap) with a contents fallback; unknown text is None,
-never empty, so callers fail closed.
+superseded_proof_bundle.sh. Trees/blobs/content come from the local
+git checkout first (CI checks out fetch-depth 0, so every ref the
+bundle names is already on disk): one bundle previously made 363
+blob API calls, and parallel watchdog runs rate-limited each other
+into fail-closed reopens with no reason named (#8521, #8843). The
+GitHub API is fallback only when the object is absent locally.
+Local lookup is restricted to full 40-hex refs so a branch name can
+never silently resolve to a different tree than the API named.
+A truncated API tree falls back to the contents API for that ref,
+so absence evidence (deleted) is never read off a partial tree.
+Unknown text is None, never empty, so callers fail closed.
 """
 from __future__ import annotations
 
@@ -17,8 +22,37 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from shared.gh import gh_api, gh_api_json
+from shared.git import run_git, run_git_bytes
 
 _HEX_RE = re.compile(r"^[0-9a-f]+$")
+_FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _local_tree(ref: str) -> Optional[Dict[str, str]]:
+    """Recursive blob tree from local git, or None when absent."""
+    if not _FULL_SHA_RE.match(ref or ""):
+        return None
+    code, out, _ = run_git_bytes(["ls-tree", "-r", "-z", ref])
+    if code != 0:
+        return None
+    tree: Dict[str, str] = {}
+    for entry in out.split(b"\0"):
+        if not entry:
+            continue
+        meta, _, path = entry.partition(b"\t")
+        parts = meta.split()
+        if len(parts) == 3 and parts[1] == b"blob":
+            tree[path.decode("utf-8", "replace")] = parts[2].decode()
+    return tree
+
+
+def _local_blob_text(sha: str) -> Optional[str]:
+    if not _FULL_SHA_RE.match(sha or ""):
+        return None
+    code, out, _ = run_git_bytes(["cat-file", "blob", sha])
+    if code != 0:
+        return None
+    return out.decode("utf-8", errors="replace")
 
 
 @dataclass
@@ -55,10 +89,17 @@ class BundleContext:
     main_sha: str = ""
     trees: Dict[str, Dict[str, str]] = field(default_factory=dict)
     truncated: Dict[str, str] = field(default_factory=dict)
+    _content_cache: Dict[str, Optional[str]] = field(
+        default_factory=dict, repr=False
+    )
 
     def fetch_tree(self, ref: str, name: str) -> None:
-        """Fetch recursive tree for ref; failure/truncation marks the
-        tree unknown (contents-API fallback), never partial."""
+        """Tree for ref: local git first, API fallback; failure or
+        truncation marks the tree unknown, never partial."""
+        local = _local_tree(ref)
+        if local is not None:
+            self.trees[name] = local
+            return
         code, out, _ = gh_api(f"repos/{self.repo}/git/trees/{ref}?recursive=1")
         tree: Dict[str, str] = {}
         ok = False
@@ -80,6 +121,10 @@ class BundleContext:
 
     def blob_sha(self, path: str, ref: str, tree_name: str) -> str:
         if tree_name in self.truncated:
+            if _FULL_SHA_RE.match(ref or ""):
+                code, out, _ = run_git(["rev-parse", f"{ref}:{path}"])
+                if code == 0 and _HEX_RE.match(out):
+                    return out
             code, out, _ = gh_api(
                 f"repos/{self.repo}/contents/{path}?ref={ref}",
                 jq='.sha // ""',
@@ -96,12 +141,25 @@ class BundleContext:
         """File text at ref, or None when unknown (fail closed).
 
         "" only when absence is proven (complete untruncated tree
-        without the path) or blob size is genuinely 0.
+        without the path) or blob size is genuinely 0. Local git
+        first, cached by blob sha; API fallback only.
         """
         sha = self.trees.get(tree_name, {}).get(path, "")
         tree_known = tree_name in self.trees
         if not sha and tree_known and tree_name not in self.truncated:
             return ""
+        if sha and sha in self._content_cache:
+            return self._content_cache[sha]
+        text = _local_blob_text(sha) if sha else None
+        if text is None:
+            text = self._api_content_text(path, ref, sha)
+        if sha:
+            self._content_cache[sha] = text
+        return text
+
+    def _api_content_text(
+        self, path: str, ref: str, sha: str
+    ) -> Optional[str]:
         try:
             if sha:
                 data = gh_api_json(
