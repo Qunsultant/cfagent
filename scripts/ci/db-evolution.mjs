@@ -88,7 +88,8 @@ export function fingerprint(dbFile) {
       (r) =>
         `${r.type}|${r.name}|${r.tbl_name}|${String(r.sql ?? "")
           .replace(/\s+/g, " ")
-          .replace(/CREATE TABLE IF NOT EXISTS/i, "CREATE TABLE")
+          .replace(/\bIF NOT EXISTS\b/gi, "")
+          .replace(/\s+/g, " ")
           .replace(/[`"]/g, "")
           .trim()}`,
     );
@@ -337,6 +338,20 @@ export function proof() {
     out.push(
       `baseline-regenerated ${rg.code} recovered=${rg.recovered} fingerprintEqual=${fingerprint(regen).hash === fingerprint(clean).hash}`,
     );
+
+    // Stale hash + diverged schema -> exact coded error, no adoption.
+    const staleDiv = path.join(dir, "stale-diverged.sqlite");
+    copyFileSync(clean, staleDiv);
+    const sdb = open(staleDiv);
+    sdb.exec(`UPDATE ${CONFIG.journalTable} SET hash = 'stale-baseline-hash'`);
+    sdb.exec("CREATE TABLE planted_stale_divergence (id INTEGER)");
+    sdb.close();
+    try {
+      evolve(staleDiv, { backupDir: dir });
+      out.push("stale-diverged UNEXPECTED_PASS");
+    } catch (e) {
+      out.push(`stale-diverged ${e.code} namesObject=${e.message.includes("planted_stale_divergence")}`);
+    }
 
     const partial = path.join(dir, "partial.sqlite");
     copyFileSync(clean, partial);
