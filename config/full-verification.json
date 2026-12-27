@@ -70,6 +70,12 @@
       "skipIfMissing": ["bodyFile"]
     },
     {
+"id": "journeys-dry",
+      "command": ["node", "scripts/ci/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
+      "required": true,
+      "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+    },
+    {
       "id": "journeys-docker",
       "command": [
         "bash",

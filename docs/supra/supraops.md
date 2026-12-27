@@ -257,7 +257,9 @@ parallel enqueue.
 5. Finish existing PRs before new work (PR-zero, owner
    directive 2026-12-25/26): every lane merges or closes its
    PRs to zero before new work. Fixes push to the same PR
-   branch; no successor PR (owner, 2026-12-26). Once that PR
+   branch — same PR by default; a successor only when same-PR
+   is genuinely impossible, named as such (§11; owner
+   correction 2026-12-26). Once that PR
    is merged, the owning lane closes its own superseded PRs individually,
    without relying on any collaborator, approver, or other lane,
    verifies no genuine loss, and verifies each stays closed.
@@ -424,6 +426,16 @@ implement.
   nonResident/manualTest, rise fails, target zero), full verification,
   Docker journeys (health + screener scanned>0), and qa:supraops.
 
+  | Required check | Workflow |
+  | --- | --- |
+  | Load Active Environment | `.github/workflows/ci.yml` |
+  | Test & Build (Node 22) [PROD] | `.github/workflows/ci.yml` |
+  | Policy Gate | `.github/workflows/policy-gate.yml` |
+  | Gitleaks secret scan | `.github/workflows/gitleaks.yml` |
+  | Analyze (javascript-typescript) | `.github/workflows/codeql.yml` |
+  | SupraOps QA (owner decision 2026-12-26) | `.github/workflows/supraops-qa.yml` |
+  | Fast gates (typecheck + build) (owner 2026-12-27) | `.github/workflows/ci.yml` |
+
   **Verified against the live ruleset 2026-11-09 (#3917).** Ruleset
   `protectmain` (id 25543527) is active with `deletion`,
   `non_fast_forward`, `pull_request`, `required_linear_history`,
@@ -437,7 +449,13 @@ implement.
   be up to date with `main` before merging — the queue rebuilds the
   merge group when `main` moves. Earlier text in this bullet claimed
   strict was false; that is superseded. Re-verify with
-  `gh api repos/<owner>/<repo>/rulesets` before relying on this. The bypass list must be empty, except for
+  `gh api repos/<owner>/<repo>/rulesets` before relying on this.
+  **Bypass final state (verified live 2026-12-26 22:58 EST):**
+  bypass list is empty — Organization admin always-allow was removed
+  by owner decision (nobody skips), SupraOps QA is the sixth required
+  check, enforcement Active; no bypass drift remains. Consequence:
+  no direct-to-main commits, workflow YAML edits via PR only. The
+  bypass list must stay empty, except for
   a documented owner emergency path: an owner bypass is permitted
   only when it files a restore issue in the same action (§18.1
   emergency exception), and the bypass is recorded in the ruleset
@@ -452,6 +470,30 @@ implement.
   ruleset's required checks. Treat the gate as active only after
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
+- **Required checks reality (verified live 2026-12-26).** Until
+  2026-12-26 the `protectmain` ruleset required exactly the five
+  §19.4 checks above; SupraOps QA and Fast gates (typecheck + build)
+  were NOT required and the merge queue merged with them red (proven
+  #8890, #8922, #8938). SupraOps QA was never in the §19.4 spec
+  (verified 2026-11-09, #3917) — not removed by anyone; who/when
+  questions do not arise, and the audit log is Enterprise-gated with
+  no repo trace either way. The `supraops-qa.yml` workflow comment
+  claiming the check is required for the merge queue contradicted
+  the ruleset until the decision below. SupraOps QA's value:
+  `gen:check` generated-artifact drift, definition validator,
+  archive census (successorLess), full verification, and the
+  `qa:supraops` run-all steps (architecture, format, generated
+  tests, knip). **Owner decision made 2026-12-26 22:53 EST: make
+  SupraOps QA required in `protectmain`** (sixth check, §19.4 table
+  above). Consequence, accepted with the decision: merges block
+  while any SupraOps QA step is red — no bypassing the red check
+  to land PRs meanwhile, and the empty bypass list means nobody
+  can skip it. The archive census ratchet baseline had been raised
+  519 -> 575 in #8941 when 56 `superseded-by` markers were stripped
+  from archive files; this PR restores all 56 markers and
+  regenerates the baseline at successorLess 519 (unmarked 504), so
+  the census step passes on the restored count, not a raised
+  baseline. Fast gates remains not required.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
@@ -656,8 +698,9 @@ git fetch origin --prune
 **No routine rebase (owner, 2026-12-26).** Push fixes to the
 same PR branch. Update the branch only when a conflict, stale
 checks, or the merge queue requires it — and then merge main
-into the same branch, never rebase/force-push and never open
-a successor PR:
+into the same branch, never rebase/force-push. Same PR by
+default; a successor only when same-PR is genuinely
+impossible, named as such (§11):
 
 ```bash
 git merge origin/main
@@ -683,7 +726,9 @@ Most merge conflicts in this repository are not real disagreements. Automate the
 
 - **Fragments-first.** Policy Gate check (d) already accepts a `changelog.d/<issue>-<slug>.md` fragment as an alternative to a CHANGELOG.md entry. Prefer the fragment: no two PRs write the same file, so the CHANGELOG race disappears. A direct CHANGELOG.md entry still passes the gate, but append it at the END of Unreleased, never the top (the #1718 prepend race).
 - **Union driver, one file only.** `.gitattributes` gives CHANGELOG.md `merge=union` (both sides' added lines kept). That is correct for an append-only list and forbidden for code: never apply union, ours, or theirs to source, config, workflow, or test files, where a silent side-choice can drop a fix or weaken a gate.
-- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no successor/fresh-branch rescue. The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
+- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no frivolous successor/fresh-branch
+rescue — same PR by default, successor only when same-PR is
+genuinely impossible, named as such (§11). The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
 - **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across updates of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
 - **Agent proposes, human approves.** An agent may resolve a conflict in a commit and run the gate; the merge decision stays human. Files on the never-list (permissions, approvals, spend, evaluation criteria, production config, deploys, unauthorized financial actions) are human-only, always.
 - **Detection is automated, resolution is not.** The conflict-label workflow labels open PRs whose mergeable state turns dirty when main moves. It changes no PR content. No auto-resolution of code conflicts is authorized: no ours/theirs strategies on code, no third-party auto-resolve bots, no rebase bot.
@@ -905,7 +950,7 @@ Queue grouping (issue #4088): the queue groups at most 5 entries per group with 
 
 **`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
-**No routine rebase (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No successor PR.
+**No routine rebase; same PR by default (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816; successor wording corrected by owner 2026-12-26 22:48 EST — the 21:35 directive was over-interpreted as an absolute ban).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No frivolous successor PRs after PRs: a successor is allowed only when same-PR is genuinely impossible — the PR is merged/closed, branch protection blocks the commit, or the branch is contaminated beyond clean removal — and the PR body names that impossibility. Snapshot stacking or a dirty branch that can be cleaned in place is not impossibility.
 
 #### Staleness is the queue's job, not a rebase habit (#3917)
 
