@@ -2,87 +2,50 @@
   "steps": [
     {
       "id": "policy",
-      "command": [
-        "python3",
-        "scripts/ci/policy_gate.py",
-        "--base",
-        "{base}",
-        "--head",
-        "{head}"
-      ],
+      "command": ["python3", "scripts/ci/policy_gate.py", "--base", "{base}", "--head", "{head}"],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
-      "skipIfMissing": [
-        "bodyFile"
-      ]
+      "skipIfMissing": ["bodyFile"]
     },
     {
       "id": "format",
-      "command": [
-        "npm",
-        "run",
-        "qa:format"
-      ],
+      "command": ["npm", "run", "qa:format"],
       "required": true,
       "fix": "Run prettier on changed files"
     },
     {
       "id": "typecheck",
-      "command": [
-        "npm",
-        "run",
-        "typecheck"
-      ],
+      "command": ["npm", "run", "typecheck"],
       "required": true,
       "fix": "Fix type errors at definition"
     },
     {
       "id": "related-tests",
-      "command": [
-        "npx",
-        "vitest",
-        "run",
-        "--changed"
-      ],
+      "command": ["npx", "vitest", "run", "--changed"],
       "required": true,
       "fix": "Fix failing related tests"
     },
     {
       "id": "client-graph",
-      "command": [
-        "npx",
-        "vitest",
-        "run",
-        "tests/client_graph_no_node_8328.test.ts"
-      ],
+      "command": ["npx", "vitest", "run", "tests/client_graph_no_node_8328.test.ts"],
       "required": true,
       "fix": "Client graph imports a blocked or non-allow-listed capability: use its narrow client entry, or add/remove the entry in config/full-verification.json clientImports allow/block (config only, no code change)"
     },
     {
       "id": "gen-check",
-      "command": [
-        "npm",
-        "run",
-        "gen:check"
-      ],
+      "command": ["npm", "run", "gen:check"],
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
     {
       "id": "validator",
-      "command": [
-        "node",
-        "scripts/ci/validate-definitions.mjs"
-      ],
+      "command": ["node", "scripts/ci/validate-definitions.mjs"],
       "required": true,
       "fix": "Fix definition coded DEF_* errors"
     },
     {
       "id": "archive-census",
-      "command": [
-        "node",
-        "scripts/ci/archive-census.mjs"
-      ],
+      "command": ["node", "scripts/ci/archive-census.mjs"],
       "required": true,
       "fix": "Name successor / shrink census"
     },
@@ -104,9 +67,7 @@
       ],
       "required": true,
       "fix": "Run with --body-file <pr-body.md> --title <real title> --labels lane:<lane>,auto-merge; apply every FIX line (body lines, Relevant documents same PR, merge-tree/catalog/migration) before push",
-      "skipIfMissing": [
-        "bodyFile"
-      ]
+      "skipIfMissing": ["bodyFile"]
     },
     {
       "id": "journeys-docker",
@@ -120,11 +81,7 @@
     },
     {
       "id": "enrollment-sim",
-      "command": [
-        "node",
-        "scripts/ci/enrollment-verdict.mjs",
-        "--simulate"
-      ],
+      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }

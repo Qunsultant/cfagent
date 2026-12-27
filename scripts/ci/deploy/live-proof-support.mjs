@@ -26,19 +26,14 @@ export const LIVE_PROOF_CODES = {
  * classification i1|i2|i3}; filename stem must equal id. Duplicate,
  * missing meta, unclassified, empty/missing dir fail closed coded.
  */
-export function discoverJourneys(
-  root = process.cwd(),
-  journeyDir = "e2e/journeys",
-) {
+export function discoverJourneys(root = process.cwd(), journeyDir = "e2e/journeys") {
   let entries;
   try {
     entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
   } catch {
     return {
       journeys: [],
-      failures: [
-        `${LIVE_PROOF_CODES.journeyDiscovery}: journey directory missing: ${journeyDir}`,
-      ],
+      failures: [`${LIVE_PROOF_CODES.journeyDiscovery}: journey directory missing: ${journeyDir}`],
     };
   }
   const files = entries
@@ -49,9 +44,7 @@ export function discoverJourneys(
   const failures = [];
   const seen = new Map();
   if (files.length === 0)
-    failures.push(
-      `${LIVE_PROOF_CODES.journeyDiscovery}: no journeys discovered in ${journeyDir}`,
-    );
+    failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: no journeys discovered in ${journeyDir}`);
   for (const file of files) {
     const text = readFileSync(join(root, journeyDir, file), "utf8");
     const meta = text.match(
@@ -69,9 +62,7 @@ export function discoverJourneys(
         `${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: filename stem != journey id ${id}`,
       );
     if (seen.has(id))
-      failures.push(
-        `${LIVE_PROOF_CODES.journeyDiscovery}: duplicate journey id ${id}`,
-      );
+      failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: duplicate journey id ${id}`);
     seen.set(id, file);
     journeys.push({
       id,
@@ -124,8 +115,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg.startsWith("--"))
-      args[arg.slice(2)] =
-        argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[(i += 1)] : "true";
+      args[arg.slice(2)] = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[(i += 1)] : "true";
   }
   return args;
 }
@@ -135,9 +125,7 @@ export function formatFailureIssue(evidence) {
   const lines = [
     `Automated Docker live proof failed (${evidence.startedAt}, ${evidence.baseUrl}).`,
     "",
-    ...failed.map(
-      (c) => `- ${c.name}: expected ${c.expected}, actual ${c.actual}`,
-    ),
+    ...failed.map((c) => `- ${c.name}: expected ${c.expected}, actual ${c.actual}`),
     "",
     `Counts: ${JSON.stringify(evidence.counts)}`,
     "Evidence: machine-readable live-proof JSON attached by the CI job.",

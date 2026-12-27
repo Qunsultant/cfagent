@@ -61,8 +61,7 @@ export async function runLiveProof({
   healthPollMs = 2_000,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
 } = {}) {
-  if (!baseUrl)
-    throw new Error("baseUrl is required (--base-url / LIVE_PROOF_BASE_URL)");
+  if (!baseUrl) throw new Error("baseUrl is required (--base-url / LIVE_PROOF_BASE_URL)");
   const base = baseUrl.replace(/\/$/, "");
   const authHeaders = {};
   if (token) authHeaders.Authorization = `Bearer ${token}`;
@@ -70,9 +69,7 @@ export async function runLiveProof({
   const checks = [];
   const counts = {};
   const selected = [...new Set(suites ?? [])];
-  const unknown = selected.filter(
-    (suite) => !LIVE_PROOF_SUITES.includes(suite),
-  );
+  const unknown = selected.filter((suite) => !LIVE_PROOF_SUITES.includes(suite));
   const record = (suite, name, expected, actual, pass) =>
     checks.push({ suite, name, expected, actual, pass: Boolean(pass) });
   if (selected.length === 0 || unknown.length > 0) {
@@ -80,9 +77,7 @@ export async function runLiveProof({
       "selection",
       "suite selection",
       `one or more of ${LIVE_PROOF_SUITES.join(",")}`,
-      selected.length === 0
-        ? "empty selection"
-        : `unknown suite(s): ${unknown.join(",")}`,
+      selected.length === 0 ? "empty selection" : `unknown suite(s): ${unknown.join(",")}`,
       false,
     );
     return {
@@ -99,12 +94,7 @@ export async function runLiveProof({
   const wants = (suite) => selected.includes(suite);
 
   const get = async (path, headers = {}) => {
-    const res = await fetchWithTimeout(
-      fetchImpl,
-      `${base}${path}`,
-      { headers },
-      timeoutMs,
-    );
+    const res = await fetchWithTimeout(fetchImpl, `${base}${path}`, { headers }, timeoutMs);
     const text = await res.text();
     let json = null;
     try {
@@ -127,13 +117,7 @@ export async function runLiveProof({
         root.status === 200 && root.text.length > 0,
       );
     } catch (err) {
-      record(
-        "ux",
-        "root serves app shell",
-        "HTTP 200",
-        String(err?.message ?? err),
-        false,
-      );
+      record("ux", "root serves app shell", "HTTP 200", String(err?.message ?? err), false);
     }
 
   // 2. Generated OpenAPI document: Scalar Try-It auth schemes present. (api suite)
@@ -149,9 +133,7 @@ export async function runLiveProof({
         "openapi security schemes",
         "cookieAuth + bearerAuth",
         Object.keys(schemes).sort().join(",") || "none",
-        spec.status === 200 &&
-          Boolean(schemes.cookieAuth) &&
-          Boolean(schemes.bearerAuth),
+        spec.status === 200 && Boolean(schemes.cookieAuth) && Boolean(schemes.bearerAuth),
       );
       record(
         "api",
@@ -174,21 +156,9 @@ export async function runLiveProof({
   if (wants("ux"))
     try {
       const docs = await get("/api/v2/docs");
-      record(
-        "ux",
-        "scalar docs serve",
-        "HTTP 200",
-        `HTTP ${docs.status}`,
-        docs.status === 200,
-      );
+      record("ux", "scalar docs serve", "HTTP 200", `HTTP ${docs.status}`, docs.status === 200);
     } catch (err) {
-      record(
-        "ux",
-        "scalar docs serve",
-        "HTTP 200",
-        String(err?.message ?? err),
-        false,
-      );
+      record("ux", "scalar docs serve", "HTTP 200", String(err?.message ?? err), false);
     }
 
   // 4. Catalogue advertised == MCP callable listing (fail-closed on auth). (mcp suite)
@@ -216,10 +186,7 @@ export async function runLiveProof({
         "catalogue shape",
         "tools/resources/prompts arrays, non-empty",
         `tools=${tools.length} resources=${resources.length} prompts=${prompts.length} HTTP ${cat.status}`,
-        cat.status === 200 &&
-          tools.length > 0 &&
-          resources.length > 0 &&
-          prompts.length > 0,
+        cat.status === 200 && tools.length > 0 && resources.length > 0 && prompts.length > 0,
       );
 
       const rpc = async (method) => {
@@ -239,16 +206,13 @@ export async function runLiveProof({
         );
         return { status: res.status, json: await res.json().catch(() => null) };
       };
-      const sameSet = (a, b) =>
-        JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+      const sameSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
       const listedTools = await rpc("tools/list");
       const listedResources = await rpc("resources/list");
       const listedPrompts = await rpc("prompts/list");
       const callable = {
         tools: (listedTools.json?.result?.tools ?? []).map((t) => t.name),
-        resources: (listedResources.json?.result?.resources ?? []).map(
-          (r) => r.uri,
-        ),
+        resources: (listedResources.json?.result?.resources ?? []).map((r) => r.uri),
         prompts: (listedPrompts.json?.result?.prompts ?? []).map((p) => p.name),
       };
       counts.callableTools = callable.tools.length;
@@ -319,9 +283,7 @@ export async function runLiveProof({
       "journeys",
       "journey discovery",
       ">=1 classified journey, unique ids, filename=id",
-      failures.length
-        ? failures.join("; ")
-        : journeys.map((j) => j.id).join(","),
+      failures.length ? failures.join("; ") : journeys.map((j) => j.id).join(","),
       failures.length === 0 && journeys.length > 0,
     );
     if (failures.length === 0) {
@@ -400,31 +362,23 @@ async function main() {
   const { readFileSync } = await import("node:fs");
   let ivv = {};
   try {
-    ivv =
-      JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci?.ivv ??
-      {};
+    ivv = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci?.ivv ?? {};
   } catch {
     ivv = {};
   }
   const journeyRunner = async (journey) => {
     const { spawnSync } = await import("node:child_process");
-    const run = spawnSync(
-      "npx",
-      ["playwright", "test", journey.file, "--reporter=line"],
-      {
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          LIVE_PROOF_BASE_URL:
-            args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL ?? "",
-        },
+    const run = spawnSync("npx", ["playwright", "test", journey.file, "--reporter=line"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        LIVE_PROOF_BASE_URL: args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL ?? "",
       },
-    );
+    });
     return {
       pass: run.status === 0,
       detail:
-        (run.stdout + run.stderr).trim().split("\n").slice(-3).join(" | ") ||
-        `exit ${run.status}`,
+        (run.stdout + run.stderr).trim().split("\n").slice(-3).join(" | ") || `exit ${run.status}`,
     };
   };
   const evidence = await runLiveProof({
@@ -445,8 +399,7 @@ async function main() {
     suites: selectedSuites,
   });
   const { writeFile } = await import("node:fs/promises");
-  if (args.evidence)
-    await writeFile(args.evidence, `${JSON.stringify(evidence, null, 2)}\n`);
+  if (args.evidence) await writeFile(args.evidence, `${JSON.stringify(evidence, null, 2)}\n`);
   if (evidence.verdict === "fail" && args["issue-body"]) {
     await writeFile(args["issue-body"], `${formatFailureIssue(evidence)}\n`);
   }
