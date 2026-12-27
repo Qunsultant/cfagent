@@ -5,6 +5,5 @@
   "missingSuccessor": 15,
   "deprecatedSuccessor": 21,
   "duplicateExtra": 1,
-  "archiveEqualsLive": 0,
-  "doubleArchive": 20
+  "archiveEqualsLive": 0
 }
