@@ -115,6 +115,7 @@ export function deriveSupraOneProof(
 export function supraOneProofRatchetFailures(proof: SupraOneProof): string[] {
   if (!proof.deltaVsPrior) return [];
   return RATCHET.filter((k) => (proof.deltaVsPrior?.[k] ?? 0) > 0).map(
-    (k) => `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs prior generated artifact (#8719)`,
+    (k) =>
+      `SUPRAONE_PROOF_FAIL ${k} rose +${proof.deltaVsPrior?.[k]} vs prior generated artifact (#8719)`,
   );
 }
