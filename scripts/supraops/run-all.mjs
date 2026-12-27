@@ -18,3 +18,4 @@ execSync(
   { cwd: REPO_ROOT, stdio: "inherit" },
 );
 execSync("npx syncpack lint --config config/syncpackrc.json", { cwd: REPO_ROOT, stdio: "inherit" });
+execSync("npm run qa:spectral", { cwd: REPO_ROOT, stdio: "inherit" });
