@@ -123,16 +123,16 @@ describe("Equity Hub split (#2896)", () => {
   });
 });
 
-import { STOCKHUB_DEFINITION } from "../../../../src/supra/supraexp/hubs/equityhub/stockhubDefinition";
-describe("StockHub definition (#8823)", () => {
+import { EQUITYHUB_DEFINITION } from "../../../../src/supra/supraexp/hubs/equityhub/equityhubDefinition";
+describe("EquityHub definition (#8823)", () => {
   it("one definition: identity, routes, audience", () => {
-    expect(STOCKHUB_DEFINITION.identity.slug).toBe("stock-hub");
-    expect(STOCKHUB_DEFINITION.routes.original).toBe("?tab=stock-hub");
-    expect(STOCKHUB_DEFINITION.routes.generatedV2).toBe("?tab=stock-screener-v2");
-    expect(STOCKHUB_DEFINITION.audience).toBe("consumer");
+    expect(EQUITYHUB_DEFINITION.identity.slug).toBe("equity-hub");
+    expect(EQUITYHUB_DEFINITION.routes.original).toBe("?tab=stock-hub");
+    expect(EQUITYHUB_DEFINITION.routes.generatedV2).toBe("?tab=stock-screener-v2");
+    expect(EQUITYHUB_DEFINITION.audience).toBe("consumer");
   });
   it("114 sections, ctrlK derived", () => {
-    expect(STOCKHUB_DEFINITION.sections.length).toBe(114);
-    expect(STOCKHUB_DEFINITION.ctrlK.length).toBeGreaterThan(0);
+    expect(EQUITYHUB_DEFINITION.sections.length).toBe(114);
+    expect(EQUITYHUB_DEFINITION.ctrlK.length).toBeGreaterThan(0);
   });
 });
