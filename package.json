@@ -54,6 +54,7 @@
     "qa:architecture": "node scripts/supraops/architecture-check.mjs",
     "qa:supraops": "node scripts/supraops/run-all.mjs",
     "proof:live": "node scripts/ci/deploy/live-proof.mjs",
+    "proof:journeys:dry": "node scripts/ci/deploy/live-proof.mjs --dry-run --suites docker,api,mcp,ux,journeys",
     "qa:jscpd": "jscpd src --config config/jscpd.json --min-lines 20 --reporters console --threshold 100",
     "qa:spectral": "spectral lint --ruleset config/spectral.yaml docs/openapi.yaml || true",
     "qa:syncpack": "syncpack lint --config config/syncpackrc.json",

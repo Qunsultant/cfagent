@@ -30,6 +30,17 @@
       "tagPrefix": "v0.1.",
       "ciWorkflowName": "Continuous Integration & Test Verification"
     },
+    "ivv": {
+      "_comment": "#8800 one IVV selection home: suites all/one/some, required=false until CISO ack + Docker journey leg green; journeys parameterized from nav-config + service surfaces, never hand list.",
+      "required": false,
+      "suites": ["docker", "api", "mcp", "ux", "journeys"],
+      "smokeJourneyIds": ["equityhub", "all-surfaces"],
+      "healthPath": "/api/v2/health",
+      "healthTimeoutMs": 120000,
+      "healthPollMs": 2000,
+      "journeyDir": "e2e/journeys",
+      "surfaces": ["ux", "chat", "copilot", "autopilot", "scheduler", "webhook", "api", "mcp"]
+    },
     "fetchDepth": 50,
     "checkoutFetchDepth": 1,
     "dedupWindowHours": 24,

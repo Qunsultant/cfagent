@@ -79,7 +79,7 @@ describe("IVV live proof harness (#8614)", () => {
   });
 
   it("fails closed on unknown or empty suite selection (#8744)", async () => {
-    for (const suites of [["journeys"], []]) {
+    for (const suites of [["nope"], []]) {
       const evidence = await runLiveProof({
         baseUrl: "http://localhost:8787",
         fetchImpl: fakeFetch(["a"], ["a"]),

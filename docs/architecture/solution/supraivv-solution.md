@@ -111,7 +111,7 @@ census at main `00ef6bf1f`, not coverage proof.
 | Autopilot | Flat manual tests (21 files matching `autopilot`) + rendered snapshot | Related tests when selected | No live autopilot run proof; no journey suite |
 | Scheduler (SupraTik) | Mirrored `tests/supra/supratik/` suites + 2 flat files matching `scheduler`; SupraTik is the one scheduler service | Related tests when selected | No live schedule-fire proof in Docker harness; cron/deploy cutover still owner decision |
 | Webhooks (inbound/outbound, Slack) | Flat manual tests (14 files matching `webhook`: fail-closed, SSRF, replay, settlement) | Related tests when selected | No live webhook delivery/ingress proof in Docker harness |
-| Journeys (all/one/some) | Spec recorded on #8614; CISO verdict: `ci.ivv` in `config/quality-gates.json`, suites journeys/api/mcp, selection all/only/except/related+smoke, related+smoke required PR/merge, all nightly/manual/docker-live | **Not landed** | `ci.ivv` config + Playwright journey inventory + required-ness are the closing mechanism, CISO #7770/#7772 verdict, COO plug-in |
+| Journeys (all/one/some) | #8800 landed: `ci.ivv` in `config/quality-gates.json` (suites docker/api/mcp/ux/journeys, `required=false` until CISO ack), parameterized generated journeys `e2e/journeys/` (equityhub i3 + all-surfaces from nav-config routes + service surfaces), discovery/runner/docker-health fail closed coded (`LIVE_PROOF_*`) | Dry-run + contract proof in CI; execution on Docker leg | Docker/Chrome execution proof + CISO #7770/#7772 required-ness verdict |
 
 Selectable proof now (#8744): `npm run proof:live -- --suites api,mcp,ux`
 (all default; one or some by naming them; unknown/empty fails closed
