@@ -38,7 +38,7 @@ import {
   grantTrialExtension,
   renderShareMessage,
   trialExtensionSummary,
-} from "../src/services/referralTrialExtensions";
+} from "@supra/soc";
 
 const REFERRER = "alice";
 const TENANT = "tenant-alice";
