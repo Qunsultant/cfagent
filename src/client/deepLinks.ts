@@ -25,6 +25,8 @@ import { getRegisteredCopilots } from "./chat/copilotRegistry";
 import { navConfigData } from "@supra/exp/config";
 import {
   DEEP_LINK_ACTIONS,
+  GENERATED_ACTION_URLS,
+  GENERATED_NAV_URLS,
   type DeepLinkActionId,
   type DeepLinkActionTarget,
 } from "./deepLinks.generated";
@@ -147,7 +149,8 @@ export function deepLinkHref(link: DeepLink): string {
 
 /** URL string for one nav node. */
 export function deepLinkHrefForNavNode(parentId: string | null, id: string): string {
-  return deepLinkHref(deepLinkForNavNode(parentId, id));
+  const generated = (GENERATED_NAV_URLS as Record<string, string>)[navNodeKey(parentId, id)];
+  return generated ?? deepLinkHref(deepLinkForNavNode(parentId, id));
 }
 
 /**
@@ -206,7 +209,12 @@ export function actionLink(id: DeepLinkActionId, extraParams?: Record<string, st
 
 /** URL string for one generated action id, plus extra params (#7494). */
 export function actionHref(id: DeepLinkActionId, extraParams?: Record<string, string>): string {
-  return deepLinkHref(actionLink(id, extraParams));
+  const generated = (GENERATED_ACTION_URLS as Record<string, string>)[id];
+  if (!generated) return deepLinkHref(actionLink(id, extraParams));
+  if (!extraParams || Object.keys(extraParams).length === 0) return generated;
+  const params = new URLSearchParams(generated.slice(1));
+  for (const [k, v] of Object.entries(extraParams)) params.set(k, v);
+  return `?${params.toString()}`;
 }
 
 export interface DeepLinkCatalogEntry {
@@ -246,12 +254,14 @@ export function buildDeepLinkCatalog(
       const hasSubItems = (node.subItems?.length ?? 0) > 0;
       if (!isDestinationLessMenuParent(node.id, hasSubItems)) {
         const link = deepLinkForNavNode(parentId, node.id);
+        const key = navNodeKey(parentId, node.id);
+        const baseHref = deepLinkHref(link);
         entries.push({
           parentId,
           id: node.id,
-          key: navNodeKey(parentId, node.id),
+          key,
           link,
-          href: deepLinkHref(link),
+          href: `${baseHref}${baseHref.includes("?") ? "&" : "?"}nav=${encodeURIComponent(key)}`,
         });
       }
       if (hasSubItems) {
