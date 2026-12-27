@@ -4,7 +4,7 @@
   "retentionDays": 7,
   "totals": {
     "errors": 0,
-    "warnings": 1368
+    "warnings": 1320
   },
   "byRule": {
     "info-contact": {
@@ -33,7 +33,7 @@
     },
     "operation-operationId": {
       "errors": 0,
-      "warnings": 442
+      "warnings": 394
     },
     "operation-tag-defined": {
       "errors": 0,
