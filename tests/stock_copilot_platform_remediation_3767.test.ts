@@ -1,15 +1,23 @@
 import { describe, it, expect, vi } from "vitest";
-import {
-  remediatePlatformGaps,
-} from "../src/services/stockCopilotIntrospection";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
+import { remediatePlatformGaps } from "../src/services/stockCopilotIntrospection";
 import {
   STOCK_COPILOT_MCP_STEERING,
   buildOrchestratorSystemPrompt,
 } from "../src/agents/chatPrompt";
-import {
-  GetPaymentBudgetCommand,
-  StockCopilotRemediateGapsCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { StockCopilotRemediateGapsCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 
@@ -17,8 +25,12 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
   describe("Sub-Issue #3767: Platform Architecture Grounding (No Kafka Invariant)", () => {
     it("STOCK_COPILOT_MCP_STEERING contains explicit Cloudflare DO/Queues runtime invariant forbidding Kafka", () => {
       expect(STOCK_COPILOT_MCP_STEERING).toContain("ARCHITECTURAL RUNTIME INVARIANT");
-      expect(STOCK_COPILOT_MCP_STEERING).toContain("Cloudflare Workers, Durable Objects (DO-SQLite), D1, KV, and Cloudflare Queues");
-      expect(STOCK_COPILOT_MCP_STEERING).toContain("There is NO Kafka, RabbitMQ, Celery, SQS, or Redis");
+      expect(STOCK_COPILOT_MCP_STEERING).toContain(
+        "Cloudflare Workers, Durable Objects (DO-SQLite), D1, KV, and Cloudflare Queues",
+      );
+      expect(STOCK_COPILOT_MCP_STEERING).toContain(
+        "There is NO Kafka, RabbitMQ, Celery, SQS, or Redis",
+      );
       expect(STOCK_COPILOT_MCP_STEERING).toContain("Never hallucinate Kafka");
     });
 
@@ -43,17 +55,17 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
 
   describe("Sub-Issue #3768: Payment Budget Tool Availability (tool_openaimp_get_payment_budget)", () => {
     it("GetPaymentBudgetCommand is registered with correct permissions and schema", () => {
-      const cmd = new GetPaymentBudgetCommand();
-      expect(cmd.name).toBe("get_payment_budget");
-      expect(MCP_TOOL_SCOPES["get_payment_budget"]).toBe("mcp:payments");
+      const cmd = payOp("mcp_pay_get_payment_budget");
+      expect(cmd.name).toBe("mcp_pay_get_payment_budget");
+      expect(MCP_TOOL_SCOPES["mcp_pay_get_payment_budget"]).toBe("mcp:payments");
 
       // Verify registry contains get_payment_budget
-      const g1Commands = MESH_TOOL_FAMILIES.find((r) => r.name === "Mesh door MCP commands (G1)");
-      expect(g1Commands?.commands).toContain("get_payment_budget");
+      const payFamily = MESH_TOOL_FAMILIES.find((r) => r.id === "suprapay-gateway-doors");
+      expect(payFamily?.toolNames).toContain("mcp_pay_get_payment_budget");
     });
 
     it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaDoor with default or custom parameters", async () => {
-      const cmd = new GetPaymentBudgetCommand();
+      const cmd = payOp("mcp_pay_get_payment_budget");
       const mockEnv = {
         PAYMENTS_AGENT: {
           idFromName: vi.fn(() => ({})),
@@ -75,12 +87,16 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
 
       const res = await cmd.execute({}, context as any);
       expect(res.allowed).toBe(true);
-      expect(auditMock).toHaveBeenCalledWith("get_payment_budget", "mcp", expect.objectContaining({
-        actingLogin: "trader_test",
-        operation: "paid_options_screener",
-        amountCents: 5,
-        allowed: true,
-      }));
+      expect(auditMock).toHaveBeenCalledWith(
+        "mcp_pay_get_payment_budget",
+        "mcp",
+        expect.objectContaining({
+          actingLogin: "trader_test",
+          operation: "paid_options_screener",
+          amountCents: 5,
+          allowed: true,
+        }),
+      );
     });
   });
 
@@ -123,7 +139,9 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       expect(result.summary).toContain("0/4 successful");
 
       // Architecture grounding confirms zero Kafka
-      expect(result.architectureGrounding).toContain("Zero external message broker dependency (no Kafka, RabbitMQ, Celery, SQS, or Redis)");
+      expect(result.architectureGrounding).toContain(
+        "Zero external message broker dependency (no Kafka, RabbitMQ, Celery, SQS, or Redis)",
+      );
       expect(result.summary).toContain("Platform Gaps Remediation Report");
     });
 
@@ -146,10 +164,14 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       // #3787: with no env binding nothing was remediated — the
       // command reports that honestly instead of claiming success.
       expect(result.remediated).toBe(false);
-      expect(auditMock).toHaveBeenCalledWith("stock_copilot_remediate_gaps", "mcp", expect.objectContaining({
-        actingLogin: "trader_test",
-        remediated: false,
-      }));
+      expect(auditMock).toHaveBeenCalledWith(
+        "stock_copilot_remediate_gaps",
+        "mcp",
+        expect.objectContaining({
+          actingLogin: "trader_test",
+          remediated: false,
+        }),
+      );
     });
   });
 });

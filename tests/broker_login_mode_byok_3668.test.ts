@@ -8,10 +8,16 @@ import ReactDOMServer from "react-dom/server";
 import { SettingsMenu } from "../src/client/BrokerDynamicMenu";
 import { ToastProvider } from "../src/client/components/ui";
 import { ToolResultView } from "../src/client/chat/ToolResultView";
-import { getTradingAgentConfig, TRADING_AGENT_CONFIG_BASELINE } from "../src/config/tradingAgentConfig";
+import {
+  getTradingAgentConfig,
+  TRADING_AGENT_CONFIG_BASELINE,
+} from "../src/config/tradingAgentConfig";
 import { executeTradingTool } from "../src/supra/supraexe/doors/tradingMcpTools";
 import type { McpToolContext } from "../src/patterns/interfaces";
-import { setTenantProvidersStateForTest, resetTenantProvidersStateForTest } from "../src/client/tenantProviders";
+import {
+  setTenantProvidersStateForTest,
+  resetTenantProvidersStateForTest,
+} from "../src/client/tenantProviders";
 import { setBrokerEnvironmentForTest } from "../src/client/brokerEnvironment";
 
 function textOf(html: string): string {
@@ -107,7 +113,7 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
       } as any;
 
       const result: any = await executeTradingTool(
-        "propose_stock_trade",
+        "mcp_exe_propose_stock_trade",
         {
           symbol: "AAPL",
           action: "BUY",
@@ -121,7 +127,7 @@ describe("Issue #3668: Broker Login, Mode Switching, BYOK & Neutral Drafting", (
       expect(tradingCalls[0].input.provider).toBe("alpaca");
       expect(result.status).toBe("pending_approval");
       expect(mockAudit).toHaveBeenCalledWith(
-        "propose_stock_trade",
+        "mcp_exe_propose_stock_trade",
         "mcp",
         expect.objectContaining({
           symbol: "AAPL",

@@ -16,7 +16,7 @@
  *   gets the same explicit rejection instead of depending on the factory
  *   throw — and no DID attestation is minted for an unresolvable gateway.
  *
- * Sibling creation paths were surveyed: the MCP `draft_payment` command
+ * Sibling creation paths were surveyed: the MCP `mcp_pay_draft_payment` command
  * and the NLQ `draftPayment` tool constrain `gateway` with a zod enum at
  * the tool boundary (wired as the AI SDK input schema via mcpAdapter),
  * and the confirm paths only read the gateway from the stored row. The
@@ -405,13 +405,13 @@ describe("Source pins (#156)", () => {
     // src/supra/supravia/adapters/orchestratorWorkerHost.ts to src/server/routes/handlers/payments.ts — the pin
     // follows the ownership. #1690 moved the row write from a route
     // INSERT into the draft_payment command (ORM), so the pin now
-    // anchors validation before the executeMCPTool("draft_payment")
+    // anchors validation before the executeMCPTool("mcp_pay_draft_payment")
     // call — the same guarantee (400 before any row is written), with
     // the new owner. The route's gateway 400 still precedes the call
     // because the draft command does not validate the gateway itself.
     const routes = src("server/routes/handlers/payments.ts");
     const start = routes.indexOf('"/payments/create"');
-    const callIdx = routes.indexOf('executeDomainMcpTool("draft_payment"', start);
+    const callIdx = routes.indexOf('executeDomainMcpTool("mcp_pay_draft_payment"', start);
     expect(callIdx).toBeGreaterThan(start);
     const block = routes.slice(start, callIdx);
     expect(block).toContain("isSupportedGateway(gatewayInput)");

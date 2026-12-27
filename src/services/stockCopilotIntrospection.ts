@@ -158,7 +158,7 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
         "Ingests real-time bars, quotes, and market feeds across regular and extended sessions.",
       tools: [
         {
-          name: "get_trading_quote",
+          name: "mcp_exe_get_trading_quote",
           description: "Real-time market quote and bid/ask spread retrieval.",
           role: "Market data retrieval for active universe symbols.",
         },

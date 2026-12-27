@@ -34,7 +34,7 @@ const catalogue = {
   channels: ["slack", "email", "webhook", "social"],
   doors: [
     {
-      name: "pub_door_catalogue",
+      name: "mcp_pub_door_catalogue",
       surface: "api",
       path: "/api/v2/pub/door",
       description: "SupraPub delivery door catalogue.",
@@ -42,7 +42,7 @@ const catalogue = {
   ],
   operations: [
     {
-      name: "pub_door_catalogue",
+      name: "mcp_pub_door_catalogue",
       description: "SupraPub delivery door catalogue.",
       method: "get",
       path: "/api/v2/pub/door",
@@ -51,7 +51,7 @@ const catalogue = {
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
     },
     {
-      name: "pub_send",
+      name: "mcp_pub_send",
       description: "Send one delivery.",
       method: "post",
       path: "/api/v2/pub/send",
@@ -75,8 +75,7 @@ const invokeMock = vi.fn(async () => ({ ok: true, status: "delivered" }));
 
 vi.mock("../src/client/suprapubApi", () => ({
   fetchSupraPubDoorCatalogue: () => fetchCatalogueMock(),
-  invokeSupraPubOperation: (...args: unknown[]) =>
-    invokeMock(...(args as [never, never])),
+  invokeSupraPubOperation: (...args: unknown[]) => invokeMock(...(args as [never, never])),
   isSupraPubUnauthenticated: (err: unknown) =>
     err instanceof FakeSupraPubApiError && err.status === 401,
 }));
@@ -108,13 +107,11 @@ async function render() {
 describe("SupraPub generated surface (#7858, schema-driven since #7889)", () => {
   it("renders a generated section per catalogue operation and links settings surfaces", async () => {
     await render();
-    expect(container.textContent).toContain("pub_door_catalogue");
+    expect(container.textContent).toContain("mcp_pub_door_catalogue");
     expect(container.textContent).toContain("Run pub_door_catalogue");
-    expect(container.textContent).toContain("pub_send");
+    expect(container.textContent).toContain("mcp_pub_send");
     expect(container.textContent).toContain("Run pub_send");
-    const sendSection = container.querySelector(
-      '[data-section-id="suprapub.pub_send"]',
-    );
+    const sendSection = container.querySelector('[data-section-id="suprapub.pub_send"]');
     expect(sendSection).not.toBeNull();
     expect(sendSection!.querySelector("#root_channel")).not.toBeNull();
     expect(sendSection!.querySelector("#root_text")).not.toBeNull();
@@ -136,15 +133,13 @@ describe("SupraPub generated surface (#7858, schema-driven since #7889)", () => 
   });
 
   it("load failure offers retry and recovers", async () => {
-    fetchCatalogueMock.mockRejectedValueOnce(
-      new Error("Door catalogue unavailable.") as never,
-    );
+    fetchCatalogueMock.mockRejectedValueOnce(new Error("Door catalogue unavailable.") as never);
     await render();
     expect(container.textContent).toContain("Door catalogue unavailable.");
     const retry = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("Try again"),
     ) as HTMLButtonElement;
     await act(async () => retry.click());
-    expect(container.textContent).toContain("pub_door_catalogue");
+    expect(container.textContent).toContain("mcp_pub_door_catalogue");
   });
 });

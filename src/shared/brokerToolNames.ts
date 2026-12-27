@@ -24,8 +24,8 @@ export type BrokerGenericCapability =
 /** Neutral MCP tool per generic capability, without the `tool_openaimp_` prefix. */
 export const NEUTRAL_BROKER_TOOL_NAMES: Record<BrokerGenericCapability, string> = {
   quote: "market_data_get_quote",
-  positions: "get_trading_positions",
-  accounts: "get_trading_accounts",
+  positions: "mcp_exe_get_trading_positions",
+  accounts: "mcp_exe_get_trading_accounts",
   preview: "broker_order_preview",
   orders: "broker_orders_list",
   cancel: "broker_order_cancel",

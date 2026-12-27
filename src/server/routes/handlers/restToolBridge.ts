@@ -21,6 +21,7 @@
  * importing this module registers nothing.
  */
 import { DOMAIN_MCP_TOOLS } from "../../../services/platformDomainCommands";
+import { isSupraPayToolName, SUPRAPAY_HANDLERS } from "@supra/pay";
 import { DetailedBusinessError } from "../../../outcomes/outcomeAspects";
 import { executeMcpToolCommand, findMcpTool } from "../../../services/mcpToolDispatch";
 import type { DatabaseORM } from "../../../orm";
@@ -70,6 +71,11 @@ export async function runRestTool(
   input: Record<string, unknown>,
   parts: RestToolParts,
 ): Promise<unknown> {
+  // #8030 successor: SupraPay operations are one-definitions, not
+  // domain commands; dispatch directly to the core handler.
+  if (isSupraPayToolName(name)) {
+    return SUPRAPAY_HANDLERS[name](input, restToolContext(parts));
+  }
   const command = findMcpTool(DOMAIN_MCP_TOOLS, name);
   if (!command) {
     throw new DetailedBusinessError(

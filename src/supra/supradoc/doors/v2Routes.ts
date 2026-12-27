@@ -1,4 +1,4 @@
-import { readDoorInput } from "@supra/via/doors";
+import { readGatewayInput } from "@supra/via/gateway";
 /** SupraDoc V2 door: transport only. One core, one schema home
  * (src/supra/supradoc/doors/schema.ts) shared with the MCP door;
  * coded outcomes map to HTTP via supraDocHttpStatus — never 200 on failure. */
@@ -43,7 +43,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
 
   async function run(
     c: never,
-    op: "generate_report_asset" | "list_report_assets" | "get_report_asset",
+    op: "mcp_doc_generate_report_asset" | "mcp_doc_list_report_assets" | "mcp_doc_get_report_asset",
     body: unknown,
   ) {
     const ctx = c as {
@@ -102,7 +102,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
     async (c) => {
       if (!guard(c as never))
         return c.json(unauthenticated, supraDocHttpStatus(unauthenticated)) as never;
-      const parsedInput = await readDoorInput(c.req.raw);
+      const parsedInput = await readGatewayInput(c.req.raw);
       if (parsedInput.ok === false) {
         const result = {
           ok: false as const,
@@ -111,7 +111,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         };
         return c.json(result, supraDocHttpStatus(result)) as never;
       }
-      return run(c as never, "generate_report_asset", parsedInput.input) as never;
+      return run(c as never, "mcp_doc_generate_report_asset", parsedInput.input) as never;
     },
   );
 
@@ -129,7 +129,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         ...codedResponses,
       },
     }),
-    async (c) => run(c as never, "list_report_assets", {}) as never,
+    async (c) => run(c as never, "mcp_doc_list_report_assets", {}) as never,
   );
 
   app.openapi(
@@ -147,6 +147,6 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         ...codedResponses,
       },
     }),
-    async (c) => run(c as never, "get_report_asset", { key: c.req.param("key") }) as never,
+    async (c) => run(c as never, "mcp_doc_get_report_asset", { key: c.req.param("key") }) as never,
   );
 }
