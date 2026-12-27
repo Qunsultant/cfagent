@@ -2,7 +2,14 @@
   "steps": [
     {
       "id": "policy",
-      "command": ["python3", "scripts/ci/policy_gate.py", "--base", "{base}", "--head", "{head}"],
+      "command": [
+        "python3",
+        "scripts/ci/policy_gate.py",
+        "--base",
+        "{base}",
+        "--head",
+        "{head}"
+      ],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
       "skipIfMissing": ["bodyFile"]
@@ -27,7 +34,12 @@
     },
     {
       "id": "client-graph",
-      "command": ["npx", "vitest", "run", "tests/client_graph_no_node_8328.test.ts"],
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "tests/client_graph_no_node_8328.test.ts"
+      ],
       "required": true,
       "fix": "Client graph imports a blocked or non-allow-listed capability: use its narrow client entry, or add/remove the entry in config/full-verification.json clientImports allow/block (config only, no code change)"
     },
@@ -71,9 +83,25 @@
     },
     {
       "id": "journeys-dry",
-      "command": ["node", "scripts/ci/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
+      "command": [
+        "node",
+        "scripts/ci/deploy/live-proof.mjs",
+        "--suite",
+        "journeys",
+        "--dry-run"
+      ],
       "required": true,
       "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+    },
+    {
+      "id": "journeys-docker",
+      "command": [
+        "bash",
+        "-c",
+        "docker compose up -d --build --no-deps suprahub && LIVE_PROOF_BASE_URL=http://localhost:8787 npm run proof:journeys -- --base-url http://localhost:8787 --health-timeout-ms 600000; rc=$?; if [ $rc -ne 0 ]; then docker compose logs --tail=100 suprahub; fi; docker compose down -v; exit $rc"
+      ],
+      "required": true,
+      "fix": "Docker journeys failed: health /api/v2/health or screener scanned>0 journey; fix app/journey, never skip"
     },
     {
       "id": "enrollment-sim",
@@ -137,5 +165,6 @@
       "src/supra/suprares/doors/**",
       "src/supra/suprares/adapters/**"
     ]
-  }
+  },
+  "output": { "maxBufferBytes": 67108864, "failureTailChars": 8000 }
 }
