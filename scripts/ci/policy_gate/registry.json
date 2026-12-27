@@ -1,1 +1,1 @@
-{"checks":[{"id":"body-fields","module":"body","fields":["RCA:","Shapes:","Gate:","Proof:","Census:"]}]}
+{"checks": [{"id": "body-fields", "module": "body", "fields": ["RCA:", "Shapes:", "Gate:", "Proof:", "Census:"]}, {"id": "grandfather", "module": "grandfather", "fields": ["Grandfather:"]}]}
