@@ -46,7 +46,9 @@ const base = {
   execution: "sync" as const,
 };
 
-function handlerFor(name: "list_report_assets" | "get_report_asset" | "generate_report_asset") {
+function handlerFor(
+  name: "mcp_doc_list_report_assets" | "mcp_doc_get_report_asset" | "mcp_doc_generate_report_asset",
+) {
   return async (input: Record<string, unknown>, context: McpToolContext) => {
     const actingLogin = context.actingLogin?.() ?? "";
     await recordDoorHop(context, name);
@@ -63,44 +65,41 @@ export const SUPRADOC_DOORS: readonly AnyOperationDeclaration[] = [
   defineOperation({
     ...base,
     operation: "list_report_assets",
-    apiName: "list_report_assets",
-    mcpName: "list_report_assets",
     method: "get",
     path: "/api/v2/supradoc/assets",
     description: "List acting user's SupraDoc report assets, owner-scoped. Direct in-process.",
     schema: { input: { tool: SupraDocListInput } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
-    audit: { event: "list_report_assets" },
-    service: { name: "supradoc.list_report_assets", execute: handlerFor("list_report_assets") },
+    audit: { event: "mcp_doc_list_report_assets" },
+    service: {
+      name: "supradoc.list_report_assets",
+      execute: handlerFor("mcp_doc_list_report_assets"),
+    },
   }),
   defineOperation({
     ...base,
     operation: "get_report_asset",
-    apiName: "get_report_asset",
-    mcpName: "get_report_asset",
     method: "get",
     path: "/api/v2/supradoc/assets/{key}",
     description: "Get one SupraDoc report asset by key, owner-scoped. Direct in-process.",
     schema: { input: { tool: SupraDocGetInput } },
     permission: { scope: "mcp:read", mode: "session", hitl: "none" },
-    audit: { event: "get_report_asset" },
-    service: { name: "supradoc.get_report_asset", execute: handlerFor("get_report_asset") },
+    audit: { event: "mcp_doc_get_report_asset" },
+    service: { name: "supradoc.get_report_asset", execute: handlerFor("mcp_doc_get_report_asset") },
   }),
   defineOperation({
     ...base,
     operation: "generate_report_asset",
-    apiName: "generate_report_asset",
-    mcpName: "generate_report_asset",
     method: "post",
     path: "/api/v2/supradoc/generate",
     description:
       "Generate SupraDoc report asset from canonical payload, formats selectable. Direct in-process, no SupraFlo.",
     schema: { input: { tool: SupraDocGenerateMcpInput } },
     permission: { scope: "mcp:write", mode: "session", hitl: "none" },
-    audit: { event: "generate_report_asset" },
+    audit: { event: "mcp_doc_generate_report_asset" },
     service: {
       name: "supradoc.generate_report_asset",
-      execute: handlerFor("generate_report_asset"),
+      execute: handlerFor("mcp_doc_generate_report_asset"),
     },
   }),
 ];

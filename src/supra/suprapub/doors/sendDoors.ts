@@ -1,7 +1,7 @@
 /**
  * SupraPub send door operation (#7858, #7579 slice 6): the one
  * real delivery operation behind REST `POST /api/v2/pub/send`
- * and MCP `pub_send`, generated from the operations registry
+ * and MCP `mcp_pub_send`, generated from the operations registry
  * (./operations.ts) — one strict field-level Zod input schema
  * and one strict output schema for both surfaces. Short
  * capability slug standard (owner ruling 2026-12-12).
@@ -68,7 +68,7 @@ import type { DeliveryTransportPort } from "../ports/transportPorts";
 
 /** The one door definition; registry and catalogue derive from it. */
 export const SUPRAPUB_SEND_DOOR = {
-  name: "pub_send",
+  name: "mcp_pub_send",
   path: "/api/v2/pub/send",
   description:
     "SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured).",

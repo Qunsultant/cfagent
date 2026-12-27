@@ -12,14 +12,13 @@ import type { Env } from "../../types";
 import type { GatewayCaller } from "@supra/via/gateway";
 
 type V2HonoEnv = { Bindings: Env; Variables: { caller: GatewayCaller | null } };
-import { registerApiOperations } from "@supra/via/gateway";
+import { readGatewayInput, registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../../api/v2/schemas";
-import { readDoorInput } from "../supravia/core/doorInput";
 
 export function registerV2SupraPayRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   registerApiOperations(app, SUPRAPAY_OPERATIONS, {
     tags: ["SupraPay"],
     errorSchema: V2ErrorSchema,
-    readInput: readDoorInput,
+    readInput: readGatewayInput,
   });
 }

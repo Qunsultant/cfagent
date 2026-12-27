@@ -3,11 +3,11 @@
  * #8388 corrected homes): the transaction snap dispatch alone
  * is SupraPub — one strict field-level Zod input + output
  * schema generating REST `/api/v2/pub/slack-transaction-snaps`
- * and MCP `pub_slack_transaction_snap` from
+ * and MCP `mcp_pub_slack_transaction_snap` from
  * SUPRAPUB_DOOR_OPERATIONS, executing through the SupraPub
  * snapDoor (no meshDoors, no DO). The pre-trade approval
  * ticket is a SupraExe Declared Door
- * (`slack_send_pre_trade_approval`, #8388); snap/capture/scrape
+ * (`mcp_exe_slack_send_pre_trade_approval`, #8388); snap/capture/scrape
  * are SupraRSI Browser Declared Doors. Caller-supplied
  * humanApproved is removed — approval state is never
  * caller-asserted.

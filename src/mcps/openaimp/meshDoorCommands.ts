@@ -9,9 +9,9 @@
  *     scheduled-goal catalogue through the ScheduledAgent door.
  *   - `trigger_scheduled_goal` (mcp:write)   — trigger one goal;
  *     the returned tick is the agent's real outcome.
- *   - `check_payment_budget`  (mcp:payments) — PaymentsAgent budget
+ *   - `mcp_pay_check_payment_budget`  (mcp:payments) — PaymentsAgent budget
  *     verdict for a proposed spend, against the orchestrator bucket.
- *   - `get_payments_overview` (mcp:payments) — today's spend +
+ *   - `mcp_pay_get_payments_overview` (mcp:payments) — today's spend +
  *     recent payments, read through PaymentsAgent.
  *
  * The commands are thin by design (doors-and-layers §11.1): resolve
@@ -28,15 +28,15 @@
  *
  * Batch B (#2349) adds seven commands over the TradingAgent and
  * ReportAssetAgent doors, each also declaring exactly one scope:
- *   - `propose_stock_trade`   (mcp:trade) — create a stock trade
+ *   - `mcp_exe_propose_stock_trade`   (mcp:trade) — create a stock trade
  *     proposal (preview only; the result is a pending-approval
  *     proposal, never a placed order).
- *   - `propose_options_trade` (mcp:trade) — create an options
+ *   - `mcp_exe_propose_options_trade` (mcp:trade) — create an options
  *     trade proposal (preview only).
- *   - `get_trading_accounts`  (mcp:read)  — the acting user's
+ *   - `mcp_exe_get_trading_accounts`  (mcp:read)  — the acting user's
  *     broker accounts through TradingAgent.
- *   - `get_trading_positions` (mcp:read)  — their positions.
- *   - `get_trading_quote`     (mcp:read)  — a symbol quote.
+ *   - `mcp_exe_get_trading_positions` (mcp:read)  — their positions.
+ *   - `mcp_exe_get_trading_quote`     (mcp:read)  — a symbol quote.
  *   Report tools are RETIRED as commands (#8358): list/get/generate
  *   report assets are SupraDoc Declared Doors
  *   (src/supra/supradoc/doors/mcpTools.ts), mcp:read/mcp:read/mcp:write.
@@ -47,15 +47,15 @@
  *
  * Batch D (#2375, S9/G4) adds three commands over the approval
  * door, each also declaring exactly one scope:
- *   - `start_trade_approval`    (mcp:trade) — submit an existing
+ *   - `mcp_exe_start_trade_approval`    (mcp:trade) — submit an existing
  *     proposal (orderId) to the approval door: starts the durable
  *     TradingTradeWorkflow run that waits for the human decision.
  *     Places nothing.
- *   - `decide_trade_approval`   (mcp:trade) — deliver the human's
+ *   - `mcp_exe_decide_trade_approval`   (mcp:trade) — deliver the human's
  *     approved/rejected decision to that run. The schema carries
  *     NO identity field: the authorizer DID is derived server-side
  *     from the acting identity by the door.
- *   - `get_trade_approval_status` (mcp:read) — the run's status
+ *   - `mcp_exe_get_trade_approval_status` (mcp:read) — the run's status
  *     from the TRADE_WORKFLOW binding's own status surface.
  * The synchronous settle (executeApprovedOrder) still has no
  * command: it is reached only by the workflow's settle step.
@@ -72,7 +72,7 @@
  * Batch F (#2581) options tools are RETIRED as commands (#8127):
  * run_options_strategy_screen + options_copilot_stage_control are
  * direct SupraRes doors (optionsCopilotMcpTools.ts), mcp:write:
- *   - `run_options_strategy_screen` (mcp:write) — screen
+ *   - `mcp_res_run_options_strategy_screen` (mcp:write) — screen
  *     options strategies over a universe by structured
  *     constraints (catalog strategy type, max loss, min
  *     profit, reward/risk, DTE window) through the door: the

@@ -192,8 +192,6 @@ function defineSupraPubOperation(args: {
     capability: "suprapub",
     slug: "pub",
     operation: args.operation,
-    apiName: supraPubMcpToolName(args.operation),
-    mcpName: supraPubMcpToolName(args.operation),
     method: args.method,
     path: args.path,
     description: args.description,

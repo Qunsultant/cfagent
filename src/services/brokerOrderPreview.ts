@@ -8,7 +8,7 @@
  * the `mas_trades` draft row, and those steps need the route's host context.
  * So this tool answers "what would this order look like at my broker?", not
  * "create an approvable draft". Creating one stays on the ticket/route path
- * and on `propose_stock_trade` -> approval, which keeps the execute gate
+ * and on `mcp_exe_propose_stock_trade` -> approval, which keeps the execute gate
  * exactly where the broker-tool mode config records it: not switchable.
  */
 import {
@@ -69,16 +69,23 @@ function refusal(
 export async function previewOrderViaSelectedBroker(
   input: BrokerOrderPreviewInput,
 ): Promise<BrokerOrderPreviewResult> {
-  const login =
-    typeof input.userLogin === "string" ? input.userLogin.trim() : "";
+  const login = typeof input.userLogin === "string" ? input.userLogin.trim() : "";
   if (!login) {
-    return refusal("unknown", "identity_required", "A preview needs the acting login; nothing was sent.");
+    return refusal(
+      "unknown",
+      "identity_required",
+      "A preview needs the acting login; nothing was sent.",
+    );
   }
-  const symbol = String(input.symbol ?? "").trim().toUpperCase();
+  const symbol = String(input.symbol ?? "")
+    .trim()
+    .toUpperCase();
   if (!symbol) {
     return refusal("unknown", "invalid_symbol", "A preview needs a symbol; nothing was sent.");
   }
-  const action = String(input.orderAction ?? "").toUpperCase().trim();
+  const action = String(input.orderAction ?? "")
+    .toUpperCase()
+    .trim();
   if (!(ACTIONS as readonly string[]).includes(action)) {
     return refusal(
       "unknown",
@@ -86,7 +93,9 @@ export async function previewOrderViaSelectedBroker(
       `Unsupported order action: ${action || "(missing)"}. Supported: ${ACTIONS.join(", ")}.`,
     );
   }
-  const orderType = String(input.orderType ?? "").toUpperCase().trim();
+  const orderType = String(input.orderType ?? "")
+    .toUpperCase()
+    .trim();
   if (!(ORDER_TYPES as readonly string[]).includes(orderType)) {
     return refusal(
       "unknown",
@@ -96,14 +105,22 @@ export async function previewOrderViaSelectedBroker(
   }
   const quantity = Number(input.quantity);
   if (!Number.isInteger(quantity) || quantity <= 0) {
-    return refusal("unknown", "invalid_quantity", "quantity must be a positive whole number; nothing was sent.");
+    return refusal(
+      "unknown",
+      "invalid_quantity",
+      "quantity must be a positive whole number; nothing was sent.",
+    );
   }
   for (const [field, value] of [
     ["limitPrice", input.limitPrice],
     ["stopPrice", input.stopPrice],
   ] as const) {
     if (value !== undefined && (!Number.isFinite(value) || value <= 0)) {
-      return refusal("unknown", `invalid_${field}`, `${field} must be a positive number when supplied; nothing was sent.`);
+      return refusal(
+        "unknown",
+        `invalid_${field}`,
+        `${field} must be a positive number when supplied; nothing was sent.`,
+      );
     }
   }
   const timeInForce = normalizeTimeInForce(input.timeInForce);
@@ -126,13 +143,25 @@ export async function previewOrderViaSelectedBroker(
         : "equity"
       : String(input.assetClass).toLowerCase();
   if (assetClass !== "equity" && assetClass !== "options") {
-    return refusal("unknown", "invalid_asset_class", `Unsupported order asset class: ${assetClass}.`);
+    return refusal(
+      "unknown",
+      "invalid_asset_class",
+      `Unsupported order asset class: ${assetClass}.`,
+    );
   }
   if (assetClass === "options" && !hasOptionLegs) {
-    return refusal("unknown", "invalid_option_legs", "Options orders require at least one complete option contract leg.");
+    return refusal(
+      "unknown",
+      "invalid_option_legs",
+      "Options orders require at least one complete option contract leg.",
+    );
   }
   if (assetClass === "equity" && hasOptionLegs) {
-    return refusal("unknown", "invalid_option_legs", "Option contract legs must be routed as an options order.");
+    return refusal(
+      "unknown",
+      "invalid_option_legs",
+      "Option contract legs must be routed as an options order.",
+    );
   }
 
   const requestedBroker =
@@ -146,7 +175,8 @@ export async function previewOrderViaSelectedBroker(
       `Unsupported broker: ${requestedBroker}. Routed brokers: ${ROUTED_BROKER_IDS.join(", ")}.`,
     );
   }
-  const broker = (requestedBroker as BrokerId | undefined) ?? (await resolveTenantBroker(input.env));
+  const broker =
+    (requestedBroker as BrokerId | undefined) ?? (await resolveTenantBroker(input.env));
 
   try {
     const platform = TradingPlatformRegistry.getPlatform(

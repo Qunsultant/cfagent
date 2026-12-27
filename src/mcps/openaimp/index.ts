@@ -273,7 +273,7 @@ export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_OPERAT
  */
 export { isSupraRsiBrowserTool };
 export function isSupraPubSnapTool(name: string): boolean {
-  return name === "pub_slack_transaction_snap";
+  return name === "mcp_pub_slack_transaction_snap";
 }
 export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
   SUPRARSI_BROWSER_OPERATIONS.map((op) => ({
@@ -282,7 +282,7 @@ export const GENERATED_SUPRARSI_BROWSER_TOOLS: MCPToolDefinition[] =
     inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
   }));
 export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_OPERATIONS.filter(
-  (op) => op.name === "pub_slack_transaction_snap",
+  (op) => op.name === "mcp_pub_slack_transaction_snap",
 ).map((op) => ({
   name: op.name,
   description: op.description,

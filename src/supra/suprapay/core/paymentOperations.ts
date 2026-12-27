@@ -170,7 +170,7 @@ async function recordDoorHop(
 }
 
 export async function executeDraftPayment(input: any, context: McpToolContext) {
-  const orm = requireOrm(context.orm, "draft_payment");
+  const orm = requireOrm(context.orm, "mcp_pay_draft_payment");
   const amount = Number(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new BusinessError("amount is required and must be a positive number");
@@ -269,7 +269,7 @@ export async function executeConfirmPaymentDraft(
   input: { draftId: string; decision: "approved" | "rejected"; note?: string; mode?: string },
   context: McpToolContext,
 ) {
-  const orm = requireOrm(context.orm, "confirm_payment_draft");
+  const orm = requireOrm(context.orm, "mcp_pay_confirm_payment_draft");
   const { draftId, decision, note } = input;
   const tx = await orm.transactions.findById(draftId);
   if (!tx) {
@@ -391,7 +391,7 @@ export async function executeGetTransactions(
   input: { limit?: number; status?: string; mode?: string },
   context: McpToolContext,
 ) {
-  const orm = requireOrm(context.orm, "get_transactions");
+  const orm = requireOrm(context.orm, "mcp_pay_get_transactions");
   const transactionsMode = computePaymentsModeForCommand(
     context,
     "transactions",
@@ -509,7 +509,7 @@ export async function executePaidOptionsScreener(
       currency: challenge.currency,
       challenge,
       paymentHeader: "PAYMENT-SIGNATURE",
-      message: `Tool 'paid_options_screener' requires $${priceUSD.toFixed(2)} ${challenge.currency}. Sign the challenge and retry with paymentSignature.`,
+      message: `Tool 'mcp_pay_paid_options_screener' requires $${priceUSD.toFixed(2)} ${challenge.currency}. Sign the challenge and retry with paymentSignature.`,
     };
   }
 
@@ -532,7 +532,7 @@ export async function executePaidOptionsScreener(
   // job reaped/failed mid-execution otherwise leaves no payment
   // trace (tool_executed audits only on success, below).
   context.audit("agentic_payment.tool_paid_started", "trading", {
-    tool: "paid_options_screener",
+    tool: "mcp_pay_paid_options_screener",
     price: priceUSD,
     receiptId: verification.receipt.receiptId,
     txHash: verification.receipt.txHash,
@@ -586,7 +586,7 @@ export async function executePaidOptionsScreener(
   const result = serviceResponse.data;
 
   context.audit("agentic_payment.tool_executed", "trading", {
-    tool: "paid_options_screener",
+    tool: "mcp_pay_paid_options_screener",
     price: priceUSD,
     receiptId: verification.receipt.receiptId,
     txHash: verification.receipt.txHash,
@@ -680,7 +680,7 @@ export async function executePaidMarketResearch(
       currency: challenge.currency,
       challenge,
       paymentHeader: "PAYMENT-SIGNATURE",
-      message: `Tool 'paid_market_research' requires $${priceUSD.toFixed(2)} ${challenge.currency}. Sign the challenge and retry with paymentSignature.`,
+      message: `Tool 'mcp_pay_paid_market_research' requires $${priceUSD.toFixed(2)} ${challenge.currency}. Sign the challenge and retry with paymentSignature.`,
     };
   }
 
@@ -702,7 +702,7 @@ export async function executePaidMarketResearch(
   // job reaped/failed mid-execution otherwise leaves no payment
   // trace (tool_executed audits only on success, below).
   context.audit("agentic_payment.tool_paid_started", "research", {
-    tool: "paid_market_research",
+    tool: "mcp_pay_paid_market_research",
     price: priceUSD,
     receiptId: verification.receipt.receiptId,
     txHash: verification.receipt.txHash,
@@ -712,7 +712,7 @@ export async function executePaidMarketResearch(
   const report = await marketDataResearch.generateResearchReport(input.symbol || "NVDA");
 
   context.audit("agentic_payment.tool_executed", "research", {
-    tool: "paid_market_research",
+    tool: "mcp_pay_paid_market_research",
     price: priceUSD,
     receiptId: verification.receipt.receiptId,
     symbol: input.symbol || "NVDA",
@@ -795,9 +795,9 @@ export async function executeCheckPaymentBudget(
   context: McpToolContext,
 ): Promise<PaymentBudgetDoorResult> {
   const actingLogin = context.actingLogin?.();
-  await recordDoorHop(context, "check_payment_budget", "PaymentsAgent");
+  await recordDoorHop(context, "mcp_pay_check_payment_budget", "PaymentsAgent");
   const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, input);
-  context.audit("check_payment_budget", "mcp", {
+  context.audit("mcp_pay_check_payment_budget", "mcp", {
     actingLogin: actingLogin ?? null,
     operation: input.operation,
     amountCents: input.amountCents,
@@ -812,14 +812,14 @@ export async function executeGetPaymentBudget(
   context: McpToolContext,
 ): Promise<PaymentBudgetDoorResult> {
   const actingLogin = context.actingLogin?.();
-  await recordDoorHop(context, "get_payment_budget", "PaymentsAgent");
-  const op = input.operation ?? "paid_options_screener";
+  await recordDoorHop(context, "mcp_pay_get_payment_budget", "PaymentsAgent");
+  const op = input.operation ?? "mcp_pay_paid_options_screener";
   const amount = input.amountCents ?? 5;
   const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, {
     operation: op,
     amountCents: amount,
   });
-  context.audit("get_payment_budget", "mcp", {
+  context.audit("mcp_pay_get_payment_budget", "mcp", {
     actingLogin: actingLogin ?? null,
     operation: op,
     amountCents: amount,
@@ -834,9 +834,9 @@ export async function executeGetPaymentsOverview(
   context: McpToolContext,
 ): Promise<PaymentsOverviewDoorResult> {
   const actingLogin = context.actingLogin?.();
-  await recordDoorHop(context, "get_payments_overview", "PaymentsAgent");
+  await recordDoorHop(context, "mcp_pay_get_payments_overview", "PaymentsAgent");
   const result = await getPaymentsOverviewViaDoor(context.env, actingLogin, input.limit);
-  context.audit("get_payments_overview", "mcp", {
+  context.audit("mcp_pay_get_payments_overview", "mcp", {
     actingLogin: actingLogin ?? null,
     todaySpentCents: result.todaySpentCents,
     count: result.recentPayments.length,
@@ -850,16 +850,16 @@ export const SUPRAPAY_HANDLERS: Record<
   string,
   (input: any, context: McpToolContext) => Promise<any>
 > = {
-  draft_payment: executeDraftPayment,
-  confirm_payment_draft: executeConfirmPaymentDraft,
-  get_payment_gateways: executeGetPaymentGateways,
-  get_transactions: executeGetTransactions,
-  paid_options_screener: executePaidOptionsScreener,
-  paid_market_research: executePaidMarketResearch,
-  agentic_wallet_status: executeAgenticWalletStatus,
-  check_payment_budget: executeCheckPaymentBudget,
-  get_payment_budget: executeGetPaymentBudget,
-  get_payments_overview: executeGetPaymentsOverview,
+  mcp_pay_draft_payment: executeDraftPayment,
+  mcp_pay_confirm_payment_draft: executeConfirmPaymentDraft,
+  mcp_pay_get_payment_gateways: executeGetPaymentGateways,
+  mcp_pay_get_transactions: executeGetTransactions,
+  mcp_pay_paid_options_screener: executePaidOptionsScreener,
+  mcp_pay_paid_market_research: executePaidMarketResearch,
+  mcp_pay_agentic_wallet_status: executeAgenticWalletStatus,
+  mcp_pay_check_payment_budget: executeCheckPaymentBudget,
+  mcp_pay_get_payment_budget: executeGetPaymentBudget,
+  mcp_pay_get_payments_overview: executeGetPaymentsOverview,
 };
 
 export function isSupraPayToolName(name: string): boolean {

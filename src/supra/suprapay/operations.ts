@@ -7,20 +7,17 @@
  * MCP tool from the same definition — no doors, no hand
  * registerTool loop, no manual catalogue, no command registry.
  *
- * Grandfathered served names, recorded once per defineOperation:
- * the MCP names stay the pre-existing served names
- * (draft_payment, paid_options_screener, ...) because live chat,
- * catalogue, budget-product and scope consumers address them by
- * that name; renaming to mcp_pay_<operation> is a separate
- * coordinated consumer-rename slice, explicitly not silently
- * claimed here. Scope is mcp:payments for every operation,
+ * Names are generated canonical api_pay_<operation> /
+ * mcp_pay_<operation> (#7843), no grandfathered served names;
+ * chat, catalogue, budget-product and scope consumers address
+ * the canonical MCP names. Scope is mcp:payments for every operation,
  * exactly as before; confirm_payment_draft keeps HITL confirm.
  * Handlers live in ./core/paymentOperations (moved, never copied).
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec";
 import {
   defineOperation,
   operationCatalogueDeclaration,
@@ -38,7 +35,7 @@ import { executeSupraPayTool } from "./core/paymentOperations";
 
 export const SUPRAPAY_SLUG = "pay" as const;
 export const apiNameFor = (operation: string) => "api_pay_" + operation;
-/** Canonical MCP name under #7843; served names are grandfathered (header). */
+/** Canonical MCP name under #7843. */
 export const mcpNameFor = (operation: string) => "mcp_pay_" + operation;
 
 export const payOutputSchema = z.object({
@@ -51,7 +48,6 @@ export type PayOutput = z.infer<typeof payOutputSchema>;
 
 function define(args: {
   operation: string;
-  servedName: string;
   description: string;
   method: "get" | "post";
   hitl?: "none" | "confirm";
@@ -61,7 +57,6 @@ function define(args: {
     capability: "suprapay",
     slug: SUPRAPAY_SLUG,
     operation: args.operation,
-    mcpName: args.servedName,
     method: args.method,
     path: "/api/v2/pay/" + apiNameFor(args.operation),
     description: args.description,
@@ -73,7 +68,7 @@ function define(args: {
         input: Record<string, unknown>,
         context: McpToolContext,
       ): Promise<PayOutput> => {
-        const data = await executeSupraPayTool(args.servedName, input, {
+        const data = await executeSupraPayTool(args.operation, input, {
           env: context.env,
           sessionId: context.sessionId,
           principal: { kind: "session", login: context.sessionId },
@@ -83,7 +78,7 @@ function define(args: {
         return {
           operation: args.operation,
           apiName: apiNameFor(args.operation),
-          mcpName: args.servedName,
+          mcpName: mcpNameFor(args.operation),
           data,
         };
       },
@@ -98,7 +93,6 @@ function define(args: {
 export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   define({
     operation: "draft_payment",
-    servedName: "draft_payment",
     description:
       "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.",
     method: "post",
@@ -123,7 +117,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "confirm_payment_draft",
-    servedName: "confirm_payment_draft",
     description:
       "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.",
     method: "post",
@@ -140,7 +133,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "get_payment_gateways",
-    servedName: "get_payment_gateways",
     description:
       "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.",
     method: "get",
@@ -148,7 +140,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "get_transactions",
-    servedName: "get_transactions",
     description:
       "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.",
     method: "get",
@@ -166,7 +157,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "paid_options_screener",
-    servedName: "paid_options_screener",
     description:
       "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.",
     method: "post",
@@ -237,7 +227,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "paid_market_research",
-    servedName: "paid_market_research",
     description:
       "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.",
     method: "post",
@@ -259,7 +248,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "agentic_wallet_status",
-    servedName: "agentic_wallet_status",
     description:
       "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.",
     method: "post",
@@ -282,7 +270,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "check_payment_budget",
-    servedName: "check_payment_budget",
     description:
       "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.",
     method: "post",
@@ -293,7 +280,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "get_payment_budget",
-    servedName: "get_payment_budget",
     description:
       "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.",
     method: "get",
@@ -301,7 +287,9 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
       operation: z
         .string()
         .optional()
-        .describe("The budget-guarded operation name (defaults to 'paid_options_screener')."),
+        .describe(
+          "The budget-guarded operation name (defaults to 'mcp_pay_paid_options_screener').",
+        ),
       amountCents: z
         .number()
         .int()
@@ -312,7 +300,6 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
   define({
     operation: "get_payments_overview",
-    servedName: "get_payments_overview",
     description:
       "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.",
     method: "get",
@@ -328,7 +315,7 @@ export const SUPRAPAY_OPERATIONS: AnyOperationDeclaration[] = [
   }),
 ];
 
-/** Look up a definition by its grandfathered served MCP name. */
+/** Look up a definition by its canonical served MCP name. */
 export function payOperationByServedName(name: string): AnyOperationDeclaration | undefined {
   return SUPRAPAY_OPERATIONS.find((op) => op.mcpName === name);
 }

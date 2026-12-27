@@ -400,7 +400,7 @@ export async function handlePaymentsRoutes(
     request.method === "GET"
   ) {
     const out = await executeSupraPayTool(
-      "get_payment_gateways",
+      "mcp_pay_get_payment_gateways",
       {},
       {
         env: deps.env,
@@ -454,7 +454,7 @@ export async function handlePaymentsRoutes(
           const limitParam = url.searchParams.get("limit");
           const statusParam = url.searchParams.get("status");
           const out = await runRestTool(
-            "get_transactions",
+            "mcp_pay_get_transactions",
             {
               limit:
                 limitParam === null
@@ -480,7 +480,7 @@ export async function handlePaymentsRoutes(
         // them, so the route rest shape and the command rest shape are
         // identical (pinned by the #1728 test).
         const out = (await runRestTool(
-          "get_transactions",
+          "mcp_pay_get_transactions",
           { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" },
           {
             orm: getOrBuildOrm(),
@@ -818,7 +818,7 @@ export async function handlePaymentsRoutes(
       const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
       const out = await executeSupraPayTool(
-        "draft_payment",
+        "mcp_pay_draft_payment",
         {
           amount,
           currency,
@@ -1052,7 +1052,7 @@ export async function handlePaymentsRoutes(
       let out: any;
       try {
         out = await executeSupraPayTool(
-          "confirm_payment_draft",
+          "mcp_pay_confirm_payment_draft",
           {
             draftId,
             decision,

@@ -36,7 +36,7 @@ export const SUPRAPUB_OPERATION_ACCESS: Readonly<Record<string, SupraPubOperatio
   schedule_webhook_followup: { scope: "mcp:write", hitl: "none" },
 };
 
-/** Grandfathered MCP tool name for an operation remainder. */
+/** Canonical MCP tool name: mcp_pub_<operation> (#7843). */
 export function supraPubMcpToolName(operation: string): string {
-  return `pub_${operation}`;
+  return `mcp_pub_${operation}`;
 }
