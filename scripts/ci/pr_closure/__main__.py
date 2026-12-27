@@ -36,6 +36,7 @@ from pr_closure.classify_delta import classify_delta
 from pr_closure.diff import check_unmerged_diff
 from pr_closure.disposition import verify_closure_disposition
 from pr_closure.parsers import (
+    parse_harvest_refs,
     parse_joint_successors,
     parse_successor_refs,
     parse_supersedes,
@@ -49,6 +50,7 @@ from pr_closure.workflow_close import (
     run_label_superseded,
 )
 from pr_closure.workflow_preview import PreviewArgs, run_preview
+from pr_closure.workflow_sweep import SweepArgs, run_sweep
 from pr_closure.workflow_watchdog import WatchdogArgs, run_watchdog
 
 
@@ -136,6 +138,18 @@ def _close_main(argv: List[str]) -> int:
     ))
 
 
+def _sweep_main(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(prog="pr_closure sweep")
+    parser.add_argument("--repo", default=None)
+    parser.add_argument("--window-days", type=int, default=0,
+                        help="0 = policy enforcement.sweep.window_days")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    return run_sweep(SweepArgs(repo=_repo(args.repo),
+                               window_days=args.window_days,
+                               dry_run=args.dry_run))
+
+
 def _preview_main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(prog="pr_closure preview")
     parser.add_argument("--repo", default=None)
@@ -152,6 +166,7 @@ _SUBCOMMANDS = {
     "label-superseded": _label_main,
     "close-superseded": _close_main,
     "preview": _preview_main,
+    "sweep": _sweep_main,
 }
 
 
@@ -186,6 +201,11 @@ def _legacy_main(argv=None) -> int:
         "--parse-joint-successors",
         metavar="TEXT_FILE",
         help="Print joint successor PR numbers from Joint-Successors declarations, one per line",
+    )
+    parser.add_argument(
+        "--parse-harvest-refs",
+        metavar="TEXT_FILE",
+        help="Print harvest issue numbers from Harvested:/Residue: lines, one per line",
     )
     parser.add_argument(
         "--successor-proof",
@@ -239,6 +259,12 @@ def _legacy_main(argv=None) -> int:
     if args.parse_joint_successors:
         with open(args.parse_joint_successors, encoding="utf-8") as handle:
             for number in parse_joint_successors(handle.read()):
+                print(number)
+        return 0
+
+    if args.parse_harvest_refs:
+        with open(args.parse_harvest_refs, encoding="utf-8") as handle:
+            for number in parse_harvest_refs(handle.read()):
                 print(number)
         return 0
 

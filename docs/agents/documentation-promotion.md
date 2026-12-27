@@ -18,9 +18,10 @@ Any documentation created — plan, design record, process document, program
 update, close-out draft, lane document, investigation write-up — is promoted
 to GitHub **the same day**, by one of two routes:
 
-1. **Filed as an issue** (or an issue comment where the document is the
-   record for that issue), linked as a sub-issue of its program parent where
-   one exists; or
+1. **On the owner-authorized issue** the document records (an issue
+   comment where the document is the record for that issue) — never a
+   new unasked issue (owner 2026-12-26; `docs/supra/supraops.md` "No
+   unasked filing"); or
 2. **Riding the next code PR as a committed file** at its repo target path
    (for example `docs/plans/`, `docs/agents/`, `docs/supra/`). Prepared
    documents merge along with the next code PR — they are not posted as
@@ -91,57 +92,12 @@ is zero; counting exists only to detect. No monthly rollup.
 - Process, never re-discussed: the rule is applied, and failures are fixed
   at the mechanism the day they occur.
 
-## 6. Doc-sync SupraWay — minimum four, plus every relevant document
+## 6. Doc-sync — one owning capability
 
-Owner direction 2026-12-11, landed in repo 2026-12-16 (#7631);
-**broadened by owner direction 2026-12-25 (#8685): do not limit sync to
-three documents.** This section is the one SupraWay home for keeping the
-system's own documentation in sync with code. It is not a capability —
-SupraDoc generates documents; this SupraWay governs the documentation of
-the system itself, and no new capability is created for it.
-
-Every slice that builds or optimizes a capability updates, **in the same
-PR**, at minimum:
-
-1. **Capability doc** `docs/supra/<capability>.md` — what the capability is,
-   its contract, boundaries, and landed-versus-open state.
-2. **SupraWay doc** `docs/supra/supraways/<capability>-supraway.md` — the
-   binding pattern for the capability.
-3. **Plan** — the capability/programme plan under `docs/plans/` that
-   sequences this work: status, sequencing, and loose ends stay true.
-4. **Solution doc** `docs/architecture/solution/<capability>-solution.md`
-   — how the slice implements it: flows, file homes, migration/strangler
-   plan, decisions and alternatives. No slice, no solution doc.
-
-**The four are a minimum, never a cap.** Any other relevant document —
-architecture, standards, hub, process, runbook, ADR, index, template,
-README, or any document that names the changed surface, behaviour,
-boundary, home, or decision — must also be identified and updated in the
-same PR. Identification is mechanical, not memory:
-
-- `config/doc-sync-map.json` names the mapped owning documents per code
-  area; Policy Gate check (o) fails named when a minimum/mapped document
-  is missing from the diff.
-- The PR body carries a `Relevant documents:` line listing every other
-  relevant document updated in the PR, or
-  `Relevant documents: none beyond minimum — <reason>`. Check (o)
-  verifies every named document is in the diff; a named document outside
-  the diff fails.
-- References to the changed surface are searched before filing; a
-  document found naming it is relevant by that evidence.
-
-A slice that changes capability behaviour, doors, homes, or boundaries
-and updates only part of the minimum, or leaves a relevant document
-stale, is incomplete; the missing update rides the same PR, never a
-later docs-only PR. Where a minimum document does not exist yet, the
-slice creates it in its home above (or declares
-`Process documentation impact: none — <reason>` only where truly no
-documentation impact exists). Cross-capability substrate flow belongs in
-`docs/supra/suprahub.md`, referenced by the capability docs, not restated
-in each one. Read the existing capability doc before claiming a
-documentation gap or drafting a parallel document.
-
-Doc-sync (#8523): every code change updates its relevant documentation in the same PR; minimal docs, no redundancy — one owning doc per rule, capability docs only where they name the changed surface.
+Governing model: `docs/supra/supraops.md` "Doc-sync one owning
+capability" (owner 2026-12-26, supersedes minimum-four-per-touched
+#8685). This section is a pointer only; gate (o) enforces
+`config/doc-sync-map.json` owningCapability/duplicateStamp.
 
 ## 7. Fleet routines — generation-first + decision documentation (owner 2026-12-25, #8610)
 
@@ -169,8 +125,8 @@ them, and gitops §9 mirrors the template.
    made. Check (q) verifies a named document is in the same diff.
    A decision older than a day without its documentation update is
    the failure class **"unpromoted decision"** — named and
-   root-caused the day it is found (daily SupraOne proof), mechanism
-   fix made or filed the same day, exactly as §2 governs
+   root-caused the day it is found (daily SupraOne proof) and
+   reported to CEO/owner, never filed from duty, exactly as §2 governs
    unpromoted documents. Decision capture across conversations is
    tracked in #8604; this section is the per-PR enforcement, not a
    second capture home.

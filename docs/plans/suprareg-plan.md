@@ -13,4 +13,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+
+- Consumption (#8157): pointer — one home is docs/architecture/solution/suprareg-solution.md. (single home).
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

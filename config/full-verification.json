@@ -26,8 +26,14 @@
       "fix": "Fix failing related tests"
     },
     {
+      "id": "client-graph",
+      "command": ["npx", "vitest", "run", "tests/client_graph_no_node_8328.test.ts"],
+      "required": true,
+      "fix": "Client graph imports a blocked or non-allow-listed capability: use its narrow client entry, or add/remove the entry in config/full-verification.json clientImports allow/block (config only, no code change)"
+    },
+    {
       "id": "gen-check",
-      "command": ["node", "scripts/ci/gen-check.mjs"],
+      "command": ["npm", "run", "gen:check"],
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
@@ -75,5 +81,61 @@
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }
-  ]
+  ],
+  "clientImports": {
+    "entry": "src/client/main.tsx",
+    "allow": [
+      "@supra/doc/client",
+      "@supra/doc/client/reports-surface",
+      "@supra/exp",
+      "@supra/exp/config",
+      "@supra/exp/doors",
+      "@supra/flo/client",
+      "@supra/flo/vocabulary-seed",
+      "@supra/pub/client",
+      "@supra/reg/catalogue",
+      "@supra/reg/client",
+      "@supra/res/client",
+      "@supra/sec/audit/iaaaAudit",
+      "@supra/sec/throttle/webhookSecurity",
+      "@supra/set/client",
+      "@supra/tap/client",
+      "@supra/tap/seed-definitions",
+      "@supra/tap/seeds",
+      "@supra/tik/config",
+      "@supra/tik/config/catalogue"
+    ],
+    "block": [
+      "node:*",
+      "async_hooks",
+      "fs",
+      "path",
+      "crypto",
+      "os",
+      "net",
+      "tls",
+      "http",
+      "https",
+      "stream",
+      "util",
+      "events",
+      "buffer",
+      "child_process",
+      "worker_threads",
+      "perf_hooks",
+      "dns",
+      "zlib",
+      "readline",
+      "@supra/sec",
+      "src/server/**",
+      "@supra/sec/doors/**",
+      "@supra/sec/adapters/**",
+      "src/supra/suprasec/doors/**",
+      "src/supra/suprasec/adapters/**",
+      "@supra/res",
+      "@supra/res/doors/**",
+      "src/supra/suprares/doors/**",
+      "src/supra/suprares/adapters/**"
+    ]
+  }
 }

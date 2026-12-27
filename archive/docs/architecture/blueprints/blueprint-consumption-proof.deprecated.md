@@ -229,6 +229,16 @@ denial + audit record, credit debit. Owner: CISO/CLO verdict,
 capability owner. Failure: in-process duplicate, hand door, bypass,
 unaudited denial.
 
+Definition-validator completeness (extending
+`scripts/ci/validate-definitions.mjs` in place, never a second
+validator): the exact gaps being completed are sections denominator,
+generated-vs-custom per section, Ctrl+K entries, persona/audience,
+and monetization. Planted invalid-definition tests fail closed by
+exact coded error for each gap; zero discovered definitions already
+fails (`DEF_NO_DEFINITIONS_FOUND`) and stays failing. Validator
+completeness for sections/denominator is required before generation,
+not only identity/operations.
+
 ## 9. Observability / deployment Docker
 
 Deployment is the one Docker mechanism only; a held deployment is
@@ -259,6 +269,16 @@ builder ≠ owner, and building a slice never moves ownership.
 | Independent verification verdict (journeys) | CLO/CISO per reconciliation | CPO builds journeys; COO container execution |
 | CI/CD modularization + container proof leg | COO (builder) | CTO design owner |
 | Archive/SupraOne convergence | programme owners per capability | every lane, ratchet every PR |
+
+StockHub consumption acceptance (CPO-owned): 114/114 section
+denominator, generated-vs-custom named per section, custom only
+digest/charts/KPI/diagnostics/monetization presentation, residency in
+`src/supra/supraexp/**`, hand client seam retired only at zero
+callers with evidence, proof at both addresses (`?tab=stock-hub`
+untouched, `?tab=stock-screener-v2` additive) with menus/Ctrl+K and
+Run scanned >0 or exact coded error. Acceptance: generated output +
+CI drift-fail + census delta, serial merge, live proof owed named;
+merged ≠ live, deploy held.
 
 ## 11. Metrics — every metric, derived, target zero or 100%
 
@@ -499,9 +519,13 @@ each PR shrinks the manual census and names the delta.
    tests, archive, residency) — itemized, derived, reconciled.
 2. Author the one definition; name the deprecated seam if the pipeline
    cannot consume it yet, with its shrink census.
-3. Wire generation + drift into CI; emit every layer from §2.
+3. Validator completeness for sections/denominator (generated-vs-custom,
+   Ctrl+K, persona/audience, monetization; planted invalid definitions
+   fail closed) proven before generation; then wire generation + drift
+   into CI and emit every layer from §2.
 4. Codemod consumption; zero-caller proof; archive hand seams same PR.
-5. Generate journeys; container + browser proof nonzero or exact coded
+5. Census before/after delta named as part of `gen:check` acceptance;
+   generate journeys; container + browser proof nonzero or exact coded
    error; verdict fail-closed.
 6. PR metadata generated; enrollment waits on pending, enrolls on
    green, serial queue only; proof-close superseded automatically.
@@ -601,8 +625,8 @@ workflow evidence — describing the wiring is not the wiring.
 
 #CPO-dhmp — Issue #8823
 
-## Producer scripts (integrated, one document)
+## AI-DLC generative SDLC — producer (integrated, one document)
 - `scripts/ci/pr-metadata.mjs`: produces PR title/body/labels from issue+diff, SupraOne ID, Generation pairing, doc-sync lines. Used before opening PR.
-- `scripts/ci/pr-preflight.mjs`: simulates Policy Gate (body, pairing, rename, census, doc-sync) locally before push, exact fix plan. Used after metadata, before push.
-- `scripts/ci/full-verification.mjs`: composes all modular verification steps local+CI.
+- Canonical `npm run preflight` (`scripts/ci/preflight.mjs`) orchestrates locally; pr-preflight/gen-check/full-verification parallel producers retired per COO convergence.
+- Definition validator folds into existing check (u); archive census folds into checks (r)/(i); journeys generated from definition, no journeys-dry wiring.
 Relationships: SupraOps build phase → this blueprint → producer scripts → CI gates. One document, no parallel producer docs.

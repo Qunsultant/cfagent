@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Restored live (#7827 PR-zero): SupraOps QA workflow and
+// config/full-verification.json call this named gate; archiving it
+// without updating those callers broke CI on main. One definition:
+// generator set derived from package.json gen:all at run time.
 /**
  * Named gen:check CI gate (#8116/#8823 blueprint §2/§17).
  *
@@ -44,9 +48,7 @@ function main() {
   }
   const generators = deriveGenerators(pkg);
   if (generators.length === 0) {
-    console.error(
-      "GEN_CHECK_FAIL no generators derived from package.json gen:all (fail closed)",
-    );
+    console.error("GEN_CHECK_FAIL no generators derived from package.json gen:all (fail closed)");
     process.exit(1);
   }
   if (listOnly) {
@@ -63,9 +65,7 @@ function main() {
       console.log(`GEN_CHECK_PASS ${generator}`);
     } else {
       failures.push(generator);
-      console.error(
-        `GEN_CHECK_FAIL ${generator} exit=${result.status ?? "spawn-error"}`,
-      );
+      console.error(`GEN_CHECK_FAIL ${generator} exit=${result.status ?? "spawn-error"}`);
       const detail = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
       if (detail) console.error(detail);
       if (result.error) console.error(String(result.error));
@@ -77,9 +77,7 @@ function main() {
     );
     process.exit(1);
   }
-  console.log(
-    `gen:check PASSED: ${generators.length}/${generators.length} generators current`,
-  );
+  console.log(`gen:check PASSED: ${generators.length}/${generators.length} generators current`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

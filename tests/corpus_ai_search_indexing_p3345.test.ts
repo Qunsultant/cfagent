@@ -73,7 +73,7 @@ import {
   deriveCorpusIndexText,
   AI_SEARCH_CORPUS_INDEX_FAILED,
 } from "../src/services/corpusAiSearchIndex";
-import { runCorpusSync } from "../src/services/corpusSync";
+import { runCorpusSync } from "../src/supra/suprakno/corpusSync";
 import { handleKnowledgeCorpusRoutes } from "../src/server/routes/handlers/knowledgeCorpus";
 
 afterEach(() => {

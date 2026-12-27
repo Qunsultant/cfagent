@@ -1,5 +1,5 @@
 /** #7827 item 1 — pattern picker DERIVED from SupraRes seed definitions. */
-import { listFileDefinitions } from "@supra/res";
+import { listFileDefinitions } from "@supra/res/client";
 import { picker, type PickerEntry } from "./types";
 
 export const PATTERNS: readonly PickerEntry[] = listFileDefinitions("pattern").map((d, i) =>

@@ -37,3 +37,7 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Knowledge-corpus seed manifest residency (#8550)
+
+The seed manifest (`entries`: title, source URL, category, SHA-256 of the genuine bytes) is SupraKno seed data, resident at `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json` — moved verbatim from `docs/architecture/domains/data/` where a taxonomy move (#8405) broke the Docker build context and needed the #8442 `.dockerignore` carve-out. The handler (`src/server/routes/handlers/knowledgeCorpus.ts`) imports it from the capability home via `@supra/kno`; `src/**` already enters the Docker context, so the docs carve-out and the runtime `COPY /app/docs` are removed. Policy Gate check (y) rejects added code imports resolving into `docs/` so the class cannot recur. Corpus entries and sync/integrity semantics are unchanged.

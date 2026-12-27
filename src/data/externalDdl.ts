@@ -148,7 +148,10 @@ function alterTableAddColumnName(stmt: string): string | undefined {
 }
 
 function ensureIfNotExists(stmt: string): string {
-  const trimmed = stmt.trim();
+  // Leading `--` comment blocks (baseline header) must not defeat
+  // classification: w0 would be "--" and plain CREATE TABLE would
+  // re-apply against an existing DB and wedge startup (#8399).
+  const trimmed = stmt.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim();
   const upper = trimmed.toUpperCase();
   if (upper.includes("IF NOT EXISTS")) {
     return trimmed;
@@ -372,8 +375,11 @@ function getParsed(): ParsedExternalDdl {
       }
     }
     if (info.kind === "create_index" && info.name) {
-      indexes.set(info.name, stmt);
-      if (info.targetTable) {
+      // Baseline squash (#8399) folds previously-excluded migrations
+      // into INITIAL; an index name registers once (first wins).
+      const duplicateIndex = indexes.has(info.name);
+      if (!duplicateIndex) indexes.set(info.name, stmt);
+      if (info.targetTable && !duplicateIndex) {
         const list = tableIndexes.get(info.targetTable) ?? [];
         list.push(stmt);
         tableIndexes.set(info.targetTable, list);
@@ -587,6 +593,14 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   // the catalogue is the current schema — so no dedup is needed here
   // and a duplicate code would be a real error, not a rebuild.
   const entries: CatalogueEntry[] = [];
+  // Baseline squash (#8399): rebuild migrations folded into INITIAL
+  // re-issue statements; catalogue codes register once (first wins).
+  const seenCodes = new Set<string>();
+  const pushEntry = (e: CatalogueEntry) => {
+    if (seenCodes.has(e.code)) return;
+    seenCodes.add(e.code);
+    entries.push(e);
+  };
   // Rebuild renames (see getParsed): one create entry per final
   // table, at its last (current-shape) statement; the legacy
   // create it supersedes is not a catalogue entry.
@@ -609,7 +623,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       if (lastCreateIndexByTable.get(finalName) !== stmtIdx) continue;
       // No current-schema entry (staging shape superseded): skip.
       if (!parsed.tables.has(finalName)) continue;
-      entries.push({
+      pushEntry({
         code: `schema.d1.${finalName}.create_table`,
         plane: "d1",
         table: finalName,
@@ -620,7 +634,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
     } else if (info.kind === "alter_table" && info.targetTable) {
       const dropCol = stmt.match(/DROP\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
       if (dropCol) {
-        entries.push({
+        pushEntry({
           code: `schema.d1.${info.targetTable}.alter_table_drop_column_${dropCol}`,
           plane: "d1",
           table: info.targetTable,
@@ -631,7 +645,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       }
       const col = stmt.match(/ADD\s+(?:COLUMN\s+)?[`"]?(\w+)[`"]?/i)?.[1];
       if (col) {
-        entries.push({
+        pushEntry({
           code: `schema.d1.${info.targetTable}.alter_table_add_column_${col}`,
           plane: "d1",
           table: info.targetTable,
@@ -642,7 +656,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       }
     } else if (info.kind === "create_index" && info.name && info.targetTable) {
       const action = info.unique ? "create_unique_index" : "create_index";
-      entries.push({
+      pushEntry({
         code: `schema.d1.${info.targetTable}.${action}_${info.name}`,
         plane: "d1",
         table: info.targetTable,
@@ -661,7 +675,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
       // (`schema.do.<table>.alter_table_add_column_<column>`).
       const column = alterTableAddColumnName(stmt);
       if (column) {
-        entries.push({
+        pushEntry({
           code: `schema.d1.${info.targetTable}.alter_table_add_column_${column}`,
           plane: "d1",
           table: info.targetTable,
@@ -675,7 +689,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   parsed.seedStatements.forEach((stmt, idx) => {
     const info = classifyDdlStatement(stmt);
     const tbl = info.targetTable ?? "unknown";
-    entries.push({
+    pushEntry({
       code: `seed.d1.${tbl}.seed_${idx + 1}`,
       plane: "d1",
       table: tbl,
@@ -687,7 +701,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   parsed.recreateSeedStatements.forEach((stmt, idx) => {
     const info = classifyDdlStatement(stmt);
     const tbl = info.targetTable ?? "unknown";
-    entries.push({
+    pushEntry({
       code: `seed.d1.${tbl}.recreate_${idx + 1}`,
       plane: "d1",
       table: tbl,
@@ -707,7 +721,7 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
     const tbl = info.targetTable ?? "unknown";
     const idx = (laterIdxByVersion.get(version) ?? 0) + 1;
     laterIdxByVersion.set(version, idx);
-    entries.push({
+    pushEntry({
       code: `seed.d1.${tbl}.v${version}_seed_${idx}`,
       plane: "d1",
       table: tbl,

@@ -138,23 +138,22 @@ describe("catalog Supra home conformance (#7558)", () => {
     expect(adapter).toContain("drizzle-orm");
   });
 
-  it("(c) kind alignment: migration 0012 structure-only, backfill in seeding (#7827 item 2)", () => {
-    const sql = readFileSync("src/data/migrations/0012_catalog_kind_equity_7558.sql", "utf8");
-    // Migrations carry no DML; the stock->equity backfill runs in
-    // the seeding job's legacy transforms, count-verified.
-    expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\b(INSERT|UPDATE|DELETE|REPLACE)\b/);
+  it("(c) kind alignment: baseline squash, backfill in seeding (#7827 item 2, #8399)", () => {
+    const sql = readFileSync("src/data/migrations/20261226214246_baseline_8399.sql", "utf8");
+    // Baseline carries squashed 0012 section; stock->equity backfill
+    // runs in the seeding job's legacy transforms, count-verified.
+    expect(sql).toContain("final-schema, idempotent");
     const transforms = readFileSync("src/data/legacySeedTransforms.ts", "utf8");
     expect(transforms).toContain("SET `kind` = 'equity'");
     expect(transforms).toContain("WHERE `kind` = 'stock'");
     const journal = JSON.parse(readFileSync("src/data/migrations/meta/_journal.json", "utf8")) as {
       entries: Array<{ idx: number; tag: string }>;
     };
-    expect(journal.entries.find((e) => e.tag === "0012_catalog_kind_equity_7558")).toMatchObject({
-      idx: 12,
-      tag: "0012_catalog_kind_equity_7558",
-    });
+    expect(journal.entries).toEqual([
+      expect.objectContaining({ idx: 0, tag: "20261226214246_baseline_8399" }),
+    ]);
     expect(readFileSync("src/data/migrations/index.ts", "utf8")).toContain(
-      "0012_catalog_kind_equity_7558",
+      "20261226214246_baseline_8399",
     );
   });
 

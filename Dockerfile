@@ -19,7 +19,8 @@ RUN --mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked \
   for attempt in 1 2 3; do npm ci --include=optional --prefer-offline --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=180000 && exit 0; [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 15)); done
 
 COPY . .
-RUN npm run build
+# Vite only, committed generated artifacts (#8950 Docker drift): gen:check is a CI gate on the full tree; Docker context excludes archive/, so generation/check here derives partial counts and masks drift. Mars input 2026-12-27, best solution.
+RUN npx vite build
 
 FROM node:26.15.0-trixie-slim AS runtime
 
@@ -52,7 +53,6 @@ COPY --from=build /app/src ./src
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/config ./config
 COPY --from=build /app/public ./public
-COPY --from=build /app/docs ./docs
 COPY --from=build /app/dist ./dist
 # .env.master.example is the entrypoint's env allowlist source (devVarsTemplatePath);
 # without it in the runtime image, Compose/.dev.vars secrets (e.g. SESSION_SECRET)

@@ -43,24 +43,51 @@ class CloseArgs:
     successor_pr: int
 
 
+def superseded_label() -> str:
+    """Externalized label name (config/ci/pr-closure.json labels)."""
+    return POLICY["labels"]["superseded"]["name"]
+
+
+def strip_superseded_from_successor(repo: str, pr: int,
+                                    body: str) -> bool:
+    """Successor/survivor must never carry the superseded label.
+
+    A PR declaring `Supersedes #<old>` is the successor; the label
+    belongs only on a predecessor after successor merge + proof
+    PASS (close door). Automation removes a misapplied label and
+    names it; returns True when it removed one.
+    """
+    if not parse_supersedes(body):
+        return False
+    labels = {str(l.get("name") or "")
+              for l in pr_json(repo, pr).get("labels") or []}
+    if superseded_label() not in labels:
+        return False
+    code, _, err = run_gh(
+        ["pr", "edit", str(pr), "--remove-label", superseded_label()])
+    if code != 0:
+        raise RuntimeError(
+            f"gh pr edit #{pr} --remove-label failed: {err.strip()}")
+    log(f"Removed misapplied {superseded_label()} label from "
+        f"successor PR #{pr} (label is predecessor-only, "
+        "after merge + proof).")
+    return True
+
+
 def run_label_superseded(args: LabelArgs) -> int:
+    """Open/edit guard: strip successor mislabel, label nothing yet.
+
+    Predecessors are labelled only by the close door after the
+    successor merges and proof PASSes — never at successor open.
+    """
     write_temp(POLICY["workflow"]["successor_body_file"], args.pr_body)
-    for old in parse_supersedes(args.pr_body):
-        state = pr_json(args.repo, old).get("state") or "missing"
-        if state != "open":
-            log(f"Superseded target #{old} is {state}; not labeling.")
-            continue
-        ensure_superseded_label(args.repo)
-        code, _, err = run_gh(
-            ["pr", "edit", str(old), "--add-label",
-             POLICY["labels"]["superseded"]["name"]]
-        )
-        if code != 0:
-            raise RuntimeError(
-                f"gh pr edit #{old} --add-label failed: {err.strip()}"
-            )
-        log(f"Labeled PR #{old} superseded (declared by successor "
-            f"#{args.successor_pr}).")
+    strip_superseded_from_successor(
+        args.repo, args.successor_pr, args.pr_body)
+    declared = parse_supersedes(args.pr_body)
+    if declared:
+        log(f"Successor #{args.successor_pr} declares supersedes "
+            f"{declared}; predecessors labelled only after merge "
+            "+ proof PASS.")
     return 0
 
 

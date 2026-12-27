@@ -1,11 +1,12 @@
+// superseded-by: src/supra/suprapub/doors/emailDoors.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * SupraPub email door operation (#7579 slice 3): one strict
  * per-field Zod schema shared by REST + MCP (supravia-SW-2) —
  * MCP inputSchema and OpenAPI generated from it, never
  * hand-written. Short capability slug standard (owner ruling
  * 2026-12-12): REST `/api/v2/pub/email`, MCP `pub_email_channel`.
- * Registered in the one door catalogue
- * (src/supra/supravia/doors/operations.ts SUPRAPUB_REGISTRY_ENTRY).
+ * Registry binding in SupraReg capabilityBindings
+ * (SUPRAPUB_REGISTRY_ENTRY, #7829).
  *
  * Read-only channel descriptor: which email transports are
  * configured (booleans only — never a secret value, never an

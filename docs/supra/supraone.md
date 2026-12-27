@@ -178,16 +178,18 @@ SupraOne today from mechanically generated evidence, not prose:
    decision — counts generated from the tree, never hand-maintained.
 3. Dispositions: what was restored, consolidated, deprecated or archived
    today, per file, with the survivor named.
-4. Failures by class, root-caused, with the mechanism fix made or filed
-   the same day under the owning capability programme. A day with no
+4. Failures by class, root-caused, with the mechanism fix that would
+   be made named in the report to CEO/owner — never filed as an issue
+   from duty (owner 2026-12-26; `docs/supra/supraops.md` "No unasked
+   filing"). A day with no
    proof generated is a failed duty day; silence is a named failure, not
    a pass.
 
 5. Decisions vs documentation: every owner decision/discussion outcome
    from yesterday and today, each with its same-day documentation update
    in its one home (listed only from `docs/index.md`), or named as the
-   failure class "unpromoted decision" with root cause and mechanism fix
-   made or filed the same day (standing instruction, owner 2026-12-25,
+   failure class "unpromoted decision" with root cause, reported to
+   CEO/owner the same day (standing instruction, owner 2026-12-25,
    #8604). Decision recorded only in chat, Slack, or an issue comment is
    not documented.
 
@@ -216,8 +218,9 @@ recorded here and in its one home (ADR per domain where cross-cutting):
   gate results, census deltas, dispositions, archive-review convergence
   (94 successor-less baseline to zero by 2026-12-30), survivor
   retirements due or overdue — name every failure by class, root-cause
-  it, mechanism fix made or filed the same day under the owning
-  capability programme, post the proof in #agentic-org.
+  it, name the mechanism fix that would be made in the report to
+  CEO/owner (never filed from duty, owner 2026-12-26), post the proof
+  in #agentic-org.
 - **Lead, evening:** confirm fixes landed or escalate naming the
   blocker. **Co-leads:** check by midday/evening that the lead posted;
   act if absent. Escalation lead → co-lead 1 → co-lead 2 → owner for
@@ -227,16 +230,16 @@ recorded here and in its one home (ADR per domain where cross-cutting):
   identification on every issue and PR it opens (§2), and disposition
   its own duplicates toward the named survivor. Silence is a named
   failure, not a pass.
-- **Products, not reports:** dispositions made, duplicates converged,
-  successor-less entries reduced, mechanism fixes landed or filed,
-  improvement sub-issues only for verified gaps — never filed to fill
-  a quota. The daily post proves the products; it is not itself the
-  product.
+- **Proof, not filing:** dispositions verified, duplicates named,
+  successor-less entries counted, mechanism fixes that would be made
+  reported to CEO/owner. Daily duty files nothing (owner 2026-12-26):
+  no improvement sub-issues, no mechanism-fix issues; the owner asks
+  for the fix or it is not filed. The daily post proves the review;
+  it is not itself the product.
 - **Failed duty day:** no mechanically generated proof, or proof
-  generated with failures unnamed, unowned, or without a same-day
-  mechanism fix made or filed. A clean proof with zero failures is a
-  passed day; manufacturing failures or issues to look busy is itself
-  a failure class.
+  generated with failures unnamed or unowned. A clean proof with zero
+  failures is a passed day; manufacturing failures or filing issues
+  to look busy is itself a failure class (owner 2026-12-26).
 
 ### Reconciliation with the Composable Platform duty
 
@@ -244,10 +247,11 @@ SupraOne duty **absorbs** the Composable Platform daily duty: the
 rotation, lead/co-lead chain, failures-by-class, mechanism-fix-same-day,
 daily post, products-not-reports and no-monthly-measurements all
 continue, now proving one implementation instead of assorted checks.
-It **replaces** improvement-filing as a daily quota: sub-issues are
-filed for verified SupraOne gaps (duplicate born, successor-less
-archive, survivor retirement overdue, archive entry undispositioned)
-under the owning capability programme. It **keeps** deployment
+It **replaces** improvement-filing entirely (owner 2026-12-26):
+verified SupraOne gaps (duplicate born, successor-less archive,
+survivor retirement overdue, archive entry undispositioned) are
+reported to CEO/owner, never filed from duty; the owner asks for
+the work or it is not filed. It **keeps** deployment
 improvement as a slice of each capability programme and the governance
 checklist as the lead's mechanical checklist, both read through
 SupraOne. No document may prescribe a second, competing daily duty;
@@ -271,8 +275,8 @@ discussed and dispositioned per file — named successor, equivalence,
 consumed in production, zero callers both ways, data accounted, survivor
 decision. Wrongly archived code is restored to its capability home and
 consumed, or its successor is proven; the owning lane decides restore
-versus swap-survivor, other lanes identify and file under the owning
-capability programme. Counts are reported honestly; an unquantified audit
+versus swap-survivor, other lanes identify and report to CEO/owner
+(never file from duty, owner 2026-12-26). Counts are reported honestly; an unquantified audit
 is stated as owed, never fabricated. Tracked under #8291 (every lane's
 review) and #8288 (restore wrongly archived).
 
@@ -1064,3 +1068,7 @@ Agents cannot approve their own exceptions.
 
 
 #CAIO-quns — #8297
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Operating model: the unnamed-survivor verdict is generated daily; a deprecated label alone never satisfies the proof (#8719).
