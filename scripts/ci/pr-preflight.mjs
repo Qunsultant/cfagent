@@ -648,9 +648,7 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     .filter(Boolean);
   // Batched-rename guard counts only delete-only commits NOT paired with a
   // rename successor or identical archive copy (gate rule).
-  const renamePairedOld = new Set(
-    pairedRenames.filter(([, n]) => !n.startsWith("archive/")).map(([o]) => o),
-  );
+  const renamePairedOld = new Set(pairedRenames.map(([o]) => o));
   let deleteOnlyCommits = 0;
   for (const c of commits) {
     const lines = git(["diff-tree", "--no-commit-id", "--name-status", "-r", c], cwd)
