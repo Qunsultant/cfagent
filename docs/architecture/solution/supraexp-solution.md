@@ -309,4 +309,6 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
-Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant). Boot outcome helpers live in SupraExp doors home.
+Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant). Boot outcome helpers live in SupraExp doors home. Client import allow/block lists: `config/full-verification.json` `clientImports` (config-only add/remove, block wins, default-deny), required `client-graph` step.
