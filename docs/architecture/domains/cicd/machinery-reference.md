@@ -1,5 +1,7 @@
 # CI/CD machinery reference
 
+SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
+
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what

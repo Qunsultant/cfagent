@@ -21,6 +21,8 @@
  * never change. No new subpath aliases without cycle/build
  * evidence of the commands/registry kind.
  */
+/** Cycle-safe: SupraExe extends this class; initialize before feed graph reaches trading -> SupraExe -> @supra/tap. */
+export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";
 /** Seed definitions (#7827): SupraReg consumes through the barrel only. */
 export { DEFAULT_PROVIDER_SEEDS } from "./seeds/providers";
 export { UNIVERSE_DEFINITIONS } from "./seeds/universes";
@@ -59,5 +61,4 @@ export {
   type ETradeDataSurface,
 } from "./adapters/brokers/etrade/etradeDataProvider";
 export { QuoteTrace } from "./adapters/brokers/etrade/quoteTrace";
-export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";
 export type { ETradePortfolioResult } from "./adapters/brokers/etrade/types";
