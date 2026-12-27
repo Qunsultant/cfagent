@@ -546,3 +546,10 @@ Old paths deprecated/archived path-mirrored, no bridges.
 ## Docker image build gate (#8548)
 
 Required `Docker image build (compose)` job: `docker compose config --quiet` + `docker compose build suprahub`, needs load-environment, skipped only docs-only/tree-dedup, wired into required aggregator `Test & Build (Node 22) [PROD]`. Parameters externalized in `config/quality-gates.json` (`ci.docker.composeFile`, `ci.docker.service`, `ci.timeoutsMinutes.dockerBuild`). Staged workflow: `docs/ci-staged/ci-8548-docker-build.yml`, installed to `.github/workflows/ci.yml` via owner GUI (connector lacks workflows permission).
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+`scripts/generate/generate-supraone-proof.mjs` in `gen:all`/`gen:check`
+consumes the existing archive census through the one proof component
+and generates `src/generated/supraone-proof.generated.json`; rising
+gap counts fail named. No parallel census.

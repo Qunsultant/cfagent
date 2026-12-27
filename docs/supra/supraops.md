@@ -1497,3 +1497,18 @@ posts a verdict per declared old PR. Policy:
 Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.
 
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+The daily SupraOne proof is mechanically generated in the one
+generation pipeline (#8163): `scripts/generate/generate-supraone-proof.mjs`
+(in `gen:all`/`gen:check`) consumes the existing archive census
+(`scripts/ci/archive-census.mjs`, the #8290 census layer — no
+parallel census) through the one proof component
+(`src/supra/supraops/generation/supraOneProof.ts`) and writes
+`src/generated/supraone-proof.generated.json` (ratchet counts,
+verdict, failures, delta vs prior artifact). `--json` prints every
+named gap: successor-less entries, deprecated successors, duplicate
+groups, archive-equals-live, evidence-record gaps. An unnamed
+survivor fails the proof verdict; any gap count rising vs the
+prior artifact fails `gen:check` named. No hand list, no hand pin.
