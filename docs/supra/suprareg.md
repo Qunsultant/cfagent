@@ -1,5 +1,7 @@
 # SupraReg — the one-registry capability
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
@@ -439,5 +441,3 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
-
-Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
