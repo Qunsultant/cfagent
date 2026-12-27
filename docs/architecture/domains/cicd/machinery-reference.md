@@ -542,3 +542,10 @@ home for delivery rules; this reference records machinery homes:
 `config/ci/enrollment.json` + `config/ci/security.json`; qa/metrics/
 generate/docker/scaffold/preflight splits under their script homes.
 Old paths deprecated/archived path-mirrored, no bridges.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+`scripts/generate/generate-supraone-proof.mjs` in `gen:all`/`gen:check`
+consumes the existing archive census through the one proof component
+and generates `src/generated/supraone-proof.generated.json`; rising
+gap counts fail named. No parallel census.

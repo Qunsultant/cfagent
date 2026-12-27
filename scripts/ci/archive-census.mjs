@@ -72,8 +72,18 @@ export function census(root) {
     const liveRel = rel.replace(/^archive\//, "");
     const livePath = join(root, liveRel);
     const archiveEqualsLive =
-      existsSync(livePath) && statSync(livePath).isFile() && hash(readFileSync(livePath)) === digest;
-    entries.push({ rel, successor, successorExists, successorDeprecated, archiveEqualsLive });
+      existsSync(livePath) &&
+      statSync(livePath).isFile() &&
+      hash(readFileSync(livePath)) === digest;
+    const hasEvidenceRecord = /approver/i.test(text) && /observation/i.test(text);
+    entries.push({
+      rel,
+      successor,
+      successorExists,
+      successorDeprecated,
+      archiveEqualsLive,
+      hasEvidenceRecord,
+    });
   }
   const duplicateGroups = [...byHash.values()].filter((g) => g.length > 1);
   const count = (fn) => entries.filter(fn).length;
@@ -99,6 +109,10 @@ export function census(root) {
         .map((e) => `${e.rel} -> ${e.successor}`),
       duplicateGroups,
       archiveEqualsLive: entries.filter((e) => e.archiveEqualsLive).map((e) => e.rel),
+      markedEntries: entries.filter((e) => e.successor).map((e) => `${e.rel} -> ${e.successor}`),
+      evidenceRecordGaps: entries
+        .filter((e) => e.successor && !e.hasEvidenceRecord)
+        .map((e) => e.rel),
     },
   };
 }
@@ -126,10 +140,7 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const root = resolve(arg("--root", process.cwd()));
-  const baselinePath = resolve(
-    root,
-    arg("--baseline", "config/archive-census-baseline.json"),
-  );
+  const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
   const current = census(root);
   const { detail, ...counts } = current;
   console.log(
