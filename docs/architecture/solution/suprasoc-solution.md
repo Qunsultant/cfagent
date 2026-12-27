@@ -21,3 +21,5 @@ Legacy registry/domain entries removed, tenant command archived
 path-mirrored, zero live legacy implementation.
 
 Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).
+
+Gateway #8769: SupraSoc operations defined once, generated API/MCP/OpenAPI/catalogue parity.

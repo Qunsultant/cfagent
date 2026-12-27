@@ -52,7 +52,6 @@ COPY --from=build /app/src ./src
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/config ./config
 COPY --from=build /app/public ./public
-COPY --from=build /app/docs ./docs
 COPY --from=build /app/dist ./dist
 # .env.master.example is the entrypoint's env allowlist source (devVarsTemplatePath);
 # without it in the runtime image, Compose/.dev.vars secrets (e.g. SESSION_SECRET)

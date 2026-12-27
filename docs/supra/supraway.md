@@ -1402,3 +1402,5 @@ carry pointer only. Census regression is a named duty failure.
 Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+Gateway #8769 generation/residency: one definition in the capability home generates API/MCP/OpenAPI/client/SupraReg; routes register from the capability home.
