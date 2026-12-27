@@ -268,7 +268,7 @@ export function createScreenerDoors(
   /**
    * Screener run results from the D1 canonical records, newest
    * first, owner-filtered — the ONE read path every latest/history
-   * surface consumes (HTTP door, A2A/MCP, EquityHub). A canonical
+   * surface consumes (HTTP door, A2A/MCP, StockHub). A canonical
    * row whose body is not a screener run result (per-format chain
    * rows, other families) contributes no result — never a
    * fabricated one. Issue #7146: a parent collation row IS a run

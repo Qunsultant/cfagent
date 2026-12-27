@@ -434,3 +434,5 @@ one definition + one Zod schema generating API/MCP/OpenAPI/client/
 SupraReg seed through the one generator, with the legacy remainder
 shrink-only in the generated census. No hand-built doors, NLQ, manual
 catalogue, or manual pins are added by the absorption.
+
+EquityHub naming (#8399): canonical tab/id is `equity-hub`; StockHub/stock-hub retired.
