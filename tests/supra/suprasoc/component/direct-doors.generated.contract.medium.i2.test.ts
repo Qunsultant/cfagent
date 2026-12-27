@@ -637,3 +637,4 @@ describe("steering (#4741)", () => {
     expect(prompt).toContain("the tenant id is required");
   });
 });
+// Gateway migration (#8769): definitions via defineOperation.
