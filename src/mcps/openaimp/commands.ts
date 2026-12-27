@@ -23,13 +23,18 @@ import {
 } from "../../services/mcpToolDispatch";
 import {
   ALLOWED_QUERY_TABLES,
+  executeConfirmPaymentDraft,
+  executeDraftPayment,
   executeGetAuditEvents,
+  executeGetPaymentGateways,
+  executeGetTransactions,
   executeListDatabaseTables,
   executeManageSessionMemory,
   executeQueryTableData,
 } from "../../services/platformDomainCommands";
 import { createETradeService } from "../../services/etrade";
 import { auditEventPort } from "@supra/aud";
+import { SUPRAPAY_MCP_TOOLS } from "@supra/pay";
 import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
   BrokerOrderCancelAllCommand,
@@ -590,33 +595,6 @@ export class QueryPlatformKnowledgeCommand implements IMcpToolCommand<{
   }
 }
 
-function resolveNlqCommandMode(
-  context: McpToolContext,
-  run: unknown,
-): import("../../config/nlqModes").NlqMode {
-  const resolved = resolveNlqMode(
-    levelsForNlq(
-      context.scopedNlqModes,
-      run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH],
-    ),
-  );
-  if (resolved.invalid) {
-    structuredLog.error(nlqConfigErrorEvent(), {
-      message: `[nlq] invalid ${NLQ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "rest"`,
-      switch: NLQ_MODE_SWITCH,
-      raw: resolved.raw ?? null,
-      resolved: "rest",
-    });
-    context.audit(nlqConfigErrorEvent(), "orchestrator", {
-      setting: NLQ_MODE_SWITCH,
-      value: resolved.raw ?? "",
-      resolved: "rest",
-    });
-  }
-  return resolved.mode;
-}
-
 /**
  * 6. Execute NLQ Command (Natural Language Database Query Engine)
  */
@@ -869,6 +847,7 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{
  * gated dispatch over this array, no command registry. Importing
  * this module registers nothing anywhere else. */
 export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
+  ...SUPRAPAY_MCP_TOOLS,
   new KnowledgeSearchCommand(),
   new QueryPlatformKnowledgeCommand(),
   new ExecuteNlqCommand(),

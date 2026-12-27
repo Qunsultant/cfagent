@@ -37,7 +37,7 @@ import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AGENT_DIDS } from "../src/agents/did";
-import { MCP_TOOLS } from "../src/mcps/openaimp";
+import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { planNLQ, executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -595,9 +595,8 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
 
   describe("6. Paid MCP Tools Integration", () => {
     it("registers paid MCP commands in McpToolFactory", () => {
-      // #8030 successor: SupraPay one-definitions join the catalog
-      // as generated tools, not McpToolFactory commands.
-      const names = MCP_TOOLS.map((t) => t.name);
+      const tools = McpToolFactory.getAllTools();
+      const names = tools.map((t) => t.name);
 
       expect(names).toContain("paid_options_screener");
       expect(names).toContain("paid_market_research");

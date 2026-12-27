@@ -280,7 +280,7 @@ describe("suprapub wiring slice C (#7890)", () => {
     expect(catalogue).toContain("buildAllDeliverPipelineJobDefinitions");
     const deliverJobs = readFileSync("src/supra/suprapub/adapters/deliverPipelineJobs.ts", "utf8");
     expect(deliverJobs).toContain("schedule:");
-    const via = readFileSync("src/supra/supravia/dispatchContract.ts", "utf8");
+    const via = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
     expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");
   });
 });

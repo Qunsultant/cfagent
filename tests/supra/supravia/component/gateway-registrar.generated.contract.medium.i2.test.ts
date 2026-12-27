@@ -27,7 +27,9 @@ import {
   type AnyOperationDeclaration,
   type GatewayAuditEvent,
 } from "@supra/via/gateway";
-import { readGatewayInput } from "../../../../src/supra/supravia/gateway/readGatewayInput";
+import { readDoorInput } from "../../../../src/api/v2/routes/doorInput";
+import { registerGatewayOperations, type GatewayOperation } from "@supra/via/gateway";
+import { readDoorInput } from "../../supra/supravia/core/doorInput";
 import { registerV2SupraTapRoutes } from "../../../../src/api/v2/routes/supratapRoutes";
 import { registerV2SupraTikRoutes } from "../../../../src/api/v2/routes/supratikRoutes";
 import type { V2HonoEnv } from "../../../../src/supra/suprasec/doors/callerMiddleware";
@@ -133,7 +135,7 @@ function probeApp(
     {
       tags: ["Probe"],
       errorSchema,
-      readInput: readGatewayInput,
+      readInput: readDoorInput,
       audit: (event) => auditEvents.push(event),
     },
   );
@@ -223,7 +225,7 @@ describe("registerApiOperations (#8575)", () => {
       registerApiOperations(app, [op, op], {
         tags: ["Probe"],
         errorSchema,
-        readInput: readGatewayInput,
+        readInput: readDoorInput,
       }),
     ).toThrow(/duplicate declaration/);
   });

@@ -18,13 +18,14 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
-import { readGatewayInput, registerApiOperations } from "@supra/via/gateway";
+import { registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../schemas";
+import { readDoorInput } from "../../../supra/supravia/core/doorInput";
 
 export function registerV2SupraTapRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   registerApiOperations(app, SUPRATAP_OPERATIONS, {
     tags: ["SupraTap"],
     errorSchema: V2ErrorSchema,
-    readInput: readGatewayInput,
+    readInput: readDoorInput,
   });
 }

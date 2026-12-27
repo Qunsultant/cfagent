@@ -1,9 +1,13 @@
 /**
- * @deprecated Superseded by the one Hono middleware gateway
- * (src/supra/supravia/gateway/, #8769): defineOperation +
- * registerApiOperations/registerMcpOperations. Archived
- * path-mirrored with content preserved (gitops §22).
- * superseded-by: src/supra/suprapay/operations.ts
+ * superseded-by: src/supra/suprapay/operations.ts (SUPRAPAY_OPERATIONS) + src/supra/suprapay/core/paymentOperations.ts
+ *
+ * @deprecated DEPRECATED — paid screener/research/wallet command classes retired
+ * under the #8030 successor (gateway #8769): the ten SupraPay
+ * operations are defined once in src/supra/suprapay/operations.ts
+ * and generated through the one Hono middleware gateway /
+ * registerMcpOperations; handlers moved to
+ * src/supra/suprapay/core/paymentOperations.ts. Archived
+ * path-mirrored, content preserved, zero live implementation.
  */
 /**
  * Cloudflare Agentic Payments MCP Tools (x402 & MPP paidTool patterns)
@@ -46,16 +50,14 @@ function resolveAgenticPaymentsCommandMode(
   context: McpToolContext,
   key: keyof PaymentsModeValues,
   run: unknown,
-  legacy: PaymentsSurfaceMode,
+  legacy: PaymentsSurfaceMode
 ): PaymentsSurfaceMode {
   const { resolved, switchName } = resolvePaymentsSwitchByKey(
     context.scopedPaymentsModes,
     key,
     run,
-    (context.env as unknown as Record<string, unknown> | undefined)?.[
-      AGENTIC_PAYMENTS_SWITCH_NAMES[key]
-    ],
-    legacy,
+    (context.env as unknown as Record<string, unknown> | undefined)?.[AGENTIC_PAYMENTS_SWITCH_NAMES[key]],
+    legacy
   );
   if (resolved.invalid) {
     structuredLog.error(paymentsConfigErrorEvent(), {
@@ -113,66 +115,22 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
   // bounds (0..1 deltas, positive maxDte, integer open interest) are
   // layered on the shared field schemas, not re-declared.
   readonly zodSchema = z.object({
-    underlying: z
-      .string()
-      .optional()
-      .describe("Optional underlying ticker; omit to discover from current all-exchange listings"),
-    maxUnderlyings: optionScreenerFilterFields.maxUnderlyings.describe(
-      "Required for broad scans; maximum underlying symbols to query (clamped to 20)",
-    ),
-    contractType: optionScreenerFilterFields.contractType.describe(
-      "Optional option type; omitted screens both",
-    ),
-    minDelta: optionScreenerFilterFields.minDelta
-      .unwrap()
-      .min(0)
-      .max(1)
-      .optional()
-      .describe("Minimum absolute delta (0.0 to 1.0)"),
-    maxDelta: optionScreenerFilterFields.maxDelta
-      .unwrap()
-      .min(0)
-      .max(1)
-      .optional()
-      .describe("Maximum absolute delta (0.0 to 1.0)"),
+    underlying: z.string().optional().describe("Optional underlying ticker; omit to discover from current all-exchange listings"),
+    maxUnderlyings: optionScreenerFilterFields.maxUnderlyings.describe("Required for broad scans; maximum underlying symbols to query (clamped to 20)"),
+    contractType: optionScreenerFilterFields.contractType.describe("Optional option type; omitted screens both"),
+    minDelta: optionScreenerFilterFields.minDelta.unwrap().min(0).max(1).optional().describe("Minimum absolute delta (0.0 to 1.0)"),
+    maxDelta: optionScreenerFilterFields.maxDelta.unwrap().min(0).max(1).optional().describe("Maximum absolute delta (0.0 to 1.0)"),
     minDte: optionScreenerFilterFields.minDte.describe("Minimum days to expiration"),
-    maxDte: optionScreenerFilterFields.maxDte
-      .unwrap()
-      .min(1)
-      .optional()
-      .describe("Maximum days to expiration (defaults to 90 when no DTE bounds are supplied)"),
+    maxDte: optionScreenerFilterFields.maxDte.unwrap().min(1).optional().describe("Maximum days to expiration (defaults to 90 when no DTE bounds are supplied)"),
     minVolume: optionScreenerFilterFields.minVolume.describe("Minimum daily contract volume"),
-    minOpenInterest: optionScreenerFilterFields.minOpenInterest
-      .unwrap()
-      .int()
-      .min(0)
-      .optional()
-      .describe("Minimum open interest"),
-    maxSpreadPct: optionScreenerFilterFields.maxSpreadPct.describe(
-      "Maximum bid/ask spread as percent of midpoint",
-    ),
-    maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds.describe(
-      "Quote age reference for freshness labels; does not discard stale rows",
-    ),
-    limit: optionScreenerFilterFields.limit.describe(
-      "Maximum contracts to return (clamped to 500); omitted returns up to 500 matches",
-    ),
-    paymentSignature: z
-      .string()
-      .optional()
-      .describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
-    underlyingSymbols: z
-      .array(z.string())
-      .optional()
-      .describe("#1728 input alias: REST filter spelling for the underlying list"),
-    symbol: z
-      .string()
-      .optional()
-      .describe("#1728 input alias: REST GET query spelling for a single underlying"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level PREMIUM_SCREENER_MODE override (mcp | rest)"),
+    minOpenInterest: optionScreenerFilterFields.minOpenInterest.unwrap().int().min(0).optional().describe("Minimum open interest"),
+    maxSpreadPct: optionScreenerFilterFields.maxSpreadPct.describe("Maximum bid/ask spread as percent of midpoint"),
+    maxQuoteAgeSeconds: optionScreenerFilterFields.maxQuoteAgeSeconds.describe("Quote age reference for freshness labels; does not discard stale rows"),
+    limit: optionScreenerFilterFields.limit.describe("Maximum contracts to return (clamped to 500); omitted returns up to 500 matches"),
+    paymentSignature: z.string().optional().describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
+    underlyingSymbols: z.array(z.string()).optional().describe("#1728 input alias: REST filter spelling for the underlying list"),
+    symbol: z.string().optional().describe("#1728 input alias: REST GET query spelling for a single underlying"),
+    mode: z.string().optional().describe("#1728 run-level PREMIUM_SCREENER_MODE override (mcp | rest)"),
   });
 
   async execute(
@@ -194,17 +152,13 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
       paymentSignature?: string;
       mode?: string;
     },
-    context: McpToolContext,
+    context: McpToolContext
   ) {
     // #1728: the screener switch governs the paid RESPONSE ENVELOPE
     // only. Gate (x402-only), price, engine, channel ("mcp"), and
     // identity (sessionId) are identical in both modes.
     const screenerMode = resolveAgenticPaymentsCommandMode(context, "screener", input.mode, "mcp");
-    const paymentService = new ETradeAgenticPaymentService(
-      context.orm,
-      context.env,
-      context.sessionId,
-    );
+    const paymentService = new ETradeAgenticPaymentService(context.orm, context.env, context.sessionId);
     const serviceDef = TRADING_PAID_SERVICES.OPTIONS_SCREENER;
     // #5609 (G-7): the price is the approved catalogue price for
     // "options-scan". No approved price → refuse before minting a
@@ -218,12 +172,7 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
       };
     }
     const extractedNonce = paymentService.extractNonce(input.paymentSignature);
-    const challenge = paymentService.createX402Challenge(
-      serviceDef.resource,
-      priceUSD,
-      serviceDef.description,
-      extractedNonce,
-    );
+    const challenge = paymentService.createX402Challenge(serviceDef.resource, priceUSD, serviceDef.description, extractedNonce);
 
     // If no payment proof supplied, return 402 challenge
     if (!input.paymentSignature) {
@@ -242,7 +191,7 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
     // Verify payment signature
     const verification = await paymentService.verifyPayment(
       { "PAYMENT-SIGNATURE": input.paymentSignature },
-      challenge,
+      challenge
     );
 
     if (!verification.valid || !verification.receipt) {
@@ -301,12 +250,7 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
     // screen result the response below is built from.
     // Issue #1185: context.sessionId is the bound caller identity
     // (post-#180) — used directly, never a synthetic fallback.
-    const service = new UnifiedOptionsService(
-      context.env,
-      context.sessionId,
-      undefined,
-      context.orm,
-    );
+    const service = new UnifiedOptionsService(context.env, context.sessionId, undefined, context.orm);
     const serviceResponse = await service.execute({
       action: "screen",
       channel: "mcp",
@@ -360,9 +304,7 @@ export class PaidOptionsScreenerCommand implements IMcpToolCommand<{
               "Options screen failed upstream; no data could be fetched.",
           }
         : {}),
-      ...(result.fetchErrors && result.fetchErrors.length > 0
-        ? { fetchErrors: result.fetchErrors }
-        : {}),
+      ...(result.fetchErrors && result.fetchErrors.length > 0 ? { fetchErrors: result.fetchErrors } : {}),
       ...(result.warnings && result.warnings.length > 0 ? { warnings: result.warnings } : {}),
       quoteQuality: result.quoteQuality,
       contracts: result.contracts,
@@ -384,28 +326,15 @@ export class PaidMarketResearchCommand implements IMcpToolCommand<{
     "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.";
   readonly zodSchema = z.object({
     symbol: z.string().optional().default("NVDA").describe("Stock ticker symbol (e.g. NVDA, AAPL)"),
-    paymentSignature: z
-      .string()
-      .optional()
-      .describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level PREMIUM_RESEARCH_MODE override (mcp | rest)"),
+    paymentSignature: z.string().optional().describe("x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"),
+    mode: z.string().optional().describe("#1728 run-level PREMIUM_RESEARCH_MODE override (mcp | rest)"),
   });
 
-  async execute(
-    input: { symbol?: string; paymentSignature?: string; mode?: string },
-    context: McpToolContext,
-  ) {
+  async execute(input: { symbol?: string; paymentSignature?: string; mode?: string }, context: McpToolContext) {
     // #1728: the research switch governs the paid RESPONSE ENVELOPE
     // only (same boundaries as the screener switch above).
     const researchMode = resolveAgenticPaymentsCommandMode(context, "research", input.mode, "mcp");
-    const paymentService = new ETradeAgenticPaymentService(
-      context.orm,
-      context.env,
-      context.sessionId,
-    );
+    const paymentService = new ETradeAgenticPaymentService(context.orm, context.env, context.sessionId);
     const serviceDef = TRADING_PAID_SERVICES.MARKET_RESEARCH;
     // #5609 (G-7): the price is the approved catalogue price for
     // "market-research". No approved price → refuse before minting a
@@ -419,12 +348,7 @@ export class PaidMarketResearchCommand implements IMcpToolCommand<{
       };
     }
     const extractedNonce = paymentService.extractNonce(input.paymentSignature);
-    const challenge = paymentService.createX402Challenge(
-      serviceDef.resource,
-      priceUSD,
-      serviceDef.description,
-      extractedNonce,
-    );
+    const challenge = paymentService.createX402Challenge(serviceDef.resource, priceUSD, serviceDef.description, extractedNonce);
 
     if (!input.paymentSignature) {
       return {
@@ -441,7 +365,7 @@ export class PaidMarketResearchCommand implements IMcpToolCommand<{
 
     const verification = await paymentService.verifyPayment(
       { "PAYMENT-SIGNATURE": input.paymentSignature },
-      challenge,
+      challenge
     );
 
     if (!verification.valid || !verification.receipt) {
@@ -505,26 +429,13 @@ export class AgenticWalletStatusCommand implements IMcpToolCommand<{
   readonly description =
     "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.";
   readonly zodSchema = z.object({
-    action: z
-      .enum(["status", "set_limit"])
-      .optional()
-      .default("status")
-      .describe("Action to perform"),
+    action: z.enum(["status", "set_limit"]).optional().default("status").describe("Action to perform"),
     limitUSD: z.number().optional().describe("New auto-approval threshold in USD (e.g. 0.10)"),
-    limit: z
-      .number()
-      .optional()
-      .describe("#1728 input alias (rest mode): same as limitUSD, the REST POST spelling"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level AGENTIC_WALLET_MODE override (mcp | rest)"),
+    limit: z.number().optional().describe("#1728 input alias (rest mode): same as limitUSD, the REST POST spelling"),
+    mode: z.string().optional().describe("#1728 run-level AGENTIC_WALLET_MODE override (mcp | rest)"),
   });
 
-  async execute(
-    input: { action?: "status" | "set_limit"; limitUSD?: number; limit?: number; mode?: string },
-    context: McpToolContext,
-  ) {
+  async execute(input: { action?: "status" | "set_limit"; limitUSD?: number; limit?: number; mode?: string }, context: McpToolContext) {
     // #1728: the wallet switch. Mode "rest" adopts the route
     // contract: status is raw, set_limit validates (missing /
     // negative / NaN → the route's 400 message, as a throw on this
@@ -535,11 +446,7 @@ export class AgenticWalletStatusCommand implements IMcpToolCommand<{
     // on a missing limit, and no audit. The balance stays simulated
     // and per-identity scoped in both modes.
     const walletMode = resolveAgenticPaymentsCommandMode(context, "wallet", input.mode, "mcp");
-    const paymentService = new ETradeAgenticPaymentService(
-      context.orm,
-      context.env,
-      context.sessionId,
-    );
+    const paymentService = new ETradeAgenticPaymentService(context.orm, context.env, context.sessionId);
 
     if (input.action === "set_limit") {
       if (walletMode === "rest") {

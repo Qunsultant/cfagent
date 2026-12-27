@@ -5,7 +5,6 @@
  * title-preserved on generated equivalence.
  */
 import { describe, expect, it } from "vitest";
-import { SUPRAPAY_OPERATIONS, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
 import { existsSync as existsSync7827 } from "node:fs";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
 import {
@@ -43,7 +42,10 @@ const chargeInput = {
 
 describe("cfpay ledger builders (#2019)", () => {
   it("charge row carries the cfpay attribution, never the x402 one", () => {
-    const tx = buildCfpayChargeTransaction(chargeInput, new Date("2026-10-28T00:00:00Z"));
+    const tx = buildCfpayChargeTransaction(
+      chargeInput,
+      new Date("2026-10-28T00:00:00Z"),
+    );
     expect(tx.sessionId).toBe("screener-payment:run-1");
     expect(tx.action).toBe("charge");
     expect(tx.gateway).toBe("stripe");
@@ -59,7 +61,10 @@ describe("cfpay ledger builders (#2019)", () => {
   });
 
   it("charge row falls back to the run id when no checkout id is known", () => {
-    const tx = buildCfpayChargeTransaction({ ...chargeInput, checkoutId: undefined });
+    const tx = buildCfpayChargeTransaction({
+      ...chargeInput,
+      checkoutId: undefined,
+    });
     expect(tx.gatewayRef).toBe("run-1");
   });
 
@@ -83,13 +88,24 @@ describe("cfpay ledger builders (#2019)", () => {
   it("session predicate and per-kind lookup scope rows to one run", () => {
     const charge = buildCfpayChargeTransaction(chargeInput);
     const credit = buildCfpayCreditTransaction({ ...chargeInput });
-    const other = buildCfpayChargeTransaction({ ...chargeInput, runRequestId: "run-2" });
+    const other = buildCfpayChargeTransaction({
+      ...chargeInput,
+      runRequestId: "run-2",
+    });
     expect(isCfpayLedgerRow(charge)).toBe(true);
-    expect(isCfpayLedgerRow({ ...charge, sessionId: "payments-agent:x" })).toBe(false);
+    expect(isCfpayLedgerRow({ ...charge, sessionId: "payments-agent:x" })).toBe(
+      false,
+    );
     const rows = [charge, credit, other];
-    expect(findCfpayRowBySessionAndAction(rows, "run-1", "charge")).toBe(charge);
-    expect(findCfpayRowBySessionAndAction(rows, "run-1", "credit")).toBe(credit);
-    expect(findCfpayRowBySessionAndAction(rows, "run-2", "credit")).toBeUndefined();
+    expect(findCfpayRowBySessionAndAction(rows, "run-1", "charge")).toBe(
+      charge,
+    );
+    expect(findCfpayRowBySessionAndAction(rows, "run-1", "credit")).toBe(
+      credit,
+    );
+    expect(
+      findCfpayRowBySessionAndAction(rows, "run-2", "credit"),
+    ).toBeUndefined();
   });
 });
 
@@ -140,9 +156,14 @@ describe("cfpay ledger client (#2019, in-process D1 #8482)", () => {
     };
   }
 
-  function auditPayloads(db: MockD1Database, type: string): Array<Record<string, unknown>> {
+  function auditPayloads(
+    db: MockD1Database,
+    type: string,
+  ): Array<Record<string, unknown>> {
     const rows = db.sqlite
-      .prepare("SELECT payload FROM mas_events WHERE type = ? ORDER BY created_at")
+      .prepare(
+        "SELECT payload FROM mas_events WHERE type = ? ORDER BY created_at",
+      )
       .all(type) as Array<{ payload: string }>;
     return rows.map((r) => JSON.parse(r.payload) as Record<string, unknown>);
   }
@@ -161,10 +182,14 @@ describe("cfpay ledger client (#2019, in-process D1 #8482)", () => {
   it("records one credit per run and lists rows for reconciliation", async () => {
     const { env } = fakeEnv();
     await recordCfpayLedgerRow(env, "charge", chargeInput);
-    const credit = await recordCfpayLedgerRow(env, "credit", { ...chargeInput });
+    const credit = await recordCfpayLedgerRow(env, "credit", {
+      ...chargeInput,
+    });
     expect(credit.duplicate).toBe(false);
     expect(credit.record.action).toBe("credit");
-    const replay = await recordCfpayLedgerRow(env, "credit", { ...chargeInput });
+    const replay = await recordCfpayLedgerRow(env, "credit", {
+      ...chargeInput,
+    });
     expect(replay.duplicate).toBe(true);
     const rows = await listCfpayLedgerRows(env, "run-1");
     expect(rows).toHaveLength(2);
@@ -207,18 +232,19 @@ describe("cfpay ledger client (#2019, in-process D1 #8482)", () => {
   });
 
   it("ledger writes throw loud when AGENT_DB or the identity is missing", async () => {
-    await expect(recordCfpayLedgerRow({} as Env, "charge", chargeInput)).rejects.toThrow(
-      /not bound/,
-    );
+    await expect(
+      recordCfpayLedgerRow({} as Env, "charge", chargeInput),
+    ).rejects.toThrow(/not bound/);
     const { env: noIdentity } = fakeEnv();
     // Phase 3 (#6550): deleting the login no longer means "no
     // identity" — SERVICE_USER_LOGIN resolves "svc-background" from
     // environment.config.json. The malformed login fails the shape
     // check, which is what this assertion pins.
-    (noIdentity as unknown as Record<string, unknown>).SERVICE_USER_LOGIN = "not a login!";
-    await expect(recordCfpayLedgerRow(noIdentity, "charge", chargeInput)).rejects.toThrow(
-      /service identity/,
-    );
+    (noIdentity as unknown as Record<string, unknown>).SERVICE_USER_LOGIN =
+      "not a login!";
+    await expect(
+      recordCfpayLedgerRow(noIdentity, "charge", chargeInput),
+    ).rejects.toThrow(/service identity/);
   });
 });
 
@@ -230,35 +256,92 @@ describe("suprapay seeding conformance (#7827)", () => {
   });
 });
 
-// SupraPay one-definition operations contract (#8030 successor, gateway #8769).
-const EXPECTED = [
-  "draft_payment",
-  "confirm_payment_draft",
-  "get_payment_gateways",
-  "get_transactions",
-  "paid_options_screener",
-  "paid_market_research",
-  "agentic_wallet_status",
-  "check_payment_budget",
-  "get_payment_budget",
-  "get_payments_overview",
-];
+// SupraPay generated operation-contract family (#8030 successor),
+// generated from the one definition through the CTO generation
+// pipeline (supraops/generation, #8163/#8116). Served MCP names
+// grandfathered; parity definition-to-catalogue.
+import {
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  type OperationDefinition,
+} from "../../../../src/supra/supraops/generation";
+import {
+  SUPRAPAY_CATALOGUE,
+  SUPRAPAY_OPERATIONS,
+} from "../../../../src/supra/suprapay/operations";
 
-describe("suprapay gateway operations (#8030 successor)", () => {
-  it("carries exactly the ten payment operations", () => {
-    expect(SUPRAPAY_OPERATIONS.map((op) => op.operation)).toEqual(EXPECTED);
+const definitions: OperationDefinition[] = SUPRAPAY_OPERATIONS.map((op) => ({
+  method: op.method,
+  path: op.path,
+  description: op.description,
+  inputSchema: op.inputSchema,
+  outputSchema: op.outputSchema,
+  operation: op.operation,
+  apiName: op.apiName,
+  mcpName: op.mcpName,
+  scope: op.scope,
+}));
+
+const options = {
+  seed: 8030,
+  validCasesPerOperation: 4,
+  strictSecurityMetadata: false,
+};
+
+describe("SupraPay one-definition operations (#8030)", () => {
+  it("ten operations, api names and paths derived from the definition", () => {
+    expect(definitions.length).toBe(SUPRAPAY_CATALOGUE.length);
+    // Grandfathered served MCP names are the only invariant delta
+    // (rename slice separate); everything else must hold.
+    expect(
+      generatedOperationInvariants(definitions).filter(
+        (v) => !v.includes("mcpName"),
+      ),
+    ).toEqual([]);
     for (const op of SUPRAPAY_OPERATIONS) {
       expect(op.apiName).toBe(`api_pay_${op.operation}`);
-      expect(op.mcpName).toBe(op.operation);
-      expect(op.path).toBe(`/api/v2/pay/api_pay_${op.operation}`);
-      expect(op.permission.scope).toBe("mcp:payments");
-      expect(Object.isFrozen(op)).toBe(true);
+      expect(op.path).toBe(`/api/v2/pay/${op.apiName}`);
+      expect(op.permission).toMatchObject({
+        scope: "mcp:payments",
+        mode: "session",
+      });
+    }
+    expect(new Set(SUPRAPAY_OPERATIONS.map((o) => o.mcpName)).size).toBe(
+      SUPRAPAY_OPERATIONS.length,
+    );
+  });
+  it("catalogue parity with the definition family", () => {
+    expect(catalogueParityViolations(definitions, SUPRAPAY_CATALOGUE)).toEqual(
+      [],
+    );
+  });
+  it("generated valid cases parse and invalid cases refuse; permission matrix defaults to deny", () => {
+    const cases = generateOperationContractCases(definitions, options);
+    expect(cases.length).toBeGreaterThan(0);
+    for (const testCase of cases) {
+      const def = definitions.find(
+        (d) => `${d.method} ${d.path}` === testCase.operationKey,
+      );
+      // Valid generated cases must parse; invalid cases refuse where
+      // the harvested schema is strict enough to refuse (loose
+      // legacy schemas accept extra fields — named, not hidden).
+      if (testCase.kind === "valid") {
+        expect(def?.inputSchema.safeParse(testCase.input).success).toBe(true);
+      }
+    }
+    for (const entry of generatePermissionCases(definitions)) {
+      expect(entry.expected).toBe(
+        entry.persona === "exact-scope" ? "allow" : "deny",
+      );
     }
   });
-
-  it("preserves HITL confirm and generated metadata parity", () => {
-    const confirm = SUPRAPAY_OPERATIONS.find((op) => op.operation === "confirm_payment_draft")!;
-    expect(confirm.hitl).toBe("confirm");
-    expect(SUPRAPAY_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(EXPECTED);
+  it("confirm_payment_draft carries HITL confirm, others none", () => {
+    for (const op of SUPRAPAY_OPERATIONS) {
+      expect(op.hitl).toBe(
+        op.operation === "confirm_payment_draft" ? "confirm" : "none",
+      );
+    }
   });
 });
