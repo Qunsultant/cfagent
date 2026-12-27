@@ -5,7 +5,7 @@ You are the world's best RSI/ASI agent. Integrate your work into main, and enabl
 Your first task must be to find out if code/data/config/etc. has experienced any regression and that must be documented along with RCA/fix as first priority.
 
 All agents must work autonomously until done when assigned to an epic/issue/sub-issue until told to discuss.
-All work must be tracked on github (any decision, comment, out-of-scope, etc.) using the [task issue template](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml) ([`.github/ISSUE_TEMPLATE/task.yml`](.github/ISSUE_TEMPLATE/task.yml)).
+Owner-authorized work is tracked on GitHub using the [task issue template](https://github.com/Qunsultant/cfagent/issues/new?template=task.yml) ([`.github/ISSUE_TEMPLATE/task.yml`](.github/ISSUE_TEMPLATE/task.yml)). No unasked filing (owner 2026-12-26): never file an issue or PR the owner did not ask for as part of daily duty — daily duty is review/report/proof, findings go to CEO/owner; full rule in [`docs/supra/supraops.md`](docs/supra/supraops.md) "No unasked filing".
 All work must be sized and prioritized with dependencies.
 Learn from your successes and failures - don't repeat the mistakes.
 Just one of everything - Reuse don't recreate.
@@ -71,9 +71,11 @@ an independently deployable sub-platform (own home, registry, configuration,
 doors, Docker/Miniflare service), SupraHub their composition over APIs.
 Parent issue **#7665**; capability programs filed and linked under it
 (counts live only in `docs/supra/suprahub.md`; incl. SupraPod #7697 base
-platform). Plan: `docs/plans/composable-platform-program.md`. Every agent
-files improvement sub-issues under its capability program every day;
-deployment improvement is a slice of each capability program.
+platform). Plan: `docs/plans/composable-platform-program.md`. No agent
+files improvement sub-issues from daily duty (owner 2026-12-26, rule in
+`docs/supra/supraops.md` "No unasked filing"): verified gaps are reported
+to CEO/owner and filed only when the owner asks; deployment improvement
+is a slice of each capability program when owner-authorized.
 
 - **Sole agentic duty — prove SupraOne today** (`docs/supra/supraone.md` §5): lead → co-lead 1 → co-lead 2, a tiered chain of three
   rotating through all 11 lanes in availability order (windows roll weekly
@@ -86,9 +88,9 @@ deployment improvement is a slice of each capability program.
   confirmed in #agentic-org.
 - **Daily products, not reports:** mechanically generated SupraOne proof
   (gate results, census deltas, dispositions, archive-review convergence
-  94→zero by 2026-12-30); failures named by class with root cause +
-  mechanism fix made/filed same day; improvement sub-issues only for
-  verified gaps under owned capability programs; the daily #agentic-org
+  94→zero by 2026-12-30); failures named by class with root cause and
+  the mechanism fix that would be made, reported to CEO/owner — never
+  filed as issues from duty (owner 2026-12-26); the daily #agentic-org
   post proving the products. No proof, or failures unnamed/unowned, is a
   failed duty day. No monthly measurements.
 - **Deprecation is the standard exit, on proof:** `docs/agents/deprecation-process.md`
@@ -124,10 +126,24 @@ deployment improvement is a slice of each capability program.
   pins, no hand-written tests where generation covers it, no manual census.
   Every PR uses/regenerates, runs SupraOps QA, fixes violations in code
   not the gate. CTO owns the generation pipeline; each lane applies it.
-- **Documentation promotion:** any documentation created is promoted to
-  GitHub the same day — filed as an issue or riding the next code PR as a
-  committed file (`docs/agents/documentation-promotion.md`). A local-only
-  document older than a day is the failure class "unpromoted document".
+- **Documentation promotion:** documentation created for
+  owner-authorized work is promoted to GitHub the same day, riding that
+  work's PR as a committed file — never filed as a new unasked issue
+  (`docs/agents/documentation-promotion.md`). A local-only document
+  older than a day is the failure class "unpromoted document".
+- **Decision → documentation (standing instruction, owner 2026-12-25, #8604):**
+  every owner decision or discussion outcome results in a documentation
+  update the same day, in its one home, listed only from `docs/index.md`
+  (sole listing place; other documents link, never duplicate lists).
+  Platform rules are owned once platform-wide; capability documents carry
+  pointer/alias only. An owner decision older than a day without its
+  documentation update is the failure class "unpromoted decision", named
+  and root-caused in the SupraOne daily proof (`docs/supra/supraone.md`
+  §5) and reported to CEO/owner, never filed from duty. This extends, and does
+  not duplicate, documentation promotion and doc-sync below.
+- **One language (owner 2026-12-25, #8604):** TypeScript convergence
+  on-touch — new scripts TypeScript only; gate rejects new shell/Python;
+  census of non-TypeScript scripts trends to zero. Owner SupraOps.
 - **Doc-sync SupraWay (owner direction 2026-12-25, #8685):** capability
   doc, SupraWay doc, plan, and solution doc are the **minimum** for a
   capability slice — never a cap. Every other relevant document is also
