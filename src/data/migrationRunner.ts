@@ -147,7 +147,10 @@ async function executeChunkedStatements(
     } catch {
       const lazy = (sqlText: string, params: unknown[] = []) => ({
         async run(): Promise<unknown> {
-          return client.prepare(sqlText).bind(...params).run();
+          return client
+            .prepare(sqlText)
+            .bind(...params)
+            .run();
         },
       });
       prepared = chunk.map((s) => lazy(s));
@@ -234,18 +237,36 @@ async function hasForeignKey(
 
 async function hasKeyAtomizationSchema(db: MigrationDb): Promise<boolean> {
   const primaryKeys = await Promise.all([
-    hasCompositePrimaryKey(db, "job_pipeline_artifacts", ["run_id", "artifact_key"]),
-    hasCompositePrimaryKey(db, "job_pipeline_definition_versions", ["job_id", "version"]),
-    hasCompositePrimaryKey(db, "agent_price_catalogue", ["product_id", "segment", "version"]),
-    hasCompositePrimaryKey(db, "mas_delivery_claims", ["run_id", "destination"]),
+    hasCompositePrimaryKey(db, "job_pipeline_artifacts", [
+      "run_id",
+      "artifact_key",
+    ]),
+    hasCompositePrimaryKey(db, "job_pipeline_definition_versions", [
+      "job_id",
+      "version",
+    ]),
+    hasCompositePrimaryKey(db, "agent_price_catalogue", [
+      "product_id",
+      "segment",
+      "version",
+    ]),
+    hasCompositePrimaryKey(db, "mas_delivery_claims", [
+      "run_id",
+      "destination",
+    ]),
     hasCompositePrimaryKey(db, "job_pipeline_instances", ["job_id", "run_key"]),
   ]);
   if (primaryKeys.some((isPresent) => !isPresent)) return false;
   const foreignKeys = await Promise.all([
-    hasForeignKey(db, "job_pipeline_instances", "job_pipeline_definition_versions", [
-      { from: "job_id", to: "job_id" },
-      { from: "run_definition_version", to: "version" },
-    ]),
+    hasForeignKey(
+      db,
+      "job_pipeline_instances",
+      "job_pipeline_definition_versions",
+      [
+        { from: "job_id", to: "job_id" },
+        { from: "run_definition_version", to: "version" },
+      ],
+    ),
     hasForeignKey(db, "job_stage_events", "job_pipeline_definition_versions", [
       { from: "job_id", to: "job_id" },
       { from: "definition_version", to: "version" },
@@ -447,9 +468,7 @@ async function tableColumns(
 ): Promise<PragmaTableInfoRow[]> {
   // PRAGMA takes no bound parameters: the table name is interpolated
   // only after the SAFE_IDENTIFIER check in unquoteIdentifier.
-  return db.all<PragmaTableInfoRow>(
-    sql.raw(`PRAGMA table_info("${table}")`),
-  );
+  return db.all<PragmaTableInfoRow>(sql.raw(`PRAGMA table_info("${table}")`));
 }
 
 async function columnExists(
@@ -522,12 +541,10 @@ async function isAlreadyAchieved(
       ) {
         return false;
       }
-      return (
-        (await tableExists(db, target)) || (await tableExists(db, source))
-      );
+      return (await tableExists(db, target)) || (await tableExists(db, source));
     }
     const createTable =
-      /^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?("?[A-Za-z_][A-Za-z0-9_]*"?)\s*\(/i.exec(
+      /^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)\s*\(/i.exec(
         normalized,
       );
     if (createTable) {
@@ -536,7 +553,7 @@ async function isAlreadyAchieved(
       return tableExists(db, table);
     }
     const dropTable =
-      /^DROP TABLE\s+(?:IF EXISTS\s+)?("?[A-Za-z_][A-Za-z0-9_]*"?)(?:\s|$)/i.exec(
+      /^DROP TABLE\s+(?:IF EXISTS\s+)?([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)(?:\s|$)/i.exec(
         normalized,
       );
     if (dropTable) {
@@ -578,7 +595,9 @@ async function isAlreadyAchieved(
         lowerError.includes("no such table") &&
         lowerError.includes(source.toLowerCase())
       ) {
-        return !(await tableExists(db, source)) && (await tableExists(db, target));
+        return (
+          !(await tableExists(db, source)) && (await tableExists(db, target))
+        );
       }
       if (!lowerError.includes("unique constraint failed")) {
         return false;

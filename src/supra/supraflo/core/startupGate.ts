@@ -35,16 +35,41 @@ import {
   type StartupGateConfig,
 } from "../../../config/startupGateConfig";
 import { SEEDING_JOB_ID } from "./seeding/seedingJob";
-import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
+import {
+  createSettingsD1,
+  createSettingsD1Db,
+} from "../../../data/d1RetentionAdapters";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createSupraSetSettingsStore, parseStartupGateEnabled } from "@supra/set";
+import {
+  createSupraSetSettingsStore,
+  parseStartupGateEnabled,
+} from "@supra/set";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/startupGate",
 });
 
-export { resolveStartupGateConfig, startupGatePollDelayMs, type StartupGateConfig };
+export {
+  resolveStartupGateConfig,
+  startupGatePollDelayMs,
+  type StartupGateConfig,
+};
+
+/**
+ * Exact coded error only (#8399): raw driver messages embed SQL
+ * text + params ("Failed query: -- Baseline squash ... CREATE
+ * TABLE ...") and must never reach a response or recorded state.
+ * Preserve a known coded prefix; anything else collapses to
+ * STARTUP_GATE_FAILED. Raw detail stays in server logs.
+ */
+export function codedStartupError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  const coded =
+    /\b(DB_EVOLUTION_[A-Z_]+|STARTUP_[A-Z_]+|FAILURE_[A-Z_]+)\b/.exec(raw);
+  if (!coded) structuredLog.error("startup-jobs.failed", { error: raw });
+  return coded ? coded[1] : "STARTUP_GATE_FAILED";
+}
 
 export interface StartupStageTiming {
   stage: string;
@@ -60,7 +85,9 @@ export interface StartupGateResult {
 }
 
 /** Stage log line (#7882): which stage, counts, timing — always. */
-export function logStartupStage(timing: StartupStageTiming & { phase: "start" | "done" }): void {
+export function logStartupStage(
+  timing: StartupStageTiming & { phase: "start" | "done" },
+): void {
   structuredLog.info("startup-jobs.stage", { ...timing });
 }
 
@@ -78,7 +105,12 @@ export async function withStageTimeout<T>(
       run(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
-          () => reject(new Error(`STARTUP_GATE_TIMEOUT stage=${stage} after ${timeoutMs}ms`)),
+          () =>
+            reject(
+              new Error(
+                `STARTUP_GATE_TIMEOUT stage=${stage} after ${timeoutMs}ms`,
+              ),
+            ),
           timeoutMs,
         );
       }),
@@ -134,7 +166,9 @@ export async function dispatchStartupJobs(
   for (const { jobId, stage } of STARTUP_JOBS) {
     const started = Date.now();
     const run = () => dispatch(jobId);
-    const outcome = timeoutMs ? await withStageTimeout(stage, timeoutMs, run) : await run();
+    const outcome = timeoutMs
+      ? await withStageTimeout(stage, timeoutMs, run)
+      : await run();
     const timing: StartupStageTiming = {
       stage,
       durationMs: Date.now() - started,
@@ -144,11 +178,13 @@ export async function dispatchStartupJobs(
     logStartupStage({ ...timing, phase: "done" });
     if (outcome.state !== "completed") {
       throw new Error(
-        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state}${outcome.error ? ` error=${outcome.error}` : ""}`,
+        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state}${outcome.error ? ` error=${codedStartupError(outcome.error)}` : ""}`,
       );
     }
-    if (outcome.appliedMigrations) appliedMigrations = outcome.appliedMigrations;
-    if (outcome.definitionsTotal !== undefined) definitionsTotal = outcome.definitionsTotal;
+    if (outcome.appliedMigrations)
+      appliedMigrations = outcome.appliedMigrations;
+    if (outcome.definitionsTotal !== undefined)
+      definitionsTotal = outcome.definitionsTotal;
     if (outcome.areas !== undefined) areas = outcome.areas;
   }
   return {
@@ -168,7 +204,8 @@ export async function dispatchStartupJobs(
 // readiness/catalogue only read state.
 export const STARTUP_STATE_KEY = "startup_gate_state";
 export interface StartupGateState {
-  state: "pending" | "running" | "ready" | "failed" | "skipped-unbound" | "disabled";
+  state:
+    "pending" | "running" | "ready" | "failed" | "skipped-unbound" | "disabled";
   appliedMigrations?: number[];
   definitionsTotal?: number;
   areas?: unknown;
@@ -202,7 +239,9 @@ async function readRecordedState(
   const { AGENT_DB: agentDb } = env;
   if (gateState.state !== "pending" || !agentDb) return gateState;
   try {
-    const raw = await createSettingsD1(createSettingsD1Db(agentDb as never)).get(STARTUP_STATE_KEY);
+    const raw = await createSettingsD1(
+      createSettingsD1Db(agentDb as never),
+    ).get(STARTUP_STATE_KEY);
     if (raw) gateState = JSON.parse(raw) as StartupGateState;
   } catch {
     /* unreadable record reads as pending */
@@ -218,10 +257,9 @@ export async function startupGateEnabled(
   const { AGENT_DB: agentDb } = env;
   if (agentDb) {
     try {
-      const value = await createSupraSetSettingsStore(agentDb as never).getSetting(
-        "global",
-        "startupGate.enabled",
-      );
+      const value = await createSupraSetSettingsStore(
+        agentDb as never,
+      ).getSetting("global", "startupGate.enabled");
       const fromSettings = parseStartupGateEnabled(value ?? undefined);
       if (fromSettings !== null) return fromSettings;
     } catch {
@@ -256,7 +294,7 @@ export function runStartupJobsOnce(
     } catch (err) {
       await recordState(env, {
         state: "failed",
-        error: err instanceof Error ? err.message : String(err),
+        error: codedStartupError(err),
       });
       throw err;
     }
@@ -327,7 +365,8 @@ export async function startupGateResponse(
   // AGENT_DB is skipped-unbound by definition — there is no
   // migration/seeding to wait for. Readiness/catalogue keep their
   // recorded-state semantics unchanged.
-  const isScreenerGatePath = path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
+  const isScreenerGatePath =
+    path !== cfg.readinessPath && path !== "/api/workflow-runs/catalogue";
   if (isScreenerGatePath) {
     const { AGENT_DB: agentDb } = env;
     if (!agentDb) return null;
@@ -342,19 +381,25 @@ export async function startupGateResponse(
   }
   const state = await readRecordedState(env);
   const ready =
-    state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
+    state.state === "ready" ||
+    state.state === "skipped-unbound" ||
+    state.state === "disabled";
   if (ready) {
     return path === cfg.readinessPath
       ? Response.json({ ok: true, ...state }, { status: 200 })
       : null;
   }
-  const code = state.state === "failed" ? "STARTUP_GATE_FAILED" : "STARTUP_GATE_NOT_READY";
+  const code =
+    state.state === "failed" ? "STARTUP_GATE_FAILED" : "STARTUP_GATE_NOT_READY";
   return Response.json(
     {
       ok: false,
       code,
       ...state,
-      error: `${code}: ${state.error ?? state.state}`,
+      error:
+        code === "STARTUP_GATE_FAILED"
+          ? codedStartupError(state.error ?? code)
+          : code,
     },
     { status: 503 },
   );
@@ -372,10 +417,14 @@ export async function startupJobsTriggerResponse(
 ): Promise<Response | null> {
   const cfg = resolveStartupGateConfig(env);
   const url = new URL(request.url);
-  if (url.pathname !== cfg.startupJobsPath || request.method !== "POST") return null;
+  if (url.pathname !== cfg.startupJobsPath || request.method !== "POST")
+    return null;
   const token = cfg.startupJobsToken;
   if (!token || request.headers.get("x-startup-jobs-token") !== token) {
-    return Response.json({ ok: false, error: "STARTUP_JOBS_FORBIDDEN" }, { status: 403 });
+    return Response.json(
+      { ok: false, error: "STARTUP_JOBS_FORBIDDEN" },
+      { status: 403 },
+    );
   }
   try {
     const result = await runStartupJobsOnce(env, runGate);
@@ -392,7 +441,7 @@ export async function startupJobsTriggerResponse(
       {
         ok: false,
         code: "STARTUP_GATE_FAILED",
-        error: err instanceof Error ? err.message : String(err),
+        error: codedStartupError(err),
       },
       { status: 503 },
     );
