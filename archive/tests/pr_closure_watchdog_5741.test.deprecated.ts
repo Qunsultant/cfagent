@@ -1,4 +1,4 @@
-// @deprecated superseded-by: tests/superseded_successor_proof_8112.test.ts
+// @deprecated superseded-by: tests/supra/supraops/component/superseded-successor-proof.generated.contract.medium.i2.test.ts
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +21,9 @@ describe("Issue #5741 — PR Closure Watchdog automation", () => {
   });
 
   it("no label bypass: verification always runs, cleans up stale branches, checks git cherry (#3437)", () => {
-    expect(WATCHDOG_YML).not.toContain("contains(github.event.pull_request.labels.*.name, 'superseded')");
+    expect(WATCHDOG_YML).not.toContain(
+      "contains(github.event.pull_request.labels.*.name, 'superseded')",
+    );
     expect(WATCHDOG_YML).toContain("delete_stale_branch");
     expect(VERIFY_PY).toContain('run_git(["cherry", base_sha, sha])');
   });

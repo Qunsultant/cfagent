@@ -50,6 +50,12 @@ module.exports = {
       from: { path: "^src/(?!supra/supratap|data|supra/[^/]+/adapters/|supra/[^/]+/store/|retrieval/|telemetry/|supra/supratik/core/)" },
       to: { path: "drizzle-orm/(d1|sqlite-core)" },
     },
+    {
+      name: "vendor-seam-only",
+      severity: "warn",
+      from: { path: "^src/(?!.*adapters/|.*WorkerEntry|api/v2/app|sechubWorkerEntry|env\\.d\\.ts|.*Adapter)" },
+      to: { path: "@hono/cloudflare-workers|@cloudflare/" },
+    },
     { name: "no-do-binding", severity: "error", from: {}, to: { path: "cloudflareActorGateway" } },
   ],
   options: {

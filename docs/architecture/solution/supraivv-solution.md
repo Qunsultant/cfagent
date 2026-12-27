@@ -45,7 +45,7 @@ Deterministic core over ports, config-externalized thresholds, fail-closed
 full fallback, no DO/agent code, one mechanism consumed uniformly by CI,
 preflight, and daily duty.
 
-- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/auto-merge.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment-verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
+- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/ci/enrollment.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment/verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
 

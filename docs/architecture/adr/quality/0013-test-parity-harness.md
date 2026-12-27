@@ -30,13 +30,13 @@ therefore builds, it does not duplicate.
 
 ## Decision
 
-- One script, `scripts/qa/parity.mjs`, with five subcommands: `capture`
+- One script, `scripts/qa/parity/parity.mjs`, with five subcommands: `capture`
   (run typecheck + vitest JSON + build, write a snapshot),
   `compare` (baseline vs current, exit 0/1/2), `checklist` (print the
   canonical per-PR checklist), `check` (validate a filled checklist),
   `report` (render the migration parity report markdown for a §15).
   Wired as `npm run parity`. The checklist template also ships as
-  `scripts/qa/parity-checklist.md`.
+  `scripts/qa/parity/parity-checklist.md`.
 - Parity surface is typecheck + suite + build. The design-token check
   stays in `npm run check` (it guards token drift, not behavior) and
   the policy gate stays in `scripts/ci/verify-before-merge.sh` (it guards
