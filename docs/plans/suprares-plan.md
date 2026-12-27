@@ -67,3 +67,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
   follow-on under #8033/#7131.
 - Live proof + section 15 after merge/deploy: #8033 (merged is not
   live while deploys are held).
+
+EquityHub generation (#8823): screener operations now project as SCREENER_DOOR_OPERATIONS into the one CTO pipeline; generate-operations emits API+MCP+OpenAPI+client+SupraReg seed parity (37 migrated, legacy 512 api + 298 mcp), contract cases generated for screener.

@@ -17,12 +17,38 @@
  *   node scripts/generate/generate-operation-contract-tests.mjs --check  # fail on drift
  */
 import { build } from "esbuild";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { registerHooks } from "node:module";
 import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+// Same cloudflare: stub as generate-operations.mjs — definition
+// registries transitively import worker modules; generation reads
+// definitions only, never executes worker code.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("cloudflare:")) {
+      return {
+        shortCircuit: true,
+        url: "data:text/javascript,export class DurableObject{};export class WorkflowEntrypoint{};export class WorkerEntrypoint{};export class RpcTarget{};export class EmailMessage{};export const env={};export const exports={};",
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+);
 const check = process.argv.includes("--check");
 // Bundle under node_modules/.cache like generate-operations.mjs:
 // packages external resolve from the repo, and no transient bundle
@@ -39,8 +65,9 @@ try {
     stdin: {
       contents: [
         'import { SUPRATAP_DOOR_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
+        'import { SCREENER_DOOR_OPERATIONS } from "./src/supra/suprares/doors/screenerRoutes.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
-        "export const artifacts = operationContractArtifacts(SUPRATAP_DOOR_OPERATIONS);",
+        "export const artifacts = operationContractArtifacts([...SUPRATAP_DOOR_OPERATIONS, ...SCREENER_DOOR_OPERATIONS]);",
       ].join("\n"),
       resolveDir: root,
       loader: "ts",

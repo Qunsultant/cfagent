@@ -11,7 +11,10 @@ import type { Context } from "hono";
 import type { ScreenerCaller } from "../core/screenerPersona";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
-import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import {
+  declareToolScope,
+  resolveToolScope,
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import type { Env } from "../../../types";
 import {
@@ -51,9 +54,16 @@ export async function dispatchScreenerOperation(
   env: Env,
   executionWaiter?: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
-  return executeScreenerOperation(id, request, env, executionWaiter, undefined, {
-    resolveCaller: resolveApiCaller,
-  });
+  return executeScreenerOperation(
+    id,
+    request,
+    env,
+    executionWaiter,
+    undefined,
+    {
+      resolveCaller: resolveApiCaller,
+    },
+  );
 }
 
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
@@ -103,7 +113,9 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       tags: [TAG],
       summary: op.summary,
       description: op.summary,
-      ...(Object.keys(requestSection).length > 0 ? { request: requestSection as never } : {}),
+      ...(Object.keys(requestSection).length > 0
+        ? { request: requestSection as never }
+        : {}),
       responses: {
         200: success,
         ...(op.successStatus ? { [op.successStatus]: success } : {}),
@@ -126,7 +138,10 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
         const req = snapshot && !snapshot.bodyUsed ? snapshot : c.req.raw;
         const view = new URL((req as Request).url).searchParams.get("view");
         const viewOp = SCREENER_OPERATIONS.find(
-          (o) => o.method === op.method && o.path === op.path && o.resource.view === view,
+          (o) =>
+            o.method === op.method &&
+            o.path === op.path &&
+            o.resource.view === view,
         );
         return dispatchScreenerOperation(
           viewOp && view ? viewOp.id : op.id,
@@ -148,12 +163,40 @@ export const SUPRARES_SCREENER_REGISTRY_ENTRY = {
   operations: SCREENER_OPERATIONS.map((op) => op.id),
 } as const;
 
+/**
+ * Uniform generation registry (#8823): projection of the one
+ * SCREENER_DOOR_DEFINITIONS into the CTO pipeline shape, so
+ * generate-operations emits API+MCP+OpenAPI+client+SupraReg seed
+ * parity for EquityHub screener operations. Derived, never
+ * hand-kept; source names this file:export per generator rule.
+ */
+export const SCREENER_DOOR_OPERATIONS = SCREENER_OPERATIONS.map((op) => ({
+  capability: "suprares" as const,
+  slug: "screener" as const,
+  operation: op.definition.operation,
+  apiName: op.definition.apiName,
+  mcpName: op.definition.mcpName,
+  source: "suprares/doors/screenerRoutes.ts:SCREENER_DOOR_OPERATIONS" as const,
+  description: op.summary,
+  scope: op.access.scope,
+  method: op.method,
+  path: op.path,
+  inputSchema: op.mcpInputSchema,
+  outputSchema: op.responseSchema,
+  permission: op.definition.permission,
+  resource: op.resource,
+  definition: op.definition,
+}));
+
 export const SCREENER_MCP_TOOL_METADATA = SCREENER_OPERATIONS.map((op) => ({
   name: op.mcpTool,
   scope: op.access.scope,
   executionMode: "sync" as const,
   description: op.summary,
-  inputSchema: z.toJSONSchema(op.mcpInputSchema as never) as Record<string, unknown>,
+  inputSchema: z.toJSONSchema(op.mcpInputSchema as never) as Record<
+    string,
+    unknown
+  >,
 }));
 
 /**
@@ -179,7 +222,10 @@ export function registerScreenerMcpTools(
       op.mcpTool,
       { description: op.summary, inputSchema },
       async (args: unknown) => {
-        const input = (inputSchema as z.ZodTypeAny).parse(args ?? {}) as Record<string, unknown>;
+        const input = (inputSchema as z.ZodTypeAny).parse(args ?? {}) as Record<
+          string,
+          unknown
+        >;
         const res = await executeScreenerInput(
           op.id,
           mcpInputToScreenerInput(op.id, input),

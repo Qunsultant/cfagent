@@ -512,3 +512,5 @@ Artifact status is consumed from the one SupraDoc vocabulary;
 "generated" only with a stored key. Per-user reads fail closed
 without a verified login. Enforcement:
 `tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.
+
+EquityHub generation (#8823): screener operations now project as SCREENER_DOOR_OPERATIONS into the one CTO pipeline; generate-operations emits API+MCP+OpenAPI+client+SupraReg seed parity (37 migrated, legacy 512 api + 298 mcp), contract cases generated for screener.

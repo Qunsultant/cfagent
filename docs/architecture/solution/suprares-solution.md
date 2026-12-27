@@ -122,3 +122,5 @@ delegate only (route handler, agent re-export); the service
 exposes `goalHistory`/`optionsHistory` beside the stock
 latest/history reads. No new route, door, schema, or durable
 object is added; live proof is owed after merge/deploy.
+
+EquityHub generation (#8823): screener operations now project as SCREENER_DOOR_OPERATIONS into the one CTO pipeline; generate-operations emits API+MCP+OpenAPI+client+SupraReg seed parity (37 migrated, legacy 512 api + 298 mcp), contract cases generated for screener.

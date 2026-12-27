@@ -405,3 +405,5 @@ Deterministic options-run history code moved whole-file into
 delegate re-export only, archived after importers move to the
 barrel (named follow-on). Retiring the legacy `options:last_runs`
 writer cache is likewise a named follow-on, not claimed here.
+
+EquityHub generation (#8823): screener operations now project as SCREENER_DOOR_OPERATIONS into the one CTO pipeline; generate-operations emits API+MCP+OpenAPI+client+SupraReg seed parity (37 migrated, legacy 512 api + 298 mcp), contract cases generated for screener.

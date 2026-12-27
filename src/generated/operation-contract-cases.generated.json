@@ -126,6 +126,1108 @@
         "operation": "index.refresh_wikipedia",
         "adapterKind": "__outside_enum__"
       }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "filters": {
+          "minPrice": 15.043817646801472,
+          "maxPrice": 40.397770470008254,
+          "exchange": "NYSE",
+          "minMarketCap": 44.997907942160964,
+          "minRsi": 90.57632866315544
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "pacing": "batch",
+          "delivery": "sync",
+          "shape": "monolith"
+        },
+        "presetId": "generated",
+        "receiptEmail": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "filters": {
+          "sector": "generated",
+          "minPrice": 57.51852924004197,
+          "minMarketCap": 56.462217308580875,
+          "maxRsi": 44.687575194984674
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "shape": "sharded"
+        },
+        "presetId": "generated",
+        "receiptEmail": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "filters": {
+          "maxPrice": 46.49753475096077,
+          "exchange": "ALL",
+          "minRsi": 36.98946409858763,
+          "maxRsi": 10.960513795726001
+        },
+        "presetId": "generated",
+        "screenMode": "non-deterministic",
+        "receiptEmail": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "universe": "RUSSELL2000",
+        "presetId": "generated",
+        "screenMode": "non-deterministic"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "universe": "ALL",
+        "executionMode": {
+          "shape": "sharded"
+        },
+        "presetId": "generated",
+        "screenIntent": "generated",
+        "receiptEmail": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "filters": {
+          "sector": "generated",
+          "minPrice": 52.72618269082159,
+          "minMarketCap": 27.485087979584932,
+          "minRsi": 60.92423237860203,
+          "maxRsi": 73.31679710187018
+        },
+        "presetId": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "universe": "SP100",
+        "filters": {
+          "sector": "generated",
+          "minPrice": 87.88803764618933,
+          "minRsi": 58.26814309693873,
+          "maxRsi": 55.63811408355832
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "delivery": "async",
+          "shape": "sharded"
+        },
+        "presetId": "generated",
+        "screenIntent": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "filters": {
+          "maxPrice": 91.33740444667637,
+          "exchange": "NASDAQ",
+          "maxRsi": 11.9196837535128
+        },
+        "presetId": "generated",
+        "screenMode": "deterministic",
+        "screenIntent": "generated",
+        "receiptEmail": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "filters": {
+          "minPrice": 15.043817646801472,
+          "maxPrice": 40.397770470008254,
+          "exchange": "NYSE",
+          "minMarketCap": 44.997907942160964,
+          "minRsi": 90.57632866315544
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "pacing": "batch",
+          "delivery": "sync",
+          "shape": "monolith"
+        },
+        "presetId": "generated",
+        "receiptEmail": "generated",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "invalid",
+      "name": "universe outside declared enum",
+      "input": {
+        "filters": {
+          "minPrice": 15.043817646801472,
+          "maxPrice": 40.397770470008254,
+          "exchange": "NYSE",
+          "minMarketCap": 44.997907942160964,
+          "minRsi": 90.57632866315544
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "pacing": "batch",
+          "delivery": "sync",
+          "shape": "monolith"
+        },
+        "presetId": "generated",
+        "receiptEmail": "generated",
+        "universe": "__outside_enum__"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "kind": "invalid",
+      "name": "screenMode outside declared enum",
+      "input": {
+        "filters": {
+          "minPrice": 15.043817646801472,
+          "maxPrice": 40.397770470008254,
+          "exchange": "NYSE",
+          "minMarketCap": 44.997907942160964,
+          "minRsi": 90.57632866315544
+        },
+        "executionMode": {
+          "concurrency": "sequential",
+          "pacing": "batch",
+          "delivery": "sync",
+          "shape": "monolith"
+        },
+        "presetId": "generated",
+        "receiptEmail": "generated",
+        "screenMode": "__outside_enum__"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "search": "generated",
+        "maxRsi": "generated",
+        "minRsi": "generated",
+        "universe": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "sector": "generated",
+        "maxRsi": "generated",
+        "maxPeRatio": "generated",
+        "gainersOnly": "generated",
+        "universe": "generated",
+        "email": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "search": "generated",
+        "maxRsi": "generated",
+        "maxPeRatio": "generated",
+        "losersOnly": "generated",
+        "universe": "generated",
+        "async": "generated",
+        "email": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "sector": "generated",
+        "search": "generated",
+        "maxRsi": "generated",
+        "minRsi": "generated",
+        "losersOnly": "generated",
+        "email": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "search": "generated",
+        "gainersOnly": "generated",
+        "email": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "sector": "generated",
+        "minRsi": "generated",
+        "maxPeRatio": "generated",
+        "gainersOnly": "generated",
+        "losersOnly": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "sector": "generated",
+        "minRsi": "generated",
+        "losersOnly": "generated",
+        "universe": "generated",
+        "async": "generated",
+        "email": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "search": "generated",
+        "gainersOnly": "generated",
+        "losersOnly": "generated",
+        "universe": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "search": "generated",
+        "maxRsi": "generated",
+        "minRsi": "generated",
+        "universe": "generated",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "assetClass": "stocks"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "name": "generated",
+        "assetClass": "stocks"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "name": "generated",
+        "assetClass": "options"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "assetClass": "stocks",
+        "criteria": {
+          "sector": "generated",
+          "minPrice": 38.707410148344934,
+          "maxPrice": 5.364285549148917,
+          "minRsi": 36.95353395305574,
+          "maxPercentB": 61.899103596806526,
+          "minPercentB": 59.24936416558921,
+          "requireAboveAnchoredVwap": true,
+          "minAtrPct": 22.245598142035306,
+          "maxAtrPct": 22.51200913451612,
+          "minCompositeBiasScore": 62.63775045517832,
+          "requireNoRecentDeathCross": true,
+          "requireOrbBreakout": true,
+          "gainersOnly": true,
+          "losersOnly": false,
+          "minVolume": 91.43570947926491,
+          "limit": 70.61537178233266,
+          "universe": "ETF"
+        }
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "assetClass": "options"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "name": "generated"
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "criteria": {
+          "maxPeRatio": 89.928298140876,
+          "maxPercentB": 17.415748978964984,
+          "requireSqueezeGate": true,
+          "minAtrPct": 23.738964344374835,
+          "regimeFilter": "RNG",
+          "minCompositeBiasScore": 44.30424387101084,
+          "requireNoRecentDeathCross": false,
+          "requireOrbBreakout": true,
+          "minAbsGapPct": 18.75125551596284,
+          "requirePreMarketMomentumGap": false,
+          "minVolume": 34.84503463841975,
+          "universe": "RUSSELL2000"
+        }
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "assetClass": "stocks",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "kind": "invalid",
+      "name": "assetClass outside declared enum",
+      "input": {
+        "assetClass": "__outside_enum__"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "id": "generated"
+      }
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "invalid",
+      "name": "missing required id",
+      "input": {}
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "id": "generated",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {}
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "key": "generated",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "key": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "view": "latest"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "view": "latest",
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "view": "latest"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "view": "latest",
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "invalid",
+      "name": "view outside declared enum",
+      "input": {
+        "view": "__outside_enum__"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "runId": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "invalid",
+      "name": "missing required runId",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "runId": "generated",
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {
+        "view": "latest"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "view": "latest"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "view": "latest"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "view": "latest",
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "kind": "invalid",
+      "name": "view outside declared enum",
+      "input": {
+        "view": "__outside_enum__"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 0",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 1",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 2",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 3",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 4",
+      "input": {}
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 5",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 6",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "valid",
+      "name": "generated valid case 7",
+      "input": {
+        "limit": "generated"
+      }
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "kind": "invalid",
+      "name": "undeclared property refused (strict definition)",
+      "input": {
+        "__undeclared": true
+      }
     }
   ],
   "permissionCases": [
@@ -153,15 +1255,433 @@
       "operationKey": "post /api/v2/tap/api_tap_index_list_refresh",
       "persona": "expired-credential",
       "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/screens",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/screens",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/presets",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/presets",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "delete /api/v2/screener/presets/{id}",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "post /api/v2/screener/reports:regenerate",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.pdf",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.xlsx",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/reports.csv",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs/{runId}",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/runs",
+      "persona": "expired-credential",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "persona": "anonymous",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "persona": "wrong-scope",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "persona": "exact-scope",
+      "expected": "allow"
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "persona": "wrong-tenant",
+      "expected": "deny"
+    },
+    {
+      "operationKey": "get /api/v2/screener/tasks",
+      "persona": "expired-credential",
+      "expected": "deny"
     }
   ],
-  "invariantViolations": [],
+  "invariantViolations": [
+    "post /api/v2/screener/screens: undeclared scope mcp:write",
+    "get /api/v2/screener/screens: undeclared scope mcp:read",
+    "get /api/v2/screener/presets: undeclared scope mcp:read",
+    "post /api/v2/screener/presets: undeclared scope mcp:write",
+    "delete /api/v2/screener/presets/{id}: undeclared scope mcp:write",
+    "post /api/v2/screener/reports:regenerate: undeclared scope mcp:write",
+    "get /api/v2/screener/reports.pdf: undeclared scope mcp:read",
+    "get /api/v2/screener/reports.xlsx: undeclared scope mcp:read",
+    "get /api/v2/screener/reports.csv: undeclared scope mcp:read",
+    "get /api/v2/screener/runs: undeclared scope mcp:read",
+    "get /api/v2/screener/runs/{runId}: undeclared scope mcp:read",
+    "get /api/v2/screener/runs: duplicate declaration",
+    "get /api/v2/screener/runs: undeclared scope mcp:read",
+    "get /api/v2/screener/tasks: undeclared scope mcp:read"
+  ],
   "missingSecurityMetadata": [
     "post /api/v2/tap/api_tap_index_list_refresh: missing persona",
     "post /api/v2/tap/api_tap_index_list_refresh: missing audience",
     "post /api/v2/tap/api_tap_index_list_refresh: missing tenantBound",
     "post /api/v2/tap/api_tap_index_list_refresh: missing hitl",
     "post /api/v2/tap/api_tap_index_list_refresh: missing audit",
-    "post /api/v2/tap/api_tap_index_list_refresh: missing operationId"
+    "post /api/v2/tap/api_tap_index_list_refresh: missing operationId",
+    "post /api/v2/screener/screens: missing persona",
+    "post /api/v2/screener/screens: missing audience",
+    "post /api/v2/screener/screens: missing tenantBound",
+    "post /api/v2/screener/screens: missing hitl",
+    "post /api/v2/screener/screens: missing audit",
+    "post /api/v2/screener/screens: missing operationId",
+    "get /api/v2/screener/screens: missing persona",
+    "get /api/v2/screener/screens: missing audience",
+    "get /api/v2/screener/screens: missing tenantBound",
+    "get /api/v2/screener/screens: missing hitl",
+    "get /api/v2/screener/screens: missing audit",
+    "get /api/v2/screener/screens: missing operationId",
+    "get /api/v2/screener/presets: missing persona",
+    "get /api/v2/screener/presets: missing audience",
+    "get /api/v2/screener/presets: missing tenantBound",
+    "get /api/v2/screener/presets: missing hitl",
+    "get /api/v2/screener/presets: missing audit",
+    "get /api/v2/screener/presets: missing operationId",
+    "post /api/v2/screener/presets: missing persona",
+    "post /api/v2/screener/presets: missing audience",
+    "post /api/v2/screener/presets: missing tenantBound",
+    "post /api/v2/screener/presets: missing hitl",
+    "post /api/v2/screener/presets: missing audit",
+    "post /api/v2/screener/presets: missing operationId",
+    "delete /api/v2/screener/presets/{id}: missing persona",
+    "delete /api/v2/screener/presets/{id}: missing audience",
+    "delete /api/v2/screener/presets/{id}: missing tenantBound",
+    "delete /api/v2/screener/presets/{id}: missing hitl",
+    "delete /api/v2/screener/presets/{id}: missing audit",
+    "delete /api/v2/screener/presets/{id}: missing operationId",
+    "post /api/v2/screener/reports:regenerate: missing persona",
+    "post /api/v2/screener/reports:regenerate: missing audience",
+    "post /api/v2/screener/reports:regenerate: missing tenantBound",
+    "post /api/v2/screener/reports:regenerate: missing hitl",
+    "post /api/v2/screener/reports:regenerate: missing audit",
+    "post /api/v2/screener/reports:regenerate: missing operationId",
+    "get /api/v2/screener/reports.pdf: missing persona",
+    "get /api/v2/screener/reports.pdf: missing audience",
+    "get /api/v2/screener/reports.pdf: missing tenantBound",
+    "get /api/v2/screener/reports.pdf: missing hitl",
+    "get /api/v2/screener/reports.pdf: missing audit",
+    "get /api/v2/screener/reports.pdf: missing operationId",
+    "get /api/v2/screener/reports.xlsx: missing persona",
+    "get /api/v2/screener/reports.xlsx: missing audience",
+    "get /api/v2/screener/reports.xlsx: missing tenantBound",
+    "get /api/v2/screener/reports.xlsx: missing hitl",
+    "get /api/v2/screener/reports.xlsx: missing audit",
+    "get /api/v2/screener/reports.xlsx: missing operationId",
+    "get /api/v2/screener/reports.csv: missing persona",
+    "get /api/v2/screener/reports.csv: missing audience",
+    "get /api/v2/screener/reports.csv: missing tenantBound",
+    "get /api/v2/screener/reports.csv: missing hitl",
+    "get /api/v2/screener/reports.csv: missing audit",
+    "get /api/v2/screener/reports.csv: missing operationId",
+    "get /api/v2/screener/runs: missing persona",
+    "get /api/v2/screener/runs: missing audience",
+    "get /api/v2/screener/runs: missing tenantBound",
+    "get /api/v2/screener/runs: missing hitl",
+    "get /api/v2/screener/runs: missing audit",
+    "get /api/v2/screener/runs: missing operationId",
+    "get /api/v2/screener/runs/{runId}: missing persona",
+    "get /api/v2/screener/runs/{runId}: missing audience",
+    "get /api/v2/screener/runs/{runId}: missing tenantBound",
+    "get /api/v2/screener/runs/{runId}: missing hitl",
+    "get /api/v2/screener/runs/{runId}: missing audit",
+    "get /api/v2/screener/runs/{runId}: missing operationId",
+    "get /api/v2/screener/runs: missing persona",
+    "get /api/v2/screener/runs: missing audience",
+    "get /api/v2/screener/runs: missing tenantBound",
+    "get /api/v2/screener/runs: missing hitl",
+    "get /api/v2/screener/runs: missing audit",
+    "get /api/v2/screener/runs: missing operationId",
+    "get /api/v2/screener/tasks: missing persona",
+    "get /api/v2/screener/tasks: missing audience",
+    "get /api/v2/screener/tasks: missing tenantBound",
+    "get /api/v2/screener/tasks: missing hitl",
+    "get /api/v2/screener/tasks: missing audit",
+    "get /api/v2/screener/tasks: missing operationId"
   ]
 }
