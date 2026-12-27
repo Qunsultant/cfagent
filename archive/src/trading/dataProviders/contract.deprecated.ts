@@ -1,4 +1,3 @@
-// superseded-by: src/trading/dataProviders/contract.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #1118 (P1 of epic #1116): the DataProvider plugin contract.
  *

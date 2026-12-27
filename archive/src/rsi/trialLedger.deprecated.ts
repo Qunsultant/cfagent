@@ -1,4 +1,3 @@
-// superseded-by: src/rsi/trialLedger.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #1774 (parent #1717, F-43) — RSI trial ledger port.
  *

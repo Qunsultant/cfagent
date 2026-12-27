@@ -1,4 +1,3 @@
-// superseded-by: src/supra/supravia/index.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * SupraVia public surface (#7469) — the barrel, only importable entry.
  * Consumers import via the @supra/via alias; no deep imports (SW-45).

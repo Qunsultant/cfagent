@@ -1,4 +1,3 @@
-// superseded-by: src/supra/supratap/seeds/providers.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7523 / #7827 item 1 — the ONE canonical provider/broker
  * definition list (SupraTap seeds home). Every broker is also a
