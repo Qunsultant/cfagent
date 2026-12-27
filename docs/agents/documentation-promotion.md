@@ -179,3 +179,5 @@ Rollout: the gate evaluator runs from trusted main, so check (q)
 enforces after its PR merges; the template carries both lines for
 new PRs immediately, and already-open PRs add them on their next
 push or body edit.
+
+Decision register + doc-sync decision-area rules (#8604): the register lives in `docs/supra/supraone.md` §5; decision-area doc-sync rules (generation/residency/seeds/gateway/data-layer) live in `config/doc-sync-map.json`; optimization ways suprahub-SW-24…31 live in `docs/supra/supraway.md`.
