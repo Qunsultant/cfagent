@@ -1,3 +1,4 @@
+// Generation: generated ci-aggregator contract retired equivalent manual test tests/ci_playwright_aggregator_advisory_8168.test.ts deleted same PR, titles preserved
 /**
  * Playwright aggregator advisory behaviour (#8168, owner direction
  * 2026-12-23).
@@ -20,7 +21,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const ciYml = readFileSync(
-  new URL("../.github/workflows/ci.yml", import.meta.url),
+  new URL("../../../../.github/workflows/ci.yml", import.meta.url),
   "utf-8"
 );
 
