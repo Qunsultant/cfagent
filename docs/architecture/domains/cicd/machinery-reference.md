@@ -546,3 +546,5 @@ Old paths deprecated/archived path-mirrored, no bridges.
 ## Docker image build gate (#8548)
 
 Required `Docker image build (compose)` job: `docker compose config --quiet` + `docker compose build suprahub`, needs load-environment, skipped only docs-only/tree-dedup, wired into required aggregator `Test & Build (Node 22) [PROD]`. Parameters externalized in `config/quality-gates.json` (`ci.docker.composeFile`, `ci.docker.service`, `ci.timeoutsMinutes.dockerBuild`). Staged workflow: `docs/ci-staged/ci-8548-docker-build.yml`, installed to `.github/workflows/ci.yml` via owner GUI (connector lacks workflows permission).
+
+Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` when every substantive old added line was present at the same path in current main or its ancestor history (first-parent merge diffs) and current main evolved to a different blob; never-on-main delta and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
