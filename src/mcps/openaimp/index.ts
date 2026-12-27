@@ -49,8 +49,11 @@ import {
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
 import {
   SUPRASOC_BIZCOPILOT_OPERATIONS,
+  SUPRASOC_DOOR_OPERATIONS,
   executeSupraSocBizCopilotTool,
+  executeSupraSocBizTool,
   isSupraSocBizCopilotTool,
+  isSupraSocBizTool,
 } from "@supra/soc";
 import {
   OPTIONS_COPILOT_OPERATIONS,
@@ -286,6 +289,22 @@ export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_
 }));
 
 /**
+ * #7793: the five SupraSoc biz operations join the openaimp
+ * catalog from the one definition — chat discovery exactly
+ * like every catalog tool, not platform commands;
+ * executeMCPTool dispatches directly to the generated
+ * definition. Scopes stay the static SupraSec declarations.
+ */
+export { isSupraSocBizTool };
+export const GENERATED_SUPRASOC_BIZ_TOOLS: MCPToolDefinition[] = SUPRASOC_DOOR_OPERATIONS.map(
+  (op) => ({
+    name: op.mcpName,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+  }),
+);
+
+/**
  * The one aggregate of generated (non-factory) MCP tools. A new
  * generated family is added here once and flows to MCP_TOOLS and to
  * every consumer/test deriving from this list — never re-enumerate
@@ -295,6 +314,7 @@ export const GENERATED_SUPRAPUB_SNAP_TOOLS: MCPToolDefinition[] = SUPRAPUB_DOOR_
 export const GENERATED_MCP_TOOLS: MCPToolDefinition[] = [
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
+  ...GENERATED_SUPRASOC_BIZ_TOOLS,
   ...GENERATED_OPTIONS_COPILOT_TOOLS,
   ...GENERATED_STOCK_COPILOT_TOOLS,
   ...GENERATED_TRADING_TOOLS,
@@ -569,6 +589,27 @@ export async function executeMCPTool(
     return screenerOp.binary
       ? { httpStatus: res.status, contentType: res.headers.get("content-type") }
       : body;
+  }
+  if (isSupraSocBizTool(toolName)) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? {
+      kind: "system" as const,
+      login: null,
+    };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraSocBizTool(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      scopedModes: (context as { scopedModes?: unknown }).scopedModes,
+      sessionId: context.sessionId,
+      actingLogin: context.actingLogin,
+      audit: context.audit,
+    } as never);
   }
   if (isSupraSocBizCopilotTool(toolName)) {
     // Direct consumption (#7466): caller -> SupraSoc door -> executor,

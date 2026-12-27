@@ -156,9 +156,9 @@ other doors. Scope column is #1843's declaration, consumed here.
 
 | Tool | Scope | /mcp verdict |
 |---|---|---|
-| `manage_categories` | mcp:write | L (I / R on other doors) |
-| `manage_referrals` | mcp:write | L (I / R on other doors) |
-| `manage_external_ads` | mcp:write | L (I / R on other doors) |
+| `mcp_soc_manage_categories` | mcp:write | L (I / R on other doors) |
+| `mcp_soc_manage_referrals` | mcp:write | L (I / R on other doors) |
+| `mcp_soc_manage_external_ads` | mcp:write | L (I / R on other doors) |
 | `manage_session_memory` | mcp:write | L (I / R on other doors) |
 | `goal.compile` | mcp:write | L (I / R on other doors) |
 | `goal.schedule` | mcp:write | L (I / R on other doors) |
@@ -264,8 +264,8 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `get_audit_events` | mcp:admin | L (I / R on other doors) |
 | `list_database_tables` | mcp:admin | L (I / R on other doors) |
 | `query_table_data` | mcp:admin | L (I / R on other doors) |
-| `get_revenue_summary` | mcp:admin | L (I / R on other doors) |
-| `manage_tenants` | mcp:admin | L (I / R on other doors) |
+| `mcp_soc_get_revenue_summary` | mcp:admin | L (I / R on other doors) |
+| `mcp_soc_manage_tenants` | mcp:admin | L (I / R on other doors) |
 | `manage_accounts` | mcp:admin | L (I / R on other doors) |
 | `manage_channels` | mcp:admin | L (I / R on other doors) |
 

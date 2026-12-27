@@ -10,3 +10,6 @@ export {
   isSupraSocBizCopilotTool,
   registerSupraSocMcpTools,
 } from "./bizCopilotMcpTools";
+// #7793 BIZ/TENANT slice: one operations registry deriving
+// api_soc_* + mcp_soc_* surfaces over the core biz service.
+export * from "./operations";

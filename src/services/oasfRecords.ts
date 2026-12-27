@@ -295,6 +295,8 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.regulatedFinanceOperations,
     SK.tradingStrategy,
   ],
+  // #7793: generated SupraSoc biz/tenant doors (non-factory toolNames).
+  "generated-soc-doors": [SK.financialReporting, SK.paymentsIntegration],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,

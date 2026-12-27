@@ -2013,3 +2013,5 @@ scopes from the capability definition without loading its barrel
 (#8741).
 
 CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
+
+Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).

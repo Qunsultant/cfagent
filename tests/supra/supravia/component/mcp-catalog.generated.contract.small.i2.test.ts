@@ -33,7 +33,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { McpToolFactory } from "../../../src/mcps/openaimp/commands";
+import { McpToolFactory } from "../../../../src/mcps/openaimp/commands";
 import {
   GENERATED_MCP_TOOLS,
   GENERATED_SCREENER_TOOLS,
@@ -41,26 +41,26 @@ import {
   MCP_RESOURCES,
   MCP_SERVER_INFO,
   MCP_TOOLS,
-} from "../../../src/mcps/openaimp/index";
-import { SCREENER_OPERATIONS } from "../../../src/supra/suprares/doors/screenerRoutes";
+} from "../../../../src/mcps/openaimp/index";
+import { SCREENER_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { buildMcpCatalog, type ServedMcpCatalog } from "../../../src/mcps/openaimp/catalog";
+import { buildMcpCatalog, type ServedMcpCatalog } from "../../../../src/mcps/openaimp/catalog";
 import {
   fetchMcpCatalog,
   parseMcpCatalog,
   sampleArgsFromSchema,
   toClientCatalog,
   toClientTool,
-} from "../../../src/client/mcpCatalog";
-import { REST_APIS_CATALOG } from "../../../src/client/restEndpointsData";
+} from "../../../../src/client/mcpCatalog";
+import { REST_APIS_CATALOG } from "../../../../src/client/restEndpointsData";
 import {
   buildMcpCorrelationRows,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,
-} from "../../../src/client/iaaaEndpointCatalog";
+} from "../../../../src/client/iaaaEndpointCatalog";
 
 const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }));
-vi.mock("../../../src/client/apiFetch", () => ({ apiFetch: mockFetch }));
+vi.mock("../../../../src/client/apiFetch", () => ({ apiFetch: mockFetch }));
 
 function sortedNames(names: string[]): string[] {
   return [...names].sort();
@@ -327,9 +327,9 @@ describe("mcp catalog 6438 — the retired file has zero importers", () => {
   }
 
   it("no src/client file imports mcpEndpointsData (the deprecated file excluded)", () => {
-    const importers = clientFiles(join(__dirname, "..", "..", "..", "src", "client"))
+    const importers = clientFiles(join(__dirname, "..", "..", "..", "..", "src", "client"))
       .filter((file) => /from\s+["'].*mcpEndpointsData["']/.test(readFileSync(file, "utf8")))
-      .map((file) => file.replace(join(__dirname, "..", "..", "..") + "/", ""));
+      .map((file) => file.replace(join(__dirname, "..", "..", "..", "..") + "/", ""));
     expect(importers).toEqual([]);
   });
 });
