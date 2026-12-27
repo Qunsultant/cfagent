@@ -239,4 +239,5 @@ export const CTRL_K_NAV_INDEX: readonly CtrlKNavEntry[] = [
   {"id":"schedules-queue:cancel","label":"Schedules Queue: Cancel","category":"Platform","icon":"Schedules","tab":"schedules","view":"queue","params":{"section":"cancel"},"personas":["admin"],"surfaceKind":"deep","parentId":"schedules"},
   {"id":"schedules-queue:wipe","label":"Schedules Queue: Wipe","category":"Platform","icon":"Schedules","tab":"schedules","view":"queue","params":{"section":"wipe"},"personas":["admin"],"surfaceKind":"deep","parentId":"schedules"},
   {"id":"schedules-queue:recreate","label":"Schedules Queue: Recreate","category":"Platform","icon":"Schedules","tab":"schedules","view":"queue","params":{"section":"recreate"},"personas":["admin"],"surfaceKind":"deep","parentId":"schedules"},
+  {"id":"command-palette:open","label":"Command Palette: Open","category":"Intelligence","icon":"Copilot","tab":"chat","params":{"palette":"open"},"personas":["consumer","tenant","platform","admin"],"surfaceKind":"deep","parentId":"chat"},
 ];
