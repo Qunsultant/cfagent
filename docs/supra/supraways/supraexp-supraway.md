@@ -1,5 +1,7 @@
 # SupraExp — SupraWays
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 Reference example for the thin-way guideline in
 [`../supraway.md`](../supraway.md) §2: this file holds binding rules
 only — pattern + enforcement, one paragraph each. All design
@@ -149,6 +151,8 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
+Way application (#8602): a security screen is experience code, so it resides with SupraExp even though the operation it calls is owned by SupraSec. The conforming shape is resident panel + resident typed API module, consumed through `@supra/exp`, calling SupraSec doors over HTTP; importing SupraSec internals to "keep security together" breaks the client/server boundary this way exists to protect. Full surface record: `docs/supra/supraexp.md` (Residency convergence).
+
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 3 file(s) under `src/supra/supraexp/`
@@ -158,6 +162,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+Way pointer: EquityHub definition (#8823) is documented in `docs/supra/supraexp.md`.
 
-Security residency slice 8 (#8602) first sub-slice: `ApiKeysPanel` + `ServiceTokensPanel` + `apiKeysApi` + `serviceTokensApi` moved from `src/client/` to `src/supra/supraexp/hubs/exphub/security/`, consumed through the `@supra/exp` barrel; SupraExp is the client, SupraSec the server, doors/API between, zero SupraSec server-barrel imports in the client graph. No behaviour change.
+Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+- Way (#8157): SupraExp surfaces consume generated clients from the one operation definition; a hand client beside the generated one is a duplicate implementation to archive on zero-caller proof, not a seam to keep.

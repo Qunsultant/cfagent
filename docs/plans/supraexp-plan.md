@@ -1,4 +1,6 @@
 ---
+
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
 type: plans
 hub: exphub
 owner: cpo-dhmp
@@ -127,6 +129,8 @@ Chrome (research Run scanned > 0, exact coded error), SupraOne
 identification and doc-sync in the same PR.
 
 
+Plan status (#8602): slice 8's first sub-slice moves the two security panels and their two API modules home (record: `docs/supra/supraexp.md`, Residency convergence); it does not close #8602. Next in sequence are the remaining client-seam convergences (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) and the other security screens/APIs, each moving on touch with consumers repointed in the same PR. Proof for this sub-slice is the repointed pin/contract suites in CI plus rendered Platform Admin / IAAA admin surfaces after merge; merged alone is not working proof.
+
 ## Combined from prior plans (preserved, not lost)
 
 - `archive/docs/plans/supraexp-platform-plan.md` — end state and
@@ -195,6 +199,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+Plan dependency: EquityHub definition (#8823) — see `docs/supra/supraexp.md`.
 
-Security residency slice 8 (#8602) first sub-slice: `ApiKeysPanel` + `ServiceTokensPanel` + `apiKeysApi` + `serviceTokensApi` moved from `src/client/` to `src/supra/supraexp/hubs/exphub/security/`, consumed through the `@supra/exp` barrel; SupraExp is the client, SupraSec the server, doors/API between, zero SupraSec server-barrel imports in the client graph. No behaviour change.
+Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+- Plan status (#8157): generated-client consumption slice built and rebased for serial merge; next step after merge is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim.

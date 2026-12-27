@@ -1,5 +1,7 @@
 # SupraWay — the ways of working in SupraHub
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
@@ -8,8 +10,6 @@ into the one job `job:screener` on `JobPipelineWorkflow` (R2). The catalogue num
 for issue #7165 (§2, "Singular responsibility and implementation way") —
 one responsibility, one implementation; holistic, platform-wide, full-stack
 change; no extraneous guards — first applied by the SupraPub build, which
-
-Security residency (#8602): ApiKeys/ServiceTokens panels and APIs resident in `src/supra/supraexp/hubs/exphub/security/`, consumed via `@supra/exp`; SupraExp client consumes SupraSec doors over typed HTTP only.
 removes the duplicate scheduled-screen delivery and the extraneous dedup
 guard. Numbered suprahub-SW-1 by #7266 (2026-12-06).
 **Addition 2026-12-06:** consolidation (issue #7266): this doc becomes the one home for the ways of working. The definition doc (`~/workspace/docs/agentic-ways-of-working.md`) and the program doc (`~/workspace/docs/cfagent-one-way-program.md`) are retired; their content now lives here (§§6–14). One-Way Building is suprahub-SW-5 (its mechanism, the register, is defined in §11; build state is stated in §11.4). The catalogue numbering in [`suprahub.md`](suprahub.md) §11 is SW-1…supraexp-SW-2.
@@ -57,6 +57,10 @@ is approved, with its mechanism outstanding.
 This doc is the one home for the ways of working: the catalogue (§§1–5), the families (§6), the doctrine (§7), the improvement plan (§8), the survey (§9), the baseline and measures (§10), the programme (§11), the family homes (§12), and the settled decisions (§13). Detail lives in the docs named in §14; this doc states the plan and links, it does not copy them.
 
 ## 1. What a way is
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
 
 A SupraWay entry names:
 
@@ -1404,3 +1408,9 @@ carry pointer only. Census regression is a named duty failure.
 Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).
+
+EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
+Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
+- Generation way (#8157): screener door definitions joined the one generator (37 migrated, legacy census shrink-only at 512 api + 298 mcp); definitions are authored once and the API, MCP, client, and registry surfaces are generated from them.

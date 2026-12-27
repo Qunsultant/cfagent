@@ -1,5 +1,7 @@
 # SupraExp — the UX Platform (Experience)
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability record, 2026-11-30. Issue: #6947.
 **Owner direction 2026-11-30:** name the UX capability **SupraExp** — the UX platform,
 agentic, independently deployable, highly cohesive, loosely coupled, composable.
@@ -919,6 +921,8 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
+**Security surfaces (#8602, slice 8 first sub-slice):** `ApiKeysPanel`, `ServiceTokensPanel`, `apiKeysApi`, and `serviceTokensApi` now live in `src/supra/supraexp/hubs/exphub/security/` and are exported through `@supra/exp`; `PlatformAdminPage`, `PlatformAdminPanel`, and `IaaaAdminPanel` consume them from that barrel. These are SupraExp client surfaces for SupraSec-owned operations: they call SupraSec doors through the typed HTTP client and import no `@supra/sec` server barrel. Behaviour is unchanged; the remaining `src/client` seams (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) are named for later #8602 sub-slices, not hidden.
+
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
 
 ## Seeding conformance delta (#7827, #8070 successor)
@@ -930,6 +934,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
-Security residency slice 8 (#8602) first sub-slice: `ApiKeysPanel` + `ServiceTokensPanel` + `apiKeysApi` + `serviceTokensApi` moved from `src/client/` to `src/supra/supraexp/hubs/exphub/security/`, consumed through the `@supra/exp` barrel; SupraExp is the client, SupraSec the server, doors/API between, zero SupraSec server-barrel imports in the client graph. No behaviour change.
+Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+- EquityHub screener consumption (#8157): the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
