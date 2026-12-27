@@ -1,1 +1,0 @@
-closure enforcement negative test disposable
