@@ -45,7 +45,7 @@
     },
     {
       "id": "gen-check",
-      "command": ["npm", "run", "gen:check"],
+      "command": ["node", "scripts/ci/gen-check.mjs"],
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
