@@ -95,7 +95,7 @@ try {
           `entries carry this source; every definition in a registry must.`,
       );
     }
-    definitions.push(...matching);
+    definitions.push(...matching.map((d) => ({ ...d }))); // definitions are frozen; generator normalizes its own copy
   }
   const SLUG = /^[a-z][a-z0-9]*$/;
   const OPERATION = /^[a-z][a-z0-9_]*$/;
