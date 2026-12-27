@@ -78,12 +78,11 @@ export function inspect(dbFile) {
 export function fingerprint(dbFile) {
   const db = open(dbFile, true);
   try {
-    const bookkeeping = CONFIG.bookkeepingTables ?? [CONFIG.journalTable];
     const rows = db
       .prepare(
-        `SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND tbl_name NOT IN (${bookkeeping.map(() => "?").join(",")}) ORDER BY type, name`,
+        "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND tbl_name != ? ORDER BY type, name",
       )
-      .all(...bookkeeping);
+      .all(CONFIG.journalTable);
     const norm = rows.map(
       (r) =>
         `${r.type}|${r.name}|${r.tbl_name}|${String(r.sql ?? "")
@@ -212,8 +211,7 @@ export function referenceDb(k = Infinity) {
 export function recover(dbFile) {
   const entries = journalEntries();
   const { tables, journalRows } = inspect(dbFile);
-  const bookkeeping = CONFIG.bookkeepingTables ?? [CONFIG.journalTable];
-  const userTables = tables.filter((t) => !bookkeeping.includes(t));
+  const userTables = tables.filter((t) => t !== CONFIG.journalTable);
   if (userTables.length === 0) return { code: C.ok, action: "clean" };
   if (journalRows.length === entries.length) {
     verify(dbFile);
@@ -309,12 +307,11 @@ export function proof() {
     const ins = db.prepare(
       `INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`,
     );
-    for (let i = 0; i < 35; i += 1) ins.run(i + 1, `pre-baseline-${i}`, i);
-    db.exec("CREATE TABLE _migrations (version INTEGER PRIMARY KEY, name TEXT, applied_at_ms INTEGER)");
+    for (let i = 0; i < 24; i += 1) ins.run(i + 1, `pre-baseline-${i}`, i);
     db.close();
     const up = evolve(upgrade, { backupDir: dir });
     out.push(
-      `upgrade-squash ${up.code} recovered=${up.recovered} from=35 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`,
+      `upgrade-squash ${up.code} recovered=${up.recovered} from=24 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`,
     );
 
     const partial = path.join(dir, "partial.sqlite");
