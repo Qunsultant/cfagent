@@ -84,3 +84,4 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 - Consumption (#8157): generated operation client consumed by EquityHub screener; screener definitions in one generator (37 migrated); hand client archived zero-caller.
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

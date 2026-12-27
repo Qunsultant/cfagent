@@ -83,4 +83,22 @@ def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
             isinstance(workflow.get(field), str) and bool(workflow[field]),
             f"workflow.{field} must be a non-empty string",
         )
+    enforcement = policy.get("enforcement") or {}
+    _require(isinstance(enforcement.get("modes"), list) and bool(enforcement["modes"]),
+             "enforcement.modes must be a non-empty list")
+    for field in ("proof_marker", "alert_marker", "blocked_label"):
+        _require(isinstance(enforcement.get(field), str) and bool(enforcement[field]),
+                 f"enforcement.{field} must be a non-empty string")
+    sweep = enforcement.get("sweep") or {}
+    for field in ("window_days", "max_prs", "page_size"):
+        _require(isinstance(sweep.get(field), int) and sweep[field] > 0,
+                 f"enforcement.sweep.{field} must be a positive integer")
+    alert = enforcement.get("alert") or {}
+    for field in ("max_files_listed", "max_reasons_listed"):
+        _require(isinstance(alert.get(field), int) and alert[field] > 0,
+                 f"enforcement.alert.{field} must be a positive integer")
+    _require(enforcement.get("fail_closed") is True,
+             "enforcement.fail_closed must be true")
+    _require(enforcement.get("label_bypasses") == [],
+             "enforcement.label_bypasses must be empty (no label bypass)")
     return policy

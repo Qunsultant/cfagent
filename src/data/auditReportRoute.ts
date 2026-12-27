@@ -3,7 +3,7 @@
  * for the audit-history, reports-list, and reports-seed
  * routes. The Worker route in src/server.ts only wires real
  * dependencies into these functions; every decision below is
- * covered by tests/data_foundation_slice3.test.ts.
+ * covered by tests/supra/supratik/component/data-foundation.generated.contract.small.i2.test.ts.
  *
  * The read routes answer from the PROJECTION ONLY, never
  * the durable object, and return only projection fields
@@ -28,10 +28,7 @@
  * still calls it learns why, instead of a 404. The seed
  * never auto-ran: no boot, deploy, or tick path called it.
  */
-import type {
-  AuditEventRow,
-  CanonicalReportRow,
-} from "./auditReportPorts";
+import type { AuditEventRow, CanonicalReportRow } from "./auditReportPorts";
 import type { ReconcileUsageEventsResult } from "@supra/lin";
 
 export interface AuditHistoryRouteSession {
@@ -46,9 +43,7 @@ export interface AuditHistoryRouteDeps {
   readHistory: () => Promise<AuditEventRow[]>;
 }
 
-export async function handleAuditHistoryRoute(
-  deps: AuditHistoryRouteDeps,
-): Promise<Response> {
+export async function handleAuditHistoryRoute(deps: AuditHistoryRouteDeps): Promise<Response> {
   if (!deps.session) {
     return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
   }
@@ -72,10 +67,7 @@ export async function handleAuditHistoryRoute(
       })),
     });
   } catch {
-    return Response.json(
-      { error: "Audit history unavailable." },
-      { status: 500 },
-    );
+    return Response.json({ error: "Audit history unavailable." }, { status: 500 });
   }
 }
 
@@ -87,9 +79,7 @@ export interface ReportsRouteDeps {
   readReports: () => Promise<CanonicalReportRow[]>;
 }
 
-export async function handleReportsRoute(
-  deps: ReportsRouteDeps,
-): Promise<Response> {
+export async function handleReportsRoute(deps: ReportsRouteDeps): Promise<Response> {
   if (!deps.session) {
     return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
   }
@@ -111,10 +101,7 @@ export async function handleReportsRoute(
       })),
     });
   } catch {
-    return Response.json(
-      { error: "Reports unavailable." },
-      { status: 500 },
-    );
+    return Response.json({ error: "Reports unavailable." }, { status: 500 });
   }
 }
 
@@ -185,16 +172,11 @@ export async function handleReconcileUsageEventsRoute(
     // nothing happened, so the operator diagnoses projection
     // state before retrying (the second invoke reports zero
     // new rows when all rows are already current).
-    return Response.json(
-      { error: "Usage-events reconcile unavailable." },
-      { status: 500 },
-    );
+    return Response.json({ error: "Usage-events reconcile unavailable." }, { status: 500 });
   }
 }
 
-export async function handleSeedReportsRoute(
-  deps: SeedReportsRouteDeps,
-): Promise<Response> {
+export async function handleSeedReportsRoute(deps: SeedReportsRouteDeps): Promise<Response> {
   if (!deps.session) {
     return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
   }

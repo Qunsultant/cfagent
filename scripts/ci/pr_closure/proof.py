@@ -184,6 +184,8 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     return {
         "mode": "successor-proof",
         "old_pr": old_pr,
+        "old_head_sha": str(bundle.get("old_head_sha") or ""),
+        "main_sha": str(bundle.get("main_sha") or ""),
         "successor_pr": successor_pr,
         "successor_prs": successor_prs,
         "joint_successors": joint,

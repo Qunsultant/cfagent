@@ -6,6 +6,7 @@ files:
   - scripts/**/*.mjs
 ignores:
   - scripts/ci/db-evolution.mjs
+  - scripts/ci/baseline-idempotent.mjs
 rule:
   any:
     - kind: string

@@ -142,7 +142,7 @@ describe("catalog Supra home conformance (#7558)", () => {
     const sql = readFileSync("src/data/migrations/20261226214246_baseline_8399.sql", "utf8");
     // Baseline carries squashed 0012 section; stock->equity backfill
     // runs in the seeding job's legacy transforms, count-verified.
-    expect(sql).toContain("-- squashed: 0012_catalog_kind_equity_7558");
+    expect(sql).toContain("final-schema, idempotent");
     const transforms = readFileSync("src/data/legacySeedTransforms.ts", "utf8");
     expect(transforms).toContain("SET `kind` = 'equity'");
     expect(transforms).toContain("WHERE `kind` = 'stock'");

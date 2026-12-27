@@ -184,6 +184,12 @@ async function main() {
       () => npm(["run", "test:pins"]),
       () => nodeScript("scripts/ci/validate-quarantine.mjs"),
       () => npm(["run", "build"]),
+      // #8109 QA stack unmasked: preflight green means spectral (generated
+      // OpenAPI), size-limit (built dist) and mutation (scoped dry-run)
+      // actually ran; exact coded failures, no || true anywhere.
+      () => npm(["run", "qa:spectral"]),
+      () => npm(["run", "qa:size"]),
+      () => npm(["run", "qa:mutation"]),
       // #7198: the deploy dry run and the startup measurement are NOT run
       // here. CI's fast-gates job already proves the deployable Worker bundle
       // and enforces the startup size budget (baseline + 5%) on the same PR

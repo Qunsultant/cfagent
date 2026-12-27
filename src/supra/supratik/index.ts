@@ -60,6 +60,7 @@ export * from "./adapters/d1ChainScheduleAdapter";
 export * from "./adapters/inMemoryChainScheduleAdapter";
 export * from "./core/chainScheduleProjection";
 export * from "./core/chainAuthority";
+export * from "./core/researchTaskHeartbeat";
 export * from "./doors/chainStatusRoute";
 /**
  * The D1 adapters are exported through the ports above (same

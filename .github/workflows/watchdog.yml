@@ -980,7 +980,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WINDOW_DAYS: ${{ fromJSON(steps.gate.outputs.target).windowDays }}
-        run: python3 scripts/ci/closed_pr_sweep.py --window-days "$WINDOW_DAYS"
+        run: PYTHONPATH=scripts/ci python3 -m pr_closure sweep --window-days "$WINDOW_DAYS"
 
   watch-deletions:
     name: "watchdog: deletions"
