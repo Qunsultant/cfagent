@@ -61,8 +61,8 @@
     "qa:conformance": "npm run qa:supraops && npm run qa:spectral && npm run qa:size && npm run qa:mutation && npm run qa:jscpd && npm run qa:syncpack",
     "validate:definitions": "node scripts/ci/validate-definitions.mjs",
     "qa:archive-census": "node scripts/ci/archive-census.mjs",
-    "qa:db-evolution": "node scripts/ci/data/apply-baseline.mjs --proof",
-    "qa:baseline-idempotent": "node scripts/ci/data/regenerate-baseline.mjs --check"
+    "qa:db-evolution": "node scripts/data/apply-baseline.mjs --proof",
+    "qa:baseline-idempotent": "node scripts/data/regenerate-baseline.mjs --check"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",
