@@ -88,3 +88,34 @@ def unique_ints(values: List[int]) -> List[int]:
         if value not in seen:
             seen.append(value)
     return seen
+
+
+def enforcement() -> Dict[str, Any]:
+    """Externalized enforcement policy (config/ci/pr-closure.json)."""
+    return POLICY["enforcement"]
+
+
+def marker_comment(old_pr: int, head_sha: str, mode: str) -> str:
+    """Idempotency marker, format from policy, values parameterized."""
+    return (f"<!-- {enforcement()['alert_marker']}: old={old_pr} "
+            f"head={head_sha} mode={mode} -->")
+
+
+def upsert_marker_comment(repo: str, pr: int, marker: str,
+                          body: str) -> Tuple[int, str, str]:
+    """One alert comment per (PR, head): update in place, never spam."""
+    code, out, _ = gh_api(
+        f"repos/{repo}/issues/{pr}/comments?per_page=100",
+        jq=".[] | {id, body}", paginate=True)
+    if code == 0:
+        for line in out.splitlines():
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if marker in str(record.get("body") or ""):
+                return run_gh([
+                    "api", "-X", "PATCH",
+                    f"repos/{repo}/issues/comments/{record['id']}",
+                    "-f", f"body={body}"])
+    return run_gh(["pr", "comment", str(pr), "--body", body])

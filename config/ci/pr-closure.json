@@ -50,5 +50,26 @@
     "exceptions": "fail-closed-harvest-or-proven-absorbed",
     "self_close_on_pass": true,
     "bundle": "audit-record-only"
+  },
+  "enforcement": {
+    "modes": [
+      "door",
+      "watchdog",
+      "sweep"
+    ],
+    "proof_marker": "closure-proof-bound",
+    "alert_marker": "closure-enforcement",
+    "blocked_label": "unmerged-work-detected",
+    "sweep": {
+      "window_days": 14,
+      "max_prs": 500,
+      "page_size": 100
+    },
+    "alert": {
+      "max_files_listed": 50,
+      "max_reasons_listed": 20
+    },
+    "fail_closed": true,
+    "label_bypasses": []
   }
 }

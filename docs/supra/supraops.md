@@ -1543,6 +1543,26 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
+
+Mechanical closure enforcement (owner 2026-12-26): one modular
+verdict core (`pr_closure.workflow_watchdog.evaluate_closure`,
+parameterized mode=door|watchdog|sweep, old PR, successor set,
+head/main SHA) consumed by the close door, the closed-unmerged
+watchdog, and the hourly reconciliation sweep
+(`pr_closure.workflow_sweep`, cadence
+`config/watchdogs.json` closed-pr-sweep.cadenceMinutes=60).
+All policy externalized in `config/ci/pr-closure.json`
+`enforcement.*`: modes, proof/alert markers, blocked label,
+sweep window/max/page, alert limits, fail_closed=true,
+label_bypasses=[] (no label, incl. `work-harvested`, and no
+survivor claim is proof). Proof marker is bound to old PR +
+successor + head SHA + main SHA and expires on head change;
+watchdog/sweep always re-verify fresh. A manual close without a
+valid PASS verdict auto-reopens with the blocked label and one
+idempotent marker comment naming missing files/reasons; verifier
+or API error fails closed to reopen/block. The standalone
+`scripts/ci/closed_pr_sweep.py` is retired into the package
+(script census -1, no new standalone script).
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.

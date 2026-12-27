@@ -1221,20 +1221,22 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      collaborator's approval to close its own superseded PRs.
      The proof/disposition path is not gated on any label. A label or
      an unstructured comment never lets a rejected closure stand.
-   - Manual superseded closure also works: label the old PR `superseded`
-     and name the successor in a comment (`Superseded by #<new>` or
-     `Content successor: #<new>`), then close. The closure watchdog
-     parses that successor reference (or a recorded proof marker, or the
-     successor's `Supersedes` declaration), builds the proof bundle
-     itself, and verifies successor merged + same issue + successor
-     merge-tree absorption of every old functional file;
-     on PASS it posts the proof marker, deletes the branch, and the PR
-     stays closed. This covers duplicate old PRs a successor declaration
-     does not name. An unmerged successor or a proof mismatch reopens
-     and alerts â€” a `superseded` label alone never skips reopen, and no
-     pre-recorded proof marker is required. (Requiring the marker was
-     the root cause of the 2026-12-23 manual closures reopening within
-     a minute despite merged successors.)
+   - Manual closure is not a path (owner 2026-12-26): GitHub write
+     access includes Close, so a lane can click it, but an unproven
+     closure cannot stay closed. The watchdog (mode=watchdog) and
+     hourly sweep (mode=sweep) run the one verdict core
+     (`pr_closure.workflow_watchdog.evaluate_closure`): zero-diff,
+     else successor proof against the merged successor, else
+     structured disposition. Survivor claims and labels (incl.
+     `work-harvested`) are ignored; policy
+     `config/ci/pr-closure.json` `enforcement.*` (markers, blocked
+     label, sweep window/max/page, alert limits, fail_closed,
+     label_bypasses=[]) and cadence
+     `config/watchdogs.json` closed-pr-sweep.cadenceMinutes=60.
+     Proof markers bind old PR + successor + head SHA + main SHA
+     and expire on head change. FAIL or verifier/API error
+     auto-reopens, applies the blocked label, and upserts one
+     marker comment naming missing files/reasons.
    - Retroactive case (successor merged before this mechanism, or the
      declaration was added after merge): dispatch `pr-closed.yml` with the
      successor PR number; the replay runs the same verification and

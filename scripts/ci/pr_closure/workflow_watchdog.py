@@ -22,6 +22,9 @@ from pr_closure.proof_markdown import proof_markdown
 from pr_closure.workflow_common import (
     POLICY,
     comment_pr,
+    enforcement,
+    marker_comment,
+    upsert_marker_comment,
     delete_stale_branch,
     pr_comments,
     pr_json,
@@ -35,6 +38,10 @@ from shared.logging import log
 
 _MARKER_RE = re.compile(
     r"superseded-proof: old=(\d+) successor=(\d+) verdict=PASS"
+)
+_BOUND_RE = re.compile(
+    r"closure-proof-bound: old=(\d+) successor=(\d+) "
+    r"verdict=PASS head=([0-9a-f]+) main=([0-9a-f]+)"
 )
 
 
@@ -77,6 +84,15 @@ def _successor_proof(args: WatchdogArgs) -> Tuple[bool, List[str]]:
         ([marker] if marker else []) + parse_successor_refs(old_text)
     )
     reasons: List[str] = []
+    for bound in _BOUND_RE.finditer(old_text):
+        if int(bound.group(1)) == args.pr_number and (
+            bound.group(3) != args.head_sha
+        ):
+            reasons.append(
+                "recorded proof expired: bound head "
+                f"{bound.group(3)} != current head {args.head_sha}; "
+                "re-verifying fresh, survivor claim ignored"
+            )
     joint_set = unique_ints(parse_joint_successors(old_text))
     if joint_set:
         joint_label = ",".join(str(n) for n in joint_set)
@@ -195,92 +211,111 @@ def build_alert_body(changes: list, reasons: List[str]) -> str:
     )
 
 
-def run_watchdog(args: WatchdogArgs) -> int:
-    proof_ok, reasons = _successor_proof(args)
-    if proof_ok:
-        return 0
-    disposition_ok, disposition_reasons = _disposition(args)
-    if disposition_ok:
-        return 0
-    reasons = reasons + [
-        f"disposition: {r}" for r in disposition_reasons
-    ]
-    log(f"Evaluating closed PR #{args.pr_number} ({args.head_sha})...")
-    code, _, _ = run_gh(["fetch", "origin", args.head_sha]) \
-        if False else (1, "", "")
-    import subprocess
+@dataclass(frozen=True)
+class ClosureVerdict:
+    """One verdict core, parameterized by mode (door/watchdog/sweep)."""
+    safe: bool
+    changes: list
+    reasons: List[str]
+    mode: str
 
+
+def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
+    """Shared verdict: zero-diff, else successor proof, else disposition.
+
+    Labels and survivor claims are never proof (policy
+    enforcement.label_bypasses is empty, validated in shared.config).
+    Any verifier exception fails closed with the reason named.
+    """
+    if mode not in enforcement()["modes"]:
+        raise ValueError(f"unknown closure mode: {mode}")
+    import subprocess
     fetched = subprocess.run(
         ["git", "fetch", "origin", args.head_sha],
-        capture_output=True, text=True,
-    )
+        capture_output=True, text=True)
     if fetched.returncode != 0:
         subprocess.run(
             ["git", "fetch", "origin",
              f"+refs/pull/{args.pr_number}/head:pr-{args.pr_number}"],
-            capture_output=True, text=True,
-        )
+            capture_output=True, text=True)
     safe, changes, message = check_unmerged_diff(
-        args.head_sha, base="origin/main", ignore_changelog=True
-    )
-    log(json.dumps(
-        {
-            "target": args.head_sha, "base": "origin/main",
-            "safe_to_close": safe,
-            "changed_files_count": len(changes),
-            "changed_files": changes, "message": message,
-        },
-        indent=2,
-    ))
+        args.head_sha, base="origin/main", ignore_changelog=True)
+    log(json.dumps({"mode": mode, "target": args.head_sha,
+                    "safe_to_close": safe,
+                    "changed_files_count": len(changes),
+                    "message": message}, indent=2))
     if safe:
-        log("PR closure verified: zero unmerged functional diff "
-            "relative to origin/main.")
-        delete_stale_branch(args.repo, args.head_ref, args.is_fork)
+        return ClosureVerdict(True, changes, [], mode)
+    reasons: List[str] = []
+    try:
+        proof_ok, proof_reasons = _successor_proof(args)
+    except Exception as exc:
+        proof_ok, proof_reasons = False, [
+            f"successor proof raised {type(exc).__name__}: {exc}"]
+    if proof_ok:
+        return ClosureVerdict(True, changes, [], mode)
+    reasons.extend(proof_reasons)
+    try:
+        disposition_ok, disposition_reasons = _disposition(args)
+    except Exception as exc:
+        disposition_ok, disposition_reasons = False, [
+            f"disposition raised {type(exc).__name__}: {exc}"]
+    if disposition_ok:
+        return ClosureVerdict(True, changes, [], mode)
+    reasons.extend(f"disposition: {r}" for r in disposition_reasons)
+    return ClosureVerdict(False, changes, reasons, mode)
+
+
+def reopen_unproven(args: WatchdogArgs, verdict: ClosureVerdict) -> int:
+    """Fail-closed remediation shared by watchdog and sweep.
+
+    Reopen, apply the policy blocked label, and upsert one marker
+    comment naming missing files/reasons. If reopen is impossible
+    (head branch gone), file the salvage incident instead.
+    """
+    limits = enforcement()["alert"]
+    changes = verdict.changes[: limits["max_files_listed"]]
+    reasons = verdict.reasons[: limits["max_reasons_listed"]]
+    marker = marker_comment(args.pr_number, args.head_sha, verdict.mode)
+    body = marker + "\n" + build_alert_body(changes, reasons)
+    code, _, _ = run_gh(["pr", "reopen", str(args.pr_number)])
+    if code == 0:
+        run_gh(["pr", "edit", str(args.pr_number), "--add-label",
+                enforcement()["blocked_label"]])
+        upsert_marker_comment(args.repo, args.pr_number, marker, body)
+        log(f"Reopened unproven closure PR #{args.pr_number} "
+            f"(mode={verdict.mode}).")
         return 0
-    log(f"⚠️ Unmerged functional differences detected in closed PR "
-        f"#{args.pr_number}!")
     files_list = "\n".join(
         f"- `{c['status']}` `{c['path']}`" for c in changes
     ) or "See commit diff"
-    comment_body = build_alert_body(changes, reasons)
-    code, _, _ = run_gh(
-        ["pr", "reopen", str(args.pr_number),
-         "--comment", comment_body]
-    )
-    if code == 0:
-        log(f"Successfully reopened PR #{args.pr_number}.")
-        run_gh(
-            ["pr", "edit", str(args.pr_number), "--add-label",
-             POLICY["labels"]["unmerged_work_detected"]]
-        )
-    else:
-        log(f"Could not reopen PR #{args.pr_number} (head branch may "
-            "have been deleted). Filing an incident issue...")
-        issue_body = (
-            "## Anti-Work-Loss Watchdog Incident (#3444)\n\n"
-            f"Pull request [PR #{args.pr_number}: {args.pr_title}]"
-            f"({args.pr_url}) was closed unmerged at commit "
-            f"`{args.head_sha}`, and could not be automatically "
-            "reopened.\n\n"
-            "### Unmerged functional files:\n"
-            f"{files_list}\n\n"
-            "### Salvage command:\n"
-            "```bash\n"
-            f"git fetch origin {args.head_sha}\n"
-            f"git checkout -b rescue/{args.pr_number} "
-            f"{args.head_sha}\n"
-            "```\n"
-        )
-        code, out, _ = run_gh(
-            ["api", f"repos/{args.repo}/issues",
-             "-f", f"title=[watchdog] PR #{args.pr_number} closed "
-             f"with unmerged work: {args.pr_title}",
-             "-f", f"body={issue_body}",
-             "-f", "labels=anomaly,"
-             + POLICY["labels"]["unmerged_work_detected"],
-             "--jq", ".html_url"]
-        )
-        if out.strip():
-            log(out.strip())
-        return 0 if code == 0 else 1
-    return 0
+    issue_body = (
+        "## Anti-Work-Loss Watchdog Incident (#3444)\n\n"
+        f"Pull request [PR #{args.pr_number}: {args.pr_title}]"
+        f"({args.pr_url}) was closed unmerged at commit "
+        f"`{args.head_sha}`, and could not be automatically reopened.\n\n"
+        f"### Unmerged functional files:\n{files_list}\n\n"
+        "### Salvage command:\n```bash\n"
+        f"git fetch origin {args.head_sha}\n"
+        f"git checkout -b rescue/{args.pr_number} {args.head_sha}\n```\n")
+    code, out, _ = run_gh([
+        "api", f"repos/{args.repo}/issues",
+        "-f", f"title=[watchdog] PR #{args.pr_number} closed "
+              f"with unmerged work: {args.pr_title}",
+        "-f", f"body={issue_body}",
+        "-f", "labels=anomaly," + enforcement()["blocked_label"],
+        "--jq", ".html_url"])
+    if out.strip():
+        log(out.strip())
+    return 0 if code == 0 else 1
+
+
+def run_watchdog(args: WatchdogArgs) -> int:
+    verdict = evaluate_closure(args, mode="watchdog")
+    if verdict.safe:
+        log("PR closure verified: proof/disposition/zero-diff PASS.")
+        delete_stale_branch(args.repo, args.head_ref, args.is_fork)
+        return 0
+    log(f"Unmerged functional differences in closed PR "
+        f"#{args.pr_number}; reopening (fail closed).")
+    return reopen_unproven(args, verdict)
