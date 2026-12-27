@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8005 preserved path-mirrored zero-live, #7793)
 /**
  * Issue #7793 (foundation slice) — the ONE operation declaration
  * shape for the platform registry (SupraReg).
