@@ -195,8 +195,6 @@
       "command": "node scripts/ci/archive-census.mjs",
       "required": true,
       "fix": "See FIX plan output; regenerate, never hand-patch"
-      
-      
     },
     "prPreflight": {
       "command": "node scripts/ci/pr-preflight.mjs",
