@@ -17,13 +17,7 @@
  *   node scripts/generate/generate-operation-contract-tests.mjs --check  # fail on drift
  */
 import { build } from "esbuild";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerHooks } from "node:module";
@@ -44,11 +38,7 @@ registerHooks({
   },
 });
 
-const root = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
 // Bundle under node_modules/.cache like generate-operations.mjs:
 // packages external resolve from the repo, and no transient bundle

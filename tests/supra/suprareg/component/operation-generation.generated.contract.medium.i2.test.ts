@@ -188,57 +188,33 @@ describe("#7793 operation generation parity (migrated set)", () => {
     expect(new Set(legacyCensus.mcp).size).toBe(legacyCensus.mcp.length);
   });
 
-  it(
-    "generator reads definitions directly and is wired into build/gen:check/pins",
-    { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
-    () => {
-      const generator = readFileSync(
-        join(
-          process.cwd(),
-          "scripts",
-          "generate",
-          "operations",
-          "generate-operations.mjs",
-        ),
-        "utf8",
-      );
-      expect(generator).toContain("scanDefinitionRegistries");
-      expect(generator).not.toMatch(
-        /_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/,
-      );
-      const pkg = JSON.parse(
-        readFileSync(join(process.cwd(), "package.json"), "utf8"),
-      );
-      expect(pkg.scripts.build).toContain("gen:check");
-      expect(pkg.scripts["gen:operations"]).toContain(
-        "generate-operations.mjs",
-      );
-      expect(pkg.scripts["gen:check"]).toContain(
-        "generate-operations.mjs --check",
-      );
-      expect(pkg.scripts["test:pins"]).toContain(
-        "operation-generation.generated.contract.medium.i2.test.ts",
-      );
-      const preflight = readFileSync(
-        join(process.cwd(), "scripts", "ci", "preflight.mjs"),
-        "utf8",
-      );
-      expect(preflight).toContain('"gen:check"');
-      // CI enforcement: this suite runs in CI via test:pins, and the
-      // generator --check below fails closed on any hand-edit of the
-      // generated manifest/client/OpenAPI or a grown legacy census.
-      // (The workflow file itself is not editable by the GitHub
-      // integration — 403 on push — so enforcement rides the existing
-      // pin job + preflight gen:check, no second mechanism.)
-      execFileSync(
-        process.execPath,
-        ["scripts/generate/operations/generate-operations.mjs", "--check"],
-        {
-          cwd: process.cwd(),
-          stdio: "pipe",
-          timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs,
-        },
-      );
-    },
-  );
+  it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
+    const generator = readFileSync(
+      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
+      "utf8",
+    );
+    expect(generator).toContain("scanDefinitionRegistries");
+    expect(generator).not.toMatch(/_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/);
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+    expect(pkg.scripts.build).toContain("gen:check");
+    expect(pkg.scripts["gen:operations"]).toContain("generate-operations.mjs");
+    expect(pkg.scripts["gen:check"]).toContain("generate-operations.mjs --check");
+    expect(pkg.scripts["test:pins"]).toContain("operation-generation.generated.contract.medium.i2.test.ts");
+    const preflight = readFileSync(
+      join(process.cwd(), "scripts", "ci", "preflight.mjs"),
+      "utf8",
+    );
+    expect(preflight).toContain('"gen:check"');
+    // CI enforcement: this suite runs in CI via test:pins, and the
+    // generator --check below fails closed on any hand-edit of the
+    // generated manifest/client/OpenAPI or a grown legacy census.
+    // (The workflow file itself is not editable by the GitHub
+    // integration — 403 on push — so enforcement rides the existing
+    // pin job + preflight gen:check, no second mechanism.)
+    execFileSync(
+      process.execPath,
+      ["scripts/generate/operations/generate-operations.mjs", "--check"],
+      { cwd: process.cwd(), stdio: "pipe", timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
+    );
+  });
 });

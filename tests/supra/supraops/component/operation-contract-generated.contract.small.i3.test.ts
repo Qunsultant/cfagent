@@ -37,6 +37,7 @@ import {
   SUPRATAP_DOOR_CATALOGUE,
   SUPRATAP_DOOR_OPERATIONS,
 } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SCREENER_DOOR_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 
 // One context (#8645): the same definitions + options the
 // gen:all/gen:check generator script consumes.
@@ -130,17 +131,23 @@ describe("generated operation-contract component (#8612)", () => {
   });
 
   it("drift gate: generated artifact on disk equals regeneration", () => {
+    // Same injected registries as the generator script (#8823):
+    // SupraTap + EquityHub screener, one artifact.
+    const allDefinitions: OperationDefinition[] = operationContractDefinitions([
+      ...SUPRATAP_DOOR_OPERATIONS,
+      ...SCREENER_DOOR_OPERATIONS,
+    ]);
     const runner = new GenerationRunner(defaultGeneratorRegistry());
-    const artifacts = runner.runAll({ definitions, options });
+    const artifacts = runner.runAll({ definitions: allDefinitions, options });
     const onDisk = new Map(
       artifacts.map((artifact) => [artifact.path, readFileSync(artifact.path, "utf8")]),
     );
-    expect(runner.check({ definitions, options }, onDisk)).toEqual([]);
+    expect(runner.check({ definitions: allDefinitions, options }, onDisk)).toEqual([]);
     const tampered = new Map(onDisk);
     for (const [path, content] of tampered) {
       tampered.set(path, `${content} `);
     }
-    expect(runner.check({ definitions, options }, tampered)).toContainEqual(
+    expect(runner.check({ definitions: allDefinitions, options }, tampered)).toContainEqual(
       expect.stringContaining("drift from definition"),
     );
   });

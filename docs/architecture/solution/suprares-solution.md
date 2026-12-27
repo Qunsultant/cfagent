@@ -123,4 +123,6 @@ exposes `goalHistory`/`optionsHistory` beside the stock
 latest/history reads. No new route, door, schema, or durable
 object is added; live proof is owed after merge/deploy.
 
-EquityHub generation (#8823): screener operations now project as SCREENER_DOOR_OPERATIONS into the one CTO pipeline; generate-operations emits API+MCP+OpenAPI+client+SupraReg seed parity (37 migrated, legacy 512 api + 298 mcp), contract cases generated for screener.
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+Solution shape (#8823): screener API, MCP, OpenAPI, typed client, SupraReg seed rows, and contract cases all derive from the single screener definition through `scripts/generate/operations/generate-operations.mjs`; view operations keep route identity via the declared `?view=` query (`runs?view=latest` vs history), never path alone. No parallel generator or hand-maintained catalogue is introduced.
