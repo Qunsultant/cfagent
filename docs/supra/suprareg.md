@@ -422,3 +422,36 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+## Seeding-conformance absorption (#7827, #8070)
+
+The superseded #8070 delta not absorbed by merged #8763 (231 paths:
+src 129, tests 79, archive 20, config 1, eslint 1, scripts 1) is
+preserved path-mirrored under `archive/` (zero-live) with superseded-by
+markers naming the live successor on main. The 20 already-archived
+paths are preserved once at their single-archive homes; the
+`archive/archive/**` double-archive copies are removed (20 files,
+7,789 lines) and superseded-by markers restored on the 39
+single-archive paths that had them stripped (census baseline
+regenerated exact, successorLess 575 to 519, unmarked 560 to 504).
+Joint successors #8763, #8913 and this absorption close #8070 on
+mechanical successor proof; no live
+surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
+not delivered: owner Docker proof for #7827 remains owed.
+
+## Operation-generation absorption (#7793)
+
+The superseded operation-generation branches (#8072, #8005) are absorbed
+by preservation, not by landing their door-era surface: every functional
+file not already absorbed on main is preserved path-mirrored under
+`archive/` (zero-live) with a superseded-by marker naming the one
+generator (`scripts/generate/operations/generate-operations.mjs`), the generated
+mirrored parity suite, or the live successor file. The survivor remains
+one definition + one Zod schema generating API/MCP/OpenAPI/client/
+SupraReg seed through the one generator, with the legacy remainder
+shrink-only in the generated census. No hand-built doors, NLQ, manual
+catalogue, or manual pins are added by the absorption.
+
+Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
+The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+
+Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).

@@ -5,7 +5,13 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // AI-DLC generative SDLC: definition validator (check u) + archive census (checks r/i)
 // fold into existing checks; canonical npm run preflight orchestrates locally, CI confirms.
-for (const s of ["archive-census", "validate-definitions", "db-evolution"])
+for (const s of [
+  "archive-census",
+  "gen-check",
+  "validate-definitions",
+  "db-evolution",
+  "baseline-idempotent",
+])
   execSync(`node scripts/ci/${s}.mjs${s === "db-evolution" ? " --proof" : ""}`, {
     cwd: REPO_ROOT,
     stdio: "inherit",
@@ -18,3 +24,4 @@ execSync(
   { cwd: REPO_ROOT, stdio: "inherit" },
 );
 execSync("npx syncpack lint --config config/syncpackrc.json", { cwd: REPO_ROOT, stdio: "inherit" });
+execSync("npm run qa:spectral", { cwd: REPO_ROOT, stdio: "inherit" });

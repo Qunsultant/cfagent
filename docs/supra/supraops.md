@@ -229,58 +229,6 @@ archived and SupraOps is the one delivery home, owner 2026-12-25.)
   source; SupraHub keeps the domain, catalogue, context, and
   deterministic rules.
 
-## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
-
-The fleet must not file issues or pull requests that are not needed
-or not owner-asked as part of daily duty. Daily duty is review,
-report, and proof only: findings are reported to the CEO and the
-owner, not filed as GitHub issues. Broad standing directives —
-SupraOne, residency, Docker-green, generation, documentation,
-strategic enhancement — do not by themselves authorize filing an
-issue or a pull request; they govern how owner-authorized work is
-done and what the daily proof reports. The owner explicitly asking
-for an issue or pull request authorizes exactly that item.
-
-Sole exceptions, neither of which needs a new issue:
-
-1. A successor or fix pull request that closes an existing pull
-   request toward zero (PR-zero, below).
-2. A main-breaking defect named to the CEO first (stop-the-line,
-   below).
-
-Out-of-scope items, verified gaps, and mechanism-fix needs found
-during duty or authorized work are named in the report to the
-CEO/owner with root cause and the fix that would be made; they are
-filed only when the owner asks. The CEO reviews every merged pull
-request and gates unasked work: an unasked issue or pull request is
-closed or held, never merged to justify its existence.
-
-## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
-
-The fleet must not file issues or pull requests that are not needed
-or not owner-asked as part of daily duty. Daily duty is review,
-report, and proof only: findings are reported to the CEO and the
-owner, not filed as GitHub issues. Broad standing directives —
-SupraOne, residency, Docker-green, generation, documentation,
-strategic enhancement — do not by themselves authorize filing an
-issue or a pull request; they govern how owner-authorized work is
-done and what the daily proof reports. The owner explicitly asking
-for an issue or pull request authorizes exactly that item.
-
-Sole exceptions, neither of which needs a new issue:
-
-1. A successor or fix pull request that closes an existing pull
-   request toward zero (PR-zero, below).
-2. A main-breaking defect named to the CEO first (stop-the-line,
-   below).
-
-Out-of-scope items, verified gaps, and mechanism-fix needs found
-during duty or authorized work are named in the report to the
-CEO/owner with root cause and the fix that would be made; they are
-filed only when the owner asks. The CEO reviews every merged pull
-request and gates unasked work: an unasked issue or pull request is
-closed or held, never merged to justify its existence.
-
 ## Merge process — queue only, no merge windows (owner, 2026-12-25)
 
 Delivery relies on mechanisms, not manual coordination. There are
@@ -791,7 +739,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
-- [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
+- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
@@ -813,7 +761,7 @@ Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
-Loose-ends register: <every out-of-scope item reported to CEO/owner, filed only if owner asks, or none>
+Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
 
 ## Full-stack proof
 Full-stack proof: <verification evidence for every touched surface>
@@ -1494,9 +1442,11 @@ machinery; no new system. #CDO-mha7
 
 Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
-ratchet, generated mirrored contract. Residual sequence:
-changelog.d/e2e real-git renames, tmp + default-discovery tool
-configs via workflow GUI under CTO #8516.
+ratchet, generated mirrored contract. Residual sequence (#8956):
+changelog.d -> docs/changelog/fragments (CDO #8162) and e2e ->
+tests/e2e (CISO #7772) real-git renames; .gitleaks.toml +
+drizzle.config.ts -> config/ via workflow GUI packet under CTO
+#8516 (exact diff in machinery-reference). tmp/temp gone.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
 generator set, required build fails on drift; explicit ci.yml
 step via web-UI packet on #8645.
@@ -1602,3 +1552,27 @@ Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) addi
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
+
+## Baseline idempotence (#8399)
+
+Baseline is
+final-schema idempotent DDL, regenerated each PR
+(`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
+`qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
+`BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
+## QA stack unmasked (#8109)
+
+No QA command masks failure (`|| true` is banned in `qa:*` scripts).
+Spectral lints the generated OpenAPI document
+(`src/generated/openapi/platformV2.json`, emitted by the one operations
+generator and drift-checked by `gen:check`) at error severity;
+warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
+Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
+brotlied against the 5 MB limit; missing dist fails coded
+`QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated
+test files for its mutate target with related mode; the dry-run must
+pass and the break threshold is enforced. The one canonical preflight
+(`npm run preflight`) runs spectral, size and mutation after the
+build, and SupraOps QA CI runs the same gates, so green means the
+stack ran. Knip (report artifact) and jscpd (threshold 100) remain
+named shrink-only residue, not gates.

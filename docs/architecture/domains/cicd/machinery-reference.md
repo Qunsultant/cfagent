@@ -49,7 +49,7 @@ on disk exactly, and retired rows must match the `*.deprecated` files in
 | `.github/workflows/deletion-watchdog.yml.deprecated` | Deletion watchdog | Retired: consolidated into `watchdog.yml` (`watch-deletions` job, #6578); backstop for file deletions landing on main (#1894) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/deploy.yml` | Deploy NextGenTP | Thin YAML (#8758 slice 4): trigger/permissions/concurrency/env wiring + one entrypoint per step; logic in `scripts/ci/deploy/` (environment gate, worker, secrets, release, live-proof), policy in `config/ci/deploy.json`. Nightly/hotfix release tag + notes only — deployment disabled, Docker only (owner 2026-12-23); deploy/secret-sync/QA jobs hard-gated off | workflow_run (nightly CI), workflow_dispatch (hotfix) | — | TekHub (CTO) | active |
 | `archive/.github/workflows/ops-dispatch.yml.deprecated` | Ops dispatch | Retired 2026-12-23: manual migration duplicates deploy pre-deploy `drizzle-kit migrate`; clean/reseed is a SupraFlo job (S7); Public.com MCP probe artifact had no consumer | — (never runs) | — | CDO | retired |
-| `.github/workflows/supraops-qa.yml` | SupraOps QA | SupraOps QA runner (`qa:supraops`): generated tests, architecture/format/knip checks on PR, push, and merge-group trees | pull_request, push, merge_group, workflow_dispatch | SupraOps QA | Fleet delivery machinery (TekHub-stewarded) | active |
+| `.github/workflows/supraops-qa.yml` | SupraOps QA | SupraOps QA runner (`qa:supraops` incl. Spectral on generated OpenAPI): generated tests, architecture/format/knip checks, then build + size-limit + Stryker mutation gates unmasked (#8109) on PR, push, and merge-group trees | pull_request, push, merge_group, workflow_dispatch | SupraOps QA | Fleet delivery machinery (TekHub-stewarded) | active |
 | `.github/workflows/cobit-scorecard.yml` | Governance scorecard | Monthly governance scorecard posted to epic #1872 (#1893) | schedule (1st, 14:00 UTC), workflow_dispatch | — | CISO (governance) | active |
 | `.github/workflows/auto-update-prs-app.yml.deprecated` | Auto Update Open PRs | Retired legacy branch updater: manual-only since the queue landed; enrollment duplicated in `auto-merge-trusted.yml`; its merge-commit branch updates were the #1748 hazard. Inert (`.deprecated` suffix — GitHub Actions runs only `.yml`/`.yaml`) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
 | `.github/workflows/ci-failure-self-heal.yml.deprecated` | Workflow Failure Watch | Retired: superseded by `watchdog.yml` (`workflow-failures` target, #7712) | — (never runs) | — | Fleet delivery machinery (TekHub-stewarded) | retired |
@@ -228,7 +228,7 @@ coordination — not per-path review.
 |---|---|---|
 | `.github/` (workflows, ruleset-adjacent files) | Fleet delivery machinery (TekHub-stewarded) | Policy Gate + census pin (`tests/cicd_docs_census.test.ts`); workflow files land via the web-UI path |
 | `config/ci/enrollment.json`, `config/watchdogs.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
-| `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556) |
+| `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556); check (i) already-archived allowance also pairs a deleted `archive/archive/X` double-archive copy with its single-archive home `archive/X` on head (#7827) |
 | `docs/agents/` (incl. `gitops.md`); this file (`docs/architecture/domains/cicd/machinery-reference.md`) | Fleet (gitops is the single home for delivery rules, §22) | Policy Gate docs-scope check; census pin for this file |
 | `AGENTS.md` | Fleet | Pointer file only; gitops.md governs |
 | `src/config/environment.config.json` | TekHub (CTO) | CI gates |
@@ -517,9 +517,46 @@ fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
 `config/root-layout.json` is the externalized allowlist/residual
 registry; check (t) reads it from the trusted base, rejects new
 root files/top-level folders outside it, and residual root files
-move on touch. Residuals: `changelog.d/` + `e2e/` real-git
-renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
-eslint/playwright) via workflow GUI under CTO #8516.
+move on touch. Residuals (#8956, verified main 8275fea57):
+`changelog.d/` -> `docs/changelog/fragments` (CDO #8162 real-git
+rename; fragments exceed the 2000-file snapshot cap, Policy Gate
+check (d) + refs must accept the new path first), `e2e/` ->
+`tests/e2e` (CISO #7772 binary baseline PNGs + check (r)
+Playwright-spec grammar), `.gitleaks.toml` -> `config/gitleaks.toml`
+and `drizzle.config.ts` -> `config/drizzle.config.ts` (CTO #8516
+workflow GUI packet below). `tmp/`/`temp/` are gone and
+eslint/playwright configs already live in `config/` (#8708);
+`DESIGN.md` + `vitest.workers.config.mts` are allowed root files.
+
+Workflow GUI packet (#8516, exact; connector writes to
+`.github/workflows/` are 403, so this lands via GitHub web UI on
+the same branch/PR as the two config moves — never before, or the
+required Gitleaks scan loses its allowlist and deploy migrate
+loses its config; never after, or root default discovery breaks):
+
+```diff
+# .github/workflows/gitleaks.yml (both scan invocations)
+-            gitleaks git --log-opts="${BASE_MERGE}..HEAD" --no-banner --redact --verbose
++            gitleaks git --config config/gitleaks.toml --log-opts="${BASE_MERGE}..HEAD" --no-banner --redact --verbose
+-            gitleaks git --no-banner --redact --verbose
++            gitleaks git --config config/gitleaks.toml --no-banner --redact --verbose
+# .github/workflows/deploy.yml (Apply migrations step)
+-        run: npx drizzle-kit migrate
++        run: npx drizzle-kit migrate --config=config/drizzle.config.ts
+```
+
+Companion non-workflow changes in that same PR: rename
+`.gitleaks.toml` -> `config/gitleaks.toml` and `drizzle.config.ts`
+-> `config/drizzle.config.ts` (schema/out paths stay root-relative,
+precedent `config/drizzle.sechub.config.ts`); point
+`package.json` db:migrate:local/db:migrate:remote/db:generate,
+`scripts/docker/config.mjs` buildMigrateArgs,
+`scripts/ci/deploy/worker.mjs` migrate, and
+`tests/gitleaks_allowlist_1762.test.ts` at the config homes; drop
+`/app/drizzle.config.ts` from the Dockerfile runtime COPY and
+`!drizzle.config.ts` from `.dockerignore` (`config/` is already
+copied/allowed whole); shrink both residuals out of
+`config/root-layout.json` and update the generated root contract.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
 
@@ -552,3 +589,5 @@ Required `Docker image build (compose)` job: `docker compose config --quiet` + `
 Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` when every substantive old added line was present at the same path in current main or its ancestor history (first-parent merge diffs) and current main evolved to a different blob; never-on-main delta and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
+
+SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
