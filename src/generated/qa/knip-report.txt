@@ -160,12 +160,13 @@ src/trading/sectorIds.ts: src/trading/sectorIds.ts
 Unused dependencies (1)
 package.json: @cloudflare/ai-chat, @cloudflare/voice, @hono/zod-validator
 Unused devDependencies (1)
-package.json: @axe-core/playwright, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x
+package.json: @axe-core/playwright, @stoplight/spectral-cli, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, dependency-cruiser, eslint-plugin-boundaries, eslint-plugin-drizzle, eslint-plugin-import-x, jscpd, size-limit, syncpack
 Unlisted dependencies (3)
 src/observability/otelLogs.ts: @opentelemetry/core
 src/observability/otelMetrics.ts: @opentelemetry/core
 src/observability/otelTraces.ts: @opentelemetry/core
-Unlisted binaries (1)
+Unlisted binaries (2)
+package.json: jscpd, syncpack
 scripts/ci/security/gitleaks.mjs: sha256sum
 Unresolved imports (70)
 archive/tests/ibkr_mcp_4676.test.ts: ./mock-d1, ../src/config/ibkr, ../src/agents/orchestrator/meshMcpClient, ../src/types

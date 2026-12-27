@@ -94,8 +94,11 @@ points back for the rest; it does not restate the register.
 
 ## The naming standard (M)
 
-No repo document stated a code-naming standard before this set. The
-definitions below are the measured practice, ratified. Statuses are
+One normative naming home: `docs/architecture/standards/naming-standard.md`
+(CDO, #8772 merged), including the owner-directed Equity-not-Stock rule.
+This section is not a second naming standard: M1-M8 below are measured
+code-shape practice only, subordinate to that home on any conflict.
+Definitions are the measured practice, ratified. Statuses are
 DOCUMENTED (ratified by this file); measurements are the filename and
 identifier censuses at base, methods stated per rule.
 
