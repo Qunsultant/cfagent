@@ -597,3 +597,5 @@ Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equ
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
+
+DB evolution baseline adoption (#8399): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, stale-diverged.
