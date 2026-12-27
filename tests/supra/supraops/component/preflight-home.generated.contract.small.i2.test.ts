@@ -19,7 +19,7 @@ import {
   substituteCommand,
 } from "../../../../scripts/ci/full-verification.mjs";
 // @ts-expect-error script module has no types
-import { discoverJourneys, dryRunPlan } from "../../../../scripts/ci/live-proof.mjs";
+import { discoverJourneys, dryRunPlan } from "../../../../scripts/ci/deploy/live-proof.mjs";
 
 const ci = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf8");
 const preflight = readFileSync(
