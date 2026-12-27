@@ -63,6 +63,9 @@ _DEFINITION_HOME_FILES = {
     "src/supra/supravia/doors/defineDoor.ts",
     "src/supra/supravia/doors/registerDoors.ts",
     "src/supra/supravia/doors/gatewayRegistrar.ts",
+    "src/supra/supravia/gateway/defineOperation.ts",
+    "src/supra/supravia/gateway/registerMcpOperations.ts",
+    "src/supra/supravia/gateway/registerApiOperations.ts",
     "src/supra/suprareg/catalogue/operations.ts",
 }
 _DEFINE_DOOR_REQUIRED = {

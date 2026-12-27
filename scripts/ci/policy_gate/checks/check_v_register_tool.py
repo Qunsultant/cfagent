@@ -18,7 +18,8 @@ _REGISTER_TOOL_RE = re.compile(
     r"|\[\s*registerTool\s*\]\s*\("
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
-_APPROVED_REGISTRAR = "src/supra/supravia/doors/registerDoors.ts"
+_APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
+_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR, "src/supra/supravia/doors/registerDoors.ts"}
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:
@@ -32,7 +33,7 @@ def _register_tool_census(ref: str) -> Dict[str, int]:
         if path.endswith((".ts", ".tsx"))
         and ".test." not in path and ".spec." not in path
         and ".deprecated." not in path
-        and path != _APPROVED_REGISTRAR
+        and path not in _APPROVED_REGISTRARS
     ]
     contents = _contents_at(ref, candidates)
     census: Dict[str, int] = {}
@@ -72,8 +73,8 @@ def _register_tool_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 "(v) registerTool ratchet: hand registerTool in "
                 f"{path} {allowed}->{head_census[path]} — declare the "
-                "operation once with defineDoor/defineOperation and "
-                "register through registerDoors/the generated gateway "
+                "operation once with defineOperation and "
+                "register through registerMcpOperations/the generated gateway "
                 "(#8333, supravia-SW-11); hand registerTool outside "
                 f"{_APPROVED_REGISTRAR} only shrinks, no allowlist"
             )
