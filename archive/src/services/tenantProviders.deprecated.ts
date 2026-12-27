@@ -1,3 +1,4 @@
+// superseded-by: src/services/tenantProviders.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Per-tenant data-provider / broker selection (slice 1 of the
  * provider/broker agnosticism programme; design in

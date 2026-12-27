@@ -1,3 +1,4 @@
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * Superseded by the canonical JSON definitions in

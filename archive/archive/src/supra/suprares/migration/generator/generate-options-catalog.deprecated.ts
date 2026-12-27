@@ -1,3 +1,4 @@
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 // @ts-nocheck — deprecated migration tooling (#7558), see header.
 /**
  * @deprecated (#7543) — DO NOT RUN/IMPORT. One-time slice-1

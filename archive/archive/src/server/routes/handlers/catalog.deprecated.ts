@@ -1,3 +1,4 @@
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * DEPRECATED (#7558, 2026-12-11) — superseded by src/supra/suprareg/api/catalogRoutes.ts
  * (v2 Hono/Zod/OpenAPI routes, registered in src/api/v2/platformApp.ts).

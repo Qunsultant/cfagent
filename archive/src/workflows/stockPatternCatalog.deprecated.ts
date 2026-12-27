@@ -1,3 +1,4 @@
+// superseded-by: src/workflows/stockPatternCatalog.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2884 (under #2764, full-stack #2766) — stock pattern
  * catalog: the patterns-tab read model + select/apply mapping.

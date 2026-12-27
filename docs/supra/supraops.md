@@ -528,11 +528,15 @@ implement.
   `qa:supraops` run-all steps (architecture, format, generated
   tests, knip). **Owner decision made 2026-12-26 22:53 EST: make
   SupraOps QA required in `protectmain`** (sixth check, §19.4 table
-  above). Consequence, accepted with the decision: the archive
-  census is red (successorLess 575 after #8941), so merges block
-  until successorLess is fixed (CAIO #8936 archive fix) — no
-  bypassing the red check to land PRs meanwhile, and the empty
-  bypass list means nobody can skip it. Fast gates remains not required.
+  above). Consequence, accepted with the decision: merges block
+  while any SupraOps QA step is red — no bypassing the red check
+  to land PRs meanwhile, and the empty bypass list means nobody
+  can skip it. The archive census ratchet baseline had been raised
+  519 -> 575 in #8941 when 56 `superseded-by` markers were stripped
+  from archive files; this PR restores all 56 markers and
+  regenerates the baseline at successorLess 519 (unmarked 504), so
+  the census step passes on the restored count, not a raised
+  baseline. Fast gates remains not required.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label

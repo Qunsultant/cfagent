@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprasec/core/identity/iaaaMigration.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #945 Wiring Phase 2b-part2 — migration aliases (no data destruction).
  *

@@ -1,3 +1,4 @@
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /** DEPRECATED (#7558) — superseded by @supra/reg/client barrel. Zero importers. */
 /**
  * Client catalog barrel (#7543; barrel-only imports, owner

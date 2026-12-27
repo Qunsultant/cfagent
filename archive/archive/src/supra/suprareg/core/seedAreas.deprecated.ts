@@ -1,3 +1,4 @@
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * @deprecated Superseded by the generated seed index
  * (src/supra/suprareg/seeding/seedIndex.generated.ts, consumed via

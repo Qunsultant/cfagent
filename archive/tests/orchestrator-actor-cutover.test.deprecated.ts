@@ -1,3 +1,4 @@
+// superseded-by: tests/orchestrator-actor-cutover.test.ts (#8070 archive absorption, Joint-Successors #8763)
 import { describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";

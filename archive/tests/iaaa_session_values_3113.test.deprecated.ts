@@ -1,3 +1,4 @@
+// superseded-by: tests/iaaa_session_values_3113.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #3113 (#945 Q5) — settled session values, pinned.
  *

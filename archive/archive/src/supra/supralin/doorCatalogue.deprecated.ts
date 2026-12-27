@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supralin/doorCatalogue.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * @deprecated Superseded by SupraLin doors/operations.ts + SupraReg capabilityBindings (#7827 item 6 / #7829, 2026-12-18).
  * Archived path-mirrored per gitops §22 / deprecation lifecycle;
