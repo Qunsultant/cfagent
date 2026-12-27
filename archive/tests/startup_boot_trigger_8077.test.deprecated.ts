@@ -20,10 +20,13 @@ import { resolveStartupGateConfig } from "../src/config/startupGateConfig";
 
 const ROOT = path.resolve(__dirname, "..");
 const cfg = () =>
-  loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {
-    STARTUP_GATE_POLL_INITIAL_DELAY_MS: "1",
-    STARTUP_GATE_POLL_MAX_DELAY_MS: "1",
-  });
+  loadContainerDevConfig(
+    path.join(ROOT, "src/config/environment.config.json"),
+    {
+      STARTUP_GATE_POLL_INITIAL_DELAY_MS: "1",
+      STARTUP_GATE_POLL_MAX_DELAY_MS: "1",
+    },
+  );
 
 describe("boot trigger (#8077)", () => {
   it("config externalized, both resolvers agree, env overrides", () => {
@@ -41,36 +44,65 @@ describe("boot trigger (#8077)", () => {
     const calls: Array<{ url: string; method: string; token?: string }> = [];
     let liveTries = 0;
     const fetchImpl = async (url: string, init: any = {}) => {
-      calls.push({ url, method: init.method ?? "GET", token: init.headers?.["x-startup-jobs-token"] });
+      calls.push({
+        url,
+        method: init.method ?? "GET",
+        token: init.headers?.["x-startup-jobs-token"],
+      });
       if (url.endsWith("/api/v2/health")) {
         liveTries += 1;
-        return { ok: liveTries >= 3, status: liveTries >= 3 ? 200 : 503, json: async () => ({}) };
+        return {
+          ok: liveTries >= 3,
+          status: liveTries >= 3 ? 200 : 503,
+          json: async () => ({}),
+        };
       }
       return {
-        ok: true, status: 200,
+        ok: true,
+        status: 200,
         json: async () => ({ ok: true, state: "ready", definitionsTotal: 53 }),
       };
     };
     const result = await triggerStartupJobsAtBoot(cfg(), "tok", {
-      fetchImpl, sleep: async () => {}, log: () => {}, warn: () => {},
+      fetchImpl,
+      sleep: async () => {},
+      log: () => {},
+      warn: () => {},
     });
-    expect(result).toMatchObject({ ok: true, posts: 1, state: "ready", definitionsTotal: 53 });
+    expect(result).toMatchObject({
+      ok: true,
+      posts: 1,
+      state: "ready",
+      definitionsTotal: 53,
+    });
     const posts = calls.filter((c) => c.method === "POST");
     expect(posts).toHaveLength(1);
     expect(posts[0].url).toContain("/api/v2/health/startup-jobs");
     expect(posts[0].token).toBe("tok");
     // Health polls are GET read-only; no readiness/catalogue trigger.
-    expect(calls.filter((c) => c.method === "GET").every((c) => c.url.endsWith("/api/v2/health"))).toBe(true);
+    expect(
+      calls
+        .filter((c) => c.method === "GET")
+        .every((c) => c.url.endsWith("/api/v2/health")),
+    ).toBe(true);
   });
 
   it("liveness timeout is named, zero POSTs, never throws", async () => {
     const c = cfg();
     c.startupGate.bootTriggerMaxAttempts = 2;
     const result = await triggerStartupJobsAtBoot(c, "tok", {
-      fetchImpl: async () => { throw new Error("conn refused"); },
-      sleep: async () => {}, log: () => {}, warn: () => {},
+      fetchImpl: async () => {
+        throw new Error("conn refused");
+      },
+      sleep: async () => {},
+      log: () => {},
+      warn: () => {},
     });
-    expect(result).toMatchObject({ ok: false, code: "STARTUP_BOOT_TRIGGER_LIVENESS_TIMEOUT", posts: 0 });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "STARTUP_BOOT_TRIGGER_LIVENESS_TIMEOUT",
+      posts: 0,
+    });
   });
 
   it("POST failure is named with status, still exactly one POST", async () => {
@@ -78,34 +110,66 @@ describe("boot trigger (#8077)", () => {
       fetchImpl: async (url: string) =>
         url.endsWith("/api/v2/health")
           ? { ok: true, status: 200, json: async () => ({}) }
-          : { ok: false, status: 503, json: async () => ({ ok: false, code: "STARTUP_GATE_FAILED", error: "seed boom" }) },
-      sleep: async () => {}, log: () => {}, warn: () => {},
+          : {
+              ok: false,
+              status: 503,
+              json: async () => ({
+                ok: false,
+                code: "STARTUP_GATE_FAILED",
+                error: "seed boom",
+              }),
+            },
+      sleep: async () => {},
+      log: () => {},
+      warn: () => {},
     });
-    expect(result).toMatchObject({ ok: false, code: "STARTUP_GATE_FAILED", posts: 1, status: 503 });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "STARTUP_GATE_FAILED",
+      posts: 1,
+      status: 503,
+    });
   });
 
   it("disabled boot trigger posts nothing", async () => {
     const c = cfg();
     c.startupGate.bootTriggerEnabled = false;
     const result = await triggerStartupJobsAtBoot(c, "tok", {
-      fetchImpl: async () => { throw new Error("must not fetch"); },
+      fetchImpl: async () => {
+        throw new Error("must not fetch");
+      },
     });
-    expect(result).toMatchObject({ ok: false, code: "STARTUP_BOOT_TRIGGER_DISABLED", posts: 0 });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "STARTUP_BOOT_TRIGGER_DISABLED",
+      posts: 0,
+    });
   });
 
   it("token: configured wins, .dev.vars parsed, else ephemeral generated", () => {
-    expect(bootTriggerTokenFor({ STARTUP_JOBS_TOKEN: "env-tok" }, "", () => "gen"))
-      .toEqual({ token: "env-tok", ephemeral: false });
-    expect(parseDevVarsStartupToken('A=1\nSTARTUP_JOBS_TOKEN="file-tok"\n')).toBe("file-tok");
-    expect(bootTriggerTokenFor({}, 'STARTUP_JOBS_TOKEN=file-tok', () => "gen"))
-      .toEqual({ token: "file-tok", ephemeral: false });
-    expect(bootTriggerTokenFor({}, "", () => "gen"))
-      .toEqual({ token: "gen", ephemeral: true });
+    expect(
+      bootTriggerTokenFor({ STARTUP_JOBS_TOKEN: "env-tok" }, "", () => "gen"),
+    ).toEqual({ token: "env-tok", ephemeral: false });
+    expect(
+      parseDevVarsStartupToken('A=1\nSTARTUP_JOBS_TOKEN="file-tok"\n'),
+    ).toBe("file-tok");
+    expect(
+      bootTriggerTokenFor({}, "STARTUP_JOBS_TOKEN=file-tok", () => "gen"),
+    ).toEqual({ token: "file-tok", ephemeral: false });
+    expect(bootTriggerTokenFor({}, "", () => "gen")).toEqual({
+      token: "gen",
+      ephemeral: true,
+    });
   });
 
   it("entrypoint wires boot trigger once at spawn (source pin)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
-    expect(src.match(/triggerStartupJobsAtBoot\(cfg, bootToken\.token\)/g)).toHaveLength(1);
+    const src = readFileSync(
+      path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"),
+      "utf8",
+    );
+    expect(
+      src.match(/triggerStartupJobsAtBoot\(cfg, bootToken\.token\)/g),
+    ).toHaveLength(1);
     expect(src).not.toContain('child.kill("SIGTERM")');
   });
 });
