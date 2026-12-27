@@ -1,4 +1,4 @@
-// @deprecated superseded-by: src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// superseded-by: src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx (#8070 archive absorption, Joint-Successors #8763)
 /** Stock Screener v2 Fluent page (#7838): own sub-menu entry +
  * sub-tab at ?tab=stock-screener-v2, Fluent page only. Original
  * EquityHub/StockHub untouched at ?tab=stock-hub. Universe/provider
@@ -8,17 +8,16 @@ import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
-import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
+import { SCREENER_UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
 import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
-import { listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
+import { buildStockScreenRunPayload, listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
 
 const RUN_SCHEMA_BASE = {
   type: "object",
   properties: {
     universe: { type: "string", title: "Universe", default: "NASDAQ100" },
     providerId: { type: "string", title: "Provider", default: "yahoo" },
-    dataMode: { type: "string", title: "Data mode", oneOf: [{ const: "broker-yahoo", title: "Broker + Yahoo" }, { const: "yahoo-only", title: "Yahoo only (no broker)" }], default: "yahoo-only" },
+    dataMode: { type: "string", title: "Data mode", oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })), default: "yahoo-only" },
     // Delivery selection (#8018): defaults from externalized config,
     // never hardcoded off; the server resolves envelope > settings >
     // env > policy default and records a coded skip when undeliverable.
@@ -32,13 +31,15 @@ const RUN_SCHEMA_BASE = {
 // stock-screen providers. Labels are the catalogue's, never local.
 export const RUN_SCHEMA = bindCatalogueEnum(
   bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
-    UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
+    SCREENER_UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
   "providerId",
-  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDERS as readonly string[]).includes(e.id))
+  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id))
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 
-const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf };
+// #8103: form data from the one payload builder — the fields
+// the generated form validates are the fields the door receives.
+const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
