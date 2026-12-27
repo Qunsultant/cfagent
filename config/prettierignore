@@ -39,7 +39,7 @@ archive/tests/pr_closure_watchdog_5741.deprecated.ts
 # path anchoring; whole-file reformat is churn outside the bug fix.
 # Remove each entry in the slice that reformats that file.
 scripts/ci/assemble-changelog.mjs
-scripts/ci/deploy-worker.mjs
+scripts/ci/deploy/worker.mjs
 scripts/ci/generate-auto-merge-workflow.mjs
 scripts/ci/playwright-route-universe.mjs
 scripts/ci/release-notes.mjs

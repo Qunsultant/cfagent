@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @deprecated superseded-by: scripts/ci/deploy/secrets.mjs (#8758 slice 4)
 # Shared Cloudflare Worker secret-push helpers (issue #590).
 #
 # Sourced by .github/workflows/deploy.yml:
