@@ -128,5 +128,7 @@ describe("mechanical closure enforcement #8921", () => {
     expect(read("scripts/ci/pr_closure/proof_markdown.py")).toContain("closure-proof-bound");
     expect(read("scripts/ci/pr_closure/workflow_watchdog.py")).toContain("evaluate_closure");
     expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain("evaluate_closure");
+    expect(read("scripts/ci/pr_closure/workflow_close.py")).toContain("strip_superseded_from_successor");
+    expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain("mislabelled_successors");
   });
 });

@@ -16,6 +16,7 @@ import datetime
 import json
 from dataclasses import dataclass
 
+from pr_closure.workflow_close import strip_superseded_from_successor, superseded_label
 from pr_closure.workflow_common import enforcement
 from pr_closure.workflow_watchdog import (
     ClosureVerdict,
@@ -49,6 +50,33 @@ def _closed_prs(repo: str, page_size: int, max_prs: int) -> list:
         prs.extend(batch)
         page += 1
     return prs[:max_prs]
+
+
+def _mislabelled_successors(args: SweepArgs) -> list:
+    """Open successors wrongly carrying the predecessor-only label."""
+    from urllib.parse import quote
+    label = quote(superseded_label(), safe="")
+    code, out, err = gh_api(
+        f"repos/{args.repo}/issues?state=open&labels={label}"
+        f"&per_page={int(enforcement()['sweep']['page_size'])}")
+    if code != 0:
+        raise RuntimeError(f"list labelled PRs failed: {err.strip()}")
+    found = []
+    for item in json.loads(out or "[]"):
+        if "pull_request" not in item:
+            continue
+        number = int(item["number"])
+        body = str(item.get("body") or "")
+        if args.dry_run:
+            from pr_closure.parsers import parse_supersedes
+            if parse_supersedes(body):
+                found.append(number)
+        elif strip_superseded_from_successor(args.repo, number, body):
+            found.append(number)
+    if found:
+        log(f"Mislabelled successor PRs (superseded label removed/"
+            f"reported): {found}")
+    return found
 
 
 def run_sweep(args: SweepArgs) -> int:
@@ -89,6 +117,8 @@ def run_sweep(args: SweepArgs) -> int:
             f"{'would reopen (dry-run)' if args.dry_run else 'reopening'}")
         if not args.dry_run:
             reopen_unproven(watch, verdict)
+    mislabelled = _mislabelled_successors(args)
     print(f"sweep: checked={checked} reopened={reopened} "
+          f"mislabelled_successors={mislabelled} "
           f"window_days={window} dry_run={args.dry_run}")
     return 0

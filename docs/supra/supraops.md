@@ -1563,6 +1563,12 @@ idempotent marker comment naming missing files/reasons; verifier
 or API error fails closed to reopen/block. The standalone
 `scripts/ci/closed_pr_sweep.py` is retired into the package
 (script census -1, no new standalone script).
+     The `superseded` label (name externalized in
+     `config/ci/pr-closure.json` labels) is predecessor-only,
+     applied by the close door after successor merge + proof PASS;
+     a successor/survivor declaring `Supersedes #<old>` must not
+     carry it — the open/edit guard and hourly sweep remove and
+     report mislabelled successors by number.
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.

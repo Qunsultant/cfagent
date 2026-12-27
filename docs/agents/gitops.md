@@ -1237,6 +1237,12 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      and expire on head change. FAIL or verifier/API error
      auto-reopens, applies the blocked label, and upserts one
      marker comment naming missing files/reasons.
+     The `superseded` label (name externalized in
+     `config/ci/pr-closure.json` labels) is predecessor-only,
+     applied by the close door after successor merge + proof PASS;
+     a successor/survivor declaring `Supersedes #<old>` must not
+     carry it â€” the open/edit guard and hourly sweep remove and
+     report mislabelled successors by number.
    - Retroactive case (successor merged before this mechanism, or the
      declaration was added after merge): dispatch `pr-closed.yml` with the
      successor PR number; the replay runs the same verification and
