@@ -173,7 +173,7 @@
       "exceptions": {
         "chat": {
           "owner": "CPO",
-          "reason": "Conversation UI, not a page — PageTemplate chrome does not apply; dispositioned exception, recorded nightly, not captured."
+          "reason": "Conversation UI, not a page \u2014 PageTemplate chrome does not apply; dispositioned exception, recorded nightly, not captured."
         }
       },
       "explicitExclusions": [],
@@ -210,6 +210,13 @@
       "_comment": "Required Docker image build in CI (#8548, SupraOps): compose build of this service exercises Dockerfile + .dockerignore + compose together, as the owner builds. Timeout in ci.timeoutsMinutes.dockerBuild.",
       "composeFile": "docker-compose.yml",
       "service": "suprahub"
+    },
+    "spectral": {
+      "_comment": "Spectral summary gate (#8109): raw output never stored; summary in generated QA home, uploaded as CI artifact with ci.artifactRetentionDays retention; errors gate, warnings ratchet down derived from previous committed summary, no manual pin.",
+      "ruleset": "config/spectral.yaml",
+      "document": "src/generated/openapi/platformV2.json",
+      "summaryPath": "src/generated/qa/spectral-summary.json",
+      "failSeverity": "error"
     }
   }
 }
