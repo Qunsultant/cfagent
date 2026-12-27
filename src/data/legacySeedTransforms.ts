@@ -220,8 +220,19 @@ export async function runLegacySeedTransforms(
 
   for (const transform of LEGACY_TRANSFORMS) {
     if (!present.has(transform.legacyTable)) continue;
+    // Baseline-created legacy table may already carry new shape (no `key`):
+    // then copy is identity over target columns present in legacy table.
+    const colRows = await db
+      .prepare(`PRAGMA table_info(\`${transform.legacyTable}\`)`)
+      .bind()
+      .all<{ name: string }>();
+    const legacyCols = new Set((Array.isArray(colRows) ? colRows : colRows.results).map((r) => r.name));
+    const effective =
+      transform.table === "mas_delivery_claims" && !legacyCols.has("key")
+        ? { ...transform, selectExprs: quoted(transform.columns), pkExprs: quoted(transform.pkColumns) }
+        : transform;
     const expected = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``);
-    const aliasedPkExprs = transform.pkExprs
+    const aliasedPkExprs = effective.pkExprs
       .map((expr, i) => `${expr} AS \`${transform.pkColumns[i]}\``)
       .join(", ");
     const distinctKeys = await countRows(
@@ -237,7 +248,7 @@ export async function runLegacySeedTransforms(
     const targetBefore = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.table}\``);
     await db
       .prepare(
-        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${transform.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
+        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${effective.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
       )
       .bind()
       .run();
