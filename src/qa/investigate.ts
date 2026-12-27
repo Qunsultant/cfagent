@@ -10,7 +10,7 @@
  *
  * This is the "supervised fix" half of the self-healing loop: the AI
  * investigates and proposes, a human reviews and merges the fix PR.
- * (src/qa/self-healing.ts holds the CI-side issue-filing half.)
+ * (archive/src/qa/self-healing.deprecated.ts held the CI-side issue-filing half.)
  */
 
 import { requireGatewayPorts } from "../gateway/createGatewayPorts";
@@ -51,7 +51,7 @@ Be specific and actionable. If the detail is insufficient, say what log or signa
  */
 export async function investigateQAFailure(
   env: Env,
-  failure: QAFailureInput
+  failure: QAFailureInput,
 ): Promise<QAInvestigation> {
   const prompt = [
     `Failed check: ${failure.operation}`,
@@ -78,9 +78,8 @@ export async function investigateQAFailure(
       diagnosis: String(parsed.diagnosis || "Investigation completed; see detail."),
       likelyCause: String(parsed.likelyCause || "Unknown — see detail."),
       proposedFix: String(parsed.proposedFix || "Review the failure detail and run link."),
-      confidence: typeof parsed.confidence === "number"
-        ? Math.max(0, Math.min(1, parsed.confidence))
-        : 0.5,
+      confidence:
+        typeof parsed.confidence === "number" ? Math.max(0, Math.min(1, parsed.confidence)) : 0.5,
       model,
     };
   } catch {
