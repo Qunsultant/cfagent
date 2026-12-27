@@ -9,7 +9,8 @@
  * live file (archive=live).
  *
  * Ratchet: successorLess / unmarked / missingSuccessor /
- * deprecatedSuccessor / duplicateExtra / archiveEqualsLive may only
+ * deprecatedSuccessor / duplicateExtra / archiveEqualsLive /
+ * doubleArchive (archive/archive/** copies, owner 2026-12-27) may only
  * fall against config/archive-census-baseline.json. Any increase fails
  * with an exact coded line; a decrease passes and names the baseline
  * regeneration owed in the same PR. Missing baseline fails closed.
@@ -30,6 +31,7 @@ const RATCHET = [
   "deprecatedSuccessor",
   "duplicateExtra",
   "archiveEqualsLive",
+  "doubleArchive",
   "handDoor",
   "duplicateHome",
   "nonResident",
@@ -101,6 +103,7 @@ export function census(root) {
     duplicateGroups: duplicateGroups.length,
     duplicateExtra: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
     archiveEqualsLive: count((e) => e.archiveEqualsLive),
+    doubleArchive: count((e) => e.rel.startsWith("archive/archive/")),
     detail: {
       unmarked: entries.filter((e) => !e.successor).map((e) => e.rel),
       missingSuccessor: entries
@@ -180,7 +183,7 @@ function main(argv) {
       `unmarked=${counts.unmarked} missingSuccessor=${counts.missingSuccessor} ` +
       `successorLess=${counts.successorLess} deprecatedSuccessor=${counts.deprecatedSuccessor} ` +
       `duplicateGroups=${counts.duplicateGroups} duplicateExtra=${counts.duplicateExtra} ` +
-      `archiveEqualsLive=${counts.archiveEqualsLive} handDoor=${counts.handDoor} duplicateHome=${counts.duplicateHome} nonResident=${counts.nonResident} manualTest=${counts.manualTest}`,
+      `archiveEqualsLive=${counts.archiveEqualsLive} doubleArchive=${counts.doubleArchive} handDoor=${counts.handDoor} duplicateHome=${counts.duplicateHome} nonResident=${counts.nonResident} manualTest=${counts.manualTest}`,
   );
   if (argv.includes("--json")) console.log(JSON.stringify(current, null, 2));
   if (argv.includes("--write-baseline")) {

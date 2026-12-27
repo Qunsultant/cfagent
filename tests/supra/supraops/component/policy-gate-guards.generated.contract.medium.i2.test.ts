@@ -50,6 +50,10 @@
  * - (u) capability-definition manual-surface gate (#8695/#8743):
  *   content scan of src/** added lines for hand operation
  *   registries at any path, proven generated/definition exemptions
+ * - (z) archive convergence (SupraOne #8287, owner 2026-12-27):
+ *   touched archive entries carry canonical superseded-by naming a
+ *   live successor; double-archive rejected; derived census
+ *   successorLess/deprecatedSuccessor/doubleArchive never increases
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -102,7 +106,10 @@ function retireTinyFixture(dir: string): void {
   const content = fs.readFileSync(tiny, "utf8");
   fs.unlinkSync(tiny);
   fs.mkdirSync(path.join(dir, "archive", "tests"), { recursive: true });
-  fs.writeFileSync(path.join(dir, "archive", "tests", "tiny.test.deprecated.ts"), content);
+  fs.writeFileSync(
+    path.join(dir, "archive", "tests", "tiny.test.deprecated.ts"),
+    "// @deprecated superseded-by: CHANGELOG.md\n" + content,
+  );
 }
 
 describe("Policy Gate Guards (#1684)", () => {
@@ -294,7 +301,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "archive", "src"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "archive", "src", "index.deprecated.ts"),
-      "/** @deprecated emptied by extraction; superseded by src/feature.ts. Proof ledger only. */\nexport {};\n",
+      "/** @deprecated emptied by extraction; superseded-by: CHANGELOG.md. Proof ledger only. */\nexport {};\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
@@ -313,9 +320,13 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-archive-paired"]);
     fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
     for (let i = 1; i <= 7; i++) {
-      fs.copyFileSync(
+      const original = fs.readFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        "utf8",
+      );
+      fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
+        `<!-- @deprecated superseded-by: CHANGELOG.md -->\n${original}`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
@@ -367,7 +378,7 @@ describe("REST foss routes", () => {
       );
       fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.deprecated.md`),
-        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`,
+        `/** @deprecated superseded-by: CHANGELOG.md. Archived path-mirrored. */\n${original}`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
@@ -2354,7 +2365,8 @@ describe("rewritten wrapper", () => {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
         "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
-      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts":
+        "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };
     const generation =
       "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census";
@@ -2367,7 +2379,8 @@ describe("rewritten wrapper", () => {
       base,
       head: {
         ...head,
-        "archive/src/things/legacy.deprecated.ts": "export const legacy = 1;\n",
+        "archive/src/things/legacy.deprecated.ts":
+          "// @deprecated superseded-by: src/supra/thing/code.ts\nexport const legacy = 1;\n",
       },
       deletes: ["tests/unit.test.ts", "src/things/legacy.ts"],
       generation,
@@ -2387,7 +2400,8 @@ describe("rewritten wrapper", () => {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
         "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
-      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts":
+        "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };
     const abuse = gateFixture({ base, head, deletes: ["tests/unit.test.ts"] });
     expect(abuse.status).toBe(1);
@@ -2400,5 +2414,48 @@ describe("rewritten wrapper", () => {
         "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census",
     });
     expect(named.status).toBe(0);
+  });
+
+  it("(z) archive convergence: unmarked/missing/deprecated/double-archive fail, live successor passes (#8287)", () => {
+    const unmarked = gateFixture({
+      head: { "archive/src/old.deprecated.ts": "export const old = 1;\n" },
+    });
+    expect(unmarked.status).toBe(1);
+    expect(unmarked.stdout).toContain("(z) archive convergence: archive/src/old.deprecated.ts is unmarked");
+    const missing = gateFixture({
+      head: {
+        "archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/gone.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain("missing successor src/gone.ts");
+    const deprecated = gateFixture({
+      base: { "src/old.deprecated.ts": "export const old = 1;\n" },
+      head: {
+        "archive/src/older.deprecated.ts":
+          "// @deprecated superseded-by: src/old.deprecated.ts\nexport const older = 1;\n",
+      },
+    });
+    expect(deprecated.status).toBe(1);
+    expect(deprecated.stdout).toContain("deprecated successor src/old.deprecated.ts");
+    const doubleArchive = gateFixture({
+      base: { "src/live.ts": "export const live = 1;\n" },
+      head: {
+        "archive/archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/live.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(doubleArchive.status).toBe(1);
+    expect(doubleArchive.stdout).toContain("double-archive copy");
+    const proven = gateFixture({
+      base: { "src/live.ts": "export const live = 1;\n" },
+      head: {
+        "archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/live.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(proven.stdout).not.toContain("(z) archive convergence");
+    expect(proven.status).toBe(0);
   });
 });

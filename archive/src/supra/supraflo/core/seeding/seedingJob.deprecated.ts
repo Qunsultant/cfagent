@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supraflo/core/seeding/seedingJob.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7523 — the SupraFlo seeding job (supratap-SW-1): the ONE place
  * that writes seed data into D1.
