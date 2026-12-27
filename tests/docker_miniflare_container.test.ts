@@ -126,9 +126,10 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!scripts/**");
     expect(dockerignore).toContain("!.dev.vars.example");
     expect(dockerignore).toContain("!.env.master.example");
-    expect(dockerignore).toContain(
-      "!docs/architecture/domains/data/knowledge-corpus-seed-manifest.json",
-    );
+    // #8550: the seed manifest lives in SupraKno seeds/ under src/** —
+    // no docs/ carve-out may return to the build context.
+    expect(dockerignore).not.toContain("knowledge-corpus-seed-manifest");
+    expect(dockerignore).not.toMatch(/^!docs/m);
     expect(dockerignore).not.toMatch(/^!node_modules/m);
     expect(dockerignore).not.toMatch(/^!\.wrangler/m);
     expect(dockerignore).not.toMatch(/^!\.dev\.vars$/m);
@@ -141,9 +142,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
   it("allowlists every external file/folder imported by src/ and scripts/ in .dockerignore (#7474)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const allowedPrefixes = ["config/"];
-    const allowedExactFiles = new Set([
-      "docs/architecture/domains/data/knowledge-corpus-seed-manifest.json",
-    ]);
+    const allowedExactFiles = new Set<string>([]);
 
     const collectExternal = (dir: string): string[] => {
       const found: string[] = [];

@@ -49,9 +49,10 @@ import {
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
-import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
+import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
+import { operationCatalogueDeclaration } from "@supra/via/gateway";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
@@ -73,40 +74,10 @@ export {
 // defineOperation definition (#8769) — never a parallel
 // declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: op.capability,
-      slug: op.slug,
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: op.source,
-    }),
-  );
+  SUPRATIK_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: op.capability,
-      slug: op.slug,
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: op.source,
-    }),
-  );
+  SUPRATAP_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
@@ -202,6 +173,9 @@ const socOperations = (): OperationDeclaration[] =>
       source: "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
     }),
   );
+
+const socBizOperations = (): OperationDeclaration[] =>
+  SUPRASOC_DOOR_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
 const optionsCopilotOperations = (): OperationDeclaration[] =>
   OPTIONS_COPILOT_OPERATIONS.map((op) =>
@@ -305,6 +279,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRALIN_OPERATION_DECLARATIONS,
   ...docOperations(),
   ...socOperations(),
+  ...socBizOperations(),
   ...optionsCopilotOperations(),
   ...stockCopilotOperations(),
   ...tradingOperations(),

@@ -203,9 +203,7 @@ describe("approved-free quota: settings validation (#3263)", () => {
 
 describe("approved-free quota: externalized seed rows (#3263)", () => {
   it("registers generated Drizzle migrations cleanly", () => {
-    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
-    ]);
+    expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1]); // baseline squash #8399
   });
 
   it("seeds every family at the decided default (10) via seedRows, plus the default settings row (#7654)", () => {
@@ -408,10 +406,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     const applied = await applyMigrations(db as never);
-    expect(applied).toContain(1);
-    expect(applied).toContain(2);
-    expect(applied).toContain(3);
-    expect(applied).toContain(4);
+    expect(applied).toEqual([1]); // baseline squash #8399
     // #7654 seeding leg inserts spine rows after DDL migration.
     const sqlite = (mock as unknown as { sqlite: DatabaseSync }).sqlite;
     for (const area of SPINE_SEED_AREAS) {
@@ -436,7 +431,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
   // Issue #6117 — version 7 (0006 atomic keys) is recorded too.
   // Issue #7146 — version 8 (0007 job definition seeds) is recorded too.
   // #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
-  it("applyMigrations records all twelve versions in __drizzle_migrations", async () => {
+  it("applyMigrations records baseline version in __drizzle_migrations", async () => {
     const mock = new MockD1Database(true);
     const db = createD1ApprovedFreeQuotaDb(mock as unknown as D1Database);
     await applyMigrations(db as never);
@@ -444,7 +439,7 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     const rows = (mock as unknown as { sqlite: DatabaseSync }).sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as Array<{ hash: string }>;
-    expect(rows).toHaveLength(24); // #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too. #7827 — version 24 (seed provenance, journal idx 23 after the timestamp migrations) is recorded too.
+    expect(rows).toHaveLength(1); // baseline squash #8399
   });
 });
 

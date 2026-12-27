@@ -40,6 +40,7 @@ import { SUPRADOC_OPERATIONS } from "../../../../src/supra/supradoc/doors/schema
 import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
+import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";
 import {
   GENERATED_OPERATION_DOORS,
   OPERATION_SEED_ROWS,
@@ -53,6 +54,7 @@ const DEFINITIONS = [
   ...SUPRATAP_OPERATIONS,
   ...OPTIONS_OPERATIONS,
   ...SUPRAPUB_DOOR_OPERATIONS,
+  ...SUPRASOC_DOOR_OPERATIONS,
 ] as readonly {
   capability: string;
   slug: string;
@@ -70,7 +72,7 @@ const DEFINITIONS = [
 
 const legacyCensus = JSON.parse(
   readFileSync(
-    join(process.cwd(), "generated", "operations", "legacy-census.json"),
+    join(process.cwd(), "src", "generated", "operations", "legacy-census.json"),
     "utf8",
   ),
 ) as { api: string[]; mcp: string[] };
@@ -157,13 +159,13 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
-      join(process.cwd(), "scripts", "generate-operations.mjs"),
+      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
       "utf8",
     );
     expect(generator).toContain("scanDefinitionRegistries");
     expect(generator).not.toMatch(/_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/);
     const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
-    expect(pkg.scripts.build).toContain("generate-operations.mjs");
+    expect(pkg.scripts.build).toContain("gen:check");
     expect(pkg.scripts["gen:operations"]).toContain("generate-operations.mjs");
     expect(pkg.scripts["gen:check"]).toContain("generate-operations.mjs --check");
     expect(pkg.scripts["test:pins"]).toContain("operation-generation.generated.contract.medium.i2.test.ts");

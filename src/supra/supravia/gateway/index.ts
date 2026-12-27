@@ -38,7 +38,6 @@ export {
   type RegisterMcpOperationsDeps,
   type SubmitQueuedOperationJob,
 } from "./registerMcpOperations";
-export { readGatewayInput, type GatewayInputResult as GatewayTransportInputResult } from "./readGatewayInput";
 export {
   registerApiOperations,
   type GatewayInputResult,
@@ -66,3 +65,4 @@ export {
   type GatewayOperationPolicy,
   type GatewayRateLimitPort,
 } from "./middleware";
+export { readOperationInput, type OperationInputResult } from "./operationInput";

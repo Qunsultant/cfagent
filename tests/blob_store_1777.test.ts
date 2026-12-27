@@ -9,7 +9,7 @@ import {
   getCaptureBlob,
 } from "../src/data/providerCapturePorts";
 import { resolveCanonicalReportBody } from "../src/services/scheduledReports";
-import { runCorpusIntegrityCheck } from "../src/services/corpusSync";
+import { runCorpusIntegrityCheck } from "../src/supra/suprakno/corpusSync";
 
 /**
  * #1777 (Adapter S3): one BlobStore port, Cloudflare R2 as the single

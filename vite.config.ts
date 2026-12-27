@@ -147,6 +147,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/supraexp/index.ts"),
       },
       {
+        find: "@supra/res/client",
+        replacement: configPath("./src/supra/suprares/client/index.ts"),
+      },
+      {
         find: "@supra/res/taxonomy",
         replacement: configPath("./src/supra/suprares/taxonomy/index.ts"),
       },
@@ -1044,6 +1048,7 @@ export default defineConfig({
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec/ports": configPath("./src/supra/suprarec/ports/index.ts"),
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
+      "@supra/res/client": configPath("./src/supra/suprares/client/index.ts"),
       "@supra/res/taxonomy": configPath("./src/supra/suprares/taxonomy/index.ts"),
       "@supra/res/research-publish": configPath("./src/supra/suprares/adapters/researchPublish.ts"),
       "@supra/res/research-schedule": configPath(

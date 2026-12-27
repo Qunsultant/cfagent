@@ -8,7 +8,7 @@
  * tests/suprapub_door_registry_7647.test.ts title-preserved
  * (archived path-mirrored).
  */
-import { readFileSync, existsSync as existsSync7827 } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   SUPRAPUB_DOOR_DEFINITIONS,

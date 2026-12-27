@@ -35,6 +35,7 @@ export {
   type GatewayInputResult,
   type ApiRegistrarDeps,
 } from "./gateway/registerApiOperations";
+export { type GatewayCaller } from "./gateway/middleware";
 export {
   registerMcpOperations,
   type OperationAuditEvent,
