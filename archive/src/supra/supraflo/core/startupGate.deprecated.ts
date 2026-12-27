@@ -1,4 +1,3 @@
-// superseded-by: src/supra/supraflo/core/startupGate.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7654 — the startup gate, every target (Docker,
  * Miniflare, SupraFlo R2): migration (DDL-only, SupraPod) ->

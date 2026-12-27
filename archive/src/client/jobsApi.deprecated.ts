@@ -1,4 +1,3 @@
-// superseded-by: src/client/jobsApi.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2964 — Jobs UI API client. Issue #3121 Phase 2 (#3123):
  * THE schedule client module — the goal wrappers moved here from

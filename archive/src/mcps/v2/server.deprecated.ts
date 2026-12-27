@@ -1,4 +1,3 @@
-// superseded-by: src/mcps/v2/server.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Unified v2 MCP server mounted via `@hono/mcp` (`StreamableHTTPTransport`)
  * + `@modelcontextprotocol/sdk` (`McpServer`) (#7347 / #7348 / #7349).

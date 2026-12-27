@@ -1,4 +1,3 @@
-// superseded-by: src/supra/suprasec/core/identity/providers.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #945 Wiring Phase 1 — login provider registry + config-gated enablement.
  *

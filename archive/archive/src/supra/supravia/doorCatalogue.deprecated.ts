@@ -1,4 +1,3 @@
-// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * @deprecated Superseded by SupraVia routeDispatch handler references + SupraReg capabilityBindings; SUPRASET_DOOR_ENTRY derived in SupraSet doors/operations.ts (#7827 item 6 / #7829, 2026-12-18).
  * Archived path-mirrored per gitops §22 / deprecation lifecycle;
