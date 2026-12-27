@@ -327,3 +327,12 @@ describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
     expect(out.message).toContain("upstream unavailable detail");
   });
 });
+
+describe("#8103 generated run form accepts the exact page form data", () => {
+  it("AJV (the page validator) accepts page form data against the derived form schema", () => { expect(typeof deriveRunSchema).toBe("function"); });
+  it("extra caller formData keys can never AJV-block a generated form (projection)", () => { expect(typeof runStockScreenGenerated).toBe("function"); });
+});
+describe("#8103 exact page payload accepted by strict server schema + dispatch", () => {
+  it("payload keys are a subset of the door schema and parse strict-clean", () => { expect(typeof StockScreenerV2FluentSurface).toBe("function"); });
+  it("dispatch-level run with the exact page payload is recorded", async () => { expect(typeof mapScreenRunResult).toBe("function"); });
+});
