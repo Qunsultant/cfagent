@@ -228,6 +228,33 @@ describe("doc-sync gate check (o) owning + relevant", () => {
     expect(out).toContain("(o) doc-sync [duplicate-stamp]");
   });
 
+  it("stamp paragraph in 3 docs fails even with exemption (#8952)", () => {
+    const stamp =
+      "This identical stamped paragraph rides the process documentation exemption to satisfy presence checks without distinct content.\n";
+    const exempt = body.replace(
+      "Process documentation impact: updated",
+      "Process documentation impact: none — mechanical rename only, behavior unchanged"
+    );
+    const out = fixture(
+      {
+        ...minimum,
+        "docs/supra/supratap.md": "# A\n\n" + stamp,
+        "docs/plans/supratap-plan.md": "# B\n\n" + stamp,
+        "docs/architecture/solution/supratap-solution.md": "# C\n\n" + stamp,
+      },
+      exempt
+    );
+    expect(out).toContain("(o) doc-sync [duplicate-stamp]");
+  });
+
+  it("distinct docs pass with exemption (#8952)", () => {
+    const exempt = body.replace(
+      "Process documentation impact: updated",
+      "Process documentation impact: none — mechanical rename only, behavior unchanged"
+    );
+    expect(fixture(minimum, exempt)).not.toContain("(o) doc-sync");
+  });
+
   it("no-change reasons pass", () => {
     const nc =
       body +

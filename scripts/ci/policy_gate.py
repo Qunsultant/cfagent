@@ -304,6 +304,76 @@ def resolve_effective_head(head: str, base: str = "origin/main") -> str:
     return head
 
 
+def _doc_pattern_regex(pattern: str) -> str:
+    return (
+        "^"
+        + re.escape(pattern)
+        .replace(r"\{cap\}", r"(?P<cap>[^/]+)")
+        .replace(r"\*\*", r".*")
+        .replace(r"\*", r"[^/]*")
+        + "$"
+    )
+
+
+def _duplicate_stamp_failures(base, head, touched, registry):
+    """Duplicate-stamp rejection (owner 2026-12-26): identical added
+    paragraph in > duplicateStamp.maxDocs docs; one home + pointers.
+    Runs regardless of the doc-sync exemption: the exemption waives
+    only the owning-doc obligation, never stamp rejection (#8952
+    stamped x4+x4 through the exemption). Thresholds externalized
+    in config/doc-sync-map.json duplicateStamp."""
+    failures: List[str] = []
+    stamp_cfg = registry.get("duplicateStamp") or {}
+    if not stamp_cfg:
+        return failures
+    max_docs = int(stamp_cfg.get("maxDocs", 2))
+    min_chars = int(stamp_cfg.get("minParagraphChars", 80))
+    doc_pats = stamp_cfg.get("docPatterns", ["docs/**/*.md"])
+    doc_files = [
+        path for path in touched
+        if any(re.match(_doc_pattern_regex(q), path) for q in doc_pats)
+    ]
+    if len(doc_files) <= max_docs:
+        return failures
+    proc = subprocess.run(
+        ["git", "diff", "--unified=0", f"{base}...{head}", "--"] + doc_files,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    seen: Dict[str, set] = {}
+    current = None
+    para: List[str] = []
+
+    def _flush() -> None:
+        if current and para:
+            norm = " ".join(" ".join(para).lower().split())
+            if len(norm) >= min_chars:
+                seen.setdefault(norm, set()).add(current)
+
+    for line in proc.stdout.splitlines():
+        if line.startswith("+++ b/"):
+            _flush(); para = []; current = line[6:]
+        elif line.startswith("+") and not line.startswith("+++"):
+            text = line[1:].strip()
+            if text:
+                para.append(text)
+            else:
+                _flush(); para = []
+        elif line.startswith("@@"):
+            _flush(); para = []
+    _flush()
+    for norm, files in sorted(seen.items()):
+        if len(files) > max_docs:
+            failures.append(
+                "(o) doc-sync [duplicate-stamp]: identical added "
+                f"paragraph in {len(files)} docs "
+                f"({', '.join(sorted(files))}) exceeds "
+                f"duplicateStamp.maxDocs={max_docs}; cross-cutting "
+                "rule one home + pointers, presence is not "
+                f"documentation: '{norm[:80]}...'"
+            )
+    return failures
+
+
 def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> List[str]:
     """Check (m): mapped code requires a mapped owning doc in the diff."""
     raw = None
@@ -323,20 +393,14 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
         return ["(o) doc-sync: config/doc-sync-map.json is not valid JSON"]
     exemption = (registry.get("exemption") or {}).get("bodyPattern", "")
     if exemption and re.search(exemption, body, re.IGNORECASE):
-        return []
+        # Exemption waives only the owning-doc obligation; duplicate
+        # stamp rejection still runs (#8952 defect).
+        return _duplicate_stamp_failures(base, head, touched, registry)
     touched_set = set(touched)
     failures: List[str] = []
     mapped_hits: List[str] = []
 
-    def _pattern_regex(pattern: str) -> str:
-        return (
-            "^"
-            + re.escape(pattern)
-            .replace(r"\{cap\}", r"(?P<cap>[^/]+)")
-            .replace(r"\*\*", r".*")
-            .replace(r"\*", r"[^/]*")
-            + "$"
-        )
+    _pattern_regex = _doc_pattern_regex
 
     _own_m = re.search(
         r"(?im)^[^\S\n]*(?:[-*]\s*)?owning capability\s*:\s*`?"
@@ -475,54 +539,7 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
                         f"{', '.join(patterns)} in this PR, or declare "
                         f"'{nc_field}: {gid} \u2014 <reason>'"
                     )
-    # Duplicate-stamp rejection (owner 2026-12-26): identical added
-    # paragraph in > maxDocs docs; one home + pointers.
-    stamp_cfg = registry.get("duplicateStamp") or {}
-    if stamp_cfg:
-        max_docs = int(stamp_cfg.get("maxDocs", 2))
-        min_chars = int(stamp_cfg.get("minParagraphChars", 80))
-        doc_pats = stamp_cfg.get("docPatterns", ["docs/**/*.md"])
-        doc_files = [
-            path for path in touched
-            if any(re.match(_pattern_regex(q), path) for q in doc_pats)
-        ]
-        if len(doc_files) > max_docs:
-            proc = subprocess.run(
-                ["git", "diff", "--unified=0", f"{base}...{head}", "--"]
-                + doc_files,
-                capture_output=True, text=True,
-                encoding="utf-8", errors="replace",
-            )
-            seen: Dict[str, set] = {}
-            current = None
-            para: List[str] = []
-            def _flush() -> None:
-                if current and para:
-                    norm = " ".join(" ".join(para).lower().split())
-                    if len(norm) >= min_chars:
-                        seen.setdefault(norm, set()).add(current)
-            for line in proc.stdout.splitlines():
-                if line.startswith("+++ b/"):
-                    _flush(); para = []; current = line[6:]
-                elif line.startswith("+") and not line.startswith("+++"):
-                    text = line[1:].strip()
-                    if text:
-                        para.append(text)
-                    else:
-                        _flush(); para = []
-                elif line.startswith("@@"):
-                    _flush(); para = []
-            _flush()
-            for norm, files in sorted(seen.items()):
-                if len(files) > max_docs:
-                    failures.append(
-                        "(o) doc-sync [duplicate-stamp]: identical added "
-                        f"paragraph in {len(files)} docs "
-                        f"({', '.join(sorted(files))}) exceeds "
-                        f"duplicateStamp.maxDocs={max_docs}; cross-cutting "
-                        "rule one home + pointers, presence is not "
-                        f"documentation: '{norm[:80]}...'"
-                    )
+    failures.extend(_duplicate_stamp_failures(base, head, touched, registry))
     # Relevant documents beyond the minimum/mapped set (#8685): the
     # minimum is never a cap. Mapped code requires the PR body line
     # identifying every other relevant document; each named document
@@ -2296,6 +2313,11 @@ def evaluate_policy(
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                     f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
+                # Double-archive allowance: deleting archive/archive/X
+                # where the single-archive home archive/X already exists
+                # on head removes a duplicate copy, not content.
+                if deleted.startswith("archive/archive/"):
+                    _archive_candidates.add(deleted[len("archive/"):])
                 for added in added_all:
                     if added in _archive_candidates:
                         excused_with = added
@@ -2382,6 +2404,8 @@ def evaluate_policy(
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                 f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
+            if deleted.startswith("archive/archive/"):
+                _candidates.add(deleted[len("archive/"):])
             _old = _show(merge_base, deleted)
             if _old is None:
                 return False
@@ -2436,6 +2460,11 @@ def evaluate_policy(
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
                 _deleted_path = _st[0].split("\t", 1)[1]
+                # A file absent at the merge base was not deleted from
+                # the base (snapshot/merge-main history); only base
+                # deletions count toward the batched-rename guard.
+                if _show(merge_base, _deleted_path) is None:
+                    continue
                 if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path):
                     _delete_only += 1
         if _delete_only > 5:

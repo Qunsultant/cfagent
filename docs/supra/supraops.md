@@ -1647,3 +1647,20 @@ Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) addi
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
+
+## QA stack unmasked (#8109)
+
+No QA command masks failure (`|| true` is banned in `qa:*` scripts).
+Spectral lints the generated OpenAPI document
+(`src/generated/openapi/platformV2.json`, emitted by the one operations
+generator and drift-checked by `gen:check`) at error severity;
+warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
+Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
+brotlied against the 5 MB limit; missing dist fails coded
+`QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated
+test files for its mutate target with related mode; the dry-run must
+pass and the break threshold is enforced. The one canonical preflight
+(`npm run preflight`) runs spectral, size and mutation after the
+build, and SupraOps QA CI runs the same gates, so green means the
+stack ran. Knip (report artifact) and jscpd (threshold 100) remain
+named shrink-only residue, not gates.

@@ -5,7 +5,7 @@
  * exports, and registry bindings. All derived, no hand list.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const wrangler = readFileSync("wrangler.jsonc", "utf8");
 const bindings = [...wrangler.matchAll(/"name":\s*"(\w+)",\s*"class_name":\s*"(\w+)"/g)]
@@ -46,5 +46,20 @@ describe("derived DO consistency (#8477)", () => {
   });
   it("zero Durable Object bindings remain", () => {
     expect(bindings).toEqual([]);
+  });
+});
+
+/**
+ * #7531 DO adapter retire shrink pin, carried verbatim from retired
+ * flat tests/do_adapter_retire_shrink_7531.test.ts (check r census
+ * shrink, #8947): live DO adapter set may only shrink; baseline
+ * empty is the done state. A new doSqlite adapter fails this pin.
+ */
+describe("#7531 DO adapter retire shrink pin", () => {
+  it("live DO adapter set only shrinks", () => {
+    const current = readdirSync("src/data")
+      .filter((f) => /^doSqlite.*Adapter\.ts$/.test(f))
+      .map((f) => `src/data/${f}`);
+    expect(current.filter((f) => !new Set<string>([]).has(f)), "new DO adapters are forbidden").toEqual([]);
   });
 });
