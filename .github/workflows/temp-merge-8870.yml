@@ -36,12 +36,11 @@ jobs:
                 git add "$f"
                 ;;
               package.json)
-                git show :1:package.json > /tmp/pkg-base.json
-                git show :2:package.json > /tmp/pkg-ours.json
-                git show :3:package.json > /tmp/pkg-theirs.json
-                git merge-file -p --union /tmp/pkg-ours.json /tmp/pkg-base.json /tmp/pkg-theirs.json > /tmp/pkg-merged.json || true
-                python3 -c "import json,collections,sys; dups=[]; hook=lambda pairs: (dups.extend([k for k,c in collections.Counter([k for k,v in pairs]).items() if c>1]), dict(pairs))[1]; json.load(open('/tmp/pkg-merged.json'), object_pairs_hook=hook); print('Duplicate keys:', sorted(set(dups))) if dups else print('package.json valid, no duplicate keys'); sys.exit(1 if dups else 0)"
-                cp /tmp/pkg-merged.json package.json
+                git checkout --theirs -- package.json
+                grep -q 'unique-url-census' package.json || sed -i '/"gen:check":/ s/generate-operation-contract-tests.mjs --check"/generate-operation-contract-tests.mjs --check \&\& node scripts\/ci\/unique-url-census.mjs"/' package.json
+                grep '"gen:check"' package.json
+                grep -q 'unique-url-census' package.json
+                python3 -m json.tool package.json > /dev/null
                 git add package.json
                 ;;
               *)
