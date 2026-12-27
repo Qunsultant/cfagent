@@ -76,5 +76,5 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
-          git show origin/main:scripts/ci/policy_gate.py > /tmp/trusted_policy_gate.py
-          python3 /tmp/trusted_policy_gate.py --base origin/main --head HEAD
+          git show origin/main:scripts/ci/policy_gate.py > scripts/ci/trusted_policy_gate.py
+          python3 scripts/ci/trusted_policy_gate.py --base origin/main --head HEAD
