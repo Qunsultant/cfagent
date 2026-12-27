@@ -3,7 +3,7 @@
  * for the audit-history, reports-list, and reports-seed
  * routes. The Worker route in src/server.ts only wires real
  * dependencies into these functions; every decision below is
- * covered by tests/data_foundation_slice3.test.ts.
+ * covered by tests/supra/supratik/component/data-foundation.generated.contract.small.i2.test.ts.
  *
  * The read routes answer from the PROJECTION ONLY, never
  * the durable object, and return only projection fields

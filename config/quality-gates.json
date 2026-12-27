@@ -46,12 +46,22 @@
       "viteKeyPrefix": "vite-transform"
     },
     "nightlyShardCount": 4,
-    "nightlyShards": [1, 2, 3, 4],
+    "nightlyShards": [
+      1,
+      2,
+      3,
+      4
+    ],
     "playwright": {
       "_comment": "One CI config home for Playwright rendered-page tracking (#8168/#3837): route source/states/profiles/smoke/modes/workers/shards/waits/timeouts/screenshot threshold/server mode/URL overrides/exceptions/duration budget. No repository variables, no hardcoded waits/workers/timeouts in config/playwright.config.ts or the spec. Advisory only, separate from the blocking screener tests in Fast gates.",
       "routeSource": "src/supra/supraexp/config/nav-config.json",
       "routeSourceKey": "routes",
-      "states": ["template", "hub", "shell", "exception"],
+      "states": [
+        "template",
+        "hub",
+        "shell",
+        "exception"
+      ],
       "profiles": {
         "template": {
           "capture": true,
@@ -67,12 +77,18 @@
         "hub": {
           "capture": true,
           "owner": "CPO",
-          "checks": ["rendered", "noOverflow"]
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
         },
         "shell": {
           "capture": true,
           "owner": "CPO",
-          "checks": ["rendered", "noOverflow"]
+          "checks": [
+            "rendered",
+            "noOverflow"
+          ]
         },
         "exception": {
           "capture": false,
@@ -80,7 +96,11 @@
           "checks": []
         }
       },
-      "smokeRouteIds": ["options-screener", "order", "schedules"],
+      "smokeRouteIds": [
+        "options-screener",
+        "order",
+        "schedules"
+      ],
       "modes": {
         "pull_request": {
           "selection": "related+smoke"
@@ -173,7 +193,7 @@
       "exceptions": {
         "chat": {
           "owner": "CPO",
-          "reason": "Conversation UI, not a page — PageTemplate chrome does not apply; dispositioned exception, recorded nightly, not captured."
+          "reason": "Conversation UI, not a page \u2014 PageTemplate chrome does not apply; dispositioned exception, recorded nightly, not captured."
         }
       },
       "explicitExclusions": [],
@@ -210,6 +230,13 @@
       "_comment": "Required Docker image build in CI (#8548, SupraOps): compose build of this service exercises Dockerfile + .dockerignore + compose together, as the owner builds. Timeout in ci.timeoutsMinutes.dockerBuild.",
       "composeFile": "docker-compose.yml",
       "service": "suprahub"
+    },
+    "spectral": {
+      "_comment": "Spectral summary gate (#8109): raw output never stored; summary in generated QA home, uploaded as CI artifact with ci.artifactRetentionDays retention; errors gate, warnings ratchet down derived from previous committed summary, no manual pin.",
+      "ruleset": "config/spectral.yaml",
+      "document": "src/generated/openapi/platformV2.json",
+      "summaryPath": "src/generated/qa/spectral-summary.json",
+      "failSeverity": "error"
     }
   }
 }
