@@ -377,7 +377,7 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // Issue #4741: tenant administration answers in the turn (in-process
   // route calls, bounded, no polling) — a queued job receipt would be
   // no answer at all.
-  "manage_tenants",
+  "mcp_soc_manage_tenants",
   // Issue #7466: account/channel administration answers in the turn.
   "manage_accounts",
   "manage_channels",

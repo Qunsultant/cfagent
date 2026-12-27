@@ -25,15 +25,14 @@ import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MockSqlStorage } from "./mock-sql";
+import { executeMCPTool } from "../src/mcps/openaimp";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
   type AdsRevenueReferralsRouteDeps,
 } from "../src/server/routes/handlers/adsRevenueReferrals";
-import {
-  resolveAdsRevenueMode,
-  type AdsRevenueScopedModes,
-} from "../src/config/adsRevenueModes";
+import { resolveAdsRevenueMode, type AdsRevenueScopedModes } from "../src/config/adsRevenueModes";
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`https://agent.internal${path}`, {
@@ -66,8 +65,9 @@ const toolCtx = (overrides: Record<string, any> = {}) => {
   };
 };
 
+// #7793: these tools are SupraSoc direct doors now (mcp_soc_*).
 const runTool = (name: string, input: Record<string, unknown>, ctx: any) =>
-  McpToolFactory.executeTool(name, input, ctx);
+  executeMCPTool(`mcp_soc_${name}`, input, ctx);
 
 describe("resolver: run > session > user > env > builtin(rest)", () => {
   it("defaults to rest when every level is blank", () => {
@@ -86,11 +86,9 @@ describe("resolver: run > session > user > env > builtin(rest)", () => {
 
   it("run beats session beats user beats env", () => {
     expect(
-      resolveAdsRevenueMode({ run: "route", session: "mcp", user: "mcp", env: "mcp" }).mode
+      resolveAdsRevenueMode({ run: "route", session: "mcp", user: "mcp", env: "mcp" }).mode,
     ).toBe("rest");
-    expect(
-      resolveAdsRevenueMode({ session: "route", user: "mcp", env: "mcp" }).mode
-    ).toBe("rest");
+    expect(resolveAdsRevenueMode({ session: "route", user: "mcp", env: "mcp" }).mode).toBe("rest");
     expect(resolveAdsRevenueMode({ user: "route", env: "mcp" }).mode).toBe("rest");
     expect(resolveAdsRevenueMode({ env: "mcp" }).mode).toBe("mcp");
   });
@@ -116,7 +114,11 @@ describe("categories command: both modes, audit parity", () => {
     expect(out.category.description).toBe("Category for Dev Tools partner links");
     expect(out.category.sortOrder).toBe(before.count + 1);
     expect(out.category.isActive).toBe(true);
-    expect(audit).toHaveBeenCalledWith("category.created", "orchestrator", expect.objectContaining({ id: out.category.id }));
+    expect(audit).toHaveBeenCalledWith(
+      "category.created",
+      "orchestrator",
+      expect.objectContaining({ id: out.category.id }),
+    );
     const listed = await runTool("manage_categories", { action: "list" }, ctx);
     expect(listed.categories.some((c: any) => c.id === out.category.id)).toBe(true);
   });
@@ -133,17 +135,29 @@ describe("categories command: both modes, audit parity", () => {
 
   it("mcp mode honors a caller-supplied id; route mode generates its own", async () => {
     const mcp = toolCtx({ env: { CATEGORIES_MODE: "mcp" } });
-    const a = await runTool("manage_categories", { action: "create", id: "cat_custom", name: "X" }, mcp.ctx);
+    const a = await runTool(
+      "manage_categories",
+      { action: "create", id: "cat_custom", name: "X" },
+      mcp.ctx,
+    );
     expect(a.category.id).toBe("cat_custom");
     const route = toolCtx();
-    const b = await runTool("manage_categories", { action: "create", id: "cat_custom", name: "X" }, route.ctx);
+    const b = await runTool(
+      "manage_categories",
+      { action: "create", id: "cat_custom", name: "X" },
+      route.ctx,
+    );
     expect(b.category.id).not.toBe("cat_custom");
     expect(b.category.id).toMatch(/^cat_x_[0-9a-f]{4}$/);
   });
 
   it("run mode beats env; session carrier beats env; invalid env fails closed with config_error audit", async () => {
     const run = toolCtx({ env: { CATEGORIES_MODE: "mcp" } });
-    const out = await runTool("manage_categories", { action: "create", name: "Y", mode: "route" }, run.ctx);
+    const out = await runTool(
+      "manage_categories",
+      { action: "create", name: "Y", mode: "route" },
+      run.ctx,
+    );
     expect(out.category.id).toMatch(/^cat_y_[0-9a-f]{4}$/);
 
     const scoped: AdsRevenueScopedModes = { categories: { session: "mcp" } };
@@ -157,7 +171,7 @@ describe("categories command: both modes, audit parity", () => {
     expect(bad.audit).toHaveBeenCalledWith(
       "category.config_error",
       "orchestrator",
-      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" })
+      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" }),
     );
   });
 
@@ -168,17 +182,21 @@ describe("categories command: both modes, audit parity", () => {
     const updRoute = await runTool(
       "manage_categories",
       { action: "update", id, name: "Beta Gamma", isActive: false },
-      ctx
+      ctx,
     );
     expect(updRoute.category.slug).toBe("beta-gamma");
     expect(updRoute.category.isActive).toBe(false);
 
     const mcp = toolCtx({ env: { CATEGORIES_MODE: "mcp" } });
-    const created2 = await runTool("manage_categories", { action: "create", name: "Alpha" }, mcp.ctx);
+    const created2 = await runTool(
+      "manage_categories",
+      { action: "create", name: "Alpha" },
+      mcp.ctx,
+    );
     const updMcp = await runTool(
       "manage_categories",
       { action: "update", id: created2.category.id, name: "Beta Gamma", isActive: false } as any,
-      mcp.ctx
+      mcp.ctx,
     );
     expect(updMcp.category.slug).toBe("alpha");
     expect(updMcp.category.isActive).toBe(true);
@@ -186,12 +204,12 @@ describe("categories command: both modes, audit parity", () => {
 
   it("delete: route mode is silent without an id; mcp mode throws without an id", async () => {
     const route = toolCtx();
-    await expect(
-      runTool("manage_categories", { action: "delete" }, route.ctx)
-    ).resolves.toEqual(expect.objectContaining({ success: true }));
+    await expect(runTool("manage_categories", { action: "delete" }, route.ctx)).resolves.toEqual(
+      expect.objectContaining({ success: true }),
+    );
     const mcp = toolCtx({ env: { CATEGORIES_MODE: "mcp" } });
     await expect(runTool("manage_categories", { action: "delete" }, mcp.ctx)).rejects.toThrow(
-      "Category id is required"
+      "Category id is required",
     );
   });
 });
@@ -199,13 +217,21 @@ describe("categories command: both modes, audit parity", () => {
 describe("referrals command: both modes", () => {
   it("default: route category/reward defaults; mcp mode: mcp defaults; both audit create", async () => {
     const route = toolCtx();
-    const a = await runTool("manage_referrals", { action: "create", title: "T", url: "https://x.example" }, route.ctx);
+    const a = await runTool(
+      "manage_referrals",
+      { action: "create", title: "T", url: "https://x.example" },
+      route.ctx,
+    );
     expect(a.referral.category).toBe("AI & Dev Tools");
     expect(a.referral.rewardText).toBe("Community referral reward");
     expect(route.audit).toHaveBeenCalledWith("referral.created", "orchestrator", expect.anything());
 
     const mcp = toolCtx({ env: { REFERRALS_MODE: "mcp" } });
-    const b = await runTool("manage_referrals", { action: "create", title: "T", url: "https://x.example" }, mcp.ctx);
+    const b = await runTool(
+      "manage_referrals",
+      { action: "create", title: "T", url: "https://x.example" },
+      mcp.ctx,
+    );
     expect(b.referral.category).toBe("AI Tools");
     expect(b.referral.rewardText).toBe("$10 Free Credits");
     expect(mcp.audit).toHaveBeenCalledWith("referral.created", "orchestrator", expect.anything());
@@ -221,9 +247,21 @@ describe("referrals command: both modes", () => {
     expect(referralListOptions("mcp")).toEqual({ orderBy: "clicks DESC" });
 
     const { ctx } = toolCtx();
-    await runTool("manage_referrals", { action: "create", title: "Low", url: "https://l.example" }, ctx);
-    const high = await runTool("manage_referrals", { action: "create", title: "High", url: "https://h.example" }, ctx);
-    await runTool("manage_referrals", { action: "track_click", id: high.referral.id, mode: "mcp" }, ctx);
+    await runTool(
+      "manage_referrals",
+      { action: "create", title: "Low", url: "https://l.example" },
+      ctx,
+    );
+    const high = await runTool(
+      "manage_referrals",
+      { action: "create", title: "High", url: "https://h.example" },
+      ctx,
+    );
+    await runTool(
+      "manage_referrals",
+      { action: "track_click", id: high.referral.id, mode: "mcp" },
+      ctx,
+    );
     const routeList = await runTool("manage_referrals", { action: "list" }, ctx);
     expect(routeList.referrals.map((r: any) => r.title).sort()).toEqual(["High", "Low"]);
     expect(routeList.referrals.length).toBeLessThanOrEqual(100);
@@ -236,29 +274,35 @@ describe("referrals command: both modes", () => {
     await expect(runTool("manage_referrals", { action: "track_click" }, ctx)).resolves.toEqual({
       success: true,
     });
-    await expect(runTool("manage_referrals", { action: "track_click", id: "ref_missing" }, ctx)).resolves.toEqual({
+    await expect(
+      runTool("manage_referrals", { action: "track_click", id: "ref_missing" }, ctx),
+    ).resolves.toEqual({
       success: true,
     });
-    const created = await runTool("manage_referrals", { action: "create", title: "T", url: "https://x.example" }, ctx);
+    const created = await runTool(
+      "manage_referrals",
+      { action: "create", title: "T", url: "https://x.example" },
+      ctx,
+    );
     const clicked = await runTool(
       "manage_referrals",
       { action: "track_click", id: created.referral.id, mode: "mcp" },
-      ctx
+      ctx,
     );
     expect(clicked).toEqual({ success: true, clicks: 1 });
     await expect(
-      runTool("manage_referrals", { action: "track_click", id: "ref_missing", mode: "mcp" }, ctx)
+      runTool("manage_referrals", { action: "track_click", id: "ref_missing", mode: "mcp" }, ctx),
     ).rejects.toThrow("not found");
   });
 
   it("delete: route mode silent without id; mcp mode throws without id", async () => {
     const { ctx } = toolCtx();
     await expect(runTool("manage_referrals", { action: "delete" }, ctx)).resolves.toEqual(
-      expect.objectContaining({ success: true })
+      expect.objectContaining({ success: true }),
     );
-    await expect(runTool("manage_referrals", { action: "delete", mode: "mcp" }, ctx)).rejects.toThrow(
-      "Referral id is required"
-    );
+    await expect(
+      runTool("manage_referrals", { action: "delete", mode: "mcp" }, ctx),
+    ).rejects.toThrow("Referral id is required");
   });
 });
 
@@ -268,7 +312,7 @@ describe("external ads command: both modes (money)", () => {
     const a = await runTool(
       "manage_external_ads",
       { action: "create", title: "Camp", targetUrl: "https://a.example", network: "direct" },
-      route.ctx
+      route.ctx,
     );
     expect(a.ad.id).toMatch(/^ext_direct_[0-9a-f]{6}$/);
     expect(a.ad.cpmRate).toBe(15.0);
@@ -278,13 +322,17 @@ describe("external ads command: both modes (money)", () => {
     expect(a.ad.network).toBe("direct");
     expect(a.ad.placement).toBe("header_leaderboard");
     expect(a.ad.ctaText).toBe("Learn More →");
-    expect(route.audit).toHaveBeenCalledWith("external_ad.created", "orchestrator", expect.anything());
+    expect(route.audit).toHaveBeenCalledWith(
+      "external_ad.created",
+      "orchestrator",
+      expect.anything(),
+    );
 
     const mcp = toolCtx({ env: { EXTERNAL_ADS_MODE: "mcp" } });
     const b = await runTool(
       "manage_external_ads",
       { action: "create", title: "Camp", targetUrl: "https://a.example" },
-      mcp.ctx
+      mcp.ctx,
     );
     expect(b.ad.id).toMatch(/^ext_ad_[0-9a-f]{8}$/);
     expect(b.ad.cpmRate).toBe(2.5);
@@ -294,7 +342,11 @@ describe("external ads command: both modes (money)", () => {
     expect(b.ad.network).toBe("ethicalads");
     expect(b.ad.placement).toBe("in_stream");
     expect(b.ad.tagline).toBe("Verified developer partner: Camp");
-    expect(mcp.audit).toHaveBeenCalledWith("external_ad.created", "orchestrator", expect.anything());
+    expect(mcp.audit).toHaveBeenCalledWith(
+      "external_ad.created",
+      "orchestrator",
+      expect.anything(),
+    );
   });
 
   it("rounding: route impression 3dp / click 2dp; mcp impression and click 4dp", async () => {
@@ -302,21 +354,33 @@ describe("external ads command: both modes (money)", () => {
     const a = await runTool(
       "manage_external_ads",
       { action: "create", title: "Camp", targetUrl: "https://a.example", network: "direct" },
-      route.ctx
+      route.ctx,
     );
-    const imp = await runTool("manage_external_ads", { action: "impression", id: a.ad.id }, route.ctx);
+    const imp = await runTool(
+      "manage_external_ads",
+      { action: "impression", id: a.ad.id },
+      route.ctx,
+    );
     expect(imp.earnings).toBe(0.03); // 0.015 + 0.015, 3dp
     const clk = await runTool("manage_external_ads", { action: "click", id: a.ad.id }, route.ctx);
     expect(clk.earnings).toBe(1.28); // 0.03 + 1.25, 2dp
-    expect(route.audit).toHaveBeenCalledWith("external_ad.clicked", "orchestrator", expect.anything());
+    expect(route.audit).toHaveBeenCalledWith(
+      "external_ad.clicked",
+      "orchestrator",
+      expect.anything(),
+    );
 
     const mcp = toolCtx({ env: { EXTERNAL_ADS_MODE: "mcp" } });
     const b = await runTool(
       "manage_external_ads",
       { action: "create", title: "Camp", targetUrl: "https://a.example" },
-      mcp.ctx
+      mcp.ctx,
     );
-    const imp2 = await runTool("manage_external_ads", { action: "impression", id: b.ad.id }, mcp.ctx);
+    const imp2 = await runTool(
+      "manage_external_ads",
+      { action: "impression", id: b.ad.id },
+      mcp.ctx,
+    );
     expect(imp2.earnings).toBe(0.0025);
     const clk2 = await runTool("manage_external_ads", { action: "click", id: b.ad.id }, mcp.ctx);
     expect(clk2.earnings).toBe(0.4525);
@@ -324,11 +388,13 @@ describe("external ads command: both modes (money)", () => {
 
   it("missing ad: route mode returns success:false; mcp mode throws", async () => {
     const { ctx } = toolCtx();
-    await expect(runTool("manage_external_ads", { action: "impression", id: "ext_missing" }, ctx)).resolves.toEqual({
+    await expect(
+      runTool("manage_external_ads", { action: "impression", id: "ext_missing" }, ctx),
+    ).resolves.toEqual({
       success: false,
     });
     await expect(
-      runTool("manage_external_ads", { action: "click", id: "ext_missing", mode: "mcp" }, ctx)
+      runTool("manage_external_ads", { action: "click", id: "ext_missing", mode: "mcp" }, ctx),
     ).rejects.toThrow("not found");
   });
 
@@ -337,18 +403,22 @@ describe("external ads command: both modes (money)", () => {
     const a = await runTool(
       "manage_external_ads",
       { action: "create", title: "Camp", targetUrl: "https://a.example", network: "direct" },
-      ctx
+      ctx,
     );
     const upd = await runTool(
       "manage_external_ads",
       { action: "update", id: a.ad.id, title: "Camp 2", isActive: false, cpmRate: 20 },
-      ctx
+      ctx,
     );
     expect(upd.ad.title).toBe("Camp 2");
     expect(upd.ad.isActive).toBe(false);
     expect(upd.ad.cpmRate).toBe(20);
     await expect(
-      runTool("manage_external_ads", { action: "update", id: a.ad.id, title: "Nope", mode: "mcp" }, ctx)
+      runTool(
+        "manage_external_ads",
+        { action: "update", id: a.ad.id, title: "Nope", mode: "mcp" },
+        ctx,
+      ),
     ).rejects.toThrow("Unsupported action: update");
   });
 });
@@ -370,7 +440,10 @@ const makeReferralPorts = () => {
       return out;
     }),
     findById: vi.fn(async (id: string) => rows.find((x) => x.id === id) ?? null),
-    create: vi.fn(async (rec: any) => { rows.push(rec); return rec; }),
+    create: vi.fn(async (rec: any) => {
+      rows.push(rec);
+      return rec;
+    }),
     update: vi.fn(async (id: string, patch: any) => {
       const r = rows.find((x) => x.id === id);
       if (!r) return null;
@@ -443,7 +516,15 @@ const routeCtx = (overrides: Record<string, any> = {}, sql?: any) => {
 describe("routes: mode resolution on the REST surface", () => {
   it("POST /categories default is route behavior; body mode=mcp selects mcp behavior", async () => {
     const { ctx, orm } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/categories", { name: "Dev Tools" }), urlOf("/categories"), "/categories", "sess-1");
+    const res = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/categories", { name: "Dev Tools" }),
+      urlOf("/categories"),
+      "/categories",
+      "sess-1",
+    );
     const body = await res!.json();
     expect(body.category.id).toMatch(/^cat_dev-tools_[0-9a-f]{4}$/);
     expect(body.category.description).toBe("Category for Dev Tools partner links");
@@ -451,7 +532,15 @@ describe("routes: mode resolution on the REST surface", () => {
     expect(orm.categories.create).toHaveBeenCalled();
 
     const mcp = routeCtx();
-    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/categories", { name: "Dev Tools", mode: "mcp" }), urlOf("/categories"), "/categories", "sess-1");
+    const res2 = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      mcp.ctx,
+      req("POST", "/categories", { name: "Dev Tools", mode: "mcp" }),
+      urlOf("/categories"),
+      "/categories",
+      "sess-1",
+    );
     const body2 = await res2!.json();
     expect(body2.category.id).toBe("cat_dev_tools");
     expect(body2.category.description).toBe("Dev Tools category tools and services");
@@ -460,42 +549,111 @@ describe("routes: mode resolution on the REST surface", () => {
 
   it("route env CATEGORIES_MODE=mcp selects mcp; invalid env fails closed to route with config_error", async () => {
     const envCtx = routeCtx({ env: { CATEGORIES_MODE: "mcp" } });
-    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, envCtx.ctx, req("POST", "/categories", { name: "Alpha" }), urlOf("/categories"), "/categories", "sess-1");
+    const res = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      envCtx.ctx,
+      req("POST", "/categories", { name: "Alpha" }),
+      urlOf("/categories"),
+      "/categories",
+      "sess-1",
+    );
     expect((await res!.json()).category.id).toBe("cat_alpha");
 
     const bad = routeCtx({ env: { CATEGORIES_MODE: "bogus" } });
-    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, bad.ctx, req("POST", "/categories", { name: "Beta" }), urlOf("/categories"), "/categories", "sess-1");
+    const res2 = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      bad.ctx,
+      req("POST", "/categories", { name: "Beta" }),
+      urlOf("/categories"),
+      "/categories",
+      "sess-1",
+    );
     expect((await res2!.json()).category.id).toMatch(/^cat_beta_[0-9a-f]{4}$/);
     expect(bad.audit).toHaveBeenCalledWith(
       "category.config_error",
       "orchestrator",
-      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" })
+      expect.objectContaining({ setting: "CATEGORIES_MODE", resolved: "rest" }),
     );
   });
 
   it("POST /external-ads route update in mcp mode is refused (legacy MCP had no update); route mode updates", async () => {
     const { ctx, orm } = routeCtx();
-    orm.externalAds.findById.mockReturnValue({ id: "ext_direct_abcdef", title: "Old", cpmRate: 15 });
-    const ok = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example" }), urlOf("/external-ads"), "/external-ads", "sess-1");
+    orm.externalAds.findById.mockReturnValue({
+      id: "ext_direct_abcdef",
+      title: "Old",
+      cpmRate: 15,
+    });
+    const ok = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/external-ads", {
+        id: "ext_direct_abcdef",
+        title: "New",
+        targetUrl: "https://a.example",
+      }),
+      urlOf("/external-ads"),
+      "/external-ads",
+      "sess-1",
+    );
     expect(ok!.status).toBe(200);
     expect(orm.externalAds.update).toHaveBeenCalled();
 
     const mcp = routeCtx();
-    mcp.orm.externalAds.findById.mockReturnValue({ id: "ext_direct_abcdef", title: "Old", cpmRate: 15 });
-    const refused = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/external-ads", { id: "ext_direct_abcdef", title: "New", targetUrl: "https://a.example", mode: "mcp" }), urlOf("/external-ads"), "/external-ads", "sess-1");
+    mcp.orm.externalAds.findById.mockReturnValue({
+      id: "ext_direct_abcdef",
+      title: "Old",
+      cpmRate: 15,
+    });
+    const refused = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      mcp.ctx,
+      req("POST", "/external-ads", {
+        id: "ext_direct_abcdef",
+        title: "New",
+        targetUrl: "https://a.example",
+        mode: "mcp",
+      }),
+      urlOf("/external-ads"),
+      "/external-ads",
+      "sess-1",
+    );
     expect(refused!.status).toBe(400);
     expect(mcp.orm.externalAds.update).not.toHaveBeenCalled();
   });
 
   it("POST /external-ads default money is route money; mcp mode money via body mode", async () => {
     const { ctx } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", network: "direct" }), urlOf("/external-ads"), "/external-ads", "sess-1");
+    const res = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/external-ads", {
+        title: "Camp",
+        targetUrl: "https://a.example",
+        network: "direct",
+      }),
+      urlOf("/external-ads"),
+      "/external-ads",
+      "sess-1",
+    );
     const body = await res!.json();
     expect(body.ad.cpmRate).toBe(15.0);
     expect(body.ad.impressions).toBe(1);
 
     const mcp = routeCtx();
-    const res2 = await handleAdsRevenueReferralsRoutes(undefined, undefined, mcp.ctx, req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", mode: "mcp" }), urlOf("/external-ads"), "/external-ads", "sess-1");
+    const res2 = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      mcp.ctx,
+      req("POST", "/external-ads", { title: "Camp", targetUrl: "https://a.example", mode: "mcp" }),
+      urlOf("/external-ads"),
+      "/external-ads",
+      "sess-1",
+    );
     const body2 = await res2!.json();
     expect(body2.ad.cpmRate).toBe(2.5);
     expect(body2.ad.impressions).toBe(0);
@@ -506,20 +664,72 @@ describe("routes: mode resolution on the REST surface", () => {
     // Seed with distinct createdAt values so the created_at DESC
     // order is deterministic (live creates share a millisecond).
     referrals.rows.push(
-      { id: "ref_low", userLogin: "sess-1", title: "Low", url: "https://l.example", category: "AI & Dev Tools", rewardText: "Community referral reward", clicks: 0, signups: 0, createdAt: "2026-01-01T00:00:00.000Z" },
-      { id: "ref_high", userLogin: "sess-1", title: "High", url: "https://h.example", category: "AI & Dev Tools", rewardText: "Community referral reward", clicks: 5, signups: 0, createdAt: "2026-01-02T00:00:00.000Z" }
+      {
+        id: "ref_low",
+        userLogin: "sess-1",
+        title: "Low",
+        url: "https://l.example",
+        category: "AI & Dev Tools",
+        rewardText: "Community referral reward",
+        clicks: 0,
+        signups: 0,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        id: "ref_high",
+        userLogin: "sess-1",
+        title: "High",
+        url: "https://h.example",
+        category: "AI & Dev Tools",
+        rewardText: "Community referral reward",
+        clicks: 5,
+        signups: 0,
+        createdAt: "2026-01-02T00:00:00.000Z",
+      },
     );
-    const created = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("POST", "/referrals", { title: "New", url: "https://n.example" }), urlOf("/referrals"), "/referrals", "sess-1");
+    const created = await handleReferralsAdsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/referrals", { title: "New", url: "https://n.example" }),
+      urlOf("/referrals"),
+      "/referrals",
+      "sess-1",
+    );
     expect((await created!.json()).referral.category).toBe("AI & Dev Tools");
-    const list = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("GET", "/referrals"), urlOf("/referrals"), "/referrals", "sess-1");
+    const list = await handleReferralsAdsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/referrals"),
+      urlOf("/referrals"),
+      "/referrals",
+      "sess-1",
+    );
     const listBody = await list!.json();
     expect(listBody.referrals.map((r: any) => r.title)).toEqual(["New", "High", "Low"]);
     expect(listBody.referrals[0].category).toBe("AI & Dev Tools");
     // MCP-mode list is clicks DESC: High (5) first.
-    const mcpList = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("GET", "/referrals?mode=mcp"), urlOf("/referrals?mode=mcp"), "/referrals", "sess-1");
+    const mcpList = await handleReferralsAdsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/referrals?mode=mcp"),
+      urlOf("/referrals?mode=mcp"),
+      "/referrals",
+      "sess-1",
+    );
     expect((await mcpList!.json()).referrals[0].title).toBe("High");
     // Route click in mcp mode: missing id maps to 400 (transport mapping of the MCP throw).
-    const badClick = await handleReferralsAdsRoutes(undefined, undefined, ctx, req("POST", "/referrals/click", { mode: "mcp" }), urlOf("/referrals/click"), "/referrals/click", "sess-1");
+    const badClick = await handleReferralsAdsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/referrals/click", { mode: "mcp" }),
+      urlOf("/referrals/click"),
+      "/referrals/click",
+      "sess-1",
+    );
     expect(badClick!.status).toBe(400);
   });
 
@@ -534,7 +744,15 @@ describe("routes: mode resolution on the REST surface", () => {
     // by the subscription + pay-per-run cuts (zero-filled) and
     // costPerRun null.
     const { ctx } = routeCtx();
-    const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, ctx, req("GET", "/revenue"), urlOf("/revenue"), "/revenue", "sess-1");
+    const res = await handleAdsRevenueReferralsRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("GET", "/revenue"),
+      urlOf("/revenue"),
+      "/revenue",
+      "sess-1",
+    );
     expect(await res!.json()).toEqual({
       grossRevenue: 0,
       adNetworkRevenue: 0,
