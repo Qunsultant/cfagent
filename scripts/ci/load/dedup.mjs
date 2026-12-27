@@ -11,7 +11,7 @@ export const DOCS_ONLY_PATTERN = "^(docs/|changelog\\.d/|CHANGELOG\\.md$|README\
 export function verifyAnchorJobs(jobs) {
   const list = jobs?.jobs ?? [];
   return (
-    list.filter((j) => j.name === "Fast gates" && j.conclusion === "success")
+    list.filter((j) => j.name === "Fast gates (typecheck + build)" && j.conclusion === "success")
       .length === 1 &&
     list.filter(
       (j) =>
