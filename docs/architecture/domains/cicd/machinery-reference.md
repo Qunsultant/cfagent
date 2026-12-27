@@ -542,3 +542,5 @@ home for delivery rules; this reference records machinery homes:
 `config/ci/enrollment.json` + `config/ci/security.json`; qa/metrics/
 generate/docker/scaffold/preflight splits under their script homes.
 Old paths deprecated/archived path-mirrored, no bridges.
+
+Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` when every substantive old added line was present at the same path in current main or its ancestor history (first-parent merge diffs) and current main evolved to a different blob; never-on-main delta and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
