@@ -1492,10 +1492,8 @@ posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
-=======
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.
-=======
 
 SupraOps enforces vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/observability-native architecture (suprahub-solution §2): ast-grep `no-vendor-sdk-outside-adapter` + dependency-cruiser `vendor-sdk-only-in-adapters` in qa:ast-grep/qa:architecture reject vendor SDK imports outside ports/adapters seams; planted violation must fail, real tree must pass new rules.
 
@@ -1513,3 +1511,7 @@ Baseline rule: every PR regenerates `config/archive-census-baseline.json` mechan
 Baseline idempotence: the DB baseline is final-schema only; every `CREATE TABLE`/`CREATE INDEX` uses `IF NOT EXISTS`, no ALTER/DROP history, seed rows `INSERT OR IGNORE` — reapplying the baseline twice is a no-op, proven each PR by the baseline-idempotent generated contract + double-apply proof. Baseline regenerated mechanically each PR; stale baseline fails the gate.
 
 Post-process: `scripts/ci/baseline-idempotent.mjs` rewrites all baseline DDL to `IF NOT EXISTS` / `INSERT OR IGNORE`; `--check` wired into SupraOps QA (run-all) each PR fails `BASELINE_NOT_IDEMPOTENT` on any non-idempotent DDL.
+
+### PR-closure stale-base and composed-delta absorption (#8878)
+
+Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.

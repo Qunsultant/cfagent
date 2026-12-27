@@ -107,6 +107,7 @@ data-dialect-seam), eslint boundaries/import-x, ast-grep
 size-limit, axe-playwright, CodeQL/gitleaks/dependabot.
 ArchUnit rejected. Config externalized; SupraOps QA
 run-all executes gates automatically.
+
 - **Docker workerd optional dependency (#8679):** build stage
   `npm ci --include=optional`, runtime
   `npm ci --omit=dev --include=optional` plus arch-aware presence
@@ -118,8 +119,8 @@ run-all executes gates automatically.
   stages, one install pattern — BuildKit cache mount
   `--mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked`,
   `npm ci --prefer-offline --no-audit --no-fund --fetch-retries=5
-  --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
-  --fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
+--fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+--fetch-timeout=180000`, bounded 3-attempt retry loop with backoff
   resuming from the persisted cache. Locked sharing serializes cache
   access so stages never download the same tree concurrently. The
   generated docker contract derives mount/retry/optional invariants
@@ -139,6 +140,7 @@ run-all executes gates automatically.
 ## AI-DLC generative SDLC
 
 Blueprint → producer → consumption → proof is the entire generative SDLC, not a QA process. Canonical `npm run preflight` orchestrates locally (gen:check, definition validator folded into check (u), archive census folded into checks (r)/(i), Policy Gate, typecheck, affected tests); SupraOps run-all confirms validator+census in CI every PR. Parallel producers retired; journeys generated from definition (#8800), no journeys-dry wiring.
+SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only. Full-verification PR-context steps (policy, pr-preflight) derive exact PR body/title/labels from the pull_request event payload in CI (PR_BODY/PR_TITLE/PR_LABELS locally) and skip by name when no PR body file exists (#8721).
 
 ### Zero-approval closure (#8818, Mars 2026-12-26)
 
