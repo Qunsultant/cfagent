@@ -12,7 +12,8 @@
 // in CI mode (no body file exists) that step is a NAMED skip, never a
 // false failure; locally with --body-file it runs for real.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 export function loadSteps(root) {
   const p = join(root, "config/full-verification.json");
@@ -45,7 +46,14 @@ export function missingSkipInputs(step, values = {}) {
 }
 export function runSteps(
   steps,
-  { root = process.cwd(), only = null, dryRun = false, exec = spawnSync, values = {} } = {},
+  {
+    root = process.cwd(),
+    only = null,
+    dryRun = false,
+    exec = spawnSync,
+    values = {},
+    env = process.env,
+  } = {},
 ) {
   const selected = only ? steps.filter((s) => only.includes(s.id)) : steps;
   if (only && selected.length !== only.length)
@@ -73,6 +81,7 @@ export function runSteps(
     const r = exec(command[0], command.slice(1), {
       cwd: root,
       encoding: "utf8",
+      env: { ...env, NODE_OPTIONS: env.NODE_OPTIONS ?? "--max-old-space-size=4096" },
     });
     const ok = r && r.status === 0;
     console.log(`FULL_VERIFICATION_${ok ? "PASS" : "FAIL"} ${s.id}`);
@@ -84,6 +93,25 @@ export function runSteps(
       });
   }
   return { verdict: failures.length ? "fail" : "pass", failures, skipped };
+}
+/** Exact PR body/title/labels from PR_* env or the pull_request event payload. */
+export function prContextFromEnv(env = process.env) {
+  if (env.PR_BODY || env.PR_TITLE || env.PR_LABELS)
+    return { body: env.PR_BODY ?? "", title: env.PR_TITLE ?? "", labels: env.PR_LABELS ?? "" };
+  if (env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)) {
+    try {
+      const pr = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"))?.pull_request;
+      if (pr)
+        return {
+          body: pr.body ?? "",
+          title: pr.title ?? "",
+          labels: (pr.labels ?? []).map((l) => l.name).join(","),
+        };
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 export function parseValues(args) {
   const arg = (name) => {
@@ -108,10 +136,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     const onlyIdx = args.indexOf("--only");
     const only = onlyIdx >= 0 ? args[onlyIdx + 1].split(",") : null;
+    const values = parseValues(args);
+    const ctx = prContextFromEnv();
+    const env = { ...process.env };
+    if (ctx) {
+      env.PR_BODY = ctx.body;
+      env.PR_TITLE = ctx.title;
+      env.PR_LABELS = ctx.labels.replaceAll(",", " ");
+      if (!values.bodyFile && ctx.body) {
+        values.bodyFile = join(mkdtempSync(join(tmpdir(), "full-verification-")), "pr-body.md");
+        writeFileSync(values.bodyFile, ctx.body);
+      }
+      values.title ??= ctx.title;
+      values.labels ??= ctx.labels;
+    }
+    values.base ??= process.env.BASE_REF;
     const { verdict, failures } = runSteps(steps, {
       only,
       dryRun: args.includes("--dry-run"),
-      values: parseValues(args),
+      values,
+      env,
     });
     failures.forEach((f) => console.log(`FIX ${f.id}: ${f.fix}`));
     console.log(`FULL_VERIFICATION_${verdict.toUpperCase()}`);

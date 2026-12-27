@@ -2,9 +2,10 @@
   "steps": [
     {
       "id": "policy",
-      "command": ["bash", "scripts/ci/verify-tier1.sh"],
+      "command": ["python3", "scripts/ci/policy_gate.py", "--base", "{base}", "--head", "{head}"],
       "required": true,
-      "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch"
+      "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
+      "skipIfMissing": ["bodyFile"]
     },
     {
       "id": "format",
