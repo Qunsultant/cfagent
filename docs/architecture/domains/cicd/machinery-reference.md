@@ -1,5 +1,7 @@
 # CI/CD machinery reference
 
+Double-archive retirement on #8936: 20 `archive/archive/**` copies deleted, single-archive homes retained, census successorLess 575 to 519.
+
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what

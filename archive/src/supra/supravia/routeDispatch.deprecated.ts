@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supravia/routeDispatch.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #7469 (Thin Orchestrator slice 1, #7456) — the HTTP route dispatch,
  * moved out of the Orchestrator agent folder into its SupraVia

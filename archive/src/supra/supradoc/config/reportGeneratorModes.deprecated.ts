@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supradoc/config/reportGeneratorModes.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #1731 (parent #1717, slice (k)): report generator remainders
  * (scan appendix (k) findings R-1, R-2, R-3, R-7, S1; R-4, R-5, R-6

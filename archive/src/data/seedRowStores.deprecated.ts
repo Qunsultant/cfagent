@@ -1,3 +1,4 @@
+// superseded-by: src/data/seedRowStores.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7654 / #7827 item 5 — seed row store adapters for the
  * SupraReg seeding mechanism: D1 (production, AGENT_DB) and

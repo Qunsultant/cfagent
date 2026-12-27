@@ -1,3 +1,4 @@
+// superseded-by: src/data/ormSchema.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Canonical schema for the shared mas_* tables — issue #782
  * (RSI-Data Tier 1, finding C2: dual DDL).

@@ -1,3 +1,4 @@
+// superseded-by: src/supra/suprareg/core/seedRows.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #7654 — spine seed rows: the rows migrations used to
  * INSERT (0001/0002/0004 + recreate_seeds), now seed-file data

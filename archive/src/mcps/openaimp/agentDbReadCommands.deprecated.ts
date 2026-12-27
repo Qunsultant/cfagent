@@ -1,3 +1,4 @@
+// superseded-by: src/mcps/openaimp/agentDbReadCommands.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #1697 ([AGENTIC] Slice 4, MCP read tools + dashboard
  * routes, sub-issue of #1546) — read-only MCP tools over the
