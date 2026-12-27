@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 /**
  * #7577/#7793 — SupraSet operation definitions: the ONE definition
  * per operation in this home. scripts/generate-operations.mjs
