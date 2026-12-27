@@ -16,8 +16,8 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { executeScreenerOperation } from "../src/supra/suprares/doors/screenerRoutes";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
-import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../src/config/stockScreenerDelivery";
-import { listStockScreenerRuns, runStockScreen } from "@supra/exp";
+import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../src/supra/supraexp/config/equityScreenerDelivery";
+import { listStockScreenerRunsGenerated, runStockScreenGenerated } from "@supra/exp";
 
 const caller = { userLogin: "alice", principalKind: "service-token" };
 const asConsumer = async () => "consumer" as const;
@@ -84,8 +84,8 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
         universe: "NASDAQ100",
         dataMode: "yahoo-only",
         providerId: "yahoo",
-        pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
-        generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+        pushToSlack: EQUITY_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+        generatePdf: EQUITY_SCREENER_DELIVERY_DEFAULTS.generatePdf,
       }),
     });
     const res = await executeScreenerOperation(
@@ -201,47 +201,35 @@ describe("#8018 authenticated dispatch: deterministic run recorded + reports + d
 });
 
 describe("#8018 one client seam", () => {
+  const selection = {
+    universe: "NASDAQ100",
+    providerId: "yahoo",
+    dataMode: "yahoo-only",
+    pushToSlack: true,
+    generatePdf: true,
+  };
   it("run body carries the UX delivery selection, never hardcoded off", async () => {
-    let url = "";
     let sent: any;
-    const fetchFn = async (u: string, init?: any) => {
-      url = u;
-      sent = JSON.parse(init.body);
-      return new Response(JSON.stringify({ totalScanned: 3, matchedCount: 1, stocks: [] }), {
-        status: 200,
-      });
+    const call = async (args: any) => {
+      sent = args.body;
+      return {
+        data: { totalScanned: 3, matchedCount: 1, stocks: [] },
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      };
     };
-    const out = await runStockScreen(
-      {
-        universe: "NASDAQ100",
-        providerId: "yahoo",
-        dataMode: "yahoo-only",
-        pushToSlack: true,
-        generatePdf: true,
-      },
-      fetchFn as never,
-    );
+    const out = await runStockScreenGenerated(selection, call as never);
     expect(out.ok).toBe(true);
-    expect(url).toBe("/api/v2/screener/screens");
     expect(sent.pushToSlack).toBe(true);
     expect(sent.generatePdf).toBe(true);
   });
-
   it("coded failure surfaces the catalogued coded message", async () => {
-    const fetchFn = async () =>
-      new Response(JSON.stringify({ error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" }), {
-        status: 403,
-      });
-    const out = await runStockScreen(
-      {
-        universe: "NASDAQ100",
-        providerId: "yahoo",
-        dataMode: "yahoo-only",
-        pushToSlack: true,
-        generatePdf: true,
-      },
-      fetchFn as never,
-    );
+    const call = async () => ({
+      data: undefined,
+      error: { error: "raw detail", code: "SCREENER_AUDIENCE_FORBIDDEN" },
+      response: new Response(null, { status: 403 }),
+    });
+    const out = await runStockScreenGenerated(selection, call as never);
     expect(out.ok).toBe(false);
     if (!out.ok) {
       expect(out.code).toBe("SCREENER_AUDIENCE_FORBIDDEN");
@@ -249,13 +237,13 @@ describe("#8018 one client seam", () => {
       expect(out.message).not.toContain("raw detail");
     }
   });
-
   it("history failure surfaces its code instead of empty runs", async () => {
-    const fetchFn = async () =>
-      new Response(JSON.stringify({ error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" }), {
-        status: 503,
-      });
-    const out = await listStockScreenerRuns(fetchFn as never);
+    const call = async () => ({
+      data: undefined,
+      error: { error: "x", code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" },
+      response: new Response(null, { status: 503 }),
+    });
+    const out = await listStockScreenerRunsGenerated(call as never);
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.message).toContain("SCREENER_RUN_LEDGER_NOT_CONFIGURED");
   });
