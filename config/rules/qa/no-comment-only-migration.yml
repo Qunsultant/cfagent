@@ -1,0 +1,9 @@
+id: no-comment-only-migration
+language: Haskell
+severity: error
+message: Comment-only migration rejected (#8399) - drizzle-kit migrate exits 1 on zero statements; generate a real migration or a tool-recorded SELECT 1 no-op
+files:
+  - src/data/migrations/*.sql
+rule:
+  kind: haskell
+  regex: "\\A(?s:(\\s|--[^\\n]*(\\n|\\z))+)\\z"
