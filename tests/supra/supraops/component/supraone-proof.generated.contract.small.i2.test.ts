@@ -176,6 +176,10 @@ describe("legacy archive evidence #8142", () => {
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
-    expect(walk("src").filter((f) => f.includes(".deprecated.") )).toHaveLength(0);
+    // #7895 frozen-history DO store remains until ResearchAgent
+    // elimination phase 3 archives it with the class; name it exactly.
+    expect(walk("src").filter((f) => f.includes(".deprecated."))).toEqual([
+      "src/data/doSqliteResearchTaskStore.deprecated.ts",
+    ]);
   });
 });
