@@ -34,8 +34,8 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "..");
 const CSS_PATH = join(ROOT, "src", "client", "tokens.css");
 const TS_PATH = join(ROOT, "src", "client", "designTokens.ts");
-const CONTRAST_SCRIPT = join(ROOT, "scripts", "token-contrast.mjs");
-const GEN_SCRIPT = join(ROOT, "scripts", "gen-design-tokens.mjs");
+const CONTRAST_SCRIPT = join(ROOT, "scripts", "qa", "tokens", "token-contrast.mjs");
+const GEN_SCRIPT = join(ROOT, "scripts", "generate", "gen-design-tokens.mjs");
 
 const AA_TEXT_RATIO = 4.5; // WCAG 2.1 AA for normal text; mirrors token-contrast.mjs
 

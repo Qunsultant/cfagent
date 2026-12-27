@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/docker/config.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/docker/docker-entrypoint.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/docker/docker-entrypoint.mjs. No bridge; do not import or run.
 /**
  * scripts/docker/docker-entrypoint.mjs (#7443)

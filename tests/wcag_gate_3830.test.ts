@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(__dirname, "..");
 const CLIENT = join(ROOT, "src", "client");
-const AUDIT_SCRIPT = join(ROOT, "scripts", "wcag-audit.mjs");
+const AUDIT_SCRIPT = join(ROOT, "scripts", "qa", "wcag", "wcag-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "wcag_baseline_3830.json");
 const DRIFT_TEST = join(ROOT, "tests", "ux_token_contrast_drift.test.ts");
 const DEPRECATED_SUFFIX = ".deprecated.css";

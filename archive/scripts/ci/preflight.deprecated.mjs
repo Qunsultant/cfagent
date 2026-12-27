@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/ci/preflight-runner.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/ci/preflight.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/preflight.mjs. No bridge; do not import or run.
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";

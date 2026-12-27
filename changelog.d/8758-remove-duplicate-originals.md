@@ -1,0 +1,1 @@
+Removed 22 duplicate originals beside archive copies (#8758/#8879): workflow YAML and consumers now use config/ci/enrollment.json + scripts/ci/enrollment/* and deploy/preflight/docker/metrics/QA/generate substitutes; preflight and docker-entrypoint remain sole thinned entrypoints.

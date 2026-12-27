@@ -4,14 +4,14 @@
 # measure-startup.config.json reformat breaks rename detection (i).
 # Remove each entry in the slice that reformats/refactors that file.
 src/server/routes/messaging.ts
-scripts/metrics/measure-startup.config.json
+scripts/metrics/startup/measure-startup.config.json
 # Pre-existing unformatted files moved/touched by #8698 only for path
 # strings; whole-file reformat breaks rename detection (i). Remove
 # each entry in the slice that reformats that file.
 config/infra/pulumi/package.json
 config/infra/pulumi/tsconfig.json
 scripts/generate/generate-openapi-types.mjs
-scripts/generate/generate-operations.mjs
+scripts/generate/operations/generate-operations.mjs
 scripts/supraops/run-all.mjs
 src/client/v2/apiClient.ts
 src/client/v2/operationClient.generated.ts
@@ -40,7 +40,7 @@ archive/tests/pr_closure_watchdog_5741.deprecated.ts
 # Remove each entry in the slice that reformats that file.
 scripts/ci/assemble-changelog.mjs
 scripts/ci/deploy-worker.mjs
-scripts/ci/generate-auto-merge-workflow.mjs
+scripts/ci/enrollment/generate.mjs
 scripts/ci/playwright-route-universe.mjs
 scripts/ci/release-notes.mjs
 scripts/ci/select-affected-tests.mjs
@@ -49,4 +49,4 @@ scripts/docker/docker-entrypoint.mjs
 scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs
 scripts/generate/generate-survey-mapping.mjs
-scripts/qa/parity.mjs
+scripts/qa/parity/parity.mjs
