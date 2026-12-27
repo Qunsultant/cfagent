@@ -315,3 +315,4 @@ export async function runLegacySeedTransforms(
   }
   return { transforms: results, strategiesKindUpdated };
 }
+// #8399 identity-copy for new-shape legacy tables.
