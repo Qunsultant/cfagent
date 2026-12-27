@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/do-exit-derived.generated.contract.small.i2.test.ts
 import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
 
@@ -15,7 +16,13 @@ describe("#7531 DO adapter retire shrink pin", () => {
     const current = readdirSync("src/data")
       .filter((f) => /^doSqlite.*Adapter\.ts$/.test(f))
       .map((f) => `src/data/${f}`);
-    expect(current.filter((f) => !BASELINE.has(f)), "new DO adapters are forbidden").toEqual([]);
-    expect([...BASELINE].filter((f) => !current.includes(f)), "retired: delete baseline row in same PR").toEqual([]);
+    expect(
+      current.filter((f) => !BASELINE.has(f)),
+      "new DO adapters are forbidden",
+    ).toEqual([]);
+    expect(
+      [...BASELINE].filter((f) => !current.includes(f)),
+      "retired: delete baseline row in same PR",
+    ).toEqual([]);
   });
 });
