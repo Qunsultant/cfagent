@@ -62,6 +62,24 @@ scripts/qa/parity.mjs
 
 # Archive absorption copies kept exact to #8070 old head for successor
 # proof line coverage (#7827); whole-file reformat breaks absorption.
+archive/archive/src/client/StockHub.deprecated.tsx
+archive/archive/src/client/catalog/index.deprecated.ts
+archive/archive/src/client/options/strategyLibrary.deprecated.ts
+archive/archive/src/server/catalog.deprecated.ts
+archive/archive/src/server/routes/handlers/catalog.deprecated.ts
+archive/archive/src/services/marketDataResearchUniverse.deprecated.ts
+archive/archive/src/services/researchStructureArms.deprecated.ts
+archive/archive/src/shared/optionsStrategyVocabulary.deprecated.ts
+archive/archive/src/supra/supralin/doorCatalogue.deprecated.ts
+archive/archive/src/supra/suprareg/catalogue/vocabulary.deprecated.ts
+archive/archive/src/supra/suprareg/core/seedAreas.deprecated.ts
+archive/archive/src/supra/suprares/assets/options/strategies/long_call.deprecated.json
+archive/archive/src/supra/suprares/assets/options/strategies/short_put.deprecated.json
+archive/archive/src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts
+archive/archive/src/supra/supraset/doorCatalogue.deprecated.ts
+archive/archive/src/supra/supravia/doorCatalogue.deprecated.ts
+archive/archive/src/trading/options/strategies/catalog.deprecated.ts
+archive/archive/src/trading/setupCatalogOptionsFamilies.deprecated.ts
 archive/config/pin-registry.deprecated.json
 archive/eslint.config.deprecated.mjs
 archive/scripts/ci/preflight.deprecated.mjs
