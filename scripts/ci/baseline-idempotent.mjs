@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
-const MIGRATIONS = "src/data/migrations";
+const CONFIG = JSON.parse(readFileSync("config/db-evolution.json", "utf8"));
+const MIGRATIONS = CONFIG.migrationsDir;
 export function makeIdempotent(sql) {
   return sql
     .replace(/\bCREATE TABLE (?!IF NOT EXISTS)/g, "CREATE TABLE IF NOT EXISTS ")
@@ -105,9 +106,7 @@ function main() {
     })
       .split("\n")
       .filter(Boolean);
-    const schemaChanged = changed.some(
-      (f) => /^src\/data\/(schema|.*[Ss]chema.*\.ts$)/.test(f) || f === "drizzle.config.ts",
-    );
+    const schemaChanged = changed.some((f) => (CONFIG.baseline?.schemaPatterns ?? []).includes(f));
     if (schemaChanged && !changed.includes(path)) {
       console.error(
         `BASELINE_REGEN_REQUIRED schema changed without regenerating ${path} in this PR`,

@@ -1514,11 +1514,9 @@ Docker build gate (#8548): required `Docker image build (compose)` CI job wired 
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
-## Closure absorption + baseline idempotence (#8399)
+## Baseline idempotence (#8399)
 
-A superseded-by claim is never proof: closure fails closed
-`CLOSURE_ABSORPTION_UNPROVEN` unless mechanical file-by-file
-absorption proof against merged successor/main passed. Baseline is
+Baseline is
 final-schema idempotent DDL, regenerated each PR
 (`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
 `qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,

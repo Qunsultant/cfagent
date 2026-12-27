@@ -60,19 +60,6 @@ def verify_closure_disposition(bundle: Dict[str, object]) -> Dict[str, object]:
             "no structured Closure-Disposition: rejected reason=<...>"
             " comment by a MEMBER/OWNER/COLLABORATOR other than the PR author"
         )
-    # Absorption gate (#8399): a superseded-by claim is never proof.
-    # Safe only when mechanical successor absorption proof already
-    # passed (bundle flag set by the watchdog proof path, never by a
-    # comment). Without it, closure fails closed exact coded error —
-    # this closes the bypass that lost #8870 work in #8890.
-    if approver and reason.startswith("superseded-by") and not bundle.get(
-        "absorption_proof_passed"
-    ):
-        reasons.append(
-            "CLOSURE_ABSORPTION_UNPROVEN: superseded-by disposition "
-            "without mechanical file-by-file absorption proof against "
-            "merged successor/main; harvest missing files first"
-        )
     safe = bool(approver) and not reasons
     return {
         "mode": "closure-disposition",

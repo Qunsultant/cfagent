@@ -14,5 +14,10 @@
   "drizzleKitBin": "node_modules/drizzle-kit/bin.cjs",
   "journalPath": "src/data/migrations/meta/_journal.json",
   "journalTable": "__drizzle_migrations",
-  "migrationsDir": "src/data/migrations"
+  "migrationsDir": "src/data/migrations",
+  "baseline": {
+    "regenerateEachPr": true,
+    "idempotent": true,
+    "schemaPatterns": ["src/data/drizzleSchema.ts", "drizzle.config.ts"]
+  }
 }

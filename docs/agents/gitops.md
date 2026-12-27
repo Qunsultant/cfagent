@@ -2017,11 +2017,9 @@ CI integration: full-verification + pr-preflight + gen-check + validator + archi
 
 Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).
 
-## Closure absorption + baseline idempotence (#8399)
+## Baseline idempotence (#8399)
 
-A superseded-by claim is never proof: closure fails closed
-`CLOSURE_ABSORPTION_UNPROVEN` unless mechanical file-by-file
-absorption proof against merged successor/main passed. Baseline is
+Baseline is
 final-schema idempotent DDL, regenerated each PR
 (`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
 `qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
