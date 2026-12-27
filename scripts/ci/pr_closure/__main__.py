@@ -36,6 +36,7 @@ from pr_closure.classify_delta import classify_delta
 from pr_closure.diff import check_unmerged_diff
 from pr_closure.disposition import verify_closure_disposition
 from pr_closure.parsers import (
+    parse_harvest_refs,
     parse_joint_successors,
     parse_successor_refs,
     parse_supersedes,
@@ -202,6 +203,11 @@ def _legacy_main(argv=None) -> int:
         help="Print joint successor PR numbers from Joint-Successors declarations, one per line",
     )
     parser.add_argument(
+        "--parse-harvest-refs",
+        metavar="TEXT_FILE",
+        help="Print harvest issue numbers from Harvested:/Residue: lines, one per line",
+    )
+    parser.add_argument(
         "--successor-proof",
         metavar="BUNDLE_JSON",
         help="Verify a successor-proof bundle JSON file (see module docstring)",
@@ -253,6 +259,12 @@ def _legacy_main(argv=None) -> int:
     if args.parse_joint_successors:
         with open(args.parse_joint_successors, encoding="utf-8") as handle:
             for number in parse_joint_successors(handle.read()):
+                print(number)
+        return 0
+
+    if args.parse_harvest_refs:
+        with open(args.parse_harvest_refs, encoding="utf-8") as handle:
+            for number in parse_harvest_refs(handle.read()):
                 print(number)
         return 0
 
