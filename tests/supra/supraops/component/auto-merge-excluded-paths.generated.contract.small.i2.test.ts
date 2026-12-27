@@ -1,4 +1,4 @@
-// Generation: generated auto-merge-excluded-paths contract retiring flat manual tests/auto_merge_excluded_paths_6941.test.ts and tests/kv_bindings_removed.test.ts same PR, titles/assertions preserved verbatim (equivalence: same assertions, only relative import/root paths adjusted for the mirrored home).
+// Generation: generated auto-merge-excluded-paths contract retiring flat manual tests/kv_bindings_removed.test.ts and tests/deprecated_dependency_census.test.ts same PR, titles/assertions preserved verbatim (equivalence: same assertions, only relative import/root paths adjusted for the mirrored home). Auto-merge excluded-paths assertions carried from the flat suite already retired on main.
 import { readFileSync as readFileSyncKv, readdirSync, statSync } from "node:fs";
 import { join as joinKv } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -119,5 +119,42 @@ describe("#606 KV bindings removed", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * Deprecated-dependency census pin (dependency currency upgrade, 2026-12-12).
+ *
+ * Owner direction: no old/unsupported packages. Exactly the entries below
+ * remain deprecated upstream with no fix available at pin time; any new
+ * deprecated package entering the lockfile fails this test, and any entry
+ * fixed upstream must be removed here in the same change.
+ *
+ * - @esbuild-kit/* — transitive via drizzle-kit (latest stable still
+ *   depends on them alongside tsx).
+ * - prebuild-install — transitive via just-bash's optional @mongodb-js/zstd.
+ * - node-domexception — transitive via wrangler → cloudflare → formdata-node.
+ * - workers-ai-provider — direct dependency, deprecated upstream in favour
+ *   of createAI from agents/models/ai-sdk; migration is a code change
+ *   tracked separately from the currency bump.
+ */
+const ALLOWED_DEPRECATED = new Set([
+  "@esbuild-kit/core-utils",
+  "@esbuild-kit/esm-loader",
+  "node-domexception",
+  "prebuild-install",
+  "workers-ai-provider",
+]);
+
+describe("deprecated dependency census", () => {
+  it("lockfile deprecated set is exactly the allowed census", () => {
+    const lock = JSON.parse(read("package-lock.json"));
+    const found = new Set<string>();
+    for (const [pkgPath, meta] of Object.entries<any>(lock.packages ?? {})) {
+      if (meta?.deprecated && pkgPath.startsWith("node_modules/")) {
+        found.add(pkgPath.slice("node_modules/".length).split("/node_modules/").pop()!);
+      }
+    }
+    expect([...found].sort()).toEqual([...ALLOWED_DEPRECATED].sort());
   });
 });
