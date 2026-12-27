@@ -2,7 +2,7 @@
  * SupraRSI Browser tool MCP doors — Declared Doors
  * (supravia-SW-11, #8388). Mars ruling 2026-12-23: agent tools
  * belong to SupraRSI, all eight Agentic-Tools. Browser
- * snap/capture/scrape declare once here; registerDoors owns
+ * snap/capture/scrape declare once here; registerMcpOperations owns
  * registerTool, SupraSec gate, audit-once, OTEL. Parity: names,
  * descriptions, schemas (minus humanApproved), scopes
  * (snap/capture mcp:write, scrape mcp:read), HITL none, sync,
@@ -14,11 +14,11 @@ import type { z } from "zod";
 import type { Env } from "../../../types";
 import type { McpToolContext } from "../../../patterns/interfaces";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  registerDoors,
-  type AnyDoorDeclaration,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+} from "@supra/via/gateway";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import {
@@ -54,8 +54,8 @@ const base = {
   execution: "sync" as const,
 };
 
-export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
-  defineDoor({
+export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
+  defineOperation({
     ...base,
     operation: "browser_snap_transaction",
     apiName: "browser_snap_transaction",
@@ -83,7 +83,7 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "browser_capture_page",
     apiName: "browser_capture_page",
@@ -110,7 +110,7 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyDoorDeclaration[] = [
       },
     },
   }),
-  defineDoor({
+  defineOperation({
     ...base,
     operation: "browser_scrape_tables",
     apiName: "browser_scrape_tables",
@@ -163,7 +163,7 @@ export const SUPRARSI_BROWSER_OPERATIONS: readonly SupraRsiBrowserOperation[] =
       door.handler(door.inputSchema.parse(input ?? {}) as never, context),
   }));
 
-export const SUPRARSI_BROWSER_MCP_TOOL_METADATA = doorMcpToolMetadata(SUPRARSI_BROWSER_DOORS);
+export const SUPRARSI_BROWSER_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRARSI_BROWSER_DOORS);
 
 export function isSupraRsiBrowserTool(name: string): boolean {
   return SUPRARSI_BROWSER_DOORS.some((door) => door.mcpName === name);
@@ -184,5 +184,5 @@ export function registerSupraRsiBrowserMcpTools(
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
-  registerDoors(server, env, caller, SUPRARSI_BROWSER_DOORS);
+  registerMcpOperations(server, env, caller, SUPRARSI_BROWSER_DOORS);
 }
