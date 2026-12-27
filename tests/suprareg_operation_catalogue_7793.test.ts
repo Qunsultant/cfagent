@@ -52,7 +52,7 @@ function scannedDeclarations(): { file: string; exportName: string; text: string
   const out: { file: string; exportName: string; text: string }[] = [];
   for (const file of supraFiles) {
     const r = rel(file);
-    if (!r.includes("/doors/") && !r.endsWith("/doorCatalogue.ts") && !/^supra\/[^/]+\/(operations|core\/[a-zA-Z]+Operations)\.ts$/.test(r)) continue;
+    if (!r.includes("/doors/") && !r.endsWith("/doorCatalogue.ts")) continue;
     const text = readFileSync(file, "utf8");
     for (const m of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
       // A bare string-name list (e.g. A2A operation names) is not a

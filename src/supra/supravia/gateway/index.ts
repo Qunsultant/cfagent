@@ -39,6 +39,10 @@ export {
   type SubmitQueuedOperationJob,
 } from "./registerMcpOperations";
 export {
+  readGatewayInput,
+  type GatewayInputResult as GatewayTransportInputResult,
+} from "./readGatewayInput";
+export {
   registerApiOperations,
   type GatewayInputResult,
   type ApiRegistrarDeps,

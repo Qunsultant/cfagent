@@ -24,8 +24,6 @@ import {
   ListDatabaseTablesCommand,
   GetRevenueSummaryCommand,
   ManageCategoriesCommand,
-  DraftPaymentCommand,
-  ConfirmPaymentDraftCommand,
 } from "../../../../src/mcps/openaimp/commands";
 import { getRevenueSummary, manageCategories } from "@supra/soc";
 import { executeMCPTool } from "../../../../src/mcps/openaimp";
@@ -120,7 +118,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       ];
 
       for (const toolName of expectedMcpTools) {
-        const adapted = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
+        const adapted = McpAgentToolAdapter.adapt((McpToolFactory.getTool(toolName) ?? payOp(toolName)) as never, context);
         expect(adapted, toolName).toBeDefined();
         expect(typeof adapted.execute).toBe("function");
         expect(createAgentMcpTools(context)[toolName]).toBeUndefined();

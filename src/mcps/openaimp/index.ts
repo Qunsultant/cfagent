@@ -67,7 +67,7 @@ import {
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS, executeTradingTool, isTradingTool } from "@supra/exe";
 import { SUPRAPAY_OPERATIONS, executeSupraPayTool, isSupraPayToolName } from "@supra/pay";
-import { SUPRADOC_MCP_TOOLS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
+import { SUPRADOC_MCP_OPERATIONS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
   SUPRARSI_BROWSER_OPERATIONS,
@@ -257,7 +257,7 @@ export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] = TRADING_OPERATIONS.m
  * Scopes stay static SupraSec mcp:read / mcp:write.
  */
 export { isSupraDocTool };
-export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_TOOLS.map((op) => ({
+export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_OPERATIONS.map((op) => ({
   name: op.name,
   description: op.description,
   inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],

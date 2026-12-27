@@ -66,4 +66,3 @@ describe("supraset seeding conformance (#7827)", () => {
     expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
-// Gateway migration (#8769): catalogue aggregation unchanged.

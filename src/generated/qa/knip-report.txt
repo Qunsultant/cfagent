@@ -729,7 +729,7 @@ src/supra/suprapay/core/identity.ts: SUPRAPAY_IDENTITY
 src/supra/suprapay/core/paymentOperations.ts: PAYMENTS_SWITCH_NAMES, computePaymentsModeForCommand, executeDraftPayment, executeConfirmPaymentDraft, executeGetPaymentGateways, executeGetTransactions, executePaidOptionsScreener, executePaidMarketResearch, executeAgenticWalletStatus, executeCheckPaymentBudget, executeGetPaymentBudget, executeGetPaymentsOverview
 src/supra/suprapay/doors/commercialRoutes.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS
 src/supra/suprapay/index.ts: SUPRAPAY_COMMERCIAL_ROUTE_IDS, SUPRAPAY_IDENTITY, SUPRAPAY_SEED_AREAS, SUPRAPAY_CATALOGUE, SUPRAPAY_SLUG, payOutputSchema
-src/supra/suprapay/operations.ts: SUPRAPAY_SLUG, apiNameFor, mcpNameFor, payOutputSchema
+src/supra/suprapay/operations.ts: SUPRAPAY_SLUG, apiNameFor, mcpNameFor, payOutputSchema, SUPRAPAY_CATALOGUE
 src/supra/suprapay/seeds/index.ts: PROPOSED_SEED_PRICES, SEED_SET
 src/supra/suprapub/adapters/channelRecipientVerification.ts: resolveTenantOwnerEmailBinding
 src/supra/suprapub/adapters/d1DeliveryClaimsAdapter.ts: createD1DeliveryClaimsDb, ensureDeliveryClaimsSchema
@@ -862,8 +862,8 @@ src/supra/supraset/core/pubRetrySettings.ts: readPubRetrySettings
 src/supra/supraset/core/seedingConfig.ts: SEEDING_JOB_CADENCE_MINUTES_DEFAULT, SEEDING_JOB_CADENCE_MINUTES_FLOOR, SEEDING_JOB_CADENCE_ENV_KNOB
 src/supra/supraset/core/settings/settingsPort.ts: assertLoginId
 src/supra/supraset/core/settingsContract.ts: PUB_SETTING_KEYS, PUB_SETTING_DEFAULTS, validatePubSetting, SUPRASET_SETTING_FAMILY_IDS
-src/supra/supraset/doorCatalogue.ts: SUPRASET_SETTINGS_FAMILY_OPERATIONS, SUPRASET_ALL_DOOR_TOOLS
-src/supra/supraset/index.ts: PUB_DELIVER_JOB_SETTING_DEFAULTS, readPubRetrySettings, DEFAULT_PERSONA_COMPOSITIONS, KNOWN_PERSONA_SURFACE_IDS, PERSONA_IDS, PERSONA_SETTING_DEFAULTS, readPersonaSettings, validatePersonaSetting, SUPRASET_SETTING_FAMILY_IDS, validateSettingWrite, ManagedSettingKeySchema, ManagedSettingSchema, ManagedSettingScopeSchema, LoginIdSchema, scopedSettingsKey, isLoginScopedKey, LOGIN_SCOPE_PREFIX, REPORT_DISPATCH_HITL_KEY, REPORT_CONFIRMATION_TTL_KEY, STOCK_COPILOT_SETTING_KEYS, StockCopilotSettingKeySchema, StockCopilotSettingWriteSchema, CopilotChatExecutionModeSchema, CopilotExecutionModeSchema, CopilotRsiModeSchema, CopilotSessionIdSchema, BrokerEnvironmentSchema, CopilotAroundTheClockSchema, HeldCopilotSelectionSchema, HELD_COPILOT_SELECTION_KEY, readManagedSetting, assertLoginId, getReportConfirmationTtlMsD1, setReportConfirmationTtlMsD1, resolveSupraSetResearchPorts, SUPRASET_DOOR_OPERATIONS, SUPRASET_SETTINGS_FAMILY_OPERATIONS, SUPRASET_ALL_DOOR_TOOLS
+src/supra/supraset/doorCatalogue.ts: SUPRASET_SETTINGS_FAMILY_OPERATIONS, SUPRASET_ALL_DOOR_OPERATIONS
+src/supra/supraset/index.ts: PUB_DELIVER_JOB_SETTING_DEFAULTS, readPubRetrySettings, DEFAULT_PERSONA_COMPOSITIONS, KNOWN_PERSONA_SURFACE_IDS, PERSONA_IDS, PERSONA_SETTING_DEFAULTS, readPersonaSettings, validatePersonaSetting, SUPRASET_SETTING_FAMILY_IDS, validateSettingWrite, ManagedSettingKeySchema, ManagedSettingSchema, ManagedSettingScopeSchema, LoginIdSchema, scopedSettingsKey, isLoginScopedKey, LOGIN_SCOPE_PREFIX, REPORT_DISPATCH_HITL_KEY, REPORT_CONFIRMATION_TTL_KEY, STOCK_COPILOT_SETTING_KEYS, StockCopilotSettingKeySchema, StockCopilotSettingWriteSchema, CopilotChatExecutionModeSchema, CopilotExecutionModeSchema, CopilotRsiModeSchema, CopilotSessionIdSchema, BrokerEnvironmentSchema, CopilotAroundTheClockSchema, HeldCopilotSelectionSchema, HELD_COPILOT_SELECTION_KEY, readManagedSetting, assertLoginId, getReportConfirmationTtlMsD1, setReportConfirmationTtlMsD1, resolveSupraSetResearchPorts, SUPRASET_DOOR_OPERATIONS, SUPRASET_SETTINGS_FAMILY_OPERATIONS, SUPRASET_ALL_DOOR_OPERATIONS
 src/supra/supraset/seeds/index.ts: SEED_SET
 src/supra/supraset/service/settingsService.ts: resolveSupraSetResearchPorts
 src/supra/suprasku/core/identity.ts: SUPRASKU_IDENTITY
@@ -1669,7 +1669,7 @@ src/supra/supratik/ports/tick.ts: TickRiderDeps, GoalTickAlarmGateResult, GoalTi
 src/supra/supratik/ports/unifiedSchedulePorts.ts: UnifiedScreenDefinition, UnifiedGoalDefinition, UnifiedWorkerDutyDefinition, SyncScheduleStore
 src/supra/supratik/supratikCatalogue.ts: SupraTikAsyncJobAlarmCatalogue
 src/supra/supravia/gateway/defineOperation.ts: ResourceDecl, OperationCatalogueScope, OperationAuth, OperationService
-src/supra/supravia/gateway/index.ts: OperationAuth, OperationCatalogueScope, OperationExecution, OperationMethod, OperationDefinitionInput, OperationPermission, OperationService, OperationLimits, OperationContextRequirement, OperationAuditEvent, RegisterMcpOperationsDeps, SubmitQueuedOperationJob, GatewayInputResult, ApiRegistrarDeps, GatewayAuditSink, GatewayMiddlewareDeps, GatewayOperationPolicy, GatewayRateLimitPort
+src/supra/supravia/gateway/index.ts: OperationAuth, OperationCatalogueScope, OperationExecution, OperationMethod, OperationDefinitionInput, OperationPermission, OperationService, OperationLimits, OperationContextRequirement, OperationAuditEvent, RegisterMcpOperationsDeps, SubmitQueuedOperationJob, GatewayTransportInputResult, GatewayInputResult, ApiRegistrarDeps, GatewayAuditSink, GatewayMiddlewareDeps, GatewayOperationPolicy, GatewayRateLimitPort
 src/supra/supravia/gateway/middleware.ts: GatewayAuditSink
 src/supra/supravia/gateway/registerApiOperations.ts: GatewayInputResult
 src/supra/supravia/gateway/registerMcpOperations.ts: OperationAuditEvent, SubmitQueuedOperationJob

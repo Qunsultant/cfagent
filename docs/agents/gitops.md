@@ -2005,6 +2005,11 @@ check (p) CEO #8450. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
 
+Gateway registrar home (#8769): the approved MCP registrar is
+`src/supra/supravia/gateway/registerMcpOperations.ts` only; the
+retired doors registrar is archived zero-live, and the Policy Gate
+approved-registrar set names the gateway home alone.
+
 Light access-declaration modules (`operationAccess.ts`,
 `screenerNames.ts`) are the one cross-capability import exception in
 `config/dependency-cruiser.cjs`: they declare permission/name data

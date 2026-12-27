@@ -114,7 +114,7 @@ export interface SupraDocMcpOperation {
   execute: (input: unknown, context: McpToolContext) => Promise<unknown>;
 }
 
-export const SUPRADOC_MCP_TOOLS: readonly SupraDocMcpOperation[] = SUPRADOC_DOORS.map(
+export const SUPRADOC_MCP_OPERATIONS: readonly SupraDocMcpOperation[] = SUPRADOC_DOORS.map(
   (door) => ({
     name: door.mcpName,
     description: door.description,
@@ -127,7 +127,7 @@ export const SUPRADOC_MCP_TOOLS: readonly SupraDocMcpOperation[] = SUPRADOC_DOOR
 );
 
 /** Back-compat name for existing consumers/tests; same operations. */
-export const supraDocMcpTools = SUPRADOC_MCP_TOOLS.map((op) => ({
+export const supraDocMcpTools = SUPRADOC_MCP_OPERATIONS.map((op) => ({
   name: op.name,
   description: op.description,
   zodSchema: op.inputSchema,
@@ -145,7 +145,7 @@ export async function executeSupraDocTool(
   input: unknown,
   context: McpToolContext,
 ): Promise<unknown> {
-  const op = SUPRADOC_MCP_TOOLS.find((o) => o.name === name);
+  const op = SUPRADOC_MCP_OPERATIONS.find((o) => o.name === name);
   if (!op) return { error: `unknown SupraDoc tool: ${name}` };
   return op.execute(input, context);
 }
