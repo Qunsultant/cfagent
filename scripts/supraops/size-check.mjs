@@ -6,10 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const assets = join(ROOT, "dist", "assets");
-if (
-  !existsSync(assets) ||
-  !readdirSync(assets).some((f) => f.endsWith(".js"))
-) {
+if (!existsSync(assets) || !readdirSync(assets).some((f) => f.endsWith(".js"))) {
   console.error(
     "QA_SIZE_DIST_MISSING dist/assets/*.js not found — run `npm run build` first (canonical preflight builds before this gate).",
   );

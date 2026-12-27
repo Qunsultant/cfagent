@@ -27,11 +27,7 @@
  * is a hard refusal: nothing is written, nothing is returned.
  */
 
-export type ChainRole =
-  | "platform-admin"
-  | "tenant-admin"
-  | "signed-in"
-  | "system";
+export type ChainRole = "platform-admin" | "tenant-admin" | "signed-in" | "system";
 
 export type ChainOperation = "read" | "reconcile" | "project" | "seed";
 
@@ -41,10 +37,7 @@ export type ChainOperation = "read" | "reconcile" | "project" | "seed";
  * testing can prove the verdicts: a static literal's mutants are
  * evaluated once at import and survive every test (#8109).
  */
-export function chainOperationMatrix(): Record<
-  ChainOperation,
-  readonly ChainRole[]
-> {
+export function chainOperationMatrix(): Record<ChainOperation, readonly ChainRole[]> {
   return {
     read: ["platform-admin", "tenant-admin", "signed-in"],
     reconcile: ["platform-admin"],
@@ -56,21 +49,13 @@ export function chainOperationMatrix(): Record<
 export const CHAIN_OPERATION_MATRIX = chainOperationMatrix();
 
 /** Pure predicate: is this role allowed this operation? */
-export function isChainOperationAllowed(
-  role: ChainRole,
-  operation: ChainOperation,
-): boolean {
+export function isChainOperationAllowed(role: ChainRole, operation: ChainOperation): boolean {
   return chainOperationMatrix()[operation].includes(role);
 }
 
 /** Throwing guard for boundary enforcement; the message names the refusal. */
-export function assertChainOperationAllowed(
-  role: ChainRole,
-  operation: ChainOperation,
-): void {
+export function assertChainOperationAllowed(role: ChainRole, operation: ChainOperation): void {
   if (!isChainOperationAllowed(role, operation)) {
-    throw new Error(
-      `Forbidden: role ${role} may not perform chain operation ${operation}.`,
-    );
+    throw new Error(`Forbidden: role ${role} may not perform chain operation ${operation}.`);
   }
 }
