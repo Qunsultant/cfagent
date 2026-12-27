@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts (archive census marker, #8290)
 /** @deprecated superseded by src/supra/supradoc/adapters/d1CanonicalReportStoreAdapter.ts (#7800 SupraDoc residency); archived path-mirrored, content preserved. */
 /** #7530 DO-exit: D1 adapter (suprakno home), portable ANSI SQL, schema pre-deploy. */
 /**
