@@ -67,4 +67,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
   follow-on under #8033/#7131.
 - Live proof + section 15 after merge/deploy: #8033 (merged is not
   live while deploys are held).
-Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

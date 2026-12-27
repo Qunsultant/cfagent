@@ -17,7 +17,10 @@ module.exports = {
       name: "capability-barrel-only",
       severity: "error",
       from: { path: "^src/supra/([^/]+)/" },
-      to: { path: "^src/supra/(?!$1/)[^/]+/(?!index\\.)", pathNot: "(screenerNames|operationAccess)\\.ts$" },
+      to: {
+        path: "^src/supra/(?!$1/)[^/]+/(?!index\\.)",
+        pathNot: "(screenerNames|operationAccess)\\.ts$",
+      },
     },
     {
       name: "agent-no-deterministic-internal",
@@ -31,7 +34,12 @@ module.exports = {
       from: { path: "^src/(?!agents/nlq)" },
       to: { path: "nlq" },
     },
-    { name: "no-doors", severity: "error", from: {}, to: { path: "/doors/", pathNot: "^src/supra/supravia/gateway/index\\.ts$" } },
+    {
+      name: "no-doors",
+      severity: "error",
+      from: {},
+      to: { path: "/doors/", pathNot: "^src/supra/supravia/doors/index\\.ts$" },
+    },
     {
       name: "no-legacy-command",
       severity: "error",
@@ -47,15 +55,38 @@ module.exports = {
     {
       name: "data-dialect-seam",
       severity: "warn",
-      from: { path: "^src/(?!supra/supratap|data|supra/[^/]+/adapters/|supra/[^/]+/store/|retrieval/|telemetry/|supra/supratik/core/)" },
+      from: {
+        path: "^src/(?!supra/supratap|data|supra/[^/]+/adapters/|supra/[^/]+/store/|retrieval/|telemetry/|supra/supratik/core/)",
+      },
       to: { path: "drizzle-orm/(d1|sqlite-core)" },
     },
     {
-      name: "vendor-seam-only",
-      severity: "warn",
-      from: { path: "^src/(?!.*adapters/|.*WorkerEntry|api/v2/app|sechubWorkerEntry|env\\.d\\.ts|.*Adapter)" },
-      to: { path: "@hono/cloudflare-workers|@cloudflare/" },
+      // #8399: only docker entrypoint / db-evolution may invoke drizzle-kit.
+      name: "only-db-evolution-drizzle-kit",
+      severity: "error",
+      from: { pathNot: "^(scripts/docker/docker-entrypoint|scripts/ci/db-evolution)\\.mjs$" },
+      to: { path: "drizzle-kit" },
     },
+    {
+      // #8399: no hand migration imports; only generated migrations/index.ts
+      // may import migration SQL/journal.
+      name: "no-hand-migration-imports",
+      severity: "error",
+      from: {
+        // cleanReseed journal read: named legacy exception, shrink on retirement.
+        pathNot: "^(src/data/migrations/index\\.ts|src/supra/suprareg/core/cleanReseed\\.ts)$",
+      },
+      to: { path: "^src/data/migrations/(meta/)?[^/]+\\.(sql|json)$" },
+    },
+    {
+      // Vendor/cloud/technology-agnostic (suprahub-solution section 2):
+      // vendor SDKs only behind ports/adapters seams.
+      name: "vendor-sdk-only-in-adapters",
+      severity: "error",
+      from: { pathNot: "(adapters/|Adapter\\.ts$|adapter[^/]*\\.ts$|Port[^/]*\\.ts$|env\\.d\\.ts$)" },
+      to: { path: "(@cloudflare|@aws-sdk|aws-sdk|@azure|@google-cloud|firebase|@supabase)/" },
+    },
+    {name:"vendor-seam-only",severity:"warn",from:{path:"^src/(?!.*adapters/|.*WorkerEntry|api/v2/app|sechubWorkerEntry|env\\.d\\.ts|.*Adapter)"},to:{path:"@hono/cloudflare-workers|@cloudflare/"}},
     { name: "no-do-binding", severity: "error", from: {}, to: { path: "cloudflareActorGateway" } },
   ],
   options: {

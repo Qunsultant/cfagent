@@ -1,5 +1,7 @@
 # SupraWay — the ways of working in SupraHub
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
@@ -1378,3 +1380,29 @@ names custom builds merged without leverage evidence and files the mechanism
 fix under the owning capability program or SupraPod. Steward: SupraPod,
 CEO-aimp lane; each capability owner applies it to their slices. Added
 2026-12-13 (owner direction).
+
+### Optimization program ways (suprahub-SW-24…suprahub-SW-31)
+
+Owner direction 2026-12-25 (#8604): optimizations live in this one
+document, numbered ways, never distributed. Each way names its owning
+capability, mechanism (gate/census), and duty-proof census delta.
+Every PR body declares `SupraWays:` naming ways conformed/optimized;
+Policy Gate fails a missing declaration by name. Capability way files
+carry pointer only. Census regression is a named duty failure.
+
+| Way | Rule | Owner capability | Mechanism / census delta |
+| --- | --- | --- | --- |
+| Generation singularity (suprahub-SW-24) | One definition per capability generates catalogue, barrels, API, MCP, OpenAPI, client, tests, docs, doc-sync map | SupraOps accountable; CDO pipeline, CISO proof, CBO gateway, CAIO Copilot MCP-client | Drift gate; hand-maintained copy census → 0 |
+| drizzle-zod everywhere (suprahub-SW-25) | Drizzle table → drizzle-zod schema → API/MCP/UI derived; Zod never generates DDL | SupraRec/CDO, capability owners | Table coverage census → 100% |
+| Hono Zod validation (suprahub-SW-26) | `@hono/zod-validator` at every door from the one schema; response projection declared fields only | SupraVia, CISO verdict | Unvalidated/under-declared door census → 0 |
+| One language (suprahub-SW-27) | TypeScript only; shell/Python converge on touch, new scripts TypeScript only | SupraOps | Gate rejects new shell/Python; script census → 0 |
+| Generated test selection (suprahub-SW-28) | One selector local=CI=queue=nightly; nightly full suite, release only on green | SupraOps/SupraIVV | Nightly verdict in duty proof |
+| Residency gate (suprahub-SW-29) | Touched code moves to `src/supra/<capability>/`; barrel/alias imports only, deep imports retired | Each capability; SupraOps gate #8117 | Deep-import census → 0 |
+| One gateway (suprahub-SW-30) | Doors/NLQ retired into one Hono gateway; Copilot MCP-client over MCP protocol only, never in-process | SupraVia/CBO, CAIO | Doors/NLQ census → 0 |
+| Edge configured (suprahub-SW-31) | IP/rate-limit/bot/validation/cache/compression/ETag configured in API Shield generated from definition, never built; per-identity quota stays SupraSec PDP | SupraOps, SupraSec | Custom edge-code census → 0 |
+
+Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
+`docs/architecture/solution/supraops-solution.md`. Capability:
+`docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).

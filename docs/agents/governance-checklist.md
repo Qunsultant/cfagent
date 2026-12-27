@@ -11,8 +11,9 @@ platform); executed daily by the rotation lead under program #7665.
 SupraWays and rules define what good looks like; this checklist is what
 the daily lead actually checks. Every row maps a failure class to its
 governing way/rule and the evidence that proves or clears it. A finding
-is named, root-caused, and mechanism-fixed or filed the same day under
-the owning capability program, or SupraPod #7697 when cross-cutting.
+is named, root-caused, and reported to CEO/owner the same day with
+the mechanism fix that would be made — never filed from duty
+(owner 2026-12-26; `docs/supra/supraops.md` "No unasked filing").
 Counting detects; it never substitutes for fixing.
 
 ## Daily checklist
@@ -41,8 +42,8 @@ Canonical duty definition: [`../supra/supraone.md`](../supra/supraone.md) §5. T
 A duty day produces mechanically generated SupraOne proof: gate
 results, census deltas, dispositions, archive-review convergence
 (94 successor-less baseline to zero by 2026-12-30), failures named by
-class, root causes, mechanism fixes made or filed, improvement
-sub-issues only for verified gaps under capability programs. A run
+class, root causes, and mechanism fixes that would be made reported
+to CEO/owner — duty files nothing (owner 2026-12-26). A run
 producing no proof reports itself as failed duty. Lead
 posts morning, confirms evening; co-lead 1 checks by midday, co-lead 2
 by evening; owner only for decisions. Measurement is daily by failure

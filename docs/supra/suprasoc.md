@@ -137,3 +137,26 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Generated operations (#7793 BIZ/TENANT slice, #8008)
+
+SupraSoc is the BizHub home for the growth/monetization operations
+retired from the legacy command estate: referral-category taxonomy,
+referral links, external-ad placements, the revenue summary those
+surfaces earn, and BizCopilot tenant administration. SupraSub is
+FinHub billing servicing and no "biz" capability home exists, so
+the slug is `soc`. Each operation is defined once with `defineDoor`
+in `src/supra/suprasoc/doors/operations.ts` over the core service
+`src/supra/suprasoc/core/bizService.ts`; the single existing
+generator derives SupraReg/client/OpenAPI registration, REST
+registers through the one SupraVia gateway registrar
+(`api_soc_*`, `/api/v2/soc/api_soc_*`) and MCP through
+`registerDoors` (`mcp_soc_*`) — no hand doors, no command registry,
+no parallel generator. Operations: `manage_categories`,
+`manage_referrals`, `manage_external_ads` (mcp:write),
+`get_revenue_summary`, `manage_tenants` (mcp:admin). Legacy
+command classes and the domain-tool entry are removed;
+`bizCopilotTenantCommands.ts` is archived path-mirrored. Pinned by
+`tests/supra/suprasoc/component/direct-doors.generated.contract.medium.i2.test.ts`.
+
+Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).

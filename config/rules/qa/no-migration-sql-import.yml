@@ -1,0 +1,13 @@
+id: no-migration-sql-import
+language: TypeScript
+severity: error
+message: Hand migration .sql import rejected (#8399) - only generated src/data/migrations/index.ts may import migration SQL
+files:
+  - src/**/*.ts
+ignores:
+  - src/data/migrations/index.ts
+rule:
+  pattern: import $$$ from "$SPEC"
+constraints:
+  SPEC:
+    regex: "\\.sql$"

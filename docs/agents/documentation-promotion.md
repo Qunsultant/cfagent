@@ -18,9 +18,10 @@ Any documentation created — plan, design record, process document, program
 update, close-out draft, lane document, investigation write-up — is promoted
 to GitHub **the same day**, by one of two routes:
 
-1. **Filed as an issue** (or an issue comment where the document is the
-   record for that issue), linked as a sub-issue of its program parent where
-   one exists; or
+1. **On the owner-authorized issue** the document records (an issue
+   comment where the document is the record for that issue) — never a
+   new unasked issue (owner 2026-12-26; `docs/supra/supraops.md` "No
+   unasked filing"); or
 2. **Riding the next code PR as a committed file** at its repo target path
    (for example `docs/plans/`, `docs/agents/`, `docs/supra/`). Prepared
    documents merge along with the next code PR — they are not posted as
@@ -169,8 +170,8 @@ them, and gitops §9 mirrors the template.
    made. Check (q) verifies a named document is in the same diff.
    A decision older than a day without its documentation update is
    the failure class **"unpromoted decision"** — named and
-   root-caused the day it is found (daily SupraOne proof), mechanism
-   fix made or filed the same day, exactly as §2 governs
+   root-caused the day it is found (daily SupraOne proof) and
+   reported to CEO/owner, never filed from duty, exactly as §2 governs
    unpromoted documents. Decision capture across conversations is
    tracked in #8604; this section is the per-PR enforcement, not a
    second capture home.
@@ -179,3 +180,5 @@ Rollout: the gate evaluator runs from trusted main, so check (q)
 enforces after its PR merges; the template carries both lines for
 new PRs immediately, and already-open PRs add them on their next
 push or body edit.
+
+Decision register + doc-sync decision-area rules (#8604): the register lives in `docs/supra/supraone.md` §5; decision-area doc-sync rules (generation/residency/seeds/gateway/data-layer) live in `config/doc-sync-map.json`; optimization ways suprahub-SW-24…31 live in `docs/supra/supraway.md`.

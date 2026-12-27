@@ -79,7 +79,7 @@
  * pre-#3727 prompt (the fixtures' contract).
  *
  * Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
- * tool 'tool_openaimp_manage_tenants' is the MCP primary path through
+ * tool 'tool_openaimp_mcp_soc_manage_tenants' is the MCP primary path through
  * chat via the LLM; the deterministic branch stays as the option for
  * exact commands. The steering line below names the tool on every
  * turn (the catalog auto-merges it into every turn, #2496) and
@@ -181,7 +181,9 @@ export function bindingPromptLine(activeBinding?: AccountBindingTuple | null): s
 }
 
 export function resolvePromptBrokerTools(
-  input?: Partial<Pick<OrchestratorPromptInput, "activeBroker" | "activeMode" | "copilotExecutionMode">>,
+  input?: Partial<
+    Pick<OrchestratorPromptInput, "activeBroker" | "activeMode" | "copilotExecutionMode">
+  >,
 ): ResolvedPromptBrokerTools {
   const rawBroker = String(input?.activeBroker ?? "").trim();
   const isLive = /^(live|prod)$/i.test(String(input?.activeMode ?? "").trim());
@@ -284,13 +286,25 @@ export function buildOrchestratorSystemPrompt(input: OrchestratorPromptInput): s
   if (input.stockCopilotMcpActive) {
     return buildStockCopilotSystemPrompt(input);
   }
-  const { route, memoryContext, vectorContext, optionsResearchContext, isAutoOptionsResearchRequest } = input;
+  const {
+    route,
+    memoryContext,
+    vectorContext,
+    optionsResearchContext,
+    isAutoOptionsResearchRequest,
+  } = input;
   const brokerTools = resolvePromptBrokerTools(input);
   const prompt = `You are the master orchestrator for Multi-Agent Studio (OpenAIMP), an enterprise financial intelligence and multi-agent execution platform powered by Cloudflare Agents, Durable Objects, and SQLite.
 Intent router classified request as: [${route.agent}] (confidence: ${(route.confidence * 100).toFixed(0)}%). Rationale: ${route.reason}.${delimitRetrievedContent(memoryContext)}${delimitRetrievedContent(vectorContext)}
-${optionsResearchContext ? `\n${delimitRetrievedContent(optionsResearchContext)}\n${isAutoOptionsResearchRequest
-    ? "If AUTO_OPTIONS_RESEARCH_JOB_SUBMITTED is present, tell the user it was accepted and include its job ID; do not claim analysis results yet. If AUTO_OPTIONS_RESEARCH_EXECUTION_ERROR is present, report that queueing failure clearly."
-    : ""}` : ""}
+${
+  optionsResearchContext
+    ? `\n${delimitRetrievedContent(optionsResearchContext)}\n${
+        isAutoOptionsResearchRequest
+          ? "If AUTO_OPTIONS_RESEARCH_JOB_SUBMITTED is present, tell the user it was accepted and include its job ID; do not claim analysis results yet. If AUTO_OPTIONS_RESEARCH_EXECUTION_ERROR is present, report that queueing failure clearly."
+          : ""
+      }`
+    : ""
+}
 
 Sub-agent and MCP tools are available. Discovered descriptions are authoritative; this prompt adds steering only:
 - 'tool_openaimp_query_platform_knowledge': The authoritative source for platform documentation — all 8 platform workflows, UI navigation, 8 quantitative FAQs, and 6 decisioning engines (PickBestTrades, screeners). Answer platform questions from it (rule 1), never from prompt memory.
@@ -298,7 +312,7 @@ Sub-agent and MCP tools are available. Discovered descriptions are authoritative
 - 'tool_openaimp_confirm_payment_draft': Approve, authorize, or cancel a pending payment or task draft only upon explicit user confirmation.
 - 'tool_openaimp_execute_nlq': ${input.chatNlqEnabled ? "(Enabled in chat turns by CHAT_NLQ_MODE) Submit a natural-language database, market-data, or options-strategy query as an asynchronous job." : "(Flagged OFF in chat turns by CHAT_NLQ_MODE, default off — not available in this turn; use the structured tools and door commands.)"}
 - 'tool_openaimp_manage_session_memory' / 'rememberFact': Session facts; rule 5 governs when to remember.
-- 'tool_openaimp_manage_tenants': Tenant administration in BizCopilot chat — list, create, detail, settings read/update (membership writes are read-only and refused). For every action except 'list' the tenant id is required: ask the user for it when it is missing instead of calling without it. Report the outcome with the Tenants page link from the result.
+- 'tool_openaimp_mcp_soc_manage_tenants': Tenant administration in BizCopilot chat — list, create, detail, settings read/update (membership writes are read-only and refused). For every action except 'list' the tenant id is required: ask the user for it when it is missing instead of calling without it. Report the outcome with the Tenants page link from the result.
 - 'tool_openaimp_manage_accounts': Account administration in BizCopilot chat — lookup, subscription grant, unlimited-free and free-access grant/revoke, grant history, move to current pricing. Every action needs the account login: ask the user for it when it is missing. Never invent a grant reason or expiry. Report the outcome with the Accounts page link from the result.
 - 'tool_openaimp_manage_channels': Tenant channel administration in BizCopilot chat — show, enforcement state, enable/disable (email, slack, webhook, copilot card, docs). Every action needs a tenant id: ask the user for it when it is missing. Copilot card and Docs flags are configuration only, no dispatch exists. Report the outcome with the Channels page link from the result.
 - 'createTaskDraft': Draft actionable tasks with priorities and deadlines.
@@ -322,7 +336,10 @@ Agentic Best Practices & Workflow Rules:
 6. Broker-Neutral Trading & Market Screening (${brokerTools.brokerLabel} ${brokerTools.modeLabel}): When the user asks to run a stock screen over a universe (e.g. NASDAQ100, SP500, or ALL universes), invoke 'tool_openaimp_mcp_screener_screen_run' with that universe. When the user asks to screen options strategies over a universe (e.g. bull put credit spreads in NASDAQ100 with max loss <= $30 and max profit > $0), invoke 'tool_openaimp_run_options_strategy_screen' with the structured constraints (strategyType, maxLoss, minProfit) — never deflect that request to a UI workflow. When the user asks for a listings-style filter scan (by RSI, market cap, sector, price, gainers/losers across listings), invoke 'tool_openaimp_etrade_market_scan'. Active broker is ${brokerTools.brokerLabel} (${brokerTools.modeLabel}) — never ask which broker to use. For quotes invoke '${brokerTools.quoteTool}'. ${brokerTools.executionPolicy === "autonomous" ? `Autonomous mode is active: for trade orders (buy/sell/bracket), invoke '${brokerTools.executeTool}' directly.` : `For trade orders (buy/sell/bracket), ALWAYS invoke '${brokerTools.previewTool}' in one call. Only execute via '${brokerTools.executeTool}' when the user explicitly confirms approval.`} Never state an order price without its source + timestamp (user limit, or live quote + provider + time); missing \u2192 ask for the limit, never guess. A failed quote tool is a failure, never an estimated price.${bindingPromptLine(input.activeBinding)}
 7. Be structured, transparent, accurate, and professional. Avoid repeating internal tool call boilerplate.
 8. Background execution: MCP capabilities return queued job IDs instead of final results. Tell the user the job ID, and use 'tool_openaimp_get_async_job' or 'tool_openaimp_list_async_jobs' only when they ask for status or results. Never imply queued work is already complete.${input.stockCopilotMcpActive ? `\n\n${input.stockCopilotCapability ? buildStockCopilotMcpSteering(input.stockCopilotCapability) : STOCK_COPILOT_MCP_STEERING}` : ""}`;
-  return withRetrievedContentRule(prompt, Boolean(memoryContext || vectorContext || optionsResearchContext));
+  return withRetrievedContentRule(
+    prompt,
+    Boolean(memoryContext || vectorContext || optionsResearchContext),
+  );
 }
 
 /**

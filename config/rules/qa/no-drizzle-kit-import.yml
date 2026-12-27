@@ -1,0 +1,11 @@
+id: no-drizzle-kit-import
+language: TypeScript
+severity: error
+message: drizzle-kit import rejected (#8399) - only docker entrypoint / db-evolution may invoke the tool
+files:
+  - src/**/*.ts
+rule:
+  pattern: import $$$ from "$SPEC"
+constraints:
+  SPEC:
+    regex: drizzle-kit

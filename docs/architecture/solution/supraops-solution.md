@@ -137,8 +137,9 @@ run-all executes gates automatically.
   generated mirrored contract derives the actual root from the
   registry — no hand pin. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 
-## CI integration: full verification
+## AI-DLC generative SDLC
 
+Blueprint → producer → consumption → proof is the entire generative SDLC, not a QA process. Canonical `npm run preflight` orchestrates locally (gen:check, definition validator folded into check (u), archive census folded into checks (r)/(i), Policy Gate, typecheck, affected tests); SupraOps run-all confirms validator+census in CI every PR. Parallel producers retired; journeys generated from definition (#8800), no journeys-dry wiring.
 SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only. Full-verification PR-context steps (policy, pr-preflight) derive exact PR body/title/labels from the pull_request event payload in CI (PR_BODY/PR_TITLE/PR_LABELS locally) and skip by name when no PR body file exists (#8721).
 
 ### Zero-approval closure (#8818, Mars 2026-12-26)
@@ -149,3 +150,52 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
+
+## Amendments (owner 2026-12-25, #8604)
+
+1. Design-first: this solution and the SupraOps plan
+   (`docs/plans/supraops/fully-generative-ai-sdlc-plan.md`) land before
+   pipeline code; the fleet conforms to the written design, code
+   follows. No mechanism built before its consumption boundary.
+2. Versioned definition contract: the contract is versioned, and a
+   shape change migrates every capability mechanically with generated
+   contract tests; no lane breaks one by one.
+3. Security invariant inside the contract: permission scope, HITL
+   (proposer ≠ approver), audit, and credential-reference fields are
+   definition fields; generated invariant tests fail closed. The CISO
+   proof slice plugs into the contract, not beside it.
+
+## Artifact table (#8604)
+
+| Artifact | Home | Owner | Generated from |
+| --- | --- | --- | --- |
+| Capability definition | `src/supra/<capability>/` | Capability owner; SupraOps contract | Authored once |
+| Registry entry | SupraReg | CDO pipeline | Definition |
+| Catalogue | SupraReg catalogue | CDO pipeline | Definition |
+| Census | SupraOps generation | CDO pipeline | Definition + tree |
+| Barrels | `src/supra/<capability>/index.ts` | CDO pipeline | Definition |
+| API routes | SupraVia gateway | SupraVia/CBO gateway slice | Definition |
+| MCP tools | SupraVia gateway | SupraVia/CBO gateway slice | Definition |
+| OpenAPI document | SupraVia gateway | SupraVia | Definition |
+| Client types/client | SupraExp consumption | CPO collaborator | Definition |
+| Zod schemas | Capability doors | Capability owner | Drizzle table via drizzle-zod |
+| Door validation | Hono gateway | SupraVia | Zod schema (`@hono/zod-validator`) |
+| Tests | `tests/supra/<capability>/` | Capability lane; SupraIVV verdict | Definition + fixtures |
+| Documentation | `docs/supra/`, `docs/index.md` listing | Capability owner | Definition + decision register |
+| Doc-sync map | `config/doc-sync-map.json` | SupraOps | Definition (target; hand rows until generated) |
+| CI selection | SupraOps CI | SupraOps/SupraIVV | Definition + change graph |
+| Drift gate verdict | Policy Gate / CI | SupraOps; CISO invariant | Generated vs committed diff |
+| Security proof | SupraSec proof case | CISO collaborator | Definition permission fields |
+| Gateway validation schema | SupraVia gateway | CBO collaborator | Same schema object |
+| Copilot MCP-client | SupraSyn/Copilot | CAIO collaborator | MCP protocol catalogue |
+| Edge configuration | API Shield config | SupraOps; SupraSec quota | Definition |
+| Duty proof census | SupraOne daily proof | Duty lead | Census deltas |
+
+Generation never widens auth/permission scope, drops HITL
+(proposer ≠ approver), creates a live-order path outside SupraExe,
+or carries credentials beyond SupraSec references. SupraAud records
+allow and deny. Fail closed: missing verdict is pending/failure,
+never pass. Every PR declares `SupraWays:`; Policy Gate fails a
+missing declaration by name. #CISO-bhdm
+
+Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.
