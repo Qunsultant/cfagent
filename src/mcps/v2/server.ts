@@ -50,7 +50,12 @@ import {
   registerStockCopilotMcpTools,
   STOCK_COPILOT_MCP_TOOL_METADATA,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
-import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
+import {
+  registerSupraSocBizMcpTools,
+  registerSupraSocMcpTools,
+  SUPRASOC_BIZ_MCP_TOOL_METADATA,
+  SUPRASOC_MCP_TOOL_METADATA,
+} from "@supra/soc";
 import {
   registerOptionsMcpTools,
   OPTIONS_MCP_TOOL_METADATA,
@@ -99,6 +104,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // derived from its operations registry (#7466; mcp:admin gate in
   // SupraSec, metadata scope is the v2 read/write axis).
   ...SUPRASOC_MCP_TOOL_METADATA,
+  ...SUPRASOC_BIZ_MCP_TOOL_METADATA,
   ...OPTIONS_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
@@ -354,6 +360,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // SupraSoc BizCopilot tools direct-registered from the capability
   // home (#7466, #7793 — never platform commands).
   registerSupraSocMcpTools(server, env, caller);
+  registerSupraSocBizMcpTools(server, env, caller);
   // mcp_options_* generated from the one options registry (#8031).
   registerOptionsMcpTools(server, env, caller);
 

@@ -258,7 +258,7 @@ export const REST_APIS_CATALOG: RestEndpointMeta[] = [
       "id": 1,
       "method": "tools/call",
       "params": {
-        "name": "get_revenue_summary",
+        "name": "mcp_soc_get_revenue_summary",
         "arguments": {}
       }
     }

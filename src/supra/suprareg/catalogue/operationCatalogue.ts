@@ -49,7 +49,7 @@ import {
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
-import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
+import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
@@ -202,6 +202,26 @@ const socOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const socBizOperations = (): OperationDeclaration[] =>
+  // Uniform fields live on the one definition in the door home
+  // (#7793); this catalogue reads them, never restates them.
+  SUPRASOC_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
+
 const optionsCopilotOperations = (): OperationDeclaration[] =>
   OPTIONS_COPILOT_OPERATIONS.map((op) =>
     defineOperation({
@@ -304,6 +324,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRALIN_OPERATION_DECLARATIONS,
   ...docOperations(),
   ...socOperations(),
+  ...socBizOperations(),
   ...optionsCopilotOperations(),
   ...stockCopilotOperations(),
   ...tradingOperations(),

@@ -32,6 +32,7 @@ import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
 import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
 import { registerV2SupraDocRoutes } from "@supra/doc";
+import { registerV2SupraSocRoutes } from "@supra/soc";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
@@ -82,6 +83,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraPubRoutes(app);
   registerV2SupraTikRoutes(app);
   registerV2SupraTapRoutes(app);
+  registerV2SupraSocRoutes(app, V2ErrorSchema);
   registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
   registerV2SupraSetSettingsRoutes(app);
@@ -94,7 +96,12 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
 
   // Unified MCP catalog endpoint spanning `/mcp/v2`, `/mcp`, and `/mcp/scanner`.
   const V2McpCatalogResponseSchema = z.object({
-    server: z.object({ name: z.string(), title: z.string(), version: z.string(), protocolVersion: z.string() }),
+    server: z.object({
+      name: z.string(),
+      title: z.string(),
+      version: z.string(),
+      protocolVersion: z.string(),
+    }),
     tools: z.array(z.record(z.string(), z.unknown())),
     resources: z.array(z.unknown()),
     prompts: z.array(z.unknown()),

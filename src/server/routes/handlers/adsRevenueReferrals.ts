@@ -27,7 +27,7 @@ import type { Env } from "../../../types";
 import type { MarketplacePorts } from "../../../data/marketplacePorts";
 import { createMarketplacePorts } from "../../../data/createMarketplacePorts";
 import type { DatabaseORM } from "../../../orm";
-import { runRestTool } from "./restToolBridge";
+import { getRevenueSummary } from "@supra/soc";
 import { resolveAdsTier, resolveServerAdsConfig } from "../../../services/adsTier";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
@@ -74,7 +74,7 @@ export interface AdsRevenueReferralsRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   /**
    * Issue #2022: the caller's VERIFIED tier attribute, when the
@@ -112,15 +112,14 @@ function resolveRouteMode(
   universal: UniversalEnvContext | undefined,
   deps: AdsRevenueReferralsRouteDeps,
   domain: AdsRevenueDomain,
-  run: unknown
+  run: unknown,
 ): AdsRevenueMode {
   const switchName = ADS_REVENUE_SWITCHES[domain];
   const resolved = resolveAdsRevenueMode(
     levelsFromOutcome(
-      universalModesOf(
-        universal,
-        deps.env as Record<string, unknown> | undefined,
-      ).adsRevenue[domain],
+      universalModesOf(universal, deps.env as Record<string, unknown> | undefined).adsRevenue[
+        domain
+      ],
       run,
     ),
   );
@@ -249,7 +248,8 @@ export async function handleAdsRevenueReferralsRoutes(
   // #1721: value contract switched by CATEGORIES_MODE (default route);
   // list ordering is identical in both modes (sort_order ASC).
   if (path.endsWith("/categories")) {
-    const mp = await (deps.getOrm?.()?.marketplacePorts() ?? createMarketplacePorts(resolveAgentDbBinding(deps.env)));
+    const mp = await (deps.getOrm?.()?.marketplacePorts() ??
+      createMarketplacePorts(resolveAgentDbBinding(deps.env)));
 
     if (request.method === "GET") {
       try {
@@ -262,13 +262,19 @@ export async function handleAdsRevenueReferralsRoutes(
           message: `[ads] fetch categories failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to fetch categories", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to fetch categories", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
     if (request.method === "POST") {
       try {
-        const body = (await request.json().catch(() => ({}))) as Partial<CategoryRecord> & { id?: string; mode?: unknown };
+        const body = (await request.json().catch(() => ({}))) as Partial<CategoryRecord> & {
+          id?: string;
+          mode?: unknown;
+        };
         const mode = resolveRouteMode(universal, deps, "categories", runModeOf(body, url));
         const name = (body.name || "").trim();
         if (!name) {
@@ -312,7 +318,10 @@ export async function handleAdsRevenueReferralsRoutes(
           message: `[ads] save category failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to save category", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to save category", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
@@ -337,21 +346,25 @@ export async function handleAdsRevenueReferralsRoutes(
           message: `[ads] delete category failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to delete category", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to delete category", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
   }
 
   // Revenue Management Summary API
-  // #1644: executed through the get_revenue_summary command — the route
+  // #7793: executed through the SupraSoc core directly (the
+  // get_revenue_summary registry command is retired) — the route
   // keeps only its response passthrough and error mapping.
   if (path.endsWith("/revenue") && request.method === "GET") {
     try {
-      const summary = await runRestTool("get_revenue_summary", {}, {
+      const summary = await getRevenueSummary({
         orm: deps.getOrm?.(),
         sessionId,
-        env: deps.env,
-        audit: (type, agent, payload) => deps.audit(type, agent, payload),
+        env: deps.env as never,
+        audit: (type, agent, payload) => deps.audit(type, agent as never, payload),
       });
       return Response.json(summary);
     } catch (err) {
@@ -361,7 +374,10 @@ export async function handleAdsRevenueReferralsRoutes(
         message: `[ads] calculate revenue failed: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
       });
-      return Response.json({ error: "Failed to calculate revenue", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+      return Response.json(
+        { error: "Failed to calculate revenue", code: "FAILURE_UNEXPECTED_ERROR" },
+        { status: 500 },
+      );
     }
   }
 
@@ -369,7 +385,8 @@ export async function handleAdsRevenueReferralsRoutes(
   // #1721: value contract switched by EXTERNAL_ADS_MODE (default
   // route: cpm 15.0 / cpc 1.25, initial impression, 3dp/2dp rounding).
   if (path.endsWith("/external-ads")) {
-    const mp = await (deps.getOrm?.()?.marketplacePorts() ?? createMarketplacePorts(resolveAgentDbBinding(deps.env)));
+    const mp = await (deps.getOrm?.()?.marketplacePorts() ??
+      createMarketplacePorts(resolveAgentDbBinding(deps.env)));
 
     if (request.method === "GET") {
       // Issue #2022: a Subscribed caller is served nothing — the
@@ -389,13 +406,19 @@ export async function handleAdsRevenueReferralsRoutes(
           message: `[ads] fetch external ads failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to fetch external ads", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to fetch external ads", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
     if (request.method === "POST") {
       try {
-        const body = (await request.json().catch(() => ({}))) as Partial<ExternalAdRecord> & { id?: string; mode?: unknown };
+        const body = (await request.json().catch(() => ({}))) as Partial<ExternalAdRecord> & {
+          id?: string;
+          mode?: unknown;
+        };
         const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
         const title = (body.title || "").trim();
         const targetUrl = (body.targetUrl || "").trim();
@@ -411,13 +434,19 @@ export async function handleAdsRevenueReferralsRoutes(
           // route update is refused (the HTTP mapping of the MCP
           // `Unsupported action: update` throw) instead of writing.
           if (mode === "mcp") {
-            return Response.json({ error: "External ad update is not supported in mcp mode" }, { status: 400 });
+            return Response.json(
+              { error: "External ad update is not supported in mcp mode" },
+              { status: 400 },
+            );
           }
           const existing = await mp.externalAds.findById(body.id);
           if (!existing) {
             return Response.json({ error: "Ad not found" }, { status: 404 });
           }
-          const updated = await mp.externalAds.update(body.id, externalAdUpdatePatch(existing, body));
+          const updated = await mp.externalAds.update(
+            body.id,
+            externalAdUpdatePatch(existing, body),
+          );
           ad = updated || existing;
           deps.audit("external_ad.updated", "orchestrator", { id: ad.id, title: ad.title });
         } else {
@@ -441,7 +470,10 @@ export async function handleAdsRevenueReferralsRoutes(
           message: `[ads] save external ad failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to save external ad", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to save external ad", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
   }
@@ -457,7 +489,8 @@ export async function handleAdsRevenueReferralsRoutes(
       const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await (deps.getOrm?.()?.marketplacePorts() ?? createMarketplacePorts(resolveAgentDbBinding(deps.env)));
+        const mp = await (deps.getOrm?.()?.marketplacePorts() ??
+          createMarketplacePorts(resolveAgentDbBinding(deps.env)));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newImpressions = ad.impressions + 1;
@@ -466,14 +499,21 @@ export async function handleAdsRevenueReferralsRoutes(
             impressions: newImpressions,
             earnings: newEarnings,
           });
-          return Response.json({ success: true, impressions: newImpressions, earnings: newEarnings });
+          return Response.json({
+            success: true,
+            impressions: newImpressions,
+            earnings: newEarnings,
+          });
         }
         // #1721: mcp mode maps the command's not-found throw to 404.
         if (mode === "mcp") {
           return Response.json({ error: `Ad ${id} not found` }, { status: 404 });
         }
       } else if (mode === "mcp") {
-        return Response.json({ error: "Ad id is required for impression recording" }, { status: 400 });
+        return Response.json(
+          { error: "Ad id is required for impression recording" },
+          { status: 400 },
+        );
       }
       return Response.json({ success: false });
     } catch {
@@ -491,7 +531,8 @@ export async function handleAdsRevenueReferralsRoutes(
       const mode = resolveRouteMode(universal, deps, "externalAds", runModeOf(body, url));
       const id = body.id;
       if (id) {
-        const mp = await (deps.getOrm?.()?.marketplacePorts() ?? createMarketplacePorts(resolveAgentDbBinding(deps.env)));
+        const mp = await (deps.getOrm?.()?.marketplacePorts() ??
+          createMarketplacePorts(resolveAgentDbBinding(deps.env)));
         const ad = await mp.externalAds.findById(id);
         if (ad) {
           const newClicks = ad.clicks + 1;
@@ -500,7 +541,11 @@ export async function handleAdsRevenueReferralsRoutes(
             clicks: newClicks,
             earnings: newEarnings,
           });
-          deps.audit("external_ad.clicked", "orchestrator", { id, clicks: newClicks, earnings: newEarnings });
+          deps.audit("external_ad.clicked", "orchestrator", {
+            id,
+            clicks: newClicks,
+            earnings: newEarnings,
+          });
           return Response.json({ success: true, clicks: newClicks, earnings: newEarnings });
         }
         if (mode === "mcp") {
@@ -549,8 +594,7 @@ export async function handleReferralsAdsRoutes(
   // marketplace tables (banner-config) keep not touching the
   // ORM at all, exactly as before.
   const marketplace = () =>
-    deps.getOrm?.()?.marketplacePorts() ??
-    createMarketplacePorts(resolveAgentDbBinding(deps.env));
+    deps.getOrm?.()?.marketplacePorts() ?? createMarketplacePorts(resolveAgentDbBinding(deps.env));
 
   if (path.endsWith("/referrals")) {
     const mp = await marketplace();
@@ -570,7 +614,10 @@ export async function handleReferralsAdsRoutes(
           message: `[ads] fetch referrals failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to fetch referrals", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to fetch referrals", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
@@ -608,7 +655,17 @@ export async function handleReferralsAdsRoutes(
         deps.audit("referral.created", "orchestrator", { id, title, targetUrl });
         return Response.json({
           success: true,
-          referral: { id, userLogin: sessionId, title, url: targetUrl, category, rewardText, clicks: 0, signups: 0, createdAt: now },
+          referral: {
+            id,
+            userLogin: sessionId,
+            title,
+            url: targetUrl,
+            category,
+            rewardText,
+            clicks: 0,
+            signups: 0,
+            createdAt: now,
+          },
         });
       } catch (err) {
         // #5606 (G-3): no raw store text reaches the client;
@@ -617,7 +674,10 @@ export async function handleReferralsAdsRoutes(
           message: `[ads] save referral link failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to save referral link", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to save referral link", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
@@ -647,7 +707,10 @@ export async function handleReferralsAdsRoutes(
           message: `[ads] delete referral failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to delete referral", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to delete referral", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
   }
@@ -660,7 +723,10 @@ export async function handleReferralsAdsRoutes(
       if (mode === "mcp") {
         // MCP missing-id / not-found semantics, HTTP-mapped.
         if (!body.id) {
-          return Response.json({ error: "Referral id is required for track_click" }, { status: 400 });
+          return Response.json(
+            { error: "Referral id is required for track_click" },
+            { status: 400 },
+          );
         }
         const existing = await mp.referrals.findById(body.id);
         if (!existing) {
@@ -695,7 +761,8 @@ export async function handleReferralsAdsRoutes(
         {
           id: "ad_workers_ai",
           title: "Cloudflare Workers AI",
-          tagline: "Run state-of-the-art models (GLM-4.7, Llama 3.3) on serverless GPUs with zero cold starts.",
+          tagline:
+            "Run state-of-the-art models (GLM-4.7, Llama 3.3) on serverless GPUs with zero cold starts.",
           sponsor: "Cloudflare",
           badge: "FLAGSHIP PARTNER",
           url: "https://developers.cloudflare.com/workers-ai/",
@@ -708,7 +775,8 @@ export async function handleReferralsAdsRoutes(
         {
           id: "ad_ai_search",
           title: "Cloudflare AI Search",
-          tagline: "Build enterprise RAG pipelines with native auto-chunking, Vectorize indexes, and real-time semantic retrieval.",
+          tagline:
+            "Build enterprise RAG pipelines with native auto-chunking, Vectorize indexes, and real-time semantic retrieval.",
           sponsor: "Cloudflare AI",
           badge: "FEATURED TOOL",
           url: "https://developers.cloudflare.com/ai-search/",
@@ -721,7 +789,8 @@ export async function handleReferralsAdsRoutes(
         {
           id: "ad_durable_objects",
           title: "Durable Objects SQLite",
-          tagline: "Strongly consistent transactional databases running natively at the edge for stateful AI agents.",
+          tagline:
+            "Strongly consistent transactional databases running natively at the edge for stateful AI agents.",
           sponsor: "Cloudflare Platform",
           badge: "INFRASTRUCTURE",
           url: "https://developers.cloudflare.com/durable-objects/",
@@ -734,7 +803,8 @@ export async function handleReferralsAdsRoutes(
         {
           id: "ad_openaimp",
           title: "OpenAIMP Agent Studio",
-          tagline: "Scale autonomous multi-agent workflows with real-time LLM Judge routing and persistent memory.",
+          tagline:
+            "Scale autonomous multi-agent workflows with real-time LLM Judge routing and persistent memory.",
           sponsor: "OpenAIMP",
           badge: "SPONSOR",
           url: "https://agent.openaimp.com",
@@ -823,7 +893,10 @@ export async function handleReferralsAdsRoutes(
           message: `[ads] fetch ads failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to fetch ads", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to fetch ads", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
 
@@ -868,7 +941,19 @@ export async function handleReferralsAdsRoutes(
         deps.audit("ad.submitted", "orchestrator", { id, title, sponsor });
         return Response.json({
           success: true,
-          ad: { id, title, tagline, sponsor, badge, url: targetUrl, ctaText, accentColor, impressions: 1, clicks: 0, createdAt: now },
+          ad: {
+            id,
+            title,
+            tagline,
+            sponsor,
+            badge,
+            url: targetUrl,
+            ctaText,
+            accentColor,
+            impressions: 1,
+            clicks: 0,
+            createdAt: now,
+          },
         });
       } catch (err) {
         // #5606 (G-3): no raw store text reaches the client;
@@ -877,7 +962,10 @@ export async function handleReferralsAdsRoutes(
           message: `[ads] submit ad failed: ${err instanceof Error ? err.message : String(err)}`,
           error: err instanceof Error ? err.message : String(err),
         });
-        return Response.json({ error: "Failed to submit ad", code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
+        return Response.json(
+          { error: "Failed to submit ad", code: "FAILURE_UNEXPECTED_ERROR" },
+          { status: 500 },
+        );
       }
     }
   }

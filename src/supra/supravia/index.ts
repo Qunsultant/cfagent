@@ -31,6 +31,7 @@ export {
 export {
   registerGatewayOperations,
   type GatewayInputResult,
+  type GatewayCaller,
   type GatewayOperation,
   type GatewayRegistrarDeps,
 } from "./doors/gatewayRegistrar";

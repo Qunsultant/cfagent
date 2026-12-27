@@ -36,7 +36,9 @@
  * registry owns its schemas), Low Coupling / High Cohesion.
  *
  * Identity comes only from the verified caller the existing
- * caller middleware resolved upstream; the registrar never
+ * caller middleware resolved upstream; the registrar passes
+ * that verified caller (login + principal kind only) to the
+ * handler so identity/audit/tenant gates stay lossless, never
  * trusts client-supplied identity, never sees secrets, and
  * refuses duplicate method+path declarations at registration
  * (fail closed, never a silently shadowed route). Credentials
@@ -45,7 +47,7 @@
  */
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import type { z } from "zod";
-import { DoorDeclarationError, type DoorMethod } from "./defineDoor";
+import { DoorDeclarationError, type DoorDeclaration, type DoorMethod } from "./defineDoor";
 
 /**
  * One generated operation definition, as a capability registry
@@ -53,6 +55,12 @@ import { DoorDeclarationError, type DoorMethod } from "./defineDoor";
  * zod-parsed input record; its result is zod-parsed against
  * outputSchema before it leaves the gateway.
  */
+/** Verified caller threaded to the handler (identity only). */
+export interface GatewayCaller {
+  userLogin: string;
+  principalKind?: string;
+}
+
 export interface GatewayOperation<E> {
   method: DoorMethod;
   /** API path under /api/v2/, recorded as declared. */
@@ -62,13 +70,56 @@ export interface GatewayOperation<E> {
   inputSchema: z.ZodTypeAny;
   /** Field-level zod output contract. */
   outputSchema: z.ZodTypeAny;
-  handler: (env: E, input: Record<string, unknown>) => Promise<unknown>;
+  handler: (env: E, input: Record<string, unknown>, caller: GatewayCaller) => Promise<unknown>;
+}
+
+/**
+ * Uniform generator/gateway projection of defineDoor declarations,
+ * derived once here in the definition home: capability files
+ * declare operations once and never restate the retired
+ * scope/inputSchema/outputSchema/handler entry shape (#8716).
+ * The handler adapts the named service to the gateway call shape
+ * (env, input, verified caller) via the injected context factory.
+ */
+export interface ProjectedDoorOperation<E, C, O> extends GatewayOperation<E> {
+  capability: string;
+  slug: string;
+  operation: string;
+  apiName: string;
+  mcpName: string;
+  source: string;
+  scope: "read" | "write";
+  permissionScope: string;
+  definition: DoorDeclaration<unknown, O, C>;
+}
+
+export function projectDoorOperations<E, C, O>(
+  definitions: readonly DoorDeclaration<unknown, O, C>[],
+  contextFor: (env: E, caller: GatewayCaller) => C,
+  outputSchema: z.ZodTypeAny,
+): readonly ProjectedDoorOperation<E, C, O>[] {
+  return definitions.map((definition) => ({
+    capability: definition.capability,
+    slug: definition.slug,
+    operation: definition.operation,
+    apiName: definition.apiName,
+    mcpName: definition.mcpName,
+    source: definition.source,
+    description: definition.description,
+    scope: definition.scope,
+    permissionScope: "scope" in definition.permission ? definition.permission.scope : "mcp:write",
+    method: definition.method,
+    path: definition.path,
+    inputSchema: definition.inputSchema,
+    outputSchema,
+    handler: (env, input, caller) => definition.service.execute(input, contextFor(env, caller)),
+    definition,
+  }));
 }
 
 /** Door-input transport result (the injected readInput port). */
 export type GatewayInputResult =
-  | { ok: true; input: Record<string, unknown> }
-  | { ok: false; error: string };
+  { ok: true; input: Record<string, unknown> } | { ok: false; error: string };
 
 export interface GatewayRegistrarDeps {
   /** OpenAPI tags for every generated operation in this family. */
@@ -107,9 +158,7 @@ export function registerGatewayOperations<
   operations: readonly GatewayOperation<E>[],
   deps: GatewayRegistrarDeps,
 ): void {
-  const requestBodyMethods = new Set<DoorMethod>(
-    deps.requestBodyMethods ?? ["post"],
-  );
+  const requestBodyMethods = new Set<DoorMethod>(deps.requestBodyMethods ?? ["post"]);
   const seen = new Set<string>();
   for (const op of operations) {
     const routeKey = `${op.method} ${op.path}`;
@@ -120,6 +169,44 @@ export function registerGatewayOperations<
     }
     seen.add(routeKey);
 
+    if (requestBodyMethods.has(op.method)) {
+      // Malformed JSON never reaches the handler or validation
+      // hook (the zod-openapi validator answers plain text).
+      // Shape it once here, caller-presence first, on a clone so
+      // the validator still consumes the original body.
+      app.use(op.path, async (c, next) => {
+        if (c.req.method.toLowerCase() !== op.method) return next();
+        if (!c.get("caller")) {
+          return c.json(
+            {
+              ok: false as const,
+              code: "unauthenticated",
+              error: "Authentication required.",
+            },
+            401,
+          );
+        }
+        const text = await c.req.raw
+          .clone()
+          .text()
+          .catch(() => "");
+        if (text.trim() !== "") {
+          try {
+            JSON.parse(text);
+          } catch {
+            return c.json(
+              {
+                ok: false as const,
+                code: "invalid_json",
+                error: "Request body is not valid JSON.",
+              },
+              400,
+            );
+          }
+        }
+        return next();
+      });
+    }
     app.openapi(
       createRoute({
         method: op.method,
@@ -159,7 +246,8 @@ export function registerGatewayOperations<
         },
       }),
       async (c) => {
-        if (!c.get("caller")) {
+        const caller = c.get("caller") as GatewayCaller | null;
+        if (!caller) {
           return c.json(
             {
               ok: false as const,
@@ -169,7 +257,15 @@ export function registerGatewayOperations<
             401,
           );
         }
-        const parsedInput = await deps.readInput(c.req.raw);
+        // The zod-openapi validator already consumed + validated
+        // a declared JSON body; re-reading the raw body throws
+        // ("Body is unusable"). Prefer the validated value and
+        // fall back to the transport port for bodyless methods.
+        const validated = (c.req as { valid?: (target: string) => unknown }).valid?.("json");
+        const parsedInput =
+          validated !== undefined
+            ? { ok: true as const, input: validated as Record<string, unknown> }
+            : await deps.readInput(c.req.raw);
         if (parsedInput.ok === false) {
           return c.json(
             {
@@ -182,7 +278,7 @@ export function registerGatewayOperations<
         }
         const input = op.inputSchema.parse(parsedInput.input);
         const output = op.outputSchema.parse(
-          await op.handler(c.env, input as Record<string, unknown>),
+          await op.handler(c.env, input as Record<string, unknown>, caller),
         );
         return c.json(output, 200);
       },
