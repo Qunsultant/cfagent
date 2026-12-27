@@ -11,7 +11,7 @@ scripts/metrics/measure-startup.config.json
 config/infra/pulumi/package.json
 config/infra/pulumi/tsconfig.json
 scripts/generate/generate-openapi-types.mjs
-scripts/generate/generate-operations.mjs
+scripts/generate/operations/generate-operations.mjs
 scripts/supraops/run-all.mjs
 src/client/v2/apiClient.ts
 src/client/v2/operationClient.generated.ts

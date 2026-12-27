@@ -430,7 +430,7 @@ The superseded operation-generation branches (#8072, #8005) are absorbed
 by preservation, not by landing their door-era surface: every functional
 file not already absorbed on main is preserved path-mirrored under
 `archive/` (zero-live) with a superseded-by marker naming the one
-generator (`scripts/generate/generate-operations.mjs`), the generated
+generator (`scripts/generate/operations/generate-operations.mjs`), the generated
 mirrored parity suite, or the live successor file. The survivor remains
 one definition + one Zod schema generating API/MCP/OpenAPI/client/
 SupraReg seed through the one generator, with the legacy remainder
