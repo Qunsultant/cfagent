@@ -228,7 +228,7 @@ coordination — not per-path review.
 |---|---|---|
 | `.github/` (workflows, ruleset-adjacent files) | Fleet delivery machinery (TekHub-stewarded) | Policy Gate + census pin (`tests/cicd_docs_census.test.ts`); workflow files land via the web-UI path |
 | `config/ci/enrollment.json`, `config/watchdogs.json` | Fleet delivery machinery (TekHub-stewarded) | Census pin (every key documented here); read from default branch |
-| `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556) |
+| `scripts/ci/` | Fleet delivery machinery (TekHub-stewarded) | Policy Gate evaluates from trusted `origin/main` (#2556); check (i) already-archived allowance also pairs a deleted `archive/archive/X` double-archive copy with its single-archive home `archive/X` on head (#7827) |
 | `docs/agents/` (incl. `gitops.md`); this file (`docs/architecture/domains/cicd/machinery-reference.md`) | Fleet (gitops is the single home for delivery rules, §22) | Policy Gate docs-scope check; census pin for this file |
 | `AGENTS.md` | Fleet | Pointer file only; gitops.md governs |
 | `src/config/environment.config.json` | TekHub (CTO) | CI gates |
