@@ -20,6 +20,19 @@
  * sandbox harness (fetch-free by construction).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 import { readFileSync } from "node:fs";
 
 vi.mock("@cloudflare/ai-chat", () => {
@@ -70,7 +83,6 @@ import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
 import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { DatabaseORM } from "../src/orm";
-import { DraftPaymentCommand, ConfirmPaymentDraftCommand } from "../src/mcps/openaimp/commands";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 
@@ -361,7 +373,7 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
 
   it("omitted description keeps the generic caller-derived default (MCP behavior unchanged)", async () => {
     const { context } = makeCtx();
-    const result = await new DraftPaymentCommand().execute(
+    const result = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "sandbox" } as any,
       context,
     );
@@ -370,7 +382,7 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
 
   it("EXPLICITLY empty description stays empty (was: overridden by the generic default)", async () => {
     const { context } = makeCtx();
-    const result = await new DraftPaymentCommand().execute(
+    const result = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any,
       context,
     );
@@ -379,7 +391,7 @@ describe("DraftPaymentCommand description handling (#514, #1690)", () => {
 
   it("supplied description passes through unchanged", async () => {
     const { context } = makeCtx();
-    const result = await new DraftPaymentCommand().execute(
+    const result = await payOp("draft_payment").execute(
       {
         amount: 25,
         customer: "Acme Corp",
@@ -408,7 +420,7 @@ describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
   };
 
   const seedDraft = async (context: McpToolContext) => {
-    const out = await new DraftPaymentCommand().execute(
+    const out = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "" } as any,
       context,
     );
@@ -417,7 +429,7 @@ describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
 
   it("missing draft throws not-found for approved AND rejected (route maps this to 404)", async () => {
     const { context } = makeCtx({});
-    const cmd = new ConfirmPaymentDraftCommand();
+    const cmd = payOp("confirm_payment_draft");
     await expect(
       cmd.execute({ draftId: "pay_missing", decision: "approved" }, context),
     ).rejects.toThrow(/not found/);
@@ -436,7 +448,7 @@ describe("ConfirmPaymentDraftCommand contract (#1690)", () => {
     };
     const { context, auditMock } = makeCtx(facade);
     const draftId = await seedDraft(context);
-    const cmd = new ConfirmPaymentDraftCommand();
+    const cmd = payOp("confirm_payment_draft");
     await cmd.execute({ draftId, decision: "approved" }, context);
     const confirmed = auditMock.mock.calls.find((c) => c[0] === "payment.confirmed");
     expect(confirmed).toBeDefined();
@@ -526,8 +538,8 @@ describe("Confirm-time gateway payload (#514 intent, moved with the checkout to 
 describe("Source pins (#1690, updated by #1711)", () => {
   it("the hitl create/confirm routes delegate to the shared platform commands; payment.created exists ONLY in the immediate-mode branch (#1711, #6769)", () => {
     const routes = src("server/routes/handlers/payments.ts");
-    expect(routes).toContain('executeDomainMcpTool("draft_payment"');
-    expect(routes).toContain('executeDomainMcpTool("confirm_payment_draft"');
+    expect(routes).toContain('executeSupraPayTool(\n        "draft_payment"');
+    expect(routes).toContain('executeSupraPayTool(\n          "confirm_payment_draft"');
     // #1711: payment.created is restored for immediate mode only — the
     // hitl path still emits payment.awaiting_confirmation via the
     // command, never payment.created. The old blanket
