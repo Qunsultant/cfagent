@@ -35,7 +35,16 @@ name: Policy Gate
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+    types:
+      [
+          opened,
+        synchronize,
+        reopened,
+        ready_for_review,
+        labeled,
+        unlabeled,
+        edited,
+      ]
     branches: [main]
   merge_group:
 
@@ -90,5 +99,3 @@ jobs:
 
       - name: Baseline regen gate (#8399)
         run: node scripts/data/regenerate-baseline.mjs --check --base origin/main
-
-
