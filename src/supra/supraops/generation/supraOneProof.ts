@@ -82,7 +82,12 @@ export function deriveSupraOneProof(
   if (evidenceRecordGaps.length > 0)
     failures.push(`evidence-record gaps: ${evidenceRecordGaps.length}`);
   const deltaVsPrior: Record<string, number> | null = prior
-    ? Object.fromEntries(RATCHET.map((k) => [k, fullCounts[k] - (prior[k] ?? 0)]))
+    ? Object.fromEntries(
+        RATCHET.filter((k) => typeof prior[k] === "number").map((k) => [
+          k,
+          fullCounts[k] - prior[k],
+        ]),
+      )
     : null;
   if (deltaVsPrior) {
     for (const k of RATCHET) {

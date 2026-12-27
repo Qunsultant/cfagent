@@ -2,22 +2,17 @@
   "generator": "supraone-proof",
   "verdict": "FAIL",
   "counts": {
-    "entries": 609,
-    "marked": 101,
+    "successorLess": 526,
     "unmarked": 508,
-    "missingSuccessor": 19,
-    "successorLess": 527,
+    "missingSuccessor": 18,
     "deprecatedSuccessor": 21,
-    "duplicateGroups": 2,
     "duplicateExtra": 2,
-    "archiveEqualsLive": 0,
-    "evidenceRecordGaps": 101
+    "archiveEqualsLive": 0
   },
   "deltaVsPrior": null,
   "failures": [
-    "successor-less archive entries: 527 (unnamed survivor fails the proof)",
+    "successor-less archive entries: 526 (unnamed survivor fails the proof)",
     "deprecated successors: 21",
-    "duplicate archive copies: 2 extra",
-    "evidence-record gaps: 101"
+    "duplicate archive copies: 2 extra"
   ]
 }

@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { census } from "../ci/archive-census.mjs";
+import { generatedOutputMatches } from "./generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
@@ -51,12 +52,24 @@ try {
     : null;
   const proof = deriveSupraOneProof(current, current.detail.evidenceRecordGaps, prior);
   if (process.argv.includes("--json")) console.log(JSON.stringify(proof, null, 2));
+  // Artifact summary carries the baseline ratchet metrics only;
+  // the full named proof (entries/marked/evidence gaps) is --json.
+  const summaryCounts = Object.fromEntries(
+    [
+      "successorLess",
+      "unmarked",
+      "missingSuccessor",
+      "deprecatedSuccessor",
+      "duplicateExtra",
+      "archiveEqualsLive",
+    ].map((k) => [k, proof.counts[k]]),
+  );
   const summary = {
     generator: proof.generator,
     verdict: proof.verdict,
-    counts: proof.counts,
+    counts: summaryCounts,
     deltaVsPrior: proof.deltaVsPrior,
-    failures: proof.failures,
+    failures: proof.failures.filter((f) => !f.startsWith("evidence-record gaps")),
   };
   const content = `${JSON.stringify(summary, null, 2)}\n`;
   const ratchet = supraOneProofRatchetFailures(proof);
@@ -70,7 +83,10 @@ try {
     const committed = onDisk ? JSON.parse(onDisk) : null;
     const drift =
       !committed ||
-      JSON.stringify(committed.counts) !== JSON.stringify(summary.counts) ||
+      !generatedOutputMatches(
+        JSON.stringify(committed.counts),
+        JSON.stringify(summary.counts),
+      ) ||
       committed.verdict !== summary.verdict;
     if (drift) {
       console.error(
