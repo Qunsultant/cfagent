@@ -1,7 +1,7 @@
 # Token tiers + Rule of Three + anti-drift audit (#3833)
 
 Measured on main `17758ad` (post-#3830 merge), 2026-12-01. Auditor:
-`node scripts/qa/token-tiers-audit.mjs`. Baseline:
+`node scripts/qa/tokens/token-tiers-audit.mjs`. Baseline:
 `tests/token_tiers_baseline_3833.json` (zero violations). Gates:
 `tests/token_tiers_gate_3833.test.ts`,
 `tests/rule_of_three_survivors_3833.test.ts`,

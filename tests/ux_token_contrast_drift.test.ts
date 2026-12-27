@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * UX token contrast + mirror-drift enforcement (#677, slice 2).
  *
  * Two design-token invariants used to run only when a human remembered:
- *   - `node scripts/qa/token-contrast.mjs` — the WCAG AA audit of the
+ *   - `node scripts/qa/tokens/token-contrast.mjs` — the WCAG AA audit of the
  *     semantic foreground/surface pairs in src/client/tokens.css. It is
  *     report-only (exit 0 even with failures), so an AA regression could
  *     land silently.
@@ -18,10 +18,10 @@ import { describe, expect, it } from "vitest";
  *
  * The computation mirrors the two scripts — the same pattern the
  * coverage gate (#470/#476/#677 slice 1) uses with
- * scripts/qa/token-coverage.mjs: the suite reimplements rather than shells
+ * scripts/qa/tokens/token-coverage.mjs: the suite reimplements rather than shells
  * out (no test in this repo spawns a process). Mirror drift between
  * test and script is itself pinned: the pair list is extracted from
- * scripts/qa/token-contrast.mjs and the section markers from
+ * scripts/qa/tokens/token-contrast.mjs and the section markers from
  * scripts/generate/gen-design-tokens.mjs, and any divergence fails here loudly.
  *
  * Manual review: the audit cannot compute a ratio when the background
@@ -42,7 +42,7 @@ const AA_TEXT_RATIO = 4.5; // WCAG 2.1 AA for normal text; mirrors token-contras
 const cssText = readFileSync(CSS_PATH, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 /* ------------------------------------------------------------------ */
-/* Contrast audit — mirrors scripts/qa/token-contrast.mjs                 */
+/* Contrast audit — mirrors scripts/qa/tokens/token-contrast.mjs                 */
 /* ------------------------------------------------------------------ */
 
 function extractBlock(css: string, selectorRe: RegExp): Record<string, string> {
@@ -70,7 +70,11 @@ const THEMES: Record<string, Record<string, string>> = {
   "high-contrast": extractBlock(cssText, /\[data-theme="high-contrast"\]/),
 };
 
-function resolve(vars: Record<string, string>, name: string, seen = new Set<string>()): string | undefined {
+function resolve(
+  vars: Record<string, string>,
+  name: string,
+  seen = new Set<string>(),
+): string | undefined {
   const value = vars[name];
   if (value === undefined) return undefined;
   const alias = value.match(/^var\((--[\w-]+)\)$/);
@@ -94,12 +98,22 @@ function parseColor(value: string | undefined): Rgba | null {
   if (hex) {
     let h = hex[1];
     if (h.length === 3) h = [...h].map((c) => c + c).join("");
-    return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+      a: 1,
+    };
   }
   const fn = value.match(/^rgba?\(([^)]*)\)$/);
   if (fn) {
     const parts = fn[1].split(",").map((s) => s.trim());
-    return { r: +parts[0], g: +parts[1], b: +parts[2], a: parts[3] === undefined ? 1 : parseFloat(parts[3]) };
+    return {
+      r: +parts[0],
+      g: +parts[1],
+      b: +parts[2],
+      a: parts[3] === undefined ? 1 : parseFloat(parts[3]),
+    };
   }
   return null;
 }
@@ -134,7 +148,7 @@ function contrastRatio(fgValue: string | undefined, bgValue: string | undefined)
 }
 
 /** Semantic pairs that DESIGN.md §2.1 requires to travel together.
- *  Mirrors PAIRS in scripts/qa/token-contrast.mjs — the sync test below
+ *  Mirrors PAIRS in scripts/qa/tokens/token-contrast.mjs — the sync test below
  *  extracts the script's list and fails if the two diverge. */
 const PAIRS: Array<[string, string]> = [
   ["--color-surface-foreground", "--color-surface"],
@@ -183,7 +197,15 @@ function auditPairs(): PairResult[] {
       const fg = resolve(vars, fgName);
       const bg = resolve(vars, bgName);
       if (fg === undefined || bg === undefined) {
-        results.push({ theme, fg: fgName, bg: bgName, status: "missing-token", fgValue: fg ?? null, bgValue: bg ?? null, ratio: null });
+        results.push({
+          theme,
+          fg: fgName,
+          bg: bgName,
+          status: "missing-token",
+          fgValue: fg ?? null,
+          bgValue: bg ?? null,
+          ratio: null,
+        });
         continue;
       }
       const ratio = contrastRatio(fg, bg);
@@ -210,12 +232,17 @@ const MANUAL_REVIEW_PAIRS = [
   "high-contrast --color-muted-foreground on --color-muted",
 ];
 
-describe("UX token contrast audit (#677 slice 2; mirrors scripts/qa/token-contrast.mjs)", () => {
-  it("pair list is in sync with scripts/qa/token-contrast.mjs", () => {
+describe("UX token contrast audit (#677 slice 2; mirrors scripts/qa/tokens/token-contrast.mjs)", () => {
+  it("pair list is in sync with scripts/qa/tokens/token-contrast.mjs", () => {
     const src = readFileSync(CONTRAST_SCRIPT, "utf8");
     const block = src.match(/const PAIRS = \[([\s\S]*?)\];/);
-    expect(block, "PAIRS block not found in scripts/qa/token-contrast.mjs — the audit's shape changed; re-mirror it here").not.toBeNull();
-    const scriptPairs = [...block![1].matchAll(/\["(--[\w-]+)", "(--[\w-]+)"\]/g)].map((m) => [m[1], m[2]] as [string, string]);
+    expect(
+      block,
+      "PAIRS block not found in scripts/qa/tokens/token-contrast.mjs — the audit's shape changed; re-mirror it here",
+    ).not.toBeNull();
+    const scriptPairs = [...block![1].matchAll(/\["(--[\w-]+)", "(--[\w-]+)"\]/g)].map(
+      (m) => [m[1], m[2]] as [string, string],
+    );
     expect(scriptPairs).toEqual(PAIRS);
     // The audit covers every pair in every theme: 25 pairs × 3 themes.
     expect(PAIRS.length * Object.keys(THEMES).length).toBe(75);
@@ -251,7 +278,10 @@ describe("UX token contrast audit (#677 slice 2; mirrors scripts/qa/token-contra
 function scriptStringConst(path: string, name: string): string {
   const src = readFileSync(path, "utf8");
   const m = src.match(new RegExp(`const ${name} = "([^"]*)"`));
-  if (!m) throw new Error(`${name} not found in ${path} — the generator's shape changed; re-mirror it here`);
+  if (!m)
+    throw new Error(
+      `${name} not found in ${path} — the generator's shape changed; re-mirror it here`,
+    );
   return m[1];
 }
 
@@ -270,7 +300,8 @@ function extractColorMap(css: string, marker: string): Record<string, string> {
   }
   const body = css.slice(start + 1, end).replace(/\/\*[\s\S]*?\*\//g, "");
   const map: Record<string, string> = {};
-  for (const decl of body.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g)) map[decl[1]] = decl[2].trim();
+  for (const decl of body.matchAll(/(--color-[\w-]+)\s*:\s*([^;]+);/g))
+    map[decl[1]] = decl[2].trim();
   return map;
 }
 
@@ -304,7 +335,10 @@ describe("designTokens.ts mirror drift (#677 slice 2; mirrors gen-design-tokens.
   it("designTokens.ts is in sync with tokens.css", () => {
     const ts = readFileSync(TS_PATH, "utf8");
     const BEGIN = scriptStringConst(GEN_SCRIPT, "BEGIN");
-    expect(ts.includes(BEGIN), "generated section markers missing from designTokens.ts — run: npm run tokens:gen").toBe(true);
+    expect(
+      ts.includes(BEGIN),
+      "generated section markers missing from designTokens.ts — run: npm run tokens:gen",
+    ).toBe(true);
     expect(
       regenerate(ts) === ts,
       "designTokens.ts is stale relative to tokens.css — run: npm run tokens:gen (and never hand-edit the generated section)",

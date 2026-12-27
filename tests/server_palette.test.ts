@@ -62,9 +62,11 @@ const FN_RE = /\b(?:rgba?|hsla?)\([^)]*\)/g;
 
 // The #677 gate's closed CSS Color 4 named-colour list (minus
 // `transparent`, a keyword the gate deliberately excludes), from
-// scripts/qa/token-coverage.mjs.
+// scripts/qa/tokens/token-coverage.mjs.
 const NAMED_COLORS =
-  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ");
+  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(
+    " ",
+  );
 const NAMED_RE = new RegExp(`(?<![\\w-])(?:${NAMED_COLORS.join("|")})(?![\\w-])`, "gi");
 const NAMED_QUOTED_RE = new RegExp(`["'\`](?:${NAMED_COLORS.join("|")})["'\`]`, "gi");
 
@@ -78,7 +80,10 @@ function styleSpans(src: string): string[] {
   for (const m of src.matchAll(/\bstyle\s*=\s*'([^']*)'/g)) spans.push(m[1]);
   for (const m of src.matchAll(/\bstyle\s*:\s*"([^"]*)"/g)) spans.push(m[1]);
   for (const m of src.matchAll(/\bstyle\s*:\s*'([^']*)'/g)) spans.push(m[1]);
-  for (const m of src.matchAll(/\b(?:fill|stroke|stop-color|stopColor|flood-color|lighting-color)\s*=\s*"([^"]*)"/g)) spans.push(m[1]);
+  for (const m of src.matchAll(
+    /\b(?:fill|stroke|stop-color|stopColor|flood-color|lighting-color)\s*=\s*"([^"]*)"/g,
+  ))
+    spans.push(m[1]);
   for (const m of src.matchAll(/\b(?:fill|stroke|stop-color)\s*=\s*'([^']*)'/g)) spans.push(m[1]);
   return spans;
 }
@@ -106,20 +111,83 @@ describe("server palette — zero literals in the five migrated files (#678)", (
 // (surveyed on the pre-#678 tree; the named colour `white` is counted
 // as its exact equivalent #ffffff, the --color-on-gradient value).
 const SURVEYED_VALUES = [
-  "#0284c7", "#030712", "#060913", "#06b6d4", "#090d16", "#0a0f1d", "#0b0f19", "#0b1120", "#002d9c", "#0353e9", "#0f62fe", "#161616", "#262626", "#333333", "#393939", "#78a9ff", "#a6c8ff", "#c6c6c6", "#f4f4f4",
-  "#0c1222", "#0f172a", "#111827", "#15803d", "#1e1b4b", "#1e293b", "#1e3a8a", "#22c55e",
-  "#2563eb", "#334155", "#34d399", "#38bdf8", "#3b82f6", "#475569", "#60a5fa", "#6366f1",
-  "#64748b", "#818cf8", "#94a3b8", "#a78bfa", "#b91c1c", "#cbd5e1", "#e2e8f0", "#ef4444",
-  "#f1f5f9", "#f3f4f6", "#f43f5e", "#f59e0b", "#f87171", "#f8fafc", "#fef3c7", "#ffffff",
-  "rgba(0, 0, 0, 0.4)", "rgba(0, 0, 0, 0.5)", "rgba(0, 0, 0, 0.6)",
-  "rgba(16, 185, 129, 0.15)", "rgba(16, 185, 129, 0.4)", "rgba(17, 24, 39, 0.75)",
-  "rgba(18, 26, 47, 0.9)", "rgba(34, 197, 94, 0.1)", "rgba(37, 99, 235, 0.2)",
-  "rgba(37, 99, 235, 0.4)", "rgba(56, 189, 248, 0.1)", "rgba(56, 189, 248, 0.2)",
-  "rgba(56, 189, 248, 0.3)", "rgba(99, 102, 241, 0.15)", "rgba(99, 102, 241, 0.2)",
-  "rgba(99, 102, 241, 0.35)", "rgba(99, 102, 241, 0.4)", "rgba(148, 163, 184, 0.1)",
-  "rgba(239, 68, 68, 0.1)", "rgba(244, 63, 94, 0.2)", "rgba(245, 158, 11, 0.1)",
-  "rgba(255, 255, 255, 0.03)", "rgba(255, 255, 255, 0.05)", "rgba(255, 255, 255, 0.08)",
-  "rgba(255, 255, 255, 0.1)", "rgba(255, 255, 255, 0.15)",
+  "#0284c7",
+  "#030712",
+  "#060913",
+  "#06b6d4",
+  "#090d16",
+  "#0a0f1d",
+  "#0b0f19",
+  "#0b1120",
+  "#002d9c",
+  "#0353e9",
+  "#0f62fe",
+  "#161616",
+  "#262626",
+  "#333333",
+  "#393939",
+  "#78a9ff",
+  "#a6c8ff",
+  "#c6c6c6",
+  "#f4f4f4",
+  "#0c1222",
+  "#0f172a",
+  "#111827",
+  "#15803d",
+  "#1e1b4b",
+  "#1e293b",
+  "#1e3a8a",
+  "#22c55e",
+  "#2563eb",
+  "#334155",
+  "#34d399",
+  "#38bdf8",
+  "#3b82f6",
+  "#475569",
+  "#60a5fa",
+  "#6366f1",
+  "#64748b",
+  "#818cf8",
+  "#94a3b8",
+  "#a78bfa",
+  "#b91c1c",
+  "#cbd5e1",
+  "#e2e8f0",
+  "#ef4444",
+  "#f1f5f9",
+  "#f3f4f6",
+  "#f43f5e",
+  "#f59e0b",
+  "#f87171",
+  "#f8fafc",
+  "#fef3c7",
+  "#ffffff",
+  "rgba(0, 0, 0, 0.4)",
+  "rgba(0, 0, 0, 0.5)",
+  "rgba(0, 0, 0, 0.6)",
+  "rgba(16, 185, 129, 0.15)",
+  "rgba(16, 185, 129, 0.4)",
+  "rgba(17, 24, 39, 0.75)",
+  "rgba(18, 26, 47, 0.9)",
+  "rgba(34, 197, 94, 0.1)",
+  "rgba(37, 99, 235, 0.2)",
+  "rgba(37, 99, 235, 0.4)",
+  "rgba(56, 189, 248, 0.1)",
+  "rgba(56, 189, 248, 0.2)",
+  "rgba(56, 189, 248, 0.3)",
+  "rgba(99, 102, 241, 0.15)",
+  "rgba(99, 102, 241, 0.2)",
+  "rgba(99, 102, 241, 0.35)",
+  "rgba(99, 102, 241, 0.4)",
+  "rgba(148, 163, 184, 0.1)",
+  "rgba(239, 68, 68, 0.1)",
+  "rgba(244, 63, 94, 0.2)",
+  "rgba(245, 158, 11, 0.1)",
+  "rgba(255, 255, 255, 0.03)",
+  "rgba(255, 255, 255, 0.05)",
+  "rgba(255, 255, 255, 0.08)",
+  "rgba(255, 255, 255, 0.1)",
+  "rgba(255, 255, 255, 0.15)",
 ].sort();
 
 describe("server palette — completeness against the pre-migration survey (#678)", () => {
@@ -131,13 +199,20 @@ describe("server palette — completeness against the pre-migration survey (#678
 function darkColorTokens(): Map<string, string> {
   const css = read("src/client/tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const sel = css.match(/:root,\s*\[data-theme="dark"\] \{/);
-  if (!sel || sel.index === undefined) throw new Error("dark theme selector not found in tokens.css");
+  if (!sel || sel.index === undefined)
+    throw new Error("dark theme selector not found in tokens.css");
   const start = sel.index + sel[0].length - 1;
   let depth = 0;
   let end = -1;
   for (let i = start; i < css.length; i++) {
     if (css[i] === "{") depth++;
-    else if (css[i] === "}") { depth--; if (depth === 0) { end = i; break; } }
+    else if (css[i] === "}") {
+      depth--;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
   }
   const block = css.slice(start, end);
   const tokens = new Map<string, string>();
@@ -145,7 +220,13 @@ function darkColorTokens(): Map<string, string> {
   return tokens;
 }
 const normValue = (v: string) =>
-  v.toLowerCase().replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").replace(/,\s+/g, ", ").trim();
+  v
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/,\s+/g, ", ")
+    .trim();
 
 describe("server palette — tokens.css dark-theme alignment (#678)", () => {
   it("every token-aligned entry equals its tokens.css dark value", () => {
@@ -155,7 +236,10 @@ describe("server palette — tokens.css dark-theme alignment (#678)", () => {
     for (const [key, token] of entries) {
       const tokenValue = tokens.get(token as string);
       expect(tokenValue, `${token} must exist in the dark theme`).toBeDefined();
-      expect(normValue(SERVER_PALETTE[key as keyof typeof SERVER_PALETTE]), `${key} vs ${token}`).toBe(normValue(tokenValue!));
+      expect(
+        normValue(SERVER_PALETTE[key as keyof typeof SERVER_PALETTE]),
+        `${key} vs ${token}`,
+      ).toBe(normValue(tokenValue!));
     }
   });
 
@@ -164,11 +248,15 @@ describe("server palette — tokens.css dark-theme alignment (#678)", () => {
     const colorValues = new Set<string>();
     for (const [name, value] of tokens) {
       if (!name.startsWith("--color-")) continue;
-      if (/^#[0-9a-f]{6}$/i.test(value) || /^rgba?\(/i.test(value)) colorValues.add(normValue(value));
+      if (/^#[0-9a-f]{6}$/i.test(value) || /^rgba?\(/i.test(value))
+        colorValues.add(normValue(value));
     }
     for (const [key, value] of Object.entries(SERVER_PALETTE)) {
       if (key in SERVER_PALETTE_TOKEN_SOURCES) continue;
-      expect(colorValues.has(normValue(value)), `${key} (${value}) must not equal a dark token value without being declared aligned`).toBe(false);
+      expect(
+        colorValues.has(normValue(value)),
+        `${key} (${value}) must not equal a dark token value without being declared aligned`,
+      ).toBe(false);
     }
   });
 });
@@ -536,7 +624,12 @@ describe("server palette — golden renders are unchanged (#678)", () => {
     // from the service's actual output.
     const goldenOrm = new DatabaseORM(new FakeD1Database() as never);
     const svc = new ETradeEmailTradingService({} as any, goldenOrm);
-    const res = await svc.processInboundEmail({ from: "user@example.com", to: "trade@agent.openaimp.com", subject: "APPROVE", text: "" } as any);
+    const res = await svc.processInboundEmail({
+      from: "user@example.com",
+      to: "trade@agent.openaimp.com",
+      subject: "APPROVE",
+      text: "",
+    } as any);
     expect(whiteKeyword(res.responseHtml)).toBe(whiteKeyword(EMAIL_GOLDEN));
   });
 });

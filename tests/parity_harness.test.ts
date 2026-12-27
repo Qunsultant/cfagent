@@ -24,15 +24,17 @@ import {
   validateChecklist,
   renderReport,
   CHECKLIST_GROUPS,
-} from "../scripts/qa/parity.mjs";
+} from "../scripts/qa/parity/parity.mjs";
 
 const ROOT = "/repo";
 
-function vitestJson(files: Array<{
-  name: string;
-  status: string;
-  tests: Array<{ title: string; status: string }>;
-}>) {
+function vitestJson(
+  files: Array<{
+    name: string;
+    status: string;
+    tests: Array<{ title: string; status: string }>;
+  }>,
+) {
   return JSON.stringify({
     numTotalTestSuites: files.length,
     numPassedTestSuites: files.filter((f) => f.status === "passed").length,
@@ -192,14 +194,11 @@ describe("compareSnapshots", () => {
 
   it("fails on typecheck and build regressions", () => {
     expect(
-      compareSnapshots(snapshot(), snapshot({ typecheck: "fail" })).failures
-        .join(" "),
+      compareSnapshots(snapshot(), snapshot({ typecheck: "fail" })).failures.join(" "),
     ).toContain("typecheck");
-    expect(
-      compareSnapshots(snapshot(), snapshot({ build: "fail" })).failures.join(
-        " ",
-      ),
-    ).toContain("build");
+    expect(compareSnapshots(snapshot(), snapshot({ build: "fail" })).failures.join(" ")).toContain(
+      "build",
+    );
   });
 
   it("refuses a red baseline: parity is undefined against red", () => {
@@ -232,9 +231,7 @@ describe("compareSnapshots", () => {
 });
 
 describe("validateChecklist", () => {
-  const full = CHECKLIST_GROUPS.map((g) => `- [x] ${g.alternatives[0]}`).join(
-    "\n",
-  );
+  const full = CHECKLIST_GROUPS.map((g) => `- [x] ${g.alternatives[0]}`).join("\n");
 
   it("passes when every required group is checked", () => {
     expect(validateChecklist(full).pass).toBe(true);
