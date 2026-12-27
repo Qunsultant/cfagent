@@ -2185,4 +2185,30 @@ describe("closure watchdog determinism (#8843)", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+  it("harvest self-close: structured Harvested:/Residue: refs parse, bare mentions do not (#8866)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "harvest-refs-"));
+    try {
+      const file = path.join(dir, "old.txt");
+      fs.writeFileSync(
+        file,
+        "Superseded by #8742, merged.\nHarvested: #8831\nResidue: issue #8832\nresidue filed #9999\n",
+      );
+      const stdout = execFileSync("python3", [...scriptArgs, "--parse-harvest-refs", file], {
+        encoding: "utf-8",
+        env: {
+          ...process.env,
+          PYTHONPATH: path.resolve(__dirname, "../../../../scripts/ci"),
+        },
+      });
+      expect(stdout.trim().split("\n")).toEqual(["8831", "8832"]);
+      const watchdog = fs.readFileSync(
+        path.resolve(__dirname, "../../../../scripts/ci/pr_closure/workflow_watchdog.py"),
+        "utf-8",
+      );
+      expect(watchdog).toContain("_harvest");
+      expect(watchdog).toContain("parse_harvest_refs");
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
