@@ -1590,3 +1590,18 @@ Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) addi
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+The daily SupraOne proof is mechanically generated in the one
+generation pipeline (#8163): `scripts/generate/generate-supraone-proof.mjs`
+(in `gen:all`/`gen:check`) consumes the existing archive census
+(`scripts/ci/archive-census.mjs`, the #8290 census layer — no
+parallel census) through the one proof component
+(`src/supra/supraops/generation/supraOneProof.ts`) and writes
+`src/generated/supraone-proof.generated.json` (ratchet counts,
+verdict, failures, delta vs prior artifact). `--json` prints every
+named gap: successor-less entries, deprecated successors, duplicate
+groups, archive-equals-live, evidence-record gaps. An unnamed
+survivor fails the proof verdict; any gap count rising vs the
+prior artifact fails `gen:check` named. No hand list, no hand pin.
