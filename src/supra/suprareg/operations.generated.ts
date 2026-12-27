@@ -437,6 +437,292 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
   },
   {
+    "id": "screener:history_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "history_list",
+    "operationId": "api_screener_history_list",
+    "api": {
+      "name": "api_screener_history_list",
+      "method": "GET",
+      "path": "/api/v2/screener/runs"
+    },
+    "mcp": {
+      "name": "mcp_screener_history_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_history_list",
+    "canonicalMcpName": "mcp_screener_history_list",
+    "clientFunction": "apiScreenerHistoryList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:latest_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "latest_read",
+    "operationId": "api_screener_latest_read",
+    "api": {
+      "name": "api_screener_latest_read",
+      "method": "GET",
+      "path": "/api/v2/screener/runs"
+    },
+    "mcp": {
+      "name": "mcp_screener_latest_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_latest_read",
+    "canonicalMcpName": "mcp_screener_latest_read",
+    "clientFunction": "apiScreenerLatestRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_create",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_create",
+    "operationId": "api_screener_presets_create",
+    "api": {
+      "name": "api_screener_presets_create",
+      "method": "POST",
+      "path": "/api/v2/screener/presets"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_presets_create",
+    "canonicalMcpName": "mcp_screener_presets_create",
+    "clientFunction": "apiScreenerPresetsCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_delete",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_delete",
+    "operationId": "api_screener_presets_delete",
+    "api": {
+      "name": "api_screener_presets_delete",
+      "method": "DELETE",
+      "path": "/api/v2/screener/presets/{id}"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_presets_delete",
+    "canonicalMcpName": "mcp_screener_presets_delete",
+    "clientFunction": "apiScreenerPresetsDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_list",
+    "operationId": "api_screener_presets_list",
+    "api": {
+      "name": "api_screener_presets_list",
+      "method": "GET",
+      "path": "/api/v2/screener/presets"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_presets_list",
+    "canonicalMcpName": "mcp_screener_presets_list",
+    "clientFunction": "apiScreenerPresetsList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_csv_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_csv_download",
+    "operationId": "api_screener_report_csv_download",
+    "api": {
+      "name": "api_screener_report_csv_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.csv"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_csv_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_csv_download",
+    "canonicalMcpName": "mcp_screener_report_csv_download",
+    "clientFunction": "apiScreenerReportCsvDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_pdf_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_pdf_download",
+    "operationId": "api_screener_report_pdf_download",
+    "api": {
+      "name": "api_screener_report_pdf_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.pdf"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_pdf_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_pdf_download",
+    "canonicalMcpName": "mcp_screener_report_pdf_download",
+    "clientFunction": "apiScreenerReportPdfDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_regenerate_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_regenerate_run",
+    "operationId": "api_screener_report_regenerate_run",
+    "api": {
+      "name": "api_screener_report_regenerate_run",
+      "method": "POST",
+      "path": "/api/v2/screener/reports:regenerate"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_regenerate_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_report_regenerate_run",
+    "canonicalMcpName": "mcp_screener_report_regenerate_run",
+    "clientFunction": "apiScreenerReportRegenerateRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_xlsx_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_xlsx_download",
+    "operationId": "api_screener_report_xlsx_download",
+    "api": {
+      "name": "api_screener_report_xlsx_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.xlsx"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_xlsx_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_xlsx_download",
+    "canonicalMcpName": "mcp_screener_report_xlsx_download",
+    "clientFunction": "apiScreenerReportXlsxDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:run_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "run_read",
+    "operationId": "api_screener_run_read",
+    "api": {
+      "name": "api_screener_run_read",
+      "method": "GET",
+      "path": "/api/v2/screener/runs/{runId}"
+    },
+    "mcp": {
+      "name": "mcp_screener_run_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_run_read",
+    "canonicalMcpName": "mcp_screener_run_read",
+    "clientFunction": "apiScreenerRunRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:screen_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_read",
+    "operationId": "api_screener_screen_read",
+    "api": {
+      "name": "api_screener_screen_read",
+      "method": "GET",
+      "path": "/api/v2/screener/screens"
+    },
+    "mcp": {
+      "name": "mcp_screener_screen_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_screen_read",
+    "canonicalMcpName": "mcp_screener_screen_read",
+    "clientFunction": "apiScreenerScreenRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:screen_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_run",
+    "operationId": "api_screener_screen_run",
+    "api": {
+      "name": "api_screener_screen_run",
+      "method": "POST",
+      "path": "/api/v2/screener/screens"
+    },
+    "mcp": {
+      "name": "mcp_screener_screen_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_screen_run",
+    "canonicalMcpName": "mcp_screener_screen_run",
+    "clientFunction": "apiScreenerScreenRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:tasks_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "tasks_list",
+    "operationId": "api_screener_tasks_list",
+    "api": {
+      "name": "api_screener_tasks_list",
+      "method": "GET",
+      "path": "/api/v2/screener/tasks"
+    },
+    "mcp": {
+      "name": "mcp_screener_tasks_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_tasks_list",
+    "canonicalMcpName": "mcp_screener_tasks_list",
+    "clientFunction": "apiScreenerTasksList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
     "id": "soc:get_revenue_summary",
     "capability": "suprasoc",
     "slug": "soc",
@@ -804,6 +1090,175 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/pub/social-tokens/health",
     "scope": "read",
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:history_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "history_list",
+    "apiName": "api_screener_history_list",
+    "mcpName": "mcp_screener_history_list",
+    "method": "GET",
+    "path": "/api/v2/screener/runs",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:latest_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "latest_read",
+    "apiName": "api_screener_latest_read",
+    "mcpName": "mcp_screener_latest_read",
+    "method": "GET",
+    "path": "/api/v2/screener/runs",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_create",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_create",
+    "apiName": "api_screener_presets_create",
+    "mcpName": "mcp_screener_presets_create",
+    "method": "POST",
+    "path": "/api/v2/screener/presets",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_delete",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_delete",
+    "apiName": "api_screener_presets_delete",
+    "mcpName": "mcp_screener_presets_delete",
+    "method": "DELETE",
+    "path": "/api/v2/screener/presets/{id}",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_list",
+    "apiName": "api_screener_presets_list",
+    "mcpName": "mcp_screener_presets_list",
+    "method": "GET",
+    "path": "/api/v2/screener/presets",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_csv_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_csv_download",
+    "apiName": "api_screener_report_csv_download",
+    "mcpName": "mcp_screener_report_csv_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.csv",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_pdf_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_pdf_download",
+    "apiName": "api_screener_report_pdf_download",
+    "mcpName": "mcp_screener_report_pdf_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.pdf",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_regenerate_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_regenerate_run",
+    "apiName": "api_screener_report_regenerate_run",
+    "mcpName": "mcp_screener_report_regenerate_run",
+    "method": "POST",
+    "path": "/api/v2/screener/reports:regenerate",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_xlsx_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_xlsx_download",
+    "apiName": "api_screener_report_xlsx_download",
+    "mcpName": "mcp_screener_report_xlsx_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.xlsx",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:run_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "run_read",
+    "apiName": "api_screener_run_read",
+    "mcpName": "mcp_screener_run_read",
+    "method": "GET",
+    "path": "/api/v2/screener/runs/{runId}",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:screen_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_read",
+    "apiName": "api_screener_screen_read",
+    "mcpName": "mcp_screener_screen_read",
+    "method": "GET",
+    "path": "/api/v2/screener/screens",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:screen_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_run",
+    "apiName": "api_screener_screen_run",
+    "mcpName": "mcp_screener_screen_run",
+    "method": "POST",
+    "path": "/api/v2/screener/screens",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:tasks_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "tasks_list",
+    "apiName": "api_screener_tasks_list",
+    "mcpName": "mcp_screener_tasks_list",
+    "method": "GET",
+    "path": "/api/v2/screener/tasks",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",

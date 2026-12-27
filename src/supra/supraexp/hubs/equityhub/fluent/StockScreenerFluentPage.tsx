@@ -4,62 +4,306 @@
  * choices are CEO's canonical SupraReg lists/pickers (#7743) bound
  * into the generated form — no local option list. */
 import React, { useEffect, useState } from "react";
-import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, Input, Field, tokens } from "../../../seam";
-import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
+import {
+  SupraExpThemeProvider,
+  Text,
+  Card,
+  MessageBar,
+  MessageBarBody,
+  Spinner,
+  Button,
+  Badge,
+  Tab,
+  TabList,
+  Input,
+  Field,
+  tokens,
+} from "../../../seam";
+import {
+  GeneratedFormSection,
+  GeneratedTableSection,
+  bindCatalogueEnum,
+} from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
+import {
+  UNIVERSES,
+  PROVIDERS,
+  SCREENER_DATA_MODES,
+  STOCK_SCREEN_PROVIDER_IDS,
+} from "@supra/reg/client";
 import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../../../../../config/stockScreenerDelivery";
-import { buildStockScreenRunPayload, listStockScreenerRuns, runStockScreen } from "./stockScreenerV2Client";
+import {
+  apiScreenerHistoryList,
+  apiScreenerScreenRun,
+} from "../../../../../client/v2/operationClient.generated";
+import {
+  codedMessage,
+  resolveOutcome,
+} from "../../../../../outcomes/outcomeAspects";
+import {
+  buildPaidScreenBody,
+  isMonetizationWorkflowError,
+  isPaymentStarted,
+} from "../../../../../client/paidScreenSubmit";
 
-const RUN_SCHEMA_BASE = {
-  type: "object",
-  properties: {
-    universe: { type: "string", title: "Universe", default: "NASDAQ100" },
-    providerId: { type: "string", title: "Provider", default: "yahoo" },
-    dataMode: { type: "string", title: "Data mode", oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })), default: "yahoo-only" },
-    // Delivery selection (#8018): defaults from externalized config,
-    // never hardcoded off; the server resolves envelope > settings >
-    // env > policy default and records a coded skip when undeliverable.
-    pushToSlack: { type: "boolean", title: "Push to Slack", default: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack },
-    generatePdf: { type: "boolean", title: "Generate PDF report", default: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf },
-  },
-  required: ["universe", "providerId", "dataMode"],
+/** Run form schema derived from the published operation definition
+ * (OpenAPI api_screener_screen_run request body) — no hand schema
+ * copy. Canonical SupraReg pickers bound into derived fields. */
+export function deriveRunSchema(doc: any): any {
+  const schema =
+    doc?.paths?.["/api/v2/screener/screens"]?.post?.requestBody?.content?.[
+      "application/json"
+    ]?.schema;
+  if (!schema?.properties) return null;
+  const pick = [
+    "universe",
+    "providerId",
+    "dataMode",
+    "pushToSlack",
+    "generatePdf",
+  ];
+  const properties: Record<string, unknown> = {};
+  for (const key of pick)
+    if (schema.properties[key]) properties[key] = { ...schema.properties[key] };
+  if (properties.dataMode)
+    properties.dataMode = {
+      ...(properties.dataMode as any),
+      oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })),
+    };
+  if (properties.pushToSlack)
+    properties.pushToSlack = {
+      ...(properties.pushToSlack as any),
+      default: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+    };
+  if (properties.generatePdf)
+    properties.generatePdf = {
+      ...(properties.generatePdf as any),
+      default: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+    };
+  const base = {
+    type: "object",
+    properties,
+    required: ["universe", "providerId", "dataMode"],
+  };
+  return bindCatalogueEnum(
+    bindCatalogueEnum(
+      base as any,
+      "universe",
+      UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName })),
+    ),
+    "providerId",
+    PROVIDERS.filter((e) =>
+      (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id),
+    ).map((e) => ({ value: e.id, label: e.shortName })),
+  );
+}
+const RUN_FORM_DATA: Record<string, unknown> = {
+  universe: "NASDAQ100",
+  providerId: "yahoo",
+  dataMode: "yahoo-only",
+  pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+  generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
 };
-// Canonical SupraReg pickers (#7743): universe entries map to door
-// values (catalogue id upper-cased); provider entries narrow to the
-// stock-screen providers. Labels are the catalogue's, never local.
-export const RUN_SCHEMA = bindCatalogueEnum(
-  bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
-    UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
-  "providerId",
-  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id))
-    .map((e) => ({ value: e.id, label: e.shortName })),
-);
 
-// #8103: form data from the one payload builder — the fields
-// the generated form validates are the fields the door receives.
-const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
+/** Coded failure verbatim: catalogued code renders coded message +
+ * exact detail; uncatalogued names itself; auth detail suppressed. */
+export function screenerOutcomeMessage(
+  body: unknown,
+  fallback: string,
+): { code?: string; message: string } {
+  const record =
+    body !== null && typeof body === "object"
+      ? (body as Record<string, unknown>)
+      : undefined;
+  const code =
+    typeof record?.code === "string"
+      ? record.code
+      : typeof record?.error === "string" && /^[A-Z_]+$/.test(record.error)
+        ? record.error
+        : undefined;
+  const suppress = !!code && /(FORBIDDEN|UNAUTHORIZED|AUTH)/.test(code);
+  const detail = suppress
+    ? undefined
+    : typeof record?.error === "string" && record.error.trim()
+      ? record.error.trim()
+      : typeof record?.message === "string" && record.message.trim()
+        ? record.message.trim()
+        : undefined;
+  if (code && resolveOutcome(code).entry) {
+    const entry = resolveOutcome(code).entry!;
+    return {
+      code,
+      message: codedMessage(
+        code,
+        detail && detail !== entry.businessMessage ? detail : undefined,
+      ),
+    };
+  }
+  if (code) return { code, message: `[${code}] ${detail ?? fallback}` };
+  return { message: detail ?? fallback };
+}
+
+type ClientResult<T> =
+  { ok: true; value: T } | { ok: false; code?: string; message: string };
+
+/** Generated-client consumption (#8157): run via apiScreenerScreenRun;
+ * monetization 402 resubmits paid body through same generated client,
+ * no bypass — gate consumes credits/subscription for that user. */
+export async function runStockScreenGenerated(
+  selection: {
+    universe: string;
+    providerId: string;
+    dataMode: string;
+    pushToSlack: boolean;
+    generatePdf: boolean;
+    checkoutEmail?: string;
+  },
+  call: typeof apiScreenerScreenRun = apiScreenerScreenRun,
+): Promise<ClientResult<Record<string, unknown>>> {
+  const payload = {
+    universe: selection.universe,
+    dataMode: selection.dataMode,
+    providerId:
+      selection.dataMode === "yahoo-only" ? "yahoo" : selection.providerId,
+    pushToSlack: selection.pushToSlack,
+    generatePdf: selection.generatePdf,
+  };
+  try {
+    let out: any = await call({ body: payload as never });
+    let body: any = out.data ?? out.error ?? {};
+    if (
+      isMonetizationWorkflowError(
+        out.response.status,
+        String(body.error ?? body.code ?? ""),
+      )
+    ) {
+      out = await call({
+        body: buildPaidScreenBody(
+          { ...payload },
+          { monetization: "on", checkoutEmail: selection.checkoutEmail ?? "" },
+        ) as never,
+      });
+      body = out.data ?? out.error ?? {};
+    }
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        `[FAILURE_SCREEN_RUN_HTTP_${out.response.status}] Screening request failed with HTTP ${out.response.status}.`,
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_SCREEN_RUN_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    if (isPaymentStarted(body))
+      return { ok: true, value: { ...body, async: true } };
+    return { ok: true, value: body };
+  } catch (cause) {
+    const detail =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`
+        : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_SCREEN_RUN_NETWORK",
+      message: `[FAILURE_SCREEN_RUN_NETWORK] Screening request did not complete — ${detail}`,
+    };
+  }
+}
+
+export async function listStockScreenerRunsGenerated(): Promise<
+  ClientResult<Array<Record<string, unknown>>>
+> {
+  try {
+    const out: any = await apiScreenerHistoryList();
+    const body: any = out.data ?? out.error ?? {};
+    if (!out.response.ok) {
+      const failure = screenerOutcomeMessage(
+        body,
+        `[FAILURE_SCREEN_RUNS_HTTP_${out.response.status}] Run history request failed with HTTP ${out.response.status}.`,
+      );
+      return {
+        ok: false,
+        code: failure.code ?? `FAILURE_SCREEN_RUNS_HTTP_${out.response.status}`,
+        message: failure.message,
+      };
+    }
+    const list =
+      body.ok === true && Array.isArray(body.result)
+        ? body.result
+        : Array.isArray(body)
+          ? body
+          : [];
+    return { ok: true, value: list };
+  } catch (cause) {
+    const detail =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`
+        : String(cause);
+    return {
+      ok: false,
+      code: "FAILURE_SCREEN_RUNS_NETWORK",
+      message: `[FAILURE_SCREEN_RUNS_NETWORK] Run history request did not complete — ${detail}`,
+    };
+  }
+}
 
 /** History door rows (ScreenerRunResult) -> Recent runs table rows.
  * Field names are the door's: matchedCount (not matched), success/
  * error (not status), runId/timestamp (not id). Scanned derives
  * from the persisted stock rows when totalScanned was recorded 0. */
-export function mapRecentRunRows(list: Array<any>): Array<Record<string, unknown>> {
+export function mapRecentRunRows(
+  list: Array<any>,
+): Array<Record<string, unknown>> {
   return list.slice(0, 100).map((x: any) => ({
     run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
     universe: String(x.universe ?? x.label ?? ""),
-    status: String(x.status ?? (x.error ? "failed" : x.success === true ? "completed" : x.success === false ? "failed" : "")),
-    scanned: x.totalScanned || x.allStocks?.length || x.stocks?.length || x.opportunities?.length || 0,
+    status: String(
+      x.status ??
+        (x.error
+          ? "failed"
+          : x.success === true
+            ? "completed"
+            : x.success === false
+              ? "failed"
+              : ""),
+    ),
+    scanned:
+      x.totalScanned ||
+      x.allStocks?.length ||
+      x.stocks?.length ||
+      x.opportunities?.length ||
+      0,
     matched: x.matchedCount ?? x.matched ?? x.opportunities?.length ?? "",
   }));
 }
 
 /** Screen-run response -> result rows + counts. The door answers
  * stocks (alias results) / opportunities at top level. */
-export function mapScreenRunResult(d: any): { rows: Array<Record<string, unknown>>; scanned: number; matched: number } {
-  const stocks = d?.stocks ?? d?.results ?? d?.allStocks ?? d?.opportunities ?? d?.result?.stocks ?? [];
+export function mapScreenRunResult(d: any): {
+  rows: Array<Record<string, unknown>>;
+  scanned: number;
+  matched: number;
+} {
+  const stocks =
+    d?.stocks ??
+    d?.results ??
+    d?.allStocks ??
+    d?.opportunities ??
+    d?.result?.stocks ??
+    [];
   return {
-    rows: stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })),
+    rows: stocks
+      .slice(0, 100)
+      .map((x: any) => ({
+        symbol: x.symbol,
+        company: x.companyName ?? "",
+        signal: x.signal ?? "",
+        score: x.momentumScore ?? "",
+        price: x.lastPrice ?? "",
+        changePct: x.changePercent ?? "",
+      })),
     scanned: d?.totalScanned || stocks.length,
     matched: d?.matchedCount ?? d?.opportunities?.length ?? stocks.length,
   };
@@ -72,7 +316,9 @@ export function StockScreenerV2FluentSurface() {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
-  const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
+  const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>(
+    [],
+  );
   const [elapsed, setElapsed] = useState(0);
   // Monetization (#2373): checkout contact + payment state. Email is
   // demanded only when the gate says payment is needed; credits /
@@ -83,45 +329,85 @@ export function StockScreenerV2FluentSurface() {
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [view, setView] = useState(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "runs" ? "runs" : "screener");
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("view") === "runs"
+      ? "runs"
+      : "screener",
+  );
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
-    const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
-    setRunning(true); setRunError(null); setResultRows([]); setElapsed(0);
-    setStatus(`Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`);
-    const t0 = Date.now(); const tick = setInterval(() => setElapsed(Math.round((Date.now()-t0)/1000)), 1000);
+    const dataMode =
+      String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
+    setRunning(true);
+    setRunError(null);
+    setResultRows([]);
+    setElapsed(0);
+    setStatus(
+      `Running ${String(fd.universe)} — ${dataMode === "yahoo-only" ? "Yahoo only (no broker)" : "Broker + Yahoo"}…`,
+    );
+    const t0 = Date.now();
+    const tick = setInterval(
+      () => setElapsed(Math.round((Date.now() - t0) / 1000)),
+      1000,
+    );
     try {
-      const out = await runStockScreen({
+      const out = await runStockScreenGenerated({
         universe: String(fd.universe),
         providerId: String(fd.providerId ?? "yahoo"),
         dataMode,
-        pushToSlack: typeof fd.pushToSlack === "boolean" ? fd.pushToSlack : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
-        generatePdf: typeof fd.generatePdf === "boolean" ? fd.generatePdf : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
+        pushToSlack:
+          typeof fd.pushToSlack === "boolean"
+            ? fd.pushToSlack
+            : STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack,
+        generatePdf:
+          typeof fd.generatePdf === "boolean"
+            ? fd.generatePdf
+            : STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf,
         checkoutEmail,
       });
       if (!out.ok) {
-        if (out.code === "checkout_email_required" || /checkout/i.test(out.message)) setNeedsCheckout(true);
-        setRunError(out.message); setStatus("Run failed"); return;
+        if (
+          out.code === "checkout_email_required" ||
+          /checkout/i.test(out.message)
+        )
+          setNeedsCheckout(true);
+        setRunError(out.message);
+        setStatus("Run failed");
+        return;
       }
       if (out.value.status === "payment_started") {
         setNeedsCheckout(false);
-        setStatus(`Payment workflow started — run request ${String(out.value.runRequestId)}. It consumes your credits/subscription coverage; results appear in Recent runs.`);
+        setStatus(
+          `Payment workflow started — run request ${String(out.value.runRequestId)}. It consumes your credits/subscription coverage; results appear in Recent runs.`,
+        );
         const poll = setInterval(load, 5000);
         setTimeout(() => clearInterval(poll), 120000);
-        load(); return;
+        load();
+        return;
       }
       const mapped = mapScreenRunResult(out.value);
       setResultRows(mapped.rows);
-      setStatus(`Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`);
+      setStatus(
+        `Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`,
+      );
       load();
-    } finally { clearInterval(tick); setRunning(false); }
+    } finally {
+      clearInterval(tick);
+      setRunning(false);
+    }
   };
   const load = () => {
-    setLoading(true); setError(null);
-    listStockScreenerRuns().then((out) => {
-      if (!out.ok) { setError(out.message); return; }
-      setRows(mapRecentRunRows(out.value));
-    }).finally(() => setLoading(false));
+    setLoading(true);
+    setError(null);
+    listStockScreenerRunsGenerated()
+      .then((out) => {
+        if (!out.ok) {
+          setError(out.message);
+          return;
+        }
+        setRows(mapRecentRunRows(out.value));
+      })
+      .finally(() => setLoading(false));
   };
   useEffect(load, []);
   // Generated equity surface derives from the published operation
@@ -129,50 +415,210 @@ export function StockScreenerV2FluentSurface() {
   // run sections render the fallback form below, never invented fields.
   useEffect(() => {
     let live = true;
-    fetch("/api/v2/openapi.json").then(async r => { if (live && r.ok) setOpenApiDocument(await r.json().catch(() => null)); }).catch(() => {});
-    return () => { live = false; };
+    fetch("/api/v2/openapi.json")
+      .then(async (r) => {
+        if (live && r.ok) setOpenApiDocument(await r.json().catch(() => null));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, []);
   return (
     <SupraExpThemeProvider theme="light">
-      <main data-page-root="stock-screener-v2" data-surface="stock-screener-v2" data-fluent-surface="true" style={{ padding: tokens.spacingVerticalXXL, background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, minHeight: "100%" }}>
-        <Text as="h1" size={600} weight="semibold" block>Stock Screener v2</Text>
-        <Text block>Generated Fluent screener — canonical SupraReg pickers.</Text>
-        <TabList aria-label="Stock Screener v2" selectedValue={view} onTabSelect={(_, d) => setView(String(d.value))} style={{ marginTop: tokens.spacingVerticalM }}>
+      <main
+        data-page-root="stock-screener-v2"
+        data-surface="stock-screener-v2"
+        data-fluent-surface="true"
+        style={{
+          padding: tokens.spacingVerticalXXL,
+          background: tokens.colorNeutralBackground1,
+          color: tokens.colorNeutralForeground1,
+          minHeight: "100%",
+        }}
+      >
+        <Text as="h1" size={600} weight="semibold" block>
+          Stock Screener v2
+        </Text>
+        <Text block>
+          Generated Fluent screener — canonical SupraReg pickers.
+        </Text>
+        <TabList
+          aria-label="Stock Screener v2"
+          selectedValue={view}
+          onTabSelect={(_, d) => setView(String(d.value))}
+          style={{ marginTop: tokens.spacingVerticalM }}
+        >
           <Tab value="screener">Screener</Tab>
           <Tab value="runs">Recent runs</Tab>
         </TabList>
-        <div role="toolbar" aria-label="Screener actions" style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
-          <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>{running ? "Running" : runError ? "Failed" : "Ready"}</Badge>
-          <Button appearance="secondary" onClick={load} disabled={loading}>Refresh runs</Button>
+        <div
+          role="toolbar"
+          aria-label="Screener actions"
+          style={{
+            display: "flex",
+            gap: tokens.spacingHorizontalS,
+            marginTop: tokens.spacingVerticalM,
+          }}
+        >
+          <Badge
+            appearance="tint"
+            color={running ? "warning" : runError ? "danger" : "success"}
+          >
+            {running ? "Running" : runError ? "Failed" : "Ready"}
+          </Badge>
+          <Button appearance="secondary" onClick={load} disabled={loading}>
+            Refresh runs
+          </Button>
         </div>
-        {view === "screener" && <EquityGeneratedSurface openApiDocument={openApiDocument} running={running} onRun={run}
-          formData={RUN_FORM_DATA}
-          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, research: rows }}
-          unpublishedFallback={<GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={RUN_FORM_DATA} submitLabel="Run screen"
-            onSubmit={run} disabled={running} />} />}
-        {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
-        <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
-        {needsCheckout && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
-          <Text as="h2" size={400} weight="semibold" block>Payment required for this run</Text>
-          <Text block>Add credits or a subscription for your account, then run again — the run consumes that entitlement. Or enter a checkout email and run again to pay for this run.</Text>
-          <Field label="Checkout email" style={{ marginTop: tokens.spacingVerticalM }}>
-            <Input type="email" value={checkoutEmail} onChange={(_, d) => setCheckoutEmail(d.value)} placeholder="Payment contact email" />
-          </Field>
-          <div style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
-            <Button appearance="primary" as="a" href="?tab=checkout&checkoutTab=topup">Add credits</Button>
-            <Button appearance="secondary" as="a" href="?tab=checkout&checkoutTab=subscriptions">Subscribe</Button>
-          </div>
-        </Card>}
-        {view === "runs" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
-          <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
-          {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :
-          <><GeneratedTableSection sectionId="fluent-runs" ariaLabel="Recent screener runs" rowSchema={null} rows={rows.slice(page * 10, page * 10 + 10)} emptyText="No screener runs recorded yet." />
-          <nav aria-label="Recent runs pager" style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
-            <Button appearance="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
-            <Text>Page {page + 1} of {Math.max(1, Math.ceil(rows.length / 10))}</Text>
-            <Button appearance="secondary" disabled={(page + 1) * 10 >= rows.length} onClick={() => setPage(page + 1)}>Next</Button>
-          </nav></>}
-        </Card>}
+        {view === "screener" && (
+          <EquityGeneratedSurface
+            openApiDocument={openApiDocument}
+            running={running}
+            onRun={run}
+            formData={RUN_FORM_DATA}
+            rowsBySection={{
+              stocks: resultRows,
+              "new-screen": resultRows,
+              research: rows,
+            }}
+            unpublishedFallback={
+              deriveRunSchema(openApiDocument) ? (
+                <GeneratedFormSection
+                  sectionId="fluent-run"
+                  schema={deriveRunSchema(openApiDocument) as any}
+                  formData={RUN_FORM_DATA}
+                  submitLabel="Run screen"
+                  onSubmit={run}
+                  disabled={running}
+                />
+              ) : (
+                <Spinner label="Loading generated run form…" />
+              )
+            }
+          />
+        )}
+        {running && (
+          <Spinner
+            label={`Running screen… ${elapsed}s`}
+            style={{ marginTop: tokens.spacingVerticalL }}
+          />
+        )}
+        <MessageBar
+          intent={runError ? "error" : "info"}
+          style={{ marginTop: tokens.spacingVerticalL }}
+        >
+          <MessageBarBody>{runError ?? status}</MessageBarBody>
+        </MessageBar>
+        {needsCheckout && (
+          <Card
+            style={{
+              padding: tokens.spacingVerticalL,
+              marginTop: tokens.spacingVerticalL,
+            }}
+          >
+            <Text as="h2" size={400} weight="semibold" block>
+              Payment required for this run
+            </Text>
+            <Text block>
+              Add credits or a subscription for your account, then run again —
+              the run consumes that entitlement. Or enter a checkout email and
+              run again to pay for this run.
+            </Text>
+            <Field
+              label="Checkout email"
+              style={{ marginTop: tokens.spacingVerticalM }}
+            >
+              <Input
+                type="email"
+                value={checkoutEmail}
+                onChange={(_, d) => setCheckoutEmail(d.value)}
+                placeholder="Payment contact email"
+              />
+            </Field>
+            <div
+              style={{
+                display: "flex",
+                gap: tokens.spacingHorizontalS,
+                marginTop: tokens.spacingVerticalM,
+              }}
+            >
+              <Button
+                appearance="primary"
+                as="a"
+                href="?tab=checkout&checkoutTab=topup"
+              >
+                Add credits
+              </Button>
+              <Button
+                appearance="secondary"
+                as="a"
+                href="?tab=checkout&checkoutTab=subscriptions"
+              >
+                Subscribe
+              </Button>
+            </div>
+          </Card>
+        )}
+        {view === "runs" && (
+          <Card
+            style={{
+              padding: tokens.spacingVerticalL,
+              marginTop: tokens.spacingVerticalL,
+            }}
+          >
+            <Text as="h2" size={400} weight="semibold" block>
+              Recent runs
+            </Text>
+            {loading ? (
+              <Spinner label="Loading runs" />
+            ) : error ? (
+              <>
+                <MessageBar intent="error">
+                  <MessageBarBody>{error}</MessageBarBody>
+                </MessageBar>
+                <Button onClick={load}>Retry</Button>
+              </>
+            ) : (
+              <>
+                <GeneratedTableSection
+                  sectionId="fluent-runs"
+                  ariaLabel="Recent screener runs"
+                  rowSchema={null}
+                  rows={rows.slice(page * 10, page * 10 + 10)}
+                  emptyText="No screener runs recorded yet."
+                />
+                <nav
+                  aria-label="Recent runs pager"
+                  style={{
+                    display: "flex",
+                    gap: tokens.spacingHorizontalS,
+                    marginTop: tokens.spacingVerticalM,
+                  }}
+                >
+                  <Button
+                    appearance="secondary"
+                    disabled={page === 0}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <Text>
+                    Page {page + 1} of{" "}
+                    {Math.max(1, Math.ceil(rows.length / 10))}
+                  </Text>
+                  <Button
+                    appearance="secondary"
+                    disabled={(page + 1) * 10 >= rows.length}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Next
+                  </Button>
+                </nav>
+              </>
+            )}
+          </Card>
+        )}
       </main>
     </SupraExpThemeProvider>
   );

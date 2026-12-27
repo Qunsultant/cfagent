@@ -310,3 +310,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 StockHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+
+- Consumption (#8157): EquityHub Fluent screener consumes the generated operation client (`apiScreenerScreenRun`/`apiScreenerHistoryList` from `src/client/v2/operationClient.generated.ts`); screener definitions feed the one generator (37 migrated, legacy census shrink-only); hand `stockScreenerV2Client` archived zero-caller. Docker/Chrome proof still owed — merged != working.

@@ -59,6 +59,162 @@ export function apiOptionsScreenRun(
   } as never) as Promise<OperationResult<"api_options_screen_run">>;
 }
 
+/** GET /api/v2/screener/runs — api_screener_history_list / mcp_screener_history_list. */
+export function apiScreenerHistoryList(
+  init: OperationCallInit<"api_screener_history_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/runs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_history_list">>;
+}
+
+/** GET /api/v2/screener/runs — api_screener_latest_read / mcp_screener_latest_read. */
+export function apiScreenerLatestRead(
+  init: OperationCallInit<"api_screener_latest_read"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/runs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_latest_read">>;
+}
+
+/** POST /api/v2/screener/presets — api_screener_presets_create / mcp_screener_presets_create. */
+export function apiScreenerPresetsCreate(
+  init: OperationCallInit<"api_screener_presets_create"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/screener/presets", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_presets_create">>;
+}
+
+/** DELETE /api/v2/screener/presets/{id} — api_screener_presets_delete / mcp_screener_presets_delete. */
+export function apiScreenerPresetsDelete(
+  init: OperationCallInit<"api_screener_presets_delete"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.DELETE("/api/v2/screener/presets/{id}", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_presets_delete">>;
+}
+
+/** GET /api/v2/screener/presets — api_screener_presets_list / mcp_screener_presets_list. */
+export function apiScreenerPresetsList(
+  init: OperationCallInit<"api_screener_presets_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/presets", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_presets_list">>;
+}
+
+/** GET /api/v2/screener/reports.csv — api_screener_report_csv_download / mcp_screener_report_csv_download. */
+export function apiScreenerReportCsvDownload(
+  init: OperationCallInit<"api_screener_report_csv_download"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/reports.csv", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_report_csv_download">>;
+}
+
+/** GET /api/v2/screener/reports.pdf — api_screener_report_pdf_download / mcp_screener_report_pdf_download. */
+export function apiScreenerReportPdfDownload(
+  init: OperationCallInit<"api_screener_report_pdf_download"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/reports.pdf", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_report_pdf_download">>;
+}
+
+/** POST /api/v2/screener/reports:regenerate — api_screener_report_regenerate_run / mcp_screener_report_regenerate_run. */
+export function apiScreenerReportRegenerateRun(
+  init: OperationCallInit<"api_screener_report_regenerate_run"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/screener/reports:regenerate", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_report_regenerate_run">>;
+}
+
+/** GET /api/v2/screener/reports.xlsx — api_screener_report_xlsx_download / mcp_screener_report_xlsx_download. */
+export function apiScreenerReportXlsxDownload(
+  init: OperationCallInit<"api_screener_report_xlsx_download"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/reports.xlsx", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_report_xlsx_download">>;
+}
+
+/** GET /api/v2/screener/runs/{runId} — api_screener_run_read / mcp_screener_run_read. */
+export function apiScreenerRunRead(
+  init: OperationCallInit<"api_screener_run_read"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/runs/{runId}", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_run_read">>;
+}
+
+/** GET /api/v2/screener/screens — api_screener_screen_read / mcp_screener_screen_read. */
+export function apiScreenerScreenRead(
+  init: OperationCallInit<"api_screener_screen_read"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/screens", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_screen_read">>;
+}
+
+/** POST /api/v2/screener/screens — api_screener_screen_run / mcp_screener_screen_run. */
+export function apiScreenerScreenRun(
+  init: OperationCallInit<"api_screener_screen_run"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/screener/screens", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_screen_run">>;
+}
+
+/** GET /api/v2/screener/tasks — api_screener_tasks_list / mcp_screener_tasks_list. */
+export function apiScreenerTasksList(
+  init: OperationCallInit<"api_screener_tasks_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/screener/tasks", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_screener_tasks_list">>;
+}
+
 /** POST /api/v2/soc/api_soc_get_revenue_summary — api_soc_get_revenue_summary / mcp_soc_get_revenue_summary. */
 export function apiSocGetRevenueSummary(
   init: OperationCallInit<"api_soc_get_revenue_summary"> = {},

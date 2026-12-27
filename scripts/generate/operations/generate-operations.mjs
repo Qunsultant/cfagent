@@ -32,20 +32,54 @@ registerHooks({
   },
 });
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+);
 const check = process.argv.includes("--check");
 const pruneLegacy = process.argv.includes("--prune-legacy");
-const manifestPath = path.join(root, "src", "supra", "suprareg", "operations.generated.ts");
-const clientPath = path.join(root, "src", "client", "v2", "operationClient.generated.ts");
-const openapiPath = path.join(root, "src", "generated", "openapi", "platformV2.ts");
-const legacyPath = path.join(root, "src", "generated", "operations", "legacy-census.json");
+const manifestPath = path.join(
+  root,
+  "src",
+  "supra",
+  "suprareg",
+  "operations.generated.ts",
+);
+const clientPath = path.join(
+  root,
+  "src",
+  "client",
+  "v2",
+  "operationClient.generated.ts",
+);
+const openapiPath = path.join(
+  root,
+  "src",
+  "generated",
+  "openapi",
+  "platformV2.ts",
+);
+const legacyPath = path.join(
+  root,
+  "src",
+  "generated",
+  "operations",
+  "legacy-census.json",
+);
 // The bundle lives under node_modules/.cache, never scripts/:
 // with `packages: "external"` its bare imports resolve from the
 // repo's node_modules (os.tmpdir() would not), and a bundle file
 // inside scripts/ races the pin censuses that walk scripts/
 // while this generator runs inside test:pins — the census then
 // counts the transient bundle's resolvers as production code.
-const bundle = path.join(root, "node_modules", ".cache", `operations-generator-${process.pid}.mjs`);
+const bundle = path.join(
+  root,
+  "node_modules",
+  ".cache",
+  `operations-generator-${process.pid}.mjs`,
+);
 
 import { fail, scanDefinitionRegistries } from "./registries.mjs";
 import { buildDefinitionsBundle } from "./bundle.mjs";
@@ -60,7 +94,9 @@ const emit = (target, source, label) => outputs.push([target, source, label]);
 const registries = scanDefinitionRegistries(root);
 await buildDefinitionsBundle(root, bundle, registries);
 const camel = (name) =>
-  name.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()).replace(/[^a-zA-Z0-9]/g, "");
+  name
+    .replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase())
+    .replace(/[^a-zA-Z0-9]/g, "");
 
 let manifestSource;
 let clientSource;
@@ -78,7 +114,9 @@ try {
     const objects = entries.filter((e) => e && typeof e === "object");
     const matching = objects.filter((e) => e.source === source);
     if (matching.length === 0) {
-      const uniform = objects.filter((e) => e.capability && e.slug && e.operation);
+      const uniform = objects.filter(
+        (e) => e.capability && e.slug && e.operation,
+      );
       const orphan = uniform.filter((e) => !scannedSources.has(e.source));
       if (orphan.length) {
         fail(
@@ -95,7 +133,8 @@ try {
           `entries carry this source; every definition in a registry must.`,
       );
     }
-    definitions.push(...matching);
+    // Clone: defineDoor definitions are frozen; generator annotates.
+    definitions.push(...matching.map((d) => ({ ...d })));
   }
   const SLUG = /^[a-z][a-z0-9]*$/;
   const OPERATION = /^[a-z][a-z0-9_]*$/;
@@ -113,7 +152,8 @@ try {
     // `trade` is never downgraded to `write` (COO, 2026-12-24).
     def.scope = String(def.scope ?? "").replace(/^mcp:/, "");
     if (!["read", "write", "trade"].includes(def.scope)) bad("scope");
-    if (!["get", "post", "put", "patch", "delete"].includes(def.method)) bad("method");
+    if (!["get", "post", "put", "patch", "delete"].includes(def.method))
+      bad("method");
     if (!def.path?.startsWith("/api/v2/")) bad("path (supravia-SW-10)");
     if (!def.description?.trim()) bad("description");
     def.canonicalApiName = `api_${def.slug}_${def.operation}`;
@@ -131,13 +171,18 @@ try {
   // regeneration agree; a disagreeing served id still fails below.
   for (const def of definitions) {
     const operation = doc.paths?.[def.path]?.[def.method];
-    if (operation && !operation.operationId) operation.operationId = def.apiName;
+    if (operation && !operation.operationId)
+      operation.operationId = def.apiName;
   }
   const apiServed = new Map();
   for (const [routePath, pathItem] of Object.entries(doc.paths ?? {})) {
     for (const method of ["get", "post", "put", "patch", "delete"]) {
       const op = pathItem?.[method];
-      if (op) apiServed.set(`${method.toUpperCase()} ${routePath}`, op.operationId ?? null);
+      if (op)
+        apiServed.set(
+          `${method.toUpperCase()} ${routePath}`,
+          op.operationId ?? null,
+        );
     }
   }
   const mcpServed = new Map();
@@ -153,11 +198,14 @@ try {
     catalog.scannerTools ?? [],
   ]) {
     for (const tool of tools) {
-      if (tool?.name && !mcpServed.has(tool.name)) mcpServed.set(tool.name, tool.scope ?? null);
+      if (tool?.name && !mcpServed.has(tool.name))
+        mcpServed.set(tool.name, tool.scope ?? null);
     }
   }
   if (!apiServed.size || !mcpServed.size) {
-    fail(`OPERATION_GENERATION_EMPTY_SURFACE api=${apiServed.size} mcp=${mcpServed.size}`);
+    fail(
+      `OPERATION_GENERATION_EMPTY_SURFACE api=${apiServed.size} mcp=${mcpServed.size}`,
+    );
   }
 
   // Parity: every migrated definition's doors are served as defined.
@@ -175,12 +223,14 @@ try {
       id,
       api: def.apiName,
       mcp: def.mcpName,
-      route: `${def.method.toUpperCase()} ${def.path}`,
+      route: `${def.method.toUpperCase()} ${def.path}${def.resource?.view ? `?view=${def.resource.view}` : ""}`,
       client: camel(def.apiName),
     };
     for (const [namespace, key] of Object.entries(keys)) {
       if (seen[namespace].has(key))
-        fail(`OPERATION_GENERATION_DUPLICATE ${namespace}:${key} (${def.source})`);
+        fail(
+          `OPERATION_GENERATION_DUPLICATE ${namespace}:${key} (${def.source})`,
+        );
       seen[namespace].add(key);
     }
     const routeKey = `${def.method.toUpperCase()} ${def.path}`;
@@ -189,7 +239,13 @@ try {
         `OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`,
       );
     }
-    if (apiServed.get(routeKey) !== def.apiName) {
+    // View operations share one served route (screener latest/history
+    // GET /runs?view=latest): served operationId is the non-view
+    // sibling; parity holds when served id is a definition on route.
+    const routeSiblings = definitions
+      .filter((d) => `${d.method.toUpperCase()} ${d.path}` === routeKey)
+      .map((d) => d.apiName);
+    if (!routeSiblings.includes(apiServed.get(routeKey))) {
       fail(
         `OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`,
       );
@@ -211,7 +267,11 @@ try {
       slug: def.slug,
       operation: def.operation,
       operationId: def.operationId ?? null,
-      api: { name: def.apiName, method: def.method.toUpperCase(), path: def.path },
+      api: {
+        name: def.apiName,
+        method: def.method.toUpperCase(),
+        path: def.path,
+      },
       mcp: { name: def.mcpName, scope: def.scope },
       canonicalApiName: def.canonicalApiName,
       canonicalMcpName: def.canonicalMcpName,
@@ -223,7 +283,8 @@ try {
   }
   doors.sort((a, b) => a.id.localeCompare(b.id));
   const canonical = doors.filter(
-    (d) => d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName,
+    (d) =>
+      d.api.name === d.canonicalApiName && d.mcp.name === d.canonicalMcpName,
   ).length;
 
   manifestSource = buildManifestSource(doors);
@@ -272,7 +333,9 @@ try {
     " */\n\n" +
     openapiBody;
 
-  const migratedRoutes = new Set(doors.map((d) => `${d.api.method} ${d.api.path}`));
+  const migratedRoutes = new Set(
+    doors.map((d) => `${d.api.method} ${d.api.path}`),
+  );
   const migratedTools = new Set(doors.map((d) => d.mcp.name));
   legacyCurrent = {
     api: [...apiServed.keys()].filter((k) => !migratedRoutes.has(k)).sort(),
@@ -288,7 +351,11 @@ try {
 
 checkLegacyCensus({ pruneLegacy, legacyPath, legacyCurrent });
 
-emit(manifestPath, manifestSource, "src/supra/suprareg/operations.generated.ts");
+emit(
+  manifestPath,
+  manifestSource,
+  "src/supra/suprareg/operations.generated.ts",
+);
 emit(clientPath, clientSource, "src/client/v2/operationClient.generated.ts");
 emit(openapiPath, openapiSource, "src/generated/openapi/platformV2.ts");
 if (emitOutputs(outputs, check)) process.exit(1);
