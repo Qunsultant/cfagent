@@ -58,6 +58,11 @@ function fixture(
       "tests/flat_manual.test.ts",
       'import { it, expect } from "vitest";\nit("flat alpha", () => { expect(1).toBe(1); });\n',
     );
+    write(
+      dir,
+      "tests/flat_manual_tsx.test.tsx",
+      'import { it, expect } from "vitest";\nit("flat tsx alpha", () => { expect(1).toBe(1); });\n',
+    );
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-m", "chore: base"]);
     git(dir, ["checkout", "-b", "branch-8621"]);
@@ -182,6 +187,24 @@ const CASES: Array<{
     },
     status: 1,
     contains: "manual census does not decrease",
+  },
+  {
+    name: "tsx manual retirement named in Generation line passes pairing (#8157)",
+    mutate: (dir) => {
+      write(dir, "src/supra/supratik/core/x.ts", "export const x = 2;\n");
+      fs.unlinkSync(path.join(dir, "tests/flat_manual_tsx.test.tsx"));
+      write(
+        dir,
+        "tests/supra/supratik/component/flat-manual-generated.functional.small.i1.test.tsx",
+        'import { it, expect } from "vitest";\nit("flat tsx alpha", () => { expect(1).toBe(1); });\n',
+      );
+    },
+    status: 0,
+    contains: "Policy gate passed",
+    body: BODY.replace(
+      "retires tests/flat_manual.test.ts;",
+      "retires tests/flat_manual_tsx.test.tsx;",
+    ),
   },
   {
     name: "capability code with generated delta + retirement passes",

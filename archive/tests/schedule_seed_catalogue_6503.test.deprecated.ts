@@ -1,3 +1,4 @@
+// superseded-by: tests/schedule_seed_catalogue_6503.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #6503 / #7654 — schedule seed rows agree with their
  * automatic paths. The one seeding mechanism inserts the spine

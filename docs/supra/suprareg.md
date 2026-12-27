@@ -429,12 +429,14 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 The superseded #8070 delta not absorbed by merged #8763 (231 paths:
 src 129, tests 79, archive 20, config 1, eslint 1, scripts 1) is
 preserved path-mirrored under `archive/` (zero-live) with superseded-by
-markers naming the live successor on main. The final 56 paths the
-verifier still named unabsorbed are preserved byte-identical to the
-#8070 head blob at their archive candidate paths (marker line removed;
-census baseline regenerated exact, successorLess 575). Joint successors
-#8763, #8913 and this absorption close #8070 on mechanical successor
-proof; no live
+markers naming the live successor on main. The 20 already-archived
+paths are preserved once at their single-archive homes; the
+`archive/archive/**` double-archive copies are removed (20 files,
+7,789 lines) and superseded-by markers restored on the 39
+single-archive paths that had them stripped (census baseline
+regenerated exact, successorLess 575 to 519, unmarked 560 to 504).
+Joint successors #8763, #8913 and this absorption close #8070 on
+mechanical successor proof; no live
 surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
 not delivered: owner Docker proof for #7827 remains owed.
 
@@ -455,3 +457,5 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
+
+- Registry (#8157): `src/supra/suprareg/operations.generated.ts` now carries the 37 migrated screener operations derived from their door definitions; SupraReg records them, it does not hand-maintain a parallel screener catalogue.

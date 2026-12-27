@@ -1,3 +1,4 @@
+// superseded-by: tests/iaaa_role_grants_2688.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2688 — human role-grant UI: platform-admin and tenant-admin
  * assignment (provider-agnostic). TDD Red-first.
