@@ -10,12 +10,17 @@ or claim satisfies absorption.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
 from pr_closure.bundle_content import BundleContext
 from pr_closure.classify import (
     archive_candidates,
+    census_key,
     generated_obsolete_record,
+    imported_symbols,
+    import_symbols,
+    IMPORT_RE,
     parse_hunks,
 )
 from pr_closure.classify_delta import classify_delta
@@ -171,6 +176,112 @@ def _successor_added_entry(
     }
 
 
+def _historical_main_lines(
+    ctx: BundleContext, path: str
+) -> Optional[set]:
+    """Substantive lines ever added at exactly this path in
+    current main ancestor history, or None when unproven.
+
+    Local git only (watchdog checkout fetch-depth 0):
+    first-parent merge diffs included so successor merge
+    additions count; literal pathspec, exact path. Unknown
+    history yields None and the caller fails closed (#8900).
+    """
+    if not _FULL_SHA_RE.match(ctx.main_sha or ""):
+        return None
+    code, out, _ = run_git_bytes([
+        "--literal-pathspecs", "log", "--no-renames",
+        "--diff-merges=first-parent", "--patch", "-U0",
+        "--format=%H", ctx.main_sha, "--", path,
+    ])
+    if code != 0:
+        return None
+    lines = set()
+    for raw in out.splitlines():
+        line = raw.decode("utf-8", "replace")
+        if line.startswith("+") and not line.startswith("+++"):
+            lines.add(line[1:].strip())
+    return lines
+
+
+def _historical_lines_entry(
+    ctx: BundleContext, path: str, old_blob: str,
+    main_tree: Dict[str, str], hunks: List[Dict[str, Any]],
+    lines_total: int,
+) -> Optional[Dict[str, Any]]:
+    """Historical-lines absorption (#8900): every substantive
+    old added line was present at the same path in current
+    main ancestor history, or is covered in current main
+    (exact / import-by-symbol / census key), AND current main
+    evolved to a different blob at that path. Genuine delta
+    that never landed on main, deletion-only delta, absent
+    current main, unknown history, and sensitive absent-import
+    outcomes never qualify."""
+    added = [line for hunk in hunks for line in hunk["added"]]
+    if not added or not old_blob or "main" in ctx.truncated:
+        return None
+    main_blob = main_tree.get(path, "")
+    if not main_blob or main_blob == old_blob:
+        return None
+    main_text = ctx.content_text(path, ctx.main_sha, "main")
+    if main_text is None:
+        return None
+    main_lines = Counter(
+        line.strip() for line in main_text.splitlines()
+    )
+    imported = imported_symbols(main_text)
+    main_census = {
+        key for line in main_text.splitlines()
+        if (key := census_key(line.strip())) is not None
+    }
+    if is_sensitive_path(path):
+        for line in added:
+            if IMPORT_RE.match(line):
+                symbols = import_symbols(line)
+                if symbols and any(
+                    s not in imported for s in symbols
+                ):
+                    return None
+    uncovered = []
+    for line in added:
+        if main_lines[line] > 0:
+            continue
+        if IMPORT_RE.match(line):
+            symbols = import_symbols(line)
+            if symbols and all(s in imported for s in symbols):
+                continue
+        key = census_key(line)
+        if key and key in main_census:
+            continue
+        uncovered.append(line)
+    historical_count = 0
+    if uncovered:
+        historical = _historical_main_lines(ctx, path)
+        if historical is None:
+            return None
+        if any(line not in historical for line in uncovered):
+            return None
+        historical_count = len(uncovered)
+    return {
+        "path": path, "kind": "main-absorbed",
+        "successor_prs": [],
+        "hunks_total": len(hunks),
+        "hunks_covered": len(hunks),
+        "delta_lines_total": lines_total,
+        "delta_lines_covered": lines_total,
+        "evidence": (
+            f"main-absorbed historical-lines: every old added "
+            f"line present at {path} in current main "
+            f"{ctx.main_sha} or its ancestor history "
+            f"({historical_count} historical, "
+            f"{len(added) - historical_count} current); "
+            f"current main evolved to blob {main_blob}; "
+            f"{len(hunks)} old-delta hunk(s) superseded by "
+            "main evolution, no unique old content discarded"
+        ),
+    }
+
+
 def mechanical_evidence(
     ctx: BundleContext,
     remaining: List[str],
@@ -300,6 +411,8 @@ def mechanical_evidence(
             outcome_entry = _successor_added_entry(
                 ctx, path, patch, hunks, lines_total
             ) or _stale_base_entry(
+                ctx, path, old_blob, main_tree, hunks, lines_total
+            ) or _historical_lines_entry(
                 ctx, path, old_blob, main_tree, hunks, lines_total
             )
         if outcome_entry:
