@@ -227,7 +227,7 @@ export function recover(dbFile) {
   if (userTables.length === 0) return { code: C.ok, action: "clean" };
   if (
     journalRows.length === entries.length &&
-    journalRows.every((r, i) => r.hash === entries[i].hash)
+    journalRows.length <= entries.length && journalRows.every((r, i) => r.hash === entries[i]?.hash)
   ) {
     verify(dbFile);
     return { code: C.ok, action: "current" };
@@ -238,7 +238,7 @@ export function recover(dbFile) {
   if (
     journalRows.length > 0 &&
     journalRows.length <= entries.length &&
-    journalRows.every((r, i) => r.hash === entries[i].hash)
+    journalRows.length <= entries.length && journalRows.every((r, i) => r.hash === entries[i]?.hash)
   )
     return { code: C.ok, action: `resume-${journalRows.length}` };
   const ref = referenceDb();
