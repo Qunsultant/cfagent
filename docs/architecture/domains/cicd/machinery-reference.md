@@ -517,9 +517,46 @@ fixtures under `tests/evaluations/`; `specs/` under `docs/specs/`.
 `config/root-layout.json` is the externalized allowlist/residual
 registry; check (t) reads it from the trusted base, rejects new
 root files/top-level folders outside it, and residual root files
-move on touch. Residuals: `changelog.d/` + `e2e/` real-git
-renames, `tmp/` + default-discovery configs (gitleaks/drizzle/
-eslint/playwright) via workflow GUI under CTO #8516.
+move on touch. Residuals (#8956, verified main 8275fea57):
+`changelog.d/` -> `docs/changelog/fragments` (CDO #8162 real-git
+rename; fragments exceed the 2000-file snapshot cap, Policy Gate
+check (d) + refs must accept the new path first), `e2e/` ->
+`tests/e2e` (CISO #7772 binary baseline PNGs + check (r)
+Playwright-spec grammar), `.gitleaks.toml` -> `config/gitleaks.toml`
+and `drizzle.config.ts` -> `config/drizzle.config.ts` (CTO #8516
+workflow GUI packet below). `tmp/`/`temp/` are gone and
+eslint/playwright configs already live in `config/` (#8708);
+`DESIGN.md` + `vitest.workers.config.mts` are allowed root files.
+
+Workflow GUI packet (#8516, exact; connector writes to
+`.github/workflows/` are 403, so this lands via GitHub web UI on
+the same branch/PR as the two config moves — never before, or the
+required Gitleaks scan loses its allowlist and deploy migrate
+loses its config; never after, or root default discovery breaks):
+
+```diff
+# .github/workflows/gitleaks.yml (both scan invocations)
+-            gitleaks git --log-opts="${BASE_MERGE}..HEAD" --no-banner --redact --verbose
++            gitleaks git --config config/gitleaks.toml --log-opts="${BASE_MERGE}..HEAD" --no-banner --redact --verbose
+-            gitleaks git --no-banner --redact --verbose
++            gitleaks git --config config/gitleaks.toml --no-banner --redact --verbose
+# .github/workflows/deploy.yml (Apply migrations step)
+-        run: npx drizzle-kit migrate
++        run: npx drizzle-kit migrate --config=config/drizzle.config.ts
+```
+
+Companion non-workflow changes in that same PR: rename
+`.gitleaks.toml` -> `config/gitleaks.toml` and `drizzle.config.ts`
+-> `config/drizzle.config.ts` (schema/out paths stay root-relative,
+precedent `config/drizzle.sechub.config.ts`); point
+`package.json` db:migrate:local/db:migrate:remote/db:generate,
+`scripts/docker/config.mjs` buildMigrateArgs,
+`scripts/ci/deploy/worker.mjs` migrate, and
+`tests/gitleaks_allowlist_1762.test.ts` at the config homes; drop
+`/app/drizzle.config.ts` from the Dockerfile runtime COPY and
+`!drizzle.config.ts` from `.dockerignore` (`config/` is already
+copied/allowed whole); shrink both residuals out of
+`config/root-layout.json` and update the generated root contract.
 
 Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
 
