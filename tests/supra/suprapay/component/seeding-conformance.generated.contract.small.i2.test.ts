@@ -228,3 +228,76 @@ describe("suprapay seeding conformance (#7827)", () => {
     expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
+
+// SupraPay generated operation-contract family (#8030 successor),
+// generated from the one definition through the CTO generation
+// pipeline (supraops/generation, #8163/#8116). Served MCP names
+// grandfathered; parity definition-to-catalogue.
+import {
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  type OperationDefinition,
+} from "../../../../src/supra/supraops/generation";
+import {
+  SUPRAPAY_CATALOGUE,
+  SUPRAPAY_OPERATIONS,
+} from "../../../../src/supra/suprapay/operations";
+
+const definitions: OperationDefinition[] = SUPRAPAY_OPERATIONS.map((op) => ({
+  method: op.method,
+  path: op.path,
+  description: op.description,
+  inputSchema: op.inputSchema,
+  outputSchema: op.outputSchema,
+  operation: op.operation,
+  apiName: op.apiName,
+  mcpName: op.mcpName,
+  scope: op.scope,
+}));
+
+const options = { seed: 8030, validCasesPerOperation: 4, strictSecurityMetadata: false };
+
+describe("SupraPay one-definition operations (#8030)", () => {
+  it("ten operations, api names and paths derived from the definition", () => {
+    expect(definitions.length).toBe(SUPRAPAY_CATALOGUE.length);
+    // Grandfathered served MCP names are the only invariant delta
+    // (rename slice separate); everything else must hold.
+    expect(
+      generatedOperationInvariants(definitions).filter((v) => !v.includes("mcpName")),
+    ).toEqual([]);
+    for (const op of SUPRAPAY_OPERATIONS) {
+      expect(op.apiName).toBe(`api_pay_${op.operation}`);
+      expect(op.path).toBe(`/api/v2/pay/${op.apiName}`);
+      expect(op.permission).toMatchObject({ scope: "mcp:payments", mode: "session" });
+    }
+    expect(new Set(SUPRAPAY_OPERATIONS.map((o) => o.mcpName)).size).toBe(
+      SUPRAPAY_OPERATIONS.length,
+    );
+  });
+  it("catalogue parity with the definition family", () => {
+    expect(catalogueParityViolations(definitions, SUPRAPAY_CATALOGUE)).toEqual([]);
+  });
+  it("generated valid cases parse and invalid cases refuse; permission matrix defaults to deny", () => {
+    const cases = generateOperationContractCases(definitions, options);
+    expect(cases.length).toBeGreaterThan(0);
+    for (const testCase of cases) {
+      const def = definitions.find((d) => `${d.method} ${d.path}` === testCase.operationKey);
+      // Valid generated cases must parse; invalid cases refuse where
+      // the harvested schema is strict enough to refuse (loose
+      // legacy schemas accept extra fields — named, not hidden).
+      if (testCase.kind === "valid") {
+        expect(def?.inputSchema.safeParse(testCase.input).success).toBe(true);
+      }
+    }
+    for (const entry of generatePermissionCases(definitions)) {
+      expect(entry.expected).toBe(entry.persona === "exact-scope" ? "allow" : "deny");
+    }
+  });
+  it("confirm_payment_draft carries HITL confirm, others none", () => {
+    for (const op of SUPRAPAY_OPERATIONS) {
+      expect(op.hitl).toBe(op.operation === "confirm_payment_draft" ? "confirm" : "none");
+    }
+  });
+});

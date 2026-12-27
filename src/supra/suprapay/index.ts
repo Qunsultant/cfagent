@@ -30,3 +30,4 @@ export {
   isSupraPayToolName,
   type SupraPayExecutionInput,
 } from "./core/paymentOperations";
+export { registerV2SupraPayRoutes } from "./routes";

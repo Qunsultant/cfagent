@@ -52,7 +52,7 @@ import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
-import { operationCatalogueDeclaration } from "@supra/via/gateway";
+import { SUPRAPAY_OPERATIONS } from "@supra/pay";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
@@ -70,14 +70,61 @@ export {
   type OperationScope,
 } from "./operations";
 
-// Catalogue entries are generated projections of the one
-// defineOperation definition (#8769) — never a parallel
-// declaration restating identity/schema/scope.
+// Catalogue entries project the one defineOperation definition
+// (#8769) field-for-field — never a parallel declaration.
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
+  SUPRATIK_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
+  SUPRATAP_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
+
+const payOperations = (): OperationDeclaration[] =>
+  SUPRAPAY_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: op.capability,
+      slug: op.slug,
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: op.source,
+    }),
+  );
 
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
@@ -252,6 +299,7 @@ const optionsOperations = (): OperationDeclaration[] =>
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...tikOperations(),
   ...tapOperations(),
+  ...payOperations(),
   ...pubOperations(),
   ...SUPRARSI_BROWSER_OPERATIONS.map((op) =>
     defineOperation({
