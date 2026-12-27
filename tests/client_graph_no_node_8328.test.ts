@@ -44,9 +44,7 @@ function aliasMap(): Map<string, string> {
 const ALIASES = aliasMap();
 
 // "@supra/<name>/<rest>" with a lowercase-alpha <name>, else null.
-function supraSubpath(
-  spec: string,
-): { alias: string; rest: string } | null {
+function supraSubpath(spec: string): { alias: string; rest: string } | null {
   const prefix = "@supra/";
   if (!spec.startsWith(prefix)) return null;
   const slash = spec.indexOf("/", prefix.length);
@@ -85,11 +83,64 @@ function resolve(spec: string, importer: string): string | null {
   return null;
 }
 
-const NODE_BUILTINS = new Set([
-  "async_hooks", "fs", "path", "crypto", "os", "net", "tls", "http",
-  "https", "stream", "util", "events", "buffer", "child_process",
-  "worker_threads", "perf_hooks", "dns", "zlib", "readline",
-]);
+// Client import boundary is externalized config, never code: owner
+// 2026-12-26 — allow AND block lists live in
+// config/full-verification.json `clientImports`; adding/removing an
+// entry there is the whole change, enforced on every run of this
+// test (required `client-graph` step in the same config, consumed by
+// scripts/ci/full-verification.mjs in SupraOps QA CI).
+// Semantics: block wins over allow; any `@supra/*` specifier not
+// allow-listed is denied by default (new capabilities included);
+// patterns are exact, `prefix/*`, `prefix/**`, or `prefix*`, matched
+// against the import specifier and the resolved repo-relative path
+// (so relative imports cannot bypass the lists).
+interface ClientImports {
+  entry: string;
+  allow: string[];
+  block: string[];
+}
+function clientImports(): ClientImports {
+  const cfg = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "config/full-verification.json"), "utf8"),
+  );
+  const ci = cfg.clientImports;
+  if (
+    !ci ||
+    typeof ci.entry !== "string" ||
+    !Array.isArray(ci.allow) ||
+    !Array.isArray(ci.block)
+  ) {
+    throw new Error(
+      "CLIENT_IMPORTS_FAIL config/full-verification.json clientImports {entry,allow,block} missing",
+    );
+  }
+  return ci;
+}
+function matchesPattern(pattern: string, value: string): boolean {
+  if (pattern.endsWith("/**")) {
+    const prefix = pattern.slice(0, -3);
+    return value === prefix || value.startsWith(prefix + "/");
+  }
+  if (pattern.endsWith("/*")) {
+    const prefix = pattern.slice(0, -2);
+    if (!value.startsWith(prefix + "/")) return false;
+    return !value.slice(prefix.length + 1).includes("/");
+  }
+  if (pattern.endsWith("*")) return value.startsWith(pattern.slice(0, -1));
+  return pattern === value;
+}
+function importVerdict(
+  ci: ClientImports,
+  spec: string,
+  resolvedRel: string | null,
+): "allow" | "block" | "deny" {
+  const values = resolvedRel ? [spec, resolvedRel] : [spec];
+  if (ci.block.some((p) => values.some((v) => matchesPattern(p, v))))
+    return "block";
+  if (ci.allow.some((p) => values.some((v) => matchesPattern(p, v))))
+    return "allow";
+  return spec.startsWith("@supra/") ? "deny" : "allow";
+}
 
 const isSpace = (c: string): boolean =>
   c === " " ||
@@ -351,15 +402,7 @@ describe("extractSpecifiers (#8328)", () => {
           'import { readFileSync } from "node:fs";',
         ].join("\n"),
       ),
-    ).toEqual([
-      "./a",
-      "./side",
-      "./b",
-      "./ns",
-      "./dyn",
-      "./multi",
-      "node:fs",
-    ]);
+    ).toEqual(["./a", "./side", "./b", "./ns", "./dyn", "./multi", "node:fs"]);
   });
 
   it("skips type-only edges but keeps mixed type/value imports", () => {
@@ -380,9 +423,35 @@ describe("extractSpecifiers (#8328)", () => {
   });
 });
 
+describe("clientImports allow/block config semantics", () => {
+  const ci: ClientImports = {
+    entry: "src/client/main.tsx",
+    allow: ["@supra/res/client", "@supra/exp/*"],
+    block: ["node:*", "@supra/sec", "@supra/sec/*", "@supra/exp/doors"],
+  };
+  it("block wins over allow; unlisted @supra/* denied; config-only change flips verdict", () => {
+    expect(importVerdict(ci, "@supra/res/client", null)).toBe("allow");
+    expect(importVerdict(ci, "@supra/exp/config", null)).toBe("allow");
+    expect(importVerdict(ci, "@supra/exp/doors", null)).toBe("block");
+    expect(importVerdict(ci, "@supra/sec", null)).toBe("block");
+    expect(importVerdict(ci, "node:fs", null)).toBe("block");
+    expect(importVerdict(ci, "@supra/newcap", null)).toBe("deny");
+    expect(importVerdict(ci, "react", null)).toBe("allow");
+    // Adding one config entry (no code change) allows the new capability.
+    const edited = { ...ci, allow: [...ci.allow, "@supra/newcap"] };
+    expect(importVerdict(edited, "@supra/newcap", null)).toBe("allow");
+    // Relative imports are judged by resolved path too.
+    const pathCi = { ...ci, block: [...ci.block, "src/server/**"] };
+    expect(
+      importVerdict(pathCi, "../server/routes", "src/server/routes.ts"),
+    ).toBe("block");
+  });
+});
+
 describe("client graph contains no server-only modules (#8328)", () => {
-  it("no node: specifier or SupraSec barrel/client entry is reachable by value imports from src/client/main.tsx", () => {
-    const start = path.join(SRC, "client/main.tsx");
+  it("every reachable import is allow-listed and none blocked, per config/full-verification.json clientImports", () => {
+    const ci = clientImports();
+    const start = path.join(ROOT, ci.entry);
     const parent = new Map<string, string | null>([[start, null]]);
     const queue = [start];
     const violations: string[] = [];
@@ -390,7 +459,12 @@ describe("client graph contains no server-only modules (#8328)", () => {
       const file = queue.shift()!;
       const specs = extractSpecifiers(fs.readFileSync(file, "utf8"));
       for (const spec of specs) {
-        if (spec.startsWith("node:") || NODE_BUILTINS.has(spec) || spec === "@supra/sec" || spec === "@supra/sec/client") {
+        const resolved = resolve(spec, file);
+        const resolvedRel = resolved
+          ? path.relative(ROOT, resolved).split(path.sep).join("/")
+          : null;
+        const verdict = importVerdict(ci, spec, resolvedRel);
+        if (verdict !== "allow") {
           const chain: string[] = [];
           let cur: string | null = file;
           while (cur) {
@@ -398,11 +472,10 @@ describe("client graph contains no server-only modules (#8328)", () => {
             cur = parent.get(cur) ?? null;
           }
           violations.push(
-            `${chain.reverse().join(" -> ")} imports "${spec}"`,
+            `${verdict.toUpperCase()} ${chain.reverse().join(" -> ")} imports "${spec}" — fix: use the narrow client entry, or add/remove the entry in config/full-verification.json clientImports allow/block`,
           );
           continue;
         }
-        const resolved = resolve(spec, file);
         if (resolved && !parent.has(resolved)) {
           parent.set(resolved, file);
           queue.push(resolved);

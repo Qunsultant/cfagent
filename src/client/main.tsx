@@ -7,7 +7,7 @@ import {
   stripAuthOutcomeParam,
   isDefaultLandingUrl,
   bootReturnTarget,
-} from "./authOutcome";
+} from "@supra/exp/doors";
 import { ToastProvider } from "./components/ui";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { applyThemeToDocument, getStoredTheme, initThemeListener } from "./theme";

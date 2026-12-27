@@ -1,5 +1,7 @@
 # CI/CD machinery reference
 
+Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
+
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
 must happen before, during, and after a merge. This document is the machinery
 reference — which workflows implement those rules, what parameters drive them,
