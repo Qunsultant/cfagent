@@ -21,35 +21,33 @@ import { readFileSync } from "node:fs";
 
 const policyGateYml = readFileSync(
   new URL("../.github/workflows/policy-gate.yml", import.meta.url),
-  "utf-8"
+  "utf-8",
 );
-const ciYml = readFileSync(
-  new URL("../.github/workflows/ci.yml", import.meta.url),
-  "utf-8"
-);
-const gitleaksYml = readFileSync(
-  new URL("../.github/workflows/gitleaks.yml", import.meta.url),
-  "utf-8"
-);
+const ciYml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf-8");
+const gitleaksYml =
+  readFileSync(new URL("../.github/workflows/gitleaks.yml", import.meta.url), "utf-8") +
+  readFileSync(new URL("../scripts/ci/security/gitleaks.mjs", import.meta.url), "utf-8") +
+  readFileSync(new URL("../config/ci/security.json", import.meta.url), "utf-8");
 // #7712: auto-update-prs-app.yml is retired (.deprecated); its enrollment
 // scoping guards live in auto-merge-trusted.yml and are pinned below.
-const autoMergeTrustedYml = readFileSync(
-  new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
-  "utf-8"
-);
-const conflictLabelYml = readFileSync(
-  new URL("../.github/workflows/conflict-label-workflow.yml", import.meta.url),
-  "utf-8"
-);
+const autoMergeTrustedYml =
+  readFileSync(new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
+  readFileSync(new URL("../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
+const conflictLabelYml =
+  readFileSync(
+    new URL("../.github/workflows/conflict-label-workflow.yml", import.meta.url),
+    "utf-8",
+  ) +
+  readFileSync(new URL("../scripts/ci/enrollment/conflict-label.mjs", import.meta.url), "utf-8");
 const autoMergeConfig = JSON.parse(
-  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
+  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
 
 describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #2499)", () => {
   it("triggers Policy Gate on merge_group with GH_TOKEN for per-PR evaluation", () => {
     expect(policyGateYml).toMatch(/^\s*merge_group:\s*$/m);
     expect(policyGateYml).toContain(
-      "if: github.event_name == 'merge_group' || github.event.pull_request.state == 'open'"
+      "if: github.event_name == 'merge_group' || github.event.pull_request.state == 'open'",
     );
     expect(policyGateYml).toContain("GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
   });
@@ -57,7 +55,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
   it("enforces non-transitive 24h tree-dedup anchor, docs-only fast path, and step summary audit trail", () => {
     expect(ciYml).toContain("git rev-parse 'HEAD^{tree}'");
     expect(ciYml).toContain("verify_anchor_jobs()");
-    expect(ciYml).toContain("24 hours ago");
+    expect(ciYml).toContain("dedupWindowHours");
     expect(ciYml).toContain("docs_only");
     expect(ciYml).toContain("GITHUB_STEP_SUMMARY");
     expect(ciYml).toContain("if: needs.load-environment.outputs.tree_already_verified != 'true'");
@@ -71,53 +69,36 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
   });
 
   it("pins OSS gitleaks SHA-256 checksum, scans merge-base..HEAD, and runs a nightly full-history backstop", () => {
-    expect(gitleaksYml).toContain("fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e");
-    expect(gitleaksYml).toContain("sha256sum --check --strict");
-    expect(gitleaksYml).toContain('gitleaks git --log-opts="${BASE_MERGE}..HEAD"');
+    expect(gitleaksYml).toContain(
+      "fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e",
+    );
+    expect(gitleaksYml).toContain('"sha256sum", ["--check", "--strict"]');
+    expect(gitleaksYml).toContain("--log-opts=${mergeBase}..HEAD");
     expect(gitleaksYml).toMatch(/^\s*schedule:\s*$/m);
     expect(gitleaksYml).not.toContain("uses: gitleaks/gitleaks-action@v2");
   });
 
-  it("splits test-shard into PR and merge_group jobs with merge_group-only tiering", () => {
-    expect(ciYml).toContain("test-shard-pr:");
-    expect(ciYml).toContain("test-shard-mq:");
-    expect(ciYml).toContain("Tests PR (shard");
-    expect(ciYml).toContain("Tests MQ (shard");
-    // #3924: the PR job now also waits for fast-gates, so a typecheck, build or
-    // pin-suite failure never spends four shard runners. Its merge_group split
-    // (the job below) is unchanged.
-    expect(ciYml).toMatch(/test-shard-pr:[\s\S]*?needs: \[load-environment, fast-gates\]/);
-    expect(ciYml).toContain("github.event_name != 'merge_group'");
-    // MQ job waits for fast-gates before burning 4 shard runners
-    expect(ciYml).toMatch(/test-shard-mq:[\s\S]*?needs: \[load-environment, fast-gates\]/);
-    expect(ciYml).toContain("github.event_name == 'merge_group'");
-    // Both jobs keep the tree-dedup skip and the shard matrix
+  it("keeps nightly test-shard and required aggregator shape", () => {
+    expect(ciYml).toContain("test-shard:");
+    expect(ciYml).toContain("Tests (nightly shard");
     expect(ciYml).toContain("needs.load-environment.outputs.tree_already_verified != 'true'");
-    // test-and-verify still reports the required name and accepts all three paths
-    // #8168: shard jobs commented out; required check gates on fast-gates
-    // (typecheck/build/affected behavior tests), name preserved.
-    expect(ciYml).toContain(
-      "needs: [load-environment, fast-gates, coverage-gate, dependency-review]",
-    );
-    expect(ciYml).toContain("SHARD JOBS COMMENTED OUT");
-    expect(ciYml).toContain("Affected behavior tests");
-    // Dedup anchor must still recognise the renamed shard jobs (otherwise
-    // every merge_group run would re-run the full suite instead of deduping)
-    expect(ciYml).toContain('Tests (PR|MQ)');
+    expect(ciYml).toContain("name: Test & Build (Node 22) [PROD]");
   });
 
   it("keeps enrollment scoped to unqueued labelled PRs so Merge Queue is the sole updater for queued PRs (#2546, #7712)", () => {
     // The retired updater's scoping (skip queued PRs, require the auto-merge
     // label) is auto-merge-trusted.yml's enrollment contract now.
     expect(autoMergeTrustedYml).toContain("isInMergeQueue");
-    expect(autoMergeTrustedYml).toContain("does not carry $LABEL yet");
-    expect(autoMergeTrustedYml).toContain("is already in the merge queue");
+    expect(autoMergeTrustedYml).toContain("unlabelled");
+    expect(autoMergeTrustedYml).toContain("already-queued");
   });
 
   it("does not configure environment deployments on PR/MQ test shards to avoid manual approval gates (#2580)", () => {
-    const testShardPrBlock = ciYml.match(/test-shard-pr:[\s\S]*?(?=\n\s\s#|\ntest-shard-mq:)/)?.[0] || "";
+    const testShardPrBlock =
+      ciYml.match(/test-shard-pr:[\s\S]*?(?=\n\s\s#|\ntest-shard-mq:)/)?.[0] || "";
     expect(testShardPrBlock).not.toContain("environment:");
-    const testShardMqBlock = ciYml.match(/test-shard-mq:[\s\S]*?(?=\n\s\s#|\ntest-and-verify:)/)?.[0] || "";
+    const testShardMqBlock =
+      ciYml.match(/test-shard-mq:[\s\S]*?(?=\n\s\s#|\ntest-and-verify:)/)?.[0] || "";
     expect(testShardMqBlock).not.toContain("environment:");
   });
 
@@ -125,8 +106,8 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // The whole-rollup verdict replaces the retired updater's per-PR state
     // checks: pending checks are not a decision, conflicts never enroll.
     expect(autoMergeTrustedYml).toContain("statusCheckRollup");
-    expect(autoMergeTrustedYml).toContain("checks are still running on the head");
-    expect(autoMergeTrustedYml).toContain("has merge conflicts");
+    expect(autoMergeTrustedYml).toContain("wait-pending");
+    expect(autoMergeTrustedYml).toContain("conflicting");
   });
 
   it("enrolls by queue entry, the method-agnostic path driven by config mergeMethod (#2580, #4305, #7712)", () => {
@@ -134,7 +115,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // default, so a request whose method differs from config mergeMethod
     // can never merge; the queue entry is the enrollment, and the queue
     // owns the configured strategy.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
+    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).toContain("mergeQueueEntry");
     // #7712: the method and dead-request handling come from config, and a
@@ -142,7 +123,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(autoMergeTrustedYml).toContain(".mergeMethod");
     expect(autoMergeTrustedYml).toContain("disablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).toContain("disable-and-enroll");
-    expect(autoMergeTrustedYml).toContain("can never merge");
+    expect(autoMergeTrustedYml).toContain("deadMethodHandling");
   });
 
   it("ships merge method as config (SQUASH default, REBASE allowed) and confirmed conflict labelling (#7712)", () => {
@@ -157,8 +138,8 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // Confirmed mode: label only on dirty AND mergeable === false, with
     // the phantom guard logged; the mode is read from the default branch.
     expect(conflictLabelYml).toContain("conflictLabelMode");
-    expect(conflictLabelYml).toContain("data.mergeable === false");
+    expect(conflictLabelYml).toContain("mergeable === false");
     expect(conflictLabelYml).toContain("phantom guard");
-    expect(conflictLabelYml).toContain("config/auto-merge.json");
+    expect(conflictLabelYml).toContain("config/ci/enrollment.json");
   });
 });

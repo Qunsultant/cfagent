@@ -1,9 +1,4 @@
-/**
- * @deprecated Superseded by SupraVia routeDispatch handler references + SupraReg capabilityBindings; SUPRASET_DOOR_ENTRY derived in SupraSet doors/operations.ts (#7827 item 6 / #7829, 2026-12-18).
- * Archived path-mirrored per gitops §22 / deprecation lifecycle;
- * zero callers both ways (no imports of this module remain in src/
- * or tests/, and it calls nothing). Never a fallback or bridge.
- */
+// @deprecated superseded-by: src/supra/supravia/doors/operations.ts (#7793)
 /**
  * #7469 — SupraVia door catalogue: one zod schema feeding BOTH the
  * v2 Hono API (@hono/zod-openapi) and the MCP tool (@hono/mcp), so
@@ -63,6 +58,7 @@ export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = [
   "handleAdminTenantQueueRoutes",
   "handleKvWipeRoutes",
   "handleDataLifecycleRoutes",
+  "handleOrchestratorMigrationRoutes",
   "handleSchedulesRoutes",
   "handleStockCopilotRoutes",
   "handleCopilotChannelsRoutes"
@@ -105,11 +101,7 @@ export const SUPRAPUB_REGISTRY_ENTRY = {
   name: "suprapub",
   alias: "@supra/pub",
   module: "src/supra/suprapub/index.ts",
-  surfaces: ["api", "mcp", "generated-section"],
-  // #7889: operations registered mechanically from the doors
-  // registry (SUPRAPUB_OPERATION_REGISTRATIONS); the SupraExp
-  // generated section renders this surface — no second generator.
-  generatedSurface: "platform-admin:suprapub",
+  surfaces: ["api", "mcp"],
 } as const;
 
 /** SupraSet door registration (#7627): settings read/write doors,

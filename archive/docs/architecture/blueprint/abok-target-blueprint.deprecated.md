@@ -10,7 +10,7 @@
 > home; neutrality-census rows moved to the successor path at the same
 > counts; indexes regenerated. Archived path-mirrored; original preserved
 > verbatim below.
-> superseded-by: docs/architecture/blueprints/abok-target-blueprint.md
+> superseded-by: docs/architecture/foundations/blueprints/abok-target-blueprint.md
 
 ---
 

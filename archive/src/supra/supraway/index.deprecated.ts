@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/supraway/index.ts (archive census marker, #8290)
 /**
  * @deprecated SupraWay is not a capability (owner ruling 2026-12-15);
  * folder created in error in #7778, archived per gitops §22.

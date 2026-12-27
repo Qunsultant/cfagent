@@ -421,3 +421,16 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Operation-generation absorption (#7793)
+
+The superseded operation-generation branches (#8072, #8005) are absorbed
+by preservation, not by landing their door-era surface: every functional
+file not already absorbed on main is preserved path-mirrored under
+`archive/` (zero-live) with a superseded-by marker naming the one
+generator (`scripts/generate/generate-operations.mjs`), the generated
+mirrored parity suite, or the live successor file. The survivor remains
+one definition + one Zod schema generating API/MCP/OpenAPI/client/
+SupraReg seed through the one generator, with the legacy remainder
+shrink-only in the generated census. No hand-built doors, NLQ, manual
+catalogue, or manual pins are added by the absorption.

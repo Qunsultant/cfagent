@@ -1,4 +1,9 @@
 /**
+ * Generated mirrored contract (#8643): pr-queue-state, retired from flat
+ * manual tests/pr_queue_state_5570.test.ts with every title and assertion
+ * preserved; manual-tests census shrinks by one.
+ */
+/**
  * Issue #5570 — a queued PR reads BEHIND, and the doc must say so.
  *
  * The failure this pins is a reading error, not a code defect: `mergeStateStatus`
@@ -13,7 +18,7 @@ import {
   DELIVERY_STATES,
   classifyDeliveryState,
   deliveryAdvice,
-} from "../scripts/ci/prDeliveryState.mjs";
+} from "../../../../scripts/ci/enrollment/delivery-state.mjs";
 
 const doc = () => readFileSync("docs/agents/gitops.md", "utf8");
 
@@ -40,7 +45,7 @@ describe("Issue #5570 — queued versus stuck", () => {
     const text = doc();
     expect(text).toContain('`BEHIND` does **not** mean "not queued"');
     expect(text).toContain("isInMergeQueue");
-    expect(text).toContain("scripts/ci/pr-delivery-state.mjs");
+    expect(text).toContain("scripts/ci/enrollment/delivery-state-cli.mjs");
     expect(text).toContain("issue #5570");
   });
 });
