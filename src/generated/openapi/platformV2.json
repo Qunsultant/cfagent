@@ -81966,8 +81966,7 @@
             }
           }
         },
-        "operationId": "api_pub_door_catalogue",
-        "description": "SupraPub delivery door catalogue (channels, API + MCP surfaces)."
+        "operationId": "pub_door_catalogue"
       }
     },
     "/api/v2/pub/email": {
@@ -82112,8 +82111,7 @@
             }
           }
         },
-        "operationId": "api_pub_email_channel",
-        "description": "SupraPub email channel descriptor (configured transports, API + MCP surfaces)."
+        "operationId": "pub_email_channel"
       }
     },
     "/api/v2/pub/social": {
@@ -82287,8 +82285,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_channel",
-        "description": "SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces)."
+        "operationId": "pub_social_channel"
       }
     },
     "/api/v2/pub/send": {
@@ -82439,8 +82436,7 @@
             }
           }
         },
-        "operationId": "api_pub_send",
-        "description": "SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured)."
+        "operationId": "pub_send"
       }
     },
     "/api/v2/pub/social-briefs": {
@@ -82545,8 +82541,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_brief_read",
-        "description": "Read the social media brief for a date (default today, America/New_York)."
+        "operationId": "pub_social_brief_read"
       },
       "post": {
         "tags": [
@@ -82654,8 +82649,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_brief_write",
-        "description": "Provision the social media brief for a date (overwrite; never auto-posted)."
+        "operationId": "pub_social_brief_write"
       }
     },
     "/api/v2/pub/social-approvals": {
@@ -82845,8 +82839,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_approval_decide",
-        "description": "Approve (publish promptly) or reject a pending social draft."
+        "operationId": "pub_social_approval_decide"
       },
       "get": {
         "tags": [
@@ -82992,8 +82985,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_approvals",
-        "description": "List pending social approvals for a date, with draft text."
+        "operationId": "pub_social_approvals"
       }
     },
     "/api/v2/pub/social-posts": {
@@ -83175,8 +83167,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_posts",
-        "description": "List social posts/drafts for a date, including platform URLs."
+        "operationId": "pub_social_posts"
       }
     },
     "/api/v2/pub/social-tokens/health": {
@@ -83338,8 +83329,7 @@
             }
           }
         },
-        "operationId": "api_pub_social_token_health",
-        "description": "Social channel token presence/validity status (never a token value)."
+        "operationId": "pub_social_token_health"
       }
     },
     "/api/v2/pub/slack-transaction-snaps": {
@@ -83549,8 +83539,7 @@
             }
           }
         },
-        "operationId": "api_pub_slack_transaction_snap",
-        "description": "Dispatch a transaction snap to the configured Slack destination. Accepts no webhook URL; a not-delivered outcome is reported as such."
+        "operationId": "pub_slack_transaction_snap"
       }
     },
     "/api/v2/pub/webhooks/managed": {
@@ -83675,8 +83664,7 @@
             }
           }
         },
-        "operationId": "api_pub_managed_webhook_ingress",
-        "description": "Managed webhook ingress (HMAC credential, SupraVia core). External callback /api/webhooks/:endpointId delegates here."
+        "operationId": "pub_managed_webhook_ingress"
       }
     },
     "/api/v2/pub/webhooks/schedule-followup": {
@@ -83782,8 +83770,7 @@
             }
           }
         },
-        "operationId": "api_pub_schedule_webhook_followup",
-        "description": "Schedule webhook followup ingress (HMAC credential). External callback /api/schedules/webhook/followup delegates here."
+        "operationId": "pub_schedule_webhook_followup"
       }
     },
     "/api/v2/tik/api_tik_schedule_create": {
@@ -83901,20 +83888,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_create",
-        "description": "SupraTik schedule create"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_list": {
@@ -83970,20 +83945,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_list",
-        "description": "SupraTik schedule list"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_get": {
@@ -84039,20 +84002,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_get",
-        "description": "SupraTik schedule get"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_update": {
@@ -84108,20 +84059,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_update",
-        "description": "SupraTik schedule update"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_delete": {
@@ -84177,20 +84116,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_delete",
-        "description": "SupraTik schedule delete"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_pause": {
@@ -84267,20 +84194,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_pause",
-        "description": "SupraTik schedule pause"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_resume": {
@@ -84357,20 +84272,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_resume",
-        "description": "SupraTik schedule resume"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_run_now": {
@@ -84447,20 +84350,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_run_now",
-        "description": "SupraTik schedule run now"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_preview": {
@@ -84548,20 +84439,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_preview",
-        "description": "SupraTik schedule preview"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_validate_cron": {
@@ -84649,20 +84528,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_validate_cron",
-        "description": "SupraTik schedule validate cron"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_occurrences": {
@@ -84750,20 +84617,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_occurrences",
-        "description": "SupraTik schedule occurrences"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_clone": {
@@ -84840,20 +84695,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_clone",
-        "description": "SupraTik schedule clone"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_create": {
@@ -84976,20 +84819,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_create",
-        "description": "SupraTik goal create"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_list": {
@@ -85045,20 +84876,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_list",
-        "description": "SupraTik goal list"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_get": {
@@ -85114,20 +84933,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_get",
-        "description": "SupraTik goal get"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_update": {
@@ -85183,20 +84990,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_update",
-        "description": "SupraTik goal update"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_delete": {
@@ -85252,20 +85047,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_delete",
-        "description": "SupraTik goal delete"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_pause": {
@@ -85342,20 +85125,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_pause",
-        "description": "SupraTik goal pause"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_resume": {
@@ -85432,20 +85203,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_resume",
-        "description": "SupraTik goal resume"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_run_now": {
@@ -85522,20 +85281,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_run_now",
-        "description": "SupraTik goal run now"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_list": {
@@ -85591,20 +85338,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_list",
-        "description": "SupraTik run list"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_get": {
@@ -85660,20 +85395,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_get",
-        "description": "SupraTik run get"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_cancel": {
@@ -85750,20 +85473,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_cancel",
-        "description": "SupraTik run cancel"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_retry": {
@@ -85840,20 +85551,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_retry",
-        "description": "SupraTik run retry"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_logs": {
@@ -85909,20 +85608,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_logs",
-        "description": "SupraTik run logs"
+        }
       }
     },
     "/api/v2/tik/api_tik_run_artifacts": {
@@ -85978,20 +85665,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_run_artifacts",
-        "description": "SupraTik run artifacts"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_list": {
@@ -86047,20 +85722,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_list",
-        "description": "SupraTik approval list"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_get": {
@@ -86116,20 +85779,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_get",
-        "description": "SupraTik approval get"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_approve": {
@@ -86206,20 +85857,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_approve",
-        "description": "SupraTik approval approve"
+        }
       }
     },
     "/api/v2/tik/api_tik_approval_reject": {
@@ -86296,20 +85935,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_approval_reject",
-        "description": "SupraTik approval reject"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_tick_list": {
@@ -86365,20 +85992,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_tick_list",
-        "description": "List schedule ticks"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_bulk_action": {
@@ -86461,20 +86076,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_bulk_action",
-        "description": "Bulk pause, resume or trigger schedules in scope"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_cancel_all": {
@@ -86545,20 +86148,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_cancel_all",
-        "description": "Cancel all schedules"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_cancel": {
@@ -86635,20 +86226,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_cancel",
-        "description": "Cancel a schedule"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_operation_list": {
@@ -86704,20 +86283,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_operation_list",
-        "description": "List schedule operations catalogue"
+        }
       }
     },
     "/api/v2/tik/api_tik_goal_builtin_list": {
@@ -86773,20 +86340,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_goal_builtin_list",
-        "description": "List builtin goals"
+        }
       }
     },
     "/api/v2/tik/api_tik_system_list": {
@@ -86842,20 +86397,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_system_list",
-        "description": "List schedule systems"
+        }
       }
     },
     "/api/v2/tik/api_tik_callback_list": {
@@ -86911,20 +86454,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_callback_list",
-        "description": "List creatable schedule callbacks"
+        }
       }
     },
     "/api/v2/tik/api_tik_workflow_stage_create": {
@@ -87022,20 +86553,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_workflow_stage_create",
-        "description": "Create a workflow stage schedule"
+        }
       }
     },
     "/api/v2/tik/api_tik_system_trigger": {
@@ -87114,20 +86633,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_system_trigger",
-        "description": "Trigger a system job"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_flags_get": {
@@ -87183,20 +86690,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_flags_get",
-        "description": "Get schedule channel flags"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_flags_update": {
@@ -87275,20 +86770,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_flags_update",
-        "description": "Update schedule channel flag"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_controls_get": {
@@ -87344,20 +86827,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_controls_get",
-        "description": "Get schedule controls"
+        }
       }
     },
     "/api/v2/tik/api_tik_schedule_controls_update": {
@@ -87461,20 +86932,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_schedule_controls_update",
-        "description": "Update schedule controls"
+        }
       }
     },
     "/api/v2/tik/api_tik_catalogue": {
@@ -87530,20 +86989,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_catalogue",
-        "description": "SupraTik catalogue"
+        }
       }
     },
     "/api/v2/tik/api_tik_health": {
@@ -87599,20 +87046,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_health",
-        "description": "SupraTik health"
+        }
       }
     },
     "/api/v2/tik/api_tik_tick_evaluate": {
@@ -87700,20 +87135,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_tick_evaluate",
-        "description": "SupraTik tick evaluate"
+        }
       }
     },
     "/api/v2/tik/api_tik_retire_async_job_alarms": {
@@ -87780,20 +87203,8 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
-        },
-        "operationId": "api_tik_retire_async_job_alarms",
-        "description": "SupraTik retire async job alarms"
+        }
       }
     },
     "/api/v2/tap/api_tap_index_list_refresh": {
@@ -87888,980 +87299,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_tap_index_list_refresh",
-        "description": "Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo"
-      }
-    },
-    "/api/v2/pay/api_pay_draft_payment": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "description": "Payment amount in dollars (e.g. 25.00)"
-                  },
-                  "currency": {
-                    "type": "string",
-                    "default": "USD",
-                    "description": "Currency code (default: USD)"
-                  },
-                  "customer": {
-                    "type": "string",
-                    "minLength": 1,
-                    "description": "Customer name or organization"
-                  },
-                  "gateway": {
-                    "type": "string",
-                    "enum": [
-                      "stripe",
-                      "paypal",
-                      "lemonsqueezy",
-                      "sandbox"
-                    ],
-                    "default": "stripe",
-                    "description": "Payment gateway processor"
-                  },
-                  "action": {
-                    "type": "string",
-                    "enum": [
-                      "charge",
-                      "refund",
-                      "invoice"
-                    ],
-                    "default": "charge",
-                    "description": "Payment action type"
-                  },
-                  "description": {
-                    "type": "string",
-                    "description": "Order description or note"
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "#1728 run-level PAYMENTS_CREATE_MODE override (mcp | rest)"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "customer"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_draft_payment",
-        "description": "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy."
-      }
-    },
-    "/api/v2/pay/api_pay_confirm_payment_draft": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "draftId": {
-                    "type": "string",
-                    "description": "The unique payment draft identifier (e.g. pay_12345)"
-                  },
-                  "decision": {
-                    "type": "string",
-                    "enum": [
-                      "approved",
-                      "rejected"
-                    ],
-                    "description": "Human authorization decision"
-                  },
-                  "note": {
-                    "type": "string",
-                    "description": "Optional review note or justification"
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "#1728 run-level PAYMENTS_CONFIRM_MODE override (mcp | rest)"
-                  }
-                },
-                "required": [
-                  "draftId",
-                  "decision"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_confirm_payment_draft",
-        "description": "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification."
-      }
-    },
-    "/api/v2/pay/api_pay_get_payment_gateways": {
-      "get": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.",
-        "responses": {
-          "200": {
-            "description": "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_get_payment_gateways",
-        "description": "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers."
-      }
-    },
-    "/api/v2/pay/api_pay_get_transactions": {
-      "get": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.",
-        "responses": {
-          "200": {
-            "description": "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_get_transactions",
-        "description": "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger."
-      }
-    },
-    "/api/v2/pay/api_pay_paid_options_screener": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "underlying": {
-                    "type": "string",
-                    "description": "Optional underlying ticker; omit to discover from current all-exchange listings"
-                  },
-                  "maxUnderlyings": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Required for broad scans; maximum underlying symbols to query (clamped to 20)"
-                  },
-                  "contractType": {
-                    "type": "string",
-                    "enum": [
-                      "CALL",
-                      "PUT",
-                      "BOTH"
-                    ],
-                    "description": "Optional option type; omitted screens both"
-                  },
-                  "minDelta": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Minimum absolute delta (0.0 to 1.0)"
-                  },
-                  "maxDelta": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1,
-                    "description": "Maximum absolute delta (0.0 to 1.0)"
-                  },
-                  "minDte": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Minimum days to expiration"
-                  },
-                  "maxDte": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Maximum days to expiration (defaults to 90 when no DTE bounds are supplied)"
-                  },
-                  "minVolume": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Minimum daily contract volume"
-                  },
-                  "minOpenInterest": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "description": "Minimum open interest"
-                  },
-                  "maxSpreadPct": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Maximum bid/ask spread as percent of midpoint"
-                  },
-                  "maxQuoteAgeSeconds": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Quote age reference for freshness labels; does not discard stale rows"
-                  },
-                  "limit": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "Maximum contracts to return (clamped to 500); omitted returns up to 500 matches"
-                  },
-                  "paymentSignature": {
-                    "type": "string",
-                    "description": "x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"
-                  },
-                  "underlyingSymbols": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "#1728 input alias: REST filter spelling for the underlying list"
-                  },
-                  "symbol": {
-                    "type": "string",
-                    "description": "#1728 input alias: REST GET query spelling for a single underlying"
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "#1728 run-level PREMIUM_SCREENER_MODE override (mcp | rest)"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_paid_options_screener",
-        "description": "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price."
-      }
-    },
-    "/api/v2/pay/api_pay_paid_market_research": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "symbol": {
-                    "type": "string",
-                    "default": "NVDA",
-                    "description": "Stock ticker symbol (e.g. NVDA, AAPL)"
-                  },
-                  "paymentSignature": {
-                    "type": "string",
-                    "description": "x402 PAYMENT-SIGNATURE proof (base64 JSON or hex)"
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "#1728 run-level PREMIUM_RESEARCH_MODE override (mcp | rest)"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_paid_market_research",
-        "description": "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge."
-      }
-    },
-    "/api/v2/pay/api_pay_agentic_wallet_status": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "action": {
-                    "type": "string",
-                    "enum": [
-                      "status",
-                      "set_limit"
-                    ],
-                    "default": "status",
-                    "description": "Action to perform"
-                  },
-                  "limitUSD": {
-                    "type": "number",
-                    "description": "New auto-approval threshold in USD (e.g. 0.10)"
-                  },
-                  "limit": {
-                    "type": "number",
-                    "description": "#1728 input alias (rest mode): same as limitUSD, the REST POST spelling"
-                  },
-                  "mode": {
-                    "type": "string",
-                    "description": "#1728 run-level AGENTIC_WALLET_MODE override (mcp | rest)"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_agentic_wallet_status",
-        "description": "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance."
-      }
-    },
-    "/api/v2/pay/api_pay_check_payment_budget": {
-      "post": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "operation": {
-                    "type": "string",
-                    "minLength": 1,
-                    "description": "The budget-guarded operation name"
-                  },
-                  "amountCents": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "description": "The proposed spend, in cents"
-                  }
-                },
-                "required": [
-                  "operation",
-                  "amountCents"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_check_payment_budget",
-        "description": "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity."
-      }
-    },
-    "/api/v2/pay/api_pay_get_payment_budget": {
-      "get": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.",
-        "responses": {
-          "200": {
-            "description": "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_get_payment_budget",
-        "description": "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity."
-      }
-    },
-    "/api/v2/pay/api_pay_get_payments_overview": {
-      "get": {
-        "tags": [
-          "SupraPay"
-        ],
-        "summary": "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.",
-        "responses": {
-          "200": {
-            "description": "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "operation": {
-                      "type": "string"
-                    },
-                    "apiName": {
-                      "type": "string"
-                    },
-                    "mcpName": {
-                      "type": "string"
-                    },
-                    "data": {}
-                  },
-                  "required": [
-                    "operation",
-                    "apiName",
-                    "mcpName"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "api_pay_get_payments_overview",
-        "description": "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity."
+        "operationId": "api_tap_index_list_refresh"
       }
     },
     "/api/v2/soc/api_soc_manage_categories": {
@@ -88973,20 +87413,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_soc_manage_categories",
-        "description": "Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM."
+        "operationId": "api_soc_manage_categories"
       }
     },
     "/api/v2/soc/api_soc_manage_referrals": {
@@ -89090,20 +87519,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_soc_manage_referrals",
-        "description": "Manage developer referral links and track click attribution in mas_referrals via DatabaseORM."
+        "operationId": "api_soc_manage_referrals"
       }
     },
     "/api/v2/soc/api_soc_manage_external_ads": {
@@ -89246,20 +87664,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_soc_manage_external_ads",
-        "description": "Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization."
+        "operationId": "api_soc_manage_external_ads"
       }
     },
     "/api/v2/soc/api_soc_get_revenue_summary": {
@@ -89325,20 +87732,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_soc_get_revenue_summary",
-        "description": "Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit."
+        "operationId": "api_soc_get_revenue_summary"
       }
     },
     "/api/v2/soc/api_soc_manage_tenants": {
@@ -89449,20 +87845,9 @@
                 }
               }
             }
-          },
-          "500": {
-            "description": "Internal error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
           }
         },
-        "operationId": "api_soc_manage_tenants",
-        "description": "Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result."
+        "operationId": "api_soc_manage_tenants"
       }
     },
     "/api/v2/supradoc/generate": {
@@ -90907,8 +89292,7 @@
             }
           }
         },
-        "operationId": "api_doc_generate_report_asset",
-        "description": "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)"
+        "operationId": "generate_report_asset"
       }
     },
     "/api/v2/supradoc/assets": {
@@ -91360,8 +89744,7 @@
             }
           }
         },
-        "operationId": "api_doc_list_report_assets",
-        "description": "List acting user report assets"
+        "operationId": "list_report_assets"
       }
     },
     "/api/v2/supradoc/assets/{key}": {
@@ -91811,8 +90194,7 @@
             }
           }
         },
-        "operationId": "api_doc_get_report_asset",
-        "description": "Get one report asset by key"
+        "operationId": "get_report_asset"
       }
     },
     "/api/v2/set/settings/{family}": {
@@ -95315,36 +93697,6 @@
     {
       "url": "/",
       "description": "Same origin (local Docker / production Worker)"
-    }
-  ],
-  "tags": [
-    {
-      "name": "supradoc",
-      "description": "supradoc operations"
-    },
-    {
-      "name": "suprapay",
-      "description": "suprapay operations"
-    },
-    {
-      "name": "suprapub",
-      "description": "suprapub operations"
-    },
-    {
-      "name": "suprares",
-      "description": "suprares operations"
-    },
-    {
-      "name": "suprasoc",
-      "description": "suprasoc operations"
-    },
-    {
-      "name": "supratap",
-      "description": "supratap operations"
-    },
-    {
-      "name": "supratik",
-      "description": "supratik operations"
     }
   ]
 }

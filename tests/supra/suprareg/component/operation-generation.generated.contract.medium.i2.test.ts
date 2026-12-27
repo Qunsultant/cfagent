@@ -13,7 +13,7 @@
  * family adapter between definition and generation (owner ruling
  * 2026-12-21). On this base the migrated set is SupraDoc's
  * SUPRADOC_OPERATIONS plus SupraTap's index-list definition
- * (SUPRATAP_OPERATIONS, #8045 on main) plus SupraRes options
+ * (SUPRATAP_DOOR_OPERATIONS, #8045 on main) plus SupraRes options
  * screens (OPTIONS_OPERATIONS, #8031 on main) plus SupraPub doors
  * (SUPRAPUB_DOOR_OPERATIONS, COO coordination 2026-12-24, served
  * mcp:trade scope preserved end-to-end): a new operation
@@ -37,12 +37,11 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import { SUPRADOC_OPERATIONS } from "../../../../src/supra/supradoc/doors/schema";
-import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SUPRATAP_DOOR_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { OPTIONS_OPERATIONS } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { SUPRAPUB_DOOR_OPERATIONS } from "../../../../src/supra/suprapub/doors/operations";
 import { SUPRASOC_DOOR_OPERATIONS } from "../../../../src/supra/suprasoc/doors/operations";
-import { SUPRAPAY_OPERATIONS } from "../../../../src/supra/suprapay/operations";
-import { SUPRATIK_OPERATIONS } from "../../../../src/supra/supratik/doors/operations";
+import { SCREENER_DOOR_DEFINITIONS } from "../../../../src/supra/suprares/core/screenerOperations";
 import {
   GENERATED_OPERATION_DOORS,
   OPERATION_SEED_ROWS,
@@ -52,17 +51,12 @@ import * as operationClient from "../../../../src/client/v2/operationClient.gene
 
 /** The one definitions, read directly from their door homes. */
 const DEFINITIONS = [
-  ...Object.values(SUPRADOC_OPERATIONS).map((op) => ({
-    ...op,
-    apiName: `api_${op.slug}_${op.operation}`,
-    mcpName: `mcp_${op.slug}_${op.operation}`,
-  })),
-  ...SUPRAPAY_OPERATIONS,
-  ...SUPRATIK_OPERATIONS,
-  ...SUPRATAP_OPERATIONS,
+  ...Object.values(SUPRADOC_OPERATIONS),
+  ...SUPRATAP_DOOR_OPERATIONS,
   ...OPTIONS_OPERATIONS,
   ...SUPRAPUB_DOOR_OPERATIONS,
   ...SUPRASOC_DOOR_OPERATIONS,
+  ...SCREENER_DOOR_DEFINITIONS,
 ] as readonly {
   capability: string;
   slug: string;
@@ -146,7 +140,14 @@ describe("#7793 operation generation parity (migrated set)", () => {
     for (const door of GENERATED_OPERATION_DOORS) {
       const operation = doc.paths[door.api.path]?.[door.api.method.toLowerCase()];
       expect(operation, `${door.api.method} ${door.api.path} not served`).toBeDefined();
-      expect(operation?.operationId).toBe(door.api.name);
+      // View siblings share one served route (e.g. screener
+      // latest/history GET /runs?view=latest): OpenAPI carries one
+      // operationId per path+method, the non-view sibling; parity is
+      // served id is a definition on that route (generator rule).
+      const siblings = GENERATED_OPERATION_DOORS.filter(
+        (d) => d.api.method === door.api.method && d.api.path === door.api.path,
+      ).map((d) => d.api.name);
+      expect(siblings).toContain(operation?.operationId);
     }
   });
 
