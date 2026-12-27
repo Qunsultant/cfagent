@@ -1,0 +1,1 @@
+- Docs: correct successor rule to same-PR by default, successor only when same-PR genuinely impossible (owner correction 2026-12-26); governing text in docs/supra/supraops.md §11, pointers in gitops and templates.

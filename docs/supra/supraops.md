@@ -310,7 +310,9 @@ parallel enqueue.
 5. Finish existing PRs before new work (PR-zero, owner
    directive 2026-12-25/26): every lane merges or closes its
    PRs to zero before new work. Fixes push to the same PR
-   branch; no successor PR (owner, 2026-12-26). Once that PR
+   branch — same PR by default; a successor only when same-PR
+   is genuinely impossible, named as such (§11; owner
+   correction 2026-12-26). Once that PR
    is merged, the owning lane closes its own superseded PRs individually,
    without relying on any collaborator, approver, or other lane,
    verifies no genuine loss, and verifies each stays closed.
@@ -697,8 +699,9 @@ git fetch origin --prune
 **No routine rebase (owner, 2026-12-26).** Push fixes to the
 same PR branch. Update the branch only when a conflict, stale
 checks, or the merge queue requires it — and then merge main
-into the same branch, never rebase/force-push and never open
-a successor PR:
+into the same branch, never rebase/force-push. Same PR by
+default; a successor only when same-PR is genuinely
+impossible, named as such (§11):
 
 ```bash
 git merge origin/main
@@ -724,7 +727,9 @@ Most merge conflicts in this repository are not real disagreements. Automate the
 
 - **Fragments-first.** Policy Gate check (d) already accepts a `changelog.d/<issue>-<slug>.md` fragment as an alternative to a CHANGELOG.md entry. Prefer the fragment: no two PRs write the same file, so the CHANGELOG race disappears. A direct CHANGELOG.md entry still passes the gate, but append it at the END of Unreleased, never the top (the #1718 prepend race).
 - **Union driver, one file only.** `.gitattributes` gives CHANGELOG.md `merge=union` (both sides' added lines kept). That is correct for an append-only list and forbidden for code: never apply union, ours, or theirs to source, config, workflow, or test files, where a silent side-choice can drop a fix or weaken a gate.
-- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no successor/fresh-branch rescue. The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
+- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no frivolous successor/fresh-branch
+rescue — same PR by default, successor only when same-PR is
+genuinely impossible, named as such (§11). The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
 - **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across updates of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
 - **Agent proposes, human approves.** An agent may resolve a conflict in a commit and run the gate; the merge decision stays human. Files on the never-list (permissions, approvals, spend, evaluation criteria, production config, deploys, unauthorized financial actions) are human-only, always.
 - **Detection is automated, resolution is not.** The conflict-label workflow labels open PRs whose mergeable state turns dirty when main moves. It changes no PR content. No auto-resolution of code conflicts is authorized: no ours/theirs strategies on code, no third-party auto-resolve bots, no rebase bot.
@@ -928,7 +933,7 @@ Queue grouping (issue #4088): the queue groups at most 5 entries per group with 
 
 **`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
-**No routine rebase (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No successor PR.
+**No routine rebase; same PR by default (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816; successor wording corrected by owner 2026-12-26 22:48 EST — the 21:35 directive was over-interpreted as an absolute ban).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No frivolous successor PRs after PRs: a successor is allowed only when same-PR is genuinely impossible — the PR is merged/closed, branch protection blocks the commit, or the branch is contaminated beyond clean removal — and the PR body names that impossibility. Snapshot stacking or a dirty branch that can be cleaned in place is not impossibility.
 
 #### Staleness is the queue's job, not a rebase habit (#3917)
 

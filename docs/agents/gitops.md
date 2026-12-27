@@ -950,8 +950,11 @@ Required check names and triggering conditions must be stable and intentional.
 
 ### Before opening or readying a PR
 
-One PR per issue (owner direction 2026-12-25): no
-version-after-version successor PRs. Run all gates locally
+One PR per issue by default (owner direction 2026-12-25,
+corrected 2026-12-26): no frivolous version-after-version
+successor PRs; a successor only when same-PR is genuinely
+impossible, named as such (governing rule:
+docs/supra/supraops.md §11). Run all gates locally
 green before opening (Policy Gate, prettier, architecture
 check, affected tests — under a minute); fixes push to the
 same branch/PR; reconform the same PR when main moves.
