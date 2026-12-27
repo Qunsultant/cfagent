@@ -11,7 +11,7 @@
  */
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
-import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import type { V2HonoEnv } from "@supra/sec";
 import { registerApiOperations } from "@supra/via/gateway";
 import { V2ErrorSchema } from "../../api/v2/schemas";
 import { readOperationInput } from "@supra/via/gateway";

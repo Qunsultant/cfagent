@@ -73,7 +73,8 @@ export {
 // defineOperation definition (#8769) — never a parallel
 // declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_OPERATIONS.map((op) => defineOperation({
+  SUPRATIK_OPERATIONS.map((op) =>
+    defineOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
@@ -86,10 +87,12 @@ const tikOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: op.source,
-    }));
+    }),
+  );
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_OPERATIONS.map((op) => defineOperation({
+  SUPRATAP_OPERATIONS.map((op) =>
+    defineOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
@@ -102,7 +105,8 @@ const tapOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: op.source,
-    }));
+    }),
+  );
 
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>
@@ -200,7 +204,8 @@ const socOperations = (): OperationDeclaration[] =>
   );
 
 const socBizOperations = (): OperationDeclaration[] =>
-  SUPRASOC_DOOR_OPERATIONS.map((op) => defineOperation({
+  SUPRASOC_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
       capability: op.capability,
       slug: op.slug,
       operation: op.operation,
@@ -213,7 +218,8 @@ const socBizOperations = (): OperationDeclaration[] =>
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
       source: op.source,
-    }));
+    }),
+  );
 
 const optionsCopilotOperations = (): OperationDeclaration[] =>
   OPTIONS_COPILOT_OPERATIONS.map((op) =>
