@@ -1,4 +1,4 @@
-// @deprecated superseded-by: tests/suprapub_wiring_c_7890.test.ts (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// superseded-by: tests/suprapub_wiring_c_7890.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * #7890 slice C (parent #7579, refs #7861/#7859/#7860) —
  * real Rec/Who/Que/Set wiring for SupraPub delivery:
@@ -285,7 +285,7 @@ describe("suprapub wiring slice C (#7890)", () => {
 
   it("Tik/Via direction: registered deliver job definitions; Via entry exists", () => {
     const catalogue = readFileSync(
-      "src/supra/supraflo/core/catalogueDefinitions.ts",
+      "src/supra/supraflo/seeds/jobDefinitions.ts",
       "utf8",
     );
     expect(catalogue).toContain("buildAllDeliverPipelineJobDefinitions");
@@ -294,7 +294,11 @@ describe("suprapub wiring slice C (#7890)", () => {
       "utf8",
     );
     expect(deliverJobs).toContain("schedule:");
-    const via = readFileSync("src/supra/supravia/doors/operations.ts", "utf8");
-    expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");
+    // #7829: binding lives in SupraReg capabilityBindings, not a door catalogue.
+    const bindings = readFileSync(
+      "src/supra/suprareg/core/capabilityBindings.ts",
+      "utf8",
+    );
+    expect(bindings).toContain("SUPRAPUB_REGISTRY_ENTRY");
   });
 });

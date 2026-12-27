@@ -1,4 +1,4 @@
-// @deprecated superseded-by: src/trading/screeningSchemas.ts (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// superseded-by: src/trading/screeningSchemas.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Screening request schemas — the SINGLE definition site for every
  * screening request shape in the product (issue #959, screening
@@ -57,6 +57,7 @@ import { z } from "zod";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { UNIVERSES } from "./universes";
+import { PROVIDER_DEFINITIONS } from "../supra/supratap/seeds/providers";
 import { defaultUniverseId } from "../config/defaultUniverse";
 import type {
   EventCalendarInfo,
@@ -856,8 +857,14 @@ const brokerModeFields = {
   // Issue #5189: the brokers whose catalogue declares `optionChains` — the
   // options schedule's run target. A broker without chains is refused at
   // creation by this enum (a named 400) rather than failing every cron.
-  brokerId: z.enum(["etrade", "alpaca", "public"]).optional(),
-  dataProviderId: z.enum(["etrade", "public", "yahoo", "nasdaq", "alpaca"]).optional(),
+  // #7952 — derived: execution brokers declaring optionChains, and
+  // adapter-backed providers, from the one definition list.
+  brokerId: z.enum(
+    PROVIDER_DEFINITIONS.filter((d) => d.execution?.supports.optionChains).map((d) => d.id) as [string, ...string[]],
+  ).optional(),
+  dataProviderId: z.enum(
+    PROVIDER_DEFINITIONS.filter((d) => d.adapterBacked).map((d) => d.id) as [string, ...string[]],
+  ).optional(),
   mode: z.enum(["live", "paper"]).optional(),
   /** Issue #5189: broker account scope, when the broker exposes several. */
   accountId: z.string().min(1).optional(),

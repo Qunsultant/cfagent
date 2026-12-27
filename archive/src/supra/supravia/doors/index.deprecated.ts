@@ -48,11 +48,15 @@ export {
   type RegisterDoorsDeps,
   type SubmitQueuedDoorJob,
 } from "./registerDoors";
+export { readDoorInput, type DoorInputResult } from "../core/doorInput";
 export {
+  projectDoorOperations,
   registerGatewayOperations,
   type GatewayInputResult,
+  type GatewayCaller,
   type GatewayOperation,
   type GatewayRegistrarDeps,
+  type ProjectedDoorOperation,
 } from "./gatewayRegistrar";
 export {
   checkPathGrammar,
