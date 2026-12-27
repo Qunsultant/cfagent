@@ -57,7 +57,7 @@
       "kind": "census",
       "triggers": [
         ".github/workflows",
-        "config/auto-merge.json",
+        "config/ci/enrollment.json",
         "config/watchdogs.json",
         "docs/architecture/domains/cicd/machinery-reference.md"
       ]
@@ -651,7 +651,7 @@
       "test": "tests/universal_context_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "config/auto-merge.json",
+        "config/ci/enrollment.json",
         "config/brand.json",
         "src/supra/supratik/config/builtin-scheduled-goals.json",
         "config/channel-brokers.json",
@@ -698,7 +698,7 @@
       "kind": "census",
       "triggers": [
         "scripts/ci/selection/lint-changed.mjs",
-        "scripts/ci/prDeliveryState.mjs",
+        "scripts/ci/enrollment/delivery-state.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",
         "src/actors/capabilityManifest.ts",
