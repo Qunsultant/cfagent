@@ -1,12 +1,4 @@
-/**
- * @deprecated (gitops section 22) — superseded by
- * src/services/platformTurnTools.ts (#6771; computeStockCopilotMcpActivation
- * is the live activation twin) (Qunsultant/cfagent#8128, 6c-0 of #7466).
- * Zero production consumers; retained path-mirrored for audit only.
- * Archived with its surface; not run. Declaration/steering legs flagged
- * for 6d Stock revival against the platformTurnTools composition.
- * Do not import.
- */
+// superseded-by: tests/stock_copilot_mcp_client_activation_3721.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #3721 (Capability S4, epic #3488) — activate the EXISTING
  * mesh MCP client (#2496) for the Stock Copilot.
@@ -65,7 +57,7 @@ import {
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import { resolveAgentCapabilityManifest } from "../src/actors/capabilityManifest";
 import { findCopilot } from "../src/client/chat/copilotRegistry";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
 const LOGIN = "alice";
@@ -226,7 +218,7 @@ describe("issue #3721 — the Stock Copilot's mcp-client declaration", () => {
   });
 
   it("the five copilot commands are catalog commands (discovery is derived, never a turn-side list)", () => {
-    const catalog = McpToolFactory.getAllTools().map((t) => t.name);
+    const catalog = PLATFORM_MCP_TOOLS.map((t) => t.name);
     for (const name of STOCK_COPILOT_COMMANDS) {
       expect(catalog, `catalog carries ${name}`).toContain(name);
     }

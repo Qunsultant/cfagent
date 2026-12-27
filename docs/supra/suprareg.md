@@ -424,6 +424,16 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+## Seeding-conformance absorption (#7827, #8070)
+
+The superseded #8070 delta not absorbed by merged #8763 (231 paths:
+src 129, tests 79, archive 20, config 1, eslint 1, scripts 1) is
+preserved path-mirrored under `archive/` (zero-live) with superseded-by
+markers naming the live successor on main. Joint successors #8763 and
+this absorption close #8070 on mechanical successor proof; no live
+surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
+not delivered: owner Docker proof for #7827 remains owed.
+
 ## Operation-generation absorption (#7793)
 
 The superseded operation-generation branches (#8072, #8005) are absorbed
