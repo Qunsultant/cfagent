@@ -27,7 +27,7 @@ export function buildManifestSource(doors) {
     " */\n\n" +
     "export interface GeneratedOperationDoor {\n" +
     "  id: string;\n  capability: string;\n  slug: string;\n  operation: string;\n" +
-    "  operationId: string | null;\n" +
+    "  operationId: string | null;\n  servedOperationId: string;\n" +
     "  api: { name: string; method: string; path: string };\n" +
     '  mcp: { name: string; scope: "read" | "write" | "trade" };\n' +
     "  canonicalApiName: string;\n  canonicalMcpName: string;\n  clientFunction: string;\n" +
@@ -47,13 +47,13 @@ export function buildClientFns(doors) {
       (d) =>
         `/** ${d.api.method} ${d.api.path} — ${d.api.name} / ${d.mcp.name}. */\n` +
         `export function ${d.clientFunction}(\n` +
-        `  init: OperationCallInit<"${d.api.name}"> = {},\n` +
+        `  init: OperationCallInit<"${d.servedOperationId ?? d.api.name}"> = {},\n` +
         "  client: OperationApiClient = platformApiClient,\n" +
         ") {\n" +
         `  return client.${d.api.method}("${d.api.path}", {\n` +
         "    params: { path: init.params, query: init.query },\n" +
         "    body: init.body,\n    headers: init.headers,\n" +
-        `  } as never) as Promise<OperationResult<"${d.api.name}">>;\n}`,
+        `  } as never) as Promise<OperationResult<"${d.servedOperationId ?? d.api.name}">>;\n}`,
     )
     .join("\n\n");
 }

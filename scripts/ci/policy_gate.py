@@ -937,7 +937,7 @@ def _test_structure_failures(
                 "declaration must match the delta (#8643)"
             )
         named_retired = set(
-            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)", gen_line.group(2) if gen_line else "")
+            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)\b", gen_line.group(2) if gen_line else "")
         )
         actual_retired = {
             path for path in deleted
