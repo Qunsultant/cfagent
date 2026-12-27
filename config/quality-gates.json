@@ -180,6 +180,11 @@
       "singleH1Exceptions": {},
       "matrixFailFast": false
     },
+    "genCheck": {
+      "command": "node scripts/ci/gen-check.mjs",
+      "required": true,
+      "fix": "Regenerate gen:all, commit output"
+    },
     "definitionValidator": {
       "command": "node scripts/ci/validate-definitions.mjs",
       "required": true,
