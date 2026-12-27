@@ -1,9 +1,8 @@
 /**
- * Doc-sync minimum + relevant documents (#8685, owner 2026-12-25):
- * capability doc + SupraWay doc + plan + solution doc are the minimum
- * for a capability slice, never a cap; every other relevant document
- * is named on the PR Relevant documents line and gate-verified in-diff
- * by Policy Gate check (o). Retires flat tests/docsync_pin.test.ts.
+ * Doc-sync owning capability (owner 2026-12-26, supersedes #8685
+ * minimum-four-per-touched): PR declares ONE owning capability;
+ * owning docs distinct or named no-change; touched non-owning no
+ * obligation; identical stamp in >2 docs rejected by gate (o).
  */
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -16,16 +15,18 @@ const registry = JSON.parse(
   fs.readFileSync(path.join(root, "config/doc-sync-map.json"), "utf8")
 );
 
-describe("doc-sync registry minimum four", () => {
+describe("doc-sync registry owning capability", () => {
   it("covers every supra capability via derived template, capability doc exists", () => {
-    const rule = registry.rules.find((r: any) => r.id === "supra-capability");
-    expect(rule.code).toContain("src/supra/{cap}/**");
-    expect(rule.docsAll).toContain("docs/supra/{cap}.md");
-    expect(rule.docsAll).toContain("docs/supra/supraways/{cap}-supraway.md");
-    expect(rule.docsAll).toContain(
+    expect(registry.rules.find((r: any) => r.id === "supra-capability")).toBeUndefined();
+    const own = registry.owningCapability;
+    expect(own.codePattern).toBe("src/supra/{cap}/**");
+    expect(own.docsAll).toContain("docs/supra/{cap}.md");
+    expect(own.wayDoc).toBe("docs/supra/supraways/{cap}-supraway.md");
+    expect(own.docsAll).toContain(
       "docs/architecture/solution/{cap}-solution.md"
     );
-    const plan = (rule.docsGroups ?? []).find((g: any) => g.id === "plan");
+    expect(registry.duplicateStamp.maxDocs).toBe(2);
+    const plan = (own.docsGroups ?? []).find((g: any) => g.id === "plan");
     expect(plan?.any?.length).toBeGreaterThan(0);
     const caps = fs
       .readdirSync(path.join(root, "src/supra"), { withFileTypes: true })
@@ -60,7 +61,7 @@ describe("doc-sync registry minimum four", () => {
   });
 });
 
-describe("doc-sync gate check (o) minimum + relevant", () => {
+describe("doc-sync gate check (o) owning + relevant", () => {
   function fixture(files: Record<string, string>, body: string): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docsync-"));
     const git = (args: string[]) =>
@@ -118,17 +119,18 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
   const body =
     "Qunsultant/cfagent#8685 #coo-spr9\n" +
     "Process documentation impact: updated\n" +
-    "Relevant documents: none beyond minimum — fixture slice, no other document names this surface\n" +
+    "Owning capability: supratap\n" +
+    "Relevant documents: none beyond owning — fixture slice, no other document names this surface\n" +
     "Out of scope: none\nReuse class: enhancement\nDependencies: none\n" +
     "Generation: behavior — gate fixture, no enumeration surface; no new manual pin/census\n" +
     "Decision documentation: docs/agents/documentation-promotion.md\n";
 
   const minimum = {
     "src/supra/supratap/core/x.ts": "export const x=1;\n",
-    "docs/supra/supratap.md": "# SupraTap\n",
-    "docs/supra/supraways/supratap-supraway.md": "# SupraTap way\n",
-    "docs/plans/supratap-plan.md": "# SupraTap plan\n",
-    "docs/architecture/solution/supratap-solution.md": "# solution\n",
+    "docs/supra/supratap.md": "# SupraTap\n\nCapability contract distinct content for the owning slice here.\n",
+    "docs/supra/supraways/supratap-supraway.md": "# SupraTap way\n\nBinding pattern changed for this slice, stated distinctly.\n",
+    "docs/plans/supratap-plan.md": "# SupraTap plan\n\nSequencing status updated for this slice only.\n",
+    "docs/architecture/solution/supratap-solution.md": "# solution\n\nImplementation flow distinct from capability and plan.\n",
     "docs/agents/documentation-promotion.md": "# promotion\n",
   };
 
@@ -137,7 +139,7 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
       { "src/supra/supratap/core/x.ts": "export const x=1;\n" },
       body
     );
-    expect(out).toContain("(o) doc-sync [supra-capability]");
+    expect(out).toContain("(o) doc-sync [owning-capability:supratap]");
     expect(out).toContain("docs/supra/supratap.md");
   });
 
@@ -147,7 +149,7 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
       ...rest
     } = minimum;
     const out = fixture(rest, body);
-    expect(out).toContain("(o) doc-sync [supra-capability]");
+    expect(out).toContain("(o) doc-sync [owning-capability:supratap]");
     expect(out).toContain("docs/architecture/solution/supratap-solution.md");
   });
 
@@ -159,14 +161,14 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
     const { ["docs/supra/supraways/supratap-supraway.md"]: _drop, ...rest } =
       minimum;
     const out = fixture(rest, body);
-    expect(out).toContain("(o) doc-sync [supra-capability]");
+    expect(out).toContain("(o) doc-sync [owning-capability:supratap]");
     expect(out).toContain("docs/supra/supraways/supratap-supraway.md");
   });
 
   it("fails named when plan missing", () => {
     const { ["docs/plans/supratap-plan.md"]: _drop, ...rest } = minimum;
     const out = fixture(rest, body);
-    expect(out).toContain("missing required plan document");
+    expect(out).toContain("missing owning plan document");
   });
 
   it("fails without Relevant documents line", () => {
@@ -209,5 +211,43 @@ describe("doc-sync gate check (o) minimum + relevant", () => {
     expect(fixture({ "scripts/ci/x.py": "x=1\n" }, bare)).toContain(
       "(o) doc-sync [cicd]"
     );
+  });
+
+  it("stamp paragraph in 3 docs fails", () => {
+    const stamp =
+      "This identical client boundary paragraph is stamped everywhere to satisfy presence checks without distinct documentation content.\n";
+    const out = fixture(
+      {
+        ...minimum,
+        "docs/supra/supratap.md": "# A\n\n" + stamp,
+        "docs/plans/supratap-plan.md": "# B\n\n" + stamp,
+        "docs/architecture/solution/supratap-solution.md": "# C\n\n" + stamp,
+      },
+      body
+    );
+    expect(out).toContain("(o) doc-sync [duplicate-stamp]");
+  });
+
+  it("no-change reasons pass", () => {
+    const nc =
+      body +
+      "Doc-sync no-change: plan — sequencing unchanged by this slice\n" +
+      "Doc-sync no-change: way — binding pattern unchanged here\n";
+    const { ["docs/plans/supratap-plan.md"]: _p, ["docs/supra/supraways/supratap-supraway.md"]: _w, ...rest } = minimum;
+    expect(fixture(rest, nc)).not.toContain("(o) doc-sync");
+  });
+
+  it("touched non-owning capability without its docs passes", () => {
+    const out = fixture(
+      { ...minimum, "src/supra/supraexp/core/y.ts": "export const y=1;\n" },
+      body
+    );
+    expect(out).not.toContain("(o) doc-sync");
+  });
+
+  it("missing owning doc without reason fails named", () => {
+    const { ["docs/supra/supratap.md"]: _drop, ...rest } = minimum;
+    const out = fixture(rest, body);
+    expect(out).toContain("missing owning document docs/supra/supratap.md");
   });
 });

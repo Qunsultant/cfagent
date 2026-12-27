@@ -1,3 +1,4 @@
+// superseded-by: tests/supra/supraops/component/ci-integration.generated.contract.small.i2.test.ts (titles preserved, manual census -1, #8921)
 // Affected-test CI selection (#8168, Venus 2026-12-22): affected-only
 // per PR via import graph. Full-suite fallbacks commented out; pin
 // tests commented out (excluded from selection, not archived).
