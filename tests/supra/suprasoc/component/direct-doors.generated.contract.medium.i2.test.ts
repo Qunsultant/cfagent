@@ -3,7 +3,7 @@
  * direct doors. The five retired registry commands
  * (manage_categories / manage_referrals / manage_external_ads /
  * get_revenue_summary / manage_tenants) are generated from the one
- * SUPRASOC_DOOR_OPERATIONS array: api_soc_* REST routes and
+ * SUPRASOC_DOOR_OPERATIONS defineOperation definitions: api_soc_* REST routes and
  * mcp_soc_* MCP tools, registered directly from the SupraSoc home
  * (BizHub; slug soc — SupraSub is FinHub billing servicing and no
  * "biz" home exists). Proof is in code: every surface below is

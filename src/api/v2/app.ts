@@ -29,7 +29,7 @@ import { registerV2SystemRoutes } from "./routes/systemRoutes";
 import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
-import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
+import { registerV2SupraTikRoutes } from "../../supra/supratik/v2Routes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
 import { registerV2SupraDocRoutes } from "@supra/doc";
 import { registerV2SupraSocRoutes } from "@supra/soc";

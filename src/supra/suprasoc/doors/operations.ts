@@ -137,7 +137,7 @@ function defineSupraSocOperation(args: {
 }
 
 /** The five SupraSoc operations, each defined ONCE (#7793). */
-export const SUPRASOC_DOOR_DEFINITIONS: readonly DoorDeclaration<
+export const SUPRASOC_DOOR_DEFINITIONS: readonly OperationDefinition<
   unknown,
   SocOutput,
   SupraSocDoorContext

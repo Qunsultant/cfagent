@@ -29,7 +29,7 @@ import {
 } from "@supra/via/gateway";
 import { readDoorInput } from "../../../../src/api/v2/routes/doorInput";
 import { registerV2SupraTapRoutes } from "../../../../src/api/v2/routes/supratapRoutes";
-import { registerV2SupraTikRoutes } from "../../../../src/api/v2/routes/supratikRoutes";
+import { registerV2SupraTikRoutes } from "../../../../src/supra/supratik/v2Routes";
 import type { V2HonoEnv } from "../../../../src/supra/suprasec/doors/callerMiddleware";
 
 const errorSchema = z.object({
@@ -310,7 +310,7 @@ describe("SupraTik consumer parity (#8575)", () => {
   });
 
   it("route module supplies only the registry plus ports — no hand auth/parse/error", () => {
-    const source = readFileSync("src/api/v2/routes/supratikRoutes.ts", "utf8");
+    const source = readFileSync("src/supra/supratik/v2Routes.ts", "utf8");
     expect(source).toContain("registerApiOperations");
     expect(source).toContain("SUPRATIK_OPERATIONS");
     expect(source).not.toContain("unauthenticated");
