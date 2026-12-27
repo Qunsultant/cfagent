@@ -943,7 +943,7 @@ def _test_structure_failures(
                 "declaration must match the delta (#8643)"
             )
         named_retired = set(
-            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)", gen_line.group(2) if gen_line else "")
+            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)\b", gen_line.group(2) if gen_line else "")
         )
         actual_retired = {
             path for path in deleted
@@ -2409,6 +2409,14 @@ def evaluate_policy(
             _old = _show(merge_base, deleted)
             if _old is None:
                 return False
+            # Double-archive duplicate: archive/archive/X is never a
+            # canonical home; deleting it while the single-archive
+            # home archive/X exists on head removes the duplicate
+            # prefix copy, paired by path regardless of version drift
+            # between the two archived copies.
+            if deleted.startswith("archive/archive/"):
+                if _show(head, deleted[len("archive/"):]) is not None:
+                    return True
             # Not gated on added_all: git rename detection (-M) pairs
             # identical copies itself, so they never appear as adds.
             def _pairs(content):
