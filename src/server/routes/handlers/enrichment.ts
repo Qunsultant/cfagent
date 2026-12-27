@@ -45,7 +45,6 @@ export interface EnrichmentSqlExecutor {
 import {
   createSettingsD1,
   createSettingsD1Db,
-  resolveAgentDbBinding,
 } from "../../../data/d1RetentionAdapters";
 import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
 import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
@@ -63,6 +62,7 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface EnrichmentRouteDeps {
   env: Env;
+  sql: EnrichmentSqlExecutor;
   userLogin: string;
   recordAudit(
     type: string,
@@ -179,7 +179,7 @@ export async function handleEnrichmentRoutes(
   // #7530 DO-exit: runs + killswitch live in D1 (AGENT_DB); the
   // killswitch routes through the D1 settings port (G-7 owner).
   // Unbound AGENT_DB refuses with a named 503, never a DO fallback.
-  const enrichmentDb = resolveAgentDbBinding(deps.env);
+  const enrichmentDb = deps.env?.AGENT_DB;
   if (!deps.store && !enrichmentDb) {
     return Response.json(
       { code: "enrichment_store_unavailable", error: "Enrichment store unavailable: AGENT_DB is not bound." },
@@ -193,7 +193,7 @@ export async function handleEnrichmentRoutes(
     });
   const killswitchState = await store.getKillswitchState();
   const globalHalted =
-    deps.globalHalted ?? (await isAdaptationHalted(deps.env));
+    deps.globalHalted ?? isAdaptationHalted(deps.sql as never);
   const stopped = enrichmentLoopStopped({
     killswitchThrown: killswitchState === "halted",
     globalHalted,
