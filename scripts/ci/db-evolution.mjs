@@ -88,6 +88,8 @@ export function fingerprint(dbFile) {
       (r) =>
         `${r.type}|${r.name}|${r.tbl_name}|${String(r.sql ?? "")
           .replace(/\s+/g, " ")
+          .replace(/CREATE TABLE IF NOT EXISTS/i, "CREATE TABLE")
+          .replace(/[`"]/g, "")
           .trim()}`,
     );
     return { hash: createHash("sha256").update(norm.join("\n")).digest("hex"), objects: norm };
@@ -215,10 +217,15 @@ export function recover(dbFile) {
   const bookkeeping = CONFIG.bookkeepingTables ?? [CONFIG.journalTable];
   const userTables = tables.filter((t) => !bookkeeping.includes(t));
   if (userTables.length === 0) return { code: C.ok, action: "clean" };
-  if (journalRows.length === entries.length) {
+  if (
+    journalRows.length === entries.length &&
+    journalRows.every((r, i) => r.hash === entries[i].hash)
+  ) {
     verify(dbFile);
     return { code: C.ok, action: "current" };
   }
+  // Baseline regenerated (same tag, new hash): fall through to fingerprint
+  // adoption below — equal fingerprint adopts, differing fails closed.
   // Valid prefix journal = upgrade/partial-apply resume: tool migrate continues.
   if (journalRows.length > 0 && journalRows.every((r, i) => r.hash === entries[i].hash))
     return { code: C.ok, action: `resume-${journalRows.length}` };
@@ -317,6 +324,18 @@ export function proof() {
     const up = evolve(upgrade, { backupDir: dir });
     out.push(
       `upgrade-squash ${up.code} recovered=${up.recovered} from=35 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`,
+    );
+
+    // Baseline regenerated under same tag: journal length equal, hash stale,
+    // schema fingerprint equal -> adopt new journal, data preserved.
+    const regen = path.join(dir, "regen.sqlite");
+    copyFileSync(clean, regen);
+    const rdb = open(regen);
+    rdb.exec(`UPDATE ${CONFIG.journalTable} SET hash = 'stale-baseline-hash'`);
+    rdb.close();
+    const rg = evolve(regen, { backupDir: dir });
+    out.push(
+      `baseline-regenerated ${rg.code} recovered=${rg.recovered} fingerprintEqual=${fingerprint(regen).hash === fingerprint(clean).hash}`,
     );
 
     const partial = path.join(dir, "partial.sqlite");
