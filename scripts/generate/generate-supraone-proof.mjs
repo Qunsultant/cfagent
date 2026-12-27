@@ -86,7 +86,7 @@ try {
       !committed ||
       !generatedOutputMatches(JSON.stringify(committed.counts), JSON.stringify(summary.counts)) ||
       committed.verdict !== summary.verdict;
-    console.log(`::error title=SUPRAONE_DERIVED::${JSON.stringify(summary.counts)} verdict=${summary.verdict} failures=${JSON.stringify(summary.failures)}`);
+    for (const [k,v] of Object.entries(summary.counts)) if (committed?.counts?.[k] !== v) console.log(`::error title=DIFF_${k}::${k}`);
     if (drift) {
       console.error(
         `${artifactPath}: drift from tree census — regenerate with npm run gen:all, never hand-edit`,
