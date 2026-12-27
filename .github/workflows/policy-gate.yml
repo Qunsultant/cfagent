@@ -37,7 +37,7 @@ on:
   pull_request:
     types:
       [
-          opened,
+        opened,
         synchronize,
         reopened,
         ready_for_review,
