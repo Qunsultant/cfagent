@@ -496,7 +496,11 @@ doubleArchive in SupraOps QA) never increases base->head, counts
 derived from both trees so no stored baseline can be raised in
 the same PR to pass. Successor-less debt only shrinks toward
 zero; untouched legacy entries are census debt, touched entries
-must be proven in the touching PR.
+must be proven in the touching PR. An archive rename of a manual
+test is not a retired manual for check (r): the PR Generation line
+must not name the archive-renamed test as retired (pr-preflight
+fails it named); retirement counts only deletion or
+rename-to-generated with assertions carried into the family.
 
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and
