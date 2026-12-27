@@ -1,3 +1,5 @@
+# @deprecated superseded-by: scripts/ci/pr_closure/workflow_sweep.py (#8921)
+# one verdict core, no label bypass, hourly sweep. Zero live callers.
 #!/usr/bin/env python3
 """Closed-unmerged PR reconciliation sweep (#3437, gitops §11, §24).
 

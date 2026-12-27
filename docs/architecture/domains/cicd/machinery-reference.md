@@ -129,7 +129,7 @@ Current targets:
 | `codeql-stale` | `stale-check` | 15 min | Open PRs' check runs: the backend `CodeQL` check stuck QUEUED >900s while `Analyze (javascript-typescript)` succeeded | Re-triggers `codeql.yml` once + PR comment; still stuck → escalation issue; dedupe = marker comment naming the head SHA |
 | `security-alerts` | `security-alerts` | 360 min | Open security alerts (code-scanning primary; secret-scanning + Dependabot attempted, token-limited) | Files one `[SecOps self-heal]` issue per alert (labels `self-heal`, `security`), cap 25 per run; closes the issue when the alert is fixed/dismissed; dedupe marker `<!-- secops-alert:<source>:<n> -->` |
 | `dependency-audit` | `command` | 10080 min (weekly) | npm advisories via `npm audit --audit-level=high` | On failure files an issue (labels `self-heal`, `dependency`) instead of a bare red run |
-| `closed-pr-sweep` | `closed-pr-sweep` | 360 min | PRs closed unmerged within `windowDays` | Re-verifies vs main (`scripts/ci/closed_pr_sweep.py`); reopens + labels `unmerged-work-detected` any unabsorbed PR (#3437 anti-work-loss backstop) |
+| `closed-pr-sweep` | `closed-pr-sweep` | 60 min | PRs closed unmerged within `windowDays` | Re-verifies with the one closure verdict core (`python3 -m pr_closure sweep`, policy `config/ci/pr-closure.json` `enforcement.*`); reopens + labels `unmerged-work-detected` any unproven closure, no label bypass (#3437 anti-work-loss backstop) |
 
 Kind-specific field vocabulary (flat on each target): `windowMinutes`
 (lookback window), `excludeSelf` (skip the watchdog's own runs),

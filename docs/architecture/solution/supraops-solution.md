@@ -197,3 +197,5 @@ or carries credentials beyond SupraSec references. SupraAud records
 allow and deny. Fail closed: missing verdict is pending/failure,
 never pass. Every PR declares `SupraWays:`; Policy Gate fails a
 missing declaration by name. #CISO-bhdm
+
+Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.
