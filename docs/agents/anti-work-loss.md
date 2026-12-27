@@ -272,3 +272,13 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
+
+
+## Harvest self-close (#8866, owner 2026-12-26)
+
+Successor creator self-closes a superseded PR: structured
+`Superseded by #<successor>` (merged) plus `Harvested: #<issue>`
+(or `Residue: #<issue>`) naming the open follow-up issue carrying
+genuine unabsorbed delta. Watchdog verifies merged successor +
+open harvest issue mechanically and stays closed; no collaborator
+verifier. Fail closed if successor unmerged or harvest issue closed.

@@ -130,6 +130,27 @@ CLOSURE_POLICY = dict(_POLICY.get("closure") or {})
 def is_sensitive_path(path: str) -> bool:
     return bool(SENSITIVE_PATH_RE.search(path))
 
+HARVEST_REF_RE = re.compile(
+    r"(?im)^\s*(?:harvested|residue)\s*:\s*(?:issue\s*)?#(\d+)\b"
+)
+
+
+def parse_harvest_refs(text: str) -> List[int]:
+    """Follow-up issue numbers a closure harvested its delta into.
+
+    Structured `Harvested: #8831` / `Residue: #8831` lines only;
+    bare mentions do not count. Owner 2026-12-26: successor creator
+    self-closes superseded PRs, genuine residue harvested to an
+    issue, no collaborator verifier.
+    """
+    seen: List[int] = []
+    for match in HARVEST_REF_RE.finditer(text or ""):
+        value = int(match.group(1))
+        if value not in seen:
+            seen.append(value)
+    return seen
+
+
 def comments_text(comments: object) -> str:
     if isinstance(comments, str):
         return comments
