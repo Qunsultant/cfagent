@@ -18,13 +18,7 @@
   "baseline": {
     "regenerateEachPr": true,
     "idempotent": true,
-    "schemaPatterns": [
-      "src/data/drizzleSchema.ts",
-      "drizzle.config.ts"
-    ]
+    "schemaPatterns": ["src/data/drizzleSchema.ts", "drizzle.config.ts"]
   },
-  "bookkeepingTables": [
-    "__drizzle_migrations",
-    "_migrations"
-  ]
+  "bookkeepingTables": ["__drizzle_migrations", "_migrations"]
 }
