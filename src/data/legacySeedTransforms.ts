@@ -190,6 +190,12 @@ async function countRows(db: LegacyTransformDb, sql: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+async function tableColumns(db: LegacyTransformDb, table: string): Promise<Set<string>> {
+  const out = await db.prepare(`PRAGMA table_info(\`${table}\`)`).bind().all<{ name: string }>();
+  const rows = Array.isArray(out) ? out : out.results;
+  return new Set(rows.map((r) => r.name));
+}
+
 async function existingTables(
   db: LegacyTransformDb,
   names: readonly string[],
@@ -221,7 +227,27 @@ export async function runLegacySeedTransforms(
   for (const transform of LEGACY_TRANSFORMS) {
     if (!present.has(transform.legacyTable)) continue;
     const expected = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``);
-    const aliasedPkExprs = transform.pkExprs
+    // Baseline squash (#8399) creates *_legacy tables already in
+    // target shape; only pre-atomization DBs carry source columns
+    // (e.g. mas_delivery_claims_6117_legacy.key). Shape decides:
+    // target columns present -> identity copy; otherwise declared
+    // source expressions; neither -> coded divergence, never raw
+    // D1_ERROR no such column.
+    const legacyColumns = await tableColumns(db, transform.legacyTable);
+    const targetShape = transform.columns.every((c) => legacyColumns.has(c));
+    const sourceColumns = [...transform.selectExprs, ...transform.pkExprs].flatMap((e) =>
+      [...e.matchAll(/`([a-z_][a-z0-9_]*)`/g)].map((m) => m[1]),
+    );
+    if (!targetShape && !sourceColumns.every((c) => legacyColumns.has(c))) {
+      throw new DetailedBusinessError(
+        "FAILURE_ASYNC_JOB_FAILED",
+        `LEGACY_TRANSFORM_SCHEMA_DIVERGED: ${transform.legacyTable} columns [${[...legacyColumns].join(",")}] match neither target ${transform.table} nor declared source shape — legacy table retained.`,
+      );
+    }
+    const effective = targetShape
+      ? { ...transform, selectExprs: quoted(transform.columns), pkExprs: quoted(transform.pkColumns) }
+      : transform;
+    const aliasedPkExprs = effective.pkExprs
       .map((expr, i) => `${expr} AS \`${transform.pkColumns[i]}\``)
       .join(", ");
     const distinctKeys = await countRows(
@@ -237,7 +263,7 @@ export async function runLegacySeedTransforms(
     const targetBefore = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.table}\``);
     await db
       .prepare(
-        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${transform.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
+        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${effective.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
       )
       .bind()
       .run();
