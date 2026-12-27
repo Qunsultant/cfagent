@@ -58,6 +58,10 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 ## 1. What a way is
 
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
+
 A SupraWay entry names:
 
 | Field | Meaning |
