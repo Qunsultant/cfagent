@@ -1,4 +1,3 @@
-// superseded-by: scripts/ci/preflight.mjs (#8070 archive absorption, Joint-Successors #8763)
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

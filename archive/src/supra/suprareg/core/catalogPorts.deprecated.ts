@@ -1,4 +1,3 @@
-// superseded-by: src/supra/suprareg/core/catalogPorts.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #6604 (P0, #6593) — the CatalogService port.
  *

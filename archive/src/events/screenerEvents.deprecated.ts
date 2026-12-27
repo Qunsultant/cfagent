@@ -1,4 +1,3 @@
-// superseded-by: src/events/screenerEvents.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #210: Event-driven screener — pub/sub event bus.
  *

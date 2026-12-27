@@ -1,4 +1,3 @@
-// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * @deprecated (#7543, options catalog slice 2) — DO NOT IMPORT.
  * Superseded by src/shared/catalog (barrel), deriving the vocabulary

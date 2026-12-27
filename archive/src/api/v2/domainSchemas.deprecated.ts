@@ -1,4 +1,3 @@
-// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Domain-level OpenAPI Zod schemas shared across the 11 unified OpenAPIHono
  * domain route modules (`src/api/v2/routes/*.ts`, #7347 / #7352 Wave 3B).

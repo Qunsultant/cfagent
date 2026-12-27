@@ -1,4 +1,3 @@
-// superseded-by: src/mcps/openaimp/catalog.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * The served MCP catalogue (#6438, sub-issue of #6266).
  *

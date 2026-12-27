@@ -1,4 +1,3 @@
-// superseded-by: src/supra/suprapub/doors/emailDoors.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * SupraPub email door operation (#7579 slice 3): one strict
  * per-field Zod schema shared by REST + MCP (supravia-SW-2) —
