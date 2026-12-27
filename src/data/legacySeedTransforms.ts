@@ -190,6 +190,12 @@ async function countRows(db: LegacyTransformDb, sql: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+async function tableColumns(db: LegacyTransformDb, table: string): Promise<Set<string>> {
+  const out = await db.prepare(`PRAGMA table_info(\`${table}\`)`).bind().all<{ name: string }>();
+  const rows = Array.isArray(out) ? out : out.results;
+  return new Set(rows.map((r) => r.name));
+}
+
 async function existingTables(
   db: LegacyTransformDb,
   names: readonly string[],
@@ -220,8 +226,21 @@ export async function runLegacySeedTransforms(
 
   for (const transform of LEGACY_TRANSFORMS) {
     if (!present.has(transform.legacyTable)) continue;
+    // Baseline squash (#8399) creates new-shape tables, renames them
+    // to *_legacy, then recreates the same new shape. Those legacy
+    // tables already carry every target column (e.g.
+    // mas_delivery_claims.run_id/destination, not the old `key`), so
+    // the old-shape key-splitting expressions would fail with
+    // "no such column: key" before any seed area runs — referral
+    // rules never seed and getRules() 500s. When every target
+    // column exists in the legacy table, copy identity; only an
+    // old-shape legacy table uses the declared splitting exprs.
+    const legacyColumns = await tableColumns(db, transform.legacyTable);
+    const identityCopy = transform.columns.every((c) => legacyColumns.has(c));
+    const selectExprs = identityCopy ? quoted(transform.columns) : transform.selectExprs;
+    const pkExprs = identityCopy ? quoted(transform.pkColumns) : transform.pkExprs;
     const expected = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``);
-    const aliasedPkExprs = transform.pkExprs
+    const aliasedPkExprs = pkExprs
       .map((expr, i) => `${expr} AS \`${transform.pkColumns[i]}\``)
       .join(", ");
     const distinctKeys = await countRows(
@@ -237,7 +256,7 @@ export async function runLegacySeedTransforms(
     const targetBefore = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.table}\``);
     await db
       .prepare(
-        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${transform.selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
+        `INSERT OR IGNORE INTO \`${transform.table}\` (${quoted(transform.columns).join(", ")}) SELECT ${selectExprs.join(", ")} FROM \`${transform.legacyTable}\``,
       )
       .bind()
       .run();
