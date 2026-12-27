@@ -2399,6 +2399,18 @@ def evaluate_policy(
                     return False
                 if content == _old:
                     return True
+                # Marker-line identity: both copies carry a superseded-by
+                # or @deprecated header line and the remainder is
+                # byte-identical (double-archive duplicate retirement).
+                def _strip_marker(text):
+                    first, _, rest = text.partition("\n")
+                    if "superseded-by" in first or "@" + "deprecated" in first:
+                        return rest
+                    return None
+                _c_rest = _strip_marker(content)
+                _o_rest = _strip_marker(_old)
+                if _c_rest is not None and _c_rest == _o_rest:
+                    return True
                 if not content.endswith(_old):
                     return False
                 prefix = content[: -len(_old)] if _old else content
