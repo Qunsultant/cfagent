@@ -170,7 +170,7 @@ export function PlatformAdminPage({
       navigateToTab("platform-admin", nextSection);
       onSelectSection?.(nextSection);
     },
-    [onSelectSection]
+    [onSelectSection],
   );
 
   const applyAds = useCallback(
@@ -179,18 +179,18 @@ export function PlatformAdminPage({
       saveStoredAdBannerConfig(next);
       onUpdateAdBannerConfig?.(next);
     },
-    [onUpdateAdBannerConfig]
+    [onUpdateAdBannerConfig],
   );
 
   const toggleMaster = useCallback(
     (enabled: boolean) => applyAds({ ...ads, enabled }),
-    [ads, applyAds]
+    [ads, applyAds],
   );
 
   const toggleOption = useCallback(
     (key: keyof Omit<AdBannerConfig, "enabled">, value: boolean) =>
       applyAds({ ...ads, [key]: value }),
-    [ads, applyAds]
+    [ads, applyAds],
   );
 
   return (
@@ -216,92 +216,106 @@ export function PlatformAdminPage({
           defaultViewLabel={PLATFORM_ADMIN_TABS.find((t) => t.id === active)?.label}
         />
       )}
-      {unknownView === null && (<>
+      {unknownView === null && (
+        <>
+          <TabPanel idBase="platform-admin" tabId="ads" active={active === "ads"}>
+            <Card>
+              <AdsSection
+                ads={ads}
+                onToggleMaster={toggleMaster}
+                onToggleOption={toggleOption}
+                {...(onOpenPartnerDeals ? { onOpenPartnerDeals } : {})}
+              />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="ads" active={active === "ads"}>
-        <Card>
-          <AdsSection
-            ads={ads}
-            onToggleMaster={toggleMaster}
-            onToggleOption={toggleOption}
-            {...(onOpenPartnerDeals ? { onOpenPartnerDeals } : {})}
-          />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="provenance" active={active === "provenance"}>
+            <Card>
+              <ProvenanceSection />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="provenance" active={active === "provenance"}>
-        <Card>
-          <ProvenanceSection />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="api-keys" active={active === "api-keys"}>
+            <Card>
+              <CardHeader
+                title="API Keys"
+                meta={<span className="ui-meta-sm">MCP transport access for external clients</span>}
+              />
+              <ApiKeysPanel />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="api-keys" active={active === "api-keys"}>
-        <Card>
-          <CardHeader
-            title="API Keys"
-            meta={<span className="ui-meta-sm">MCP transport access for external clients</span>}
-          />
-          <ApiKeysPanel />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="tenants" active={active === "tenants"}>
+            <Card>
+              <CardHeader
+                title="Tenants"
+                meta={
+                  <span className="ui-meta-sm">Tenant create, list, settings &amp; members</span>
+                }
+              />
+              <TenantAdminPanel />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="tenants" active={active === "tenants"}>
-        <Card>
-          <CardHeader
-            title="Tenants"
-            meta={<span className="ui-meta-sm">Tenant create, list, settings &amp; members</span>}
-          />
-          <TenantAdminPanel />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="channels" active={active === "channels"}>
+            <Card>
+              <CardHeader
+                title="Channels"
+                meta={<span className="ui-meta-sm">Delivery-channel enablement per tenant</span>}
+              />
+              <ChannelsAdminPanel />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="channels" active={active === "channels"}>
-        <Card>
-          <CardHeader
-            title="Channels"
-            meta={<span className="ui-meta-sm">Delivery-channel enablement per tenant</span>}
-          />
-          <ChannelsAdminPanel />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="suprapub" active={active === "suprapub"}>
+            <Card>
+              <CardHeader
+                title="SupraPub"
+                meta={
+                  <span className="ui-meta-sm">
+                    Delivery doors, channel descriptors &amp; send test
+                  </span>
+                }
+              />
+              <SupraPubGeneratedSurface />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="suprapub" active={active === "suprapub"}>
-        <Card>
-          <CardHeader
-            title="SupraPub"
-            meta={<span className="ui-meta-sm">Delivery doors, channel descriptors &amp; send test</span>}
-          />
-          <SupraPubGeneratedSurface />
-        </Card>
-      </TabPanel>
+          <TabPanel idBase="platform-admin" tabId="accounts" active={active === "accounts"}>
+            <Card>
+              <CardHeader
+                title="Accounts"
+                meta={
+                  <span className="ui-meta-sm">
+                    Self-service account setup, tier, credits, subscriptions &amp; catalogue
+                  </span>
+                }
+              />
+              <AccountAdminPanel />
+            </Card>
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="accounts" active={active === "accounts"}>
-        <Card>
-          <CardHeader
-            title="Accounts"
-            meta={<span className="ui-meta-sm">Self-service account setup, tier, credits, subscriptions &amp; catalogue</span>}
-          />
-          <AccountAdminPanel />
-        </Card>
-      </TabPanel>
+          <TabPanel
+            idBase="platform-admin"
+            tabId="engine-tuning"
+            active={active === "engine-tuning"}
+          >
+            <Card>
+              <EngineTuningPanel userLogin={user?.login} />
+            </Card>
+            <Card>
+              <FeedJobConfigSection />
+            </Card>
+            <StartupGateSettingsPanel />
+          </TabPanel>
 
-      <TabPanel idBase="platform-admin" tabId="engine-tuning" active={active === "engine-tuning"}>
-        <Card>
-          <EngineTuningPanel userLogin={user?.login} />
-        </Card>
-        <Card>
-          <FeedJobConfigSection />
-        </Card>
-        <StartupGateSettingsPanel />
-      </TabPanel>
-
-      <TabPanel idBase="platform-admin" tabId="nav-config" active={active === "nav-config"}>
-        <Card>
-          <NavAdminConfigPanel />
-        </Card>
-      </TabPanel>
-
-      </>)}
+          <TabPanel idBase="platform-admin" tabId="nav-config" active={active === "nav-config"}>
+            <Card>
+              <NavAdminConfigPanel />
+            </Card>
+          </TabPanel>
+        </>
+      )}
     </PageTemplate>
   );
 }

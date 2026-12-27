@@ -1056,18 +1056,18 @@ describe("typed-client migration #7390 — slice 7 iaaa", () => {
     expect(read("serviceUserApi.ts")).toContain(
       'platformApiClient.POST("/api/v2/sec/admin/service-user/provision"',
     );
-    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
-      'platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"',
-    );
-    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"',
-    );
-    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"',
-    );
-    expect(read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts")).toContain(
-      'platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"',
-    );
+    expect(
+      read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
+    ).toContain('platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"');
+    expect(
+      read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens"');
+    expect(
+      read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate"');
+    expect(
+      read("..", "supra", "supraexp", "hubs", "exphub", "security", "serviceTokensApi.ts"),
+    ).toContain('platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke"');
   });
 
   it("slice 7: SecurityHubHome access-request goes through the typed client (outside the census)", () => {

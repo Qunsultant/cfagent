@@ -97,8 +97,8 @@ export function AdsSection({
       />
 
       <p className="ui-meta">
-        Promotional banners and sponsor spotlights are externalized by default to keep workspace tabs clean.
-        Toggle them on if desired, or browse deals on-demand.
+        Promotional banners and sponsor spotlights are externalized by default to keep workspace
+        tabs clean. Toggle them on if desired, or browse deals on-demand.
       </p>
 
       <Flex align="center" justify="between" gap="2">
@@ -108,8 +108,18 @@ export function AdsSection({
           size="sm"
           variant="default"
           options={[
-            { id: "off", label: "OFF (Clean)", icon: "⏹", tooltip: "Disable all promotional banners and ads across workspace tabs (Clean UI)" },
-            { id: "on", label: "ON", icon: "▶", tooltip: "Enable promotional banners and customize placements" },
+            {
+              id: "off",
+              label: "OFF (Clean)",
+              icon: "⏹",
+              tooltip: "Disable all promotional banners and ads across workspace tabs (Clean UI)",
+            },
+            {
+              id: "on",
+              label: "ON",
+              icon: "▶",
+              tooltip: "Enable promotional banners and customize placements",
+            },
           ]}
           value={ads.enabled ? "on" : "off"}
           onChange={(v) => onToggleMaster(v === "on")}
@@ -272,12 +282,16 @@ export function AdminAccessSection({
           {user?.avatar ? (
             <img src={user.avatar} alt={login} width={28} height={28} />
           ) : (
-            <Badge size="sm" tone="neutral">{initials}</Badge>
+            <Badge size="sm" tone="neutral">
+              {initials}
+            </Badge>
           )}
           <Stack gap="0">
             <strong>{user?.name || login}</strong>
             <span className="ui-meta-sm">@{login}</span>
-            {user?.providerName && <span className="ui-meta-sm">Logged in via {user.providerName}</span>}
+            {user?.providerName && (
+              <span className="ui-meta-sm">Logged in via {user.providerName}</span>
+            )}
             <Button type="button" disabled={requesting} onClick={onRequest}>
               Request admin access
             </Button>
@@ -322,9 +336,13 @@ export function PlatformAdminPanel({
     [onUpdateAdBannerConfig],
   );
 
-  const toggleMaster = useCallback((enabled: boolean) => applyAds({ ...ads, enabled }), [ads, applyAds]);
+  const toggleMaster = useCallback(
+    (enabled: boolean) => applyAds({ ...ads, enabled }),
+    [ads, applyAds],
+  );
   const toggleOption = useCallback(
-    (key: keyof Omit<AdBannerConfig, "enabled">, value: boolean) => applyAds({ ...ads, [key]: value }),
+    (key: keyof Omit<AdBannerConfig, "enabled">, value: boolean) =>
+      applyAds({ ...ads, [key]: value }),
     [ads, applyAds],
   );
 
@@ -335,7 +353,6 @@ export function PlatformAdminPanel({
   }, [open, initialSection, firstItem.id]);
 
   if (!open) return null;
-
 
   const tabOptions: TabOption<string>[] = items.map((section) => {
     const ItemIcon = section.icon ? NAV_ICON_MAP[section.icon] : null;
@@ -386,11 +403,7 @@ export function PlatformAdminPanel({
         >
           <ProvenanceSection />
         </TabPanel>
-        <TabPanel
-          idBase="platform-admin-drawer"
-          tabId="api-keys"
-          active={active === "api-keys"}
-        >
+        <TabPanel idBase="platform-admin-drawer" tabId="api-keys" active={active === "api-keys"}>
           <PageSection>
             <CardHeader
               title="API Keys"
@@ -425,7 +438,7 @@ export function PlatformAdminPanel({
 
 /** Section id the nav passes in (`platform-admin:api-keys` → `api-keys`). */
 export function isPlatformAdminSectionId(value: unknown): value is PlatformAdminSectionId {
-  if (typeof value !== 'string') return false;
+  if (typeof value !== "string") return false;
   // #7858: `suprapub` is a Platform Admin section (PlatformAdminPage
   // tab) whose nav-registry item (nav-config.json
   // platformAdminSections, the canonical home of section items) is
@@ -433,6 +446,6 @@ export function isPlatformAdminSectionId(value: unknown): value is PlatformAdmin
   // section id is accepted here so its address resolves instead of
   // rendering the unknown-view state. Once the registry item exists
   // the config check below covers it and this line is redundant.
-  if (value === 'suprapub') return true;
+  if (value === "suprapub") return true;
   return DEFAULT_PLATFORM_ADMIN_CONFIG.sections[0].items.some((item) => item.id === value);
 }
