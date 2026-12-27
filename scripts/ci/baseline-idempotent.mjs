@@ -37,7 +37,9 @@ export function violations(sql) {
   return bad;
 }
 function baselineFiles() {
-  return readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+  return readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
 }
 function main() {
   const args = process.argv.slice(2);
@@ -55,19 +57,32 @@ function main() {
     const original = readFileSync(path, "utf8");
     const db = new DatabaseSync(":memory:");
     db.exec(original.replaceAll("--> statement-breakpoint", ";"));
-    const rows = db.prepare(
-      "SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 ELSE 2 END, name",
-    ).all();
-    const esc = (v) => v === null ? "NULL" : typeof v === "number" ? String(v) : "'" + String(v).replaceAll("'", "''") + "'";
+    const rows = db
+      .prepare(
+        "SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 ELSE 2 END, name",
+      )
+      .all();
+    const esc = (v) =>
+      v === null
+        ? "NULL"
+        : typeof v === "number"
+          ? String(v)
+          : "'" + String(v).replaceAll("'", "''") + "'";
     const seeds = [];
     for (const r of rows.filter((x) => x.type === "table")) {
       for (const row of db.prepare(`SELECT * FROM "${r.name}"`).all())
-        seeds.push(`INSERT OR IGNORE INTO "${r.name}" VALUES (${Object.values(row).map(esc).join(",")});`);
+        seeds.push(
+          `INSERT OR IGNORE INTO "${r.name}" VALUES (${Object.values(row).map(esc).join(",")});`,
+        );
     }
-    const header = "-- Baseline (#8399): final-schema, idempotent, regenerated each PR by scripts/ci/baseline-idempotent.mjs --regenerate; zero accumulated migrations.\n";
+    const header =
+      "-- Baseline (#8399): final-schema, idempotent, regenerated each PR by scripts/ci/baseline-idempotent.mjs --regenerate; zero accumulated migrations.\n";
     const body = rows.map((r) => makeIdempotent(r.sql) + ";\n--> statement-breakpoint").join("\n");
     const seedBody = seeds.map((s) => s + "\n--> statement-breakpoint").join("\n");
-    writeFileSync(path, header + body + "\n" + seedBody + "\n");
+    writeFileSync(
+      path,
+      (header + body + "\n" + seedBody).replace(/--> statement-breakpoint\s*$/, "") + "\n",
+    );
     console.log(`BASELINE_REGENERATED ${path} objects=${rows.length} seeds=${seeds.length}`);
     return;
   }
@@ -78,17 +93,25 @@ function main() {
   }
   const bad = violations(readFileSync(path, "utf8"));
   if (bad.length) {
-    console.error(`BASELINE_NOT_IDEMPOTENT ${path} lines=${bad.slice(0, 20).join(",")} count=${bad.length} fix: node scripts/ci/baseline-idempotent.mjs --write`);
+    console.error(
+      `BASELINE_NOT_IDEMPOTENT ${path} lines=${bad.slice(0, 20).join(",")} count=${bad.length} fix: node scripts/ci/baseline-idempotent.mjs --write`,
+    );
     process.exit(1);
   }
   const baseIdx = args.indexOf("--base");
   if (baseIdx >= 0 && args[baseIdx + 1]) {
-    const changed = execSync(`git diff --name-only ${args[baseIdx + 1]}...HEAD`, { encoding: "utf8" })
-      .split("\n").filter(Boolean);
-    const schemaChanged = changed.some((f) =>
-      /^src\/data\/(schema|.*[Ss]chema.*\.ts$)/.test(f) || f === "drizzle.config.ts");
+    const changed = execSync(`git diff --name-only ${args[baseIdx + 1]}...HEAD`, {
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter(Boolean);
+    const schemaChanged = changed.some(
+      (f) => /^src\/data\/(schema|.*[Ss]chema.*\.ts$)/.test(f) || f === "drizzle.config.ts",
+    );
     if (schemaChanged && !changed.includes(path)) {
-      console.error(`BASELINE_REGEN_REQUIRED schema changed without regenerating ${path} in this PR`);
+      console.error(
+        `BASELINE_REGEN_REQUIRED schema changed without regenerating ${path} in this PR`,
+      );
       process.exit(1);
     }
   }

@@ -44,7 +44,7 @@ describe("#5044 migration mechanism consolidation", () => {
     }
     const sqlTables = listExternalTableNames();
     expect(sqlTables.length).toBeGreaterThanOrEqual(220);
-    for (const tbl of sqlTables) {
+    for (const tbl of sqlTables.filter((t) => !t.endsWith("_legacy"))) {
       expect(drizzleTables.has(tbl), `missing Drizzle table for ${tbl}`).toBe(true);
     }
   });

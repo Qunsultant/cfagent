@@ -89,13 +89,13 @@ function AuditLine({ audit }: { audit?: CleanResult["audit"] }) {
   if (!audit) return null;
   return audit.auditLog.ok ? (
     <Notice tone="success">
-      Audit record written to the audit log after the operation — it
-      survives the clear it describes.
+      Audit record written to the audit log after the operation — it survives the clear it
+      describes.
     </Notice>
   ) : (
     <Notice tone="danger">
-      Audit record FAILED{ audit.auditLog.error ? `: ${audit.auditLog.error}` : ""}.
-      The operation itself completed; do not treat it as audited.
+      Audit record FAILED{audit.auditLog.error ? `: ${audit.auditLog.error}` : ""}. The operation
+      itself completed; do not treat it as audited.
     </Notice>
   );
 }
@@ -149,9 +149,7 @@ function CleanStateCard() {
     setError("");
     setResult(null);
     try {
-      setPreview(
-        await previewCleanState(scope, scope === "tenant" ? tenantId : undefined),
-      );
+      setPreview(await previewCleanState(scope, scope === "tenant" ? tenantId : undefined));
     } catch (err) {
       setPreview(null);
       setError(messageOf(err));
@@ -213,13 +211,15 @@ function CleanStateCard() {
 
   return (
     <Stack gap="3">
-      <CardHeader title="Clean state" subtitle="Preview, export, then clear to the defined clean state" />
+      <CardHeader
+        title="Clean state"
+        subtitle="Preview, export, then clear to the defined clean state"
+      />
       <Notice tone="info">
-        Tenant scope clears only the named tenant&apos;s member instances,
-        memberships, genesis marker, and member sessions. Platform scope is
-        platform-wide and additionally requires a platform-admin membership
-        on the server. Tenant directory records, settings, and claim buckets
-        are never part of a clean state.
+        Tenant scope clears only the named tenant&apos;s member instances, memberships, genesis
+        marker, and member sessions. Platform scope is platform-wide and additionally requires a
+        platform-admin membership on the server. Tenant directory records, settings, and claim
+        buckets are never part of a clean state.
       </Notice>
       {tenantsError && <Notice tone="danger">{tenantsError}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
@@ -252,17 +252,19 @@ function CleanStateCard() {
         </Select>
       )}
       <div>
-        <Button onClick={() => void onPreview()} disabled={busy || (scope === "tenant" && !tenantId)}>
+        <Button
+          onClick={() => void onPreview()}
+          disabled={busy || (scope === "tenant" && !tenantId)}
+        >
           Preview clean state
         </Button>{" "}
-        <Button onClick={() => void onExport()} disabled={exportBusy || (scope === "tenant" && !tenantId)}>
+        <Button
+          onClick={() => void onExport()}
+          disabled={exportBusy || (scope === "tenant" && !tenantId)}
+        >
           Download export bundle
         </Button>{" "}
-        <Button
-          variant="danger"
-          onClick={() => setModalOpen(true)}
-          disabled={!preview || busy}
-        >
+        <Button variant="danger" onClick={() => setModalOpen(true)} disabled={!preview || busy}>
           Review and clean
         </Button>
         {busy && <Spinner label="Working" />}
@@ -283,8 +285,7 @@ function CleanStateCard() {
             {
               key: "count",
               header: result ? "Deleted" : "Rows / keys",
-              render: (row) =>
-                result ? String(row.deleted ?? 0) : String(row.count ?? 0),
+              render: (row) => (result ? String(row.deleted ?? 0) : String(row.count ?? 0)),
             },
             {
               key: "status",
@@ -309,8 +310,8 @@ function CleanStateCard() {
         <>
           <Notice tone="success">
             {scope === "tenant" ? "Tenant" : "Platform"} clean state complete —{" "}
-            {result.targets.reduce((n, t) => n + (t.deleted ?? 0), 0)} row(s)/key(s)
-            deleted across {result.targets.length} target(s).
+            {result.targets.reduce((n, t) => n + (t.deleted ?? 0), 0)} row(s)/key(s) deleted across{" "}
+            {result.targets.length} target(s).
           </Notice>
           <AuditLine audit={result.audit} />
         </>
@@ -337,15 +338,15 @@ function CleanStateCard() {
         <Stack gap="3">
           <p>
             This clears exactly the previewed{" "}
-            {scope === "tenant" ? `tenant (${tenantId})` : "platform"} scope —
-            the confirm is bound to the preview token, so a scope that changed
-            since the preview is refused by the server.
+            {scope === "tenant" ? `tenant (${tenantId})` : "platform"} scope — the confirm is bound
+            to the preview token, so a scope that changed since the preview is refused by the
+            server.
           </p>
           {scope === "platform" && (
             <>
               <p>
-                Platform clean state requires the pre-wipe export bundle to be
-                downloaded first, from this dialog.
+                Platform clean state requires the pre-wipe export bundle to be downloaded first,
+                from this dialog.
               </p>
               <div>
                 <Button onClick={() => void onExport()} disabled={exportBusy}>
@@ -410,12 +411,14 @@ function PlatformBootstrapCard() {
 
   return (
     <Stack gap="3">
-      <CardHeader title="Platform bootstrap" subtitle="Initialization elements, checked against their sources of truth" />
+      <CardHeader
+        title="Platform bootstrap"
+        subtitle="Initialization elements, checked against their sources of truth"
+      />
       <Notice tone="info">
-        The check reports each element present, missing, or external
-        (deployment-owned, with no in-route action). Initialize performs the
-        missing steps it owns — on a fresh platform, the genesis claim for a
-        configured bootstrap admin — and is a no-op report on an initialized
+        The check reports each element present, missing, or external (deployment-owned, with no
+        in-route action). Initialize performs the missing steps it owns — on a fresh platform, the
+        genesis claim for a configured bootstrap admin — and is a no-op report on an initialized
         platform.
       </Notice>
       {error && <Notice tone="danger">{error}</Notice>}
@@ -460,10 +463,9 @@ function PlatformBootstrapCard() {
         }
       >
         <p>
-          Initialize runs the bootstrap check and performs the missing steps
-          the route owns (the genesis claim, when the caller is a configured
-          bootstrap admin). Deployment-owned elements are reported, never
-          faked. The run is audited.
+          Initialize runs the bootstrap check and performs the missing steps the route owns (the
+          genesis claim, when the caller is a configured bootstrap admin). Deployment-owned elements
+          are reported, never faked. The run is audited.
         </p>
       </Modal>
     </Stack>
@@ -532,15 +534,16 @@ function TenantBootstrapCard() {
 
   return (
     <Stack gap="3">
-      <CardHeader title="Tenant bootstrap" subtitle="Full initialization after the directory record, per step" />
+      <CardHeader
+        title="Tenant bootstrap"
+        subtitle="Full initialization after the directory record, per step"
+      />
       <Notice tone="info">
-        Bootstrap creates the tenant record when missing, verifies the
-        effective settings through the settings port, grants the founding
-        admin tenant-admin, optionally claims genesis for them (which needs
-        your own platform-admin membership), and materializes the default
-        channel configuration. A founding admin whose identity cannot be
-        resolved is reported missing — identity is never invented. Re-running
-        reports state without duplicating.
+        Bootstrap creates the tenant record when missing, verifies the effective settings through
+        the settings port, grants the founding admin tenant-admin, optionally claims genesis for
+        them (which needs your own platform-admin membership), and materializes the default channel
+        configuration. A founding admin whose identity cannot be resolved is reported missing —
+        identity is never invented. Re-running reports state without duplicating.
       </Notice>
       {error && <Notice tone="danger">{error}</Notice>}
       <TextInput
@@ -597,9 +600,8 @@ function TenantBootstrapCard() {
           {result.settings && (
             <Notice tone="info">
               Effective settings: ads {result.settings.adsEnabled ? "enabled" : "disabled"},
-              auto-refresh {result.settings.autoRefreshEnabled ? "enabled" : "disabled"},
-              data provider {result.settings.dataProviderId}, broker{" "}
-              {result.settings.brokerId}.
+              auto-refresh {result.settings.autoRefreshEnabled ? "enabled" : "disabled"}, data
+              provider {result.settings.dataProviderId}, broker {result.settings.brokerId}.
             </Notice>
           )}
           <AuditLine audit={result.audit} />
@@ -621,9 +623,8 @@ function TenantBootstrapCard() {
         }
       >
         <p>
-          Run the bootstrap for tenant <code>{tenantId.trim()}</code> exactly as
-          previewed. Steps that are already in place report present and change
-          nothing; the run is audited.
+          Run the bootstrap for tenant <code>{tenantId.trim()}</code> exactly as previewed. Steps
+          that are already in place report present and change nothing; the run is audited.
         </p>
       </Modal>
     </Stack>
@@ -724,9 +725,7 @@ function RecreateCard() {
     setError("");
     setResult(null);
     try {
-      setPreview(
-        await previewRecreate(scope, scope === "tenant" ? tenantId : undefined),
-      );
+      setPreview(await previewRecreate(scope, scope === "tenant" ? tenantId : undefined));
     } catch (err) {
       setPreview(null);
       setError(messageOf(err));
@@ -746,9 +745,7 @@ function RecreateCard() {
   }, [result, preview, scope, tenantId]);
 
   const canConfirm =
-    preview !== null &&
-    auditChecked &&
-    (scope === "tenant" || confirmText === "CLEAN PLATFORM");
+    preview !== null && auditChecked && (scope === "tenant" || confirmText === "CLEAN PLATFORM");
 
   const onConfirm = useCallback(async () => {
     if (!preview) return;
@@ -780,12 +777,14 @@ function RecreateCard() {
 
   return (
     <Stack gap="3">
-      <CardHeader title="Recreate schema" subtitle="Rebuild the schema on the D1 leg and the member instances" />
+      <CardHeader
+        title="Recreate schema"
+        subtitle="Rebuild the schema on the D1 leg and the member instances"
+      />
       <Notice tone="info">
-        The recreate rebuilds SQL schema only: it probes each store, runs
-        only the steps that close a diff, and verifies afterwards. A second
-        run is a no-op. The layers below cannot be rebuilt from a route —
-        they are reported, never faked.
+        The recreate rebuilds SQL schema only: it probes each store, runs only the steps that close
+        a diff, and verifies afterwards. A second run is a no-op. The layers below cannot be rebuilt
+        from a route — they are reported, never faked.
       </Notice>
       {tenantsError && <Notice tone="danger">{tenantsError}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
@@ -818,14 +817,13 @@ function RecreateCard() {
         </Select>
       )}
       <div>
-        <Button onClick={() => void onPreview()} disabled={busy || (scope === "tenant" && !tenantId)}>
+        <Button
+          onClick={() => void onPreview()}
+          disabled={busy || (scope === "tenant" && !tenantId)}
+        >
           Preview recreate
         </Button>{" "}
-        <Button
-          variant="danger"
-          onClick={() => setModalOpen(true)}
-          disabled={!preview || busy}
-        >
+        <Button variant="danger" onClick={() => setModalOpen(true)} disabled={!preview || busy}>
           Review and recreate
         </Button>{" "}
         <Button onClick={onDownload} disabled={!preview && !result}>
@@ -916,10 +914,16 @@ function RecreateCard() {
         <>
           <Notice tone={d1Failed > 0 ? "warning" : "success"}>
             Recreate complete — D1 leg executed {d1Executed} step(s)
-            {d1Failed > 0 ? `, ${d1Failed} failed` : ""};{" "}
-            {result.instances.length} instance leg(s) reported.
+            {d1Failed > 0 ? `, ${d1Failed} failed` : ""}; {result.instances.length} instance leg(s)
+            reported.
           </Notice>
-          <Table<{ login: string; executed: number; failed: number; outcome: string; error?: string }>
+          <Table<{
+            login: string;
+            executed: number;
+            failed: number;
+            outcome: string;
+            error?: string;
+          }>
             columns={[
               { key: "login", header: "Instance", render: (row) => row.login },
               {
@@ -979,9 +983,9 @@ function RecreateCard() {
         <Stack gap="3">
           <p>
             This rebuilds the schema for exactly the previewed{" "}
-            {scope === "tenant" ? `tenant (${tenantId})` : "platform"} scope —
-            the confirm is bound to the preview token, so a scope that changed
-            since the preview is refused by the server.
+            {scope === "tenant" ? `tenant (${tenantId})` : "platform"} scope — the confirm is bound
+            to the preview token, so a scope that changed since the preview is refused by the
+            server.
           </p>
           {scope === "platform" && (
             <TextInput

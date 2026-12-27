@@ -76,7 +76,7 @@ describe("Equity Hub split (#2896)", () => {
       view: "stocks",
     });
     expect(deepLinkHrefForNavNode("stock-hub", "screeners")).toBe(
-      "?tab=stock-hub&view=stocks",
+      "?tab=stock-hub&view=stocks&nav=stock-hub%3Ascreeners",
     );
     expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
       tab: "stock-hub",
@@ -91,7 +91,7 @@ describe("Equity Hub split (#2896)", () => {
       view: "opportunity-hunt",
     });
     expect(deepLinkHrefForNavNode("stock-hub", "opportunity-hunt")).toBe(
-      "?tab=stock-hub&view=opportunity-hunt",
+      "?tab=stock-hub&view=opportunity-hunt&nav=stock-hub%3Aopportunity-hunt",
     );
     expect(SUB_MENU_CONFIGS["screeners"]).toBeUndefined();
   });

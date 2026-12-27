@@ -3759,4 +3759,4 @@ CREATE INDEX IF NOT EXISTS `unified_schedules_state_idx` ON `unified_schedules` 
 CREATE INDEX IF NOT EXISTS `user_request_quota_overrides_scope_idx` ON `user_request_quota_overrides` (`tenant_id`,`user_login`,`window_kind`,`window_key`);
 --> statement-breakpoint
 INSERT OR IGNORE INTO "agent_billing_policy" VALUES (1,'monthly',7,'period_end','create_prorations','grandfather',NULL,1,500,15,1,1,1,1,1,1,7,1,1,1,1,1,0);
---> statement-breakpoint
+
