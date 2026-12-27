@@ -14,5 +14,9 @@
   "drizzleKitBin": "node_modules/drizzle-kit/bin.cjs",
   "journalPath": "src/data/migrations/meta/_journal.json",
   "journalTable": "__drizzle_migrations",
-  "migrationsDir": "src/data/migrations"
+  "migrationsDir": "src/data/migrations",
+  "bookkeepingTables": [
+    "__drizzle_migrations",
+    "_migrations"
+  ]
 }
