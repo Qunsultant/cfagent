@@ -47,4 +47,4 @@ jobs:
           if [ "${{ inputs.post_comment || 'true' }}" = "true" ]; then
             ARGS="$ARGS --post"
           fi
-          node scripts/metrics/governance-scorecard.mjs $ARGS
+          node scripts/metrics/scorecard/governance-scorecard.mjs $ARGS
