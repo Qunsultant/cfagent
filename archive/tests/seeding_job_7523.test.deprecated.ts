@@ -199,3 +199,5 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     );
   });
 });
+// superseded-by: tests/supra/supraflo/component/seeding-conformance.generated.contract.small.i2.test.ts
+
