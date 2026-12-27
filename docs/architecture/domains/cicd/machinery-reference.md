@@ -1,5 +1,7 @@
 # CI/CD machinery reference
 
+
+SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -621,5 +623,3 @@ SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archi
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
-
-SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
