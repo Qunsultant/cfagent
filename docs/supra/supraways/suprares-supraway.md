@@ -512,3 +512,4 @@ Artifact status is consumed from the one SupraDoc vocabulary;
 "generated" only with a stored key. Per-user reads fail closed
 without a verified login. Enforcement:
 `tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.
+Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.

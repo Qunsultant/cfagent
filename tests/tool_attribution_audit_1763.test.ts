@@ -17,6 +17,9 @@ import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopil
 import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
+import { SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
+import { SUPRADOC_MCP_TOOL_METADATA } from "@supra/doc";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA } from "../src/supra/suprarsi/doors/browserToolMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -24,7 +27,9 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // a tool without declaring its scope (or declaring a scope for a tool the
     // factory never registers) fails here, once, instead of rewriting a literal
     // in eleven files and colliding with every other lane.
-    const factory = McpToolFactory.getAllTools().map((tool) => tool.name).sort();
+    const factory = McpToolFactory.getAllTools()
+      .map((tool) => tool.name)
+      .sort();
     const declared = Object.keys(MCP_TOOL_SCOPES).sort();
     // #7838: the 12 mcp_screener_* tools are generated door tools, not
     // factory commands; their scope declarations derive from the one
@@ -41,14 +46,22 @@ describe("Tool-attribution audit coverage (#1763)", () => {
       ...STOCK_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
       // #8340: trading tools are SupraExe Declared Doors.
       ...TRADING_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8030 successor: SupraPay tools are one-definition gateway
+      // operations; SupraDoc report + SupraRSI browser tools are
+      // Declared Doors (pre-existing omissions, fixed here).
+      ...SUPRAPAY_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRADOC_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRARSI_BROWSER_MCP_TOOL_METADATA.map((t) => t.name),
     ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
 
-
   it("audit doc names every factory tool and the 4 scanner tools", () => {
     const doc = readFileSync(
-      join(__dirname, "../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md"),
+      join(
+        __dirname,
+        "../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
+      ),
       "utf8",
     );
     const tools = Object.keys(MCP_TOOL_SCOPES);

@@ -122,3 +122,4 @@ delegate only (route handler, agent re-export); the service
 exposes `goalHistory`/`optionsHistory` beside the stock
 latest/history reads. No new route, door, schema, or durable
 object is added; live proof is owed after merge/deploy.
+Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.

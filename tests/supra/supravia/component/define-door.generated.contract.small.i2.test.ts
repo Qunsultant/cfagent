@@ -1,20 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { z } from "zod";
-import { defineDoor } from "../../../../src/supra/supravia/doors/defineDoor";
-import { readFileSync, existsSync as existsSync7827 } from "node:fs";
-import { join } from "node:path";
-import {
-  SCREENER_DOOR_DEFINITIONS,
-  SCREENER_OPERATIONS,
-} from "../../../../src/supra/suprares/doors/screenerRoutes";
-import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
-import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
-
 /**
  * Generated mirrored contract (#8621): cases generated from the
- * defineDoor validation matrix (#7800 import-cycle hardening) —
+ * defineOperation validation matrix (#7800 import-cycle hardening) —
  * declaration validation is identical under every import order.
  */
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineOperation } from "../../../../src/supra/supravia/gateway/defineOperation";
+import { existsSync as existsSync7827, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SCREENER_DOOR_DEFINITIONS, SCREENER_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_OPERATION_NAMES } from "../../../../src/supra/suprares/doors/screenerNames";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
 
 const base = {
   capability: "supradoc",
@@ -33,20 +29,20 @@ const base = {
   service: { name: "supradoc.generate_report_asset", execute: async () => ({}) },
 } as never;
 
-describe("defineDoor generated contract (#7800/#8621)", () => {
+describe("defineOperation generated contract (#7800/#8621)", () => {
   it("accepts a conforming declaration", () => {
-    expect(defineDoor(base)).toBeTruthy();
+    expect(defineOperation(base)).toBeTruthy();
   });
   it.each([
     ["slug", "Bad Slug"],
     ["operation", "Bad-Operation"],
     ["execution", "later"],
   ] as const)("rejects bad %s", (field, value) => {
-    expect(() => defineDoor({ ...(base as object), [field]: value } as never)).toThrow();
+    expect(() => defineOperation({ ...(base as object), [field]: value } as never)).toThrow();
   });
   it("rejects bad permission.hitl", () => {
     expect(() =>
-      defineDoor({
+      defineOperation({
         ...(base as object),
         permission: { scope: "mcp:write", mode: "session", hitl: "sometimes" },
       } as never),
@@ -57,7 +53,7 @@ describe("defineDoor generated contract (#7800/#8621)", () => {
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
  * from the one definition registry (SCREENER_DOOR_DEFINITIONS).
- * #8578 slice 1 — one operation definition: defineDoor carries
+ * #8578 slice 1 — one operation definition: defineOperation carries
  * schema + permission + named service + immutable generated
  * operationId; the 13 screener operations are declared through
  * it (no parallel ScreenerOperation definition shape, no second
@@ -66,7 +62,7 @@ describe("defineDoor generated contract (#7800/#8621)", () => {
  */
 
 const probe = () =>
-  defineDoor({
+  defineOperation({
     capability: "suprares",
     slug: "screener",
     operation: "probe_read",
@@ -140,7 +136,7 @@ describe("one definition (#8578)", () => {
       { operationId: "api_custom" },
       { mcpInputSchema: z.object({}) },
     ]) {
-      expect(() => defineDoor({ ...base, ...legacy } as never)).toThrow(/one definition/);
+      expect(() => defineOperation({ ...base, ...legacy } as never)).toThrow(/one definition/);
     }
   });
 
@@ -148,11 +144,11 @@ describe("one definition (#8578)", () => {
     const door = probe() as unknown as Record<string, unknown>;
     for (const field of ["permission", "service", "schema"]) {
       const { [field]: _dropped, ...rest } = door;
-      expect(() => defineDoor(rest as never)).toThrow();
+      expect(() => defineOperation(rest as never)).toThrow();
     }
   });
 
-  it("screener 13 are defineDoor definitions; operations view derives from them", () => {
+  it("screener 13 are defineOperation definitions; operations view derives from them", () => {
     expect(SCREENER_DOOR_DEFINITIONS).toHaveLength(13);
     expect(SCREENER_OPERATIONS).toHaveLength(13);
     for (const [i, def] of SCREENER_DOOR_DEFINITIONS.entries()) {
@@ -184,12 +180,12 @@ describe("one definition (#8578)", () => {
 
   it("no parallel screener definition shape remains in screenerRoutes", () => {
     const src = readFileSync(
-      join(process.cwd(), "src/supra/suprares/doors/screenerRoutes.ts"),
+      join(process.cwd(), "src/supra/suprares/core/screenerOperations.ts"),
       "utf8",
     );
     expect(src).not.toContain("ScreenerOperationDef");
     expect(src).not.toContain("SCREENER_OPERATION_DEFS");
-    expect(src).toContain("defineDoor<");
+    expect(src).toContain("defineOperation<");
   });
 });
 

@@ -93,8 +93,7 @@ import { checkAuditGate } from "@supra/aud";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
 import type { AuditPolicyPort } from "@supra/aud";
-import { executeDomainMcpTool } from "../../../services/platformDomainCommands";
-import { McpSystemFacade } from "../../../patterns/facade";
+import { executeSupraPayTool } from "@supra/pay";
 import { runRestTool } from "./restToolBridge";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
@@ -400,13 +399,12 @@ export async function handlePaymentsRoutes(
     (path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) &&
     request.method === "GET"
   ) {
-    const out = await executeDomainMcpTool(
+    const out = await executeSupraPayTool(
       "get_payment_gateways",
       {},
       {
         env: deps.env,
         orm: getOrBuildOrm(),
-        facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
         sessionId,
         audit: (type, agent, payload) => deps.audit(type, agent, payload),
         // #1744: in-process platform call — the REST route's own auth
@@ -819,7 +817,7 @@ export async function handlePaymentsRoutes(
       // fails closed to "rest" with a payment.config_error audit.
       const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
-      const out = await executeDomainMcpTool(
+      const out = await executeSupraPayTool(
         "draft_payment",
         {
           amount,
@@ -838,7 +836,6 @@ export async function handlePaymentsRoutes(
         {
           env: deps.env,
           orm: getOrBuildOrm(),
-          facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
           sessionId,
           audit: (type, agent, payload) => deps.audit(type, agent, payload),
           // #1744: in-process platform call — see get_payment_gateways above.
@@ -1054,7 +1051,7 @@ export async function handlePaymentsRoutes(
 
       let out: any;
       try {
-        out = await executeDomainMcpTool(
+        out = await executeSupraPayTool(
           "confirm_payment_draft",
           {
             draftId,
@@ -1065,7 +1062,6 @@ export async function handlePaymentsRoutes(
           {
             env: deps.env,
             orm: getOrBuildOrm(),
-            facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
             sessionId,
             audit: (type, agent, payload) => deps.audit(type, agent, payload),
             // #1744: in-process platform call — see get_payment_gateways above.

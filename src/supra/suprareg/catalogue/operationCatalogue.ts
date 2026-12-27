@@ -50,8 +50,9 @@ import {
 } from "@supra/sec";
 import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
-import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
-import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
+import { SUPRATIK_OPERATIONS } from "@supra/tik";
+import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
+import { operationCatalogueDeclaration } from "@supra/via/gateway";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_OPERATIONS } from "../../suprares/doors/stockCopilotMcpTools";
@@ -69,43 +70,14 @@ export {
   type OperationScope,
 } from "./operations";
 
+// Catalogue entries are generated projections of the one
+// defineOperation definition (#8769) — never a parallel
+// declaration restating identity/schema/scope.
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: "supratik",
-      slug: "tik",
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
-    }),
-  );
+  SUPRATIK_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      // Uniform fields live on the one definition in the door home
-      // (#7793); this catalogue reads them, never restates them.
-      capability: op.capability,
-      slug: op.slug,
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: op.source,
-    }),
-  );
+  SUPRATAP_OPERATIONS.map((op) => defineOperation(operationCatalogueDeclaration(op)));
 
 const pubOperations = (): OperationDeclaration[] =>
   SUPRAPUB_DOOR_OPERATIONS.map((op) =>

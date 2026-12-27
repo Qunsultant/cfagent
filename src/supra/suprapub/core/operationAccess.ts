@@ -3,20 +3,20 @@
  * the ONE permission declaration per SupraPub operation, in a
  * light module with no handler imports (screener precedent,
  * suprares/doors/screenerNames.ts). The one definition
- * (operations.ts defineDoor) consumes it as permission{scope,
+ * (operations.ts defineOperation) consumes it as permission{scope,
  * mode, hitl}; SupraSec static MCP scopes derive from it
  * (suprasec/core/authz/mcpPermissionPorts.ts) — never hand-listed
  * in a second place, so the gate cannot drift from the
  * definition. Names are grandfathered pub_* (renaming a live
  * tool is a separate slice, #8578).
  */
-import type { DoorHitl } from "@supra/via/doors";
+import type { OperationHitl } from "@supra/via/gateway";
 
 export interface SupraPubOperationAccess {
   /** SupraSec MCP scope the gate enforces. */
   scope: "mcp:read" | "mcp:write" | "mcp:trade";
   /** Human-in-the-loop mode, preserved verbatim by generation. */
-  hitl: DoorHitl;
+  hitl: OperationHitl;
 }
 
 /** Permission per operation remainder — declared once, doors derive it. */

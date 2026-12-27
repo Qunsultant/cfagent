@@ -1697,7 +1697,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ],
   ["src/gateway/gatewayConfig.ts", "resolveGatewayConfig", "standalone", 1, "CANONICAL"],
   [
-    "src/mcps/openaimp/agenticPaymentCommands.ts",
+    "src/supra/suprapay/core/paymentOperations.ts",
     "resolveAgenticPaymentsCommandMode",
     "standalone",
     1,

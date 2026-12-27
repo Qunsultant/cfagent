@@ -107,10 +107,7 @@ function stripJsonc(src: string): string {
   return out;
 }
 
-const wrangler = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as Record<
-  string,
-  unknown
->;
+const wrangler = JSON.parse(stripJsonc(read("wrangler.jsonc"))) as Record<string, unknown>;
 
 function* walkTs(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -133,7 +130,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "core-mcp-commands": "live",
   "cloudflare-agent-mcp-commands": "live",
   "etrade-mcp-commands": "live",
-  "agentic-payment-mcp-commands": "live",
+  "suprapay-gateway-doors": "live",
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
@@ -175,9 +172,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
 
 describe("tool family status table (#2417)", () => {
   it("records exactly the expected families, no more, no fewer", () => {
-    expect(MESH_TOOL_FAMILIES.map((f) => f.id).sort()).toEqual(
-      Object.keys(EXPECTED_STATUS).sort(),
-    );
+    expect(MESH_TOOL_FAMILIES.map((f) => f.id).sort()).toEqual(Object.keys(EXPECTED_STATUS).sort());
   });
 
   it("every family's recorded status equals the pinned status", () => {
@@ -215,9 +210,7 @@ describe("tool family status table (#2417)", () => {
 describe("degraded status evidence (#2417)", () => {
   it("sandbox-tools: Worker executor constructs service with no container, honest degraded (#3492, #8143)", () => {
     // #8143: SandboxAgent DO retired; Worker executor has no container.
-    expect(read("src/agents/sandboxA2aDispatch.ts")).toContain(
-      "new SandboxService(undefined",
-    );
+    expect(read("src/agents/sandboxA2aDispatch.ts")).toContain("new SandboxService(undefined");
     expect(read("src/mcps/openaimp/cloudflareAgentCommands.ts")).toContain(
       "new SandboxService(undefined",
     );
@@ -262,7 +255,7 @@ describe("degraded status evidence (#2417)", () => {
     expect(family!.notes ?? "").toContain("web_search_all_providers_failed");
   });
 
-  it("ai-search-platform: the ai_search_namespaces binding is declared in wrangler.jsonc (namespace \"default\", #1169), and the env type records it", () => {
+  it('ai-search-platform: the ai_search_namespaces binding is declared in wrangler.jsonc (namespace "default", #1169), and the env type records it', () => {
     expect(wrangler["ai_search_namespaces"]).toEqual([
       // "binding", not "name": wrangler's schema for this binding
       // type (issue #3321 — the "name" form shipped in #3319 was
@@ -315,9 +308,7 @@ describe("absent status evidence (#2417)", () => {
       const has = read(agent.sourceFile).includes("getSkills");
       expect(has, agent.className).toBe(agent.className === "OrchestratorAgent");
     }
-    const withHook = SRC_FILES.filter((file) =>
-      readFileSync(file, "utf8").includes("getSkills"),
-    )
+    const withHook = SRC_FILES.filter((file) => readFileSync(file, "utf8").includes("getSkills"))
       .map((file) => file.slice(root.length + 1).replace(/\\/g, "/"))
       .sort();
     expect(withHook).toEqual([
@@ -357,16 +348,12 @@ describe("absent status evidence (#2417)", () => {
 
 describe("live status evidence — non-command families (#2417)", () => {
   it("browser-tools: the BROWSER binding is declared in wrangler.jsonc (the #2253 fact that retired the survey-era degraded record)", () => {
-    expect(
-      (wrangler["browser"] as { binding?: string } | undefined)?.binding,
-    ).toBe("BROWSER");
+    expect((wrangler["browser"] as { binding?: string } | undefined)?.binding).toBe("BROWSER");
   });
 
   it("remote-mcp-servers: both outbound clients the family records exist — RemoteMcpClient and PublicMcpClient", () => {
     expect(read("src/mcps/client/mcpClient.ts")).toContain("RemoteMcpClient");
-    expect(read("src/mcps/public/publicMcp.ts")).toContain(
-      "class PublicMcpClient",
-    );
+    expect(read("src/mcps/public/publicMcp.ts")).toContain("class PublicMcpClient");
     const family = getToolFamily("remote-mcp-servers");
     expect(family!.source).toContain("publicMcp");
   });
@@ -394,16 +381,12 @@ describe("live status evidence — non-command families (#2417)", () => {
     // the primary path used to run against is DELETED from wrangler
     // vars, and the instance name the surviving namespace path runs
     // against is what stays configured.
-    expect(
-      (wrangler["vars"] as Record<string, unknown>)["AI_SEARCH_ENDPOINT"],
-    ).toBeUndefined();
+    expect((wrangler["vars"] as Record<string, unknown>)["AI_SEARCH_ENDPOINT"]).toBeUndefined();
     // Phase 3 (#6550): AI_SEARCH_INSTANCE moved from wrangler vars
     // into environment.config.json (defaults.aiSearch.instance) —
     // the instance name stays configured, in the file now. It leaves
     // its wrangler line as a comment, so it is absent from live vars.
-    expect(
-      (wrangler["vars"] as Record<string, unknown>)["AI_SEARCH_INSTANCE"],
-    ).toBeUndefined();
+    expect((wrangler["vars"] as Record<string, unknown>)["AI_SEARCH_INSTANCE"]).toBeUndefined();
     const fileConfig = JSON.parse(read("src/config/environment.config.json")) as {
       defaults?: { aiSearch?: { instance?: unknown } };
     };
@@ -411,9 +394,7 @@ describe("live status evidence — non-command families (#2417)", () => {
   });
 
   it("core-mcp-commands: the notes record the platform-knowledge grounding the survey §8 caveat requires", () => {
-    expect(getToolFamily("core-mcp-commands")!.notes ?? "").toContain(
-      "platformKnowledge",
-    );
+    expect(getToolFamily("core-mcp-commands")!.notes ?? "").toContain("platformKnowledge");
     expect(read("src/mcps/openaimp/commands.ts")).toContain("searchPlatformKnowledge");
   });
 

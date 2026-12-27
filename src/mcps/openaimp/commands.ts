@@ -131,11 +131,6 @@ import {
   AlpacaCancelTickerCommand,
 } from "./cancelOrderCommands";
 import {
-  PaidOptionsScreenerCommand,
-  PaidMarketResearchCommand,
-  AgenticWalletStatusCommand,
-} from "./agenticPaymentCommands";
-import {
   BrowserInspectCommand,
   BrowserScreenshotCommand,
   DispatchTradingWebhookCommand,
@@ -659,159 +654,6 @@ export class QueryPlatformKnowledgeCommand implements IMcpToolCommand<{
     }
     return runPlatformContract(query, input.category, context, this.name);
   }
-}
-
-/**
- * 2. Draft Payment Command
- */
-export class DraftPaymentCommand implements IMcpToolCommand<{
-  amount: number;
-  currency?: string;
-  customer: string;
-  gateway?: SupportedGateway;
-  action?: "charge" | "refund" | "invoice";
-  description?: string;
-  mode?: string;
-}> {
-  readonly name = "draft_payment";
-  readonly description =
-    "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.";
-  readonly zodSchema = z.object({
-    amount: z.number().positive().describe("Payment amount in dollars (e.g. 25.00)"),
-    currency: z.string().default("USD").describe("Currency code (default: USD)"),
-    customer: z.string().min(1).describe("Customer name or organization"),
-    gateway: z
-      .enum(["stripe", "paypal", "lemonsqueezy", "sandbox"])
-      .default("stripe")
-      .describe("Payment gateway processor"),
-    action: z
-      .enum(["charge", "refund", "invoice"])
-      .default("charge")
-      .describe("Payment action type"),
-    description: z.string().optional().describe("Order description or note"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level PAYMENTS_CREATE_MODE override (mcp | rest)"),
-  });
-
-  async execute(input: any, context: McpToolContext) {
-    return executeDraftPayment(input, context);
-  }
-}
-
-/**
- * 3. Confirm Payment Draft Command
- */
-export class ConfirmPaymentDraftCommand implements IMcpToolCommand<{
-  draftId: string;
-  decision: "approved" | "rejected";
-  note?: string;
-  mode?: string;
-}> {
-  readonly name = "confirm_payment_draft";
-  readonly description =
-    "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.";
-  readonly zodSchema = z.object({
-    draftId: z.string().describe("The unique payment draft identifier (e.g. pay_12345)"),
-    decision: z.enum(["approved", "rejected"]).describe("Human authorization decision"),
-    note: z.string().optional().describe("Optional review note or justification"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level PAYMENTS_CONFIRM_MODE override (mcp | rest)"),
-  });
-
-  async execute(
-    input: {
-      draftId: string;
-      decision: "approved" | "rejected";
-      note?: string;
-      mode?: string;
-    },
-    context: McpToolContext,
-  ) {
-    return executeConfirmPaymentDraft(input, context);
-  }
-}
-
-/**
- * 4. Get Payment Gateways Command
- */
-export class GetPaymentGatewaysCommand implements IMcpToolCommand<{}> {
-  readonly name = "get_payment_gateways";
-  readonly description =
-    "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.";
-  readonly zodSchema = z.object({});
-
-  async execute(_input: any, context: McpToolContext) {
-    return executeGetPaymentGateways(_input, context);
-  }
-}
-
-/**
- * 5. Get Transactions Command
- */
-export class GetTransactionsCommand implements IMcpToolCommand<{
-  limit?: number;
-  status?: string;
-  mode?: string;
-}> {
-  readonly name = "get_transactions";
-  readonly description =
-    "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.";
-  readonly zodSchema = z.object({
-    limit: z.number().optional().default(50).describe("Maximum number of transactions to return"),
-    status: z
-      .string()
-      .optional()
-      .describe("Filter by status: completed, awaiting_confirmation, rejected"),
-    mode: z
-      .string()
-      .optional()
-      .describe("#1728 run-level PAYMENTS_TRANSACTIONS_MODE override (mcp | rest)"),
-  });
-
-  async execute(
-    input: { limit?: number; status?: string; mode?: string },
-    context: McpToolContext,
-  ) {
-    return executeGetTransactions(input, context);
-  }
-}
-
-/**
- * #1722: resolves the NLQ_MODE switch for an MCP execution in
- * run > session > user > env > builtin order. Run = the per-call
- * `mode` input; session/user = context.scopedNlqModes carriers; env =
- * context.env. An invalid winning value fails closed to "rest" and
- * is logged + audited as nlq.config_error.
- */
-function resolveNlqCommandMode(
-  context: McpToolContext,
-  run: unknown,
-): import("../../config/nlqModes").NlqMode {
-  const resolved = resolveNlqMode(
-    levelsForNlq(
-      context.scopedNlqModes,
-      run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[NLQ_MODE_SWITCH],
-    ),
-  );
-  if (resolved.invalid) {
-    structuredLog.error(nlqConfigErrorEvent(), {
-      message: `[nlq] invalid ${NLQ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "rest"`,
-      switch: NLQ_MODE_SWITCH,
-      raw: resolved.raw ?? null,
-      resolved: "rest",
-    });
-    context.audit(nlqConfigErrorEvent(), "orchestrator", {
-      setting: NLQ_MODE_SWITCH,
-      value: resolved.raw ?? "",
-      resolved: "rest",
-    });
-  }
-  return resolved.mode;
 }
 
 /**
@@ -1459,10 +1301,6 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{
 export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
   new KnowledgeSearchCommand(),
   new QueryPlatformKnowledgeCommand(),
-  new DraftPaymentCommand(),
-  new ConfirmPaymentDraftCommand(),
-  new GetPaymentGatewaysCommand(),
-  new GetTransactionsCommand(),
   new ExecuteNlqCommand(),
   new GetAsyncJobCommand(),
   new ResolveIdCommand(),
@@ -1525,9 +1363,6 @@ export const PLATFORM_MCP_TOOLS: IMcpToolCommand[] = [
   new PublicOrdersCommand(),
   new PublicCancelOrderCommand(),
   new BrokerAccountBindingCommand(),
-  new PaidOptionsScreenerCommand(),
-  new PaidMarketResearchCommand(),
-  new AgenticWalletStatusCommand(),
   new RunResearchJobCommand(),
   new ResearchConfigCommand(),
   new DefinePipelineChainCommand(),

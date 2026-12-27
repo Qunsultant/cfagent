@@ -650,10 +650,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "knowledge_search",
       "query_platform_knowledge",
-      "draft_payment",
-      "confirm_payment_draft",
-      "get_payment_gateways",
-      "get_transactions",
       "execute_nlq",
       "get_async_job",
       // Issue #5175 slice 5: the id resolver — core MCP command, mcp:read.
@@ -735,16 +731,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "etrade_cancel_order",
     ],
     commandSources: [{ file: "src/mcps/openaimp/etradeCommands.ts", kind: "readonly-name" }],
-  },
-  {
-    id: "agentic-payment-mcp-commands",
-    name: "Agentic-payment MCP commands",
-    source: "src/mcps/openaimp/agenticPaymentCommands.ts",
-    status: "live",
-    commands: ["paid_options_screener", "paid_market_research", "agentic_wallet_status"],
-    commandSources: [
-      { file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" },
-    ],
   },
   {
     id: "goal-chain-mcp-commands",
@@ -874,9 +860,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "list_scheduled_goals",
       "trigger_scheduled_goal",
-      "check_payment_budget",
-      "get_payment_budget",
-      "get_payments_overview",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -922,6 +905,27 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     notes:
       "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/supra/suprares/doors/optionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/supra/suprares/doors/optionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+  },
+  {
+    id: "suprapay-gateway-doors",
+    name: "SupraPay gateway operations",
+    source: "src/supra/suprapay/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "draft_payment",
+      "confirm_payment_draft",
+      "get_payment_gateways",
+      "get_transactions",
+      "paid_options_screener",
+      "paid_market_research",
+      "agentic_wallet_status",
+      "check_payment_budget",
+      "get_payment_budget",
+      "get_payments_overview",
+    ],
+    notes:
+      "One-definition SupraPay operations (#8030 successor, gateway #8769): not McpToolFactory/platform commands; defineOperation generates api_pay_<operation> REST/OpenAPI and registerMcpOperations the MCP tools, scope mcp:payments and HITL confirm preserved, served names grandfathered.",
   },
   {
     id: "generated-screener-doors",
@@ -997,7 +1001,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [],
     toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
     notes:
-      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerMcpOperations owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
   },
   {
     id: "suprapub-snap-doors",
@@ -1017,7 +1021,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [],
     toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
     notes:
-      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerMcpOperations owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "mas-tools",

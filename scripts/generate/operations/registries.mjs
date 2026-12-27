@@ -7,8 +7,9 @@ export const fail = (message) => {
 };
 
 /**
- * Scan capability door homes for *_OPERATIONS definition
- * registries. A registry is a generation source when its entries
+ * Scan capability definition homes for *_OPERATIONS registries:
+ * the gateway-era home src/supra/<capability>/operations.ts and,
+ * shrink-only, legacy src/supra/<capability>/doors/ homes. A registry is a generation source when its entries
  * carry uniform definition fields whose `source` names this
  * exact file:export; subset registries composed into a door
  * registry (source naming the parent) and bare name lists are
@@ -23,7 +24,7 @@ export function scanDefinitionRegistries(root) {
       if (statSync(full).isDirectory()) walk(full);
       else if (entry.endsWith(".ts")) {
         const rel = path.relative(path.join(root, "src"), full);
-        if (!rel.includes("/doors/")) continue;
+        if (!rel.includes("/doors/") && !/^supra\/[^/]+\/operations\.ts$/.test(rel)) continue;
         const text = readFileSync(full, "utf8");
         for (const match of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
           found.push({
@@ -39,7 +40,7 @@ export function scanDefinitionRegistries(root) {
   found.sort((a, b) => a.file.localeCompare(b.file) || a.exportName.localeCompare(b.exportName));
   if (found.length === 0)
     fail(
-      "OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability door home.",
+      "OPERATION_GENERATION_NO_DEFINITIONS — no *_OPERATIONS registry found in any capability definition home.",
     );
   return found;
 }
