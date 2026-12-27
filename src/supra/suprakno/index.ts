@@ -28,3 +28,4 @@ export {
 export { writeWorkspaceSqlFile } from "./adapters/d1WorkspaceStoreAdapter";
 /** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
 export { SEED_AREAS as SUPRAKNO_SEED_AREAS } from "./seeds/index";
+export { knowledgeCorpusSeedManifest } from "./seeds/knowledgeCorpusSeedManifest";
