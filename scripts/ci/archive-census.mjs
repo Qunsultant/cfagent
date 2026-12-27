@@ -32,6 +32,10 @@ const RATCHET = [
   "duplicateExtra",
   "archiveEqualsLive",
   "doubleArchive",
+  "handDoor",
+  "duplicateHome",
+  "nonResident",
+  "manualTest",
 ];
 
 function walk(dir) {
@@ -120,6 +124,40 @@ export function census(root) {
   };
 }
 
+/** Conformance census (#8116/#8163): hand doors, duplicate homes,
+ * non-resident code, manual tests — same generated baseline, same
+ * ratchet, parameters externalized in config/ci/conformance-census.json. */
+export function conformanceCensus(root) {
+  const cfg = JSON.parse(readFileSync(join(root, "config/ci/conformance-census.json"), "utf8"));
+  const code = walk(join(root, cfg.srcRoot)).filter(
+    (f) => cfg.codeExtensions.some((e) => f.endsWith(e)) && !f.includes(cfg.deprecatedMarker),
+  );
+  const rel = (f) => relative(root, f).split("\\").join("/");
+  const generated = (f) =>
+    readFileSync(f).subarray(0, 4096).toString("utf8").includes(cfg.generatedHeader) ||
+    f.split("/").pop().includes(cfg.generatedTestMarker);
+  const byHash = new Map();
+  for (const f of code) {
+    const buf = readFileSync(f);
+    if (buf.length >= cfg.duplicateMinBytes)
+      byHash.set(hash(buf), [...(byHash.get(hash(buf)) ?? []), rel(f)]);
+  }
+  const duplicateGroups = [...byHash.values()].filter((g) => g.length > 1);
+  const tests = walk(join(root, cfg.testsRoot)).filter((f) =>
+    f.split("/").pop().includes(cfg.testMarker),
+  );
+  return {
+    handDoor: code.filter((f) => rel(f).includes(cfg.handDoorSegment) && !generated(f)).length,
+    duplicateHome: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
+    nonResident: code.filter((f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p))).length,
+    manualTest: tests.filter(
+      (f) =>
+        !f.split("/").pop().includes(cfg.generatedTestMarker) && !rel(f).includes("/generated/"),
+    ).length,
+    duplicateHomeGroups: duplicateGroups,
+  };
+}
+
 export function compare(current, baseline) {
   const failures = [];
   const shrunk = [];
@@ -144,14 +182,14 @@ function main(argv) {
   };
   const root = resolve(arg("--root", process.cwd()));
   const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
-  const current = census(root);
+  const current = { ...census(root), ...conformanceCensus(root) };
   const { detail, ...counts } = current;
   console.log(
     `ARCHIVE_CENSUS entries=${counts.entries} marked=${counts.marked} ` +
       `unmarked=${counts.unmarked} missingSuccessor=${counts.missingSuccessor} ` +
       `successorLess=${counts.successorLess} deprecatedSuccessor=${counts.deprecatedSuccessor} ` +
       `duplicateGroups=${counts.duplicateGroups} duplicateExtra=${counts.duplicateExtra} ` +
-      `archiveEqualsLive=${counts.archiveEqualsLive} doubleArchive=${counts.doubleArchive}`,
+      `archiveEqualsLive=${counts.archiveEqualsLive} doubleArchive=${counts.doubleArchive} handDoor=${counts.handDoor} duplicateHome=${counts.duplicateHome} nonResident=${counts.nonResident} manualTest=${counts.manualTest}`,
   );
   if (argv.includes("--json")) console.log(JSON.stringify(current, null, 2));
   if (argv.includes("--write-baseline")) {
