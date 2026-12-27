@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run gen:check && vite build",
+    "build": "npm run gen:check && npm run build:app",
+    "build:app": "vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
     "db:migrate:local": "drizzle-kit migrate",

@@ -114,7 +114,13 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
 
     expect(dockerfile).toContain("FROM node:26.15.0-trixie-slim");
     expect(dockerfile).toContain("ca-certificates");
-    expect(dockerfile).toContain("npm run build");
+    // Image build must not run gen:check: it scans docs/, excluded from
+    // the build context (#8550/#8964); drift is a required CI gate.
+    expect(dockerfile).toContain("npm run build:app");
+    expect(dockerfile).not.toMatch(/RUN npm run build$/m);
+    const pkgScripts = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    expect(pkgScripts.scripts["build:app"]).toBe("vite build");
+    expect(pkgScripts.scripts.build).toContain("gen:check");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker/docker-entrypoint.mjs"]');
     // Runtime stage must carry the env template: the entrypoint derives its
     // Compose/.dev.vars allowlist from it, so dropping it silently empties
@@ -231,13 +237,33 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     // beyond Node builtins and production dependencies (wrangler).
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.dependencies).toHaveProperty("wrangler");
-    for (const entryPath of ["scripts/docker/docker-entrypoint.mjs"]) {
+    // Follow relative imports transitively (entrypoint -> ../ci/db-evolution.mjs,
+    // #8399): every reachable file may import only Node builtins, relative
+    // paths inside the copied scripts/ tree, or production dependencies.
+    const visited = new Set<string>();
+    const queue = ["scripts/docker/docker-entrypoint.mjs"];
+    while (queue.length > 0) {
+      const entryPath = queue.pop() as string;
+      if (visited.has(entryPath)) continue;
+      visited.add(entryPath);
       const text = readFileSync(path.join(ROOT, entryPath), "utf8");
       for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
-        expect(
-          match[1].startsWith("node:") || match[1].startsWith("./"),
-          `${entryPath} imports ${match[1]} — must be a production dependency for --omit=dev`,
-        ).toBe(true);
+        const spec = match[1];
+        if (spec.startsWith("./") || spec.startsWith("../")) {
+          const resolved = path.posix.normalize(
+            path.posix.join(path.posix.dirname(entryPath), spec),
+          );
+          expect(
+            resolved.startsWith("scripts/"),
+            `${entryPath} imports ${spec} outside copied scripts/ tree`,
+          ).toBe(true);
+          queue.push(resolved);
+        } else {
+          expect(
+            spec.startsWith("node:") || spec in pkg.dependencies,
+            `${entryPath} imports ${spec} — must be a production dependency for --omit=dev`,
+          ).toBe(true);
+        }
       }
     }
   });

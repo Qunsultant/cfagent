@@ -19,7 +19,11 @@ RUN --mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked \
   for attempt in 1 2 3; do npm ci --include=optional --prefer-offline --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=180000 && exit 0; [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 15)); done
 
 COPY . .
-RUN npm run build
+# build:app only: gen:check (in `npm run build`) scans docs/, which
+# .dockerignore deliberately excludes from the image context (#8550);
+# gen:check drift is enforced by required SupraOps QA/full-verification
+# before the journeys-docker step, never inside the image build (#8964).
+RUN npm run build:app
 
 FROM node:26.15.0-trixie-slim AS runtime
 
