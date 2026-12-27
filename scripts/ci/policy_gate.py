@@ -2296,6 +2296,11 @@ def evaluate_policy(
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                     f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
+                # Double-archive allowance: deleting archive/archive/X
+                # where the single-archive home archive/X already exists
+                # on head removes a duplicate copy, not content.
+                if deleted.startswith("archive/archive/"):
+                    _archive_candidates.add(deleted[len("archive/"):])
                 for added in added_all:
                     if added in _archive_candidates:
                         excused_with = added
@@ -2382,6 +2387,8 @@ def evaluate_policy(
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                 f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
+            if deleted.startswith("archive/archive/"):
+                _candidates.add(deleted[len("archive/"):])
             _old = _show(merge_base, deleted)
             if _old is None:
                 return False
