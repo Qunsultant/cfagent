@@ -1,0 +1,25 @@
+name: temp-format-8982
+on:
+  push:
+    branches:
+      - issue-8399-seed-legacy-key
+    paths:
+      - .github/workflows/temp-format-8982.yml
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Capture ast-grep errors
+        run: |
+          git fetch origin main
+          BASE_REF=origin/main npm run qa:supraops > /tmp/qa.log 2>&1 || true
+          grep -E 'error|Error|┌─|│|╰' /tmp/qa.log | head -n 200 || true
+          tail -n 30 /tmp/qa.log
