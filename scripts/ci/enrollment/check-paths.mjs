@@ -35,7 +35,7 @@ export function isPathExcluded(filePath, rules) {
 function main() {
   const [repository, pullNumber] = process.argv.slice(2);
   if (!repository || !/^\d+$/.test(pullNumber ?? "")) {
-    console.error("Usage: node check-auto-merge-paths.mjs <owner/repo> <pull-number>");
+    console.error("Usage: node scripts/ci/enrollment/check-paths.mjs <owner/repo> <pull-number>");
     process.exitCode = 2;
     return;
   }
