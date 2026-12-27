@@ -497,6 +497,28 @@ implement.
   ruleset's required checks. Treat the gate as active only after
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
+- **Required checks reality (verified live 2026-12-26).** The
+  `protectmain` ruleset requires exactly five checks: Load Active
+  Environment, Test & Build (Node 22) [PROD], Policy Gate, Gitleaks
+  secret scan, and Analyze (javascript-typescript). SupraOps QA and
+  Fast gates (typecheck + build) are NOT required: the merge queue
+  merges with them red (proven #8890, #8922, #8938). Ruleset bypass:
+  Organization admin, always allow. Who excluded SupraOps QA from
+  required checks, and when, is unknown — the audit log is
+  Enterprise-gated and no repo trace records the change; do not
+  invent an actor or date. The `supraops-qa.yml` workflow comment
+  claims the check is required for the merge queue; that contradicts
+  the live ruleset — the ruleset is reality, the comment is wrong
+  until the owner decides otherwise. SupraOps QA's value when green:
+  `gen:check` generated-artifact drift, definition validator,
+  archive census (successorLess), full verification, and the
+  `qa:supraops` run-all steps (architecture, format, generated
+  tests, knip). Owner decision pending: make SupraOps QA required —
+  blocked until the archive census is green (successorLess 575 after
+  #8941); requiring it before then would block every merge on a
+  pre-existing census failure. Until that decision lands, a red
+  SupraOps QA / Fast gates is a named defect to fix in place, never
+  proof a PR cannot merge, and never silently ignored.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label

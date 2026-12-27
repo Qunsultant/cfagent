@@ -1,1 +1,2 @@
 - Docs: correct successor rule to same-PR by default, successor only when same-PR genuinely impossible (owner correction 2026-12-26); governing text in docs/supra/supraops.md §11, pointers in gitops and templates.
+- Docs: document CI required-checks reality (protectmain five required; SupraOps QA/Fast gates not required, queue merges red; bypass, unknown exclusion audit, workflow-comment contradiction, make-required decision blocked on archive census) in docs/supra/supraops.md §22, pointer in machinery-reference.
