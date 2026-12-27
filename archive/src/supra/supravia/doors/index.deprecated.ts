@@ -1,15 +1,10 @@
 /**
- * superseded-by: src/supra/supravia/gateway/index.ts
- *
- * DEPRECATED — hand-built door framework retired under #8769 (2026-12-26,
- * #CFO-qunso). Successor is the one Hono middleware gateway in
- * src/supra/supravia/gateway/, consumed by SupraTik/SupraTap REST+MCP and
- * every renamed definition family. Zero callers both ways proven by grep
- * for defineDoor/registerDoors/registerGatewayOperations/@supra/via/doors
- * across src/tests/scripts/config (only a neutrality baseline path string
- * remains, generator-owned). Archived path-mirrored, never deleted.
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/supravia/gateway/defineOperation.ts
  */
-
 /**
  * SupraVia doors — the framework door middleware (#8167) lives
  * here: defineDoor declarations + the registerDoors wrapper +
@@ -48,11 +43,15 @@ export {
   type RegisterDoorsDeps,
   type SubmitQueuedDoorJob,
 } from "./registerDoors";
+export { readDoorInput, type DoorInputResult } from "../core/doorInput";
 export {
+  projectDoorOperations,
   registerGatewayOperations,
   type GatewayInputResult,
+  type GatewayCaller,
   type GatewayOperation,
   type GatewayRegistrarDeps,
+  type ProjectedDoorOperation,
 } from "./gatewayRegistrar";
 export {
   checkPathGrammar,

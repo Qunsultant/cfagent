@@ -493,7 +493,7 @@ keeps only its registry plus ports. Duplicate method+path
 refuses at registration. SupraTik is the proving consumer;
 remaining families migrate in sequenced follow-up slices, archive
 zero-caller only. Enforcement:
-`tests/supravia_gateway_registrar_8575.test.ts` (behavior +
+`tests/supra/supravia/component/gateway-registrar.generated.contract.medium.i2.test.ts` (behavior +
 derived invariant that the consumer module hand-rolls nothing).
 
 Implements: #8575 under SupraVia #7677.
@@ -508,7 +508,7 @@ ports, no hand-repeated block, registrar unchanged. A family
 whose shape is not identical does not grow a registrar feature
 or a hand block; it waits for the one-definition extensions
 (#8578) and migrates in its sequenced slice. Enforcement:
-`tests/supravia_gateway_registrar_8575.test.ts` SupraTap
+`tests/supra/supravia/component/gateway-registrar.generated.contract.medium.i2.test.ts` SupraTap
 consumer parity (exact 401/invalid_json bodies, parsed
 dispatch envelope, derived invariant that the consumer module
 hand-rolls nothing).
@@ -595,3 +595,4 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
+`registerGatewayOperations` passes the verified caller to the handler fail-closed and shapes malformed JSON as the exact `invalid_json` envelope, so caller-needing generated operations keep identical gate/audit/session behaviour on REST and MCP (#7793).

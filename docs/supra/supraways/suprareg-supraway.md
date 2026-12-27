@@ -81,3 +81,4 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Gateway #8769: operations defined once with `defineOperation`, API+MCP through the one Hono middleware gateway (`registerApiOperations`/`registerMcpOperations`); baseline `docs/architecture/solution/suprahub-solution.md`.
+The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.

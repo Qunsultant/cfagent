@@ -1,15 +1,10 @@
 /**
- * superseded-by: src/supra/suprapay/operations.ts (SUPRAPAY_OPERATIONS) + src/supra/suprapay/core/paymentOperations.ts
- *
- * DEPRECATED — paid screener/research/wallet command classes retired
- * under the #8030 successor (gateway #8769): the ten SupraPay
- * operations are defined once in src/supra/suprapay/operations.ts
- * and generated through the one Hono middleware gateway /
- * registerMcpOperations; handlers moved to
- * src/supra/suprapay/core/paymentOperations.ts. Archived
- * path-mirrored, content preserved, zero live implementation.
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/suprapay/operations.ts
  */
-
 /**
  * Cloudflare Agentic Payments MCP Tools (x402 & MPP paidTool patterns)
  * Implements paid MCP tools matching Cloudflare Agents SDK specification:

@@ -1328,7 +1328,7 @@ _REGISTER_TOOL_RE = re.compile(
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
 _APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
-_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR, "src/supra/supravia/doors/registerDoors.ts"}
+_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR}
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:

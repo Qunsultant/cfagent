@@ -16,24 +16,12 @@ import { Hono, type Context, type MiddlewareHandler, type Next } from "hono";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
 import { secureHeaders } from "hono/secure-headers";
-import {
-  getV2FoundationConfig,
-  type V2FoundationConfig,
-} from "../../config/v2Config";
+import { getV2FoundationConfig, type V2FoundationConfig } from "../../config/v2Config";
 import { COOKIE_NAME } from "@supra/sec";
-import {
-  buildUnifiedV2McpCatalog,
-  handleV2McpHonoRequest,
-} from "../../mcps/v2/server";
+import { buildUnifiedV2McpCatalog, handleV2McpHonoRequest } from "../../mcps/v2/server";
 import type { Env } from "../../types";
-import {
-  attachV2CallerMiddleware,
-  type V2HonoEnv,
-} from "@supra/sec/doors/callerMiddleware";
-import {
-  createUnifiedOpenApiHono,
-  mountUnifiedScalarDocs,
-} from "./openApiFactory";
+import { attachV2CallerMiddleware, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./openApiFactory";
 import { registerV2IdentityRoutes } from "@supra/sec/doors/identityRoutes";
 import { registerV2JobRoutes } from "./routes/jobsRoutes";
 import { registerV2OAuthRoutes } from "@supra/sec/doors/oauthRoutes";
@@ -45,6 +33,7 @@ import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
 import { registerV2SupraPayRoutes } from "@supra/pay";
 import { registerV2SupraDocRoutes } from "@supra/doc";
+import { registerV2SupraSocRoutes } from "@supra/soc";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
 import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
@@ -58,9 +47,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const app = createUnifiedOpenApiHono<V2HonoEnv>({
     // Issue #7800: SupraDoc coded outcomes, never generic invalid_request.
     validationCodeFor: (path) =>
-      path.startsWith("/api/v2/supradoc/")
-        ? "SUPRADOC_INPUT_INVALID"
-        : "invalid_request",
+      path.startsWith("/api/v2/supradoc/") ? "SUPRADOC_INPUT_INVALID" : "invalid_request",
     notFoundCode: "route_not_found",
     notFoundPrefix: "No v2 route",
   });
@@ -80,12 +67,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
         return undefined;
       },
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: [
-        "Content-Type",
-        "Authorization",
-        "X-API-Key",
-        "Mcp-Session-Id",
-      ],
+      allowHeaders: ["Content-Type", "Authorization", "X-API-Key", "Mcp-Session-Id"],
       credentials: true,
     }),
   );
@@ -102,7 +84,8 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraPubRoutes(app);
   registerV2SupraTikRoutes(app);
   registerV2SupraTapRoutes(app);
-  registerV2SupraPayRoutes(app);
+  registerV2SupraPayRoutes(app, V2ErrorSchema);
+  registerV2SupraSocRoutes(app, V2ErrorSchema);
   registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
   registerV2SupraSetSettingsRoutes(app);
@@ -132,14 +115,11 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
       method: "get",
       path: "/api/v2/mcp/catalogs",
       tags: ["MCP, agents & chat"],
-      summary:
-        "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
+      summary: "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner",
       responses: {
         200: {
           description: "Unified MCP server, tool, resource, and prompt catalog",
-          content: {
-            "application/json": { schema: V2McpCatalogResponseSchema },
-          },
+          content: { "application/json": { schema: V2McpCatalogResponseSchema } },
         },
         401: {
           description: "Authentication required",
@@ -150,22 +130,12 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     async (c) => {
       if (!c.get("caller")) {
         return c.json(
-          {
-            ok: false as const,
-            code: "unauthenticated",
-            error: "Authentication required.",
-          },
+          { ok: false as const, code: "unauthenticated", error: "Authentication required." },
           401,
         );
       }
-      const catalog = await buildUnifiedV2McpCatalog(
-        c.env,
-        c.get("caller") ?? undefined,
-      );
-      return c.json(
-        catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>,
-        200,
-      );
+      const catalog = await buildUnifiedV2McpCatalog(c.env, c.get("caller") ?? undefined);
+      return c.json(catalog as unknown as z.infer<typeof V2McpCatalogResponseSchema>, 200);
     },
   );
 
@@ -251,9 +221,7 @@ const CSRF_EXEMPT_PATHS = new Set([
 /** Path prefixes exempt from the gate (mirror of the retired gate). */
 const CSRF_EXEMPT_PREFIXES = ["/auth/", "/mcp/", "/a2a/"];
 
-function parseIngressCookies(
-  header: string | null | undefined,
-): Map<string, string> {
+function parseIngressCookies(header: string | null | undefined): Map<string, string> {
   const out = new Map<string, string>();
   if (!header) return out;
   for (const part of header.split(";")) {
@@ -271,10 +239,7 @@ function isCsrfExemptPath(path: string): boolean {
   return CSRF_EXEMPT_PREFIXES.some((prefix) => path.startsWith(prefix));
 }
 
-function isAllowedIngressOrigin(
-  origin: string,
-  cfg: V2FoundationConfig,
-): boolean {
+function isAllowedIngressOrigin(origin: string, cfg: V2FoundationConfig): boolean {
   return (
     cfg.corsAllowedOrigins.includes(origin) ||
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
@@ -294,9 +259,7 @@ export function createCsrfMiddleware(): MiddlewareHandler {
  * requests without a session cookie pass through; everything else
  * runs the framework middleware.
  */
-export function csrfIngressMiddleware(
-  csrfMiddleware: MiddlewareHandler,
-): MiddlewareHandler {
+export function csrfIngressMiddleware(csrfMiddleware: MiddlewareHandler): MiddlewareHandler {
   return async (c: Context, next: Next) => {
     if (isCsrfExemptPath(c.req.path)) return next();
     const cookies = parseIngressCookies(c.req.header("cookie"));
@@ -319,9 +282,7 @@ export type LegacyDispatch = (
  * `handleV2HttpRequest` → v2 app), so the gate covers the v2 app
  * and the main route table alike.
  */
-export function createIngressApp(
-  dispatch: LegacyDispatch,
-): Hono<{ Bindings: Env }> {
+export function createIngressApp(dispatch: LegacyDispatch): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
   app.use("*", csrfIngressMiddleware(createCsrfMiddleware()));
   app.all("*", async (c) => {
@@ -389,9 +350,7 @@ export async function handleV2HttpRequest(
     if (body?.code !== "route_not_found") return res;
     try {
       const { handleUnifiedDomainRoutes } = await import("./platformApp");
-      return (
-        (await handleUnifiedDomainRoutes(domainRequest, env, path, ctx)) ?? res
-      );
+      return (await handleUnifiedDomainRoutes(domainRequest, env, path, ctx)) ?? res;
     } catch {
       return res;
     }

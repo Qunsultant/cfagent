@@ -669,18 +669,8 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "set_job_execution_mode",
       "list_database_tables",
       "query_table_data",
-      "manage_categories",
-      "manage_referrals",
-      "manage_external_ads",
-      "get_revenue_summary",
       "manage_session_memory",
       "get_audit_events",
-      // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
-      // Issue #7466: manage_accounts/manage_channels are SupraSoc direct
-      // doors (src/supra/suprasoc/doors/bizCopilotMcpTools.ts), not
-      // McpToolFactory commands — accounted in the SupraSoc operations
-      // registry and the MCP catalog, not this factory family (#7793).
-      "manage_tenants",
     ],
     commandSources: [
       { file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" },
@@ -688,7 +678,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" },
-      { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" },
     ],
     notes:
       "Grounding caveat (survey §8 row 1, verified by S14/#2417): knowledge_search and query_platform_knowledge ground on the in-repo platform-knowledge corpus (src/services/platformKnowledge.ts) — a shipped, structured knowledge base of the platform's own capabilities, not the AI Search instance. The survey's caution stands: that grounding must not be counted as a search surface. The AI Search surfaces are the ai-search-service and ai-search-platform families.",
@@ -1022,6 +1011,22 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
     notes:
       "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerMcpOperations owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
+  },
+  {
+    id: "generated-soc-doors",
+    name: "Generated SupraSoc doors (BizHub)",
+    source: "src/supra/suprasoc/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_soc_manage_categories",
+      "mcp_soc_manage_referrals",
+      "mcp_soc_manage_external_ads",
+      "mcp_soc_get_revenue_summary",
+      "mcp_soc_manage_tenants",
+    ],
+    notes:
+      "Generated from the one SupraSoc operations registry (#7793 BIZ/TENANT slice): not McpToolFactory/platform commands; caller consumes the generated door directly, core service executes. Tenant administration (#4741) keeps its store-operator gate, identity, and audit through the door.",
   },
   {
     id: "mas-tools",

@@ -2005,6 +2005,11 @@ check (p) CEO #8450. Existing manual surfaces retire only by
 deprecation proof (successor consumed, zero callers both ways,
 archive), never by gate deletion.
 
+Gateway registrar home (#8769): the approved MCP registrar is
+`src/supra/supravia/gateway/registerMcpOperations.ts` only; the
+retired doors registrar is archived zero-live, and the Policy Gate
+approved-registrar set names the gateway home alone.
+
 Light access-declaration modules (`operationAccess.ts`,
 `screenerNames.ts`) are the one cross-capability import exception in
 `config/dependency-cruiser.cjs`: they declare permission/name data
@@ -2013,3 +2018,5 @@ scopes from the capability definition without loading its barrel
 (#8741).
 
 CI integration: full-verification + pr-preflight + gen-check + validator + archive-census wired in SupraOps QA run-all; staged workflow docs/ci-staged/full-verification.yml; quality-gates required. No parallel private verification.
+
+Architecture QA: a capability barrel re-exporting its own generated definition home is the one-definition model and is not a new manual door surface; cross-capability deep imports remain gated (#7793).
