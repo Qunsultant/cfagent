@@ -15,7 +15,7 @@
  *
  * All calls go through src/client/apiFetch.ts (the #71 rule).
  */
-import { apiFetch } from "./apiFetch";
+import { apiFetch } from "../../../client/apiFetch";
 
 export type CleanScope = "tenant" | "platform";
 
@@ -71,12 +71,7 @@ export interface ExportBundle {
   };
 }
 
-export type BootstrapElementState =
-  | "present"
-  | "initialized"
-  | "missing"
-  | "external"
-  | "failed";
+export type BootstrapElementState = "present" | "initialized" | "missing" | "external" | "failed";
 
 export interface BootstrapElement {
   id: string;
@@ -130,11 +125,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isTarget(value: unknown): value is CleanTarget {
-  return (
-    isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.label === "string"
-  );
+  return isRecord(value) && typeof value.id === "string" && typeof value.label === "string";
 }
 
 function isTargets(value: unknown): value is CleanTarget[] {
@@ -206,9 +197,7 @@ export async function fetchDataLifecycleExport(
     scope === "platform"
       ? "scope=platform"
       : `scope=tenant&tenantId=${encodeURIComponent(tenantId ?? "")}`;
-  const data = await send<Partial<ExportBundle>>(
-    `/api/data-lifecycle/export?${query}`,
-  );
+  const data = await send<Partial<ExportBundle>>(`/api/data-lifecycle/export?${query}`);
   if (!isTargets(data.targets)) {
     throw new Error("Unexpected export bundle response.");
   }
@@ -216,9 +205,7 @@ export async function fetchDataLifecycleExport(
 }
 
 export async function checkPlatformBootstrap(): Promise<PlatformBootstrapReport> {
-  const data = await send<Partial<PlatformBootstrapReport>>(
-    "/api/data-lifecycle/bootstrap",
-  );
+  const data = await send<Partial<PlatformBootstrapReport>>("/api/data-lifecycle/bootstrap");
   if (!Array.isArray(data.elements)) {
     throw new Error("Unexpected platform bootstrap response.");
   }
@@ -245,10 +232,7 @@ export interface TenantBootstrapInput {
 function isSteps(value: unknown): value is TenantBootstrapStep[] {
   return (
     Array.isArray(value) &&
-    value.every(
-      (s) =>
-        isRecord(s) && typeof s.id === "string" && typeof s.status === "string",
-    )
+    value.every((s) => isRecord(s) && typeof s.id === "string" && typeof s.status === "string")
   );
 }
 
@@ -260,9 +244,7 @@ async function tenantBootstrap(
     "/api/data-lifecycle/tenant-bootstrap",
     postInit({
       tenantId: input.tenantId,
-      ...(input.foundingAdminLogin
-        ? { foundingAdminLogin: input.foundingAdminLogin }
-        : {}),
+      ...(input.foundingAdminLogin ? { foundingAdminLogin: input.foundingAdminLogin } : {}),
       ...(input.claimGenesis ? { claimGenesis: true } : {}),
       ...(confirm ? { confirm: true } : {}),
     }),
@@ -279,9 +261,7 @@ export function previewTenantBootstrap(
   return tenantBootstrap(input, false);
 }
 
-export function runTenantBootstrap(
-  input: TenantBootstrapInput,
-): Promise<TenantBootstrapReport> {
+export function runTenantBootstrap(input: TenantBootstrapInput): Promise<TenantBootstrapReport> {
   return tenantBootstrap(input, true);
 }
 
@@ -355,20 +335,14 @@ export interface RecreateResult {
 }
 
 function isStepDescriptor(value: unknown): value is RecreateStepDescriptor {
-  return (
-    isRecord(value) &&
-    typeof value.code === "string" &&
-    isRecord(value.params)
-  );
+  return isRecord(value) && typeof value.code === "string" && isRecord(value.params);
 }
 
 function isStepDescriptors(value: unknown): value is RecreateStepDescriptor[] {
   return Array.isArray(value) && value.every(isStepDescriptor);
 }
 
-function isUncreatableLayers(
-  value: unknown,
-): value is RecreateUncreatableLayer[] {
+function isUncreatableLayers(value: unknown): value is RecreateUncreatableLayer[] {
   return (
     Array.isArray(value) &&
     value.every(

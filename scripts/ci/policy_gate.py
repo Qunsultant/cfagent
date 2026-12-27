@@ -2443,6 +2443,11 @@ def evaluate_policy(
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
                 _deleted_path = _st[0].split("\t", 1)[1]
+                # A file absent at the merge base was not deleted from
+                # the base (snapshot/merge-main history); only base
+                # deletions count toward the batched-rename guard.
+                if _show(merge_base, _deleted_path) is None:
+                    continue
                 if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path):
                     _delete_only += 1
         if _delete_only > 5:

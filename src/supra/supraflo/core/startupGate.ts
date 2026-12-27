@@ -46,6 +46,20 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 export { resolveStartupGateConfig, startupGatePollDelayMs, type StartupGateConfig };
 
+/**
+ * Exact coded error only (#8399): raw driver messages embed SQL
+ * text + params ("Failed query: -- Baseline squash ... CREATE
+ * TABLE ...") and must never reach a response or recorded state.
+ * Preserve a known coded prefix; anything else collapses to
+ * STARTUP_GATE_FAILED. Raw detail stays in server logs.
+ */
+export function codedStartupError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  const coded = /\b(DB_EVOLUTION_[A-Z_]+|STARTUP_[A-Z_]+|FAILURE_[A-Z_]+)\b/.exec(raw);
+  if (!coded) structuredLog.error("startup-jobs.failed", { error: raw });
+  return coded ? coded[1] : "STARTUP_GATE_FAILED";
+}
+
 export interface StartupStageTiming {
   stage: string;
   durationMs: number;
@@ -144,7 +158,7 @@ export async function dispatchStartupJobs(
     logStartupStage({ ...timing, phase: "done" });
     if (outcome.state !== "completed") {
       throw new Error(
-        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state}${outcome.error ? ` error=${outcome.error}` : ""}`,
+        `STARTUP_JOB_FAILED job=${jobId} state=${outcome.state}${outcome.error ? ` error=${codedStartupError(outcome.error)}` : ""}`,
       );
     }
     if (outcome.appliedMigrations) appliedMigrations = outcome.appliedMigrations;
@@ -256,7 +270,7 @@ export function runStartupJobsOnce(
     } catch (err) {
       await recordState(env, {
         state: "failed",
-        error: err instanceof Error ? err.message : String(err),
+        error: codedStartupError(err),
       });
       throw err;
     }
@@ -354,7 +368,7 @@ export async function startupGateResponse(
       ok: false,
       code,
       ...state,
-      error: `${code}: ${state.error ?? state.state}`,
+      error: code === "STARTUP_GATE_FAILED" ? codedStartupError(state.error ?? code) : code,
     },
     { status: 503 },
   );
@@ -392,7 +406,7 @@ export async function startupJobsTriggerResponse(
       {
         ok: false,
         code: "STARTUP_GATE_FAILED",
-        error: err instanceof Error ? err.message : String(err),
+        error: codedStartupError(err),
       },
       { status: 503 },
     );

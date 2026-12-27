@@ -76,7 +76,7 @@ describe("Equity Hub split (#2896)", () => {
       view: "stocks",
     });
     expect(deepLinkHrefForNavNode("stock-hub", "screeners")).toBe(
-      "?tab=stock-hub&view=stocks",
+      "?tab=stock-hub&view=stocks&nav=stock-hub%3Ascreeners",
     );
     expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
       tab: "stock-hub",
@@ -91,7 +91,7 @@ describe("Equity Hub split (#2896)", () => {
       view: "opportunity-hunt",
     });
     expect(deepLinkHrefForNavNode("stock-hub", "opportunity-hunt")).toBe(
-      "?tab=stock-hub&view=opportunity-hunt",
+      "?tab=stock-hub&view=opportunity-hunt&nav=stock-hub%3Aopportunity-hunt",
     );
     expect(SUB_MENU_CONFIGS["screeners"]).toBeUndefined();
   });
@@ -123,16 +123,16 @@ describe("Equity Hub split (#2896)", () => {
   });
 });
 
-import { STOCKHUB_DEFINITION } from "../../../../src/supra/supraexp/hubs/equityhub/stockhubDefinition";
-describe("StockHub definition (#8823)", () => {
+import { EQUITYHUB_DEFINITION } from "../../../../src/supra/supraexp/hubs/equityhub/equityhubDefinition";
+describe("EquityHub definition (#8823)", () => {
   it("one definition: identity, routes, audience", () => {
-    expect(STOCKHUB_DEFINITION.identity.slug).toBe("stock-hub");
-    expect(STOCKHUB_DEFINITION.routes.original).toBe("?tab=stock-hub");
-    expect(STOCKHUB_DEFINITION.routes.generatedV2).toBe("?tab=stock-screener-v2");
-    expect(STOCKHUB_DEFINITION.audience).toBe("consumer");
+    expect(EQUITYHUB_DEFINITION.identity.slug).toBe("equity-hub");
+    expect(EQUITYHUB_DEFINITION.routes.original).toBe("?tab=stock-hub");
+    expect(EQUITYHUB_DEFINITION.routes.generatedV2).toBe("?tab=stock-screener-v2");
+    expect(EQUITYHUB_DEFINITION.audience).toBe("consumer");
   });
   it("114 sections, ctrlK derived", () => {
-    expect(STOCKHUB_DEFINITION.sections.length).toBe(114);
-    expect(STOCKHUB_DEFINITION.ctrlK.length).toBeGreaterThan(0);
+    expect(EQUITYHUB_DEFINITION.sections.length).toBe(114);
+    expect(EQUITYHUB_DEFINITION.ctrlK.length).toBeGreaterThan(0);
   });
 });

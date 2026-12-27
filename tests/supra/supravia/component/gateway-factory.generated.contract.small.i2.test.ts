@@ -9,8 +9,8 @@
  * mapping Worker bindings to port implementations.
  */
 import { describe, expect, it } from "vitest";
-import { createGatewayPorts, requireGatewayPorts } from "../src/gateway/createGatewayPorts";
-import { getGatewayOptions, resolveGatewayConfig } from "../src/gateway/gatewayConfig";
+import { createGatewayPorts, requireGatewayPorts } from "../../../../src/gateway/createGatewayPorts";
+import { getGatewayOptions, resolveGatewayConfig } from "../../../../src/gateway/gatewayConfig";
 
 // NOTE (#411 pin): the no_live_ai_binding guard scans test files
 // syntactically for `AI:` sites and requires the RHS to start with
