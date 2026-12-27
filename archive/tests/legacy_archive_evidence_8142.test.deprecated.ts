@@ -1,3 +1,4 @@
+// @deprecated superseded-by: docs/architecture/domains/cicd/machinery-reference.md
 /**
  * #8142 — legacy archive evidence: the 28 files archived in #8339
  * plus ScheduleRunLedgerPanel archived in #8371 plus the final 20
