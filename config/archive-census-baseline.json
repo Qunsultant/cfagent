@@ -5,5 +5,9 @@
   "missingSuccessor": 15,
   "deprecatedSuccessor": 21,
   "duplicateExtra": 1,
-  "archiveEqualsLive": 0
+  "archiveEqualsLive": 0,
+  "handDoor": 140,
+  "duplicateHome": 1,
+  "nonResident": 1827,
+  "manualTest": 2651
 }

@@ -12,23 +12,38 @@
       ],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
-      "skipIfMissing": ["bodyFile"]
+      "skipIfMissing": [
+        "bodyFile"
+      ]
     },
     {
       "id": "format",
-      "command": ["npm", "run", "qa:format"],
+      "command": [
+        "npm",
+        "run",
+        "qa:format"
+      ],
       "required": true,
       "fix": "Run prettier on changed files"
     },
     {
       "id": "typecheck",
-      "command": ["npm", "run", "typecheck"],
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
       "required": true,
       "fix": "Fix type errors at definition"
     },
     {
       "id": "related-tests",
-      "command": ["npx", "vitest", "run", "--changed"],
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "--changed"
+      ],
       "required": true,
       "fix": "Fix failing related tests"
     },
@@ -45,19 +60,29 @@
     },
     {
       "id": "gen-check",
-      "command": ["npm", "run", "gen:check"],
+      "command": [
+        "npm",
+        "run",
+        "gen:check"
+      ],
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
     {
       "id": "validator",
-      "command": ["node", "scripts/ci/validate-definitions.mjs"],
+      "command": [
+        "node",
+        "scripts/ci/validate-definitions.mjs"
+      ],
       "required": true,
       "fix": "Fix definition coded DEF_* errors"
     },
     {
       "id": "archive-census",
-      "command": ["node", "scripts/ci/archive-census.mjs"],
+      "command": [
+        "node",
+        "scripts/ci/archive-census.mjs"
+      ],
       "required": true,
       "fix": "Name successor / shrink census"
     },
@@ -79,23 +104,27 @@
       ],
       "required": true,
       "fix": "Run with --body-file <pr-body.md> --title <real title> --labels lane:<lane>,auto-merge; apply every FIX line (body lines, Relevant documents same PR, merge-tree/catalog/migration) before push",
-      "skipIfMissing": ["bodyFile"]
+      "skipIfMissing": [
+        "bodyFile"
+      ]
     },
     {
-      "id": "journeys-dry",
+      "id": "journeys-docker",
       "command": [
-        "node",
-        "scripts/ci/deploy/live-proof.mjs",
-        "--suite",
-        "journeys",
-        "--dry-run"
+        "bash",
+        "-c",
+        "docker compose up -d --build suprahub && LIVE_PROOF_BASE_URL=http://localhost:8787 npm run proof:journeys -- --base-url http://localhost:8787; rc=$?; docker compose down; exit $rc"
       ],
       "required": true,
-      "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
+      "fix": "Docker journeys failed: health /api/v2/health or screener scanned>0 journey; fix app/journey, never skip"
     },
     {
       "id": "enrollment-sim",
-      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
+      "command": [
+        "node",
+        "scripts/ci/enrollment-verdict.mjs",
+        "--simulate"
+      ],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }

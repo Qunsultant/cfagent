@@ -217,6 +217,26 @@
       "document": "src/generated/openapi/platformV2.json",
       "summaryPath": "src/generated/qa/spectral-summary.json",
       "failSeverity": "error"
+    },
+    "ivv": {
+      "_comment": "#8800 one IVV selection home: required=true owner 2026-12-27 conformance completion; Docker health + screener scanned>0 journeys required in SupraOps QA.",
+      "required": true,
+      "suites": ["docker", "api", "mcp", "ux", "journeys"],
+      "smokeJourneyIds": ["equityhub", "all-surfaces"],
+      "healthPath": "/api/v2/health",
+      "healthTimeoutMs": 120000,
+      "healthPollMs": 2000,
+      "journeyDir": "e2e/journeys",
+      "surfaces": [
+        "ux",
+        "chat",
+        "copilot",
+        "autopilot",
+        "scheduler",
+        "webhook",
+        "api",
+        "mcp"
+      ]
     }
   }
 }
