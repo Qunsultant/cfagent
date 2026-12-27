@@ -10,6 +10,7 @@ import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJ
 import { readFileSync, existsSync as existsSync7827 } from "node:fs";
 import { join } from "node:path";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+import { readDoorInput } from "@supra/via/doors";
 
 /**
  * Generated mirrored contract (#8578 slice 1): cases generated
@@ -75,5 +76,17 @@ describe("supradoc seeding conformance (#7827)", () => {
     const entries = SEED_INDEX_7827.filter((e) => e.owner === "supradoc");
     expect(entries).toHaveLength(1);
     expect(existsSync7827(entries[0].path)).toBe(true);
+  });
+});
+
+describe("SupraDoc door input residency (#8716)", () => {
+  it("reads door input from the SupraVia capability home", async () => {
+    await expect(
+      readDoorInput({
+        method: "POST",
+        url: "https://example.invalid/api/v2/doc",
+        text: async () => JSON.stringify({ action: "list" }),
+      }),
+    ).resolves.toEqual({ ok: true, input: { action: "list" } });
   });
 });

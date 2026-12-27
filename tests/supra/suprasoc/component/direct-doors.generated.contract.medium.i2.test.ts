@@ -1,59 +1,212 @@
 /**
- * Issue #4741 (BizCopilot, umbrella #4514) — the MCP tool for tenant
- * administration: command + executor-reuse + permission coverage.
- *
- * The fakes below are the route handler's own test seams (commercial /
- * directory / operators) over one shared in-memory world — the same
- * world shape as tests/bizcopilot_tenants_4515.test.ts, so the tool is
- * exercised through the real executor and the real handler (gate,
- * idempotent create, settings merge, 404/403 outcomes included),
- * not through a stub of it. The tool carries the seams as optional
- * constructor deps; the factory constructs with none (production
- * composes the adapters from env).
- *
- * Permission honesty, pinned here: the MCP scope gate does NOT deny
- * a non-operator session today (recorded defaults: a session holds
- * every scope; no call site threads a role resolver yet — CISO
- * follow-up, ADR 0012 / #5350). What denies a non-operator is the
- * route's store-operator gate, reached verbatim through the tool.
- * The tests prove the declaration + the adapter derivation (the
- * mechanism that restricts once a resolver is threaded) AND the
- * end-to-end non-operator refusal with no mutation.
+ * #7793 BIZ/TENANT slice — call-proving pin for the SupraSoc
+ * direct doors. The five retired registry commands
+ * (manage_categories / manage_referrals / manage_external_ads /
+ * get_revenue_summary / manage_tenants) are generated from the one
+ * SUPRASOC_DOOR_OPERATIONS array: api_soc_* REST routes and
+ * mcp_soc_* MCP tools, registered directly from the SupraSoc home
+ * (BizHub; slug soc — SupraSub is FinHub billing servicing and no
+ * "biz" home exists). Proof is in code: every surface below is
+ * actually invoked, not merely named.
  */
-import { describe, it, expect } from "vitest";
-import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import {
-  getPlatformMcpTool,
-  PLATFORM_MCP_TOOLS,
-  executePlatformMcpTool,
-} from "../src/mcps/openaimp/commands";
+import { describe, it, expect, vi } from "vitest";
+import { zodSchemaToJsonSchema } from "../../../../src/api/commercialSchemas";
 import {
   BIZCOPILOT_TENANT_TOOL_ACTIONS,
-  ManageTenantsCommand,
-} from "../src/mcps/openaimp/bizCopilotTenantCommands";
+  ManageTenantsInputSchema,
+  manageTenants,
+} from "@supra/soc";
 import {
   MCP_PERMISSION_DENIED_CODE,
-  MCP_TOOL_SCOPES,
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   scopesForIaaaRoles,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { MCP_TOOLS } from "../src/mcps/openaimp";
-import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
-import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
-import { BIZCOPILOT_TENANTS_PAGE_URL } from "../src/services/bizCopilotTenants";
+import { buildMcpCatalog } from "../../../../src/mcps/openaimp/catalog";
+import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJobModes";
+import { buildOrchestratorSystemPrompt } from "../../../../src/agents/chatPrompt";
+import { BIZCOPILOT_TENANTS_PAGE_URL } from "../../../../src/services/bizCopilotTenants";
 import type {
   CommercialStore,
   TenantSettingsRecord,
   CommercialAccountRecord,
-} from "../src/data/commercialPorts";
-import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
+} from "../../../../src/data/commercialPorts";
+import type { TenantDirectory } from "../../../../src/data/tenantDirectoryPorts";
 import type { StoreOperators, StoreOperatorEntry } from "@supra/sec";
-import type { McpToolContext } from "../src/patterns/interfaces";
-import { DatabaseORM } from "../src/orm";
-import { FakeD1Database } from "./helpers/fakeD1";
-import type { Env } from "../src/types";
+import type { McpToolContext } from "../../../../src/patterns/interfaces";
+import { FakeD1Database } from "../../../helpers/fakeD1";
+import type { Env } from "../../../../src/types";
+import { existsSync, readFileSync } from "node:fs";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import {
+  SUPRASOC_DOOR_OPERATIONS,
+  SUPRASOC_BIZ_MCP_TOOL_METADATA,
+  registerSupraSocBizMcpTools,
+  registerV2SupraSocRoutes,
+  socApiNameFor,
+  socMcpNameFor,
+} from "@supra/soc";
+import { McpToolFactory } from "../../../../src/mcps/openaimp/commands";
+import { MCP_TOOLS, executeMCPTool } from "../../../../src/mcps/openaimp";
+import { V2_MCP_TOOL_METADATA } from "../../../../src/mcps/v2/server";
+import { V2ErrorSchema } from "../../../../src/api/v2/schemas";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { DatabaseORM } from "../../../../src/orm";
+import { MockSqlStorage } from "../../../mock-sql";
+import { MockD1Database } from "../../../mock-d1";
+
+const EXPECTED = [
+  ["manage_categories", "mcp:write"],
+  ["manage_referrals", "mcp:write"],
+  ["manage_external_ads", "mcp:write"],
+  ["get_revenue_summary", "mcp:admin"],
+  ["manage_tenants", "mcp:admin"],
+] as const;
+
+function ctx() {
+  // #7530 DO-exit: DatabaseORM composes over the D1 AGENT_DB binding;
+  // orm and env share one MockD1Database (ads_revenue_modes pattern).
+  const d1 = new MockD1Database();
+  const orm = new DatabaseORM(d1 as never);
+  const audit = vi.fn();
+  return {
+    orm,
+    audit,
+    context: {
+      env: { AGENT_DB: d1 },
+      orm,
+      sessionId: "sess-7793",
+      actingLogin: () => "op@example.com",
+      audit,
+    } as never,
+  };
+}
+
+describe("#7793 SupraSoc direct doors", () => {
+  it("one operations array derives api_soc_/mcp_soc_ names, paths, scopes", () => {
+    expect(SUPRASOC_DOOR_OPERATIONS.map((op) => [op.operation, op.permissionScope])).toEqual(
+      EXPECTED.map(([operation, scope]) => [operation, scope]),
+    );
+    for (const op of SUPRASOC_DOOR_OPERATIONS) {
+      expect(op.apiName).toBe(socApiNameFor(op.operation));
+      expect(op.mcpName).toBe(socMcpNameFor(op.operation));
+      expect(op.path).toBe(`/api/v2/soc/${op.apiName}`);
+      expect(resolveToolScope(op.mcpName) ?? op.permissionScope).toBe(op.permissionScope);
+    }
+    expect(SUPRASOC_BIZ_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
+      EXPECTED.map(([operation]) => socMcpNameFor(operation)),
+    );
+    expect(V2_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
+      expect.arrayContaining(EXPECTED.map(([operation]) => socMcpNameFor(operation))),
+    );
+  });
+
+  it("registry holds none of the five; openaimp catalog carries the direct tools", () => {
+    for (const [operation] of EXPECTED) {
+      expect(McpToolFactory.getTool(operation)).toBeUndefined();
+      expect(McpToolFactory.getTool(socMcpNameFor(operation))).toBeUndefined();
+      expect(MCP_TOOLS.map((t) => t.name)).toContain(socMcpNameFor(operation));
+    }
+    const commandsSrc = readFileSync("src/mcps/openaimp/commands.ts", "utf8");
+    expect(commandsSrc).not.toContain("ManageCategoriesCommand");
+    expect(commandsSrc).not.toContain("ManageTenantsCommand");
+    expect(existsSync("src/mcps/openaimp/bizCopilotTenantCommands.ts")).toBe(false);
+    expect(existsSync("archive/src/mcps/openaimp/bizCopilotTenantCommands.deprecated.ts")).toBe(
+      true,
+    );
+  });
+
+  it("executeMCPTool dispatches directly to the core (categories + revenue + tenants)", async () => {
+    const { context, audit } = ctx();
+    const created = await executeMCPTool(
+      "mcp_soc_manage_categories",
+      { action: "create", name: "Dev Tools" },
+      context,
+    );
+    expect(created.success).toBe(true);
+    expect(created.category.name).toBe("Dev Tools");
+    expect(audit).toHaveBeenCalledWith(
+      "category.created",
+      "orchestrator",
+      expect.objectContaining({ name: "Dev Tools" }),
+    );
+
+    const revenue = await executeMCPTool("mcp_soc_get_revenue_summary", {}, context);
+    expect(revenue).toHaveProperty("grossRevenue");
+
+    const referral = await executeMCPTool(
+      "mcp_soc_manage_referrals",
+      { action: "create", title: "T", url: "https://x.example" },
+      context,
+    );
+    expect(referral.success).toBe(true);
+
+    const ad = await executeMCPTool(
+      "mcp_soc_manage_external_ads",
+      { action: "create", title: "Ad", targetUrl: "https://ad.example" },
+      context,
+    );
+    expect(ad.success).toBe(true);
+
+    // Tenants: no acting login fails closed inside the executor (401
+    // outcome), proving the door reached the tenant core.
+    const { context: anon } = ctx();
+    const outcome = await executeMCPTool("mcp_soc_manage_tenants", { action: "list" }, {
+      ...(anon as object),
+      actingLogin: undefined,
+    } as never);
+    expect(String(outcome)).toContain('"status":403');
+  });
+
+  it("registerSupraSocBizMcpTools registers all five on an MCP server and calls through", async () => {
+    const registered = new Map<string, (args: unknown) => Promise<unknown>>();
+    const fakeServer = {
+      registerTool: (name: string, _cfg: unknown, handler: never) => {
+        registered.set(name, handler);
+      },
+    };
+    registerSupraSocBizMcpTools(fakeServer as never, { AGENT_DB: new MockD1Database() } as never, {
+      userLogin: "op@example.com",
+      principalKind: "session",
+    });
+    expect([...registered.keys()].sort()).toEqual(
+      EXPECTED.map(([operation]) => socMcpNameFor(operation)).sort(),
+    );
+    const result = (await registered.get("mcp_soc_manage_categories")!({
+      action: "list",
+    })) as { content: Array<{ text: string }> };
+    const output = JSON.parse(result.content[0].text);
+    expect(output.operation).toBe("manage_categories");
+    expect(output.apiName).toBe("api_soc_manage_categories");
+    expect(output.data).toHaveProperty("categories");
+  });
+
+  it("API routes generated from the same array answer api_soc_* calls", async () => {
+    const app = new OpenAPIHono();
+    app.use("*", async (c, next) => {
+      c.set("caller" as never, { userLogin: "op@example.com", principalKind: "session" } as never);
+      await next();
+    });
+    registerV2SupraSocRoutes(app as never, V2ErrorSchema);
+    const res = await app.request(
+      "/api/v2/soc/api_soc_manage_categories",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "list" }),
+      },
+      { AGENT_DB: new MockD1Database() } as never,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.operation).toBe("manage_categories");
+    expect(body.mcpName).toBe("mcp_soc_manage_categories");
+    expect(body.data).toHaveProperty("categories");
+  });
+});
+
+// Retired manual equivalent folded in on generated equivalence (#8643):
+// tests/bizcopilot_tenants_mcp_4741.test.ts titles preserved below.
 
 const OPERATOR = "op@example.com";
 const NON_OPERATOR = "mallory@example.com";
@@ -219,44 +372,41 @@ async function runTool(
   world: ReturnType<typeof makeWorld>,
   audits: Array<{ type: string; payload: Record<string, unknown> }> = [],
 ): Promise<string> {
-  const command = new ManageTenantsCommand(world.seams);
-  return command.execute(input, toolContext(userLogin, audits));
+  return manageTenants(input, toolContext(userLogin, audits) as never, world.seams);
 }
 
 describe("registration (#4741)", () => {
-  it("registers manage_tenants in the factory, exactly once", () => {
-    const command = getPlatformMcpTool("manage_tenants");
-    expect(command).toBeDefined();
-    expect(command).toBeInstanceOf(ManageTenantsCommand);
-    expect(command!.name).toBe("manage_tenants");
-    const names = PLATFORM_MCP_TOOLS.map((t) => t.name);
-    expect(names.filter((n) => n === "manage_tenants")).toHaveLength(1);
+  it("registers mcp_soc_manage_tenants direct from SupraSoc, not the factory (#7793)", () => {
+    expect(McpToolFactory.getTool("mcp_soc_manage_tenants")).toBeUndefined();
+    expect(McpToolFactory.getTool("mcp_soc_manage_tenants")).toBeUndefined();
+    const ops = SUPRASOC_DOOR_OPERATIONS.filter((op) => op.mcpName === "mcp_soc_manage_tenants");
+    expect(ops).toHaveLength(1);
+    expect(ops[0].apiName).toBe("api_soc_manage_tenants");
   });
 
   it("exposes the tool in tools/list", () => {
-    expect(MCP_TOOLS.map((t) => t.name)).toContain("manage_tenants");
+    expect(MCP_TOOLS.map((t) => t.name)).toContain("mcp_soc_manage_tenants");
   });
 
   it("declares the mcp:admin scope and the synchronous classification", () => {
-    expect(MCP_TOOL_SCOPES["manage_tenants"]).toBe("mcp:admin");
-    expect(isSynchronousMcpTool("manage_tenants")).toBe(true);
+    expect(resolveToolScope("mcp_soc_manage_tenants")).toBe("mcp:admin");
+    expect(isSynchronousMcpTool("mcp_soc_manage_tenants")).toBe(true);
   });
 
   it("adds the tool to the served MCP catalogue", () => {
     // #6438: the explorer reads GET /api/mcp/catalog, so the served
     // catalogue is the assertion — and the category is now the tool's
     // permission scope, as served (no hand-written "System & Audit").
-    const entry = buildMcpCatalog().tools.find((t) => t.name === "manage_tenants");
+    const entry = buildMcpCatalog().tools.find((t) => t.name === "mcp_soc_manage_tenants");
     expect(entry).toBeDefined();
     expect(entry!.scope).toBe("mcp:admin");
   });
 
   it("carries the six-action enum in the schema", () => {
-    const command = getPlatformMcpTool("manage_tenants")!;
-    expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["action"]);
+    expect((zodSchemaToJsonSchema(ManageTenantsInputSchema) as any).required).toEqual(["action"]);
     expect(
       (
-        (zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<
+        (zodSchemaToJsonSchema(ManageTenantsInputSchema) as any).properties as Record<
           string,
           { enum?: string[] }
         >
@@ -421,8 +571,8 @@ describe("permission coverage (#4741)", () => {
     const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mockEnv = { AI: {}, ORCHESTRATOR_AGENT: {}, AGENT_SESSIONS: {} } as unknown as Env;
     await expect(
-      executePlatformMcpTool(
-        "manage_tenants",
+      executeMCPTool(
+        "mcp_soc_manage_tenants",
         { action: "list" },
         {
           env: mockEnv,
@@ -441,7 +591,7 @@ describe("permission coverage (#4741)", () => {
     const port = createProductionMcpPermissionPort();
     const decision = await port.authorize(
       { kind: "session", login: NON_OPERATOR },
-      "manage_tenants",
+      "mcp_soc_manage_tenants",
     );
     expect(decision).toMatchObject({ allowed: true, scope: "mcp:admin" });
   });
@@ -460,7 +610,7 @@ describe("permission coverage (#4741)", () => {
     });
     const memberDecision = await memberPort.authorize(
       { kind: "session", login: NON_OPERATOR },
-      "manage_tenants",
+      "mcp_soc_manage_tenants",
     );
     expect(memberDecision.allowed).toBe(false);
     const adminPort = createInMemoryMcpPermissionPort({
@@ -468,7 +618,7 @@ describe("permission coverage (#4741)", () => {
     });
     const adminDecision = await adminPort.authorize(
       { kind: "session", login: OPERATOR },
-      "manage_tenants",
+      "mcp_soc_manage_tenants",
     );
     expect(adminDecision).toMatchObject({ allowed: true, scope: "mcp:admin" });
   });
@@ -483,7 +633,7 @@ describe("steering (#4741)", () => {
       optionsResearchContext: "",
       isAutoOptionsResearchRequest: false,
     });
-    expect(prompt).toContain("'tool_openaimp_manage_tenants'");
+    expect(prompt).toContain("'tool_openaimp_mcp_soc_manage_tenants'");
     expect(prompt).toContain("the tenant id is required");
   });
 });

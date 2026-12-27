@@ -97,6 +97,7 @@ export * from "./core/throttle/userRequestQuota";
 export * from "./core/throttle/webhookReplay";
 export * from "./core/throttle/webhookSecurity";
 export * from "./doors/apiRequestContext";
+export type { V2CallerState, V2HonoEnv } from "./doors/callerMiddleware";
 export * from "./doors/commercialExecutionContext";
 export * from "./doors/doRoutePlatformContext";
 export * from "./doors/executionContext";

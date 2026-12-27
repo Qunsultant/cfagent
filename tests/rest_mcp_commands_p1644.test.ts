@@ -22,6 +22,7 @@ import { DatabaseORM } from "../src/orm";
 import { DOMAIN_MCP_TOOLS, executeDomainMcpTool } from "../src/services/platformDomainCommands";
 import { findMcpTool } from "../src/services/mcpToolDispatch";
 import { runRestTool } from "../src/server/routes/handlers/restToolBridge";
+import { getRevenueSummary } from "@supra/soc";
 import { handleSchemaRoutes } from "../src/server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes } from "../src/server/routes/handlers/adsRevenueReferrals";
 import { handleAuditRoutes } from "../src/server/routes/handlers/audit";
@@ -114,13 +115,19 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
     );
   });
 
-  it("GET /revenue returns the get_revenue_summary command output", async () => {
+  it("GET /revenue returns the SupraSoc core revenue summary (#7793)", async () => {
     const { db, orm, audit } = setup();
-    const spy = cannedTool({ get_revenue_summary: { totalRevenue: 4242 } });
+    const expected = await getRevenueSummary({
+      env: { AGENT_DB: db } as never,
+      orm,
+      sessionId: "s1",
+      audit,
+    });
     const res = await handleAdsRevenueReferralsRoutes(
       undefined,
       undefined,
       {
+        env: { AGENT_DB: db },
         getOrm: () => orm,
         ensureTables: () => db,
         audit,
@@ -130,8 +137,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
       "/api/revenue",
       "s1",
     );
-    expect(await res!.json()).toEqual({ totalRevenue: 4242 });
-    expect(spy).toHaveBeenCalledWith("get_revenue_summary", {}, expect.anything());
+    expect(await res!.json()).toEqual(expected);
   });
 
   it("GET /payments/gateways keeps its 3-field shape from the command", async () => {
@@ -613,11 +619,12 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
 
   it("GET /revenue passes the ORM summary through", async () => {
     const { db, orm, audit } = setup();
-    const expected = await runRestTool(
-      "get_revenue_summary",
-      {},
-      { env: { AGENT_DB: db }, orm, sessionId: "s1", audit },
-    );
+    const expected = await getRevenueSummary({
+      env: { AGENT_DB: db } as never,
+      orm,
+      sessionId: "s1",
+      audit,
+    });
     const res = await handleAdsRevenueReferralsRoutes(
       undefined,
       undefined,
@@ -640,8 +647,8 @@ describe("bridge: restToolBridge dispatches by command name", () => {
   it("runs a real command against the route orm", async () => {
     const { db, orm, audit } = setup();
     const ctx = { env: { AGENT_DB: db }, orm, sessionId: "s1", audit };
-    const out = await runRestTool("get_revenue_summary", {}, ctx);
-    const direct = await executeDomainMcpTool("get_revenue_summary", {}, ctx as never);
+    const out = await runRestTool("list_database_tables", {}, ctx);
+    const direct = await executeDomainMcpTool("list_database_tables", {}, ctx as never);
     expect(out).toEqual(direct);
   });
 

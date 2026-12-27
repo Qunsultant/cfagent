@@ -22,10 +22,10 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { registerGatewayOperations, type GatewayOperation } from "@supra/via/doors";
-import { readDoorInput } from "../src/api/v2/routes/doorInput";
-import { registerV2SupraTapRoutes } from "../src/api/v2/routes/supratapRoutes";
-import { registerV2SupraTikRoutes } from "../src/api/v2/routes/supratikRoutes";
-import type { V2HonoEnv } from "../src/supra/suprasec/doors/callerMiddleware";
+import { readDoorInput } from "@supra/via/doors";
+import { registerV2SupraTapRoutes } from "../../../../src/api/v2/routes/supratapRoutes";
+import { registerV2SupraTikRoutes } from "../../../../src/api/v2/routes/supratikRoutes";
+import type { V2HonoEnv } from "../../../../src/supra/suprasec/doors/callerMiddleware";
 
 const errorSchema = z.object({
   ok: z.literal(false),

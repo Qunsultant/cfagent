@@ -658,7 +658,7 @@
           "src/api/v2/routes/domainBridge.ts",
           "src/api/v2/routes/mcpMountRoutes.ts",
           "src/api/v2/routes/supraviaRoutes.ts",
-          "src/api/v2/routes/doorInput.ts",
+          "src/supra/supravia/core/doorInput.ts",
           "src/api/v2/routes/platformRoutes.ts"
         ],
         "mcp": [
@@ -735,6 +735,7 @@
           "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"
         ],
         "service": ["src/supra/suprasec/core/seedingDispatch.ts"],
+        "service": ["src/supra/suprasec/core/seedingDispatch.ts"],
         "missing": []
       }
     },
@@ -779,10 +780,10 @@
       },
       "doc": "docs/supra/suprasku.md",
       "doors": {
-        "v2Api": ["src/supra/supramkt/doors/commercialRoutes.ts"],
-        "mcp": ["src/mcps/openaimp/bizCopilotTenantCommands.ts"],
+        "v2Api": ["src/api/v2/routes/commercialRoutes.ts"],
+        "mcp": [],
         "service": [],
-        "missing": ["service"]
+        "missing": ["mcp", "service"]
       },
       "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
     },
@@ -859,8 +860,12 @@
       },
       "doc": "docs/supra/suprasoc.md",
       "doors": {
-        "v2Api": ["src/api/v2/routes/messagingSocialRoutes.ts"],
+        "v2Api": [
+          "src/api/v2/routes/messagingSocialRoutes.ts",
+          "src/api/v2/routes/suprasocRoutes.ts"
+        ],
         "mcp": [
+          "src/supra/suprasoc/doors/operations.ts",
           "src/mcps/openaimp/bizCopilotAccountCommands.ts",
           "src/mcps/openaimp/bizCopilotChannelCommands.ts"
         ],

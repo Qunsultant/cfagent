@@ -15,7 +15,7 @@ import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { registerGatewayOperations } from "@supra/via/doors";
 import { V2ErrorSchema } from "../schemas";
-import { readDoorInput } from "./doorInput";
+import { readDoorInput } from "@supra/via/doors";
 
 export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   registerGatewayOperations(app, SUPRATIK_DOOR_OPERATIONS, {

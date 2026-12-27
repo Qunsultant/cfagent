@@ -15,12 +15,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { buildIntent } from "../src/mcps/openaimp/bizCopilotTenantCommands";
-import { ManageTenantsCommand } from "../src/mcps/openaimp/bizCopilotTenantCommands";
+import { buildIntent, ManageTenantsInputSchema } from "@supra/soc";
 
 describe("#5500 chat selects the data-provider axis", () => {
   it("P01 the schema names the provider and broker values a chat turn may choose", () => {
-    const schema = zodSchemaToJsonSchema(new ManageTenantsCommand().zodSchema) as {
+    const schema = zodSchemaToJsonSchema(ManageTenantsInputSchema) as {
       properties: Record<string, { description?: string }>;
     };
     const provider = schema.properties.dataProviderId?.description ?? "";
@@ -34,7 +33,11 @@ describe("#5500 chat selects the data-provider axis", () => {
   });
 
   it("P02 a canonical provider id reaches the patch unchanged", () => {
-    const intent = buildIntent({ action: "settings-update", tenantId: "acme", dataProviderId: "yahoo" });
+    const intent = buildIntent({
+      action: "settings-update",
+      tenantId: "acme",
+      dataProviderId: "yahoo",
+    });
     expect(intent).toMatchObject({
       action: "settings-update",
       patch: { dataProviderId: "yahoo" },
@@ -42,7 +45,11 @@ describe("#5500 chat selects the data-provider axis", () => {
   });
 
   it("P03 a differently-cased value resolves to the canonical id, not a copy", () => {
-    const intent = buildIntent({ action: "settings-update", tenantId: "acme", dataProviderId: "Yahoo" });
+    const intent = buildIntent({
+      action: "settings-update",
+      tenantId: "acme",
+      dataProviderId: "Yahoo",
+    });
     expect(intent).toMatchObject({ patch: { dataProviderId: "yahoo" } });
   });
 
