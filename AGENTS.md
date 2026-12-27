@@ -144,15 +144,14 @@ is a slice of each capability program when owner-authorized.
 - **One language (owner 2026-12-25, #8604):** TypeScript convergence
   on-touch — new scripts TypeScript only; gate rejects new shell/Python;
   census of non-TypeScript scripts trends to zero. Owner SupraOps.
-- **Doc-sync SupraWay (owner direction 2026-12-25, #8685):** capability
-  doc, SupraWay doc, plan, and solution doc are the **minimum** for a
-  capability slice — never a cap. Every other relevant document is also
-  identified and updated in the same PR
-  (`docs/agents/documentation-promotion.md` §6).
+- **Doc-sync one owning capability (owner 2026-12-26):** one owning
+  capability per PR, owning docs distinct or named no-change, touched
+  capabilities no obligation — model in `docs/supra/supraops.md`.
 - **Doc-sync (owner direction 2026-12-20):** every code change updates its
   relevant documentation in the same PR. Enforced by Policy Gate check (o)
-  against `config/doc-sync-map.json` (code patterns → owning docs): mapped
-  code without a mapped/minimum doc in the diff, or a `Relevant documents:`
+  against `config/doc-sync-map.json` (owning capability + mapped docs):
+  owning/mapped doc missing without no-change reason, duplicate stamp,
+  or a `Relevant documents:`
   line naming a document outside the diff, fails named, unless the PR body
   declares `Process documentation impact: none — <reason>`.
 - Role operating mechanisms: `docs/agentic-org/agentic-roles.md` and each

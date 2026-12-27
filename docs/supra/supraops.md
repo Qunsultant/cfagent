@@ -1568,6 +1568,18 @@ or API error fails closed to reopen/block. The standalone
      a successor/survivor declaring `Supersedes #<old>` must not
      carry it — the open/edit guard and hourly sweep remove and
      report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
+Doc-sync one owning capability (owner 2026-12-26): PR declares
+one `Owning capability: supraX`; owning capability+plan+solution
+docs in diff with distinct content, way only if rule changed, or
+per-doc `Doc-sync no-change: <path|plan|way> — <reason>`.
+Touched/consumed capabilities create no doc obligation.
+Cross-cutting rule one home + pointers; Policy Gate (o) rejects
+identical added paragraph in more than
+`config/doc-sync-map.json` `duplicateStamp.maxDocs` docs
+(owningCapability/duplicateStamp externalized there). Presence
+in diff is not documentation. Relevant documents line names
+only actually relevant docs.
+
 Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
 
 SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.
