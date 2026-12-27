@@ -436,3 +436,13 @@ shrink-only in the generated census. No hand-built doors, NLQ, manual
 catalogue, or manual pins are added by the absorption.
 
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+
+## Seeding-conformance absorption (#7827, #8070)
+
+The superseded #8070 delta not absorbed by merged #8763 (231 paths:
+src 129, tests 79, archive 20, config 1, eslint 1, scripts 1) is
+preserved path-mirrored under `archive/` (zero-live) with superseded-by
+markers naming the live successor on main. Joint successors #8763 and
+this absorption close #8070 on mechanical successor proof; no live
+surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
+not delivered: owner Docker proof for #7827 remains owed.
