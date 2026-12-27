@@ -74,3 +74,5 @@ here instead of restating it.
 ---
 
 #CISO-bhdm — Issue #8121
+
+Security residency slice (#8602): ApiKeys/ServiceTokens panels and APIs resident in `src/supra/supraexp/hubs/exphub/security/`, consumed via `@supra/exp`.
