@@ -20,13 +20,10 @@ import { resolveStartupGateConfig } from "../src/config/startupGateConfig";
 
 const ROOT = path.resolve(__dirname, "..");
 const cfg = () =>
-  loadContainerDevConfig(
-    path.join(ROOT, "src/config/environment.config.json"),
-    {
-      STARTUP_GATE_POLL_INITIAL_DELAY_MS: "1",
-      STARTUP_GATE_POLL_MAX_DELAY_MS: "1",
-    },
-  );
+  loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {
+    STARTUP_GATE_POLL_INITIAL_DELAY_MS: "1",
+    STARTUP_GATE_POLL_MAX_DELAY_MS: "1",
+  });
 
 describe("boot trigger (#8077)", () => {
   it("config externalized, both resolvers agree, env overrides", () => {
@@ -35,8 +32,7 @@ describe("boot trigger (#8077)", () => {
     expect(resolveStartupGateConfig({}).bootTriggerEnabled).toBe(true);
     expect(resolveStartupGateConfig({}).bootTriggerMaxAttempts).toBe(30);
     expect(
-      resolveStartupGateConfig({ STARTUP_GATE_BOOT_TRIGGER_ENABLED: "0" })
-        .bootTriggerEnabled,
+      resolveStartupGateConfig({ STARTUP_GATE_BOOT_TRIGGER_ENABLED: "0" }).bootTriggerEnabled,
     ).toBe(false);
   });
 
@@ -81,9 +77,7 @@ describe("boot trigger (#8077)", () => {
     expect(posts[0].token).toBe("tok");
     // Health polls are GET read-only; no readiness/catalogue trigger.
     expect(
-      calls
-        .filter((c) => c.method === "GET")
-        .every((c) => c.url.endsWith("/api/v2/health")),
+      calls.filter((c) => c.method === "GET").every((c) => c.url.endsWith("/api/v2/health")),
     ).toBe(true);
   });
 
@@ -147,15 +141,15 @@ describe("boot trigger (#8077)", () => {
   });
 
   it("token: configured wins, .dev.vars parsed, else ephemeral generated", () => {
-    expect(
-      bootTriggerTokenFor({ STARTUP_JOBS_TOKEN: "env-tok" }, "", () => "gen"),
-    ).toEqual({ token: "env-tok", ephemeral: false });
-    expect(
-      parseDevVarsStartupToken('A=1\nSTARTUP_JOBS_TOKEN="file-tok"\n'),
-    ).toBe("file-tok");
-    expect(
-      bootTriggerTokenFor({}, "STARTUP_JOBS_TOKEN=file-tok", () => "gen"),
-    ).toEqual({ token: "file-tok", ephemeral: false });
+    expect(bootTriggerTokenFor({ STARTUP_JOBS_TOKEN: "env-tok" }, "", () => "gen")).toEqual({
+      token: "env-tok",
+      ephemeral: false,
+    });
+    expect(parseDevVarsStartupToken('A=1\nSTARTUP_JOBS_TOKEN="file-tok"\n')).toBe("file-tok");
+    expect(bootTriggerTokenFor({}, "STARTUP_JOBS_TOKEN=file-tok", () => "gen")).toEqual({
+      token: "file-tok",
+      ephemeral: false,
+    });
     expect(bootTriggerTokenFor({}, "", () => "gen")).toEqual({
       token: "gen",
       ephemeral: true,
@@ -163,13 +157,8 @@ describe("boot trigger (#8077)", () => {
   });
 
   it("entrypoint wires boot trigger once at spawn (source pin)", () => {
-    const src = readFileSync(
-      path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"),
-      "utf8",
-    );
-    expect(
-      src.match(/triggerStartupJobsAtBoot\(cfg, bootToken\.token\)/g),
-    ).toHaveLength(1);
+    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
+    expect(src.match(/triggerStartupJobsAtBoot\(cfg, bootToken\.token\)/g)).toHaveLength(1);
     expect(src).not.toContain('child.kill("SIGTERM")');
   });
 });
