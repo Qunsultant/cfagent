@@ -542,3 +542,7 @@ home for delivery rules; this reference records machinery homes:
 `config/ci/enrollment.json` + `config/ci/security.json`; qa/metrics/
 generate/docker/scaffold/preflight splits under their script homes.
 Old paths deprecated/archived path-mirrored, no bridges.
+
+## Docker image build gate (#8548)
+
+Required `Docker image build (compose)` job: `docker compose config --quiet` + `docker compose build suprahub`, needs load-environment, skipped only docs-only/tree-dedup, wired into required aggregator `Test & Build (Node 22) [PROD]`. Parameters externalized in `config/quality-gates.json` (`ci.docker.composeFile`, `ci.docker.service`, `ci.timeoutsMinutes.dockerBuild`). Staged workflow: `docs/ci-staged/ci-8548-docker-build.yml`, installed to `.github/workflows/ci.yml` via owner GUI (connector lacks workflows permission).
