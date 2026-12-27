@@ -72,14 +72,14 @@ assert.equal(scanArgs("schedule", "")[1], "--no-banner");
 assert.equal(
   verifyAnchorJobs({
     jobs: [
-      { name: "Fast gates (typecheck + build)", conclusion: "success" },
+      { name: "Fast gates", conclusion: "success" },
       { name: "Playwright rendered-page tracking (1)", conclusion: "skipped" },
     ],
   }),
   true,
 );
 assert.equal(
-  verifyAnchorJobs({ jobs: [{ name: "Fast gates (typecheck + build)", conclusion: "success" }] }),
+  verifyAnchorJobs({ jobs: [{ name: "Fast gates", conclusion: "success" }] }),
   false,
 );
 assert.equal(prNumberFromRef("gh-readonly-queue/main/pr-123-abc"), "123");
