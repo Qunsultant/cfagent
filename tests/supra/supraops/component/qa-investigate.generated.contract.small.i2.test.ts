@@ -1,3 +1,4 @@
+// Generation: generated qa-investigate contract retired equivalent manual test tests/qa_investigate.test.ts deleted same PR, titles preserved
 /**
  * Issue #162: QA failure investigation via the model router.
  *
@@ -19,8 +20,8 @@ vi.mock("ai", async (importOriginal) => {
 });
 
 import { generateText } from "ai";
-import { investigateQAFailure } from "../src/qa/investigate";
-import { MODEL_CHAINS } from "../src/models/router";
+import { investigateQAFailure } from "../../../../src/qa/investigate";
+import { MODEL_CHAINS } from "../../../../src/models/router";
 
 const generateTextMock = vi.mocked(generateText);
 

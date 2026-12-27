@@ -595,3 +595,5 @@ SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archi
 Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equity not Stock); Policy Gate capability-definition pointers cite `docs/architecture/solution/suprahub-solution.md`, AIS archived #8812.
 
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
+
+Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
