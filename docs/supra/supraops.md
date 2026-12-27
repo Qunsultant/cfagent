@@ -208,8 +208,8 @@ archived and SupraOps is the one delivery home, owner 2026-12-25.)
   unblocks; single-consumer platform work waits or ships inside that
   consumer's vertical slice.
 - **WIP limits and queue-only merge sequencing.** Work in progress is
-  limited (2–3 PRs per lane) so main stays mergeable and rebases stay
-  small. Merges enroll on green serially through the merge queue —
+  limited (2–3 PRs per lane) so main stays mergeable and same-PR
+  updates stay small. Merges enroll on green serially through the merge queue —
   no merge windows, CLEAR, or expiry (owner, 2026-12-25; see "Merge
   process" below, which supersedes the merge-window wording in the
   original #7808 text).
@@ -309,9 +309,9 @@ parallel enqueue.
    Review on one PR's diff) is that PR's fix, not a fleet hold.
 5. Finish existing PRs before new work (PR-zero, owner
    directive 2026-12-25/26): every lane merges or closes its
-   PRs to zero before new work, except a fix/successor PR that
-   closes existing work. Once a successor is built and merged,
-   the owning lane closes its own superseded PRs individually,
+   PRs to zero before new work. Fixes push to the same PR
+   branch; no successor PR (owner, 2026-12-26). Once that PR
+   is merged, the owning lane closes its own superseded PRs individually,
    without relying on any collaborator, approver, or other lane,
    verifies no genuine loss, and verifies each stays closed.
    Superseded PRs close only on successor proof PASS.
@@ -684,7 +684,7 @@ Two lanes working the same issue silently produce duplicate PRs (the #672 fix wa
 
 Live work ledger (issue #4075): a single live index of active work — a docs page or a pinned issue — listing, per active claim: issue, branch, PR, lane, status. It is generated from GitHub (open branches, open PRs, claim comments), not hand-maintained, and refreshed when a claim is made or a PR merges. Check the ledger before claiming, alongside the branch/PR check above.
 
-Push transport (issue #4085): a real git push stalls on the VM egress proxy, so branches are published with push-files (whole-file snapshot) — that snapshot push is what overwrote #3650's guard in #3655. Until the proxy is fixed, the snapshot path is the transport; the rebase rule (§11) still applies to it. Fixing the proxy is infra work, tracked by #4085.
+Push transport (issue #4085): a real git push stalls on the VM egress proxy, so branches are published with push-files (whole-file snapshot) — that snapshot push is what overwrote #3650's guard in #3655. Until the proxy is fixed, the snapshot path is the transport; the no-routine-rebase rule (§11) still applies to it. Fixing the proxy is infra work, tracked by #4085.
 
 #### Updating an issue branch
 
@@ -694,19 +694,17 @@ Fetch first:
 git fetch origin --prune
 ```
 
-Then use the repository-approved strategy.
-
-For an agent-owned, unshared branch:
-
-```bash
-git rebase origin/main
-```
-
-For a shared branch where history must be preserved:
+**No routine rebase (owner, 2026-12-26).** Push fixes to the
+same PR branch. Update the branch only when a conflict, stale
+checks, or the merge queue requires it — and then merge main
+into the same branch, never rebase/force-push and never open
+a successor PR:
 
 ```bash
 git merge origin/main
 ```
+
+Behind main alone is not blocked; the merge queue handles it.
 
 #### Rules
 
@@ -726,8 +724,8 @@ Most merge conflicts in this repository are not real disagreements. Automate the
 
 - **Fragments-first.** Policy Gate check (d) already accepts a `changelog.d/<issue>-<slug>.md` fragment as an alternative to a CHANGELOG.md entry. Prefer the fragment: no two PRs write the same file, so the CHANGELOG race disappears. A direct CHANGELOG.md entry still passes the gate, but append it at the END of Unreleased, never the top (the #1718 prepend race).
 - **Union driver, one file only.** `.gitattributes` gives CHANGELOG.md `merge=union` (both sides' added lines kept). That is correct for an append-only list and forbidden for code: never apply union, ours, or theirs to source, config, workflow, or test files, where a silent side-choice can drop a fix or weaken a gate.
-- **Never resolve a PR conflict by merging main into the branch.** Resolution merge commits are what make GitHub's rebase-merge refuse with "cannot be rebased" (rebasing would produce a different result than the merge did — the #1748 failure). Resolve by rebasing the branch, or by the fresh-branch rescue (#1748 became #1797). The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
-- **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across rebases of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
+- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no successor/fresh-branch rescue. The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
+- **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across updates of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
 - **Agent proposes, human approves.** An agent may resolve a conflict in a commit and run the gate; the merge decision stays human. Files on the never-list (permissions, approvals, spend, evaluation criteria, production config, deploys, unauthorized financial actions) are human-only, always.
 - **Detection is automated, resolution is not.** The conflict-label workflow labels open PRs whose mergeable state turns dirty when main moves. It changes no PR content. No auto-resolution of code conflicts is authorized: no ours/theirs strategies on code, no third-party auto-resolve bots, no rebase bot.
 
@@ -805,7 +803,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
 - [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/ci/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
-- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; rebase merges only
+- [ ] Multiple ready + auto-merge PRs are fine — the queue serializes them. A 405 means the queue owns the merge; never force-push; no routine rebase — merge main into the same PR only when needed
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist
@@ -930,7 +928,7 @@ Queue grouping (issue #4088): the queue groups at most 5 entries per group with 
 
 **`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
-**Linear history on the PR branch (moved from repo AGENTS.md, #3816).** Maintain linear history by rebasing (`git rebase origin/main`) rather than creating merge commits on the PR branch. While the Policy Gate dynamically resolves PR branch parents on merge commits (#2546), clean rebased commits prevent accidental history distortion and speed up merge-queue evaluation.
+**No routine rebase (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No successor PR.
 
 #### Staleness is the queue's job, not a rebase habit (#3917)
 
@@ -949,8 +947,9 @@ Deletion enforcement belongs to check (i), which fails every deletion
 (with its narrow test-rename allowance) and so still catches a branch
 that genuinely removes a file `main` holds.
 
-Rebase when the branch is **conflicted** (`mergeable: CONFLICTING`), or
-when a failing check names a conflict — not to chase `main`.
+Merge main into the same branch only when the branch is
+**conflicted** (`mergeable: CONFLICTING`), checks are stale, or
+the queue requires it — not to chase `main`, and never by rebase.
 
 The no-stale rule (issue #4044, amended by #4051) governs the **merge**, not branch publication: a branch published from a base that later moves is normal — pushing to a feature branch cannot revert anything on `main`. Staleness is resolved at merge time, by the queue rebuilding the merge group on current `main` and by strict required status checks (see §19.5). The live-main re-check (issue #4044) therefore applies before opening the PR and before pushing further commits onto a PR branch — not before first publication, where the branch is created from live `main` by construction.
 
@@ -978,7 +977,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    ```
    Do not assume equivalence from the title or issue association alone.
 2. **Diff-before-close enforcement (§24)**: If `verify_pr_closure.py` reports unmerged functional files against `origin/main`, **you cannot close the PR**. You must either:
-   - Rebase the branch onto latest `origin/main` to preserve and merge the remaining delta, or
+   - Merge latest `origin/main` into the same branch to preserve and merge the remaining delta, or
    - Carve out the unique changes into a distinct follow-up issue and branch before closing.
 3. Only close your PR as superseded once `verify_pr_closure.py` confirms zero unmerged functional diff, carrying that verification evidence and linking the landed PR in the closure comment.
 4. Reconcile the issue from the landed PR (completion report, checklist state).
@@ -1087,7 +1086,7 @@ unrelated implementation does not wait for CI or post-merge verification.
 Once the merge queue is enabled (§19.5), the agent never waits for the
 merge moment:
 
-- Enable GitHub auto-merge on the PR (rebase strategy, matching §11) as
+- Enable GitHub auto-merge on the PR (squash queue default, §11) as
   soon as the local gate is green and the PR description is complete.
   Auto-merge fires only when branch protection is satisfied — required
   checks green on the queue's combination commit, branch current through
@@ -1098,7 +1097,7 @@ merge moment:
   re-queues instead of merging manually.
 - Manual merge is the fallback only when the queue or auto-merge is
   unavailable, and then the §11 checklist applies in full (fetch, update
-  in place, re-test on the rebased head, confirm green checks).
+  in place, re-test on the updated head, confirm green checks).
 - Never enable auto-merge on a PR whose scope, acceptance, or rollback
   is not yet written up: auto-merge removes the waiting, not the review.
 
@@ -1107,7 +1106,7 @@ merge moment:
   (a PR against current `main` plus earlier queued PRs) instead of each
   lane chasing `main` manually.
 - Until the queue is enabled, the manual substitute stands and is not
-  waived by parallelism: update in place, re-test on the rebased head,
+  waived by parallelism: update in place, re-test on the updated head,
   verify post-merge CI — per merge, per branch.
 
 #### Rule of thumb
@@ -1364,7 +1363,7 @@ For each merged issue, before marking it Done:
 
 If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after local verification (`tsc` + relevant vitest files), per standing authorization. This is a degraded mode, not the norm — and it is conditional on a mandatory compensating control, not a softer version of the gate:
 
-1. **Before merging**, run `scripts/ci/verify-before-merge.sh` (or its checks by hand): fetch `main`, confirm the branch is rebased onto current `main`, and pass typecheck plus the full test suite on that rebased head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
+1. **Before merging**, run `scripts/ci/verify-before-merge.sh` (or its checks by hand): fetch `main`, merge current `main` into the same branch if an update is required (conflict/stale checks/queue), and pass typecheck plus the full test suite on that updated head. Local verification on a stale base does not satisfy this section — a tree that lacks another lane's merged change cannot catch a semantic conflict with it.
 2. Verify the deploy run on `main` for the merged commit (Deploy NextGenTP, push-triggered) before marking the issue Done. If it is red, classify the failure under §18.2. Unrelated implementation work may continue. (There is no post-merge CI run: #7096 removed the `push: branches: [main]` trigger from `ci.yml` — the merge-group CI already proved the exact tree that lands, so re-running the full suite after the merge is redundant. Deploy triggers directly on `push: branches: [main]`, matching the push-only behavior this document already stated for `deploy.yml`.)
 3. **If the post-merge Deploy run is red**, §18.2 applies immediately: restore green before merging further work. Unrelated feature implementation may continue while the repair proceeds.
 4. **If the post-merge Deploy run cannot be verified** (CI unavailable, runs not visible, no access), the merge stays unverified: record that fact on the PR, keep the issue open, and report the gap to the owner instead of declaring the issue done. An unverified merge is never described as verified.
