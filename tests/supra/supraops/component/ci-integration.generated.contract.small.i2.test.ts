@@ -24,7 +24,7 @@ describe("CI integration wiring (SupraOps QA)", () => {
       new URL("../../../../.github/workflows/supraops-qa.yml", import.meta.url),
       "utf8",
     );
-    for (const s of ["gen-check", "validate-definitions", "archive-census", "full-verification"])
+    for (const s of ["gen:check", "validate-definitions", "archive-census", "full-verification"])
       expect(y).toContain(s);
     const cfg = readFileSync(
       new URL("../../../../config/full-verification.json", import.meta.url),
@@ -103,7 +103,10 @@ describe("db evolution generated contract", () => {
     const journal = JSON.parse(read("src/data/migrations/meta/_journal.json"));
     for (const e of journal.entries) {
       const sql = read(`src/data/migrations/${e.tag}.sql`);
-      expect(sql.split("\n").some((l) => l.trim() && !l.trim().startsWith("--")), e.tag).toBe(true);
+      expect(
+        sql.split("\n").some((l) => l.trim() && !l.trim().startsWith("--")),
+        e.tag,
+      ).toBe(true);
     }
   });
 });

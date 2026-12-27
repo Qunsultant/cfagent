@@ -141,5 +141,6 @@
       "src/supra/suprares/doors/**",
       "src/supra/suprares/adapters/**"
     ]
-  }
+  },
+  "output": { "maxBufferBytes": 67108864, "failureTailChars": 8000 }
 }

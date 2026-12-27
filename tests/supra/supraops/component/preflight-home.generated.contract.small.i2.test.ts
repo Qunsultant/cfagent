@@ -191,6 +191,38 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
     expect(ran).toEqual([]);
   });
 
+  it("failed step surfaces output detail and config maxBuffer (#8964 journeys-docker)", () => {
+    const logs: string[] = [];
+    let seenMaxBuffer: number | undefined;
+    const result = runSteps(
+      [
+        {
+          id: "journeys-docker",
+          command: ["bash", "-c", "x"],
+          required: true,
+          fix: "fix it",
+        },
+      ],
+      {
+        output: { maxBufferBytes: 67108864, failureTailChars: 8000 },
+        log: (line: string) => logs.push(line),
+        exec: (_cmd: string, _args: string[], opts: { maxBuffer?: number }) => {
+          seenMaxBuffer = opts.maxBuffer;
+          return {
+            status: 1,
+            stdout: "docker health failed",
+            stderr: "scanned=0",
+          };
+        },
+      },
+    );
+    expect(seenMaxBuffer).toBe(67108864);
+    expect(result.verdict).toBe("fail");
+    expect(logs.join("\n")).toContain("FULL_VERIFICATION_DETAIL journeys-docker");
+    expect(logs.join("\n")).toContain("docker health failed");
+    expect(logs.join("\n")).toContain("scanned=0");
+  });
+
   it("merge-tree conflict is predicted with a fix, clean merge passes that check", () => {
     const conflict = analyze({
       body: "",
@@ -277,11 +309,14 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
 
   it("journeys dry-run discovers specs from the repo and fails closed on unknown suites", () => {
     const root = new URL("../../../..", import.meta.url).pathname;
-    const journeys = discoverJourneys(root);
+    const { journeys, failures } = discoverJourneys(root);
+    expect(failures).toEqual([]);
     expect(journeys.length).toBeGreaterThan(0);
-    expect(journeys.every((j: string) => j.startsWith("e2e/") && j.endsWith(".spec.ts"))).toBe(
-      true,
-    );
+    expect(
+      journeys.every(
+        (j: { file: string }) => j.file.startsWith("e2e/") && j.file.endsWith(".spec.ts"),
+      ),
+    ).toBe(true);
     expect(dryRunPlan({ suites: ["journeys"], root }).ok).toBe(true);
     expect(dryRunPlan({ suites: ["bogus"], root }).ok).toBe(false);
     expect(dryRunPlan({ suites: [], root }).ok).toBe(false);
