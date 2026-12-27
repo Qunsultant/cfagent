@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../config/researchTaskHeartbeat";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../core/researchTaskHeartbeat";
 import {
   AUTOPILOT_STATE_KEY,
   getAutopilotState as getAutopilotStateModule,

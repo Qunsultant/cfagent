@@ -35,23 +35,32 @@ export type ChainRole =
 
 export type ChainOperation = "read" | "reconcile" | "project" | "seed";
 
-/** The matrix itself: which roles may perform each operation. */
-export const CHAIN_OPERATION_MATRIX: Record<
+/**
+ * The matrix itself: which roles may perform each operation.
+ * Built by a function (not a module-level literal) so mutation
+ * testing can prove the verdicts: a static literal's mutants are
+ * evaluated once at import and survive every test (#8109).
+ */
+export function chainOperationMatrix(): Record<
   ChainOperation,
   readonly ChainRole[]
-> = {
-  read: ["platform-admin", "tenant-admin", "signed-in"],
-  reconcile: ["platform-admin"],
-  project: ["system"],
-  seed: ["platform-admin"],
-};
+> {
+  return {
+    read: ["platform-admin", "tenant-admin", "signed-in"],
+    reconcile: ["platform-admin"],
+    project: ["system"],
+    seed: ["platform-admin"],
+  };
+}
+
+export const CHAIN_OPERATION_MATRIX = chainOperationMatrix();
 
 /** Pure predicate: is this role allowed this operation? */
 export function isChainOperationAllowed(
   role: ChainRole,
   operation: ChainOperation,
 ): boolean {
-  return CHAIN_OPERATION_MATRIX[operation].includes(role);
+  return chainOperationMatrix()[operation].includes(role);
 }
 
 /** Throwing guard for boundary enforcement; the message names the refusal. */

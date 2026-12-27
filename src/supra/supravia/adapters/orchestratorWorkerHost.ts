@@ -466,7 +466,7 @@ export { STRATEGY_SCAN_CRON } from "../../../agents/orchestrator/scheduleMainten
 
 type ETradeEnvironment = TradingMode;
 /** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
-import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../config/researchTaskHeartbeat";
+import { RESEARCH_TASK_HEARTBEAT_MS } from "../../supratik/core/researchTaskHeartbeat";
 export { RESEARCH_TASK_HEARTBEAT_MS };
 
 export class OrchestratorWorkerHost {
