@@ -126,7 +126,7 @@ const ARCHIVED: Array<[string, string]> = [
   ["archive/src/data/schemaComponent/recreatePlanner.deprecated.ts", "src/data/schemaComponent/recreatePlanner.ts"],
   ["archive/src/data/schemaComponent/recreateRunner.deprecated.ts", "src/data/schemaComponent/recreateRunner.ts"],
   ["archive/src/data/schemaComponent/remainderCatalogue.deprecated.ts", "src/data/schemaComponent/remainderCatalogue.ts"],
-  ["archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "src/supra/supratik/adapters/orchestratorDelegation.ts"],
+  ["archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "src/supra/supratik/core/callbackExecution.ts"],
 ];
 
 describe("legacy archive evidence #8142", () => {
