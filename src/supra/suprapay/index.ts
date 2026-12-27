@@ -14,3 +14,21 @@ export { SUPRAPAY_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes";
 export { SUPRAPAY_IDENTITY } from "./core/identity";
 /** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
 export { SEED_AREAS as SUPRAPAY_SEED_AREAS } from "./seeds/index";
+export {
+  SUPRAPAY_OPERATIONS,
+  SUPRAPAY_CATALOGUE,
+  SUPRAPAY_MCP_TOOL_METADATA,
+  SUPRAPAY_MCP_TOOLS,
+  SUPRAPAY_SLUG,
+  registerSupraPayMcpTools,
+  payOperationByServedName,
+  payOutputSchema,
+  type PayOutput,
+} from "./operations";
+export {
+  SUPRAPAY_HANDLERS,
+  executeSupraPayTool,
+  isSupraPayToolName,
+  type SupraPayExecutionInput,
+} from "./core/paymentOperations";
+export { registerV2SupraPayRoutes } from "./routes";

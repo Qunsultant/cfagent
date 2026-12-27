@@ -33,6 +33,14 @@ export async function buildDefinitionsBundle(root, bundle, registries) {
     loader: { ".sql": "text" },
     plugins: [
       {
+        name: "supra-via-barrel",
+        setup(b) {
+          b.onResolve({ filter: /^@supra\/via$/ }, () => ({
+            path: path.join(root, "src/supra/supravia/index.ts"), namespace: "file",
+          }));
+        },
+      },
+      {
         name: "cloudflare-virtual-stub",
         setup(b) {
           b.onResolve({ filter: /^cloudflare:/ }, (args) => ({

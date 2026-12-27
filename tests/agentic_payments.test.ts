@@ -1,10 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -21,18 +33,10 @@ import {
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AGENT_DIDS } from "../src/agents/did";
-import {
-  PaidOptionsScreenerCommand,
-  PaidMarketResearchCommand,
-  AgenticWalletStatusCommand,
-} from "../src/mcps/openaimp/agenticPaymentCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { planNLQ, executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
@@ -49,8 +53,7 @@ const OPTIONS_SCAN_PRICE = APPROVED_PREMIUM_PRICES["options-scan"];
 const MARKET_RESEARCH_PRICE = APPROVED_PREMIUM_PRICES["market-research"];
 
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -104,7 +107,11 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
 
   describe("1. HTTP 402 Protocol Engine & Challenge Generation", () => {
     it("generates valid x402 payment challenge with standard fields", () => {
-      const challenge = paymentService.createX402Challenge("/api/premium/options-scan", 0.05, "Options Screener");
+      const challenge = paymentService.createX402Challenge(
+        "/api/premium/options-scan",
+        0.05,
+        "Options Screener",
+      );
       expect(challenge.version).toBe("1.0");
       expect(challenge.network).toBe("base-sepolia");
       expect(challenge.amount).toBe(0.05);
@@ -116,7 +123,11 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("generates valid MPP challenge with standard fields", () => {
-      const challenge = paymentService.createMppChallenge("/api/premium/market-research", 0.10, "Market Research");
+      const challenge = paymentService.createMppChallenge(
+        "/api/premium/market-research",
+        0.1,
+        "Market Research",
+      );
       expect(challenge.protocol).toBe("mpp");
       expect(challenge.method).toBe("tempo");
       expect(challenge.amount).toBe("0.10");
@@ -165,7 +176,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
 
       const verification = await paymentService.verifyPayment(
         { "PAYMENT-SIGNATURE": headerVal },
-        challenge
+        challenge,
       );
 
       expect(verification.valid).toBe(true);
@@ -177,10 +188,14 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("rejects unverified MPP Authorization headers (fail closed)", async () => {
-      const challenge = paymentService.createMppChallenge("/api/premium/market-research", 0.10);
-      const authHeader = 'Payment method="tempo", payer="0xMppPayer456", txHash="0x_tx_mpp_789", sig="0x_sig_mpp"';
+      const challenge = paymentService.createMppChallenge("/api/premium/market-research", 0.1);
+      const authHeader =
+        'Payment method="tempo", payer="0xMppPayer456", txHash="0x_tx_mpp_789", sig="0x_sig_mpp"';
 
-      const verification = await paymentService.verifyPayment({ Authorization: authHeader }, challenge);
+      const verification = await paymentService.verifyPayment(
+        { Authorization: authHeader },
+        challenge,
+      );
 
       expect(verification.valid).toBe(false);
       expect(verification.receipt).toBeUndefined();
@@ -189,14 +204,22 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     it("rejects a failed on-chain claim and a replayed transaction hash", async () => {
       const challenge = paymentService.createX402Challenge("/api/premium/stock-signals", 0.02);
       const mk = (payer: string, txHash: string) => ({
-        "PAYMENT-SIGNATURE": JSON.stringify({ payer, signature: "0xsig", txHash, nonce: challenge.nonce, timestamp: Date.now() }),
+        "PAYMENT-SIGNATURE": JSON.stringify({
+          payer,
+          signature: "0xsig",
+          txHash,
+          nonce: challenge.nonce,
+          timestamp: Date.now(),
+        }),
       });
 
       const bad = await paymentService.verifyPayment(mk("0xBadPayer", "0xreplay1"), challenge);
       expect(bad.valid).toBe(false);
       expect(bad.reason).toContain("USDC transfer");
 
-      expect((await paymentService.verifyPayment(mk("0xGood", "0xreplay2"), challenge)).valid).toBe(true);
+      expect((await paymentService.verifyPayment(mk("0xGood", "0xreplay2"), challenge)).valid).toBe(
+        true,
+      );
       const replay = await paymentService.verifyPayment(mk("0xGood", "0xreplay2"), challenge);
       expect(replay.valid).toBe(false);
       expect(replay.reason).toContain("already been used");
@@ -213,7 +236,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
 
       const verification = await paymentService.verifyPayment(
         { "PAYMENT-SIGNATURE": JSON.stringify(proof) },
-        challenge
+        challenge,
       );
 
       expect(verification.valid).toBe(false);
@@ -231,24 +254,48 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
   describe("3b. MPP via mppx", () => {
     const resource = TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource;
 
-    it("issues a signed mppx WWW-Authenticate challenge when MPP_SECRET_KEY is set", async () => {
-      const service = new ETradeAgenticPaymentService(orm, { ...mockEnv, MPP_SECRET_KEY: "test-secret-key-test-secret-key-0123456789" }, "trader_session_1");
-      const req = new Request("https://agent.openaimp.com/api/premium/options-scan");
-      const res = await service.handleGatedEndpoint(req, resource, 0.05, "Options Screener", async () => ({}));
+    it(
+      "issues a signed mppx WWW-Authenticate challenge when MPP_SECRET_KEY is set",
+      async () => {
+        const service = new ETradeAgenticPaymentService(
+          orm,
+          { ...mockEnv, MPP_SECRET_KEY: "test-secret-key-test-secret-key-0123456789" },
+          "trader_session_1",
+        );
+        const req = new Request("https://agent.openaimp.com/api/premium/options-scan");
+        const res = await service.handleGatedEndpoint(
+          req,
+          resource,
+          0.05,
+          "Options Screener",
+          async () => ({}),
+        );
 
-      expect(res.status).toBe(402);
-      expect(res.headers.get("PAYMENT-REQUIRED")).toBeTruthy();
-      expect(res.headers.get("WWW-Authenticate")).toMatch(/^Payment /);
-      expect(res.headers.get("WWW-Authenticate")).toContain('id="');
-    }, TEST_TIMEOUTS.agenticPaymentsMppChallengeMs);
+        expect(res.status).toBe(402);
+        expect(res.headers.get("PAYMENT-REQUIRED")).toBeTruthy();
+        expect(res.headers.get("WWW-Authenticate")).toMatch(/^Payment /);
+        expect(res.headers.get("WWW-Authenticate")).toContain('id="');
+      },
+      TEST_TIMEOUTS.agenticPaymentsMppChallengeMs,
+    );
 
     it("does not fulfill a forged MPP credential", async () => {
-      const service = new ETradeAgenticPaymentService(orm, { ...mockEnv, MPP_SECRET_KEY: "test-secret-key-test-secret-key-0123456789" }, "trader_session_1");
+      const service = new ETradeAgenticPaymentService(
+        orm,
+        { ...mockEnv, MPP_SECRET_KEY: "test-secret-key-test-secret-key-0123456789" },
+        "trader_session_1",
+      );
       const fulfill = vi.fn().mockResolvedValue({ data: "paid" });
       const req = new Request("https://agent.openaimp.com/api/premium/options-scan", {
         headers: { Authorization: 'Payment method="tempo", payer="0xForged", txHash="0xabc"' },
       });
-      const res = await service.handleGatedEndpoint(req, resource, 0.05, "Options Screener", fulfill);
+      const res = await service.handleGatedEndpoint(
+        req,
+        resource,
+        0.05,
+        "Options Screener",
+        fulfill,
+      );
 
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(fulfill).not.toHaveBeenCalled();
@@ -259,7 +306,13 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       const req = new Request("https://agent.openaimp.com/api/premium/options-scan", {
         headers: { Authorization: 'Payment method="tempo"' },
       });
-      const res = await paymentService.handleGatedEndpoint(req, resource, 0.05, "Options Screener", fulfill);
+      const res = await paymentService.handleGatedEndpoint(
+        req,
+        resource,
+        0.05,
+        "Options Screener",
+        fulfill,
+      );
 
       expect(res.status).toBe(402);
       expect(fulfill).not.toHaveBeenCalled();
@@ -276,12 +329,12 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource,
         OPTIONS_SCAN_PRICE,
         TRADING_PAID_SERVICES.OPTIONS_SCREENER.description,
-        async () => ({ data: "should_not_be_reached" })
+        async () => ({ data: "should_not_be_reached" }),
       );
 
       expect(res.status).toBe(402);
       expect(res.headers.get("PAYMENT-REQUIRED")).toBeDefined();
-      const body = await res.json() as any;
+      const body = (await res.json()) as any;
       expect(body.statusCode).toBe(402);
       expect(body.protocols.x402).toBeDefined();
     });
@@ -289,7 +342,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     it("fulfills request with HTTP 200 and receipt headers when payment signature is valid", async () => {
       const challenge = paymentService.createX402Challenge(
         TRADING_PAID_SERVICES.OPTIONS_SCREENER.resource,
-        0.05
+        0.05,
       );
       // Issue #122: this test previously built its "valid" payment via the
       // service's own signPaymentProof — the client-fabricates/server-accepts
@@ -328,7 +381,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         0.05,
         "Options Screener",
         fulfillMock,
-        { meter, category: TRADING_PAID_SERVICES.OPTIONS_SCREENER.id }
+        { meter, category: TRADING_PAID_SERVICES.OPTIONS_SCREENER.id },
       );
 
       expect(res.status).toBe(200);
@@ -337,7 +390,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       expect(res.headers.get("Payment-Receipt")).toContain("id=rcpt_");
       expect(await meter.listByUser("x402:0xSubscriberWallet", 10)).toHaveLength(1);
 
-      const body = await res.json() as any;
+      const body = (await res.json()) as any;
       expect(body.scannedEquities).toBe(20);
       expect(body.topPicks).toContain("NVDA");
     });
@@ -345,11 +398,13 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
 
   describe("4. Client-Side Consumer: Autonomous Outbound Spending & HITL", () => {
     it("passes through non-402 free requests seamlessly", async () => {
-      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-        new Response(JSON.stringify({ freeData: true }), { status: 200 })
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(JSON.stringify({ freeData: true }), { status: 200 }));
 
-      const res = await paymentService.requestWithAgenticPayment("https://external-feed.com/free-api");
+      const res = await paymentService.requestWithAgenticPayment(
+        "https://external-feed.com/free-api",
+      );
       expect(res.success).toBe(true);
       expect(res.status).toBe(200);
       expect(res.data.freeData).toBe(true);
@@ -358,16 +413,23 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("auto-approves outbound micropayment when cost is <= autoApproveLimitUSD ($0.05)", async () => {
-      const challenge = paymentService.createX402Challenge("/feed/quote", 0.04, "Stock Quote Micropayment");
+      const challenge = paymentService.createX402Challenge(
+        "/feed/quote",
+        0.04,
+        "Stock Quote Micropayment",
+      );
       const initial402 = paymentService.createPaymentRequiredResponse(challenge);
-      const paid200 = new Response(JSON.stringify({ quote: 125.50 }), {
+      const paid200 = new Response(JSON.stringify({ quote: 125.5 }), {
         status: 200,
         headers: {
-          "PAYMENT-RESPONSE": Buffer.from(JSON.stringify({ receiptId: "rcpt_feed_1" })).toString("base64"),
+          "PAYMENT-RESPONSE": Buffer.from(JSON.stringify({ receiptId: "rcpt_feed_1" })).toString(
+            "base64",
+          ),
         },
       });
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(initial402)
         .mockResolvedValueOnce(paid200);
 
@@ -375,20 +437,24 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       const res = await paymentService.requestWithAgenticPayment(
         "https://external-feed.com/feed/quote",
         {},
-        hitlCallback
+        hitlCallback,
       );
 
       expect(res.success).toBe(true);
       expect(res.status).toBe(200);
       expect(hitlCallback).not.toHaveBeenCalled(); // Auto-approved without disturbing user
-      expect(res.data.quote).toBe(125.50);
+      expect(res.data.quote).toBe(125.5);
 
       fetchSpy.mockRestore();
     });
 
     it("triggers HITL confirmation and aborts when payment > autoApproveLimitUSD is rejected", async () => {
       // Cost is $0.15, which exceeds default $0.05 limit
-      const challenge = paymentService.createX402Challenge("/feed/deep-analysis", 0.15, "Deep Quant Analysis");
+      const challenge = paymentService.createX402Challenge(
+        "/feed/deep-analysis",
+        0.15,
+        "Deep Quant Analysis",
+      );
       const initial402 = paymentService.createPaymentRequiredResponse(challenge);
 
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(initial402);
@@ -397,7 +463,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       const res = await paymentService.requestWithAgenticPayment(
         "https://external-feed.com/feed/deep-analysis",
         {},
-        hitlCallback
+        hitlCallback,
       );
 
       expect(hitlCallback).toHaveBeenCalled();
@@ -409,14 +475,23 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("triggers HITL confirmation and proceeds when payment > autoApproveLimitUSD is approved", async () => {
-      const challenge = paymentService.createX402Challenge("/feed/deep-analysis", 0.15, "Deep Quant Analysis");
+      const challenge = paymentService.createX402Challenge(
+        "/feed/deep-analysis",
+        0.15,
+        "Deep Quant Analysis",
+      );
       const initial402 = paymentService.createPaymentRequiredResponse(challenge);
       const paid200 = new Response(JSON.stringify({ quantAlpha: 0.94 }), {
         status: 200,
-        headers: { "PAYMENT-RESPONSE": Buffer.from(JSON.stringify({ receiptId: "rcpt_feed_99" })).toString("base64") },
+        headers: {
+          "PAYMENT-RESPONSE": Buffer.from(JSON.stringify({ receiptId: "rcpt_feed_99" })).toString(
+            "base64",
+          ),
+        },
       });
 
-      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(initial402)
         .mockResolvedValueOnce(paid200);
 
@@ -424,7 +499,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       const res = await paymentService.requestWithAgenticPayment(
         "https://external-feed.com/feed/deep-analysis",
         {},
-        hitlCallback
+        hitlCallback,
       );
 
       expect(hitlCallback).toHaveBeenCalled();
@@ -446,10 +521,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         timestamp: Date.now(),
       };
 
-      await paymentService.verifyPayment(
-        { "PAYMENT-SIGNATURE": JSON.stringify(proof) },
-        challenge
-      );
+      await paymentService.verifyPayment({ "PAYMENT-SIGNATURE": JSON.stringify(proof) }, challenge);
 
       const txs = await orm.transactions.findMany();
       expect(txs.length).toBeGreaterThan(0);
@@ -482,7 +554,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
           timestamp: new Date().toISOString(),
           proposerDid: AGENT_DIDS.TRADING,
         },
-        "inbound"
+        "inbound",
       );
 
       // Outbound micropayment ($0.03 spent)
@@ -501,7 +573,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
           timestamp: new Date().toISOString(),
           proposerDid: AGENT_DIDS.TRADING,
         },
-        "outbound"
+        "outbound",
       );
 
       const status = await paymentService.getWalletStatus();
@@ -532,13 +604,16 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidOptionsScreenerCommand returns 402 challenge when unpaid", async () => {
-      const cmd = new PaidOptionsScreenerCommand();
-      const res = await cmd.execute({ underlying: "NVDA" }, {
-        env: mockEnv,
-        orm,
-        sessionId: "mcp_client",
-        audit: vi.fn(),
-      });
+      const cmd = payOp("paid_options_screener");
+      const res = await cmd.execute(
+        { underlying: "NVDA" },
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "mcp_client",
+          audit: vi.fn(),
+        },
+      );
 
       expect(res.status).toBe(402);
       expect(res.paid).toBe(false);
@@ -548,7 +623,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidOptionsScreenerCommand executes screening when valid paymentSignature is supplied", async () => {
-      const cmd = new PaidOptionsScreenerCommand();
+      const cmd = payOp("paid_options_screener");
       const challenge = paymentService.createX402Challenge("/api/premium/options-scan", 0.05);
       const proof: X402PaymentProof = {
         payer: "0xMcpSubscriber",
@@ -559,12 +634,15 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
       };
       const b64Proof = Buffer.from(JSON.stringify(proof)).toString("base64");
 
-      const res = await cmd.execute({ underlying: "NVDA", paymentSignature: b64Proof }, {
-        env: mockEnv,
-        orm,
-        sessionId: "mcp_client",
-        audit: vi.fn(),
-      });
+      const res = await cmd.execute(
+        { underlying: "NVDA", paymentSignature: b64Proof },
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "mcp_client",
+          audit: vi.fn(),
+        },
+      );
 
       expect(res.status).toBe(200);
       expect(res.paid).toBe(true);
@@ -573,18 +651,21 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidMarketResearchCommand returns 402 when unpaid and reports when paid", async () => {
-      const cmd = new PaidMarketResearchCommand();
-      const unpaidRes = await cmd.execute({ symbol: "NVDA" }, {
-        env: mockEnv,
-        orm,
-        sessionId: "mcp_client",
-        audit: vi.fn(),
-      });
+      const cmd = payOp("paid_market_research");
+      const unpaidRes = await cmd.execute(
+        { symbol: "NVDA" },
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "mcp_client",
+          audit: vi.fn(),
+        },
+      );
 
       expect(unpaidRes.status).toBe(402);
       expect(unpaidRes.priceUSD).toBe(MARKET_RESEARCH_PRICE);
 
-      const challenge = paymentService.createX402Challenge("/api/premium/market-research", 0.10);
+      const challenge = paymentService.createX402Challenge("/api/premium/market-research", 0.1);
       const proof: X402PaymentProof = {
         payer: "0xMcpResearchSubscriber",
         signature: "0x_sig_mcp_research",
@@ -616,93 +697,99 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
           return false;
         }
       };
-      vi.stubGlobal("fetch", vi.fn(async (input: any) => {
-        const url = String(input);
-        if (isFcYahoo(url)) return jsonRes({});
-        if (url.includes("getcrumb")) return jsonRes("dummy-crumb");
-        if (url.includes("/v10/finance/quoteSummary/")) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: any) => {
+          const url = String(input);
+          if (isFcYahoo(url)) return jsonRes({});
+          if (url.includes("getcrumb")) return jsonRes("dummy-crumb");
+          if (url.includes("/v10/finance/quoteSummary/")) {
+            return jsonRes({
+              quoteSummary: {
+                result: [
+                  {
+                    price: { longName: "NVIDIA Corporation", marketCap: { raw: 3e12 } },
+                    summaryDetail: {
+                      trailingPE: { raw: 50 },
+                      forwardPE: { raw: 40 },
+                      marketCap: { raw: 3e12 },
+                      fiftyTwoWeekHigh: { raw: 210 },
+                      fiftyTwoWeekLow: { raw: 100 },
+                      dividendYield: { raw: 0.001 },
+                    },
+                    defaultKeyStatistics: {
+                      enterpriseValue: { raw: 3.1e12 },
+                      pegRatio: { raw: 1.1 },
+                      priceToBook: { raw: 40 },
+                      beta: { raw: 1.7 },
+                    },
+                    financialData: {
+                      targetMeanPrice: { raw: 220 },
+                      targetHighPrice: { raw: 260 },
+                      targetLowPrice: { raw: 170 },
+                      recommendationKey: "strong_buy",
+                      recommendationMean: { raw: 1.4 },
+                      numberOfAnalystOpinions: { raw: 42 },
+                      profitMargins: { raw: 0.55 },
+                      operatingMargins: { raw: 0.6 },
+                      returnOnEquity: { raw: 1.1 },
+                      totalRevenue: { raw: 1.3e11 },
+                      grossProfits: { raw: 9e10 },
+                      ebitda: { raw: 8e10 },
+                      freeCashflow: { raw: 6e10 },
+                    },
+                  },
+                ],
+              },
+            });
+          }
           return jsonRes({
-            quoteSummary: {
+            chart: {
               result: [
                 {
-                  price: { longName: "NVIDIA Corporation", marketCap: { raw: 3e12 } },
-                  summaryDetail: {
-                    trailingPE: { raw: 50 },
-                    forwardPE: { raw: 40 },
-                    marketCap: { raw: 3e12 },
-                    fiftyTwoWeekHigh: { raw: 210 },
-                    fiftyTwoWeekLow: { raw: 100 },
-                    dividendYield: { raw: 0.001 },
+                  meta: {
+                    symbol: "NVDA",
+                    longName: "NVIDIA Corporation",
+                    currency: "USD",
+                    regularMarketPrice: 199,
+                    regularMarketPreviousClose: 198,
+                    chartPreviousClose: 198,
+                    regularMarketVolume: 1234567,
+                    regularMarketDayHigh: 201,
+                    regularMarketDayLow: 197,
+                    fiftyTwoWeekHigh: 210,
+                    fiftyTwoWeekLow: 100,
+                    bid: 198.9,
+                    ask: 199.1,
                   },
-                  defaultKeyStatistics: {
-                    enterpriseValue: { raw: 3.1e12 },
-                    pegRatio: { raw: 1.1 },
-                    priceToBook: { raw: 40 },
-                    beta: { raw: 1.7 },
-                  },
-                  financialData: {
-                    targetMeanPrice: { raw: 220 },
-                    targetHighPrice: { raw: 260 },
-                    targetLowPrice: { raw: 170 },
-                    recommendationKey: "strong_buy",
-                    recommendationMean: { raw: 1.4 },
-                    numberOfAnalystOpinions: { raw: 42 },
-                    profitMargins: { raw: 0.55 },
-                    operatingMargins: { raw: 0.6 },
-                    returnOnEquity: { raw: 1.1 },
-                    totalRevenue: { raw: 1.3e11 },
-                    grossProfits: { raw: 9e10 },
-                    ebitda: { raw: 8e10 },
-                    freeCashflow: { raw: 6e10 },
+                  timestamp: timestamps,
+                  indicators: {
+                    quote: [
+                      {
+                        close: closes,
+                        open: closes,
+                        high: closes,
+                        low: closes,
+                        volume: closes.map(() => 1000),
+                      },
+                    ],
                   },
                 },
               ],
             },
           });
-        }
-        return jsonRes({
-          chart: {
-            result: [
-              {
-                meta: {
-                  symbol: "NVDA",
-                  longName: "NVIDIA Corporation",
-                  currency: "USD",
-                  regularMarketPrice: 199,
-                  regularMarketPreviousClose: 198,
-                  chartPreviousClose: 198,
-                  regularMarketVolume: 1234567,
-                  regularMarketDayHigh: 201,
-                  regularMarketDayLow: 197,
-                  fiftyTwoWeekHigh: 210,
-                  fiftyTwoWeekLow: 100,
-                  bid: 198.9,
-                  ask: 199.1,
-                },
-                timestamp: timestamps,
-                indicators: {
-                  quote: [
-                    {
-                      close: closes,
-                      open: closes,
-                      high: closes,
-                      low: closes,
-                      volume: closes.map(() => 1000),
-                    },
-                  ],
-                },
-              },
-            ],
-          },
-        });
-      }));
+        }),
+      );
       try {
-        const paidRes = await cmd.execute({ symbol: "NVDA", paymentSignature: b64Proof }, {
-          env: mockEnv,
-          orm,
-          sessionId: "mcp_client",
-          audit: vi.fn(),
-        });
+        const paidRes = await cmd.execute(
+          { symbol: "NVDA", paymentSignature: b64Proof },
+          {
+            env: mockEnv,
+            orm,
+            sessionId: "mcp_client",
+            audit: vi.fn(),
+          },
+        );
 
         expect(paidRes.status).toBe(200);
         expect(paidRes.paid).toBe(true);
@@ -714,13 +801,16 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("AgenticWalletStatusCommand returns wallet status and transaction aggregates", async () => {
-      const cmd = new AgenticWalletStatusCommand();
-      const res = await cmd.execute({}, {
-        env: mockEnv,
-        orm,
-        sessionId: "mcp_client",
-        audit: vi.fn(),
-      });
+      const cmd = payOp("agentic_wallet_status");
+      const res = await cmd.execute(
+        {},
+        {
+          env: mockEnv,
+          orm,
+          sessionId: "mcp_client",
+          audit: vi.fn(),
+        },
+      );
 
       expect(res.walletAddress).toBe("0x1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D7E8F9A0B");
       expect(res.balanceUSD).toBeGreaterThanOrEqual(0);
@@ -780,22 +870,24 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
             month: expiryDate.getUTCMonth() + 1,
             day: expiryDate.getUTCDate(),
           },
-          pairs: [{
-            call: {
-              timeStamp: quoteTimestamp,
-              adjustedFlag: false,
-              optionType: "CALL",
-              strikePrice: 100,
-              symbol: "NVDATESTC100",
-              bid: 2,
-              ask: 2.2,
-              lastPrice: 2.1,
-              volume: 500,
-              openInterest: 1000,
-              delta: 0.52,
-              impliedVolatility: 0.38,
+          pairs: [
+            {
+              call: {
+                timeStamp: quoteTimestamp,
+                adjustedFlag: false,
+                optionType: "CALL",
+                strikePrice: 100,
+                symbol: "NVDATESTC100",
+                bid: 2,
+                ask: 2.2,
+                lastPrice: 2.1,
+                volume: 500,
+                openInterest: 1000,
+                delta: 0.52,
+                impliedVolatility: 0.38,
+              },
             },
-          }],
+          ],
         },
       });
       const plan = {
@@ -808,15 +900,27 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
         limit: 10,
       };
 
-      const result = await executeNLQQueryAsync(orm, "session_trader", plan, mockEnv, "session_trader");
+      const result = await executeNLQQueryAsync(
+        orm,
+        "session_trader",
+        plan,
+        mockEnv,
+        "session_trader",
+      );
       expect(result.domain).toBe("agentic_payments");
       expect(result.status).toBe("error");
-      expect(result.summary).toContain(`Paid Options Screener ($${OPTIONS_SCAN_PRICE.toFixed(2)} USDC)`);
+      expect(result.summary).toContain(
+        `Paid Options Screener ($${OPTIONS_SCAN_PRICE.toFixed(2)} USDC)`,
+      );
       expect(result.summary).toContain("requires a verified x402 payment");
       expect(result.summary).toContain("/api/premium/options-scan");
       expect(result.rows.length).toBe(0);
       // G3: no simulated receipt is minted or recorded for the refusal.
-      expect((await orm.transactions.findMany()).filter((t) => t.gateway === "x402" || t.gateway === "mpp")).toHaveLength(0);
+      expect(
+        (await orm.transactions.findMany()).filter(
+          (t) => t.gateway === "x402" || t.gateway === "mpp",
+        ),
+      ).toHaveLength(0);
     });
   });
 

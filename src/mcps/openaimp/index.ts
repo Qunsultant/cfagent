@@ -66,7 +66,8 @@ import {
   isStockCopilotTool,
 } from "../../supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_OPERATIONS, executeTradingTool, isTradingTool } from "@supra/exe";
-import { SUPRADOC_MCP_OPERATIONS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
+import { SUPRAPAY_OPERATIONS, executeSupraPayTool, isSupraPayToolName } from "@supra/pay";
+import { SUPRADOC_MCP_TOOLS, executeSupraDocTool, isSupraDocTool } from "@supra/doc";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
   SUPRARSI_BROWSER_OPERATIONS,
@@ -256,7 +257,7 @@ export const GENERATED_TRADING_TOOLS: MCPToolDefinition[] = TRADING_OPERATIONS.m
  * Scopes stay static SupraSec mcp:read / mcp:write.
  */
 export { isSupraDocTool };
-export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_OPERATIONS.map((op) => ({
+export const GENERATED_SUPRADOC_TOOLS: MCPToolDefinition[] = SUPRADOC_MCP_TOOLS.map((op) => ({
   name: op.name,
   description: op.description,
   inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
@@ -311,7 +312,21 @@ export const GENERATED_SUPRASOC_BIZ_TOOLS: MCPToolDefinition[] = SUPRASOC_DOOR_O
  * families elsewhere (the stale hand list in the catalog test is
  * what nightly shard 1 caught: 37 served vs 33 enumerated).
  */
+/**
+ * SupraPay tools join the catalog from the one SupraPay definitions
+ * (#8030 successor, gateway #8769) — NOT platform commands;
+ * executeMCPTool dispatches directly to the SupraPay service.
+ * Scope stays the static mcp:payments declaration in SupraSec.
+ */
+export { isSupraPayToolName };
+export const GENERATED_SUPRAPAY_TOOLS: MCPToolDefinition[] = SUPRAPAY_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
 export const GENERATED_MCP_TOOLS: MCPToolDefinition[] = [
+  ...GENERATED_SUPRAPAY_TOOLS,
   ...GENERATED_SCREENER_TOOLS,
   ...GENERATED_SUPRASOC_TOOLS,
   ...GENERATED_SUPRASOC_BIZ_TOOLS,
@@ -534,6 +549,30 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   },
 ): Promise<any> {
+  if (isSupraPayToolName(toolName)) {
+    // Direct consumption (#8030 successor): caller -> SupraPay
+    // definition service; executeSupraPayTool applies the same
+    // mcp:payments permission gate the registry applied.
+    return executeSupraPayTool(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      sessionId: context.sessionId,
+      principal: context.principal,
+      actingLogin: context.actingLogin,
+      traceparent: context.traceparent,
+      permissionPort: context.permissionPort,
+      permissionDecisionSink: context.permissionDecisionSink,
+      executionContext: context.executionContext,
+      scopedPaymentsModes: context.scopedPaymentsModes,
+      storage: context.storage,
+      asyncJobId: context.asyncJobId,
+      signal: context.signal,
+      audit: context.audit,
+      submitJob: context.submitJob,
+      getJob: context.getJob,
+      listJobs: context.listJobs,
+    });
+  }
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpTool === toolName);
   if (screenerOp) {
     // Direct consumption (#7838): caller -> generated door -> service.

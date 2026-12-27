@@ -2,21 +2,21 @@
  * SupraPub operations — the ONE definition (#8741; CFO
  * #8523/#8524 gateway plan, CFO #8695/#8696 capability
  * definition standard, CTO #8578 one operation definition).
- * Each operation is declared ONCE with defineDoor: schema
+ * Each operation is declared ONCE with defineOperation: schema
  * (input body/query + output, one strict field-level Zod per
  * direction), permission (SupraSec scope + HITL from the one
  * access declaration in ../core/operationAccess.ts, which SupraSec
  * static scopes also derive from), named service, execution,
  * audit. The definition is frozen; retired spellings
  * (scope/inputSchema/outputSchema/handler) are refused at load
- * by defineDoor itself.
+ * by defineOperation itself.
  *
  * Everything else is a derived projection of the definitions,
  * never a second declaration: SUPRAPUB_DOOR_OPERATIONS (REST
  * route/OpenAPI + catalogue + SupraReg uniform fields),
  * SUPRAPUB_MCP_TOOL_METADATA, SUPRAPUB_OPERATION_REGISTRATIONS,
  * the door catalogue. MCP registration goes through
- * registerDoors — SupraSec gate, audit-once, OTEL span owned
+ * registerMcpOperations — SupraSec gate, audit-once, OTEL span owned
  * once by SupraVia; no hand server.registerTool here. Copilot
  * reaches pub_* only as MCP client -> MCP server over MCP
  * protocol, never in-process, no NLQ/direct service call.
@@ -27,13 +27,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
-  defineDoor,
-  DoorDeclarationError,
-  doorMcpToolMetadata,
-  registerDoors,
-  type AnyDoorDeclaration,
-  type DoorDeclaration,
-} from "@supra/via/doors";
+  defineOperation,
+  OperationDefinitionError,
+  operationMcpToolMetadata,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+  type OperationDefinition,
+} from "@supra/via/gateway";
 import { SUPRAPUB_CHANNELS } from "../core/channels";
 import { SUPRAPUB_OPERATION_ACCESS, supraPubMcpToolName } from "../core/operationAccess";
 import {
@@ -47,7 +47,7 @@ import {
   SupraPubSendInputSchema,
   SupraPubSendOutputSchema,
   supraPubSend,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubSendInput,
 } from "./sendDoors";
 import {
@@ -138,13 +138,13 @@ export type SupraPubDoorCatalogue = z.infer<typeof SupraPubDoorCatalogueSchema>;
 
 /**
  * Invocation context the surfaces supply. REST/projection calls
- * carry env + verified caller + ingress deps; registerDoors
+ * carry env + verified caller + ingress deps; registerMcpOperations
  * (MCP) carries env + actingLogin/audit. The service entry
  * normalizes once here — identity only, never a credential.
  */
 export interface SupraPubDoorContext {
   env?: unknown;
-  caller?: SupraPubDoorCaller | null;
+  caller?: SupraPubOperationCaller | null;
   deps?: SupraPubDoorDeps;
   actingLogin?: () => string;
 }
@@ -152,7 +152,7 @@ export interface SupraPubDoorContext {
 type SupraPubService = (
   env: unknown,
   input: never,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
   deps?: SupraPubDoorDeps,
 ) => unknown;
 
@@ -180,15 +180,15 @@ function defineSupraPubOperation(args: {
   output: z.ZodTypeAny;
   serviceName: string;
   service: SupraPubService;
-}): DoorDeclaration<unknown, unknown, SupraPubDoorContext> {
+}): OperationDefinition<unknown, unknown, SupraPubDoorContext> {
   const access = SUPRAPUB_OPERATION_ACCESS[args.operation];
   if (!access) {
-    throw new DoorDeclarationError(
+    throw new OperationDefinitionError(
       `suprapub operation ${args.operation}: no access declaration in operationAccess.ts`,
     );
   }
   const transport = SUPRAPUB_OPERATION_TRANSPORT[args.operation];
-  return defineDoor<unknown, unknown, SupraPubDoorContext>({
+  return defineOperation<unknown, unknown, SupraPubDoorContext>({
     capability: "suprapub",
     slug: "pub",
     operation: args.operation,
@@ -242,7 +242,7 @@ function defineSupraPubOperation(args: {
 }
 
 /** The 13 SupraPub operations, each defined ONCE (#8741). */
-export const SUPRAPUB_DOOR_DEFINITIONS: readonly DoorDeclaration<
+export const SUPRAPUB_DOOR_DEFINITIONS: readonly OperationDefinition<
   unknown,
   unknown,
   SupraPubDoorContext
@@ -412,10 +412,10 @@ export interface SupraPubDoorOperation {
   handler: (
     env: unknown,
     input: unknown,
-    caller?: SupraPubDoorCaller | null,
+    caller?: SupraPubOperationCaller | null,
     deps?: SupraPubDoorDeps,
   ) => Promise<unknown>;
-  definition: DoorDeclaration<unknown, unknown, SupraPubDoorContext>;
+  definition: OperationDefinition<unknown, unknown, SupraPubDoorContext>;
 }
 
 export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] =
@@ -513,8 +513,8 @@ export function supraPubDoorCatalogue(): SupraPubDoorCatalogue {
 }
 
 /** MCP tool metadata derived from the definitions. */
-export const SUPRAPUB_MCP_TOOL_METADATA = doorMcpToolMetadata(
-  SUPRAPUB_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
+export const SUPRAPUB_MCP_TOOL_METADATA = operationMcpToolMetadata(
+  SUPRAPUB_DOOR_DEFINITIONS as readonly AnyOperationDeclaration[],
 ).map((meta, i) => ({
   ...meta,
   scope: SUPRAPUB_DOOR_OPERATIONS[i].scope,
@@ -545,7 +545,7 @@ export const SUPRAPUB_OPERATION_REGISTRATIONS = SUPRAPUB_DOOR_OPERATIONS.map((op
 /**
  * The gateway definitions ARE the one definitions (#8741) —
  * not a projection with invented api_/mcp_ names. The one Hono
- * middleware gateway / registerDoors consume schema +
+ * middleware gateway / registerMcpOperations consume schema +
  * permission + service exactly as declared.
  */
 export const SUPRAPUB_GENERATED_DEFINITIONS = SUPRAPUB_DOOR_DEFINITIONS;
@@ -558,7 +558,7 @@ export const SUPRAPUB_GENERATED_DEFINITIONS = SUPRAPUB_DOOR_DEFINITIONS;
 export async function supraPubFeatureEnabled(
   env: unknown,
   op: { featureFlag?: string },
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ): Promise<boolean> {
   if (!op.featureFlag) return true;
   const { isFeatureEnabled } = await import("../../../config/featureFlags");
@@ -569,22 +569,22 @@ export async function supraPubFeatureEnabled(
 
 /**
  * Register every SupraPub MCP tool through the one framework
- * wrapper (registerDoors): SupraSec gate against the derived
+ * wrapper (registerMcpOperations): SupraSec gate against the derived
  * static scopes, audit-once, OTEL span — owned once by
  * SupraVia, never hand-rolled here.
  */
 export function registerSupraPubMcpTools(
   server: McpServer,
   env: unknown,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ): void {
-  registerDoors(
+  registerMcpOperations(
     server,
     env as never,
     {
       userLogin: caller?.userLogin ?? "",
       principalKind: caller?.principalKind,
     },
-    SUPRAPUB_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
+    SUPRAPUB_DOOR_DEFINITIONS as readonly AnyOperationDeclaration[],
   );
 }

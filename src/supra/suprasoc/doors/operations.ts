@@ -27,16 +27,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  projectDoorOperations,
-  readDoorInput,
-  registerDoors,
-  registerGatewayOperations,
-  type AnyDoorDeclaration,
-  type DoorDeclaration,
-  type ProjectedDoorOperation,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  registerApiOperations,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+  type OperationDefinition,
+} from "@supra/via/gateway";
+import { readDoorInput } from "../../supravia/core/doorInput";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { V2HonoEnv } from "@supra/sec";
 import type { McpScope } from "@supra/sec/authz/mcpPermissionPorts";
@@ -109,8 +107,8 @@ function defineSupraSocOperation(args: {
   input: z.ZodTypeAny;
   serviceName: string;
   run: (input: any, deps: SocDoorDeps) => Promise<unknown>;
-}): DoorDeclaration<unknown, SocOutput, SupraSocDoorContext> {
-  return defineDoor({
+}): OperationDefinition<unknown, SocOutput, SupraSocDoorContext> {
+  return defineOperation({
     capability: "suprasoc",
     slug: "soc",
     operation: args.operation,
@@ -135,7 +133,7 @@ function defineSupraSocOperation(args: {
     execution: "sync",
     audit: { event: socMcpNameFor(args.operation) },
     source: SOURCE,
-  }) as DoorDeclaration<unknown, SocOutput, SupraSocDoorContext>;
+  }) as OperationDefinition<unknown, SocOutput, SupraSocDoorContext>;
 }
 
 /** The five SupraSoc operations, each defined ONCE (#7793). */
@@ -196,13 +194,18 @@ export const SUPRASOC_DOOR_DEFINITIONS: readonly DoorDeclaration<
  * gateway registrar — computed from the definitions by the
  * SupraVia definition home, never declared here.
  */
-export type SocDoorOperation = ProjectedDoorOperation<Env, SupraSocDoorContext, SocOutput>;
+export type SocDoorOperation = OperationDefinition<unknown, SocOutput, SupraSocDoorContext> & {
+  permissionScope: string;
+  definition: OperationDefinition<unknown, SocOutput, SupraSocDoorContext>;
+};
 
-export const SUPRASOC_DOOR_OPERATIONS: readonly SocDoorOperation[] = projectDoorOperations<
-  Env,
-  SupraSocDoorContext,
-  SocOutput
->(SUPRASOC_DOOR_DEFINITIONS, (env, caller) => ({ env, caller }), socOutputSchema);
+export const SUPRASOC_DOOR_OPERATIONS: readonly SocDoorOperation[] = SUPRASOC_DOOR_DEFINITIONS.map(
+  (definition) => ({
+    ...definition,
+    permissionScope: "scope" in definition.permission ? definition.permission.scope : "mcp:write",
+    definition,
+  }),
+);
 
 /**
  * REST surface registration in the capability home (#8716
@@ -214,7 +217,7 @@ export function registerV2SupraSocRoutes(
   app: OpenAPIHono<V2HonoEnv>,
   errorSchema: z.ZodTypeAny,
 ): void {
-  registerGatewayOperations(app, SUPRASOC_DOOR_OPERATIONS, {
+  registerApiOperations(app, SUPRASOC_DOOR_DEFINITIONS as readonly AnyOperationDeclaration[], {
     tags: ["SupraSoc"],
     errorSchema,
     readInput: readDoorInput,
@@ -222,8 +225,8 @@ export function registerV2SupraSocRoutes(
 }
 
 /** MCP metadata derived from the definitions (v2 scope axis). */
-export const SUPRASOC_BIZ_MCP_TOOL_METADATA = doorMcpToolMetadata(
-  SUPRASOC_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
+export const SUPRASOC_BIZ_MCP_TOOL_METADATA = operationMcpToolMetadata(
+  SUPRASOC_DOOR_DEFINITIONS as readonly AnyOperationDeclaration[],
 );
 
 export interface SocMcpCaller {
@@ -241,11 +244,11 @@ export function registerSupraSocBizMcpTools(
   env: Env,
   caller: SocMcpCaller,
 ): void {
-  registerDoors(
+  registerMcpOperations(
     server,
     env,
     { userLogin: caller.userLogin, principalKind: caller.principalKind },
-    SUPRASOC_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
+    SUPRASOC_DOOR_DEFINITIONS as readonly AnyOperationDeclaration[],
   );
 }
 

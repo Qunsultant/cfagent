@@ -1185,7 +1185,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "Exemption is proven only: @generated/DO NOT EDIT header, "
                 "exact definition name/dir declaring "
                 "identity/operations/data/ui/test markers, or "
-                "defineDoor/defineOperation in the same file"
+                "defineOperation in the same file"
             )
         elif _definition_exact_name(path) and _missing_definition_markers(content):
             failures.append(
@@ -1297,7 +1297,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 f"(u) capability definition: hand operation registry in "
                 f"{path} ({pattern}) — declare operations once via "
-                "defineDoor/defineOperation in the capability definition "
+                "defineOperation in the capability definition "
                 "and generate API/MCP/catalogue/tests via the one CTO "
                 "pipeline (#8116/#8695/#8743); expanding or renaming a "
                 "manual registry is not a bypass, removing it passes. "

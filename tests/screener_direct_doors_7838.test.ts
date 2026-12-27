@@ -38,7 +38,7 @@ import {
   mcpInputToScreenerInput,
 } from "../src/supra/suprares/doors/screenerRoutes";
 import { screenerRoutePath } from "../src/supra/suprares/doors/screenerNames";
-import { checkPathGrammar } from "../src/supra/supravia/doors/pathGrammar";
+import { checkPathGrammar } from "../src/supra/supravia/gateway/pathGrammar";
 import { EQUITYHUB_TABS_COMPOSITION, EQUITY_SCREENER_INVENTORY, navConfigData } from "@supra/exp";
 import { PERSONA_COMPOSITIONS } from "../src/client/navConfig";
 

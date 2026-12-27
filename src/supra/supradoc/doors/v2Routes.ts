@@ -1,4 +1,4 @@
-import { readDoorInput } from "@supra/via/doors";
+import { readDoorInput } from "../../supravia/core/doorInput";
 /** SupraDoc V2 door: transport only. One core, one schema home
  * (src/supra/supradoc/doors/schema.ts) shared with the MCP door;
  * coded outcomes map to HTTP via supraDocHttpStatus — never 200 on failure. */

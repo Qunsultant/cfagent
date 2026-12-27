@@ -164,13 +164,13 @@ export const SUPRASET_SETTINGS_FAMILY_OPERATIONS: readonly SupraSetDoorOperation
   },
 ];
 
-export const SUPRASET_ALL_DOOR_OPERATIONS: readonly SupraSetDoorOperation[] = [
+export const SUPRASET_ALL_DOOR_TOOLS: readonly SupraSetDoorOperation[] = [
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRASET_SETTINGS_FAMILY_OPERATIONS,
 ];
 
 export function supraSetOperation(name: string): SupraSetDoorOperation {
-  const op = SUPRASET_ALL_DOOR_OPERATIONS.find((o) => o.name === name);
+  const op = SUPRASET_ALL_DOOR_TOOLS.find((o) => o.name === name);
   if (!op)
     throw new DetailedBusinessError(
       "FAILURE_UNEXPECTED_ERROR",
@@ -188,7 +188,7 @@ export const SUPRASET_API_ENDPOINTS: readonly string[] = SUPRASET_DOOR_OPERATION
 export const SUPRASET_MCP_TOOLS: readonly string[] = SUPRASET_DOOR_OPERATIONS.map((op) => op.name);
 
 /** v2 MCP metadata derived from the operations tables. */
-export const SUPRASET_MCP_TOOL_METADATA = SUPRASET_ALL_DOOR_OPERATIONS.map((op) => ({
+export const SUPRASET_MCP_TOOL_METADATA = SUPRASET_ALL_DOOR_TOOLS.map((op) => ({
   name: op.name,
   scope: op.scope,
   executionMode: "sync" as const,

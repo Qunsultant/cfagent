@@ -7,6 +7,12 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
+
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context) };
+};
 import { zodSchemaToJsonSchema } from "../../../../src/api/commercialSchemas";
 import { MockD1Database } from "../../../mock-d1";
 import { FakeD1Database } from "../../../helpers/fakeD1";
@@ -16,6 +22,8 @@ import type { Env } from "../../../../src/types";
 import {
   McpToolFactory,
   ListDatabaseTablesCommand,
+  GetRevenueSummaryCommand,
+  ManageCategoriesCommand,
   DraftPaymentCommand,
   ConfirmPaymentDraftCommand,
 } from "../../../../src/mcps/openaimp/commands";
@@ -305,7 +313,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
   // =========================================================================
   describe("3. GoF (Gang of Four) Patterns Implementation", () => {
     it("Command Pattern: Tool execution encapsulated with metadata and validation", async () => {
-      const draftCmd = new DraftPaymentCommand();
+      const draftCmd = payOp("draft_payment");
       const context: McpToolContext = { env: mockEnv, orm, sessionId, audit: auditMock };
 
       const draftResult = await draftCmd.execute(
@@ -324,7 +332,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       expect(draftResult.requiresConfirmation).toBe(true);
 
       // Execute Confirm Command
-      const confirmCmd = new ConfirmPaymentDraftCommand();
+      const confirmCmd = payOp("confirm_payment_draft");
       const confirmResult = await confirmCmd.execute(
         {
           draftId: draftResult.draftId,

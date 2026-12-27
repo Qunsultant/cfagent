@@ -15,7 +15,7 @@ import {
   INDEX_LIST_ADAPTER_KINDS,
   type IndexListStrategy,
 } from "@supra/tap";
-import { SUPRATAP_DOOR_OPERATIONS, indexListRefreshInputSchema } from "@supra/tap/doors";
+import { SUPRATAP_OPERATIONS, indexListRefreshInputSchema } from "@supra/tap/doors";
 import { FEED_JOB_SEEDS } from "../../../../src/supra/supratap/seeds/feedJobs";
 
 const root = new URL("../../../..", import.meta.url).pathname;
@@ -56,8 +56,8 @@ describe("#8045 parameterized index-list job", () => {
   });
 
   it("one Zod door definition generates api_/mcp_ identical remainder", () => {
-    expect(SUPRATAP_DOOR_OPERATIONS).toHaveLength(1);
-    const op = SUPRATAP_DOOR_OPERATIONS[0];
+    expect(SUPRATAP_OPERATIONS).toHaveLength(1);
+    const op = SUPRATAP_OPERATIONS[0];
     expect(op.apiName).toBe("api_tap_index_list_refresh");
     expect(op.mcpName).toBe("mcp_tap_index_list_refresh");
     expect(indexListRefreshInputSchema.parse({ operation: "index.refresh_wikipedia" })).toEqual({
