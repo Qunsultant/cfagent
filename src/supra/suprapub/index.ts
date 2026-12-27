@@ -320,6 +320,10 @@ export {
   createD1DeliveryDatasetDb,
 } from "./adapters/d1DeliveryDatasetAdapter";
 export {
+  createDeliveryDatasetPorts,
+  type DeliveryDatasetPortEnv,
+} from "./adapters/createDeliveryDatasetPorts";
+export {
   createSocialBriefStoreFromEnv,
   createSocialStoresFromEnv,
   createSocialPipelineStoresFromEnv,

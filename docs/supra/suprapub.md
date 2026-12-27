@@ -210,7 +210,13 @@ real delivery-send door `pub_send` (`POST /api/v2/pub/send`, MCP
 surfaces, Slack tenant gate + SupraSec email recipient validation,
 `deliverOnce` D1 claim before send, SupraSet pipeline-family operator
 defaults; webhook/social return explicit `not_configured` (arbitrary
-URLs never dispatched, social approval-gated). Dedicated SupraPub
+URLs never dispatched, social approval-gated). Channel dispatch is
+one Strategy per channel behind `ports/sendChannelStrategy.ts`
+(#8831), resolved through one dispatch map that refuses a duplicate
+or missing channel by name — no hand Slack/email/webhook/social
+if/else chain in the door; strategies prepare or explicitly refuse
+before any claim, and claiming/recording/retry stay in the one
+`deliverOnce` contract. Dedicated SupraPub
 panel in Platform Admin reads the doors and send-tests through the
 same door. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
 Rec #7861 own the unwired seams; Who identity home remains marker. The worker serving `/api/v2/pub/door` is internal-only (no published

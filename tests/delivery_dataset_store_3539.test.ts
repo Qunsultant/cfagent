@@ -35,7 +35,7 @@ import {
   ensureDeliveryDatasetSchema,
 } from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
-import { createDeliveryDatasetPorts } from "../src/data/createDeliveryDatasetPorts";
+import { createDeliveryDatasetPorts } from "@supra/pub";
 import { DRIZZLE_MIGRATIONS, applyMigrations, type MigrationDb } from "../src/data/migrationRunner";
 import { externalTableSql } from "../src/data/externalDdl";
 import { jobDeliveryDatasets } from "../src/data/drizzleSchema";

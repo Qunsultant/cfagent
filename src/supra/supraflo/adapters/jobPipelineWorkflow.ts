@@ -84,7 +84,7 @@ import type { FeedStepDeps } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
-import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
+import { createDeliveryDatasetPorts } from "@supra/pub/jobs";
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
 import {
