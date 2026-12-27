@@ -38065,6 +38065,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/soc/api_soc_manage_categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM. */
+    post: operations["api_soc_manage_categories"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/soc/api_soc_manage_referrals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Manage developer referral links and track click attribution in mas_referrals via DatabaseORM. */
+    post: operations["api_soc_manage_referrals"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/soc/api_soc_manage_external_ads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization. */
+    post: operations["api_soc_manage_external_ads"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/soc/api_soc_get_revenue_summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit. */
+    post: operations["api_soc_get_revenue_summary"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/soc/api_soc_manage_tenants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result. */
+    post: operations["api_soc_manage_tenants"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/supradoc/generate": {
     parameters: {
       query?: never;
@@ -52519,6 +52604,382 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_soc_manage_categories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /**
+           * @description Category operation
+           * @enum {string}
+           */
+          action: "list" | "create" | "update" | "delete";
+          /** @description Category ID */
+          id?: string;
+          /** @description Category name */
+          name?: string;
+          /** @description Category slug */
+          slug?: string;
+          /** @description Category icon */
+          icon?: string;
+          /** @description Category description */
+          description?: string;
+          /** @description Sort priority order */
+          sortOrder?: number;
+          /** @description Whether the category is active */
+          isActive?: boolean;
+          /** @description Per-call contract variant */
+          mode?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_soc_manage_referrals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /**
+           * @description Referrals operation
+           * @enum {string}
+           */
+          action: "list" | "create" | "track_click" | "delete";
+          /** @description Referral ID */
+          id?: string;
+          /** @description Service or tool title */
+          title?: string;
+          /** @description Destination referral URL */
+          url?: string;
+          /** @description Associated category name */
+          category?: string;
+          /** @description Reward bonus offer text */
+          rewardText?: string;
+          /** @description Per-call contract variant */
+          mode?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Manage developer referral links and track click attribution in mas_referrals via DatabaseORM. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_soc_manage_external_ads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /**
+           * @description Ad operation
+           * @enum {string}
+           */
+          action: "list" | "create" | "update" | "impression" | "click";
+          /** @description Ad placement ID */
+          id?: string;
+          /** @description Campaign title */
+          title?: string;
+          /** @description Placement name */
+          name?: string;
+          /**
+           * @description Ad network partner
+           * @enum {string}
+           */
+          network?: "ethicalads" | "carbon" | "adsense" | "direct" | "google" | "amazon";
+          /**
+           * @description Placement slot
+           * @enum {string}
+           */
+          placement?: "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar";
+          /** @description Promotional copy */
+          tagline?: string;
+          /** @description Destination URL */
+          targetUrl?: string;
+          /** @description Button text */
+          ctaText?: string;
+          /** @description CPM rate */
+          cpmRate?: number;
+          /** @description CPC rate */
+          cpcRate?: number;
+          /** @description Whether the ad is active */
+          isActive?: boolean;
+          /** @description Per-call contract variant */
+          mode?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_soc_get_revenue_summary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": Record<string, unknown>;
+      };
+    };
+    responses: {
+      /** @description Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_soc_manage_tenants: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /**
+           * @description Tenant administration operation (the six BizCopilot tenant activities)
+           * @enum {string}
+           */
+          action: "list" | "create" | "detail" | "settings-read" | "settings-update" | "membership-write-refused";
+          /** @description Tenant id — required for every action except list. When it is missing, ask the user for it instead of calling without it. */
+          tenantId?: string;
+          /** @description User id for membership-write-refused (the member the write names). */
+          userId?: string;
+          /** @description Settings-update: turn ads on/off for the tenant. */
+          adsEnabled?: boolean;
+          /** @description Settings-update: turn auto-refresh on/off for the tenant. */
+          autoRefreshEnabled?: boolean;
+          /** @description Settings-update: auto-refresh interval in seconds. */
+          autoRefreshIntervalS?: number;
+          /** @description Settings-update: data provider id. Known: alpaca, etrade, public, yahoo, nasdaq. An unknown id refuses by name. */
+          dataProviderId?: string;
+          /** @description Settings-update: broker id. Known: alpaca, etrade, public, tastytrade. An unknown id refuses by name. */
+          brokerId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result. */
       200: {
         headers: {
           [name: string]: unknown;
