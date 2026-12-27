@@ -1,7 +1,5 @@
 # CI/CD machinery reference
 
-SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
-
 Client-graph gate (#8912): required `client-graph` full-verification step runs `tests/client_graph_no_node_8328.test.ts`, reading client import allow/block lists from `clientImports` in `config/full-verification.json` (block wins, `@supra/*` default-deny; add/remove entries config-only, no code change).
 
 **Companion to [`gitops.md`](../../../agents/gitops.md).** gitops.md is the rulebook — what
@@ -593,5 +591,7 @@ Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
 
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
+
+SupraOps QA format step: `scripts/supraops/format-check.mjs` runs Prettier `--check` on changed code/config files, applying `config/prettierignore` mechanically. A pre-existing unformatted file touched only for a small defect fix is listed in `config/prettierignore` with its reason (#8682, #8698, #8954) instead of forcing a whole-file reformat that buries the fix and re-adds legacy lines as added lines for trusted Policy Gate checks; the entry is removed in the slice that reformats that file.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
