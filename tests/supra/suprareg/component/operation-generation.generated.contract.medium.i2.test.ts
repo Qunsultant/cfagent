@@ -157,7 +157,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
-      join(process.cwd(), "scripts", "generate-operations.mjs"),
+      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
       "utf8",
     );
     expect(generator).toContain("scanDefinitionRegistries");
