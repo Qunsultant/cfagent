@@ -483,6 +483,25 @@ bracket forms. Check (w) derives the residency census outside
 `config/residency.json`, trusted-base read): never up, strictly
 down on capability-code PRs until zero.
 
+Archive convergence (owner 2026-12-27, SupraOne #8287): Policy
+Gate check (z) makes archive/deprecate proof mechanical in the
+existing gate — every archive entry a PR adds, renames to, or
+modifies carries the canonical `superseded-by: <path>` marker
+naming a successor that exists on head and is itself live (not
+archived/deprecated), and `archive/archive/**` double-archive
+copies are rejected. The derived census (successorLess,
+deprecatedSuccessor, doubleArchive; same definitions as
+`scripts/ci/archive-census.mjs`, which now also ratchets
+doubleArchive in SupraOps QA) never increases base->head, counts
+derived from both trees so no stored baseline can be raised in
+the same PR to pass. Successor-less debt only shrinks toward
+zero; untouched legacy entries are census debt, touched entries
+must be proven in the touching PR. An archive rename of a manual
+test is not a retired manual for check (r): the PR Generation line
+must not name the archive-renamed test as retired (pr-preflight
+fails it named); retirement counts only deletion or
+rename-to-generated with assertions carried into the family.
+
 Manual census ratchet (#8643): Policy Gate check (r) derives the
 manual-test census (total + per-family) from the tree at base and
 head — net/per-family manual growth fails named with counts,

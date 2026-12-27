@@ -44,6 +44,8 @@ src/client/restEndpointsData.ts
 # Gate (i) rename pairing (#8716); remove in the slice that reformats it.
 src/supra/supravia/core/doorInput.ts
 archive/tests/pr_closure_watchdog_5741.deprecated.ts
+# Archive copy kept identical to retired manual test for successor proof (#8961).
+archive/tests/legacy_archive_evidence_8142.test.deprecated.ts
 # Pre-existing unformatted scripts touched by #8829 only for repo-root
 # path anchoring; whole-file reformat is churn outside the bug fix.
 # Remove each entry in the slice that reformats that file.
