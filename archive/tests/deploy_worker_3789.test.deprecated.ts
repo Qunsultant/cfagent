@@ -1,5 +1,6 @@
+// @deprecated superseded-by: tests/ci/deploy/deploy_replay_test.mjs (#8758 slice 4)
 /**
- * Tests for scripts/ci/deploy-worker.mjs (Issue #3789 / #3814).
+ * Tests for scripts/ci/deploy/worker.mjs (Issue #3789 / #3814).
  *
  * Verifies that:
  * 1. stripContainersConfig cleanly removes the "containers" configuration from wrangler.jsonc
@@ -12,7 +13,7 @@ import { readFileSync } from "node:fs";
 import {
   stripContainersConfig,
   isContainersForbiddenError,
-} from "../scripts/ci/deploy-worker.mjs";
+} from "../scripts/ci/deploy/worker.mjs";
 
 function stripJsoncComments(src: string): string {
   let out = "";

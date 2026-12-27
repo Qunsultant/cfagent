@@ -17,7 +17,12 @@ from pr_closure.classify_evolved import evolved_covered
 from pr_closure.classify_import import import_clause
 
 
-def classify_delta(path, patch, merge_texts, base_text=""):
+def classify_delta(path, patch, merge_texts, base_text="",
+                   added_only=False, old_head_text=""):
+    # Added-only (#8878): every old added line covered in the
+    # successor merge tree; removed lines not judged (composed
+    # delta retained successor/main evolution). Deletion-only
+    # delta is never covered by this mode.
     hunks = parse_hunks(patch)
     if not merge_texts:
         return None
@@ -58,6 +63,8 @@ def classify_delta(path, patch, merge_texts, base_text=""):
     lines_total = len(all_added) + len(all_removed)
     if lines_total == 0:
         return None
+    if added_only and not all_added:
+        return None
 
     absent_symbols = set()
 
@@ -68,6 +75,11 @@ def classify_delta(path, patch, merge_texts, base_text=""):
             "evidence": (
                 f"{kind}: all {len(hunks)} old-delta hunk(s) "
                 f"({lines_total} substantive delta lines) {detail}"
+                + (
+                    "; added-lines only, removed lines retained "
+                    "by successor/main evolution not judged"
+                    if added_only else ""
+                )
             ),
             "hunks_total": len(hunks),
             "hunks_covered": len(hunks),
@@ -76,7 +88,8 @@ def classify_delta(path, patch, merge_texts, base_text=""):
         }
 
     outcome = import_clause(
-        hunks, all_added, all_removed, imported, merge_text, merge_lines,
+        hunks, all_added, [] if added_only else all_removed,
+        imported, merge_text, merge_lines,
         result, absent_symbols,
     )
     if outcome is False:
@@ -87,7 +100,8 @@ def classify_delta(path, patch, merge_texts, base_text=""):
     # Clause 4: census/count-only delta, same key, value may differ.
     census_keys = []
     census_only = True
-    for line in all_added + all_removed:
+    for line in (all_added if added_only
+                 else all_added + all_removed):
         key = census_key(line)
         if not key:
             census_only = False
@@ -105,6 +119,13 @@ def classify_delta(path, patch, merge_texts, base_text=""):
     if not evolved_covered(
         hunks, merge_text, merge_lines, base_lines, imported,
         merge_census_keys, absent_symbols,
+        added_only=added_only,
+        old_head_lines=(
+            Counter(
+                line.strip()
+                for line in (old_head_text or "").splitlines()
+            ) if added_only else None
+        ),
     ):
         return None
     return result(

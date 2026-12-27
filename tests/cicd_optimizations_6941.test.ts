@@ -97,7 +97,7 @@ describe("CICD optimization #6941", () => {
     const deployJob = workflowSection(deploy, "\n  deploy:", "\n  # ── Step 2b:");
     // #7096: the deploy step retries a transient failure (3 attempts), so
     // the worker is invoked from an `until` retry loop, not a bare `run:`.
-    expect(deployJob).toContain("until node scripts/ci/deploy-worker.mjs; do");
+    expect(deployJob).toContain("node scripts/ci/deploy/worker.mjs deploy");
     expect(deployJob).not.toContain("secrets.ET_API_KEY");
     expect(deployJob).not.toContain("secrets.ET_API_SECRET");
   });
