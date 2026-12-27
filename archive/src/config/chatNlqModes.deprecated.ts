@@ -1,3 +1,4 @@
+// superseded-by: src/config/chatNlqModes.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #2488 — ONE runtime config switch for the NLQ tool's
  * presence in the CHAT TURN, in the PAYMENTS_FLOW_MODE (#1711) /
