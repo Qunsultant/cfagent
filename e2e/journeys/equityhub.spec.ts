@@ -22,17 +22,12 @@ const cookie = process.env.LIVE_PROOF_COOKIE;
 
 test.describe("equityhub journey (#8800)", () => {
   test.beforeEach(async ({ context }) => {
-    expect(
-      cookie,
-      "LIVE_PROOF_COOKIE session required — fail closed, never skip",
-    ).toBeTruthy();
+    expect(cookie, "LIVE_PROOF_COOKIE session required — fail closed, never skip").toBeTruthy();
     const [name, ...rest] = (cookie as string).split("=");
     await context.addCookies([{ name, value: rest.join("="), url: base }]);
   });
 
-  test("role menus + Ctrl+K all EquityHub subtypes reachable", async ({
-    page,
-  }) => {
+  test("role menus + Ctrl+K all EquityHub subtypes reachable", async ({ page }) => {
     await page.goto(`${base}/?tab=equity-hub`);
     await expect(page.getByText(/Equity Hub|Stocks/).first()).toBeVisible();
     await page.keyboard.press("Control+k");
@@ -53,9 +48,7 @@ test.describe("equityhub journey (#8800)", () => {
     }
   });
 
-  test("Run Yahoo-only scanned>0 or exact coded error verbatim", async ({
-    page,
-  }) => {
+  test("Run Yahoo-only scanned>0 or exact coded error verbatim", async ({ page }) => {
     await page.goto(`${base}/?tab=stock-screener-v2`);
     const run = page.getByRole("button", { name: /run/i }).first();
     await expect(run).toBeVisible();
@@ -63,9 +56,7 @@ test.describe("equityhub journey (#8800)", () => {
     const outcome = page.getByText(/scanned|error|credit|subscribe/i).first();
     await expect(outcome).toBeVisible({ timeout: 120_000 });
     const text = (await outcome.textContent()) ?? "";
-    const scanned = Number(
-      text.match(/([\d,]+)\s+scanned/)?.[1]?.replace(/,/g, "") ?? "0",
-    );
+    const scanned = Number(text.match(/([\d,]+)\s+scanned/)?.[1]?.replace(/,/g, "") ?? "0");
     const coded = /[A-Z][A-Z0-9_]{3,}/.test(text);
     expect(
       scanned > 0 || coded,
@@ -74,9 +65,7 @@ test.describe("equityhub journey (#8800)", () => {
     expect(text).not.toMatch(/try again later/i);
   });
 
-  test("persona denial: consumer direct platform call denied + audited", async ({
-    request,
-  }) => {
+  test("persona denial: consumer direct platform call denied + audited", async ({ request }) => {
     const res = await request.post(`${base}/api/v2/mcp/catalog`, {
       headers: { Cookie: cookie as string },
       failOnStatusCode: false,

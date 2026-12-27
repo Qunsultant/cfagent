@@ -1,341 +1,77 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Option strategies</title>
-    <style>
-      body {
-        font:
-          16px/1.5 system-ui,
-          sans-serif;
-        max-width: 640px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        color: #0f172a;
-      }
-      h1 {
-        margin-bottom: 0.25rem;
-      }
-      .tag {
-        display: inline-block;
-        padding: 0.1rem 0.5rem;
-        margin: 0 0.25rem 0.25rem 0;
-        border-radius: 4px;
-        background: #e2e8f0;
-        font-size: 0.85rem;
-      }
-      a {
-        color: #0369a1;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>Option strategies</h1>
-    <ul>
-      <li>
-        <a href="./bear_call_ladder.html">Bear Call Ladder</a> &mdash; Sell 1
-        lower call, buy 1 middle call, buy 1 higher call; upside breakout play.
-      </li>
-      <li>
-        <a href="./big_lizard.html">Big Lizard</a> &mdash; Short straddle plus
-        long OTM call above.
-      </li>
-      <li>
-        <a href="./box_spread.html">Box Spread</a> &mdash; Bull call spread plus
-        bear put spread on the same strikes (long box).
-      </li>
-      <li>
-        <a href="./broken_wing_butterfly.html">Broken-Wing Butterfly</a> &mdash;
-        1 / -2 / 1 butterfly with unequal wings (call and put forms).
-      </li>
-      <li>
-        <a href="./bull_put_ladder.html">Bull Put Ladder</a> &mdash; Sell 1
-        higher put, buy 1 middle put, buy 1 lower put; downside breakout play.
-      </li>
-      <li>
-        <a href="./call_backspread.html">Call Backspread</a> &mdash; Sell 1
-        lower call, buy 2 higher calls.
-      </li>
-      <li>
-        <a href="./call_calendar.html">Call Calendar Spread</a> &mdash; Sell
-        near call, buy far call at the same strike.
-      </li>
-      <li>
-        <a href="./call_credit_spread.html">Call Credit Spread</a> &mdash; Sell
-        lower call, buy higher call.
-      </li>
-      <li>
-        <a href="./call_debit_spread.html">Call Debit Spread</a> &mdash; Buy
-        lower call, sell higher call.
-      </li>
-      <li>
-        <a href="./call_diagonal.html">Call Diagonal Spread</a> &mdash; Buy far
-        call at lower strike, sell near call at higher strike.
-      </li>
-      <li>
-        <a href="./call_ladder.html">Call Ladder</a> &mdash; Buy lower call,
-        sell two higher calls at different strikes; unlimited upside risk.
-      </li>
-      <li>
-        <a href="./call_ratio_spread.html">Ratio Call Spread</a> &mdash; Buy 1
-        lower call, sell 2 higher calls; unlimited upside risk.
-      </li>
-      <li>
-        <a href="./call_ratio_write.html">Call Ratio Write</a> &mdash; Long 100
-        shares plus two short calls; one call is uncovered.
-      </li>
-      <li>
-        <a href="./cash_secured_put.html">Cash-Secured Put</a> &mdash; Sell one
-        put backed by cash for assignment; risk is strike minus premium.
-      </li>
-      <li>
-        <a href="./conversion.html">Conversion</a> &mdash; Long 100 shares, long
-        put, short call at the same strike.
-      </li>
-      <li>
-        <a href="./covered_call.html">Covered Call</a> &mdash; Long 100 shares
-        plus one short call.
-      </li>
-      <li>
-        <a href="./covered_put.html">Covered Put</a> &mdash; Short 100 shares
-        plus one short put; unlimited upside risk.
-      </li>
-      <li>
-        <a href="./covered_short_straddle.html">Covered Short Straddle</a>
-        &mdash; Long 100 shares plus short straddle (short call + short put at
-        same strike).
-      </li>
-      <li>
-        <a href="./covered_strangle.html">Covered Strangle</a> &mdash; Long 100
-        shares, short put below, short call above.
-      </li>
-      <li>
-        <a href="./double_calendar.html">Double Calendar Spread</a> &mdash; Put
-        calendar below plus call calendar above.
-      </li>
-      <li>
-        <a href="./double_diagonal.html">Double Diagonal Spread</a> &mdash; Put
-        diagonal below plus call diagonal above.
-      </li>
-      <li>
-        <a href="./inverse_call_broken_wing.html">Inverse Call Broken Wing</a>
-        &mdash; Sell 1 lower call, buy 2 middle calls, sell 1 higher call with
-        unequal wings.
-      </li>
-      <li>
-        <a href="./inverse_put_broken_wing.html">Inverse Put Broken Wing</a>
-        &mdash; Sell 1 lower put, buy 2 middle puts, sell 1 higher put with
-        unequal wings.
-      </li>
-      <li>
-        <a href="./iron_butterfly.html">Iron Butterfly</a> &mdash; Short
-        straddle with long wings (equal widths).
-      </li>
-      <li>
-        <a href="./iron_condor.html">Iron Condor</a> &mdash; Put credit spread
-        plus call credit spread.
-      </li>
-      <li>
-        <a href="./iron_condor_unbalanced.html">Unbalanced Iron Condor</a>
-        &mdash; Asymmetric iron condor with wider put wing or wider call wing
-        aligned with macro drift.
-      </li>
-      <li>
-        <a href="./jade_lizard.html">Jade Lizard</a> &mdash; Short put plus
-        short call spread above.
-      </li>
-      <li>
-        <a href="./jelly_roll.html">Jelly Roll</a> &mdash; Synthetic long stock
-        at the near expiry against synthetic short stock at the far expiry, same
-        strike (ported from the client strategy library — the one structure it
-        had that the registry lacked).
-      </li>
-      <li>
-        <a href="./leaps_call.html">LEAPS Call</a> &mdash; Long call with at
-        least 365 DTE (stock replacement).
-      </li>
-      <li>
-        <a href="./leaps_put.html">LEAPS Put</a> &mdash; Long put with at least
-        365 DTE.
-      </li>
-      <li>
-        <a href="./long_call_butterfly.html">Long Call Butterfly</a> &mdash; Buy
-        1 / sell 2 / buy 1 calls with equal wings.
-      </li>
-      <li>
-        <a href="./long_call_condor.html">Long Call Condor</a> &mdash; Buy outer
-        calls, sell inner calls, equal wings.
-      </li>
-      <li>
-        <a href="./long_guts.html">Long Guts</a> &mdash; Buy in-the-money call
-        and put (call strike below put strike).
-      </li>
-      <li>
-        <a href="./long_put.html">Long Put</a> &mdash; Buy one put; defined
-        risk, large downside payoff.
-      </li>
-      <li>
-        <a href="./long_put_butterfly.html">Long Put Butterfly</a> &mdash; Buy 1
-        / sell 2 / buy 1 puts with equal wings.
-      </li>
-      <li>
-        <a href="./long_put_condor.html">Long Put Condor</a> &mdash; Buy outer
-        puts, sell inner puts, equal wings.
-      </li>
-      <li>
-        <a href="./long_straddle.html">Long Straddle</a> &mdash; Buy call and
-        put at the same strike.
-      </li>
-      <li>
-        <a href="./long_strangle.html">Long Strangle</a> &mdash; Buy lower put
-        and higher call.
-      </li>
-      <li>
-        <a href="./poor_mans_covered_call.html">Poor Man&#39;s Covered Call</a>
-        &mdash; Deep ITM far-dated call (180+ DTE) financed by a near-dated OTM
-        short call.
-      </li>
-      <li>
-        <a href="./poor_mans_covered_put.html">Poor Man&#39;s Covered Put</a>
-        &mdash; Deep ITM far-dated put (180+ DTE) financed by a near-dated OTM
-        short put.
-      </li>
-      <li>
-        <a href="./protective_call.html">Protective Call</a> &mdash; Short 100
-        shares plus one long call.
-      </li>
-      <li>
-        <a href="./protective_collar.html">Protective Collar</a> &mdash; Long
-        100 shares, long put below, short call above.
-      </li>
-      <li>
-        <a href="./protective_put.html">Protective Put</a> &mdash; Long 100
-        shares plus one long put.
-      </li>
-      <li>
-        <a href="./put_backspread.html">Put Backspread</a> &mdash; Sell 1 higher
-        put, buy 2 lower puts.
-      </li>
-      <li>
-        <a href="./put_calendar.html">Put Calendar Spread</a> &mdash; Sell near
-        put, buy far put at the same strike.
-      </li>
-      <li>
-        <a href="./put_credit_spread.html">Put Credit Spread</a> &mdash; Sell
-        higher put, buy lower put.
-      </li>
-      <li>
-        <a href="./put_debit_spread.html">Put Debit Spread</a> &mdash; Buy
-        higher put, sell lower put.
-      </li>
-      <li>
-        <a href="./put_diagonal.html">Put Diagonal Spread</a> &mdash; Buy far
-        put at higher strike, sell near put at lower strike.
-      </li>
-      <li>
-        <a href="./put_ladder.html">Put Ladder</a> &mdash; Buy higher put, sell
-        two lower puts at different strikes.
-      </li>
-      <li>
-        <a href="./put_ratio_spread.html">Ratio Put Spread</a> &mdash; Buy 1
-        higher put, sell 2 lower puts.
-      </li>
-      <li>
-        <a href="./put_ratio_write.html">Put Ratio Write</a> &mdash; Short 100
-        shares plus two short puts.
-      </li>
-      <li>
-        <a href="./reverse_conversion.html">Reverse Conversion</a> &mdash; Short
-        100 shares, short put, long call at the same strike.
-      </li>
-      <li>
-        <a href="./reverse_iron_butterfly.html">Reverse Iron Butterfly</a>
-        &mdash; Long straddle with short wings (equal widths).
-      </li>
-      <li>
-        <a href="./reverse_iron_condor.html">Reverse Iron Condor</a> &mdash; Put
-        debit spread plus call debit spread.
-      </li>
-      <li>
-        <a href="./reverse_jade_lizard.html">Reverse Jade Lizard</a> &mdash;
-        Short OTM call plus bull put spread below; eliminates downside risk when
-        net credit exceeds put spread width.
-      </li>
-      <li>
-        <a href="./risk_reversal.html">Risk Reversal</a> &mdash; Bullish form:
-        short OTM put financing a long OTM call. Bearish form: long OTM put
-        financed by a short OTM call (the client library&#39;s Short Combo).
-      </li>
-      <li>
-        <a href="./seagull.html">Seagull</a> &mdash; Bullish seagull: long call
-        spread financed by a short put below.
-      </li>
-      <li>
-        <a href="./short_box_spread.html">Short Box Spread</a> &mdash; Reverse
-        of the long box (synthetic borrowing).
-      </li>
-      <li>
-        <a href="./short_call.html">Short Call</a> &mdash; Sell one naked call;
-        unlimited upside risk.
-      </li>
-      <li>
-        <a href="./short_call_butterfly.html">Short Call Butterfly</a> &mdash;
-        Sell 1 / buy 2 / sell 1 calls with equal wings.
-      </li>
-      <li>
-        <a href="./short_call_condor.html">Short Call Condor</a> &mdash; Sell
-        outer calls, buy inner calls, equal wings.
-      </li>
-      <li>
-        <a href="./short_guts.html">Short Guts</a> &mdash; Sell in-the-money
-        call and put; unlimited risk.
-      </li>
-      <li>
-        <a href="./short_put_butterfly.html">Short Put Butterfly</a> &mdash;
-        Sell 1 / buy 2 / sell 1 puts with equal wings.
-      </li>
-      <li>
-        <a href="./short_put_condor.html">Short Put Condor</a> &mdash; Sell
-        outer puts, buy inner puts, equal wings.
-      </li>
-      <li>
-        <a href="./short_straddle.html">Short Straddle</a> &mdash; Sell call and
-        put at the same strike; unlimited risk.
-      </li>
-      <li>
-        <a href="./short_strangle.html">Short Strangle</a> &mdash; Sell lower
-        put and higher call; unlimited risk.
-      </li>
-      <li>
-        <a href="./skip_strike_butterfly.html">Skip-Strike Butterfly</a> &mdash;
-        Butterfly where one wing skips a strike (one wing is exactly twice the
-        other).
-      </li>
-      <li>
-        <a href="./strap.html">Strap</a> &mdash; Buy 2 ATM calls and 1 ATM put;
-        volatility play with bullish bias.
-      </li>
-      <li>
-        <a href="./strip.html">Strip</a> &mdash; Buy 1 ATM call and 2 ATM puts;
-        volatility play with bearish bias.
-      </li>
-      <li>
-        <a href="./synthetic_long_stock.html">Synthetic Long Stock</a> &mdash;
-        Long call plus short put at the same strike.
-      </li>
-      <li>
-        <a href="./synthetic_short_stock.html">Synthetic Short Stock</a> &mdash;
-        Short call plus long put at the same strike; unlimited upside risk.
-      </li>
-      <li>
-        <a href="./unbalanced_butterfly.html">Unbalanced Butterfly</a> &mdash;
-        Ratio butterfly with uneven quantities: 1 / -3 / 2 (call and put forms).
-      </li>
-      <li>
-        <a href="./unbalanced_condor.html">Unbalanced Condor</a> &mdash; Condor
-        with unequal wing widths (call and put forms).
-      </li>
-    </ul>
-  </body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Option strategies</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;color:#0f172a}h1{margin-bottom:.25rem}.tag{display:inline-block;padding:.1rem .5rem;margin:0 .25rem .25rem 0;border-radius:4px;background:#e2e8f0;font-size:.85rem}a{color:#0369a1}</style></head>
+<body><h1>Option strategies</h1><ul>
+<li><a href="./bear_call_ladder.html">Bear Call Ladder</a> &mdash; Sell 1 lower call, buy 1 middle call, buy 1 higher call; upside breakout play.</li>
+<li><a href="./big_lizard.html">Big Lizard</a> &mdash; Short straddle plus long OTM call above.</li>
+<li><a href="./box_spread.html">Box Spread</a> &mdash; Bull call spread plus bear put spread on the same strikes (long box).</li>
+<li><a href="./broken_wing_butterfly.html">Broken-Wing Butterfly</a> &mdash; 1 / -2 / 1 butterfly with unequal wings (call and put forms).</li>
+<li><a href="./bull_put_ladder.html">Bull Put Ladder</a> &mdash; Sell 1 higher put, buy 1 middle put, buy 1 lower put; downside breakout play.</li>
+<li><a href="./call_backspread.html">Call Backspread</a> &mdash; Sell 1 lower call, buy 2 higher calls.</li>
+<li><a href="./call_calendar.html">Call Calendar Spread</a> &mdash; Sell near call, buy far call at the same strike.</li>
+<li><a href="./call_credit_spread.html">Call Credit Spread</a> &mdash; Sell lower call, buy higher call.</li>
+<li><a href="./call_debit_spread.html">Call Debit Spread</a> &mdash; Buy lower call, sell higher call.</li>
+<li><a href="./call_diagonal.html">Call Diagonal Spread</a> &mdash; Buy far call at lower strike, sell near call at higher strike.</li>
+<li><a href="./call_ladder.html">Call Ladder</a> &mdash; Buy lower call, sell two higher calls at different strikes; unlimited upside risk.</li>
+<li><a href="./call_ratio_spread.html">Ratio Call Spread</a> &mdash; Buy 1 lower call, sell 2 higher calls; unlimited upside risk.</li>
+<li><a href="./call_ratio_write.html">Call Ratio Write</a> &mdash; Long 100 shares plus two short calls; one call is uncovered.</li>
+<li><a href="./cash_secured_put.html">Cash-Secured Put</a> &mdash; Sell one put backed by cash for assignment; risk is strike minus premium.</li>
+<li><a href="./conversion.html">Conversion</a> &mdash; Long 100 shares, long put, short call at the same strike.</li>
+<li><a href="./covered_call.html">Covered Call</a> &mdash; Long 100 shares plus one short call.</li>
+<li><a href="./covered_put.html">Covered Put</a> &mdash; Short 100 shares plus one short put; unlimited upside risk.</li>
+<li><a href="./covered_short_straddle.html">Covered Short Straddle</a> &mdash; Long 100 shares plus short straddle (short call + short put at same strike).</li>
+<li><a href="./covered_strangle.html">Covered Strangle</a> &mdash; Long 100 shares, short put below, short call above.</li>
+<li><a href="./double_calendar.html">Double Calendar Spread</a> &mdash; Put calendar below plus call calendar above.</li>
+<li><a href="./double_diagonal.html">Double Diagonal Spread</a> &mdash; Put diagonal below plus call diagonal above.</li>
+<li><a href="./inverse_call_broken_wing.html">Inverse Call Broken Wing</a> &mdash; Sell 1 lower call, buy 2 middle calls, sell 1 higher call with unequal wings.</li>
+<li><a href="./inverse_put_broken_wing.html">Inverse Put Broken Wing</a> &mdash; Sell 1 lower put, buy 2 middle puts, sell 1 higher put with unequal wings.</li>
+<li><a href="./iron_butterfly.html">Iron Butterfly</a> &mdash; Short straddle with long wings (equal widths).</li>
+<li><a href="./iron_condor.html">Iron Condor</a> &mdash; Put credit spread plus call credit spread.</li>
+<li><a href="./iron_condor_unbalanced.html">Unbalanced Iron Condor</a> &mdash; Asymmetric iron condor with wider put wing or wider call wing aligned with macro drift.</li>
+<li><a href="./jade_lizard.html">Jade Lizard</a> &mdash; Short put plus short call spread above.</li>
+<li><a href="./jelly_roll.html">Jelly Roll</a> &mdash; Synthetic long stock at the near expiry against synthetic short stock at the far expiry, same strike (ported from the client strategy library — the one structure it had that the registry lacked).</li>
+<li><a href="./leaps_call.html">LEAPS Call</a> &mdash; Long call with at least 365 DTE (stock replacement).</li>
+<li><a href="./leaps_put.html">LEAPS Put</a> &mdash; Long put with at least 365 DTE.</li>
+<li><a href="./long_call_butterfly.html">Long Call Butterfly</a> &mdash; Buy 1 / sell 2 / buy 1 calls with equal wings.</li>
+<li><a href="./long_call_condor.html">Long Call Condor</a> &mdash; Buy outer calls, sell inner calls, equal wings.</li>
+<li><a href="./long_guts.html">Long Guts</a> &mdash; Buy in-the-money call and put (call strike below put strike).</li>
+<li><a href="./long_put.html">Long Put</a> &mdash; Buy one put; defined risk, large downside payoff.</li>
+<li><a href="./long_put_butterfly.html">Long Put Butterfly</a> &mdash; Buy 1 / sell 2 / buy 1 puts with equal wings.</li>
+<li><a href="./long_put_condor.html">Long Put Condor</a> &mdash; Buy outer puts, sell inner puts, equal wings.</li>
+<li><a href="./long_straddle.html">Long Straddle</a> &mdash; Buy call and put at the same strike.</li>
+<li><a href="./long_strangle.html">Long Strangle</a> &mdash; Buy lower put and higher call.</li>
+<li><a href="./poor_mans_covered_call.html">Poor Man&#39;s Covered Call</a> &mdash; Deep ITM far-dated call (180+ DTE) financed by a near-dated OTM short call.</li>
+<li><a href="./poor_mans_covered_put.html">Poor Man&#39;s Covered Put</a> &mdash; Deep ITM far-dated put (180+ DTE) financed by a near-dated OTM short put.</li>
+<li><a href="./protective_call.html">Protective Call</a> &mdash; Short 100 shares plus one long call.</li>
+<li><a href="./protective_collar.html">Protective Collar</a> &mdash; Long 100 shares, long put below, short call above.</li>
+<li><a href="./protective_put.html">Protective Put</a> &mdash; Long 100 shares plus one long put.</li>
+<li><a href="./put_backspread.html">Put Backspread</a> &mdash; Sell 1 higher put, buy 2 lower puts.</li>
+<li><a href="./put_calendar.html">Put Calendar Spread</a> &mdash; Sell near put, buy far put at the same strike.</li>
+<li><a href="./put_credit_spread.html">Put Credit Spread</a> &mdash; Sell higher put, buy lower put.</li>
+<li><a href="./put_debit_spread.html">Put Debit Spread</a> &mdash; Buy higher put, sell lower put.</li>
+<li><a href="./put_diagonal.html">Put Diagonal Spread</a> &mdash; Buy far put at higher strike, sell near put at lower strike.</li>
+<li><a href="./put_ladder.html">Put Ladder</a> &mdash; Buy higher put, sell two lower puts at different strikes.</li>
+<li><a href="./put_ratio_spread.html">Ratio Put Spread</a> &mdash; Buy 1 higher put, sell 2 lower puts.</li>
+<li><a href="./put_ratio_write.html">Put Ratio Write</a> &mdash; Short 100 shares plus two short puts.</li>
+<li><a href="./reverse_conversion.html">Reverse Conversion</a> &mdash; Short 100 shares, short put, long call at the same strike.</li>
+<li><a href="./reverse_iron_butterfly.html">Reverse Iron Butterfly</a> &mdash; Long straddle with short wings (equal widths).</li>
+<li><a href="./reverse_iron_condor.html">Reverse Iron Condor</a> &mdash; Put debit spread plus call debit spread.</li>
+<li><a href="./reverse_jade_lizard.html">Reverse Jade Lizard</a> &mdash; Short OTM call plus bull put spread below; eliminates downside risk when net credit exceeds put spread width.</li>
+<li><a href="./risk_reversal.html">Risk Reversal</a> &mdash; Bullish form: short OTM put financing a long OTM call. Bearish form: long OTM put financed by a short OTM call (the client library&#39;s Short Combo).</li>
+<li><a href="./seagull.html">Seagull</a> &mdash; Bullish seagull: long call spread financed by a short put below.</li>
+<li><a href="./short_box_spread.html">Short Box Spread</a> &mdash; Reverse of the long box (synthetic borrowing).</li>
+<li><a href="./short_call.html">Short Call</a> &mdash; Sell one naked call; unlimited upside risk.</li>
+<li><a href="./short_call_butterfly.html">Short Call Butterfly</a> &mdash; Sell 1 / buy 2 / sell 1 calls with equal wings.</li>
+<li><a href="./short_call_condor.html">Short Call Condor</a> &mdash; Sell outer calls, buy inner calls, equal wings.</li>
+<li><a href="./short_guts.html">Short Guts</a> &mdash; Sell in-the-money call and put; unlimited risk.</li>
+<li><a href="./short_put_butterfly.html">Short Put Butterfly</a> &mdash; Sell 1 / buy 2 / sell 1 puts with equal wings.</li>
+<li><a href="./short_put_condor.html">Short Put Condor</a> &mdash; Sell outer puts, buy inner puts, equal wings.</li>
+<li><a href="./short_straddle.html">Short Straddle</a> &mdash; Sell call and put at the same strike; unlimited risk.</li>
+<li><a href="./short_strangle.html">Short Strangle</a> &mdash; Sell lower put and higher call; unlimited risk.</li>
+<li><a href="./skip_strike_butterfly.html">Skip-Strike Butterfly</a> &mdash; Butterfly where one wing skips a strike (one wing is exactly twice the other).</li>
+<li><a href="./strap.html">Strap</a> &mdash; Buy 2 ATM calls and 1 ATM put; volatility play with bullish bias.</li>
+<li><a href="./strip.html">Strip</a> &mdash; Buy 1 ATM call and 2 ATM puts; volatility play with bearish bias.</li>
+<li><a href="./synthetic_long_stock.html">Synthetic Long Stock</a> &mdash; Long call plus short put at the same strike.</li>
+<li><a href="./synthetic_short_stock.html">Synthetic Short Stock</a> &mdash; Short call plus long put at the same strike; unlimited upside risk.</li>
+<li><a href="./unbalanced_butterfly.html">Unbalanced Butterfly</a> &mdash; Ratio butterfly with uneven quantities: 1 / -3 / 2 (call and put forms).</li>
+<li><a href="./unbalanced_condor.html">Unbalanced Condor</a> &mdash; Condor with unequal wing widths (call and put forms).</li>
+</ul></body></html>

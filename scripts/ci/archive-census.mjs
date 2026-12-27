@@ -19,13 +19,7 @@
  *        [--baseline <file>] [--write-baseline] [--json]
  */
 import { createHash } from "node:crypto";
-import {
-  existsSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -65,27 +59,19 @@ export function census(root) {
     const rel = relative(root, file).split("\\").join("/");
     const buf = readFileSync(file);
     const digest = hash(buf);
-    if (buf.length > 0)
-      byHash.set(digest, [...(byHash.get(digest) ?? []), rel]);
+    if (buf.length > 0) byHash.set(digest, [...(byHash.get(digest) ?? []), rel]);
     const text = buf.subarray(0, 262144).toString("utf8");
     const m = text.match(MARKER);
     const successor = m ? m[1].replace(/[.:]+$/, "") : null;
     const successorPath = successor ? join(root, successor) : null;
     const successorExists =
-      !!successorPath &&
-      existsSync(successorPath) &&
-      statSync(successorPath).isFile();
+      !!successorPath && existsSync(successorPath) && statSync(successorPath).isFile();
     let successorDeprecated = false;
     if (successor && successorExists) {
-      if (
-        successor.startsWith("archive/") ||
-        successor.includes(".deprecated.")
-      ) {
+      if (successor.startsWith("archive/") || successor.includes(".deprecated.")) {
         successorDeprecated = true;
       } else {
-        const head = readFileSync(join(root, successor))
-          .subarray(0, 4096)
-          .toString("utf8");
+        const head = readFileSync(join(root, successor)).subarray(0, 4096).toString("utf8");
         successorDeprecated = /@deprecated|superseded-by/.test(head);
       }
     }
@@ -95,8 +81,7 @@ export function census(root) {
       existsSync(livePath) &&
       statSync(livePath).isFile() &&
       hash(readFileSync(livePath)) === digest;
-    const hasEvidenceRecord =
-      /approver/i.test(text) && /observation/i.test(text);
+    const hasEvidenceRecord = /approver/i.test(text) && /observation/i.test(text);
     entries.push({
       rel,
       successor,
@@ -130,12 +115,8 @@ export function census(root) {
         .filter((e) => e.successorDeprecated)
         .map((e) => `${e.rel} -> ${e.successor}`),
       duplicateGroups,
-      archiveEqualsLive: entries
-        .filter((e) => e.archiveEqualsLive)
-        .map((e) => e.rel),
-      markedEntries: entries
-        .filter((e) => e.successor)
-        .map((e) => `${e.rel} -> ${e.successor}`),
+      archiveEqualsLive: entries.filter((e) => e.archiveEqualsLive).map((e) => e.rel),
+      markedEntries: entries.filter((e) => e.successor).map((e) => `${e.rel} -> ${e.successor}`),
       evidenceRecordGaps: entries
         .filter((e) => e.successor && !e.hasEvidenceRecord)
         .map((e) => e.rel),
@@ -147,20 +128,13 @@ export function census(root) {
  * non-resident code, manual tests — same generated baseline, same
  * ratchet, parameters externalized in config/ci/conformance-census.json. */
 export function conformanceCensus(root) {
-  const cfg = JSON.parse(
-    readFileSync(join(root, "config/ci/conformance-census.json"), "utf8"),
-  );
+  const cfg = JSON.parse(readFileSync(join(root, "config/ci/conformance-census.json"), "utf8"));
   const code = walk(join(root, cfg.srcRoot)).filter(
-    (f) =>
-      cfg.codeExtensions.some((e) => f.endsWith(e)) &&
-      !f.includes(cfg.deprecatedMarker),
+    (f) => cfg.codeExtensions.some((e) => f.endsWith(e)) && !f.includes(cfg.deprecatedMarker),
   );
   const rel = (f) => relative(root, f).split("\\").join("/");
   const generated = (f) =>
-    readFileSync(f)
-      .subarray(0, 4096)
-      .toString("utf8")
-      .includes(cfg.generatedHeader) ||
+    readFileSync(f).subarray(0, 4096).toString("utf8").includes(cfg.generatedHeader) ||
     f.split("/").pop().includes(cfg.generatedTestMarker);
   const byHash = new Map();
   for (const f of code) {
@@ -173,17 +147,12 @@ export function conformanceCensus(root) {
     f.split("/").pop().includes(cfg.testMarker),
   );
   return {
-    handDoor: code.filter(
-      (f) => rel(f).includes(cfg.handDoorSegment) && !generated(f),
-    ).length,
+    handDoor: code.filter((f) => rel(f).includes(cfg.handDoorSegment) && !generated(f)).length,
     duplicateHome: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
-    nonResident: code.filter(
-      (f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p)),
-    ).length,
+    nonResident: code.filter((f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p))).length,
     manualTest: tests.filter(
       (f) =>
-        !f.split("/").pop().includes(cfg.generatedTestMarker) &&
-        !rel(f).includes("/generated/"),
+        !f.split("/").pop().includes(cfg.generatedTestMarker) && !rel(f).includes("/generated/"),
     ).length,
     duplicateHomeGroups: duplicateGroups,
   };
@@ -212,10 +181,7 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : fallback;
   };
   const root = resolve(arg("--root", process.cwd()));
-  const baselinePath = resolve(
-    root,
-    arg("--baseline", "config/archive-census-baseline.json"),
-  );
+  const baselinePath = resolve(root, arg("--baseline", "config/archive-census-baseline.json"));
   const current = { ...census(root), ...conformanceCensus(root) };
   const { detail, ...counts } = current;
   console.log(
@@ -239,9 +205,7 @@ function main(argv) {
         2,
       ) + "\n",
     );
-    console.log(
-      `ARCHIVE_CENSUS_BASELINE_WRITTEN ${relative(root, baselinePath)}`,
-    );
+    console.log(`ARCHIVE_CENSUS_BASELINE_WRITTEN ${relative(root, baselinePath)}`);
     return 0;
   }
   if (!existsSync(baselinePath)) {
@@ -267,9 +231,6 @@ function main(argv) {
   return 0;
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exit(main(process.argv.slice(2)));
 }

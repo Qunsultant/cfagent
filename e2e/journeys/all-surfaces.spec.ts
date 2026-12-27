@@ -16,9 +16,7 @@ export const journeyMeta = {
 
 const base = process.env.LIVE_PROOF_BASE_URL ?? "http://localhost:8787";
 const cookie = process.env.LIVE_PROOF_COOKIE;
-const nav = JSON.parse(
-  readFileSync("src/supra/supraexp/config/nav-config.json", "utf8"),
-) as {
+const nav = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8")) as {
   routes: Array<{ id: string; url?: string; tab?: string }>;
 };
 const gates = JSON.parse(readFileSync("config/quality-gates.json", "utf8")) as {
@@ -27,10 +25,7 @@ const gates = JSON.parse(readFileSync("config/quality-gates.json", "utf8")) as {
 
 test.describe("all surfaces journey (#8800)", () => {
   test.beforeEach(async ({ context }) => {
-    expect(
-      cookie,
-      "LIVE_PROOF_JOURNEY_SESSION_MISSING: LIVE_PROOF_COOKIE required",
-    ).toBeTruthy();
+    expect(cookie, "LIVE_PROOF_JOURNEY_SESSION_MISSING: LIVE_PROOF_COOKIE required").toBeTruthy();
     const [name, ...rest] = (cookie as string).split("=");
     await context.addCookies([{ name, value: rest.join("="), url: base }]);
   });
@@ -44,9 +39,7 @@ test.describe("all surfaces journey (#8800)", () => {
     });
   }
 
-  test("service surfaces named in ci.ivv config are reachable/coded", async ({
-    request,
-  }) => {
+  test("service surfaces named in ci.ivv config are reachable/coded", async ({ request }) => {
     expect(gates.ci.ivv.surfaces).toEqual(
       expect.arrayContaining([
         "chat",
@@ -67,9 +60,7 @@ test.describe("all surfaces journey (#8800)", () => {
         headers: { Cookie: cookie as string },
         failOnStatusCode: false,
       });
-      expect([200, 401, 403], `${path} generic/500 failure`).toContain(
-        res.status(),
-      );
+      expect([200, 401, 403], `${path} generic/500 failure`).toContain(res.status());
     }
   });
 });

@@ -6,25 +6,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import os from "node:os";
 
-const root = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outDir = path.join(root, "public", "strategies");
 const bundle = path.join(os.tmpdir(), `strategy-catalog-${process.pid}.mjs`);
 
 await build({
-  entryPoints: [
-    path.join(
-      root,
-      "src",
-      "trading",
-      "options",
-      "strategies",
-      "catalogRuntime.ts",
-    ),
-  ],
+  entryPoints: [path.join(root, "src", "trading", "options", "strategies", "catalogRuntime.ts")],
   bundle: true,
   format: "esm",
   platform: "node",
@@ -37,10 +24,7 @@ await rm(bundle, { force: true });
 const escapeHtml = (value) =>
   String(value).replace(
     /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 const thesisLabel = {
   bullish: "Bullish",
@@ -102,9 +86,7 @@ outputs.set(
 if (check) {
   let stale = 0;
   for (const [name, content] of outputs) {
-    const current = await readFile(path.join(outDir, name), "utf8").catch(
-      () => "",
-    );
+    const current = await readFile(path.join(outDir, name), "utf8").catch(() => "");
     if (current !== content) {
       console.error(`STRATEGY_PAGE_STALE ${name}`);
       stale += 1;
@@ -113,9 +95,6 @@ if (check) {
   if (stale) process.exitCode = 1;
   else console.log("Strategy pages up to date.");
 } else {
-  for (const [name, content] of outputs)
-    await writeFile(path.join(outDir, name), content);
-  console.log(
-    `Wrote ${definitions.length} strategy pages to ${path.relative(root, outDir)}`,
-  );
+  for (const [name, content] of outputs) await writeFile(path.join(outDir, name), content);
+  console.log(`Wrote ${definitions.length} strategy pages to ${path.relative(root, outDir)}`);
 }

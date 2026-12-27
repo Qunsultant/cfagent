@@ -120,9 +120,7 @@ import {
 const ROOT = join(__dirname, "..");
 const cfg = loadPlaywrightConfig(ROOT);
 const universe = routeUniverse(ROOT, cfg);
-const catalogue = JSON.parse(readFileSync(join(ROOT, cfg.routeSource), "utf8"))[
-  cfg.routeSourceKey
-];
+const catalogue = JSON.parse(readFileSync(join(ROOT, cfg.routeSource), "utf8"))[cfg.routeSourceKey];
 
 describe("playwright route universe (#8168)", () => {
   it("generates every catalogue route, each dispositioned with reason and owner", () => {
@@ -143,9 +141,7 @@ describe("playwright route universe (#8168)", () => {
     }
     // Every configured state is actually represented in the universe.
     for (const state of cfg.states) {
-      expect(universe.some((r: { state: string }) => r.state === state)).toBe(
-        true,
-      );
+      expect(universe.some((r: { state: string }) => r.state === state)).toBe(true);
     }
   });
 
@@ -177,9 +173,7 @@ describe("playwright route universe (#8168)", () => {
     });
     expect(sel.needed).toBe(true);
     expect(sel.related).toContain(withFile.id);
-    expect(sel.routes).toEqual(
-      [...new Set([...sel.related, ...cfg.smokeRouteIds])].sort(),
-    );
+    expect(sel.routes).toEqual([...new Set([...sel.related, ...cfg.smokeRouteIds])].sort());
     expect(sel.routes.length).toBeLessThan(universe.length);
   });
 
@@ -207,9 +201,7 @@ describe("playwright route universe (#8168)", () => {
   it("shard partition covers the selection exactly once", () => {
     const ids = universe.map((r: { id: string }) => r.id);
     const { count } = shardPlan(ids.length, cfg);
-    const parts = Array.from({ length: count }, (_, i) =>
-      partition(ids, i + 1, count),
-    );
+    const parts = Array.from({ length: count }, (_, i) => partition(ids, i + 1, count));
     expect(parts.flat().sort()).toEqual([...ids].sort());
     expect(new Set(parts.flat()).size).toBe(ids.length);
   });
@@ -230,11 +222,7 @@ describe("playwright route universe (#8168)", () => {
       JSON.parse(
         spawnSync(
           "node",
-          [
-            join(ROOT, "scripts/ci/select-playwright-routes.mjs"),
-            "--event",
-            event,
-          ],
+          [join(ROOT, "scripts/ci/select-playwright-routes.mjs"), "--event", event],
           { input: stdin, encoding: "utf8", cwd: ROOT },
         ).stdout,
       );
@@ -251,14 +239,9 @@ describe("playwright route universe (#8168)", () => {
     // budget while the configured waits alone summed to it, so a
     // cold-compile route died by test timeout — which no in-spec
     // capture-failed recording can catch — instead of being tracked.
-    const waits = Object.values(cfg.waitsMs as Record<string, number>).reduce(
-      (a, b) => a + b,
-      0,
-    );
+    const waits = Object.values(cfg.waitsMs as Record<string, number>).reduce((a, b) => a + b, 0);
     expect(cfg.timeoutsMs.test).toBeGreaterThan(waits + cfg.timeoutsMs.expect);
-    expect(cfg.durationBudget.routeBudgetMs).toBeGreaterThanOrEqual(
-      cfg.timeoutsMs.test,
-    );
+    expect(cfg.durationBudget.routeBudgetMs).toBeGreaterThanOrEqual(cfg.timeoutsMs.test);
   });
 
   it("loads through require() the way Playwright's CJS-transpiled spec loads it", () => {
@@ -266,21 +249,16 @@ describe("playwright route universe (#8168)", () => {
     // import.meta, which is a SyntaxError when Playwright transpiles
     // the spec to CommonJS and require()s this .mjs — the shard died
     // at load with "No tests found" before capturing any route.
-    const cjs = createRequire(
-      join(ROOT, "e2e", "rendered-conformance.spec.ts"),
-    );
+    const cjs = createRequire(join(ROOT, "e2e", "rendered-conformance.spec.ts"));
     const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
-    expect(
-      mod.routeUniverse(ROOT, cfg).map((r: { id: string }) => r.id),
-    ).toEqual(universe.map((r: { id: string }) => r.id));
+    expect(mod.routeUniverse(ROOT, cfg).map((r: { id: string }) => r.id)).toEqual(
+      universe.map((r: { id: string }) => r.id),
+    );
   });
 
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
-    for (const file of [
-      "config/playwright.config.ts",
-      "e2e/rendered-conformance.spec.ts",
-    ]) {
+    for (const file of ["config/playwright.config.ts", "e2e/rendered-conformance.spec.ts"]) {
       const text = readFileSync(join(ROOT, file), "utf8");
       expect(text).not.toMatch(/timeout:\s*\d/);
       expect(text).not.toMatch(/workers:\s*\d/);

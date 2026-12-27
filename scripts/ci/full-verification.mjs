@@ -18,9 +18,7 @@ import { join } from "node:path";
 export function loadConfig(root) {
   const p = join(root, "config/full-verification.json");
   if (!existsSync(p))
-    throw new Error(
-      "FULL_VERIFICATION_FAIL config missing config/full-verification.json",
-    );
+    throw new Error("FULL_VERIFICATION_FAIL config missing config/full-verification.json");
   const cfg = JSON.parse(readFileSync(p, "utf8"));
   if (!Array.isArray(cfg.steps) || !cfg.steps.length)
     throw new Error("FULL_VERIFICATION_FAIL empty steps");
@@ -119,9 +117,7 @@ export function prContextFromEnv(env = process.env) {
     };
   if (env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)) {
     try {
-      const pr = JSON.parse(
-        readFileSync(env.GITHUB_EVENT_PATH, "utf8"),
-      )?.pull_request;
+      const pr = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"))?.pull_request;
       if (pr)
         return {
           body: pr.body ?? "",
@@ -166,10 +162,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       env.PR_TITLE = ctx.title;
       env.PR_LABELS = ctx.labels.replaceAll(",", " ");
       if (!values.bodyFile && ctx.body) {
-        values.bodyFile = join(
-          mkdtempSync(join(tmpdir(), "full-verification-")),
-          "pr-body.md",
-        );
+        values.bodyFile = join(mkdtempSync(join(tmpdir(), "full-verification-")), "pr-body.md");
         writeFileSync(values.bodyFile, ctx.body);
       }
       values.title ??= ctx.title;
