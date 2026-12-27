@@ -20,6 +20,14 @@ describe("referral door projection", () => {
     const schema = cboSchemasFor("commercial", "referralBalance", "GET").response;
     expect(projectJsonResponse(schema as never, body)).toEqual(body);
   });
+  it("code-rules GET and POST preserve handler view", () => {
+    const getBody = { productId: "prod-1", rules: [{ id: "r1" }] };
+    const getSchema = cboSchemasFor("commercial", "referralCodeRules", "GET").response;
+    expect(projectJsonResponse(getSchema as never, getBody)).toEqual(getBody);
+    const postBody = { rule: { id: "r1", productId: "prod-1" } };
+    const postSchema = cboSchemasFor("commercial", "referralCodeRules", "POST").response;
+    expect(projectJsonResponse(postSchema as never, postBody)).toEqual(postBody);
+  });
   it("rules GET and POST preserve code+rules", () => {
     const body = { code: "SUCCESS_REFERRAL_RULES_READ", rules };
     for (const m of ["GET", "POST"] as const) {
