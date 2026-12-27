@@ -235,7 +235,11 @@ export function recover(dbFile) {
   // Baseline regenerated (same tag, new hash): fall through to fingerprint
   // adoption below — equal fingerprint adopts, differing fails closed.
   // Valid prefix journal = upgrade/partial-apply resume: tool migrate continues.
-  if (journalRows.length > 0 && journalRows.every((r, i) => r.hash === entries[i].hash))
+  if (
+    journalRows.length > 0 &&
+    journalRows.length <= entries.length &&
+    journalRows.every((r, i) => r.hash === entries[i].hash)
+  )
     return { code: C.ok, action: `resume-${journalRows.length}` };
   const ref = referenceDb();
   try {

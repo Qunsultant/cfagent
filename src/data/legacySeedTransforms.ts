@@ -226,7 +226,9 @@ export async function runLegacySeedTransforms(
       .prepare(`PRAGMA table_info(\`${transform.legacyTable}\`)`)
       .bind()
       .all<{ name: string }>();
-    const legacyCols = new Set((Array.isArray(colRows) ? colRows : colRows.results).map((r) => r.name));
+    const legacyCols = new Set(
+      (Array.isArray(colRows) ? colRows : colRows.results).map((r) => r.name),
+    );
     const newShape = transform.columns.every((c) => legacyCols.has(c));
     const oldShape = transform.selectExprs.every((e) => {
       const refs = [...e.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
@@ -239,7 +241,11 @@ export async function runLegacySeedTransforms(
       );
     }
     const effective = newShape
-      ? { ...transform, selectExprs: quoted(transform.columns), pkExprs: quoted(transform.pkColumns) }
+      ? {
+          ...transform,
+          selectExprs: quoted(transform.columns),
+          pkExprs: quoted(transform.pkColumns),
+        }
       : transform;
     const expected = await countRows(db, `SELECT COUNT(*) AS n FROM \`${transform.legacyTable}\``);
     const aliasedPkExprs = effective.pkExprs
