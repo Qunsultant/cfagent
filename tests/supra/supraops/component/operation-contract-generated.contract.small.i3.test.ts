@@ -34,13 +34,13 @@ import {
   type OperationDefinition,
 } from "../../../../src/supra/supraops/generation";
 import {
-  SUPRATAP_DOOR_CATALOGUE,
-  SUPRATAP_DOOR_OPERATIONS,
+  SUPRATAP_CATALOGUE,
+  SUPRATAP_OPERATIONS,
 } from "../../../../src/supra/supratap/doors/indexListDoors";
 
 // One context (#8645): the same definitions + options the
 // gen:all/gen:check generator script consumes.
-const definitions: OperationDefinition[] = operationContractDefinitions(SUPRATAP_DOOR_OPERATIONS);
+const definitions: OperationDefinition[] = operationContractDefinitions(SUPRATAP_OPERATIONS);
 const options = OPERATION_CONTRACT_OPTIONS;
 
 describe("generated operation-contract component (#8612)", () => {
@@ -70,7 +70,7 @@ describe("generated operation-contract component (#8612)", () => {
 
   it("definition invariants and catalogue parity hold (declared = catalogued)", () => {
     expect(generatedOperationInvariants(definitions)).toEqual([]);
-    expect(catalogueParityViolations(definitions, SUPRATAP_DOOR_CATALOGUE)).toEqual([]);
+    expect(catalogueParityViolations(definitions, SUPRATAP_CATALOGUE)).toEqual([]);
   });
 
   it("permission matrix defaults to deny; only exact scope allows", () => {
