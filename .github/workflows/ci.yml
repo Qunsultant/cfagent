@@ -198,7 +198,7 @@ jobs:
               return 1
             fi
             echo "$jobs_json" | jq -e '
-              ([.jobs[] | select(.name == "Fast gates" and .conclusion == "success")] | length == 1) and
+              ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
               ([.jobs[] | select((.name | startswith("Playwright rendered-page tracking")) and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
@@ -270,7 +270,7 @@ jobs:
 
   # ── Job 2: fast deterministic gates — typecheck + build + pins ──
   fast-gates:
-    name: Fast gates
+    name: Fast gates (typecheck + build)
     runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_fast_gates_timeout) }}
     needs: load-environment
