@@ -550,3 +550,10 @@ Required `Docker image build (compose)` job: `docker compose config --quiet` + `
 Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` when every substantive old added line was present at the same path in current main or its ancestor history (first-parent merge diffs) and current main evolved to a different blob; never-on-main delta and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+`scripts/generate/generate-supraone-proof.mjs` in `gen:all`/`gen:check`
+consumes the existing archive census through the one proof component
+and generates `src/generated/supraone-proof.generated.json`; rising
+gap counts fail named. No parallel census.
