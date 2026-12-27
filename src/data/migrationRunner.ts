@@ -28,14 +28,8 @@
  *    the `d1_fk_enforcement` flag (#6115).
  */
 import { sql } from "drizzle-orm";
-import {
-  resetD1ForeignKeysGate,
-  resolveD1ForeignKeysKey,
-} from "./d1ForeignKeys";
-import {
-  getRunnerBookkeepingStatements,
-  makeIdempotentDdlStatement,
-} from "./externalDdl";
+import { resetD1ForeignKeysGate, resolveD1ForeignKeysKey } from "./d1ForeignKeys";
+import { getRunnerBookkeepingStatements, makeIdempotentDdlStatement } from "./externalDdl";
 import {
   GENERATED_SQL_MIGRATIONS,
   splitSqlBreakpoints,
@@ -57,8 +51,7 @@ export interface MigrationDb {
 }
 
 /** Re-export generated Drizzle SQL migrations assembled from `_journal.json`. */
-export const DRIZZLE_MIGRATIONS: GeneratedSqlMigration[] =
-  GENERATED_SQL_MIGRATIONS;
+export const DRIZZLE_MIGRATIONS: GeneratedSqlMigration[] = GENERATED_SQL_MIGRATIONS;
 
 /** Statements per atomic batch chunk (#7245 — stays within D1's batch limits). */
 export const MIGRATION_BATCH_CHUNK_SIZE = 50;
@@ -76,10 +69,7 @@ function batchClientFor(db: MigrationDb): RawBatchClient | undefined {
   const raw = (db as unknown as { $client?: unknown }).$client;
   if (!raw || typeof raw !== "object") return undefined;
   const target = resolveD1ForeignKeysKey(raw) as Partial<RawBatchClient>;
-  if (
-    typeof target.prepare !== "function" ||
-    typeof target.batch !== "function"
-  ) {
+  if (typeof target.prepare !== "function" || typeof target.batch !== "function") {
     return undefined;
   }
   return raw as RawBatchClient;
@@ -87,10 +77,7 @@ function batchClientFor(db: MigrationDb): RawBatchClient | undefined {
 
 const bindingLocks = new WeakMap<object, Promise<void>>();
 
-async function withBindingLock<T>(
-  key: object,
-  fn: () => Promise<T>,
-): Promise<T> {
+async function withBindingLock<T>(key: object, fn: () => Promise<T>): Promise<T> {
   const prev = bindingLocks.get(key) ?? Promise.resolve();
   let release!: () => void;
   const current = new Promise<void>((resolve) => {
@@ -140,9 +127,7 @@ async function executeChunkedStatements(
     try {
       prepared = chunk.map((s) => client.prepare(s).bind());
       if (isLast && finalMarkerSql) {
-        prepared.push(
-          client.prepare(finalMarkerSql.sqlText).bind(...finalMarkerSql.params),
-        );
+        prepared.push(client.prepare(finalMarkerSql.sqlText).bind(...finalMarkerSql.params));
       }
     } catch {
       const lazy = (sqlText: string, params: unknown[] = []) => ({
@@ -175,20 +160,12 @@ interface LegacyMaxVersionRow {
 }
 
 async function readAppliedDrizzleTags(db: MigrationDb): Promise<Set<string>> {
-  const rows = await db.all<DrizzleMigrationRow>(
-    sql`SELECT hash FROM __drizzle_migrations`,
-  );
+  const rows = await db.all<DrizzleMigrationRow>(sql`SELECT hash FROM __drizzle_migrations`);
   return new Set(rows.map((r) => r.hash));
 }
 
-async function recordDrizzleTag(
-  db: MigrationDb,
-  tag: string,
-  nowMs: number,
-): Promise<void> {
-  await db.run(
-    sql`INSERT INTO __drizzle_migrations (hash, created_at) VALUES (${tag}, ${nowMs})`,
-  );
+async function recordDrizzleTag(db: MigrationDb, tag: string, nowMs: number): Promise<void> {
+  await db.run(sql`INSERT INTO __drizzle_migrations (hash, created_at) VALUES (${tag}, ${nowMs})`);
 }
 
 async function hasCompositePrimaryKey(
@@ -196,9 +173,7 @@ async function hasCompositePrimaryKey(
   table: string,
   expectedColumns: string[],
 ): Promise<boolean> {
-  const rows = await db.all<{ name: string; pk: number }>(
-    sql.raw(`PRAGMA table_info(${table})`),
-  );
+  const rows = await db.all<{ name: string; pk: number }>(sql.raw(`PRAGMA table_info(${table})`));
   const actualColumns = rows
     .filter((row) => row.pk > 0)
     .sort((a, b) => a.pk - b.pk)
@@ -229,44 +204,25 @@ async function hasForeignKey(
     matchingRows.length === expectedColumns.length &&
     matchingRows.every(
       (row, index) =>
-        row.from === expectedColumns[index].from &&
-        row.to === expectedColumns[index].to,
+        row.from === expectedColumns[index].from && row.to === expectedColumns[index].to,
     )
   );
 }
 
 async function hasKeyAtomizationSchema(db: MigrationDb): Promise<boolean> {
   const primaryKeys = await Promise.all([
-    hasCompositePrimaryKey(db, "job_pipeline_artifacts", [
-      "run_id",
-      "artifact_key",
-    ]),
-    hasCompositePrimaryKey(db, "job_pipeline_definition_versions", [
-      "job_id",
-      "version",
-    ]),
-    hasCompositePrimaryKey(db, "agent_price_catalogue", [
-      "product_id",
-      "segment",
-      "version",
-    ]),
-    hasCompositePrimaryKey(db, "mas_delivery_claims", [
-      "run_id",
-      "destination",
-    ]),
+    hasCompositePrimaryKey(db, "job_pipeline_artifacts", ["run_id", "artifact_key"]),
+    hasCompositePrimaryKey(db, "job_pipeline_definition_versions", ["job_id", "version"]),
+    hasCompositePrimaryKey(db, "agent_price_catalogue", ["product_id", "segment", "version"]),
+    hasCompositePrimaryKey(db, "mas_delivery_claims", ["run_id", "destination"]),
     hasCompositePrimaryKey(db, "job_pipeline_instances", ["job_id", "run_key"]),
   ]);
   if (primaryKeys.some((isPresent) => !isPresent)) return false;
   const foreignKeys = await Promise.all([
-    hasForeignKey(
-      db,
-      "job_pipeline_instances",
-      "job_pipeline_definition_versions",
-      [
-        { from: "job_id", to: "job_id" },
-        { from: "run_definition_version", to: "version" },
-      ],
-    ),
+    hasForeignKey(db, "job_pipeline_instances", "job_pipeline_definition_versions", [
+      { from: "job_id", to: "job_id" },
+      { from: "run_definition_version", to: "version" },
+    ]),
     hasForeignKey(db, "job_stage_events", "job_pipeline_definition_versions", [
       { from: "job_id", to: "job_id" },
       { from: "definition_version", to: "version" },
@@ -335,8 +291,7 @@ async function applyDrizzleMigration(
       await recordDrizzleTag(db, migration.tag, nowMs);
     } else {
       await executeChunkedStatements(client, statements, {
-        sqlText:
-          "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
+        sqlText: "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
         params: [migration.tag, nowMs],
       });
     }
@@ -363,19 +318,11 @@ async function applyDrizzleMigration(
   return true;
 }
 
-async function applyDrizzleMigrationsInner(
-  db: MigrationDb,
-  nowMs: number,
-): Promise<number[]> {
+async function applyDrizzleMigrationsInner(db: MigrationDb, nowMs: number): Promise<number[]> {
   const preCutover = await hasLegacyCutoverState(db);
   const appliedVersions: number[] = [];
   for (const migration of GENERATED_SQL_MIGRATIONS) {
-    const didApply = await applyDrizzleMigration(
-      db,
-      migration,
-      preCutover,
-      nowMs,
-    );
+    const didApply = await applyDrizzleMigration(db, migration, preCutover, nowMs);
     if (didApply) {
       appliedVersions.push(migration.version);
     }
@@ -392,10 +339,7 @@ interface MigrationMarkerRow {
   name: string;
 }
 
-function migrationMarkerMismatchError(
-  migration: DataMigration,
-  recordedName: string,
-): Error {
+function migrationMarkerMismatchError(migration: DataMigration, recordedName: string): Error {
   return new Error(
     `Migration ${migration.version} is recorded in _migrations with a different name ("${recordedName}") than expected ("${migration.name}").`,
   );
@@ -462,20 +406,13 @@ interface PragmaTableInfoRow {
   pk: number;
 }
 
-async function tableColumns(
-  db: MigrationDb,
-  table: string,
-): Promise<PragmaTableInfoRow[]> {
+async function tableColumns(db: MigrationDb, table: string): Promise<PragmaTableInfoRow[]> {
   // PRAGMA takes no bound parameters: the table name is interpolated
   // only after the SAFE_IDENTIFIER check in unquoteIdentifier.
   return db.all<PragmaTableInfoRow>(sql.raw(`PRAGMA table_info("${table}")`));
 }
 
-async function columnExists(
-  db: MigrationDb,
-  table: string,
-  column: string,
-): Promise<boolean> {
+async function columnExists(db: MigrationDb, table: string, column: string): Promise<boolean> {
   const columns = await tableColumns(db, table);
   return columns.some((c) => c.name === column);
 }
@@ -494,10 +431,7 @@ async function isAlreadyAchieved(
   // #7530: migration files carry leading `--` comment blocks; strip
   // comments before shape matching or ^ALTER never matches and a
   // duplicate-column on an existing DB wedges startup forever.
-  const normalized = statement
-    .replace(/--.*$/gm, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const normalized = statement.replace(/--.*$/gm, "").replace(/\s+/g, " ").trim();
   const lowerError = errorMessage.toLowerCase();
   try {
     const addColumn =
@@ -553,9 +487,7 @@ async function isAlreadyAchieved(
       return tableExists(db, table);
     }
     const dropTable =
-      /^DROP TABLE\s+(?:IF EXISTS\s+)?([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)(?:\s|$)/i.exec(
-        normalized,
-      );
+      /^DROP TABLE\s+(?:IF EXISTS\s+)?([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)(?:\s|$)/i.exec(normalized);
     if (dropTable) {
       const table = unquoteIdentifier(dropTable[1]);
       if (!table || !lowerError.includes("no such table")) return false;
@@ -576,12 +508,7 @@ async function isAlreadyAchieved(
         .split(",")
         .map((c) => unquoteIdentifier(c.trim()))
         .filter((c): c is string => c !== null);
-      if (
-        !target ||
-        !source ||
-        columns.length === 0 ||
-        columns.length !== selected.length
-      ) {
+      if (!target || !source || columns.length === 0 || columns.length !== selected.length) {
         return false;
       }
       // The source table is gone: the version-move's DROP already
@@ -591,13 +518,8 @@ async function isAlreadyAchieved(
       // concurrent ensure completed the copy; this caller's copy is
       // redundant. The target must exist — a missing target means
       // the CREATE never ran, which is a real failure, not a skip.
-      if (
-        lowerError.includes("no such table") &&
-        lowerError.includes(source.toLowerCase())
-      ) {
-        return (
-          !(await tableExists(db, source)) && (await tableExists(db, target))
-        );
+      if (lowerError.includes("no such table") && lowerError.includes(source.toLowerCase())) {
+        return !(await tableExists(db, source)) && (await tableExists(db, target));
       }
       if (!lowerError.includes("unique constraint failed")) {
         return false;
@@ -627,10 +549,7 @@ async function isAlreadyAchieved(
   }
 }
 
-async function runMigrationStatement(
-  db: MigrationDb,
-  statement: string,
-): Promise<void> {
+async function runMigrationStatement(db: MigrationDb, statement: string): Promise<void> {
   try {
     await db.run(sql.raw(statement));
   } catch (err) {
@@ -716,8 +635,7 @@ async function applyOneCustomMigration(
   }
   try {
     await executeChunkedStatements(client, statements, {
-      sqlText:
-        "INSERT INTO _migrations (version, name, applied_at_ms) VALUES (?, ?, ?)",
+      sqlText: "INSERT INTO _migrations (version, name, applied_at_ms) VALUES (?, ?, ?)",
       params: [migration.version, migration.name, nowMs],
     });
   } catch (error) {
@@ -745,9 +663,7 @@ async function hasUnappliedCustomMigrations(
   const sorted = [...migrations].sort((a, b) => a.version - b.version);
   let rows: MigrationMarkerRow[];
   try {
-    rows = await db.all<MigrationMarkerRow>(
-      sql`SELECT version, name FROM _migrations`,
-    );
+    rows = await db.all<MigrationMarkerRow>(sql`SELECT version, name FROM _migrations`);
   } catch {
     return true;
   }
@@ -838,9 +754,7 @@ export async function applyMigrations(
       // Fall through to locked migration path.
     }
 
-    return await withBindingLock(bindingKey, () =>
-      applyDrizzleMigrationsInner(db, nowMs),
-    );
+    return await withBindingLock(bindingKey, () => applyDrizzleMigrationsInner(db, nowMs));
   } finally {
     resetD1ForeignKeysGate(bindingKey);
   }

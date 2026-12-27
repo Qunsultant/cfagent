@@ -8,20 +8,10 @@ import {
   SEEDS_SQL,
   splitSqlBreakpoints,
 } from "./migrations/index";
-import type {
-  CatalogueEntry,
-  SchemaPlane,
-  StatementKind,
-} from "./schemaComponent/catalogueTypes";
+import type { CatalogueEntry, SchemaPlane, StatementKind } from "./schemaComponent/catalogueTypes";
 
 export type DdlStatementClass =
-  | "create_table"
-  | "create_index"
-  | "alter_table"
-  | "drop_table"
-  | "drop_index"
-  | "seed"
-  | "other";
+  "create_table" | "create_index" | "alter_table" | "drop_table" | "drop_index" | "seed" | "other";
 
 export interface LegacyCompatRecord {
   code: string;
@@ -82,11 +72,7 @@ export function classifyDdlStatement(stmt: string): {
   // Seed DML is INSERT..VALUES / UPDATE / DELETE with literal
   // rows; a rebuild copy must never enter the catalogue as a
   // seed entry (recreate would re-run it against the new shape).
-  if (
-    w0 === "INSERT" &&
-    /\bSELECT\b/i.test(stmt) &&
-    !/\bVALUES\b/i.test(stmt)
-  ) {
+  if (w0 === "INSERT" && /\bSELECT\b/i.test(stmt) && !/\bVALUES\b/i.test(stmt)) {
     return { kind: "other" };
   }
   if (w0 === "INSERT" || w0 === "UPDATE" || w0 === "DELETE") {
@@ -97,9 +83,7 @@ export function classifyDdlStatement(stmt: string): {
           ? 1
           : words.findIndex((w, i) => i > 0 && w.toUpperCase() === "FROM") + 1;
     const targetTable =
-      targetIdx > 0 && words[targetIdx]
-        ? unquoteIdent(words[targetIdx])
-        : undefined;
+      targetIdx > 0 && words[targetIdx] ? unquoteIdent(words[targetIdx]) : undefined;
     return { kind: "seed", targetTable };
   }
   if (w0 === "ALTER" && w1 === "TABLE") {
@@ -110,10 +94,7 @@ export function classifyDdlStatement(stmt: string): {
   }
   if (w0 === "DROP" && (w1 === "TABLE" || w1 === "INDEX")) {
     let idx = 2;
-    if (
-      words[idx]?.toUpperCase() === "IF" &&
-      words[idx + 1]?.toUpperCase() === "EXISTS"
-    ) {
+    if (words[idx]?.toUpperCase() === "IF" && words[idx + 1]?.toUpperCase() === "EXISTS") {
       idx += 2;
     }
     const name = words[idx] ? unquoteIdent(words[idx]) : undefined;
@@ -145,13 +126,9 @@ export function classifyDdlStatement(stmt: string): {
     return { kind: "create_table", name, targetTable: name };
   }
   if (objKind === "INDEX" && name) {
-    const onPos = words.findIndex(
-      (w, i) => i > idx && w.toUpperCase() === "ON",
-    );
+    const onPos = words.findIndex((w, i) => i > idx && w.toUpperCase() === "ON");
     const targetTable =
-      onPos !== -1 && words[onPos + 1]
-        ? unquoteIdent(words[onPos + 1])
-        : undefined;
+      onPos !== -1 && words[onPos + 1] ? unquoteIdent(words[onPos + 1]) : undefined;
     return { kind: "create_index", name, targetTable, unique: isUnique };
   }
   return { kind: "other" };
@@ -165,9 +142,7 @@ function alterTableAddColumnName(stmt: string): string | undefined {
     .split(/\s+/);
   const addIdx = words.findIndex((w) => w.toUpperCase() === "ADD");
   if (addIdx === -1) return undefined;
-  const colIdx = words.findIndex(
-    (w, i) => i > addIdx && w.toUpperCase() === "COLUMN",
-  );
+  const colIdx = words.findIndex((w, i) => i > addIdx && w.toUpperCase() === "COLUMN");
   if (colIdx === -1 || !words[colIdx + 1]) return undefined;
   return unquoteIdent(words[colIdx + 1]);
 }
@@ -284,9 +259,7 @@ function getParsed(): ParsedExternalDdl {
     if (info.kind !== "alter_table" || !info.targetTable) continue;
     // Trailing comments after the final statement of a file
     // (provenance migration) must not swallow the column def.
-    const m = stmt.match(
-      /ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+?)(?:;|\n--|\s*$)/i,
-    );
+    const m = stmt.match(/ADD\s+(?:COLUMN\s+)?([`"]?\w+[`"]?\s+[^;]+?)(?:;|\n--|\s*$)/i);
     if (!m) continue;
     const list = alterColumnsByTable.get(info.targetTable) ?? [];
     list.push(m[1].trim());
@@ -322,9 +295,7 @@ function getParsed(): ParsedExternalDdl {
   // the EAV shape as the live table.
   const renameTargetBySource = new Map<string, string>();
   for (const stmt of allSchemaStatements) {
-    const m = stmt.match(
-      /ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i,
-    );
+    const m = stmt.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i);
     if (m) renameTargetBySource.set(m[1], m[2]);
   }
   for (const stmt of allSchemaStatements) {
@@ -333,10 +304,9 @@ function getParsed(): ParsedExternalDdl {
       const finalName = renameTargetBySource.get(info.name) ?? info.name;
       const added = (alterColumnsByTable.get(finalName) ?? []).filter(
         (def) =>
-          !new RegExp(
-            `(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`,
-            "i",
-          ).test(stmt),
+          !new RegExp(`(^|[(,\\s])[\`"]?${def.replace(/^[`"]?(\w+).*/, "$1")}[\`"]?\\s`, "i").test(
+            stmt,
+          ),
       );
       // Create statements may end ");" — the fold must land
       // inside the column list either way, or externalTableSql
@@ -350,10 +320,7 @@ function getParsed(): ParsedExternalDdl {
           /,\s*\n\s*(?:FOREIGN KEY|PRIMARY KEY|UNIQUE|CHECK|CONSTRAINT)\b/i,
         );
         shape = constraint
-          ? shape.replace(
-              constraint[0],
-              `,\n\t${added.join(",\n\t")}${constraint[0]}`,
-            )
+          ? shape.replace(constraint[0], `,\n\t${added.join(",\n\t")}${constraint[0]}`)
           : shape.replace(/\s*\)\s*;?\s*$/, `, ${added.join(", ")})`);
       }
       for (const col of dropColumnsByTable.get(finalName) ?? []) {
@@ -362,11 +329,8 @@ function getParsed(): ParsedExternalDdl {
           "",
         );
       }
-      const fks = (rebuildFkByTable.get(finalName) ?? []).filter(
-        (fk) => !shape.includes(fk),
-      );
-      if (fks.length)
-        shape = shape.replace(/\s*\)\s*;?\s*$/, `\n, ${fks.join(", ")})`);
+      const fks = (rebuildFkByTable.get(finalName) ?? []).filter((fk) => !shape.includes(fk));
+      if (fks.length) shape = shape.replace(/\s*\)\s*;?\s*$/, `\n, ${fks.join(", ")})`);
       if (finalName !== info.name) {
         shape = shape.replace(
           // \s+ form: no literal DDL verb in using code (grep pin).
@@ -388,14 +352,10 @@ function getParsed(): ParsedExternalDdl {
       // Guard: a rebuild target (rename destination) already
       // carries the folded final shape under its final name;
       // dropping it would delete the current schema entry.
-      if (![...renameTargetBySource.values()].includes(info.name))
-        tables.delete(info.name);
-      if (![...renameTargetBySource.values()].includes(info.name))
-        tableIndexes.delete(info.name);
+      if (![...renameTargetBySource.values()].includes(info.name)) tables.delete(info.name);
+      if (![...renameTargetBySource.values()].includes(info.name)) tableIndexes.delete(info.name);
     } else if (info.kind === "alter_table" && info.targetTable) {
-      const rename = stmt.match(
-        /ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+RENAME\s+TO\s+[`"]?(\w+)[`"]?/i,
-      );
+      const rename = stmt.match(/ALTER\s+TABLE\s+[`"]?(\w+)[`"]?\s+RENAME\s+TO\s+[`"]?(\w+)[`"]?/i);
       if (rename) {
         const shape = tables.get(rename[1]);
         if (shape) {
@@ -428,9 +388,7 @@ function getParsed(): ParsedExternalDdl {
   }
 
   const doFrameworkIndexes = new Map<string, string>();
-  for (const stmt of splitSqlBreakpoints(DO_FRAMEWORK_INDEXES_SQL).map(
-    ensureIfNotExists,
-  )) {
+  for (const stmt of splitSqlBreakpoints(DO_FRAMEWORK_INDEXES_SQL).map(ensureIfNotExists)) {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_index" && info.name) {
       doFrameworkIndexes.set(info.name, stmt);
@@ -490,9 +448,7 @@ function getParsed(): ParsedExternalDdl {
         .filter(
           (s) =>
             classifyDdlStatement(s).kind === "seed" &&
-            !/^SELECT\s+1;?$/i.test(
-              s.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim(),
-            ),
+            !/^SELECT\s+1;?$/i.test(s.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim()),
         )
         .map((s) => ({
           version: m.version,
@@ -563,9 +519,7 @@ export function externalTableIndexStatements(tableName: string): string[] {
 export function getDoFrameworkIndexSql(indexName: string): string {
   const sql = getParsed().doFrameworkIndexes.get(indexName);
   if (!sql) {
-    throw new Error(
-      `No externalized DO framework index SQL found for "${indexName}"`,
-    );
+    throw new Error(`No externalized DO framework index SQL found for "${indexName}"`);
   }
   return sql;
 }
@@ -594,22 +548,15 @@ export function listExternalIndexNames(): string[] {
   return Array.from(getParsed().indexes.keys());
 }
 
-export function getLegacyStatement(
-  code: string,
-  params?: Record<string, string>,
-): string {
+export function getLegacyStatement(code: string, params?: Record<string, string>): string {
   const rec = getParsed().legacyByCode.get(code);
   if (!rec) {
     throw new Error(`No externalized legacy SQL found for "${code}"`);
   }
-  return params
-    ? substituteTemplateParams(rec.statement, params)
-    : rec.statement;
+  return params ? substituteTemplateParams(rec.statement, params) : rec.statement;
 }
 
-export function tryGetLegacyStatement(
-  code: string,
-): LegacyCompatRecord | undefined {
+export function tryGetLegacyStatement(code: string): LegacyCompatRecord | undefined {
   return getParsed().legacyByCode.get(code);
 }
 
@@ -629,13 +576,9 @@ export function externalDropTableSql(tableName: string): string {
 
 export function findLegacyAlterSql(table: string, column: string): string {
   const suffix = `alter_table_add_column_${column}`;
-  const rec = getParsed().legacyRecords.find(
-    (r) => r.table === table && r.code.endsWith(suffix),
-  );
+  const rec = getParsed().legacyRecords.find((r) => r.table === table && r.code.endsWith(suffix));
   if (!rec) {
-    throw new Error(
-      `No externalized ALTER statement found for ${table}.${column}`,
-    );
+    throw new Error(`No externalized ALTER statement found for ${table}.${column}`);
   }
   return rec.statement;
 }
@@ -663,19 +606,14 @@ export function buildExternalD1CatalogueEntries(): CatalogueEntry[] {
   // create it supersedes is not a catalogue entry.
   const renameTargetBySource = new Map<string, string>();
   for (const stmt of parsed.allSchemaStatements) {
-    const m = stmt.match(
-      /ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i,
-    );
+    const m = stmt.match(/ALTER\s+TABLE\s+["`]?(\w+)["`]?\s+RENAME\s+TO\s+["`]?(\w+)["`]?/i);
     if (m) renameTargetBySource.set(m[1], m[2]);
   }
   const lastCreateIndexByTable = new Map<string, number>();
   parsed.allSchemaStatements.forEach((stmt, idx) => {
     const info = classifyDdlStatement(stmt);
     if (info.kind === "create_table" && info.name) {
-      lastCreateIndexByTable.set(
-        renameTargetBySource.get(info.name) ?? info.name,
-        idx,
-      );
+      lastCreateIndexByTable.set(renameTargetBySource.get(info.name) ?? info.name, idx);
     }
   });
   for (const [stmtIdx, stmt] of parsed.allSchemaStatements.entries()) {
