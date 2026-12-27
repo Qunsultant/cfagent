@@ -385,7 +385,8 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "store-delivery-dataset",
     stage: "store",
     capability: "Persisted delivery copy: one artifact per deliver job with its run record",
-    source: "src/supra/suprapub/adapters/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts (#3539)",
+    source:
+      "src/supra/suprapub/adapters/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts (#3539)",
     inputs: ["delivery outcomes per channel"],
     outputs: ["stored delivery artifact + run record"],
     provenance: "deliver job id + run id",

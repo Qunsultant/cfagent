@@ -12,7 +12,10 @@
  * capability, consumed through the @supra/pub barrel only;
  * never construct an adapter by hand outside the home.
  */
-import type { DeliveryDatasetStore, DeliveryDatasetStoreOptions } from "../../../data/deliveryDatasetPorts";
+import type {
+  DeliveryDatasetStore,
+  DeliveryDatasetStoreOptions,
+} from "../../../data/deliveryDatasetPorts";
 import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./d1DeliveryDatasetAdapter";
 
 /** The env slice the delivery-dataset port family reads. */

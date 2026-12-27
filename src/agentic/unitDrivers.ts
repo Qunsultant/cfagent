@@ -190,7 +190,8 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
   {
     capabilityId: "store-delivery-dataset",
     kind: "store-handler",
-    entryPoint: "src/supra/suprapub/adapters/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts",
+    entryPoint:
+      "src/supra/suprapub/adapters/createDeliveryDatasetPorts.ts#createDeliveryDatasetPorts",
   },
   {
     capabilityId: "store-resource-rollup",
