@@ -24,9 +24,20 @@ export function scanDefinitionRegistries(root) {
       if (statSync(full).isDirectory()) walk(full);
       else if (entry.endsWith(".ts")) {
         const rel = path.relative(path.join(root, "src"), full);
-        if (!rel.includes("/doors/") && !/^supra\/[^/]+\/operations\.ts$/.test(rel)) continue;
         const text = readFileSync(full, "utf8");
-        for (const match of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
+        // Definitions may live in capability core (screener #8578:
+        // core/screenerOperations.ts SCREENER_DOOR_DEFINITIONS) —
+        // scan *_DOOR_DEFINITIONS anywhere under supra, *_OPERATIONS
+        // in door homes. Source field must still name file:export.
+        for (const match of text.matchAll(
+          /export const ([A-Z][A-Z0-9_]*(?:_OPERATIONS|_DOOR_DEFINITIONS))\b/g,
+        )) {
+          if (
+            !rel.includes("/doors/") &&
+            !/^supra\/[^/]+\/operations\.ts$/.test(rel) &&
+            !match[1].endsWith("_DOOR_DEFINITIONS")
+          )
+            continue;
           found.push({
             file: full,
             exportName: match[1],

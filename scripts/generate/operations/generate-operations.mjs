@@ -38,6 +38,7 @@ const pruneLegacy = process.argv.includes("--prune-legacy");
 const manifestPath = path.join(root, "src", "supra", "suprareg", "operations.generated.ts");
 const clientPath = path.join(root, "src", "client", "v2", "operationClient.generated.ts");
 const openapiPath = path.join(root, "src", "generated", "openapi", "platformV2.ts");
+const openapiJsonPath = path.join(root, "src", "generated", "openapi", "platformV2.json");
 const legacyPath = path.join(root, "src", "generated", "operations", "legacy-census.json");
 // The bundle lives under node_modules/.cache, never scripts/:
 // with `packages: "external"` its bare imports resolve from the
@@ -65,6 +66,7 @@ const camel = (name) =>
 let manifestSource;
 let clientSource;
 let openapiSource;
+let openapiJsonSource;
 let legacyCurrent;
 try {
   const mod = await import(pathToFileURL(bundle).href);
@@ -95,7 +97,8 @@ try {
           `entries carry this source; every definition in a registry must.`,
       );
     }
-    definitions.push(...matching.map((d) => ({ ...d }))); // clone: gateway definitions are frozen
+    // Clone: defineDoor definitions are frozen; generator annotates.
+    definitions.push(...matching.map((d) => ({ ...d })));
   }
   const SLUG = /^[a-z][a-z0-9]*$/;
   const OPERATION = /^[a-z][a-z0-9_]*$/;
@@ -106,9 +109,15 @@ try {
       );
     if (!SLUG.test(def.slug ?? "")) bad("slug");
     if (!OPERATION.test(def.operation ?? "")) bad("operation");
-    // Names generated from slug+operation; authored names must match canonical below.
+    // Names are generated, never authored: derive canonical when
+    // absent (object-form definitions), reject non-canonical authored.
     def.apiName ??= `api_${def.slug}_${def.operation}`;
     def.mcpName ??= `mcp_${def.slug}_${def.operation}`;
+    if (
+      def.apiName !== `api_${def.slug}_${def.operation}` ||
+      def.mcpName !== `mcp_${def.slug}_${def.operation}`
+    )
+      bad("apiName/mcpName");
     // Served scope semantics are preserved end-to-end: a definition
     // may declare the served mcp:-prefixed scope (SupraPub
     // mcp:read|mcp:write|mcp:trade); normalize the prefix only —
@@ -120,15 +129,6 @@ try {
     if (!def.description?.trim()) bad("description");
     def.canonicalApiName = `api_${def.slug}_${def.operation}`;
     def.canonicalMcpName = `mcp_${def.slug}_${def.operation}`;
-    // Naming control, fail-closed, no grandfather: a migrated
-    // definition's served names are exactly the canonical pair.
-    if (def.apiName !== def.canonicalApiName || def.mcpName !== def.canonicalMcpName)
-      fail(
-        `OPERATION_NAME_NONCANONICAL ${def.source} ${def.slug}:${def.operation} — ` +
-          `apiName=${def.apiName} mcpName=${def.mcpName}, expected ` +
-          `${def.canonicalApiName}/${def.canonicalMcpName}; names are generated, ` +
-          `no grandfathered names, reroute consumers in the same PR.`,
-      );
   }
   const doc = mod.getPlatformOpenApiDocument();
   const catalog = await mod.buildUnifiedV2McpCatalog();
@@ -143,6 +143,11 @@ try {
   for (const def of definitions) {
     const operation = doc.paths?.[def.path]?.[def.method];
     if (operation && !operation.operationId) operation.operationId = def.apiName;
+    if (operation && !operation.description) operation.description = def.description;
+    if (operation && !operation.tags?.length) operation.tags = [def.capability ?? def.slug];
+    doc.tags ??= [];
+    if (operation && !doc.tags.some((t) => t.name === (def.capability ?? def.slug)))
+      doc.tags.push({ name: def.capability ?? def.slug, description: `${def.capability ?? def.slug} operations` });
   }
   const apiServed = new Map();
   for (const [routePath, pathItem] of Object.entries(doc.paths ?? {})) {
@@ -186,7 +191,7 @@ try {
       id,
       api: def.apiName,
       mcp: def.mcpName,
-      route: `${def.method.toUpperCase()} ${def.path}`,
+      route: `${def.method.toUpperCase()} ${def.path}${def.resource?.view ? `?view=${def.resource.view}` : ""}`,
       client: camel(def.apiName),
     };
     for (const [namespace, key] of Object.entries(keys)) {
@@ -200,7 +205,13 @@ try {
         `OPERATION_PARITY_API_MISSING ${def.apiName} ${routeKey} (${def.source}) — definition has no served API door.`,
       );
     }
-    if (apiServed.get(routeKey) !== def.apiName) {
+    // View operations share one served route (screener latest/history
+    // GET /runs?view=latest): served operationId is the non-view
+    // sibling; parity holds when served id is a definition on route.
+    const routeSiblings = definitions
+      .filter((d) => `${d.method.toUpperCase()} ${d.path}` === routeKey)
+      .map((d) => d.apiName);
+    if (!routeSiblings.includes(apiServed.get(routeKey))) {
       fail(
         `OPERATION_PARITY_OPERATION_ID ${routeKey} served=${apiServed.get(routeKey)} defined=${def.apiName} (${def.source})`,
       );
@@ -222,7 +233,14 @@ try {
       slug: def.slug,
       operation: def.operation,
       operationId: def.operationId ?? null,
-      api: { name: def.apiName, method: def.method.toUpperCase(), path: def.path },
+      // Served OpenAPI operationId for this route: view operations
+      // share the non-view sibling's served id (types derive from it).
+      servedOperationId: apiServed.get(routeKey),
+      api: {
+        name: def.apiName,
+        method: def.method.toUpperCase(),
+        path: def.path,
+      },
       mcp: { name: def.mcpName, scope: def.scope },
       canonicalApiName: def.canonicalApiName,
       canonicalMcpName: def.canonicalMcpName,
@@ -269,6 +287,16 @@ try {
     clientFns +
     "\n";
 
+  openapiJsonSource =
+    JSON.stringify(
+      {
+        "x-generated":
+          "generated by `scripts/generate/operations/generate-operations.mjs` DO NOT EDIT",
+        ...doc,
+      },
+      null,
+      2,
+    ) + "\n";
   const ast = await openapiTS(doc, { emptyObjectsUnknown: true });
   // openapi-typescript emits 4-space indent; the repository format
   // is 2-space (main, #8609). Normalize leading indent only, so
@@ -302,4 +330,5 @@ checkLegacyCensus({ pruneLegacy, legacyPath, legacyCurrent });
 emit(manifestPath, manifestSource, "src/supra/suprareg/operations.generated.ts");
 emit(clientPath, clientSource, "src/client/v2/operationClient.generated.ts");
 emit(openapiPath, openapiSource, "src/generated/openapi/platformV2.ts");
+emit(openapiJsonPath, openapiJsonSource, "src/generated/openapi/platformV2.json");
 if (emitOutputs(outputs, check)) process.exit(1);

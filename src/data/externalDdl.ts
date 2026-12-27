@@ -148,7 +148,10 @@ function alterTableAddColumnName(stmt: string): string | undefined {
 }
 
 function ensureIfNotExists(stmt: string): string {
-  const trimmed = stmt.trim();
+  // Leading `--` comment blocks (baseline header) must not defeat
+  // classification: w0 would be "--" and plain CREATE TABLE would
+  // re-apply against an existing DB and wedge startup (#8399).
+  const trimmed = stmt.replace(/^\s*(--[^\n]*\n\s*)+/, "").trim();
   const upper = trimmed.toUpperCase();
   if (upper.includes("IF NOT EXISTS")) {
     return trimmed;
