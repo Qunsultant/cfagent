@@ -16,9 +16,9 @@ export const journeyMeta = {
 
 const base = process.env.LIVE_PROOF_BASE_URL ?? "http://localhost:8787";
 const cookie = process.env.LIVE_PROOF_COOKIE;
-const nav = JSON.parse(
-  readFileSync("src/supra/supraexp/config/nav-config.json", "utf8"),
-) as { routes: Array<{ id: string; url?: string; tab?: string }> };
+const nav = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8")) as {
+  routes: Array<{ id: string; url?: string; tab?: string }>;
+};
 const gates = JSON.parse(readFileSync("config/quality-gates.json", "utf8")) as {
   ci: { ivv: { surfaces: string[]; healthPath: string } };
 };
@@ -41,9 +41,19 @@ test.describe("all surfaces journey (#8800)", () => {
 
   test("service surfaces named in ci.ivv config are reachable/coded", async ({ request }) => {
     expect(gates.ci.ivv.surfaces).toEqual(
-      expect.arrayContaining(["chat", "copilot", "autopilot", "scheduler", "webhook", "api", "mcp"]),
+      expect.arrayContaining([
+        "chat",
+        "copilot",
+        "autopilot",
+        "scheduler",
+        "webhook",
+        "api",
+        "mcp",
+      ]),
     );
-    const health = await request.get(`${base}${gates.ci.ivv.healthPath}`, { failOnStatusCode: false });
+    const health = await request.get(`${base}${gates.ci.ivv.healthPath}`, {
+      failOnStatusCode: false,
+    });
     expect(health.status(), "LIVE_PROOF_DOCKER_HEALTH_FAILED").toBe(200);
     for (const path of ["/api/v2/openapi.json", "/api/v2/mcp/catalog"]) {
       const res = await request.get(`${base}${path}`, {

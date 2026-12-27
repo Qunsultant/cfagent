@@ -17,12 +17,20 @@
  */
 import { loadDeployPolicy } from "./config.mjs";
 import {
-  LIVE_PROOF_SUITES, LIVE_PROOF_CODES, discoverJourneys, dryRunPlan, parseArgs,
+  LIVE_PROOF_SUITES,
+  LIVE_PROOF_CODES,
+  discoverJourneys,
+  dryRunPlan,
+  parseArgs,
 } from "./live-proof-support.mjs";
 
 export {
-  LIVE_PROOF_SUITES, DRY_RUN_SUITES, LIVE_PROOF_CODES, discoverJourneys,
-  dryRunPlan, formatFailureIssue,
+  LIVE_PROOF_SUITES,
+  DRY_RUN_SUITES,
+  LIVE_PROOF_CODES,
+  discoverJourneys,
+  dryRunPlan,
+  formatFailureIssue,
 } from "./live-proof-support.mjs";
 
 const DEFAULT_TIMEOUT_MS = 15_000; // fallback; deploy.json liveProof.timeoutMs wins in main()
@@ -248,36 +256,66 @@ export async function runLiveProof({
       try {
         const res = await get(healthPath);
         last = `HTTP ${res.status} ${res.text.slice(0, 120)}`;
-        if (res.status === 200) { ok = true; break; }
-      } catch (err) { last = String(err?.message ?? err); }
+        if (res.status === 200) {
+          ok = true;
+          break;
+        }
+      } catch (err) {
+        last = String(err?.message ?? err);
+      }
       if (Date.now() >= deadline) break;
       await sleep(healthPollMs);
     }
-    record("docker", "docker health", `HTTP 200 ${healthPath} within ${healthTimeoutMs}ms`,
-      ok ? last : `${LIVE_PROOF_CODES.dockerHealth}: ${last}`, ok);
+    record(
+      "docker",
+      "docker health",
+      `HTTP 200 ${healthPath} within ${healthTimeoutMs}ms`,
+      ok ? last : `${LIVE_PROOF_CODES.dockerHealth}: ${last}`,
+      ok,
+    );
   }
 
   // 6. Journeys (#8800): discovery fail-closed + runner required.
   if (wants("journeys")) {
     const { journeys, failures } = discoverJourneys(root, journeyDir);
     counts.journeys = journeys.length;
-    record("journeys", "journey discovery", ">=1 classified journey, unique ids, filename=id",
+    record(
+      "journeys",
+      "journey discovery",
+      ">=1 classified journey, unique ids, filename=id",
       failures.length ? failures.join("; ") : journeys.map((j) => j.id).join(","),
-      failures.length === 0 && journeys.length > 0);
+      failures.length === 0 && journeys.length > 0,
+    );
     if (failures.length === 0) {
       if (!journeyRunner) {
-        record("journeys", "journey execution", "Playwright/Docker journey runner supplied",
-          `${LIVE_PROOF_CODES.journeyRunner}: no journey runner supplied`, false);
+        record(
+          "journeys",
+          "journey execution",
+          "Playwright/Docker journey runner supplied",
+          `${LIVE_PROOF_CODES.journeyRunner}: no journey runner supplied`,
+          false,
+        );
       } else {
         for (const journey of journeys) {
           try {
             const result = await journeyRunner(journey, { baseUrl: base, token, cookie });
-            record("journeys", `journey ${journey.id}`, "pass with evidence",
-              result?.pass ? (result.detail ?? "pass") : `${LIVE_PROOF_CODES.journeyFailed}: ${result?.detail ?? "fail"}`,
-              Boolean(result?.pass));
+            record(
+              "journeys",
+              `journey ${journey.id}`,
+              "pass with evidence",
+              result?.pass
+                ? (result.detail ?? "pass")
+                : `${LIVE_PROOF_CODES.journeyFailed}: ${result?.detail ?? "fail"}`,
+              Boolean(result?.pass),
+            );
           } catch (err) {
-            record("journeys", `journey ${journey.id}`, "pass with evidence",
-              `${LIVE_PROOF_CODES.journeyFailed}: ${String(err?.message ?? err)}`, false);
+            record(
+              "journeys",
+              `journey ${journey.id}`,
+              "pass with evidence",
+              `${LIVE_PROOF_CODES.journeyFailed}: ${String(err?.message ?? err)}`,
+              false,
+            );
           }
         }
       }
@@ -319,12 +357,25 @@ async function main() {
   }
   const { readFileSync } = await import("node:fs");
   let ivv = {};
-  try { ivv = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci?.ivv ?? {}; } catch { ivv = {}; }
+  try {
+    ivv = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci?.ivv ?? {};
+  } catch {
+    ivv = {};
+  }
   const journeyRunner = async (journey) => {
     const { spawnSync } = await import("node:child_process");
-    const run = spawnSync("npx", ["playwright", "test", journey.file, "--reporter=line"],
-      { encoding: "utf8", env: { ...process.env, LIVE_PROOF_BASE_URL: args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL ?? "" } });
-    return { pass: run.status === 0, detail: (run.stdout + run.stderr).trim().split("\n").slice(-3).join(" | ") || `exit ${run.status}` };
+    const run = spawnSync("npx", ["playwright", "test", journey.file, "--reporter=line"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        LIVE_PROOF_BASE_URL: args["base-url"] ?? process.env.LIVE_PROOF_BASE_URL ?? "",
+      },
+    });
+    return {
+      pass: run.status === 0,
+      detail:
+        (run.stdout + run.stderr).trim().split("\n").slice(-3).join(" | ") || `exit ${run.status}`,
+    };
   };
   const evidence = await runLiveProof({
     journeyRunner,
@@ -336,7 +387,10 @@ async function main() {
     token: process.env.LIVE_PROOF_TOKEN ?? "",
     cookie: process.env.LIVE_PROOF_COOKIE ?? "",
     timeoutMs: Number(
-      args["timeout-ms"] ?? process.env.LIVE_PROOF_TIMEOUT_MS ?? policy.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      args["timeout-ms"] ??
+        process.env.LIVE_PROOF_TIMEOUT_MS ??
+        policy.timeoutMs ??
+        DEFAULT_TIMEOUT_MS,
     ),
     suites: selectedSuites,
   });

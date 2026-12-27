@@ -33,7 +33,14 @@ test.describe("equityhub journey (#8800)", () => {
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog").or(page.locator("[data-ctrlk]"));
     await expect(palette.first()).toBeVisible();
-    for (const subtype of ["Equities", "Run a new screen", "Market Research", "Patterns", "Opportunity Hunt", "Presets"]) {
+    for (const subtype of [
+      "Equities",
+      "Run a new screen",
+      "Market Research",
+      "Patterns",
+      "Opportunity Hunt",
+      "Presets",
+    ]) {
       await page.keyboard.press("Control+k");
       await page.keyboard.type(subtype);
       await expect(page.getByText(subtype).first()).toBeVisible();

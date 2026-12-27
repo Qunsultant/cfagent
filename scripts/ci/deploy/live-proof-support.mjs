@@ -31,18 +31,38 @@ export function discoverJourneys(root = process.cwd(), journeyDir = "e2e/journey
   try {
     entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
   } catch {
-    return { journeys: [], failures: [`${LIVE_PROOF_CODES.journeyDiscovery}: journey directory missing: ${journeyDir}`] };
+    return {
+      journeys: [],
+      failures: [`${LIVE_PROOF_CODES.journeyDiscovery}: journey directory missing: ${journeyDir}`],
+    };
   }
-  const files = entries.filter((e) => e.isFile() && e.name.endsWith(".spec.ts")).map((e) => e.name).sort();
-  const journeys = []; const failures = []; const seen = new Map();
-  if (files.length === 0) failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: no journeys discovered in ${journeyDir}`);
+  const files = entries
+    .filter((e) => e.isFile() && e.name.endsWith(".spec.ts"))
+    .map((e) => e.name)
+    .sort();
+  const journeys = [];
+  const failures = [];
+  const seen = new Map();
+  if (files.length === 0)
+    failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: no journeys discovered in ${journeyDir}`);
   for (const file of files) {
     const text = readFileSync(join(root, journeyDir, file), "utf8");
-    const meta = text.match(/export const journeyMeta\s*=\s*\{[^}]*id:\s*"([^"]+)"[^}]*surface:\s*"([^"]+)"[^}]*classification:\s*"(i[123])"/s);
-    if (!meta) { failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: missing/unclassified journeyMeta`); continue; }
+    const meta = text.match(
+      /export const journeyMeta\s*=\s*\{[^}]*id:\s*"([^"]+)"[^}]*surface:\s*"([^"]+)"[^}]*classification:\s*"(i[123])"/s,
+    );
+    if (!meta) {
+      failures.push(
+        `${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: missing/unclassified journeyMeta`,
+      );
+      continue;
+    }
     const [, id, surface, classification] = meta;
-    if (file !== `${id}.spec.ts`) failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: filename stem != journey id ${id}`);
-    if (seen.has(id)) failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: duplicate journey id ${id}`);
+    if (file !== `${id}.spec.ts`)
+      failures.push(
+        `${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: filename stem != journey id ${id}`,
+      );
+    if (seen.has(id))
+      failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: duplicate journey id ${id}`);
     seen.set(id, file);
     journeys.push({ id, surface, classification, file: `${journeyDir}/${file}` });
   }
@@ -69,7 +89,12 @@ export function dryRunPlan({ suites = [], root = process.cwd() } = {}) {
     const found = discoverJourneys(root);
     journeys = found.journeys.map((j) => j.file);
     if (found.failures.length > 0 || journeys.length === 0) {
-      return { ok: false, suites: selected, journeys, detail: found.failures.join("; ") || "no journeys" };
+      return {
+        ok: false,
+        suites: selected,
+        journeys,
+        detail: found.failures.join("; ") || "no journeys",
+      };
     }
   }
   return {
@@ -90,7 +115,6 @@ export function parseArgs(argv) {
   return args;
 }
 
-
 export function formatFailureIssue(evidence) {
   const failed = evidence.checks.filter((c) => !c.pass);
   const lines = [
@@ -104,4 +128,3 @@ export function formatFailureIssue(evidence) {
   ];
   return lines.join("\n");
 }
-

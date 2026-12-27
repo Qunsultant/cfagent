@@ -9,7 +9,12 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain .mjs harness, no type declarations
-import { discoverJourneys, runLiveProof, LIVE_PROOF_SUITES, LIVE_PROOF_CODES } from "../../../../scripts/ci/deploy/live-proof.mjs";
+import {
+  discoverJourneys,
+  runLiveProof,
+  LIVE_PROOF_SUITES,
+  LIVE_PROOF_CODES,
+} from "../../../../scripts/ci/deploy/live-proof.mjs";
 
 const ROOT = join(__dirname, "../../../..");
 
@@ -21,21 +26,33 @@ describe("journeys + docker proof (#8800)", () => {
   });
   it("duplicate/missing/unclassified fail closed coded", () => {
     const dir = mkdtempSync(join(tmpdir(), "journeys-"));
-    writeFileSync(join(dir, "a.spec.ts"), 'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };');
-    writeFileSync(join(dir, "b.spec.ts"), 'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };');
+    writeFileSync(
+      join(dir, "a.spec.ts"),
+      'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };',
+    );
+    writeFileSync(
+      join(dir, "b.spec.ts"),
+      'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };',
+    );
     writeFileSync(join(dir, "c.spec.ts"), "export const x = 1;");
     const { failures } = discoverJourneys(dir, ".");
     expect(failures.join(" ")).toContain(LIVE_PROOF_CODES.journeyDiscovery);
     expect(failures.join(" ")).toMatch(/duplicate journey id a/);
   });
   it("journeys without runner fails closed coded, never discovery-only pass", async () => {
-    const evidence = await runLiveProof({ baseUrl: "http://localhost:8787", suites: ["journeys"], root: ROOT });
+    const evidence = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["journeys"],
+      root: ROOT,
+    });
     expect(evidence.verdict).toBe("fail");
     expect(evidence.checks.at(-1).actual).toContain(LIVE_PROOF_CODES.journeyRunner);
   });
   it("journeys pass with runner evidence; ci.ivv selects all suites", async () => {
     const evidence = await runLiveProof({
-      baseUrl: "http://localhost:8787", suites: ["journeys"], root: ROOT,
+      baseUrl: "http://localhost:8787",
+      suites: ["journeys"],
+      root: ROOT,
       journeyRunner: async () => ({ pass: true, detail: "scanned>0" }),
     });
     expect(evidence.verdict).toBe("pass");
@@ -46,12 +63,22 @@ describe("journeys + docker proof (#8800)", () => {
   });
   it("docker health passes on 200, fails coded on refusal", async () => {
     const okFetch = async () => new Response("ok", { status: 200 });
-    const ok = await runLiveProof({ baseUrl: "http://localhost:8787", suites: ["docker"], fetchImpl: okFetch });
+    const ok = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["docker"],
+      fetchImpl: okFetch,
+    });
     expect(ok.verdict).toBe("pass");
-    const badFetch = async () => { throw new Error("ECONNREFUSED"); };
+    const badFetch = async () => {
+      throw new Error("ECONNREFUSED");
+    };
     const bad = await runLiveProof({
-      baseUrl: "http://localhost:8787", suites: ["docker"], fetchImpl: badFetch,
-      healthTimeoutMs: 1, healthPollMs: 1, sleep: async () => {},
+      baseUrl: "http://localhost:8787",
+      suites: ["docker"],
+      fetchImpl: badFetch,
+      healthTimeoutMs: 1,
+      healthPollMs: 1,
+      sleep: async () => {},
     });
     expect(bad.verdict).toBe("fail");
     expect(bad.checks.at(-1).actual).toContain(LIVE_PROOF_CODES.dockerHealth);
@@ -88,7 +115,9 @@ import {
 const ROUTE_ROOT = join(__dirname, "../../../..");
 const cfg = loadPlaywrightConfig(ROUTE_ROOT);
 const universe = routeUniverse(ROUTE_ROOT, cfg);
-const catalogue = JSON.parse(readFileSync(join(ROUTE_ROOT, cfg.routeSource), "utf8"))[cfg.routeSourceKey];
+const catalogue = JSON.parse(readFileSync(join(ROUTE_ROOT, cfg.routeSource), "utf8"))[
+  cfg.routeSourceKey
+];
 
 describe("playwright route universe (#8168)", () => {
   it("generates every catalogue route, each dispositioned with reason and owner", () => {
