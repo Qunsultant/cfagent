@@ -494,10 +494,12 @@ implement.
   merge group when `main` moves. Earlier text in this bullet claimed
   strict was false; that is superseded. Re-verify with
   `gh api repos/<owner>/<repo>/rulesets` before relying on this.
-  **Bypass drift (verified live 2026-12-26):** live bypass is
-  Organization admin, always allow — that drifts from the spec below
-  and is named here, not blessed; owner decision owed to remove it
-  or amend the spec. The bypass list must be empty, except for
+  **Bypass final state (verified live 2026-12-26 22:58 EST):**
+  bypass list is empty — Organization admin always-allow was removed
+  by owner decision (nobody skips), SupraOps QA is the sixth required
+  check, enforcement Active; no bypass drift remains. Consequence:
+  no direct-to-main commits, workflow YAML edits via PR only. The
+  bypass list must stay empty, except for
   a documented owner emergency path: an owner bypass is permitted
   only when it files a restore issue in the same action (§18.1
   emergency exception), and the bypass is recorded in the ruleset
@@ -528,8 +530,9 @@ implement.
   SupraOps QA required in `protectmain`** (sixth check, §19.4 table
   above). Consequence, accepted with the decision: the archive
   census is red (successorLess 575 after #8941), so merges block
-  until successorLess is fixed — no bypassing the red check to land
-  PRs meanwhile. Fast gates remains not required.
+  until successorLess is fixed (CAIO #8936 archive fix) — no
+  bypassing the red check to land PRs meanwhile, and the empty
+  bypass list means nobody can skip it. Fast gates remains not required.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
