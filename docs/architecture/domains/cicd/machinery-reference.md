@@ -593,3 +593,5 @@ PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
 Double-archive retirement on #8936: 20 `archive/archive/**` copies deleted, single-archive homes retained, census successorLess 575 to 519.
+
+Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
