@@ -655,11 +655,11 @@ src/supra/supraexe/seeds/index.ts: SEED_SET
 src/supra/supraexp/composition/equityHubComposition.ts: EQUITYHUB_INVENTORY_ROWS (expBarrel)
 src/supra/supraexp/doors/index.ts: SUPRAEXP_DOORS
 src/supra/supraexp/generated/schemaSections.ts: dereferenceRefs (expBarrel)
+src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: equityHubRunInput, equityHubRunOutput, equityHubDefinitionAdapterDeprecated
 src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx: RUN_SCHEMA
 src/supra/supraexp/hubs/equityhub/index.ts: SUPRAEXP_HUBS_EQUITYHUB, EQUITYHUB_SURFACES (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCards (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestHeader (expBarrel)
-src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts: stockHubRunInput, stockHubRunOutput, stockHubDefinitionAdapterDeprecated
 src/supra/supraexp/index.ts: NO_PROOF_SIGNATURE_MESSAGE (expBarrel)
 src/supra/supraexp/invhub/registry.ts: invHubAreaSurface (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: mergeClasses, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, CalendarAddRegular, CalendarRegular, PlayRegular, ensureResizeObserver (expBarrel)
@@ -1038,7 +1038,6 @@ src/client/components/PartnerDealsModal.tsx: PartnerDeal
 src/client/components/UniversalChart.tsx: ChartPoint
 src/client/confirmationCard.ts: ConfirmationDecision
 src/client/copilotChannelsApi.ts: CopilotChannelsStatus, CopilotVoiceBackendStatus
-src/client/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult
 src/client/dataProvidersApi.ts: DataProviderVerification, DataProviderCaptureAggregates, DataProviderFetchFailureKind, FeedJobRunRecordView, FeedJobDatasetView, FeedJobScheduleView, FeedJobScheduleResult, FeedDatasetStatusView, FeedRunResultView, FeedJobActionName, EnrichJobDatasetView, EnrichJobView, EnrichJobActionName, SeedTriggerResult, AnalyzeJobRunRecordView, AnalyzeJobSummaryView, AnalyzeJobDatasetView, AnalyzeJobView, AnalyzeJobActionName, GenerateJobRunRecordView, GenerateJobReportView, GenerateJobDatasetView, GenerateJobView, GenerateJobActionName, DeliverJobRunRecordView, DeliverJobChannelView, DeliverJobReportView, DeliverJobDatasetView, DeliverJobView, DeliverJobActionName, PipelineChainStageView, PipelineChainView, PipelineChainActionName, DataProviderTier
 src/client/deepLinks.generated.ts: GeneratedNavKey
 src/client/designTokens.ts: SurfaceRole
@@ -1412,12 +1411,13 @@ src/supra/supradoc/publish.ts: PublishEnv, ReportPublishDocument, PublishTargetI
 src/supra/supraexe/doors/approvalTicketDoor.ts: SlackApprovalTicketDoorStub
 src/supra/supraexe/doors/tradingDoor.ts: TradingServiceDoorCall, TradeAction, TradeOrderType, OptionsTradeLegInput
 src/supra/supraexe/seeds/brokers.ts: BrokerSeedId
+src/supra/supraexp/data-lifecycle/dataLifecycleApi.ts: CleanTargetPerLogin, LifecycleAudit, BootstrapElementState, TenantStepStatus, TenantBootstrapStep, TenantBootstrapSettings, RecreateUncreatableLayer, RecreateInstancePlan, RecreateLegReport, RecreateVerification, RecreateInstanceResult
+src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts: EquityHubRunInput
 src/supra/supraexp/hubs/equityhub/fluent/index.ts: StockScreenRunPayload, StockScreenerRunSelection (expBarrel)
 src/supra/supraexp/hubs/equityhub/index.ts: EquityHubSurface (expBarrel)
 src/supra/supraexp/hubs/equityhub/new-screen/custom/KpiCards.tsx: KpiCardData (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/RunDigestHeader.tsx: RunDigestData (expBarrel)
 src/supra/supraexp/hubs/equityhub/run-report/custom/ScreenerResultsView.tsx: StockTechnicalsData, FactorGradesData, ScreenedIndicatorsData (expBarrel)
-src/supra/supraexp/hubs/equityhub/stockhubDefinition.ts: StockHubRunInput
 src/supra/supraexp/invhub/surface.ts: PickerBinding, CustomSectionKind (expBarrel)
 src/supra/supraexp/seam/fluent.tsx: SelectOnChangeData, TabValue (expBarrel)
 src/supra/supraflo/adapters/cfWorkflowAdapter.ts: WorkflowBindingInstance

@@ -590,4 +590,6 @@ Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` 
 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
 
+Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equity not Stock); Policy Gate capability-definition pointers cite `docs/architecture/solution/suprahub-solution.md`, AIS archived #8812.
+
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
