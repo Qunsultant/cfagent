@@ -205,6 +205,7 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
+              ([.jobs[] | select(.name == "Docker image build (compose)" and .conclusion == "success")] | length == 1) and
               ([.jobs[] | select((.name | startswith("Playwright rendered-page tracking")) and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
