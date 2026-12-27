@@ -20,6 +20,7 @@ export {
   SUPRAPAY_MCP_TOOL_METADATA,
   SUPRAPAY_SLUG,
   registerSupraPayMcpTools,
+  registerV2SupraPayRoutes,
   payOperationByServedName,
   payOutputSchema,
   type PayOutput,
@@ -30,4 +31,3 @@ export {
   isSupraPayToolName,
   type SupraPayExecutionInput,
 } from "./core/paymentOperations";
-export { registerV2SupraPayRoutes } from "./routes";

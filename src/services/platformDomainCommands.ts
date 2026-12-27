@@ -9,7 +9,6 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import { auditEventPort } from "@supra/aud";
-import { computeMarketplaceRevenueSummary } from "../data/marketplacePorts";
 import { requireOrm } from "../data/ormFacade";
 import {
   clearD1SessionMemory,
@@ -44,7 +43,7 @@ import {
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { executeMcpTool, type McpToolExecutionInput } from "./mcpToolDispatch";
-import { getMarketplacePortsForMcp, listD1CatalogueTableMetadata } from "./workerMcpResources";
+import { listD1CatalogueTableMetadata } from "./workerMcpResources";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/platformDomainCommands",
@@ -131,19 +130,6 @@ export async function executeQueryTableData(
     limit: input.limit,
     offset: input.offset,
   });
-}
-
-const EMPTY_LEDGER_PORT = {
-  findMany: async () => [],
-} as any;
-
-export async function executeGetRevenueSummary(_input: any, context: McpToolContext) {
-  const mp = await getMarketplacePortsForMcp(context.env, context.orm);
-  return computeMarketplaceRevenueSummary(
-    mp,
-    context.orm ? context.orm.transactions : EMPTY_LEDGER_PORT,
-    (await context.orm?.usageEvents?.listAllWithDetail()) ?? [],
-  );
 }
 
 export async function executeManageSessionMemory(input: any, context: McpToolContext) {
@@ -270,7 +256,6 @@ function domainTool(
 export const DOMAIN_MCP_TOOLS: readonly IMcpToolCommand[] = [
   domainTool("list_database_tables", "Introspect database schema.", executeListDatabaseTables),
   domainTool("query_table_data", "Query rows from allow-listed tables.", executeQueryTableData),
-  domainTool("get_revenue_summary", "Compute platform revenue summary.", executeGetRevenueSummary),
   domainTool("manage_session_memory", "Manage session memory facts.", executeManageSessionMemory),
   domainTool("get_audit_events", "Query observability audit events.", executeGetAuditEvents),
 ];

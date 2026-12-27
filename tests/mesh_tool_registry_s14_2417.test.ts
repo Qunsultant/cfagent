@@ -158,6 +158,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "account-binding-mcp-commands": "live",
   // #7838: generated SupraRes screener doors (non-factory toolNames).
   "generated-screener-doors": "live",
+  "generated-soc-doors": "live",
   // #7466: SupraSoc BizCopilot direct doors (non-factory toolNames).
   "suprasoc-bizcopilot-doors": "live",
   // #8127: SupraRes Options Copilot direct doors (non-factory toolNames).
@@ -168,6 +169,8 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   // stale pin on main, recorded in #8143 PR): both live.
   "supraexe-trading-doors": "live",
   "supradoc-report-doors": "live",
+  "suprapub-snap-doors": "live",
+  "suprarsi-browser-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {

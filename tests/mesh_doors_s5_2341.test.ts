@@ -58,6 +58,7 @@ import {
   getPlatformMcpTool,
   registerPlatformMcpTools,
 } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp";
 
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -437,7 +438,16 @@ describe("mesh door commands (#2341)", () => {
       get_payments_overview: "mcp:payments",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(getPlatformMcpTool(name), name).toBeDefined();
+      // #8030 successor: payment budget/overview are SupraPay
+      // one-definitions in the catalog, not platform commands.
+      if (scope === "mcp:payments") {
+        expect(
+          MCP_TOOLS.map((tool) => tool.name),
+          name,
+        ).toContain(name);
+      } else {
+        expect(getPlatformMcpTool(name), name).toBeDefined();
+      }
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });

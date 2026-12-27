@@ -14,6 +14,7 @@ import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
 import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+import { SUPRASOC_BIZ_MCP_TOOL_METADATA } from "@supra/soc";
 import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
@@ -39,6 +40,8 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     const generated = [
       ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
       ...SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name),
+      // #7793: five SupraSoc biz operations, generated registration.
+      ...SUPRASOC_BIZ_MCP_TOOL_METADATA.map((t) => t.name),
       // #8127: Options Copilot tools are SupraRes direct doors.
       ...OPTIONS_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
       // #8129: Stock Copilot tools are SupraRes direct doors

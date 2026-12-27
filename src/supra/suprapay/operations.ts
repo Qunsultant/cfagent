@@ -19,10 +19,14 @@
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import {
   defineOperation,
   operationCatalogueDeclaration,
   operationMcpToolMetadata,
+  readGatewayInput,
+  registerApiOperations,
   registerMcpOperations,
   type AnyOperationDeclaration,
   type OperationCaller,
@@ -346,4 +350,17 @@ export function registerSupraPayMcpTools(
   caller: OperationCaller,
 ): void {
   registerMcpOperations(server, env, caller, SUPRAPAY_OPERATIONS);
+}
+
+/** REST surface in the capability home (#8716 residency): the API
+ * app supplies only its error schema port. */
+export function registerV2SupraPayRoutes(
+  app: OpenAPIHono<V2HonoEnv>,
+  errorSchema: z.ZodTypeAny,
+): void {
+  registerApiOperations(app, SUPRAPAY_OPERATIONS, {
+    tags: ["SupraPay"],
+    errorSchema,
+    readInput: readGatewayInput,
+  });
 }

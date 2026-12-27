@@ -60,8 +60,8 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       expect(MCP_TOOL_SCOPES["get_payment_budget"]).toBe("mcp:payments");
 
       // Verify registry contains get_payment_budget
-      const g1Commands = MESH_TOOL_FAMILIES.find((r) => r.name === "Mesh door MCP commands (G1)");
-      expect(g1Commands?.commands).toContain("get_payment_budget");
+      const payFamily = MESH_TOOL_FAMILIES.find((r) => r.id === "suprapay-gateway-doors");
+      expect(payFamily?.toolNames).toContain("get_payment_budget");
     });
 
     it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaDoor with default or custom parameters", async () => {

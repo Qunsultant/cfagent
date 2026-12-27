@@ -32,7 +32,7 @@ describe("Model Context Protocol (MCP) Server", () => {
     it("handles initialize method and returns protocol version and capabilities", async () => {
       const resp = await handleMCPRequest(
         { jsonrpc: "2.0", id: 1, method: "initialize" },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.jsonrpc).toBe("2.0");
@@ -47,7 +47,7 @@ describe("Model Context Protocol (MCP) Server", () => {
     it("handles ping method", async () => {
       const resp = await handleMCPRequest(
         { jsonrpc: "2.0", id: 2, method: "ping" },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.jsonrpc).toBe("2.0");
@@ -60,7 +60,7 @@ describe("Model Context Protocol (MCP) Server", () => {
     it("lists all available platform tools", async () => {
       const resp = await handleMCPRequest(
         { jsonrpc: "2.0", id: 3, method: "tools/list" },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.result?.tools?.length).toBe(MCP_TOOLS.length);
@@ -72,9 +72,9 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(names).toContain("get_async_job");
       expect(names).toContain("list_async_jobs");
       expect(names).toContain("list_database_tables");
-      expect(names).toContain("manage_categories");
-      expect(names).toContain("manage_external_ads");
-      expect(names).toContain("get_revenue_summary");
+      expect(names).toContain("mcp_soc_manage_categories");
+      expect(names).toContain("mcp_soc_manage_external_ads");
+      expect(names).toContain("mcp_soc_get_revenue_summary");
       expect(names).toContain("manage_session_memory");
     });
 
@@ -86,7 +86,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "tools/call",
           params: { name: "list_database_tables", arguments: {} },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.result?.isError).toBe(false);
@@ -109,7 +109,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "tools/call",
           params: { name: "list_database_tables", arguments: {} },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob },
       );
 
       expect(submitJob).toHaveBeenCalledWith({
@@ -144,7 +144,7 @@ describe("Model Context Protocol (MCP) Server", () => {
             arguments: { jobId: "d9643325-6195-4c4a-bc5a-9d9348070e5d" },
           },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob, getJob }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob, getJob },
       );
 
       expect(submitJob).not.toHaveBeenCalled();
@@ -163,7 +163,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 5,
           method: "tools/call",
           params: {
-            name: "manage_categories",
+            name: "mcp_soc_manage_categories",
             arguments: {
               action: "create",
               name: "Machine Learning Ops",
@@ -172,7 +172,7 @@ describe("Model Context Protocol (MCP) Server", () => {
             },
           },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const createdData = JSON.parse(createResp.result.content[0].text);
@@ -185,9 +185,9 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 6,
           method: "tools/call",
-          params: { name: "manage_categories", arguments: { action: "list" } },
+          params: { name: "mcp_soc_manage_categories", arguments: { action: "list" } },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const listData = JSON.parse(listResp.result.content[0].text);
@@ -199,9 +199,12 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 7,
           method: "tools/call",
-          params: { name: "manage_categories", arguments: { action: "delete", id: createdData.category.id } },
+          params: {
+            name: "mcp_soc_manage_categories",
+            arguments: { action: "delete", id: createdData.category.id },
+          },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const deleteData = JSON.parse(deleteResp.result.content[0].text);
@@ -215,11 +218,11 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 8,
           method: "tools/call",
           params: {
-            name: "manage_external_ads",
+            name: "mcp_soc_manage_external_ads",
             arguments: { action: "click", id: "ext_ethicalads_dev" },
           },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const clickData = JSON.parse(clickResp.result.content[0].text);
@@ -233,9 +236,9 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 9,
           method: "tools/call",
-          params: { name: "get_revenue_summary", arguments: {} },
+          params: { name: "mcp_soc_get_revenue_summary", arguments: {} },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.error, JSON.stringify(resp.error)).toBeUndefined();
@@ -255,7 +258,7 @@ describe("Model Context Protocol (MCP) Server", () => {
             arguments: { action: "remember", key: "preferred_currency", value: "EUR" },
           },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const remData = JSON.parse(rememberResp.result.content[0].text);
@@ -268,7 +271,7 @@ describe("Model Context Protocol (MCP) Server", () => {
     it("lists available resources", async () => {
       const resp = await handleMCPRequest(
         { jsonrpc: "2.0", id: 11, method: "resources/list" },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.result?.resources?.length).toBe(MCP_RESOURCES.length);
@@ -286,7 +289,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "resources/read",
           params: { uri: "sqlite://schema/tables" },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const content = resp.result?.contents?.[0];
@@ -303,7 +306,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "resources/read",
           params: { uri: "sqlite://revenue/summary" },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       const content = resp.result?.contents?.[0];
@@ -316,7 +319,7 @@ describe("Model Context Protocol (MCP) Server", () => {
     it("lists available prompts", async () => {
       const resp = await handleMCPRequest(
         { jsonrpc: "2.0", id: 14, method: "prompts/list" },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.result?.prompts?.length).toBe(MCP_PROMPTS.length);
@@ -333,7 +336,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           method: "prompts/get",
           params: { name: "audit_security_review" },
         },
-        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
+        { env: mockEnv, orm, sessionId: "session_1", audit: auditMock },
       );
 
       expect(resp.result?.messages?.length).toBeGreaterThan(0);

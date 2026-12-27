@@ -317,10 +317,11 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   stock_copilot_learnings: "mcp:read",
   stock_copilot_evaluate: "mcp:read",
   // write (10)
-  manage_categories: "mcp:write",
-  manage_referrals: "mcp:write",
-  manage_external_ads: "mcp:write",
   manage_session_memory: "mcp:write",
+  // #7793: direct SupraSoc doors (mcp_soc_*), scopes carried over exactly.
+  mcp_soc_manage_categories: "mcp:write",
+  mcp_soc_manage_referrals: "mcp:write",
+  mcp_soc_manage_external_ads: "mcp:write",
   "goal.compile": "mcp:write",
   "goal.schedule": "mcp:write",
   // #2341 (mesh S5): firing a goal changes state (and is budget-gated
@@ -484,12 +485,13 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   get_audit_events: "mcp:admin",
   list_database_tables: "mcp:admin",
   query_table_data: "mcp:admin",
-  get_revenue_summary: "mcp:admin",
   // Issue #4741 (BizCopilot): tenant administration — platform-wide
   // reads + writes (create, settings-update) through the Tenants page's
   // own routes; the platform-privilege scope, so the GAP-4 adapter
   // restricts it to roles holding audit:read / audit:export / role:assign.
-  manage_tenants: "mcp:admin",
+  // Issue #7466: account/channel administration — same platform-privilege scope.
+  mcp_soc_get_revenue_summary: "mcp:admin",
+  mcp_soc_manage_tenants: "mcp:admin",
   // Issue #7466: account/channel administration — same platform-privilege scope.
   manage_accounts: "mcp:admin",
   manage_channels: "mcp:admin",

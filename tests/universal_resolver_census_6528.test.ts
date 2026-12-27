@@ -1703,13 +1703,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  [
-    "src/mcps/openaimp/bizCopilotTenantCommands.ts",
-    "resolveAxisValue",
-    "standalone",
-    1,
-    "CANONICAL",
-  ],
+  ["src/supra/suprasoc/core/bizService.ts", "resolveAxisValue", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/brokerOrderCommands.ts", "resolveRequestedEnv", "standalone", 1, "CANONICAL"],
   [
     "src/mcps/openaimp/cancelOrderCommands.ts",
@@ -1718,7 +1712,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/mcps/openaimp/commands.ts", "resolveCommandMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasoc/core/bizService.ts", "resolveCommandMode", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveJobListEnvelopeForTool", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveKnowledgeForTool", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveMemoryReadForList", "standalone", 1, "CANONICAL"],

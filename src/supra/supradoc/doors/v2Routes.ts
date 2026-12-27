@@ -1,4 +1,4 @@
-import { readDoorInput } from "../../../api/v2/routes/doorInput";
+import { readGatewayInput } from "@supra/via/gateway";
 /** SupraDoc V2 door: transport only. One core, one schema home
  * (src/supra/supradoc/doors/schema.ts) shared with the MCP door;
  * coded outcomes map to HTTP via supraDocHttpStatus — never 200 on failure. */
@@ -19,8 +19,12 @@ const failure = (description: string) => ({
   content: { "application/json": { schema: SupraDocFailure } },
 });
 const codedResponses = {
-  400: failure("Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE)"),
-  401: failure("Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED)"),
+  400: failure(
+    "Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE)",
+  ),
+  401: failure(
+    "Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED)",
+  ),
   402: failure("Payment required (SUPRADOC_PAYMENT_REQUIRED)"),
   404: failure("Asset not found (SUPRADOC_ASSET_NOT_FOUND)"),
   500: failure("Generation failed (SUPRADOC_GENERATION_FAILED)"),
@@ -30,11 +34,18 @@ const codedResponses = {
 export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   const guard = (c: never) =>
     (c as { get: (k: string) => unknown }).get("caller") as
-      | { login?: string; userLogin?: string }
-      | undefined;
-  const unauthenticated = { ok: false as const, code: "SUPRADOC_UNAUTHENTICATED", error: "Authentication required." };
+      { login?: string; userLogin?: string } | undefined;
+  const unauthenticated = {
+    ok: false as const,
+    code: "SUPRADOC_UNAUTHENTICATED",
+    error: "Authentication required.",
+  };
 
-  async function run(c: never, op: "generate_report_asset" | "list_report_assets" | "get_report_asset", body: unknown) {
+  async function run(
+    c: never,
+    op: "generate_report_asset" | "list_report_assets" | "get_report_asset",
+    body: unknown,
+  ) {
     const ctx = c as {
       env: unknown;
       json: (v: unknown, s: number) => Response;
@@ -64,7 +75,8 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       method: "post",
       path: "/api/v2/supradoc/generate",
       tags: ["SupraDoc"],
-      summary: "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)",
+      summary:
+        "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)",
       request: {
         body: {
           content: {
@@ -80,15 +92,23 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         },
       },
       responses: {
-        200: { description: "Generated asset outcomes", content: { "application/json": { schema: SupraDocGenerateResponse } } },
+        200: {
+          description: "Generated asset outcomes",
+          content: { "application/json": { schema: SupraDocGenerateResponse } },
+        },
         ...codedResponses,
       },
     }),
     async (c) => {
-      if (!guard(c as never)) return c.json(unauthenticated, supraDocHttpStatus(unauthenticated)) as never;
-      const parsedInput = await readDoorInput(c.req.raw);
+      if (!guard(c as never))
+        return c.json(unauthenticated, supraDocHttpStatus(unauthenticated)) as never;
+      const parsedInput = await readGatewayInput(c.req.raw);
       if (parsedInput.ok === false) {
-        const result = { ok: false as const, code: "SUPRADOC_INVALID_JSON", error: parsedInput.error };
+        const result = {
+          ok: false as const,
+          code: "SUPRADOC_INVALID_JSON",
+          error: parsedInput.error,
+        };
         return c.json(result, supraDocHttpStatus(result)) as never;
       }
       return run(c as never, "generate_report_asset", parsedInput.input) as never;
@@ -102,7 +122,10 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       tags: ["SupraDoc"],
       summary: "List acting user report assets",
       responses: {
-        200: { description: "Assets", content: { "application/json": { schema: SupraDocListResponse } } },
+        200: {
+          description: "Assets",
+          content: { "application/json": { schema: SupraDocListResponse } },
+        },
         ...codedResponses,
       },
     }),
@@ -117,7 +140,10 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       summary: "Get one report asset by key",
       request: { params: z.object({ key: z.string() }) },
       responses: {
-        200: { description: "Asset", content: { "application/json": { schema: SupraDocGetResponse } } },
+        200: {
+          description: "Asset",
+          content: { "application/json": { schema: SupraDocGetResponse } },
+        },
         ...codedResponses,
       },
     }),
