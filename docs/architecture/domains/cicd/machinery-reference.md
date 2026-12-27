@@ -542,3 +542,5 @@ home for delivery rules; this reference records machinery homes:
 `config/ci/enrollment.json` + `config/ci/security.json`; qa/metrics/
 generate/docker/scaffold/preflight splits under their script homes.
 Old paths deprecated/archived path-mirrored, no bridges.
+
+PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
