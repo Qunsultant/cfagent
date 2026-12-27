@@ -33,7 +33,7 @@ export function createTekhubApp(): OpenAPIHono<V2HonoEnv> {
     c.json({ ok: true, platform: "tekhub", capabilities: [...TEKHUB_CAPABILITIES] }),
   );
   const catalogueOps = SUPRAPUB_DOOR_OPERATIONS.filter(
-    (op) => op.name === "pub_door_catalogue",
+    (op) => op.name === "mcp_pub_door_catalogue",
   );
   app.get("/api/v2/tekhub/door", (c) =>
     c.json({

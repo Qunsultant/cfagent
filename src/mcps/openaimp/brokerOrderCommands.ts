@@ -29,15 +29,17 @@ export interface BrokerOrderCancelToolInput {
   reason?: string;
 }
 
-export class BrokerOrderCancelCommand
-  implements IMcpToolCommand<BrokerOrderCancelToolInput>
-{
+export class BrokerOrderCancelCommand implements IMcpToolCommand<BrokerOrderCancelToolInput> {
   readonly name = "broker_order_cancel";
   readonly description =
     "Cancel ONE open order on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Works for any routed broker that declares order cancellation; a broker without the capability refuses by name and no other broker is asked to cancel it. Where the platform has its own cancellation engine, that engine runs (bracket/OCO family and leg semantics; a filled order refuses). The receipt names the broker and its reported status. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     orderId: z.string().min(1).describe("The broker order id to cancel"),
-    reason: z.string().max(500).optional().describe("Optional note explaining the cancel; audited, never sent to the broker"),
+    reason: z
+      .string()
+      .max(500)
+      .optional()
+      .describe("Optional note explaining the cancel; audited, never sent to the broker"),
   });
 
   async execute(input: BrokerOrderCancelToolInput, context: McpToolContext) {
@@ -78,9 +80,7 @@ export interface BrokerOrderReplaceToolInput {
  * platform, never named by the model, and a broker that cannot replace
  * refuses by name — nothing is cancelled and re-placed behind the user.
  */
-export class BrokerOrderReplaceCommand
-  implements IMcpToolCommand<BrokerOrderReplaceToolInput>
-{
+export class BrokerOrderReplaceCommand implements IMcpToolCommand<BrokerOrderReplaceToolInput> {
   readonly name = "broker_order_replace";
   readonly description =
     "Replace ONE open order in place on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Only the fields you state are sent, so an unstated term keeps its broker value; at least one change is required. A broker that cannot replace an open order refuses by name — nothing is cancelled and re-placed (that would drop queue position and detach bracket legs). A compound parent and an order that is no longer open are refused by name. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity.";
@@ -90,8 +90,16 @@ export class BrokerOrderReplaceCommand
     limit_price: z.number().positive().optional().describe("New limit price (omit to keep)"),
     stop_price: z.number().positive().optional().describe("New stop trigger (omit to keep)"),
     time_in_force: z.string().min(1).optional().describe("New time-in-force (omit to keep)"),
-    trail_price: z.number().positive().optional().describe("New trail distance in dollars (omit to keep)"),
-    trail_percent: z.number().positive().optional().describe("New trail distance in percent (omit to keep)"),
+    trail_price: z
+      .number()
+      .positive()
+      .optional()
+      .describe("New trail distance in dollars (omit to keep)"),
+    trail_percent: z
+      .number()
+      .positive()
+      .optional()
+      .describe("New trail distance in percent (omit to keep)"),
   });
 
   async execute(input: BrokerOrderReplaceToolInput, context: McpToolContext) {
@@ -141,12 +149,10 @@ export interface BrokerOrderPreviewToolInput {
  * create an approvable draft: that needs the route's payload hash,
  * proposer attestation, autopilot verdict and draft row, and creating one
  * from chat would move the execute gate that the broker-tool mode config records as not
- * switchable. Approvable creation stays on `propose_stock_trade` + the
+ * switchable. Approvable creation stays on `mcp_exe_propose_stock_trade` + the
  * approval flow.
  */
-export class BrokerOrderPreviewCommand
-  implements IMcpToolCommand<BrokerOrderPreviewToolInput>
-{
+export class BrokerOrderPreviewCommand implements IMcpToolCommand<BrokerOrderPreviewToolInput> {
   readonly name = "broker_order_preview";
   readonly description =
     "Preview an order at a broker and return the broker's own computed terms: symbol, action, quantity, order type, optional limit/stop, time-in-force, equity or options legs. The broker may be named or omitted (omitted = the platform's selected broker). PLACES NOTHING and stores no draft — this is a dry run. An order that a broker cannot preview refuses by name, an unconfigured broker returns its connect-flow code, and an invalid term (action, type, quantity, price, time-in-force, asset class/legs) is refused before the broker is called. To create an approvable order, use propose_stock_trade and the approval flow. Requires the chat turn's acting identity.";
@@ -155,13 +161,23 @@ export class BrokerOrderPreviewCommand
     orderAction: z.enum(["BUY", "SELL", "BUY_TO_COVER", "SELL_SHORT"]),
     quantity: z.number().int().positive().describe("Positive whole number of shares/contracts"),
     orderType: z.enum(["MARKET", "LIMIT", "STOP", "STOP_LIMIT"]),
-    broker: z.string().min(1).optional().describe("Optional routed broker; omit for the selected broker"),
+    broker: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("Optional routed broker; omit for the selected broker"),
     limit_price: z.number().positive().optional().describe("Limit price for LIMIT/STOP_LIMIT"),
     stop_price: z.number().positive().optional().describe("Stop trigger for STOP/STOP_LIMIT"),
     time_in_force: z.string().min(1).optional().describe("Optional time-in-force (DAY, GTC, ...)"),
     asset_class: z.enum(["equity", "options"]).optional(),
-    option_legs: z.array(z.record(z.string(), z.unknown())).optional().describe("Option contract legs (options only)"),
-    strategy_net_debit: z.number().optional().describe("Optional net debit for a multi-leg strategy"),
+    option_legs: z
+      .array(z.record(z.string(), z.unknown()))
+      .optional()
+      .describe("Option contract legs (options only)"),
+    strategy_net_debit: z
+      .number()
+      .optional()
+      .describe("Optional net debit for a multi-leg strategy"),
   });
 
   async execute(input: BrokerOrderPreviewToolInput, context: McpToolContext) {
@@ -213,9 +229,7 @@ export interface BrokerOrderCreateToolInput {
  * and the workflow's settle step executes. Composes the two existing door
  * calls; no second proposal path, no placement path.
  */
-export class BrokerOrderCreateCommand
-  implements IMcpToolCommand<BrokerOrderCreateToolInput>
-{
+export class BrokerOrderCreateCommand implements IMcpToolCommand<BrokerOrderCreateToolInput> {
   readonly name = "broker_order_create";
   readonly description =
     "Create a stock order on the platform-selected broker (or a named one) and submit it for approval, in one synchronous call. Returns the broker's pending-approval proposal and the approval run's id. PLACES NOTHING: a human decides the approval and the workflow's settle step executes; no order reaches the broker for execution from this tool. An invalid action/quantity/price is refused before the broker is called, and a broker that returns no proposal is reported with its status instead of an invented success. Requires the chat turn's acting identity.";
@@ -226,7 +240,11 @@ export class BrokerOrderCreateCommand
     order_type: z.enum(["MARKET", "LIMIT", "STOP", "STOP_LIMIT"]).optional(),
     limit_price: z.number().positive().optional().describe("Limit price for LIMIT/STOP_LIMIT"),
     stop_price: z.number().positive().optional().describe("Stop trigger for STOP/STOP_LIMIT"),
-    provider: z.string().min(1).optional().describe("Optional routed broker; omit for the selected broker"),
+    provider: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("Optional routed broker; omit for the selected broker"),
   });
 
   async execute(input: BrokerOrderCreateToolInput, context: McpToolContext) {
@@ -254,9 +272,8 @@ export class BrokerOrderCreateCommand
 }
 
 async function resolveRequestedEnv(context: McpToolContext) {
-  const { resolveTradeEnvironmentFromSettings } = await import(
-    "../../server/routes/handlers/brokerEnvironment"
-  );
+  const { resolveTradeEnvironmentFromSettings } =
+    await import("../../server/routes/handlers/brokerEnvironment");
   return resolveTradeEnvironmentFromSettings(context.readSettingRaw, context.env);
 }
 
@@ -268,9 +285,7 @@ export interface BrokerOrdersListToolInput {
 /**
  * Issue #5806 — neutral orders list on the platform's selected broker.
  */
-export class BrokerOrdersListCommand
-  implements IMcpToolCommand<BrokerOrdersListToolInput>
-{
+export class BrokerOrdersListCommand implements IMcpToolCommand<BrokerOrdersListToolInput> {
   readonly name = "broker_orders_list";
   readonly description =
     "List open or all orders on the platform's selected broker (never caller-supplied). Optional symbol filter returns matching orders only. Requires the chat turn's acting identity.";
@@ -315,9 +330,7 @@ export interface BrokerOrderCancelTickerToolInput {
 /**
  * Issue #5806 — neutral per-ticker open-order cancel on the selected broker.
  */
-export class BrokerOrderCancelTickerCommand
-  implements IMcpToolCommand<BrokerOrderCancelTickerToolInput>
-{
+export class BrokerOrderCancelTickerCommand implements IMcpToolCommand<BrokerOrderCancelTickerToolInput> {
   readonly name = "broker_order_cancel_ticker";
   readonly description =
     "Cancel open orders for ONE ticker symbol on the platform's selected broker. A broker without orderCancel refuses by name. Supports dry_run and optional filters (order_class, order_side, ladder_id, placed_after). Requires the chat turn's acting identity.";
@@ -327,7 +340,10 @@ export class BrokerOrderCancelTickerCommand
     order_side: z.string().min(1).optional().describe("Optional order side filter"),
     ladder_id: z.string().min(1).optional().describe("Optional ladder id filter"),
     placed_after: z.string().min(1).optional().describe("Optional ISO timestamp filter"),
-    dry_run: z.boolean().optional().describe("If true, previews matching orders without cancelling"),
+    dry_run: z
+      .boolean()
+      .optional()
+      .describe("If true, previews matching orders without cancelling"),
     reason: z.string().max(500).optional().describe("Optional audit note"),
   });
 
@@ -373,14 +389,16 @@ export interface BrokerOrderCancelAllToolInput {
 /**
  * Issue #5806 — neutral two-step cancel-all on the platform's selected broker (#3885).
  */
-export class BrokerOrderCancelAllCommand
-  implements IMcpToolCommand<BrokerOrderCancelAllToolInput>
-{
+export class BrokerOrderCancelAllCommand implements IMcpToolCommand<BrokerOrderCancelAllToolInput> {
   readonly name = "broker_order_cancel_all";
   readonly description =
     "Cancel EVERY open order on the platform's selected broker in two steps: a bare call returns a preview and single-use confirm token and cancels NOTHING; a second call with confirm=<token> executes the cancellations. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
-    confirm: z.string().min(1).optional().describe("Single-use confirmation token from the preview call"),
+    confirm: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("Single-use confirmation token from the preview call"),
     dry_run: z.boolean().optional().describe("If true, returns the preview without cancelling"),
     reason: z.string().max(500).optional().describe("Optional audit note"),
   });
