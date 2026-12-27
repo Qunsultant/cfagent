@@ -128,6 +128,19 @@ deployment improvement is a slice of each capability program.
   GitHub the same day — filed as an issue or riding the next code PR as a
   committed file (`docs/agents/documentation-promotion.md`). A local-only
   document older than a day is the failure class "unpromoted document".
+- **Decision → documentation (standing instruction, owner 2026-12-25, #8604):**
+  every owner decision or discussion outcome results in a documentation
+  update the same day, in its one home, listed only from `docs/index.md`
+  (sole listing place; other documents link, never duplicate lists).
+  Platform rules are owned once platform-wide; capability documents carry
+  pointer/alias only. An owner decision older than a day without its
+  documentation update is the failure class "unpromoted decision", named
+  and root-caused in the SupraOne daily proof (`docs/supra/supraone.md`
+  §5), mechanism fix made or filed the same day. This extends, and does
+  not duplicate, documentation promotion and doc-sync below.
+- **One language (owner 2026-12-25, #8604):** TypeScript convergence
+  on-touch — new scripts TypeScript only; gate rejects new shell/Python;
+  census of non-TypeScript scripts trends to zero. Owner SupraOps.
 - **Doc-sync SupraWay (owner direction 2026-12-25, #8685):** capability
   doc, SupraWay doc, plan, and solution doc are the **minimum** for a
   capability slice — never a cap. Every other relevant document is also

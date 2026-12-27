@@ -1,12 +1,14 @@
 {
-  "description": "Doc-sync mapping registry: PR document requirements defined here, enforced by Policy Gate check (o). Code path patterns -> owning documentation. docsAll: every listed doc required in diff; docsAny: at least one; docsGroups: each named group requires at least one matching path pattern in diff. Capability minimum (owner 2026-12-25, #8685): capability doc + SupraWay doc + plan + solution doc, plus every other relevant document named on the PR 'Relevant documents:' line (gate-verified in-diff). Missing required doc fails named. Exemption only via 'Process documentation impact: none \u2014 <reason>'. Capability rules use {cap} template from src/supra/<cap>/ \u2014 never hand-list capabilities.",
+  "description": "Doc-sync mapping registry: PR document requirements defined here, enforced by Policy Gate check (o). Code path patterns -> owning documentation. docsAll: every listed doc required in diff; docsAny: at least one; docsGroups: each named group requires at least one matching path pattern in diff. Capability minimum (owner 2026-12-25, #8685): capability doc + SupraWay doc + plan + solution doc, plus every other relevant document named on the PR 'Relevant documents:' line (gate-verified in-diff). Missing required doc fails named. Exemption only via 'Process documentation impact: none — <reason>'. Capability rules use {cap} template from src/supra/<cap>/ — never hand-list capabilities.",
   "exemption": {
-    "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[\u2014\u2013-]\\s*\\S.{9,}",
-    "description": "Exempt only with an explicit reason of at least 10 characters after 'none \u2014'."
+    "bodyPattern": "process documentation impact\\s*:\\s*none\\s*[—–-]\\s*\\S.{9,}",
+    "description": "Exempt only with an explicit reason of at least 10 characters after 'none —'."
   },
   "rules": [
     {
-      "code": ["src/supra/{cap}/**"],
+      "code": [
+        "src/supra/{cap}/**"
+      ],
       "docsAll": [
         "docs/supra/{cap}.md",
         "docs/supra/supraways/{cap}-supraway.md",
@@ -27,25 +29,37 @@
       "owner": "minimum four: capability doc + SupraWay doc + plan + solution doc (each missing one fails named), plus every relevant document named on the PR Relevant documents line"
     },
     {
-      "code": [".github/workflows/**", "scripts/ci/**"],
-      "docsAny": ["docs/architecture/domains/cicd/machinery-reference.md", "docs/agents/gitops.md"],
+      "code": [
+        ".github/workflows/**",
+        "scripts/ci/**"
+      ],
+      "docsAny": [
+        "docs/architecture/domains/cicd/machinery-reference.md",
+        "docs/agents/gitops.md"
+      ],
       "id": "cicd",
       "owner": "CI/CD machinery reference / gitops rulebook"
     },
     {
-      "code": ["src/config/**", "config/**"],
+      "code": [
+        "src/config/**",
+        "config/**"
+      ],
       "docsAny": [
         "docs/supra/supraset.md",
         "docs/architecture/solution/supraset-solution.md",
         "docs/agents/gitops.md",
         "docs/architecture/domains/cicd/machinery-reference.md",
-        "docs/agents/documentation-promotion.md"
+        "docs/agents/documentation-promotion.md",
+        "docs/supra/supraone.md"
       ],
       "id": "config",
       "owner": "SupraSet configuration capability"
     },
     {
-      "code": ["scripts/**"],
+      "code": [
+        "scripts/**"
+      ],
       "docsAny": [
         "docs/agents/gitops.md",
         "docs/agents/process-index.md",
@@ -55,7 +69,11 @@
       "owner": "process index / gitops"
     },
     {
-      "code": ["scripts/ci/pr_closure/**", "scripts/ci/shared/**", "config/ci/pr-closure.json"],
+      "code": [
+        "scripts/ci/pr_closure/**",
+        "scripts/ci/shared/**",
+        "config/ci/pr-closure.json"
+      ],
       "docsAny": [
         "docs/architecture/domains/cicd/machinery-reference.md",
         "docs/agents/gitops.md",
@@ -63,6 +81,69 @@
       ],
       "id": "pr-closure",
       "owner": "CI/CD machinery reference / gitops closure policy / SupraOps"
+    },
+    {
+      "code": [
+        "src/supra/supraops/generation/**",
+        "scripts/**/generat*",
+        "src/supra/supravia/**"
+      ],
+      "docsAny": [
+        "docs/supra/supraway.md"
+      ],
+      "id": "decision-generation",
+      "owner": "SupraOps generation way / capability doc"
+    },
+    {
+      "code": [
+        "src/client/**",
+        "src/supra/supraexp/**",
+        "src/supra/suprasec/client.ts"
+      ],
+      "docsAny": [
+        "docs/architecture/foundations/guidelines/capability-residency.md",
+        "docs/supra/supraway.md"
+      ],
+      "id": "decision-residency",
+      "owner": "capability residency guideline"
+    },
+    {
+      "code": [
+        "src/supra/*/seeds/**",
+        "src/supra/suprareg/**",
+        "src/supra/supraflo/core/seeding/**"
+      ],
+      "docsAny": [
+        "docs/supra/suprareg.md",
+        "docs/supra/supraflo.md"
+      ],
+      "id": "decision-seeds",
+      "owner": "SupraReg/SupraFlo seeding docs"
+    },
+    {
+      "code": [
+        "src/**/gateway*",
+        "src/supra/supravia/**"
+      ],
+      "docsAny": [
+        "docs/supra/supravia.md",
+        "docs/supra/supraway.md"
+      ],
+      "id": "decision-gateway",
+      "owner": "SupraVia gateway doc"
+    },
+    {
+      "code": [
+        "src/data/drizzleSchema.ts",
+        "src/**/drizzleSchemas.ts",
+        "src/supra/*/data/**"
+      ],
+      "docsAny": [
+        "docs/supra/supraway.md",
+        "docs/architecture/standards/standards.md"
+      ],
+      "id": "decision-data-layer",
+      "owner": "data-layer standard / supraway"
     }
   ],
   "version": 2
