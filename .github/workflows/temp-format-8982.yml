@@ -1,0 +1,29 @@
+name: temp-format-8982
+on:
+  push:
+    branches:
+      - issue-8399-seed-legacy-key
+    paths:
+      - .github/workflows/temp-format-8982.yml
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Exact qa format
+        run: |
+          git fetch origin main
+          echo BASE-IS $(git rev-parse origin/main) HEAD-IS $(git rev-parse HEAD) MERGEBASE $(git merge-base origin/main HEAD)
+          git diff --name-only origin/main...HEAD > /tmp/all.txt
+          cat /tmp/all.txt
+          BASE_REF=origin/main npm run qa:format || true
+          echo FORMAT-DONE
