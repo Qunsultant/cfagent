@@ -1,5 +1,7 @@
 # SupraWay — the ways of working in SupraHub
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Addition 2026-12-03:** 18 stockscr-unification ways for issue #7131 (§2,
 "Stockscr unification ways"), retiring the three stockscr implementations
@@ -1402,3 +1404,5 @@ carry pointer only. Census regression is a named duty failure.
 Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
+
+**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).

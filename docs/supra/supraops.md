@@ -229,6 +229,58 @@ archived and SupraOps is the one delivery home, owner 2026-12-25.)
   source; SupraHub keeps the domain, catalogue, context, and
   deterministic rules.
 
+## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
+
+The fleet must not file issues or pull requests that are not needed
+or not owner-asked as part of daily duty. Daily duty is review,
+report, and proof only: findings are reported to the CEO and the
+owner, not filed as GitHub issues. Broad standing directives —
+SupraOne, residency, Docker-green, generation, documentation,
+strategic enhancement — do not by themselves authorize filing an
+issue or a pull request; they govern how owner-authorized work is
+done and what the daily proof reports. The owner explicitly asking
+for an issue or pull request authorizes exactly that item.
+
+Sole exceptions, neither of which needs a new issue:
+
+1. A successor or fix pull request that closes an existing pull
+   request toward zero (PR-zero, below).
+2. A main-breaking defect named to the CEO first (stop-the-line,
+   below).
+
+Out-of-scope items, verified gaps, and mechanism-fix needs found
+during duty or authorized work are named in the report to the
+CEO/owner with root cause and the fix that would be made; they are
+filed only when the owner asks. The CEO reviews every merged pull
+request and gates unasked work: an unasked issue or pull request is
+closed or held, never merged to justify its existence.
+
+## No unasked filing — daily duty is review, report, proof (owner, 2026-12-26)
+
+The fleet must not file issues or pull requests that are not needed
+or not owner-asked as part of daily duty. Daily duty is review,
+report, and proof only: findings are reported to the CEO and the
+owner, not filed as GitHub issues. Broad standing directives —
+SupraOne, residency, Docker-green, generation, documentation,
+strategic enhancement — do not by themselves authorize filing an
+issue or a pull request; they govern how owner-authorized work is
+done and what the daily proof reports. The owner explicitly asking
+for an issue or pull request authorizes exactly that item.
+
+Sole exceptions, neither of which needs a new issue:
+
+1. A successor or fix pull request that closes an existing pull
+   request toward zero (PR-zero, below).
+2. A main-breaking defect named to the CEO first (stop-the-line,
+   below).
+
+Out-of-scope items, verified gaps, and mechanism-fix needs found
+during duty or authorized work are named in the report to the
+CEO/owner with root cause and the fix that would be made; they are
+filed only when the owner asks. The CEO reviews every merged pull
+request and gates unasked work: an unasked issue or pull request is
+closed or held, never merged to justify its existence.
+
 ## Merge process — queue only, no merge windows (owner, 2026-12-25)
 
 Delivery relies on mechanisms, not manual coordination. There are
@@ -741,7 +793,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] SupraHub title fields above match the linked issue title and body mirror lines
 - [ ] Surface checklist complete (UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason)
 - [ ] Systemic check complete (existing machinery reused/enhanced and census/pin named)
-- [ ] Loose-ends register complete (every out-of-scope item has a filed sub-issue link, or none)
+- [ ] Loose-ends register complete (every out-of-scope item reported to CEO/owner, filed only if owner asks, or none)
 - [ ] Full-stack proof recorded for every touched surface
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
@@ -763,7 +815,7 @@ Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
-Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
+Loose-ends register: <every out-of-scope item reported to CEO/owner, filed only if owner asks, or none>
 
 ## Full-stack proof
 Full-stack proof: <verification evidence for every touched surface>
@@ -1491,9 +1543,25 @@ until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
 `scripts/ci/pr_closure/`.
+Unique URL execution: generate deepLinks/ctrlK from nav-config.json, census duplicates, drift fails CI.
+
+SupraOps executes generated unique URLs: `npm run gen:all` regenerates nav/deep-link/action catalogs from the one definition, `gen:check` fails on drift or duplicate canonical URLs, census `scripts/ci/unique-url-census.mjs` must report duplicateCanonical=0 with aliases named.
+
+SupraOps enforces vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/observability-native architecture (suprahub-solution §2): ast-grep `no-vendor-sdk-outside-adapter` + dependency-cruiser `vendor-sdk-only-in-adapters` in qa:ast-grep/qa:architecture reject vendor SDK imports outside ports/adapters seams; planted violation must fail, real tree must pass new rules.
+
+## DB evolution — complete, tool-based (#8399)
+
+Persistent DB, evolving forever, never recreated, never journal-mismatch fatal.
+Schema changes only via `drizzle-kit generate` (expand-contract: add nullable/backfill in seeding/contract later; merged migrations immutable, hash-verified). Apply only via `drizzle-kit migrate`. No hand SQL, no custom migration engine, no comment-only migrations (drizzle-kit exits 1 on zero statements — RCA of the Dec 26 Docker fatal, 0012).
+Mechanism `scripts/ci/db-evolution.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
+CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
+Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
+Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
 
 ### PR-closure stale-base and composed-delta absorption (#8878)
 
 Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.
 
 Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
+
+Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.

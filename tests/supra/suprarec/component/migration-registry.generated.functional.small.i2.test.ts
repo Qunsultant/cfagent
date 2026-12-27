@@ -25,7 +25,7 @@ describe("drizzle-kit migration registry", () => {
       .sort();
     const journal = JSON.parse(readFileSync(path.join(MIGRATIONS, "meta/_journal.json"), "utf8"));
     const tags = journal.entries.map((e: { tag: string }) => `${e.tag}.sql`);
-    const research = "20261218001338_research_tasks_7895.sql";
+    const research = "20261226214246_baseline_8399.sql";
     const expected = files.filter((f) => f !== research).concat(research);
     expect(tags).toEqual(expected);
     expect(journal.entries.map((e: { idx: number }) => e.idx)).toEqual(

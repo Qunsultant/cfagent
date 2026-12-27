@@ -1,5 +1,7 @@
 # SupraReg — the one-registry capability
 
+Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
+
 **Status:** Capability document, 2026-12-01. Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
@@ -438,11 +440,14 @@ The superseded operation-generation branches (#8072, #8005) are absorbed
 by preservation, not by landing their door-era surface: every functional
 file not already absorbed on main is preserved path-mirrored under
 `archive/` (zero-live) with a superseded-by marker naming the one
-generator (`scripts/generate/generate-operations.mjs`), the generated
+generator (`scripts/generate/operations/generate-operations.mjs`), the generated
 mirrored parity suite, or the live successor file. The survivor remains
 one definition + one Zod schema generating API/MCP/OpenAPI/client/
 SupraReg seed through the one generator, with the legacy remainder
 shrink-only in the generated census. No hand-built doors, NLQ, manual
 catalogue, or manual pins are added by the absorption.
 
+Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+
+Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).

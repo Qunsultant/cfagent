@@ -349,3 +349,12 @@ describe("options run history (#223)", () => {
     expect(shared).toContain("globalThis.fetch(ENDPOINT)");
   });
 });
+
+describe("SupraRes client entry (#8912)", () => {
+  it("exposes pure seed definitions without the server barrel", async () => {
+    const client = await import("@supra/res/client");
+    expect(client.listFileDefinitions("pattern").length).toBeGreaterThan(0);
+    expect(client.RESEARCH_SERVICE_DEFINITIONS.length).toBeGreaterThan(0);
+    expect(client.SERVICE_DEFAULT_DEFINITIONS.length).toBeGreaterThan(0);
+  });
+});

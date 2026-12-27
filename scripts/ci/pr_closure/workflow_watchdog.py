@@ -16,7 +16,11 @@ from typing import List, Tuple
 from pr_closure.bundle import build_bundle
 from pr_closure.diff import check_unmerged_diff
 from pr_closure.disposition import verify_closure_disposition
-from pr_closure.parsers import parse_joint_successors, parse_successor_refs
+from pr_closure.parsers import (
+    parse_harvest_refs,
+    parse_joint_successors,
+    parse_successor_refs,
+)
 from pr_closure.proof import verify_successor_proof
 from pr_closure.proof_markdown import proof_markdown
 from pr_closure.workflow_common import (
@@ -142,6 +146,43 @@ def _successor_proof(args: WatchdogArgs) -> Tuple[bool, List[str]]:
     return False, reasons
 
 
+def _harvest(args: WatchdogArgs) -> Tuple[bool, List[str]]:
+    """Self-close with harvested residue (owner 2026-12-26).
+
+    Stays closed iff a named successor is merged AND a structured
+    Harvested:/Residue: issue is still open carrying the delta.
+    No collaborator approval; fail closed otherwise.
+    """
+    old_text = pr_text_and_comments(args.repo, args.pr_number)
+    harvest = parse_harvest_refs(old_text)
+    if not harvest:
+        return False, ["no Harvested:/Residue: issue declaration"]
+    successors = [
+        n for n in parse_successor_refs(old_text) if n != args.pr_number
+    ]
+    merged = [
+        n for n in successors if pr_json(args.repo, n).get("merged") is True
+    ]
+    if not merged:
+        return False, ["harvest declared but no merged successor named"]
+    for issue in harvest:
+        code, out, _ = run_gh(
+            ["api", f"repos/{args.repo}/issues/{issue}",
+             "--jq", ".state"]
+        )
+        if code == 0 and out.strip() == "open":
+            log(
+                f"Harvest self-close verified: PR #{args.pr_number} "
+                f"superseded by merged {merged}, residue in open "
+                f"issue #{issue}; stays closed."
+            )
+            delete_stale_branch(args.repo, args.head_ref, args.is_fork)
+            return True, []
+    return False, [
+        f"harvest issue(s) {harvest} not open; delta would be lost"
+    ]
+
+
 def _disposition(args: WatchdogArgs) -> Tuple[bool, List[str]]:
     old = pr_json(args.repo, args.pr_number)
     bundle = {
@@ -199,10 +240,13 @@ def run_watchdog(args: WatchdogArgs) -> int:
     proof_ok, reasons = _successor_proof(args)
     if proof_ok:
         return 0
+    harvest_ok, harvest_reasons = _harvest(args)
+    if harvest_ok:
+        return 0
     disposition_ok, disposition_reasons = _disposition(args)
     if disposition_ok:
         return 0
-    reasons = reasons + [
+    reasons = reasons + [f"harvest: {r}" for r in harvest_reasons] + [
         f"disposition: {r}" for r in disposition_reasons
     ]
     log(f"Evaluating closed PR #{args.pr_number} ({args.head_sha})...")

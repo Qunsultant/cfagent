@@ -1,5 +1,5 @@
 /** #7954 — researchService picker DERIVED from SupraRes seed definitions. */
-import { RESEARCH_SERVICE_DEFINITIONS } from "@supra/res";
+import { RESEARCH_SERVICE_DEFINITIONS } from "@supra/res/client";
 import { picker, type PickerEntry } from "./types";
 
 export const RESEARCH_SERVICES: readonly PickerEntry[] = RESEARCH_SERVICE_DEFINITIONS.map((d, i) =>

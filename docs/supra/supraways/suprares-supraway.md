@@ -512,3 +512,5 @@ Artifact status is consumed from the one SupraDoc vocabulary;
 "generated" only with a stored key. Per-user reads fail closed
 without a verified login. Enforcement:
 `tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.
+
+Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

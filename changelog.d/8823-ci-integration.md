@@ -1,2 +1,2 @@
 ### Added
-- Full verification suite CI/CD integrated (#8823).
+- AI-DLC generative SDLC: canonical preflight orchestrates validator/census folded into existing checks; parallel producers retired (#8823).

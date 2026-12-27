@@ -39,7 +39,7 @@ import { readFileSync } from "node:fs";
 import {
   runCorpusIntegrityCheck,
   runCorpusSync,
-} from "../src/services/corpusSync";
+} from "../src/supra/suprakno/corpusSync";
 import {
   runCanonicalIndexBackfillAll,
   shouldFireReportsIndexBackfillTick,
@@ -310,7 +310,7 @@ describe("B. reports sweep home + weekly guard (#3527 S4)", () => {
     // Code shapes, not prose: the module header legitimately
     // names where the leg went (provenance), so the pins assert
     // the import, the call, and the dep field are gone.
-    const corpusSyncSrc = readFileSync("src/services/corpusSync.ts", "utf8");
+    const corpusSyncSrc = readFileSync("src/supra/suprakno/corpusSync.ts", "utf8");
     expect(corpusSyncSrc).not.toContain("from \"./reportSemanticIndex\"");
     expect(corpusSyncSrc).not.toContain("runCanonicalIndexBackfillPage(");
     expect(corpusSyncSrc).not.toContain("backfill?:");

@@ -3,7 +3,7 @@ import {
   SERVICE_DEFAULT_DEFINITIONS,
   type ServiceBrokerDefault,
   type ServiceDefaults,
-} from "@supra/res";
+} from "@supra/res/client";
 
 export type { ServiceBrokerDefault, ServiceDefaults };
 export const SERVICE_DEFAULTS: readonly ServiceDefaults[] = SERVICE_DEFAULT_DEFINITIONS;
