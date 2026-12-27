@@ -160,6 +160,6 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+Way pointer: EquityHub definition (#8823) is documented in `docs/supra/supraexp.md`.
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).

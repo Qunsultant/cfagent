@@ -2028,8 +2028,4 @@ Architecture QA: a capability barrel re-exporting its own generated definition h
 
 ## Baseline idempotence (#8399)
 
-Baseline is
-final-schema idempotent DDL, regenerated each PR
-(`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
-`qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
-`BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
+Delivery rule: a PR touching schema regenerates the baseline in the same PR; mechanism and gate codes live in `docs/supra/supraops.md` (Baseline idempotence).

@@ -1255,8 +1255,4 @@ Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-on
 
 ## Baseline idempotence (#8399)
 
-Baseline is
-final-schema idempotent DDL, regenerated each PR
-(`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
-`qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
-`BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
+Design: the baseline is the final schema, safe to apply repeatedly; execution mechanism in `docs/supra/supraops.md` (Baseline idempotence).
