@@ -110,7 +110,9 @@ export const canonicalMcpNameFor = (slug: string, operation: string): string =>
  */
 export function projectOperation(input: OperationDeclarationInput): OperationDeclaration {
   if (!SLUG.test(input.slug)) {
-    throw new OperationDeclarationError(`operation declaration: bad slug "${input.slug}" (${input.source})`);
+    throw new OperationDeclarationError(
+      `operation declaration: bad slug "${input.slug}" (${input.source})`,
+    );
   }
   if (!OPERATION.test(input.operation)) {
     throw new OperationDeclarationError(
@@ -123,7 +125,9 @@ export function projectOperation(input: OperationDeclarationInput): OperationDec
     );
   }
   if (!input.description.trim()) {
-    throw new OperationDeclarationError(`operation declaration: empty description (${input.source})`);
+    throw new OperationDeclarationError(
+      `operation declaration: empty description (${input.source})`,
+    );
   }
   const canonicalApiName = canonicalApiNameFor(input.slug, input.operation);
   const canonicalMcpName = canonicalMcpNameFor(input.slug, input.operation);

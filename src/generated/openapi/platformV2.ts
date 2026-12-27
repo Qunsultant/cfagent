@@ -36880,7 +36880,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
+    /**
+     * SupraPub delivery door catalogue (channels, API + MCP surfaces).
+     * @description SupraPub delivery door catalogue (channels, API + MCP surfaces).
+     */
     get: operations["api_pub_door_catalogue"];
     put?: never;
     post?: never;
@@ -36897,7 +36900,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
+    /**
+     * SupraPub email channel descriptor (configured transports, API + MCP surfaces).
+     * @description SupraPub email channel descriptor (configured transports, API + MCP surfaces).
+     */
     get: operations["api_pub_email_channel"];
     put?: never;
     post?: never;
@@ -36914,7 +36920,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+    /**
+     * SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces).
+     * @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces).
+     */
     get: operations["api_pub_social_channel"];
     put?: never;
     post?: never;
@@ -36933,7 +36942,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
+    /**
+     * SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured).
+     * @description SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured).
+     */
     post: operations["api_pub_send"];
     delete?: never;
     options?: never;
@@ -36948,10 +36960,16 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read the social media brief for a date (default today, America/New_York). */
+    /**
+     * Read the social media brief for a date (default today, America/New_York).
+     * @description Read the social media brief for a date (default today, America/New_York).
+     */
     get: operations["api_pub_social_brief_read"];
     put?: never;
-    /** Provision the social media brief for a date (overwrite; never auto-posted). */
+    /**
+     * Provision the social media brief for a date (overwrite; never auto-posted).
+     * @description Provision the social media brief for a date (overwrite; never auto-posted).
+     */
     post: operations["api_pub_social_brief_write"];
     delete?: never;
     options?: never;
@@ -36966,10 +36984,16 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List pending social approvals for a date, with draft text. */
+    /**
+     * List pending social approvals for a date, with draft text.
+     * @description List pending social approvals for a date, with draft text.
+     */
     get: operations["api_pub_social_approvals"];
     put?: never;
-    /** Approve (publish promptly) or reject a pending social draft. */
+    /**
+     * Approve (publish promptly) or reject a pending social draft.
+     * @description Approve (publish promptly) or reject a pending social draft.
+     */
     post: operations["api_pub_social_approval_decide"];
     delete?: never;
     options?: never;
@@ -36984,7 +37008,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List social posts/drafts for a date, including platform URLs. */
+    /**
+     * List social posts/drafts for a date, including platform URLs.
+     * @description List social posts/drafts for a date, including platform URLs.
+     */
     get: operations["api_pub_social_posts"];
     put?: never;
     post?: never;
@@ -37001,7 +37028,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Social channel token presence/validity status (never a token value). */
+    /**
+     * Social channel token presence/validity status (never a token value).
+     * @description Social channel token presence/validity status (never a token value).
+     */
     get: operations["api_pub_social_token_health"];
     put?: never;
     post?: never;
@@ -37020,7 +37050,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Dispatch a transaction snap to the configured Slack destination. Accepts no webhook URL; a not-delivered outcome is reported as such. */
+    /**
+     * Dispatch a transaction snap to the configured Slack destination. Accepts no webhook URL; a not-delivered outcome is reported as such.
+     * @description Dispatch a transaction snap to the configured Slack destination. Accepts no webhook URL; a not-delivered outcome is reported as such.
+     */
     post: operations["api_pub_slack_transaction_snap"];
     delete?: never;
     options?: never;
@@ -37037,7 +37070,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Managed webhook ingress (HMAC credential, SupraVia core). External callback /api/webhooks/:endpointId delegates here. */
+    /**
+     * Managed webhook ingress (HMAC credential, SupraVia core). External callback /api/webhooks/:endpointId delegates here.
+     * @description Managed webhook ingress (HMAC credential, SupraVia core). External callback /api/webhooks/:endpointId delegates here.
+     */
     post: operations["api_pub_managed_webhook_ingress"];
     delete?: never;
     options?: never;
@@ -37054,7 +37090,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Schedule webhook followup ingress (HMAC credential). External callback /api/schedules/webhook/followup delegates here. */
+    /**
+     * Schedule webhook followup ingress (HMAC credential). External callback /api/schedules/webhook/followup delegates here.
+     * @description Schedule webhook followup ingress (HMAC credential). External callback /api/schedules/webhook/followup delegates here.
+     */
     post: operations["api_pub_schedule_webhook_followup"];
     delete?: never;
     options?: never;
@@ -37071,7 +37110,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule create */
+    /**
+     * SupraTik schedule create
+     * @description SupraTik schedule create
+     */
     post: operations["api_tik_schedule_create"];
     delete?: never;
     options?: never;
@@ -37086,7 +37128,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik schedule list */
+    /**
+     * SupraTik schedule list
+     * @description SupraTik schedule list
+     */
     get: operations["api_tik_schedule_list"];
     put?: never;
     post?: never;
@@ -37103,7 +37148,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik schedule get */
+    /**
+     * SupraTik schedule get
+     * @description SupraTik schedule get
+     */
     get: operations["api_tik_schedule_get"];
     put?: never;
     post?: never;
@@ -37121,7 +37169,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** SupraTik schedule update */
+    /**
+     * SupraTik schedule update
+     * @description SupraTik schedule update
+     */
     put: operations["api_tik_schedule_update"];
     post?: never;
     delete?: never;
@@ -37140,7 +37191,10 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** SupraTik schedule delete */
+    /**
+     * SupraTik schedule delete
+     * @description SupraTik schedule delete
+     */
     delete: operations["api_tik_schedule_delete"];
     options?: never;
     head?: never;
@@ -37156,7 +37210,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule pause */
+    /**
+     * SupraTik schedule pause
+     * @description SupraTik schedule pause
+     */
     post: operations["api_tik_schedule_pause"];
     delete?: never;
     options?: never;
@@ -37173,7 +37230,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule resume */
+    /**
+     * SupraTik schedule resume
+     * @description SupraTik schedule resume
+     */
     post: operations["api_tik_schedule_resume"];
     delete?: never;
     options?: never;
@@ -37190,7 +37250,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule run now */
+    /**
+     * SupraTik schedule run now
+     * @description SupraTik schedule run now
+     */
     post: operations["api_tik_schedule_run_now"];
     delete?: never;
     options?: never;
@@ -37207,7 +37270,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule preview */
+    /**
+     * SupraTik schedule preview
+     * @description SupraTik schedule preview
+     */
     post: operations["api_tik_schedule_preview"];
     delete?: never;
     options?: never;
@@ -37224,7 +37290,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule validate cron */
+    /**
+     * SupraTik schedule validate cron
+     * @description SupraTik schedule validate cron
+     */
     post: operations["api_tik_schedule_validate_cron"];
     delete?: never;
     options?: never;
@@ -37241,7 +37310,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule occurrences */
+    /**
+     * SupraTik schedule occurrences
+     * @description SupraTik schedule occurrences
+     */
     post: operations["api_tik_schedule_occurrences"];
     delete?: never;
     options?: never;
@@ -37258,7 +37330,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik schedule clone */
+    /**
+     * SupraTik schedule clone
+     * @description SupraTik schedule clone
+     */
     post: operations["api_tik_schedule_clone"];
     delete?: never;
     options?: never;
@@ -37275,7 +37350,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik goal create */
+    /**
+     * SupraTik goal create
+     * @description SupraTik goal create
+     */
     post: operations["api_tik_goal_create"];
     delete?: never;
     options?: never;
@@ -37290,7 +37368,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik goal list */
+    /**
+     * SupraTik goal list
+     * @description SupraTik goal list
+     */
     get: operations["api_tik_goal_list"];
     put?: never;
     post?: never;
@@ -37307,7 +37388,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik goal get */
+    /**
+     * SupraTik goal get
+     * @description SupraTik goal get
+     */
     get: operations["api_tik_goal_get"];
     put?: never;
     post?: never;
@@ -37325,7 +37409,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** SupraTik goal update */
+    /**
+     * SupraTik goal update
+     * @description SupraTik goal update
+     */
     put: operations["api_tik_goal_update"];
     post?: never;
     delete?: never;
@@ -37344,7 +37431,10 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** SupraTik goal delete */
+    /**
+     * SupraTik goal delete
+     * @description SupraTik goal delete
+     */
     delete: operations["api_tik_goal_delete"];
     options?: never;
     head?: never;
@@ -37360,7 +37450,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik goal pause */
+    /**
+     * SupraTik goal pause
+     * @description SupraTik goal pause
+     */
     post: operations["api_tik_goal_pause"];
     delete?: never;
     options?: never;
@@ -37377,7 +37470,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik goal resume */
+    /**
+     * SupraTik goal resume
+     * @description SupraTik goal resume
+     */
     post: operations["api_tik_goal_resume"];
     delete?: never;
     options?: never;
@@ -37394,7 +37490,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik goal run now */
+    /**
+     * SupraTik goal run now
+     * @description SupraTik goal run now
+     */
     post: operations["api_tik_goal_run_now"];
     delete?: never;
     options?: never;
@@ -37409,7 +37508,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik run list */
+    /**
+     * SupraTik run list
+     * @description SupraTik run list
+     */
     get: operations["api_tik_run_list"];
     put?: never;
     post?: never;
@@ -37426,7 +37528,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik run get */
+    /**
+     * SupraTik run get
+     * @description SupraTik run get
+     */
     get: operations["api_tik_run_get"];
     put?: never;
     post?: never;
@@ -37445,7 +37550,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik run cancel */
+    /**
+     * SupraTik run cancel
+     * @description SupraTik run cancel
+     */
     post: operations["api_tik_run_cancel"];
     delete?: never;
     options?: never;
@@ -37462,7 +37570,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik run retry */
+    /**
+     * SupraTik run retry
+     * @description SupraTik run retry
+     */
     post: operations["api_tik_run_retry"];
     delete?: never;
     options?: never;
@@ -37477,7 +37588,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik run logs */
+    /**
+     * SupraTik run logs
+     * @description SupraTik run logs
+     */
     get: operations["api_tik_run_logs"];
     put?: never;
     post?: never;
@@ -37494,7 +37608,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik run artifacts */
+    /**
+     * SupraTik run artifacts
+     * @description SupraTik run artifacts
+     */
     get: operations["api_tik_run_artifacts"];
     put?: never;
     post?: never;
@@ -37511,7 +37628,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik approval list */
+    /**
+     * SupraTik approval list
+     * @description SupraTik approval list
+     */
     get: operations["api_tik_approval_list"];
     put?: never;
     post?: never;
@@ -37528,7 +37648,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik approval get */
+    /**
+     * SupraTik approval get
+     * @description SupraTik approval get
+     */
     get: operations["api_tik_approval_get"];
     put?: never;
     post?: never;
@@ -37547,7 +37670,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik approval approve */
+    /**
+     * SupraTik approval approve
+     * @description SupraTik approval approve
+     */
     post: operations["api_tik_approval_approve"];
     delete?: never;
     options?: never;
@@ -37564,7 +37690,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik approval reject */
+    /**
+     * SupraTik approval reject
+     * @description SupraTik approval reject
+     */
     post: operations["api_tik_approval_reject"];
     delete?: never;
     options?: never;
@@ -37579,7 +37708,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List schedule ticks */
+    /**
+     * List schedule ticks
+     * @description List schedule ticks
+     */
     get: operations["api_tik_schedule_tick_list"];
     put?: never;
     post?: never;
@@ -37598,7 +37730,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Bulk pause, resume or trigger schedules in scope */
+    /**
+     * Bulk pause, resume or trigger schedules in scope
+     * @description Bulk pause, resume or trigger schedules in scope
+     */
     post: operations["api_tik_schedule_bulk_action"];
     delete?: never;
     options?: never;
@@ -37615,7 +37750,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel all schedules */
+    /**
+     * Cancel all schedules
+     * @description Cancel all schedules
+     */
     post: operations["api_tik_schedule_cancel_all"];
     delete?: never;
     options?: never;
@@ -37632,7 +37770,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel a schedule */
+    /**
+     * Cancel a schedule
+     * @description Cancel a schedule
+     */
     post: operations["api_tik_schedule_cancel"];
     delete?: never;
     options?: never;
@@ -37647,7 +37788,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List schedule operations catalogue */
+    /**
+     * List schedule operations catalogue
+     * @description List schedule operations catalogue
+     */
     get: operations["api_tik_schedule_operation_list"];
     put?: never;
     post?: never;
@@ -37664,7 +37808,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List builtin goals */
+    /**
+     * List builtin goals
+     * @description List builtin goals
+     */
     get: operations["api_tik_goal_builtin_list"];
     put?: never;
     post?: never;
@@ -37681,7 +37828,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List schedule systems */
+    /**
+     * List schedule systems
+     * @description List schedule systems
+     */
     get: operations["api_tik_system_list"];
     put?: never;
     post?: never;
@@ -37698,7 +37848,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List creatable schedule callbacks */
+    /**
+     * List creatable schedule callbacks
+     * @description List creatable schedule callbacks
+     */
     get: operations["api_tik_callback_list"];
     put?: never;
     post?: never;
@@ -37717,7 +37870,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create a workflow stage schedule */
+    /**
+     * Create a workflow stage schedule
+     * @description Create a workflow stage schedule
+     */
     post: operations["api_tik_workflow_stage_create"];
     delete?: never;
     options?: never;
@@ -37734,7 +37890,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Trigger a system job */
+    /**
+     * Trigger a system job
+     * @description Trigger a system job
+     */
     post: operations["api_tik_system_trigger"];
     delete?: never;
     options?: never;
@@ -37749,7 +37908,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get schedule channel flags */
+    /**
+     * Get schedule channel flags
+     * @description Get schedule channel flags
+     */
     get: operations["api_tik_schedule_flags_get"];
     put?: never;
     post?: never;
@@ -37768,7 +37930,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Update schedule channel flag */
+    /**
+     * Update schedule channel flag
+     * @description Update schedule channel flag
+     */
     post: operations["api_tik_schedule_flags_update"];
     delete?: never;
     options?: never;
@@ -37783,7 +37948,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get schedule controls */
+    /**
+     * Get schedule controls
+     * @description Get schedule controls
+     */
     get: operations["api_tik_schedule_controls_get"];
     put?: never;
     post?: never;
@@ -37802,7 +37970,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Update schedule controls */
+    /**
+     * Update schedule controls
+     * @description Update schedule controls
+     */
     post: operations["api_tik_schedule_controls_update"];
     delete?: never;
     options?: never;
@@ -37817,7 +37988,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik catalogue */
+    /**
+     * SupraTik catalogue
+     * @description SupraTik catalogue
+     */
     get: operations["api_tik_catalogue"];
     put?: never;
     post?: never;
@@ -37834,7 +38008,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** SupraTik health */
+    /**
+     * SupraTik health
+     * @description SupraTik health
+     */
     get: operations["api_tik_health"];
     put?: never;
     post?: never;
@@ -37853,7 +38030,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik tick evaluate */
+    /**
+     * SupraTik tick evaluate
+     * @description SupraTik tick evaluate
+     */
     post: operations["api_tik_tick_evaluate"];
     delete?: never;
     options?: never;
@@ -37870,7 +38050,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** SupraTik retire async job alarms */
+    /**
+     * SupraTik retire async job alarms
+     * @description SupraTik retire async job alarms
+     */
     post: operations["api_tik_retire_async_job_alarms"];
     delete?: never;
     options?: never;
@@ -37887,7 +38070,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo */
+    /**
+     * Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo
+     * @description Refresh stored index lists (Wikipedia/holdings/listings groups) through the one parameterized SupraTap job on SupraFlo
+     */
     post: operations["api_tap_index_list_refresh"];
     delete?: never;
     options?: never;
@@ -37904,7 +38090,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy. */
+    /**
+     * Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.
+     * @description Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy.
+     */
     post: operations["api_pay_draft_payment"];
     delete?: never;
     options?: never;
@@ -37921,7 +38110,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification. */
+    /**
+     * Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.
+     * @description Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification.
+     */
     post: operations["api_pay_confirm_payment_draft"];
     delete?: never;
     options?: never;
@@ -37936,7 +38128,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers. */
+    /**
+     * Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.
+     * @description Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers.
+     */
     get: operations["api_pay_get_payment_gateways"];
     put?: never;
     post?: never;
@@ -37953,7 +38148,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger. */
+    /**
+     * Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.
+     * @description Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger.
+     */
     get: operations["api_pay_get_transactions"];
     put?: never;
     post?: never;
@@ -37972,7 +38170,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price. */
+    /**
+     * Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.
+     * @description Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price.
+     */
     post: operations["api_pay_paid_options_screener"];
     delete?: never;
     options?: never;
@@ -37989,7 +38190,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge. */
+    /**
+     * Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.
+     * @description Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge.
+     */
     post: operations["api_pay_paid_market_research"];
     delete?: never;
     options?: never;
@@ -38006,7 +38210,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance. */
+    /**
+     * Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.
+     * @description Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance.
+     */
     post: operations["api_pay_agentic_wallet_status"];
     delete?: never;
     options?: never;
@@ -38023,7 +38230,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity. */
+    /**
+     * Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.
+     * @description Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.
+     */
     post: operations["api_pay_check_payment_budget"];
     delete?: never;
     options?: never;
@@ -38038,7 +38248,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity. */
+    /**
+     * Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.
+     * @description Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.
+     */
     get: operations["api_pay_get_payment_budget"];
     put?: never;
     post?: never;
@@ -38055,7 +38268,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity. */
+    /**
+     * Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.
+     * @description Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.
+     */
     get: operations["api_pay_get_payments_overview"];
     put?: never;
     post?: never;
@@ -38074,7 +38290,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM. */
+    /**
+     * Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM.
+     * @description Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM.
+     */
     post: operations["api_soc_manage_categories"];
     delete?: never;
     options?: never;
@@ -38091,7 +38310,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Manage developer referral links and track click attribution in mas_referrals via DatabaseORM. */
+    /**
+     * Manage developer referral links and track click attribution in mas_referrals via DatabaseORM.
+     * @description Manage developer referral links and track click attribution in mas_referrals via DatabaseORM.
+     */
     post: operations["api_soc_manage_referrals"];
     delete?: never;
     options?: never;
@@ -38108,7 +38330,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization. */
+    /**
+     * Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization.
+     * @description Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization.
+     */
     post: operations["api_soc_manage_external_ads"];
     delete?: never;
     options?: never;
@@ -38125,7 +38350,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit. */
+    /**
+     * Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit.
+     * @description Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit.
+     */
     post: operations["api_soc_get_revenue_summary"];
     delete?: never;
     options?: never;
@@ -38142,7 +38370,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result. */
+    /**
+     * Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result.
+     * @description Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result.
+     */
     post: operations["api_soc_manage_tenants"];
     delete?: never;
     options?: never;
@@ -38159,7 +38390,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment) */
+    /**
+     * Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)
+     * @description Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)
+     */
     post: operations["api_doc_generate_report_asset"];
     delete?: never;
     options?: never;
@@ -38174,7 +38408,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List acting user report assets */
+    /**
+     * List acting user report assets
+     * @description List acting user report assets
+     */
     get: operations["api_doc_list_report_assets"];
     put?: never;
     post?: never;
@@ -38191,7 +38428,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Get one report asset by key */
+    /**
+     * Get one report asset by key
+     * @description Get one report asset by key
+     */
     get: operations["api_doc_get_report_asset"];
     put?: never;
     post?: never;

@@ -15,6 +15,7 @@ export interface GeneratedOperationDoor {
   slug: string;
   operation: string;
   operationId: string | null;
+  servedOperationId: string;
   api: { name: string; method: string; path: string };
   mcp: { name: string; scope: "read" | "write" | "trade" };
   canonicalApiName: string;
@@ -46,6 +47,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "generate_report_asset",
     "operationId": null,
+    "servedOperationId": "api_doc_generate_report_asset",
     "api": {
       "name": "api_doc_generate_report_asset",
       "method": "POST",
@@ -68,6 +70,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "get_report_asset",
     "operationId": null,
+    "servedOperationId": "api_doc_get_report_asset",
     "api": {
       "name": "api_doc_get_report_asset",
       "method": "GET",
@@ -90,6 +93,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "doc",
     "operation": "list_report_assets",
     "operationId": null,
+    "servedOperationId": "api_doc_list_report_assets",
     "api": {
       "name": "api_doc_list_report_assets",
       "method": "GET",
@@ -112,6 +116,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "options",
     "operation": "screen_read",
     "operationId": "suprares:op:options_screen_read",
+    "servedOperationId": "api_options_screen_read",
     "api": {
       "name": "api_options_screen_read",
       "method": "GET",
@@ -134,6 +139,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "options",
     "operation": "screen_run",
     "operationId": "suprares:op:options_screen_run",
+    "servedOperationId": "api_options_screen_run",
     "api": {
       "name": "api_options_screen_run",
       "method": "POST",
@@ -156,6 +162,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "agentic_wallet_status",
     "operationId": "api_pay_agentic_wallet_status",
+    "servedOperationId": "api_pay_agentic_wallet_status",
     "api": {
       "name": "api_pay_agentic_wallet_status",
       "method": "POST",
@@ -178,6 +185,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "check_payment_budget",
     "operationId": "api_pay_check_payment_budget",
+    "servedOperationId": "api_pay_check_payment_budget",
     "api": {
       "name": "api_pay_check_payment_budget",
       "method": "POST",
@@ -200,6 +208,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "confirm_payment_draft",
     "operationId": "api_pay_confirm_payment_draft",
+    "servedOperationId": "api_pay_confirm_payment_draft",
     "api": {
       "name": "api_pay_confirm_payment_draft",
       "method": "POST",
@@ -222,6 +231,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "draft_payment",
     "operationId": "api_pay_draft_payment",
+    "servedOperationId": "api_pay_draft_payment",
     "api": {
       "name": "api_pay_draft_payment",
       "method": "POST",
@@ -244,6 +254,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "get_payment_budget",
     "operationId": "api_pay_get_payment_budget",
+    "servedOperationId": "api_pay_get_payment_budget",
     "api": {
       "name": "api_pay_get_payment_budget",
       "method": "GET",
@@ -266,6 +277,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "get_payment_gateways",
     "operationId": "api_pay_get_payment_gateways",
+    "servedOperationId": "api_pay_get_payment_gateways",
     "api": {
       "name": "api_pay_get_payment_gateways",
       "method": "GET",
@@ -288,6 +300,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "get_payments_overview",
     "operationId": "api_pay_get_payments_overview",
+    "servedOperationId": "api_pay_get_payments_overview",
     "api": {
       "name": "api_pay_get_payments_overview",
       "method": "GET",
@@ -310,6 +323,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "get_transactions",
     "operationId": "api_pay_get_transactions",
+    "servedOperationId": "api_pay_get_transactions",
     "api": {
       "name": "api_pay_get_transactions",
       "method": "GET",
@@ -332,6 +346,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "paid_market_research",
     "operationId": "api_pay_paid_market_research",
+    "servedOperationId": "api_pay_paid_market_research",
     "api": {
       "name": "api_pay_paid_market_research",
       "method": "POST",
@@ -354,6 +369,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pay",
     "operation": "paid_options_screener",
     "operationId": "api_pay_paid_options_screener",
+    "servedOperationId": "api_pay_paid_options_screener",
     "api": {
       "name": "api_pay_paid_options_screener",
       "method": "POST",
@@ -376,6 +392,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "door_catalogue",
     "operationId": null,
+    "servedOperationId": "api_pub_door_catalogue",
     "api": {
       "name": "api_pub_door_catalogue",
       "method": "GET",
@@ -398,6 +415,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "email_channel",
     "operationId": null,
+    "servedOperationId": "api_pub_email_channel",
     "api": {
       "name": "api_pub_email_channel",
       "method": "GET",
@@ -420,6 +438,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "managed_webhook_ingress",
     "operationId": null,
+    "servedOperationId": "api_pub_managed_webhook_ingress",
     "api": {
       "name": "api_pub_managed_webhook_ingress",
       "method": "POST",
@@ -442,6 +461,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "schedule_webhook_followup",
     "operationId": null,
+    "servedOperationId": "api_pub_schedule_webhook_followup",
     "api": {
       "name": "api_pub_schedule_webhook_followup",
       "method": "POST",
@@ -464,6 +484,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "send",
     "operationId": null,
+    "servedOperationId": "api_pub_send",
     "api": {
       "name": "api_pub_send",
       "method": "POST",
@@ -486,6 +507,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "slack_transaction_snap",
     "operationId": null,
+    "servedOperationId": "api_pub_slack_transaction_snap",
     "api": {
       "name": "api_pub_slack_transaction_snap",
       "method": "POST",
@@ -508,6 +530,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_approval_decide",
     "operationId": null,
+    "servedOperationId": "api_pub_social_approval_decide",
     "api": {
       "name": "api_pub_social_approval_decide",
       "method": "POST",
@@ -530,6 +553,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_approvals",
     "operationId": null,
+    "servedOperationId": "api_pub_social_approvals",
     "api": {
       "name": "api_pub_social_approvals",
       "method": "GET",
@@ -552,6 +576,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_brief_read",
     "operationId": null,
+    "servedOperationId": "api_pub_social_brief_read",
     "api": {
       "name": "api_pub_social_brief_read",
       "method": "GET",
@@ -574,6 +599,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_brief_write",
     "operationId": null,
+    "servedOperationId": "api_pub_social_brief_write",
     "api": {
       "name": "api_pub_social_brief_write",
       "method": "POST",
@@ -596,6 +622,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_channel",
     "operationId": null,
+    "servedOperationId": "api_pub_social_channel",
     "api": {
       "name": "api_pub_social_channel",
       "method": "GET",
@@ -618,6 +645,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_posts",
     "operationId": null,
+    "servedOperationId": "api_pub_social_posts",
     "api": {
       "name": "api_pub_social_posts",
       "method": "GET",
@@ -640,6 +668,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "pub",
     "operation": "social_token_health",
     "operationId": null,
+    "servedOperationId": "api_pub_social_token_health",
     "api": {
       "name": "api_pub_social_token_health",
       "method": "GET",
@@ -657,11 +686,311 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
   },
   {
+    "id": "screener:history_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "history_list",
+    "operationId": "api_screener_history_list",
+    "servedOperationId": "api_screener_history_list",
+    "api": {
+      "name": "api_screener_history_list",
+      "method": "GET",
+      "path": "/api/v2/screener/runs"
+    },
+    "mcp": {
+      "name": "mcp_screener_history_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_history_list",
+    "canonicalMcpName": "mcp_screener_history_list",
+    "clientFunction": "apiScreenerHistoryList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:latest_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "latest_read",
+    "operationId": "api_screener_latest_read",
+    "servedOperationId": "api_screener_history_list",
+    "api": {
+      "name": "api_screener_latest_read",
+      "method": "GET",
+      "path": "/api/v2/screener/runs"
+    },
+    "mcp": {
+      "name": "mcp_screener_latest_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_latest_read",
+    "canonicalMcpName": "mcp_screener_latest_read",
+    "clientFunction": "apiScreenerLatestRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_create",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_create",
+    "operationId": "api_screener_presets_create",
+    "servedOperationId": "api_screener_presets_create",
+    "api": {
+      "name": "api_screener_presets_create",
+      "method": "POST",
+      "path": "/api/v2/screener/presets"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_create",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_presets_create",
+    "canonicalMcpName": "mcp_screener_presets_create",
+    "clientFunction": "apiScreenerPresetsCreate",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_delete",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_delete",
+    "operationId": "api_screener_presets_delete",
+    "servedOperationId": "api_screener_presets_delete",
+    "api": {
+      "name": "api_screener_presets_delete",
+      "method": "DELETE",
+      "path": "/api/v2/screener/presets/{id}"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_delete",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_presets_delete",
+    "canonicalMcpName": "mcp_screener_presets_delete",
+    "clientFunction": "apiScreenerPresetsDelete",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:presets_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_list",
+    "operationId": "api_screener_presets_list",
+    "servedOperationId": "api_screener_presets_list",
+    "api": {
+      "name": "api_screener_presets_list",
+      "method": "GET",
+      "path": "/api/v2/screener/presets"
+    },
+    "mcp": {
+      "name": "mcp_screener_presets_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_presets_list",
+    "canonicalMcpName": "mcp_screener_presets_list",
+    "clientFunction": "apiScreenerPresetsList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_csv_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_csv_download",
+    "operationId": "api_screener_report_csv_download",
+    "servedOperationId": "api_screener_report_csv_download",
+    "api": {
+      "name": "api_screener_report_csv_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.csv"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_csv_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_csv_download",
+    "canonicalMcpName": "mcp_screener_report_csv_download",
+    "clientFunction": "apiScreenerReportCsvDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_pdf_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_pdf_download",
+    "operationId": "api_screener_report_pdf_download",
+    "servedOperationId": "api_screener_report_pdf_download",
+    "api": {
+      "name": "api_screener_report_pdf_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.pdf"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_pdf_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_pdf_download",
+    "canonicalMcpName": "mcp_screener_report_pdf_download",
+    "clientFunction": "apiScreenerReportPdfDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_regenerate_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_regenerate_run",
+    "operationId": "api_screener_report_regenerate_run",
+    "servedOperationId": "api_screener_report_regenerate_run",
+    "api": {
+      "name": "api_screener_report_regenerate_run",
+      "method": "POST",
+      "path": "/api/v2/screener/reports:regenerate"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_regenerate_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_report_regenerate_run",
+    "canonicalMcpName": "mcp_screener_report_regenerate_run",
+    "clientFunction": "apiScreenerReportRegenerateRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:report_xlsx_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_xlsx_download",
+    "operationId": "api_screener_report_xlsx_download",
+    "servedOperationId": "api_screener_report_xlsx_download",
+    "api": {
+      "name": "api_screener_report_xlsx_download",
+      "method": "GET",
+      "path": "/api/v2/screener/reports.xlsx"
+    },
+    "mcp": {
+      "name": "mcp_screener_report_xlsx_download",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_report_xlsx_download",
+    "canonicalMcpName": "mcp_screener_report_xlsx_download",
+    "clientFunction": "apiScreenerReportXlsxDownload",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:run_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "run_read",
+    "operationId": "api_screener_run_read",
+    "servedOperationId": "api_screener_run_read",
+    "api": {
+      "name": "api_screener_run_read",
+      "method": "GET",
+      "path": "/api/v2/screener/runs/{runId}"
+    },
+    "mcp": {
+      "name": "mcp_screener_run_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_run_read",
+    "canonicalMcpName": "mcp_screener_run_read",
+    "clientFunction": "apiScreenerRunRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:screen_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_read",
+    "operationId": "api_screener_screen_read",
+    "servedOperationId": "api_screener_screen_read",
+    "api": {
+      "name": "api_screener_screen_read",
+      "method": "GET",
+      "path": "/api/v2/screener/screens"
+    },
+    "mcp": {
+      "name": "mcp_screener_screen_read",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_screen_read",
+    "canonicalMcpName": "mcp_screener_screen_read",
+    "clientFunction": "apiScreenerScreenRead",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:screen_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_run",
+    "operationId": "api_screener_screen_run",
+    "servedOperationId": "api_screener_screen_run",
+    "api": {
+      "name": "api_screener_screen_run",
+      "method": "POST",
+      "path": "/api/v2/screener/screens"
+    },
+    "mcp": {
+      "name": "mcp_screener_screen_run",
+      "scope": "write"
+    },
+    "canonicalApiName": "api_screener_screen_run",
+    "canonicalMcpName": "mcp_screener_screen_run",
+    "clientFunction": "apiScreenerScreenRun",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "id": "screener:tasks_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "tasks_list",
+    "operationId": "api_screener_tasks_list",
+    "servedOperationId": "api_screener_tasks_list",
+    "api": {
+      "name": "api_screener_tasks_list",
+      "method": "GET",
+      "path": "/api/v2/screener/tasks"
+    },
+    "mcp": {
+      "name": "mcp_screener_tasks_list",
+      "scope": "read"
+    },
+    "canonicalApiName": "api_screener_tasks_list",
+    "canonicalMcpName": "mcp_screener_tasks_list",
+    "clientFunction": "apiScreenerTasksList",
+    "hasInputSchema": true,
+    "hasOutputSchema": true,
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
     "id": "soc:get_revenue_summary",
     "capability": "suprasoc",
     "slug": "soc",
     "operation": "get_revenue_summary",
     "operationId": "api_soc_get_revenue_summary",
+    "servedOperationId": "api_soc_get_revenue_summary",
     "api": {
       "name": "api_soc_get_revenue_summary",
       "method": "POST",
@@ -684,6 +1013,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "soc",
     "operation": "manage_categories",
     "operationId": "api_soc_manage_categories",
+    "servedOperationId": "api_soc_manage_categories",
     "api": {
       "name": "api_soc_manage_categories",
       "method": "POST",
@@ -706,6 +1036,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "soc",
     "operation": "manage_external_ads",
     "operationId": "api_soc_manage_external_ads",
+    "servedOperationId": "api_soc_manage_external_ads",
     "api": {
       "name": "api_soc_manage_external_ads",
       "method": "POST",
@@ -728,6 +1059,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "soc",
     "operation": "manage_referrals",
     "operationId": "api_soc_manage_referrals",
+    "servedOperationId": "api_soc_manage_referrals",
     "api": {
       "name": "api_soc_manage_referrals",
       "method": "POST",
@@ -750,6 +1082,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "soc",
     "operation": "manage_tenants",
     "operationId": "api_soc_manage_tenants",
+    "servedOperationId": "api_soc_manage_tenants",
     "api": {
       "name": "api_soc_manage_tenants",
       "method": "POST",
@@ -772,6 +1105,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tap",
     "operation": "index_list_refresh",
     "operationId": "api_tap_index_list_refresh",
+    "servedOperationId": "api_tap_index_list_refresh",
     "api": {
       "name": "api_tap_index_list_refresh",
       "method": "POST",
@@ -794,6 +1128,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "approval_approve",
     "operationId": "api_tik_approval_approve",
+    "servedOperationId": "api_tik_approval_approve",
     "api": {
       "name": "api_tik_approval_approve",
       "method": "POST",
@@ -816,6 +1151,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "approval_get",
     "operationId": "api_tik_approval_get",
+    "servedOperationId": "api_tik_approval_get",
     "api": {
       "name": "api_tik_approval_get",
       "method": "GET",
@@ -838,6 +1174,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "approval_list",
     "operationId": "api_tik_approval_list",
+    "servedOperationId": "api_tik_approval_list",
     "api": {
       "name": "api_tik_approval_list",
       "method": "GET",
@@ -860,6 +1197,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "approval_reject",
     "operationId": "api_tik_approval_reject",
+    "servedOperationId": "api_tik_approval_reject",
     "api": {
       "name": "api_tik_approval_reject",
       "method": "POST",
@@ -882,6 +1220,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "callback_list",
     "operationId": "api_tik_callback_list",
+    "servedOperationId": "api_tik_callback_list",
     "api": {
       "name": "api_tik_callback_list",
       "method": "GET",
@@ -904,6 +1243,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "catalogue",
     "operationId": "api_tik_catalogue",
+    "servedOperationId": "api_tik_catalogue",
     "api": {
       "name": "api_tik_catalogue",
       "method": "GET",
@@ -926,6 +1266,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_builtin_list",
     "operationId": "api_tik_goal_builtin_list",
+    "servedOperationId": "api_tik_goal_builtin_list",
     "api": {
       "name": "api_tik_goal_builtin_list",
       "method": "GET",
@@ -948,6 +1289,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_create",
     "operationId": "api_tik_goal_create",
+    "servedOperationId": "api_tik_goal_create",
     "api": {
       "name": "api_tik_goal_create",
       "method": "POST",
@@ -970,6 +1312,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_delete",
     "operationId": "api_tik_goal_delete",
+    "servedOperationId": "api_tik_goal_delete",
     "api": {
       "name": "api_tik_goal_delete",
       "method": "DELETE",
@@ -992,6 +1335,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_get",
     "operationId": "api_tik_goal_get",
+    "servedOperationId": "api_tik_goal_get",
     "api": {
       "name": "api_tik_goal_get",
       "method": "GET",
@@ -1014,6 +1358,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_list",
     "operationId": "api_tik_goal_list",
+    "servedOperationId": "api_tik_goal_list",
     "api": {
       "name": "api_tik_goal_list",
       "method": "GET",
@@ -1036,6 +1381,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_pause",
     "operationId": "api_tik_goal_pause",
+    "servedOperationId": "api_tik_goal_pause",
     "api": {
       "name": "api_tik_goal_pause",
       "method": "POST",
@@ -1058,6 +1404,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_resume",
     "operationId": "api_tik_goal_resume",
+    "servedOperationId": "api_tik_goal_resume",
     "api": {
       "name": "api_tik_goal_resume",
       "method": "POST",
@@ -1080,6 +1427,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_run_now",
     "operationId": "api_tik_goal_run_now",
+    "servedOperationId": "api_tik_goal_run_now",
     "api": {
       "name": "api_tik_goal_run_now",
       "method": "POST",
@@ -1102,6 +1450,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "goal_update",
     "operationId": "api_tik_goal_update",
+    "servedOperationId": "api_tik_goal_update",
     "api": {
       "name": "api_tik_goal_update",
       "method": "PUT",
@@ -1124,6 +1473,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "health",
     "operationId": "api_tik_health",
+    "servedOperationId": "api_tik_health",
     "api": {
       "name": "api_tik_health",
       "method": "GET",
@@ -1146,6 +1496,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "retire_async_job_alarms",
     "operationId": "api_tik_retire_async_job_alarms",
+    "servedOperationId": "api_tik_retire_async_job_alarms",
     "api": {
       "name": "api_tik_retire_async_job_alarms",
       "method": "POST",
@@ -1168,6 +1519,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_artifacts",
     "operationId": "api_tik_run_artifacts",
+    "servedOperationId": "api_tik_run_artifacts",
     "api": {
       "name": "api_tik_run_artifacts",
       "method": "GET",
@@ -1190,6 +1542,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_cancel",
     "operationId": "api_tik_run_cancel",
+    "servedOperationId": "api_tik_run_cancel",
     "api": {
       "name": "api_tik_run_cancel",
       "method": "POST",
@@ -1212,6 +1565,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_get",
     "operationId": "api_tik_run_get",
+    "servedOperationId": "api_tik_run_get",
     "api": {
       "name": "api_tik_run_get",
       "method": "GET",
@@ -1234,6 +1588,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_list",
     "operationId": "api_tik_run_list",
+    "servedOperationId": "api_tik_run_list",
     "api": {
       "name": "api_tik_run_list",
       "method": "GET",
@@ -1256,6 +1611,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_logs",
     "operationId": "api_tik_run_logs",
+    "servedOperationId": "api_tik_run_logs",
     "api": {
       "name": "api_tik_run_logs",
       "method": "GET",
@@ -1278,6 +1634,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "run_retry",
     "operationId": "api_tik_run_retry",
+    "servedOperationId": "api_tik_run_retry",
     "api": {
       "name": "api_tik_run_retry",
       "method": "POST",
@@ -1300,6 +1657,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_bulk_action",
     "operationId": "api_tik_schedule_bulk_action",
+    "servedOperationId": "api_tik_schedule_bulk_action",
     "api": {
       "name": "api_tik_schedule_bulk_action",
       "method": "POST",
@@ -1322,6 +1680,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_cancel",
     "operationId": "api_tik_schedule_cancel",
+    "servedOperationId": "api_tik_schedule_cancel",
     "api": {
       "name": "api_tik_schedule_cancel",
       "method": "POST",
@@ -1344,6 +1703,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_cancel_all",
     "operationId": "api_tik_schedule_cancel_all",
+    "servedOperationId": "api_tik_schedule_cancel_all",
     "api": {
       "name": "api_tik_schedule_cancel_all",
       "method": "POST",
@@ -1366,6 +1726,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_clone",
     "operationId": "api_tik_schedule_clone",
+    "servedOperationId": "api_tik_schedule_clone",
     "api": {
       "name": "api_tik_schedule_clone",
       "method": "POST",
@@ -1388,6 +1749,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_controls_get",
     "operationId": "api_tik_schedule_controls_get",
+    "servedOperationId": "api_tik_schedule_controls_get",
     "api": {
       "name": "api_tik_schedule_controls_get",
       "method": "GET",
@@ -1410,6 +1772,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_controls_update",
     "operationId": "api_tik_schedule_controls_update",
+    "servedOperationId": "api_tik_schedule_controls_update",
     "api": {
       "name": "api_tik_schedule_controls_update",
       "method": "POST",
@@ -1432,6 +1795,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_create",
     "operationId": "api_tik_schedule_create",
+    "servedOperationId": "api_tik_schedule_create",
     "api": {
       "name": "api_tik_schedule_create",
       "method": "POST",
@@ -1454,6 +1818,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_delete",
     "operationId": "api_tik_schedule_delete",
+    "servedOperationId": "api_tik_schedule_delete",
     "api": {
       "name": "api_tik_schedule_delete",
       "method": "DELETE",
@@ -1476,6 +1841,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_flags_get",
     "operationId": "api_tik_schedule_flags_get",
+    "servedOperationId": "api_tik_schedule_flags_get",
     "api": {
       "name": "api_tik_schedule_flags_get",
       "method": "GET",
@@ -1498,6 +1864,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_flags_update",
     "operationId": "api_tik_schedule_flags_update",
+    "servedOperationId": "api_tik_schedule_flags_update",
     "api": {
       "name": "api_tik_schedule_flags_update",
       "method": "POST",
@@ -1520,6 +1887,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_get",
     "operationId": "api_tik_schedule_get",
+    "servedOperationId": "api_tik_schedule_get",
     "api": {
       "name": "api_tik_schedule_get",
       "method": "GET",
@@ -1542,6 +1910,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_list",
     "operationId": "api_tik_schedule_list",
+    "servedOperationId": "api_tik_schedule_list",
     "api": {
       "name": "api_tik_schedule_list",
       "method": "GET",
@@ -1564,6 +1933,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_occurrences",
     "operationId": "api_tik_schedule_occurrences",
+    "servedOperationId": "api_tik_schedule_occurrences",
     "api": {
       "name": "api_tik_schedule_occurrences",
       "method": "POST",
@@ -1586,6 +1956,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_operation_list",
     "operationId": "api_tik_schedule_operation_list",
+    "servedOperationId": "api_tik_schedule_operation_list",
     "api": {
       "name": "api_tik_schedule_operation_list",
       "method": "GET",
@@ -1608,6 +1979,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_pause",
     "operationId": "api_tik_schedule_pause",
+    "servedOperationId": "api_tik_schedule_pause",
     "api": {
       "name": "api_tik_schedule_pause",
       "method": "POST",
@@ -1630,6 +2002,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_preview",
     "operationId": "api_tik_schedule_preview",
+    "servedOperationId": "api_tik_schedule_preview",
     "api": {
       "name": "api_tik_schedule_preview",
       "method": "POST",
@@ -1652,6 +2025,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_resume",
     "operationId": "api_tik_schedule_resume",
+    "servedOperationId": "api_tik_schedule_resume",
     "api": {
       "name": "api_tik_schedule_resume",
       "method": "POST",
@@ -1674,6 +2048,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_run_now",
     "operationId": "api_tik_schedule_run_now",
+    "servedOperationId": "api_tik_schedule_run_now",
     "api": {
       "name": "api_tik_schedule_run_now",
       "method": "POST",
@@ -1696,6 +2071,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_tick_list",
     "operationId": "api_tik_schedule_tick_list",
+    "servedOperationId": "api_tik_schedule_tick_list",
     "api": {
       "name": "api_tik_schedule_tick_list",
       "method": "GET",
@@ -1718,6 +2094,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_update",
     "operationId": "api_tik_schedule_update",
+    "servedOperationId": "api_tik_schedule_update",
     "api": {
       "name": "api_tik_schedule_update",
       "method": "PUT",
@@ -1740,6 +2117,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "schedule_validate_cron",
     "operationId": "api_tik_schedule_validate_cron",
+    "servedOperationId": "api_tik_schedule_validate_cron",
     "api": {
       "name": "api_tik_schedule_validate_cron",
       "method": "POST",
@@ -1762,6 +2140,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "system_list",
     "operationId": "api_tik_system_list",
+    "servedOperationId": "api_tik_system_list",
     "api": {
       "name": "api_tik_system_list",
       "method": "GET",
@@ -1784,6 +2163,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "system_trigger",
     "operationId": "api_tik_system_trigger",
+    "servedOperationId": "api_tik_system_trigger",
     "api": {
       "name": "api_tik_system_trigger",
       "method": "POST",
@@ -1806,6 +2186,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "tick_evaluate",
     "operationId": "api_tik_tick_evaluate",
+    "servedOperationId": "api_tik_tick_evaluate",
     "api": {
       "name": "api_tik_tick_evaluate",
       "method": "POST",
@@ -1828,6 +2209,7 @@ export const GENERATED_OPERATION_DOORS: readonly GeneratedOperationDoor[] = [
     "slug": "tik",
     "operation": "workflow_stage_create",
     "operationId": "api_tik_workflow_stage_create",
+    "servedOperationId": "api_tik_workflow_stage_create",
     "api": {
       "name": "api_tik_workflow_stage_create",
       "method": "POST",
@@ -2210,6 +2592,175 @@ export const OPERATION_SEED_ROWS: readonly OperationSeedRow[] = [
     "path": "/api/v2/pub/social-tokens/health",
     "scope": "read",
     "source": "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:history_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "history_list",
+    "apiName": "api_screener_history_list",
+    "mcpName": "mcp_screener_history_list",
+    "method": "GET",
+    "path": "/api/v2/screener/runs",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:latest_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "latest_read",
+    "apiName": "api_screener_latest_read",
+    "mcpName": "mcp_screener_latest_read",
+    "method": "GET",
+    "path": "/api/v2/screener/runs",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_create",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_create",
+    "apiName": "api_screener_presets_create",
+    "mcpName": "mcp_screener_presets_create",
+    "method": "POST",
+    "path": "/api/v2/screener/presets",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_delete",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_delete",
+    "apiName": "api_screener_presets_delete",
+    "mcpName": "mcp_screener_presets_delete",
+    "method": "DELETE",
+    "path": "/api/v2/screener/presets/{id}",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:presets_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "presets_list",
+    "apiName": "api_screener_presets_list",
+    "mcpName": "mcp_screener_presets_list",
+    "method": "GET",
+    "path": "/api/v2/screener/presets",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_csv_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_csv_download",
+    "apiName": "api_screener_report_csv_download",
+    "mcpName": "mcp_screener_report_csv_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.csv",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_pdf_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_pdf_download",
+    "apiName": "api_screener_report_pdf_download",
+    "mcpName": "mcp_screener_report_pdf_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.pdf",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_regenerate_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_regenerate_run",
+    "apiName": "api_screener_report_regenerate_run",
+    "mcpName": "mcp_screener_report_regenerate_run",
+    "method": "POST",
+    "path": "/api/v2/screener/reports:regenerate",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:report_xlsx_download",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "report_xlsx_download",
+    "apiName": "api_screener_report_xlsx_download",
+    "mcpName": "mcp_screener_report_xlsx_download",
+    "method": "GET",
+    "path": "/api/v2/screener/reports.xlsx",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:run_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "run_read",
+    "apiName": "api_screener_run_read",
+    "mcpName": "mcp_screener_run_read",
+    "method": "GET",
+    "path": "/api/v2/screener/runs/{runId}",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:screen_read",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_read",
+    "apiName": "api_screener_screen_read",
+    "mcpName": "mcp_screener_screen_read",
+    "method": "GET",
+    "path": "/api/v2/screener/screens",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:screen_run",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "screen_run",
+    "apiName": "api_screener_screen_run",
+    "mcpName": "mcp_screener_screen_run",
+    "method": "POST",
+    "path": "/api/v2/screener/screens",
+    "scope": "write",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
+  },
+  {
+    "kind": "operation",
+    "id": "operation:screener:tasks_list",
+    "capability": "suprares",
+    "slug": "screener",
+    "operation": "tasks_list",
+    "apiName": "api_screener_tasks_list",
+    "mcpName": "mcp_screener_tasks_list",
+    "method": "GET",
+    "path": "/api/v2/screener/tasks",
+    "scope": "read",
+    "source": "suprares/core/screenerOperations.ts:SCREENER_DOOR_DEFINITIONS"
   },
   {
     "kind": "operation",
