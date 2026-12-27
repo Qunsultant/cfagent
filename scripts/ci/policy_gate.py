@@ -1696,7 +1696,9 @@ def _archive_census(ref: str) -> Dict[str, Any]:
             successor.startswith("archive/")
             or ".deprecated." in successor
             or re.search(
-                r"@deprecated|superseded-by",
+                # Canonical self-declaration only: prose mentioning
+                # superseded-by in a live home is not a deprecation.
+                r"@deprecated[^\n]*superseded-by\s*[:=]",
                 successor_heads.get(successor, "")[:4096],
             )
         ):
@@ -3125,8 +3127,11 @@ def evaluate_policy(
         except Exception as e:
             failures.append(f"(w) residency census verification error: {e}")
 
-    # (z) Archive convergence (SupraOne #8287).
-    if not is_pure_docs:
+    # (z) Archive convergence (SupraOne #8287). Runs whenever the
+    # archive tree is touched, pure-docs or not: an archive/docs
+    # markdown entry is still an archive entry owing successor
+    # proof, and the pure-docs exemption must not bypass it.
+    if not is_pure_docs or any(f.startswith("archive/") for f in touched_files):
         try:
             failures.extend(
                 _archive_convergence_failures(merge_base, head)

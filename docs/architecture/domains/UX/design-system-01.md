@@ -44,7 +44,7 @@ scale is invented per page.
 - Route-table completeness (`tests/route_table.test.ts`) and nav
   derivation (`tests/nav_derivation.test.ts`): see §3.
 - Shell conformance (`tests/shell_conformance_1804.json` +
-  `tests/shell_conformance.test.ts`): the list of pages migrated
+  `tests/supra/supraops/component/policy-gate-guards.generated.contract.medium.i2.test.ts` (shell conformance case)): the list of pages migrated
   onto the shell, complete at 25 of 26 after S4. The only unlisted
   page is `chat`, deferred by product decision (ADR-0021), not
   grandfathered work.
