@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planSmartSeed } from "../src/supra/suprareg/core/seedMechanism";
+import { planSmartSeed } from "../../../../src/supra/suprareg/core/seedMechanism";
 describe("smart seeding one table #7827", () => {
   it("preserves operator, updates unmodified, deletes removed unmodified", () => {
     const plan = planSmartSeed(

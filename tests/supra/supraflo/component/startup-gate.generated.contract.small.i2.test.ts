@@ -1,3 +1,4 @@
+// @generated Generation: generated startup-gate contract retired equivalent manual test tests/startup_gate_7857.test.ts moved same PR (#8399)
 /**
  * #7857 — startup gate liveness/readiness split.
  * Regression: gate on /api/v2/health with no timeout wedged the
@@ -19,11 +20,12 @@ import {
   runStartupJobsOnce,
   startupJobsTriggerResponse,
   withStageTimeout,
-} from "../src/supra/supraflo/core/startupGate";
+  codedStartupError,
+} from "../../../../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
-import { loadContainerDevConfig } from "../scripts/docker/docker-entrypoint.mjs";
+import { loadContainerDevConfig } from "../../../../scripts/docker/docker-entrypoint.mjs";
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "../../../..");
 const ready = async () => ({ state: "ready" as const });
 
 describe("startup gate liveness/readiness (#7857)", () => {
@@ -41,7 +43,10 @@ describe("startup gate liveness/readiness (#7857)", () => {
     await runStartupJobsOnce({}, ready);
     const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(200);
-    await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "ready" });
+    await expect(res?.json()).resolves.toMatchObject({
+      ok: true,
+      state: "ready",
+    });
     await expect(
       startupGateResponse("/api/workflow-runs/catalogue", {}),
     ).resolves.toBeNull();
@@ -96,19 +101,31 @@ describe("startup gate liveness/readiness (#7857)", () => {
   });
 
   it("entrypoint has no poll loop: migrate/env/start only (#7882)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
+    const src = readFileSync(
+      path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"),
+      "utf8",
+    );
     expect(src).not.toContain("pollStartupGateReadiness");
     expect(src).not.toContain("for (let attempt");
     const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"), {});
-    expect(cfg.startupGate.pollFetchTimeoutMs).toBeGreaterThan(cfg.startupGate.timeoutMs);
+      path.join(ROOT, "src/config/environment.config.json"),
+      {},
+    );
+    expect(cfg.startupGate.pollFetchTimeoutMs).toBeGreaterThan(
+      cfg.startupGate.timeoutMs,
+    );
   });
 
   it("entrypoint never kills/exits on gate failure (source pin)", () => {
-    const src = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
+    const src = readFileSync(
+      path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"),
+      "utf8",
+    );
     expect(src).not.toContain('child.kill("SIGTERM")');
     expect(src).not.toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
-    expect(src).toContain("AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)");
+    expect(src).toContain(
+      "AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)",
+    );
   });
 });
 
@@ -152,33 +169,54 @@ describe("zero coupling (#7882)", () => {
   beforeEach(() => resetStartupGateForTests());
   it("health/readiness never run jobs; trigger runs once, token-guarded", async () => {
     let calls = 0;
-    const runner = async () => { calls += 1; return { state: "ready" as const, definitionsTotal: 7 }; };
+    const runner = async () => {
+      calls += 1;
+      return { state: "ready" as const, definitionsTotal: 7 };
+    };
     await startupGateResponse("/api/v2/health/ready", {});
     await startupGateResponse("/api/workflow-runs/catalogue", {});
     expect(calls).toBe(0);
     const env = { STARTUP_JOBS_TOKEN: "t" };
     const bad = await startupJobsTriggerResponse(
-      new Request("http://x/api/v2/health/startup-jobs", { method: "POST" }), env, runner);
+      new Request("http://x/api/v2/health/startup-jobs", { method: "POST" }),
+      env,
+      runner,
+    );
     expect(bad?.status).toBe(403);
     expect(calls).toBe(0);
-    const req = () => new Request("http://x/api/v2/health/startup-jobs",
-      { method: "POST", headers: { "x-startup-jobs-token": "t" } });
-    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
-    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
+    const req = () =>
+      new Request("http://x/api/v2/health/startup-jobs", {
+        method: "POST",
+        headers: { "x-startup-jobs-token": "t" },
+      });
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(
+      200,
+    );
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(
+      200,
+    );
     expect(calls).toBe(1);
     const readyRes = await startupGateResponse("/api/v2/health/ready", env);
     expect(readyRes?.status).toBe(200);
-    await expect(readyRes?.json()).resolves.toMatchObject({ state: "ready", definitionsTotal: 7 });
+    await expect(readyRes?.json()).resolves.toMatchObject({
+      state: "ready",
+      definitionsTotal: 7,
+    });
   });
 });
 
 describe("stage logging + bounded timeout (#7882)", () => {
   it("never-settling stage settles by named timeout, with stage logs", async () => {
     await expect(
-        withStageTimeout("seeding", 20, () => new Promise<never>(() => {})),
-      ).rejects.toThrow("STARTUP_GATE_TIMEOUT stage=seeding");
-      await expect(withStageTimeout("migration", 1000, async () => 42)).resolves.toBe(42);
-    const src = readFileSync(path.join(ROOT, "src/supra/supraflo/core/startupGate.ts"), "utf8");
+      withStageTimeout("seeding", 20, () => new Promise<never>(() => {})),
+    ).rejects.toThrow("STARTUP_GATE_TIMEOUT stage=seeding");
+    await expect(
+      withStageTimeout("migration", 1000, async () => 42),
+    ).resolves.toBe(42);
+    const src = readFileSync(
+      path.join(ROOT, "src/supra/supraflo/core/startupGate.ts"),
+      "utf8",
+    );
     expect(src).toContain('structuredLog.info("startup-jobs.stage"');
   });
 });
@@ -187,23 +225,43 @@ describe("startup jobs operator switch (#7882)", () => {
   beforeEach(() => resetStartupGateForTests());
   it("env STARTUP_GATE_ENABLED=0 disables jobs; readiness reports disabled, runner never called", async () => {
     let calls = 0;
-    const runner = async () => { calls += 1; return { state: "ready" as const }; };
-    const result = await runStartupJobsOnce({ STARTUP_GATE_ENABLED: "0" }, runner);
+    const runner = async () => {
+      calls += 1;
+      return { state: "ready" as const };
+    };
+    const result = await runStartupJobsOnce(
+      { STARTUP_GATE_ENABLED: "0" },
+      runner,
+    );
     expect(result.state).toBe("disabled");
     expect(calls).toBe(0);
     const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(200);
-    await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "disabled" });
-    expect(resolveStartupGateConfig({ STARTUP_GATE_ENABLED: "false" }).enabled).toBe(false);
+    await expect(res?.json()).resolves.toMatchObject({
+      ok: true,
+      state: "disabled",
+    });
+    expect(
+      resolveStartupGateConfig({ STARTUP_GATE_ENABLED: "false" }).enabled,
+    ).toBe(false);
     expect(resolveStartupGateConfig({}).enabled).toBe(true);
   });
   it("switch is a global SupraSet family managed in Platform Admin", () => {
-    const contract = readFileSync(path.join(ROOT, "src/supra/supraset/core/settingsContract.ts"), "utf8");
+    const contract = readFileSync(
+      path.join(ROOT, "src/supra/supraset/core/settingsContract.ts"),
+      "utf8",
+    );
     expect(contract).toContain('id: "startupGate"');
     expect(contract).toContain('scope: "global"');
-    const panel = readFileSync(path.join(ROOT, "src/client/StartupGateSettingsPanel.tsx"), "utf8");
+    const panel = readFileSync(
+      path.join(ROOT, "src/client/StartupGateSettingsPanel.tsx"),
+      "utf8",
+    );
     expect(panel).toContain("/api/v2/set/settings/startupGate");
-    const page = readFileSync(path.join(ROOT, "src/client/PlatformAdminPage.tsx"), "utf8");
+    const page = readFileSync(
+      path.join(ROOT, "src/client/PlatformAdminPage.tsx"),
+      "utf8",
+    );
     expect(page).toContain("StartupGateSettingsPanel");
   });
 });
@@ -214,11 +272,39 @@ describe("crons temporarily commented out (#7882 owner direct)", () => {
     expect(wrangler).toContain('// "0 * * * *"');
     expect(wrangler).toContain('// "*/30 * * * *"');
     expect(wrangler).not.toMatch(/^\s+"0 \* \* \* \*",$/m);
-    const entry = readFileSync(path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"), "utf8");
+    const entry = readFileSync(
+      path.join(ROOT, "scripts/docker/docker-entrypoint.mjs"),
+      "utf8",
+    );
     expect(entry).toContain("TEMPORARY owner-directed");
     expect(entry).not.toMatch(/^\s+startupTimer = setTimeout/m);
-    const cfg = JSON.parse(readFileSync(path.join(ROOT, "src/config/environment.config.json"), "utf8"));
+    const cfg = JSON.parse(
+      readFileSync(
+        path.join(ROOT, "src/config/environment.config.json"),
+        "utf8",
+      ),
+    );
     expect(cfg.defaults.containerDev.cronEnabled).toBe(false);
     expect(cfg.defaults.containerDev.cronExpressions).toEqual([]);
+  });
+});
+
+describe("coded error only, no SQL leak (#8399)", () => {
+  it("raw Failed query baseline SQL collapses to STARTUP_GATE_FAILED", () => {
+    const raw =
+      "Failed query: -- Baseline squash (#8399): CREATE TABLE `account_binding_registries` ( `user_login` text ); params:";
+    expect(codedStartupError(new Error(raw))).toBe("STARTUP_GATE_FAILED");
+    expect(
+      codedStartupError(new Error("DB_EVOLUTION_SCHEMA_DIVERGED table=x")),
+    ).toBe("DB_EVOLUTION_SCHEMA_DIVERGED");
+  });
+  it("comment-headed plain CREATE TABLE rewrites idempotent", async () => {
+    const { makeIdempotentDdlStatement } =
+      await import("../../../../src/data/externalDdl");
+    expect(
+      makeIdempotentDdlStatement(
+        "-- Baseline squash\nCREATE TABLE `t` (a text)",
+      ),
+    ).toContain("CREATE TABLE IF NOT EXISTS `t`");
   });
 });
