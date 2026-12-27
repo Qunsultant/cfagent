@@ -2089,3 +2089,4 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
+QA masking fix (#8109): chain authority matrix is function-built (`chainOperationMatrix()`) so Stryker mutation proves verdicts; behaviour unchanged.

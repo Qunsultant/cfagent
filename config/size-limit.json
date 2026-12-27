@@ -1,6 +1,7 @@
 [
   {
-    "path": "dist/**/*.js",
+    "name": "client bundle (brotlied)",
+    "path": "../dist/assets/*.js",
     "limit": "5 MB"
   }
 ]

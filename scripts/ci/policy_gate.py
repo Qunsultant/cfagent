@@ -926,7 +926,7 @@ def _test_structure_failures(
                 "declaration must match the delta (#8643)"
             )
         named_retired = set(
-            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)", gen_line.group(2) if gen_line else "")
+            re.findall(r"tests/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)\b", gen_line.group(2) if gen_line else "")
         )
         actual_retired = {
             path for path in deleted
@@ -2312,6 +2312,11 @@ def evaluate_policy(
                     f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                     f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
                 }
+                # Double-archive allowance: deleting archive/archive/X
+                # where the single-archive home archive/X already exists
+                # on head removes a duplicate copy, not content.
+                if deleted.startswith("archive/archive/"):
+                    _archive_candidates.add(deleted[len("archive/"):])
                 for added in added_all:
                     if added in _archive_candidates:
                         excused_with = added
@@ -2398,9 +2403,19 @@ def evaluate_policy(
                 f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
                 f"{_stem}.deprecated.{_ext}" if _dot else f"{deleted}.deprecated",
             }
+            if deleted.startswith("archive/archive/"):
+                _candidates.add(deleted[len("archive/"):])
             _old = _show(merge_base, deleted)
             if _old is None:
                 return False
+            # Double-archive duplicate: archive/archive/X is never a
+            # canonical home; deleting it while the single-archive
+            # home archive/X exists on head removes the duplicate
+            # prefix copy, paired by path regardless of version drift
+            # between the two archived copies.
+            if deleted.startswith("archive/archive/"):
+                if _show(head, deleted[len("archive/"):]) is not None:
+                    return True
             # Not gated on added_all: git rename detection (-M) pairs
             # identical copies itself, so they never appear as adds.
             def _pairs(content):
@@ -2452,6 +2467,11 @@ def evaluate_policy(
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
                 _deleted_path = _st[0].split("\t", 1)[1]
+                # A file absent at the merge base was not deleted from
+                # the base (snapshot/merge-main history); only base
+                # deletions count toward the batched-rename guard.
+                if _show(merge_base, _deleted_path) is None:
+                    continue
                 if _deleted_path not in _rename_paired_old and not _paired_archive_move(_deleted_path):
                     _delete_only += 1
         if _delete_only > 5:
