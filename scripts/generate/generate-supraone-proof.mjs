@@ -32,7 +32,7 @@ try {
   await build({
     stdin: {
       contents:
-        'export { deriveSupraOneProof, supraOneProofRatchetFailures } from "./src/supra/supraops/generation/supraOneProof.ts";',
+        'export { deriveSupraOneProof, supraOneProofRatchetFailures } from "./src/supra/supraops/generation/supraOneProof.ts"; export { GENERATED_SUITES } from "./src/supra/supraops/generation/suiteTemplates.ts";',
       resolveDir: root,
       loader: "ts",
     },
@@ -43,7 +43,7 @@ try {
     outfile: bundle,
     logLevel: "error",
   });
-  const { deriveSupraOneProof, supraOneProofRatchetFailures } = await import(
+  const { deriveSupraOneProof, supraOneProofRatchetFailures, GENERATED_SUITES } = await import(
     pathToFileURL(bundle).href
   );
   const current = census(root);
@@ -106,6 +106,25 @@ try {
     writeFileSync(path.join(root, artifactPath), content);
     console.log(`generated ${artifactPath} verdict=${proof.verdict}`);
   }
+  // Generated suites: same generator door, drift fails closed.
+  let suiteDrift = false;
+  for (const suite of GENERATED_SUITES) {
+    const target = path.join(root, suite.path);
+    if (check) {
+      const current = existsSync(target) ? readFileSync(target, "utf8") : null;
+      if (!generatedOutputMatches(current, suite.content)) {
+        console.error(`${suite.path}: drift from definition — regenerate with npm run gen:all, never hand-edit`);
+        suiteDrift = true;
+      } else {
+        console.log(`${suite.path} is up to date.`);
+      }
+    } else {
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, suite.content);
+      console.log(`generated ${suite.path}`);
+    }
+  }
+  if (suiteDrift) process.exit(1);
 } finally {
   rmSync(bundle, { force: true });
 }
