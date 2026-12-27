@@ -54,6 +54,12 @@
  *   touched archive entries carry canonical superseded-by naming a
  *   live successor; double-archive rejected; derived census
  *   successorLess/deprecatedSuccessor/doubleArchive never increases
+ * - (aa) standards allow/block (owner 2026-12-27): config-driven
+ *   from config/full-verification.json standards, trusted-base,
+ *   diff-scoped, block wins over blanket allow, expired allow
+ *   fails; blocks Stock-hub naming, PII telemetry, unstructured
+ *   console logs, raw hex in src/client, missing business PR
+ *   fields (Use-case / User-journey / Value and impact)
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -2095,6 +2101,7 @@ describe("rewritten wrapper", () => {
     renames?: Array<[string, string]>;
     deletes?: string[];
     generation?: string;
+    bodyExtra?: string;
   }): { status: number; stdout: string } {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-capdef-gate-"));
     const writeAll = (files: Record<string, string>) => {
@@ -2138,7 +2145,8 @@ describe("rewritten wrapper", () => {
           PR_BODY:
             "Qunsultant/cfagent#8743\n#CFO-qunso\nProcess documentation impact: none — fixture body text\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: " +
             (opts.generation ?? "behavior — fixture body; no new manual pin/census") +
-            "\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+            "\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture" +
+            (opts.bodyExtra ?? ""),
           PR_LABELS: "lane:cfo-qunso",
         },
         ["--base", "main", "--head", "HEAD"],
@@ -2457,5 +2465,177 @@ describe("rewritten wrapper", () => {
     });
     expect(proven.stdout).not.toContain("(z) archive convergence");
     expect(proven.status).toBe(0);
+  });
+
+  // (aa) Standards allow/block (owner direction 2026-12-27).
+  // Planted violations use the REAL standards block from
+  // config/full-verification.json as the trusted-base config, so
+  // the shipped patterns themselves are what fail/pass here.
+  const REAL_STANDARDS = JSON.parse(
+    fs.readFileSync(
+      path.resolve(__dirname, "../../../../config/full-verification.json"),
+      "utf8",
+    ),
+  ).standards;
+  const BUSINESS_FIELDS =
+    "\nUse-case: fixture use-case\nUser-journey: fixture journey\nValue and impact: fixture value";
+  function standardsFixture(opts: {
+    standards?: unknown;
+    base?: Record<string, string>;
+    head?: Record<string, string>;
+    bodyExtra?: string;
+  }): { status: number; stdout: string } {
+    return gateFixture({
+      base: {
+        "config/residency.json": JSON.stringify({
+          allowedOutsideFamilies: [
+            { family: "things", reason: "planted gate fixture family" },
+            { family: "client", reason: "planted gate fixture family" },
+            { family: "observability", reason: "planted gate fixture family" },
+          ],
+        }),
+        "config/full-verification.json": JSON.stringify({
+          standards: opts.standards ?? REAL_STANDARDS,
+        }),
+        ...(opts.base ?? {}),
+      },
+      head: opts.head ?? {},
+      bodyExtra: opts.bodyExtra ?? BUSINESS_FIELDS,
+    });
+  }
+
+  it("(aa) blocks planted Stock-hub, PII telemetry, unstructured log, and hex violations", () => {
+    const res = standardsFixture({
+      head: {
+        "src/things/hub.ts": 'export const tab = "stock-hub";\n',
+        "src/things/telemetry.ts":
+          'telemetry.track("signup", { email: user.email });\n',
+        "src/things/log.ts": 'console.log("started");\n',
+        "src/client/panel.tsx": 'export const color = "#ff0000";\n',
+      },
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(aa) standards [stock-hub-naming]");
+    expect(res.stdout).toContain("(aa) standards [pii-telemetry]");
+    expect(res.stdout).toContain("(aa) standards [unstructured-log]");
+    expect(res.stdout).toContain("(aa) standards [hex-client]");
+  });
+
+  it("(aa) passes Equity naming, PII-free telemetry, structured log, and token color", () => {
+    const res = standardsFixture({
+      head: {
+        "src/things/hub.ts": 'export const tab = "equity-hub";\n',
+        "src/things/telemetry.ts":
+          'telemetry.track("signup", { plan: user.plan });\n',
+        "src/things/log.ts": 'logger.info("started", { runId });\n',
+        "src/client/panel.tsx": "export const color = tokens.accent;\n",
+      },
+    });
+    expect(res.status).toBe(0);
+  });
+
+  it("(aa) block wins over a blanket allow and over a wrong-rule allow", () => {
+    const blanket = standardsFixture({
+      standards: {
+        ...REAL_STANDARDS,
+        allow: [
+          {
+            id: "blanket",
+            paths: ["src/**"],
+            reason: "planted blanket waiver",
+            expires: "2999-01-01",
+          },
+        ],
+      },
+      head: { "src/things/hub.ts": "export const hub = StockHub;\n" },
+    });
+    expect(blanket.status).toBe(1);
+    expect(blanket.stdout).toContain("(aa) standards [stock-hub-naming]");
+    expect(blanket.stdout).toContain("block wins over a blanket allow");
+    const wrongRule = standardsFixture({
+      standards: {
+        ...REAL_STANDARDS,
+        allow: [
+          {
+            id: "wrong-rule",
+            rules: ["hex-client"],
+            paths: ["src/things/**"],
+            reason: "planted wrong-rule waiver",
+            expires: "2999-01-01",
+          },
+        ],
+      },
+      head: { "src/things/hub.ts": "export const hub = StockHub;\n" },
+    });
+    expect(wrongRule.status).toBe(1);
+    expect(wrongRule.stdout).toContain("(aa) standards [stock-hub-naming]");
+  });
+
+  it("(aa) expired allow fails closed and no longer exempts", () => {
+    const res = standardsFixture({
+      standards: {
+        ...REAL_STANDARDS,
+        allow: REAL_STANDARDS.allow.map((entry: any) => ({
+          ...entry,
+          expires: "2000-01-01",
+        })),
+      },
+      head: {
+        "src/client/designTokens.ts": 'export const accent = "#ff0000";\n',
+      },
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("expired 2000-01-01");
+    expect(res.stdout).toContain("(aa) standards [hex-client]");
+  });
+
+  it("(aa) scoped unexpired allows exempt the token home and logger sink only", () => {
+    const res = standardsFixture({
+      head: {
+        "src/client/designTokens.ts": 'export const accent = "#ff0000";\n',
+        "src/observability/sink.ts": 'console.info("sink");\n',
+      },
+    });
+    expect(res.status).toBe(0);
+  });
+
+  it("(aa) blocks missing or placeholder business PR fields", () => {
+    const missing = standardsFixture({
+      head: { "src/things/code.ts": "export const a = 1;\n" },
+      bodyExtra: "",
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain("no 'Use-case:' line");
+    expect(missing.stdout).toContain("no 'User-journey:' line");
+    expect(missing.stdout).toContain("no 'Value and impact:' line");
+    const placeholder = standardsFixture({
+      head: { "src/things/code.ts": "export const a = 1;\n" },
+      bodyExtra:
+        "\nUse-case: <name it>\nUser-journey: fixture\nValue and impact: fixture",
+    });
+    expect(placeholder.status).toBe(1);
+    expect(placeholder.stdout).toContain("no 'Use-case:' line");
+  });
+
+  it("(aa) trusted base: head config cannot weaken the standards gate", () => {
+    const res = standardsFixture({
+      head: {
+        "config/full-verification.json": JSON.stringify({
+          standards: { allow: [], block: [], requiredBodyFields: [] },
+        }),
+        "src/things/hub.ts": "export const hub = StockHub;\n",
+      },
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(aa) standards [stock-hub-naming]");
+  });
+
+  it("(aa) diff-scoped: untouched legacy violations do not fail", () => {
+    const legacy = 'export const tab = "stock-hub";\nconsole.log("legacy");\n';
+    const res = standardsFixture({
+      base: { "src/things/legacy.ts": legacy },
+      head: { "src/things/legacy.ts": legacy + "export const b = 2;\n" },
+    });
+    expect(res.status).toBe(0);
   });
 });

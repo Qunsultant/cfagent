@@ -20,6 +20,16 @@ derives the capability-residency census outside
 `src/supra/<capability>/` (allowlist `config/residency.json`,
 trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
+SupraOps QA is a required check by name
+(owner direction 2026-12-27): enrollment and auto-ready gate on
+it through `config/ci/enrollment.json` / `config/auto-merge.json`,
+with the same name added by the owner to ruleset `protectmain`.
+Policy Gate check (aa) enforces the externalized standards
+allow/block in `config/full-verification.json` — trusted-base,
+diff-scoped, block wins, expired allow fails — covering
+Stock-hub naming, PII telemetry, unstructured logs, raw hex in
+`src/client`, and the business PR fields; delivery wording lives
+in `docs/agents/gitops.md`.
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 

@@ -13,28 +13,24 @@
   "label": "auto-merge",
   "sweepLimit": 100,
   "_excludedAuthors_comment": "PRs authored by these accounts are never labelled for automation, never flipped ready and never enrolled. Dependabot updates need a human decision (owner direction, 2026-11-14).",
-  "excludedAuthors": [
-    "app/dependabot",
-    "dependabot[bot]"
-  ],
+  "excludedAuthors": ["app/dependabot", "dependabot[bot]"],
   "gatingWorkflows": [
     "Continuous Integration & Test Verification",
     "Policy Gate",
     "CodeQL",
     "Secret Scanning",
+    "SupraOps QA",
     "Auto-merge trusted PRs"
   ],
-  "allowedMergeMethods": [
-    "SQUASH",
-    "REBASE"
-  ],
-  "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
+  "allowedMergeMethods": ["SQUASH", "REBASE"],
+  "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). SupraOps QA is required (owner direction 2026-12-27): enrollment blocks on it by name here, and the owner adds the same name to ruleset protectmain. Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
   "requiredChecks": [
     "Load Active Environment",
     "Test & Build (Node 22) [PROD]",
     "Policy Gate",
     "Gitleaks secret scan",
-    "Analyze (javascript-typescript)"
+    "Analyze (javascript-typescript)",
+    "SupraOps QA"
   ],
   "_enrollment_comment": "Enrollment policy declaration (#8454, Venus 2026-12-24: no custom solutions, generation/declaration only). The verdict mechanism and its test derive behavior from this block; changing policy is a declaration edit here, not code. Custom, named and justified: the workflow YAML concurrency expression and verdict fallback string cannot read this file (GitHub evaluates concurrency before checkout; fallback covers verdict-script fetch failure) \u2014 they mirror this declaration and the starvation test pins them to it.",
   "enrollment": {

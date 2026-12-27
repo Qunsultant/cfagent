@@ -118,3 +118,91 @@ describe("enrollment automation (#8618)", () => {
     expect(args).not.toContain("-F");
   });
 });
+
+// Generation: generated required-checks contract retired equivalent manual test tests/required_check_names_pin_7096.test.ts archived same PR, titles preserved, no new manual pin/census
+const ci = readFileSync(new URL("../../../../.github/workflows/ci.yml", import.meta.url), "utf-8");
+const policyGate = readFileSync(
+  new URL("../../../../.github/workflows/policy-gate.yml", import.meta.url),
+  "utf-8",
+);
+const gitleaks = readFileSync(
+  new URL("../../../../.github/workflows/gitleaks.yml", import.meta.url),
+  "utf-8",
+);
+const codeql = readFileSync(new URL("../../../../.github/workflows/codeql.yml", import.meta.url), "utf-8");
+const supraopsQa = readFileSync(
+  new URL("../../../../.github/workflows/supraops-qa.yml", import.meta.url),
+  "utf-8",
+);
+const enrollmentConfig = JSON.parse(
+  readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
+) as { requiredChecks?: string[]; gatingWorkflows?: string[] };
+const autoMerge = JSON.parse(
+  readFileSync(new URL("../../../../config/auto-merge.json", import.meta.url), "utf-8"),
+) as { requiredChecks?: string[]; gatingWorkflows?: string[] };
+const envConfig = JSON.parse(
+  readFileSync(new URL("../../../../src/config/environment.config.json", import.meta.url), "utf-8"),
+) as { environment?: string };
+
+const REQUIRED = [
+  "Load Active Environment",
+  "Test & Build (Node 22) [PROD]",
+  "Policy Gate",
+  "Gitleaks secret scan",
+  "Analyze (javascript-typescript)",
+  "SupraOps QA",
+] as const;
+
+describe("required-check names pin (#7096, ruleset 25543527)", () => {
+  it("keeps the CI aggregator name exactly 'Test & Build (Node 22) [PROD]'", () => {
+    expect(ci).toContain("name: Test & Build (Node 22) [PROD]");
+  });
+
+  it("keeps the CI load-environment job name exactly 'Load Active Environment'", () => {
+    expect(ci).toContain("name: Load Active Environment");
+  });
+
+  it("keeps the Policy Gate job name exactly 'Policy Gate'", () => {
+    expect(policyGate).toContain("name: Policy Gate");
+  });
+
+  it("keeps the Gitleaks job name exactly 'Gitleaks secret scan'", () => {
+    expect(gitleaks).toContain("name: Gitleaks secret scan");
+  });
+
+  it("keeps the CodeQL job name exactly 'Analyze (javascript-typescript)'", () => {
+    expect(codeql).toContain("name: Analyze (javascript-typescript)");
+  });
+
+  it("does not derive the required CI check name from the environment config", () => {
+    // The name must be a literal "[PROD]", never an interpolation of the
+    // config's environment — a config flip must not rename the check.
+    expect(ci).not.toMatch(/name:\s*Test & Build \(Node 22\) \[\$\{\{[^}]*target_env[^}]*\}\}/);
+    expect(ci).not.toMatch(/name:\s*Test & Build \(Node 22\) \[\$\{\{[^}]*environment[^}]*\}\}/);
+  });
+
+  it("fails loudly if the config environment no longer matches the pinned name", () => {
+    // The pinned name embeds PROD. If the config's environment flips, the
+    // owner must re-check the required-check list (gitops §19.5) — this
+    // assertion is the tripwire that forces that re-check.
+    expect(envConfig.environment).toBe("PROD");
+  });
+
+  it("keeps the SupraOps QA job name exactly 'SupraOps QA'", () => {
+    expect(supraopsQa).toContain("name: SupraOps QA");
+  });
+
+  it("enrollment config requires and gates on SupraOps QA", () => {
+    expect(enrollmentConfig.requiredChecks).toEqual([...REQUIRED]);
+    expect(autoMerge.requiredChecks).toEqual([...REQUIRED]);
+    expect(enrollmentConfig.gatingWorkflows).toContain("SupraOps QA");
+    expect(autoMerge.gatingWorkflows).toContain("SupraOps QA");
+  });
+
+  it("names exactly the required checks in enrollment config", () => {
+    expect(REQUIRED.length).toBe(enrollmentConfig.requiredChecks?.length);
+    for (const name of REQUIRED) {
+      expect(name.length).toBeGreaterThan(0);
+    }
+  });
+});
