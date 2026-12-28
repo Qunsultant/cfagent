@@ -26,9 +26,6 @@ const allSuccess = () => REQUIRED_CHECKS.map((n) => run(n, "success"));
 describe("classifyCheckRuns", () => {
   it("passes when every required check succeeded", () => {
     expect(classifyCheckRuns(allSuccess())).toBe("pass");
-  });
-
-  it("fails when any required check failed", () => {
     const runs = allSuccess();
     runs[1] = run(runs[1].name, "failure");
     expect(classifyCheckRuns(runs)).toBe("fail");
