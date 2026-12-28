@@ -1195,7 +1195,18 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      joint successor unmerged or without a merge commit, any declared
      joint member missing from the bundle, or any successor without a
      declaration fails the whole proof; a partial union never closes
-     the old PR, and unabsorbed delta is never force-closed.
+     the old PR, and unabsorbed delta is never force-closed. The
+     declaration may sit on its own line or after sentence punctuation
+     (`Superseded by merged #8953. Joint-Successors: #8953, #8967`);
+     prose without the colon never counts, and the joint set must name
+     every PR that absorbed part of the old delta — an incomplete set
+     is a wrong declaration, corrected on the old PR, never by
+     weakening the verifier. Deletion-only old delta is absorbed when
+     a merged successor also deleted the path (absent in its merge
+     tree and current main); generated/evolving outputs
+     (`.generated.` paths, externalized in `config/ci/pr-closure.json`
+     allowance) do not block closure — their source/generator delta
+     is judged on its own path.
    - On PASS it posts the proof bundle comment (successor PR, file-set
      comparison, verifier output, `superseded-proof` marker), labels,
      auto-closes the old PR, and deletes its branch.
