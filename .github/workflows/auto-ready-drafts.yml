@@ -28,7 +28,7 @@
 #
 # SAFETY: the required checks must be green by name on the head SHA
 # (config/auto-merge.json `requiredChecks`, one mechanism
-# scripts/ci/enrollment-verdict.mjs fetched from the default branch,
+# scripts/supraops/deliver/enrollment-verdict.mjs fetched from the default branch,
 # #8168): advisory checks (Playwright shards, coverage) are excluded and
 # never block the flip; a required name missing from the rollup fails
 # closed, never green. Marking ready merges
@@ -85,7 +85,7 @@ concurrency:
 
 env:
   CONFIG_PATH: config/auto-merge.json
-  VERDICT_SCRIPT_PATH: scripts/ci/enrollment-verdict.mjs
+  VERDICT_SCRIPT_PATH: scripts/supraops/deliver/enrollment-verdict.mjs
   # Used only while the config has not reached the default branch (bootstrap).
   FALLBACK_REF: ${{ github.event.pull_request.head.sha || github.sha }}
 
