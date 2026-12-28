@@ -14207,19 +14207,8 @@ export interface paths {
           };
           content: {
             "application/json": {
-              code: string;
-              rules: {
-                earnAmountUSD: number;
-                vestingDelayMs: number;
-                redemptionScope: string;
-                expiryPeriodMs: number;
-                extensionDays: number;
-                referredTrialDays: number;
-                maxExtensionsPerDay: number;
-                maxExtensionsPerMonth: number;
-                referralTrialPlanId: string | null;
-                shareMessageTemplate: string;
-              };
+              productId: string;
+              rules: unknown[];
             };
           };
         };
@@ -14294,19 +14283,7 @@ export interface paths {
           };
           content: {
             "application/json": {
-              code: string;
-              rules: {
-                earnAmountUSD: number;
-                vestingDelayMs: number;
-                redemptionScope: string;
-                expiryPeriodMs: number;
-                extensionDays: number;
-                referredTrialDays: number;
-                maxExtensionsPerDay: number;
-                maxExtensionsPerMonth: number;
-                referralTrialPlanId: string | null;
-                shareMessageTemplate: string;
-              };
+              rule?: unknown;
             };
           };
         };

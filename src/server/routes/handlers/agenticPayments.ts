@@ -379,7 +379,7 @@ import {
   applyBankedExtensions,
   grantTrialExtension,
   trialExtensionSummary,
-} from "../../../services/referralTrialExtensions";
+} from "../../../supra/suprasoc/core/referralTrialExtensions";
 import {
   createWorkflowPorts,
   type WorkflowEnv,
