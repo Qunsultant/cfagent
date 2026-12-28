@@ -46,9 +46,9 @@ describe("SupraDoc doors one definition (#8578)", () => {
 describe("SupraDoc report Declared Doors (#8358)", () => {
   it("names/scopes/HITL/execution parity", () => {
     expect(SUPRADOC_DOORS.map((d) => d.mcpName)).toEqual([
-      "list_report_assets",
-      "get_report_asset",
-      "generate_report_asset",
+      "mcp_doc_list_report_assets",
+      "mcp_doc_get_report_asset",
+      "mcp_doc_generate_report_asset",
     ]);
     for (const door of SUPRADOC_DOORS) {
       expect(door.hitl).toBe("none");
@@ -79,8 +79,6 @@ describe("supradoc seeding conformance (#7827)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { describe, expect, it } from "vitest";
-import { SUPRADOC_DOORS } from "../../../../src/supra/supradoc/doors/mcpTools";
 
 describe("supradoc gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {

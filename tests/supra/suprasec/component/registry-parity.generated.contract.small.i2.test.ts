@@ -40,7 +40,7 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
 describe("suprasec registry parity (#7877)", () => {
   it("SupraPub static scopes derive from the one access declaration (#8741)", () => {
     for (const [operation, access] of Object.entries(SUPRAPUB_OPERATION_ACCESS)) {
-      expect(resolveToolScope(`pub_${operation}`)).toBe(access.scope);
+      expect(resolveToolScope(`mcp_pub_${operation}`)).toBe(access.scope);
     }
   });
 
@@ -152,7 +152,6 @@ describe("suprasec seeding conformance (#7827)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { describe, expect, it } from "vitest";
 import { MCP_SCOPES } from "../../../../src/supra/suprasec/core/authz/mcpPermissionPorts";
 
 describe("suprasec gateway permission (#8769)", () => {
