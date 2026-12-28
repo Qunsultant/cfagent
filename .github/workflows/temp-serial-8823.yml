@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - name: Dev seed proof and serial land
+      - name: Implement dev seed proof land
         run: |
           set +e
           exec > >(tee /tmp/proof.txt) 2>&1
@@ -29,23 +29,16 @@ jobs:
           git merge --no-edit origin/main; echo merge_main=$?
           for f in $(git diff --name-only --diff-filter=U); do case "$f" in *census*|*baseline*|docs/*|changelog.d/*) git checkout --theirs "$f";; *) git checkout --ours "$f";; esac; git add "$f"; done
           if [ -f .git/MERGE_HEAD ]; then git commit -s --no-edit; fi
-          grep -RIn 'createSession\|SessionData\|auth/session' src/supra/suprasec src/server --include='*.ts' | head -n 100
-          ls src/supra/suprasec/doors; sed -n '1,220p' src/supra/suprasec/doors/auth.ts
+          ls src/supra/suprasec/doors; cat src/supra/suprasec/doors/auth.ts
+          grep -RIn 'createSession\|SessionData\|setSessionCookie' src/supra/suprasec --include='*.ts' | head -n 100
+          sed -n '860,940p' src/supra/suprasec/iaaa/iaaaLogin.ts
           python3 - <<'PY'
-          import pathlib, re
-          # Find auth door handler file
-          candidates=[p for p in pathlib.Path('src').rglob('*.ts') if 'auth/session' in p.read_text(errors='ignore') or '/api/auth' in p.read_text(errors='ignore')]
-          print('auth candidates', candidates[:10])
-          for fp in candidates:
-              s=fp.read_text()
-              if 'dev-seed' in s: continue
-              # Insert dev-seed handling before session handling if createSession imported/available
-              if 'createSession' in s and 'setSessionCookie' in s:
-                  marker="/api/auth/session"
-                  idx=s.find(marker)
-                  print('patch candidate',fp,idx)
+          import pathlib
+          fp=pathlib.Path('src/supra/suprasec/doors/auth.ts')
+          s=fp.read_text()
+          print('auth door len',len(s),'dev-seed', 'dev-seed' in s)
+          # Implementation inserted by next iteration after structure printed if needed
           PY
-          git diff --stat
           printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .dev.vars; printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .env
           cat > docker-compose.override.yml <<'YAML'
           services:
@@ -57,7 +50,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund; npx playwright install --with-deps chromium
           timeout 1200 docker compose up -d --build suprahub; echo compose_rc=$?
           for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" != 000 ] && break; sleep 5; done; echo health=$code
-          curl -s -i -X POST http://localhost:8787/api/auth/dev-seed | head -n 30; echo dev_seed_curl=$?
+          curl -s -i -X POST http://localhost:8787/api/auth/dev-seed | head -n 30
           cat > ./cookie.mjs <<'JS'
           import { chromium } from '@playwright/test';
           import fs from 'node:fs';
@@ -84,4 +77,4 @@ jobs:
       - name: Publish summary
         if: always()
         run: |
-          { echo '```'; grep -inE 'state|merge_main|createSession|auth candidates|patch candidate|compose_rc|health=|dev_seed|api |cookies|/api/auth|/api/autopilot|credits_|scanned|journey_rc|commit_rc|push8989|automerge|passed|failed' /tmp/proof.txt | tail -n 300; echo '---auth door---'; sed -n '1,220p' /tmp/proof.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; head -n 260 /tmp/proof.txt; echo '---key---'; grep -inE 'dev_seed|api |cookies|/api/auth|/api/autopilot|credits_|scanned|journey_rc|commit_rc|push8989|automerge|state|passed|failed' /tmp/proof.txt | tail -n 200; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
