@@ -174,19 +174,19 @@
       "kind": "pin",
       "triggers": [
         "config/doc-sync-map.json",
-        "scripts/ci/policy_gate.py",
+        "scripts/supraops/verify/policy_gate/",
         "src/supra/",
         ".github/workflows/"
       ]
     },
     {
-      "test": "tests/document_index_pin_8051.test.ts",
+      "test": "tests/supra/supraops/component/suprahub-development-process.generated.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": [
         "docs",
         "scripts/generate/generate-document-index.mjs",
         "config/document-index.json",
-        "scripts/ci/select-affected-tests.mjs"
+        "scripts/ci/selection/affected-tests.mjs"
       ]
     },
     {
@@ -667,7 +667,7 @@
         "config/platform-context.json",
         "config/profile-limits.json",
         "config/public-data.json",
-        "config/quality-gates.json",
+        "config/ci/quality-gates.json",
         "config/session-limits.json",
         "config/shard-pacing.json",
         "config/social-rewards.json",
@@ -697,7 +697,7 @@
       "test": "tests/universal_resolver_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "scripts/ci/lint-changed.mjs",
+        "scripts/ci/selection/lint-changed.mjs",
         "scripts/ci/enrollment/delivery-state.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",

@@ -9,7 +9,7 @@ on:
   merge_group:
   workflow_dispatch:
   # Owner 2026-12-23: PR/merge-group runs execute only related tests
-  # (scripts/ci/select-affected-tests.mjs, direct importers + one barrel
+  # (scripts/ci/selection/affected-tests.mjs, direct importers + one barrel
   # pass-through) in the single cached Fast-gates job — no PR shards. The nightly
   # schedule run on main executes the FULL suite; only a green nightly
   # full suite may produce the nightly release tag/notes (existing
@@ -73,6 +73,9 @@ jobs:
       ci_playwright_timeout: ${{ steps.read-ci.outputs.ci_playwright_timeout }}
       ci_coverage_gate_timeout: ${{ steps.read-ci.outputs.ci_coverage_gate_timeout }}
       ci_aggregator_timeout: ${{ steps.read-ci.outputs.ci_aggregator_timeout }}
+      ci_docker_build_timeout: ${{ steps.read-ci.outputs.ci_docker_build_timeout }}
+      docker_compose_file: ${{ steps.read-ci.outputs.docker_compose_file }}
+      docker_service: ${{ steps.read-ci.outputs.docker_service }}
       ci_fetch_depth: ${{ steps.read-ci.outputs.ci_fetch_depth }}
       ci_checkout_fetch_depth: ${{ steps.read-ci.outputs.ci_checkout_fetch_depth }}
       ci_artifact_retention_days: ${{ steps.read-ci.outputs.ci_artifact_retention_days }}
@@ -88,11 +91,12 @@ jobs:
           fetch-depth: 50
           sparse-checkout: |
             src/config/environment.config.json
-            scripts/ci/select-affected-tests.mjs
-            scripts/ci/select-playwright-routes.mjs
-            scripts/ci/playwright-route-universe.mjs
+            scripts/ci/selection/affected-tests.mjs
+            scripts/ci/selection/affected-tests-gates.mjs
+            scripts/ci/selection/playwright-routes.mjs
+            scripts/ci/selection/playwright-route-universe.mjs
             src/supra/supraexp/config/nav-config.json
-            config/quality-gates.json
+            config/ci/quality-gates.json
 
       - name: 🌐 Read Active Environment from Config
         id: read-env
@@ -101,13 +105,13 @@ jobs:
           echo "Active environment: $TARGET_ENV"
           echo "target_env=$TARGET_ENV" >> $GITHUB_OUTPUT
 
-      - name: Read CI parameters from config/quality-gates.json
+      - name: Read CI parameters from config/ci/quality-gates.json
         id: read-ci
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
-          CFG=config/quality-gates.json
+          CFG=config/ci/quality-gates.json
           {
             echo "ci_runner=$(jq -r '.ci.runner' $CFG)"
             echo "ci_nightly_shards=$(jq -c '.ci.nightlyShards' $CFG)"
@@ -119,6 +123,9 @@ jobs:
             echo "ci_playwright_timeout=$(jq -r '.ci.timeoutsMinutes.playwright' $CFG)"
             echo "ci_coverage_gate_timeout=$(jq -r '.ci.timeoutsMinutes.coverageGate' $CFG)"
             echo "ci_aggregator_timeout=$(jq -r '.ci.timeoutsMinutes.aggregator' $CFG)"
+          echo "ci_docker_build_timeout=$(jq -r '.ci.timeoutsMinutes.dockerBuild' $CFG)"
+          echo "docker_compose_file=$(jq -r '.ci.docker.composeFile' $CFG)"
+          echo "docker_service=$(jq -r '.ci.docker.service' $CFG)"
             echo "ci_fetch_depth=$(jq -r '.ci.fetchDepth' $CFG)"
             echo "ci_checkout_fetch_depth=$(jq -r '.ci.checkoutFetchDepth' $CFG)"
             echo "ci_artifact_retention_days=$(jq -r '.ci.artifactRetentionDays' $CFG)"
@@ -132,7 +139,7 @@ jobs:
             git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' $CFG) origin "$BASE_SHA" 2>/dev/null || true
             CHANGED=$(git diff --name-only "$BASE_SHA"...HEAD 2>/dev/null || true)
           fi
-          SEL=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-playwright-routes.mjs --event "$EVENT_NAME")
+          SEL=$(printf '%s\n' "$CHANGED" | node scripts/ci/selection/playwright-routes.mjs --event "$EVENT_NAME")
           echo "Playwright selection: $SEL"
           {
             echo "playwright_needed=$(printf '%s' "$SEL" | jq -r '.needed')"
@@ -157,7 +164,7 @@ jobs:
 
           # ── 1. Docs-only fast path on pull_request / merge_group (#2499) ──
           if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
-            git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json) 2>/dev/null || true
+            git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/ci/quality-gates.json) 2>/dev/null || true
             CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
             if [ -n "$CHANGED_FILES" ]; then
               NON_DOCS=$(echo "$CHANGED_FILES" | grep -v -E '^(docs/|changelog\.d/|CHANGELOG\.md$|README\.md$|.*\.md$)' || true)
@@ -179,10 +186,10 @@ jobs:
           # ── Affected-test mode (SupraPod): classify diff, fail-safe full ──
           TEST_MODE="affected"
           if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
-            git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json) 2>/dev/null || true
+            git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/ci/quality-gates.json) 2>/dev/null || true
             CHANGED=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
             if [ -n "$CHANGED" ]; then
-              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-affected-tests.mjs --classify | jq -r '.mode // "affected"')
+              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/selection/affected-tests.mjs --classify | jq -r '.mode // "affected"')
             fi
           fi
           echo "test_mode=$TEST_MODE" >> "$GITHUB_OUTPUT"
@@ -193,12 +200,13 @@ jobs:
           verify_anchor_jobs() {
             local run_id="$1"
             local jobs_json
-            jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=$(jq -r '.ci.apiPageSizes.jobs' config/quality-gates.json)" 2>/dev/null || true)
+            jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=$(jq -r '.ci.apiPageSizes.jobs' config/ci/quality-gates.json)" 2>/dev/null || true)
             if [ -z "$jobs_json" ]; then
               return 1
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
+            ([.jobs[] | select(.name == "Docker image build (compose)" and .conclusion == "success")] | length == 1) and
               ([.jobs[] | select((.name | startswith("Playwright rendered-page tracking")) and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
@@ -213,8 +221,8 @@ jobs:
           # that tree is identical under any method, so the dedup proof is
           # method-neutral (#7712).
           if [ "$VERIFIED" != "true" ] && [ "$EVENT_NAME" = "merge_group" ]; then
-            CUTOFF_24H=$(date -u -d "$(jq -r '.ci.dedupWindowHours' config/quality-gates.json) hours ago" +"%Y-%m-%dT%H:%M:%SZ")
-            CANDIDATES=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=$(jq -r '.ci.apiPageSizes.workflowRuns' config/quality-gates.json)" \
+            CUTOFF_24H=$(date -u -d "$(jq -r '.ci.dedupWindowHours' config/ci/quality-gates.json) hours ago" +"%Y-%m-%dT%H:%M:%SZ")
+            CANDIDATES=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=$(jq -r '.ci.apiPageSizes.workflowRuns' config/ci/quality-gates.json)" \
               --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$TREE_SHA\" and .run_started_at >= \"$CUTOFF_24H\") | .id" 2>/dev/null || true)
 
             for cand_id in $CANDIDATES; do
@@ -239,7 +247,7 @@ jobs:
                   # without a separate "started after main" guard. The 24h
                   # window below still bounds date-dependent drift.
                   if [ "$MERGE_TREE" = "$TREE_SHA" ]; then
-                    PR_CANDS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$PR_HEAD_SHA&status=success&per_page=$(jq -r '.ci.apiPageSizes.prRuns' config/quality-gates.json)" \
+                    PR_CANDS=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$PR_HEAD_SHA&status=success&per_page=$(jq -r '.ci.apiPageSizes.prRuns' config/ci/quality-gates.json)" \
                       --jq ".workflow_runs[] | select(.run_started_at >= \"$CUTOFF_24H\") | .id" 2>/dev/null || true)
                     for cand_id in $PR_CANDS; do
                       if verify_anchor_jobs "$cand_id"; then
@@ -300,6 +308,8 @@ jobs:
       - name: 📦 Install Dependencies
         if: steps.node-modules-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+      - name: Generate generated outputs (gitignored; proof on source/generator)
+        run: npm run gen
       - name: 📦 Cache vitest transform output
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -317,7 +327,7 @@ jobs:
         # untouched legacy file never blocks a PR, and new code must be clean.
         env:
           LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node scripts/ci/lint-changed.mjs
+        run: node scripts/ci/selection/lint-changed.mjs
 
       # - name: 🧷 Pin suites (accounting, censuses, router inventory, policy gate)
         # run: npm run test:pins
@@ -349,8 +359,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
-            git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json) origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json)
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA")
+            git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' config/ci/quality-gates.json) origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/ci/quality-gates.json)
+            SELECTION=$(node scripts/ci/selection/affected-tests.mjs --base "$BASE_SHA")
             echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) related-tests=\(.tests|length)"'
             if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
               mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
@@ -368,7 +378,7 @@ jobs:
         env:
           VITEST_REPORT_PATH: vitest-results.json
           VITEST_REPORT_TITLE: Related tests (single job)
-        run: node scripts/ci/summarize-vitest.mjs
+        run: node scripts/ci/reporting/vitest-summary.mjs
 
       - name: Upload Vitest result report
         if: always() && github.event_name != 'schedule'
@@ -426,6 +436,8 @@ jobs:
       - name: 📦 Install Dependencies
         if: steps.node-modules-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+      - name: Generate generated outputs (gitignored; proof on source/generator)
+        run: npm run gen
       - name: 📦 Cache vitest transform output
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -445,7 +457,7 @@ jobs:
         env:
           VITEST_REPORT_PATH: vitest-results.json
           VITEST_REPORT_TITLE: Tests nightly shard ${{ matrix.shard }}
-        run: node scripts/ci/summarize-vitest.mjs
+        run: node scripts/ci/reporting/vitest-summary.mjs
 
       - name: Upload Vitest result report
         if: always()
@@ -514,6 +526,8 @@ jobs:
       - name: 📦 Install Dependencies
         if: steps.node-modules-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
+      - name: Generate generated outputs (gitignored; proof on source/generator)
+        run: npm run gen
 
       - name: Cache Playwright Chromium
         id: playwright-cache
@@ -574,21 +588,54 @@ jobs:
       - name: Compare aggregate coverage with the monotonic threshold
         run: |
           git fetch origin main --quiet
-          if git show origin/main:config/quality-gates.json > quality-gates-main.json 2>/dev/null; then
+          if git show origin/main:config/ci/quality-gates.json > quality-gates-main.json 2>/dev/null; then
             :
           else
             printf '{}\n' > quality-gates-main.json
           fi
-          node scripts/ci/aggregate-coverage.mjs \
-            coverage-raw config/quality-gates.json quality-gates-main.json
+          node scripts/ci/reporting/coverage.mjs \
+            coverage-raw config/ci/quality-gates.json quality-gates-main.json
 
 
   # ── Job 4: the required check (ruleset name, do not rename) ──
+  # ── Job: Docker image build (#8548, SupraOps) ──
+  # Required: the owner deployment path is Docker Compose + Miniflare, but
+  # CI only dry-ran the Worker bundle, so .dockerignore allowlist misses
+  # reached the owner first. Compose build exercises Dockerfile +
+  # .dockerignore + docker-compose.yml together, exactly as the owner
+  # builds. Skipped only on docs-only / tree-dedup paths (aggregator
+  # enforces success on every normal path). Params externalized in
+  # config/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
+  docker-build:
+    name: Docker image build (compose)
+    needs: load-environment
+    if: needs.load-environment.outputs.docs_only != 'true' && needs.load-environment.outputs.tree_already_verified != 'true'
+    runs-on: ${{ needs.load-environment.outputs.ci_runner }}
+    timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_docker_build_timeout) }}
+    permissions:
+      contents: read
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: ${{ fromJSON(needs.load-environment.outputs.ci_checkout_fetch_depth) }}
+
+      - name: Validate compose configuration
+        env:
+          COMPOSE_FILE: ${{ needs.load-environment.outputs.docker_compose_file }}
+        run: docker compose -f "$COMPOSE_FILE" config --quiet
+
+      - name: 🐳 Build Docker image (compose)
+        env:
+          COMPOSE_FILE: ${{ needs.load-environment.outputs.docker_compose_file }}
+          DOCKER_SERVICE: ${{ needs.load-environment.outputs.docker_service }}
+        run: docker compose -f "$COMPOSE_FILE" build "$DOCKER_SERVICE"
+
   test-and-verify:
     # Keep the exact active ruleset context while removing the config-derived
     # environment suffix that could rename the required check.
     name: Test & Build (Node 22) [PROD]
-    needs: [load-environment, fast-gates, test-shard, playwright-gate, coverage-gate, dependency-review]
+    needs: [load-environment, fast-gates, test-shard, playwright-gate, coverage-gate, dependency-review, docker-build]
     if: always()
     runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_aggregator_timeout) }}
@@ -604,6 +651,7 @@ jobs:
           echo "fast-gates:            ${{ needs.fast-gates.result }}"
           echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
           echo "dependency-review:     ${{ needs.dependency-review.result }}"
+          echo "docker-build:          ${{ needs.docker-build.result }}"
           {
             echo "## Required CI gate results"
             echo
@@ -613,6 +661,7 @@ jobs:
             echo "| Fast gates (typecheck, lint, pins, build) | ${{ needs.fast-gates.result }} |"
             echo "| Aggregated coverage ratchet | ${{ needs.coverage-gate.result }} |"
             echo "| Dependency Review | ${{ needs.dependency-review.result }} |"
+          echo "| Docker image build (compose) | ${{ needs.docker-build.result }} |"
             echo
             echo "Commit: \`$GITHUB_SHA\`; workflow run attempt: \`$GITHUB_RUN_ATTEMPT\`."
             echo "See [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for test summaries and attached Vitest reports."
@@ -675,6 +724,13 @@ jobs:
           # separate from the blocking screener tests in Fast gates.
           if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ needs.test-shard.result }}" != "success" ]; then
             echo "::error::Nightly release requires green full-suite shards: ${{ needs.test-shard.result }}."
+            exit 1
+          fi
+          # #8548: Docker image build is required on every normal
+          # (non-docs-only, non-dedup) path — docs-only/tree-verified
+          # fast paths above already exited.
+          if [ "${{ needs.docker-build.result }}" != "success" ]; then
+            echo "::error::Docker image build (compose) did not succeed: ${{ needs.docker-build.result }}."
             exit 1
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ]; then

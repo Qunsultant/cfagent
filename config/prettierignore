@@ -10,7 +10,7 @@ scripts/metrics/measure-startup.config.json
 # each entry in the slice that reformats that file.
 config/infra/pulumi/package.json
 config/infra/pulumi/tsconfig.json
-scripts/generate/generate-openapi-types.mjs
+archive/scripts/generate/generate-openapi-types.deprecated.mjs
 scripts/generate/operations/generate-operations.mjs
 scripts/supraops/run-all.mjs
 src/client/v2/apiClient.ts
@@ -49,18 +49,23 @@ archive/tests/legacy_archive_evidence_8142.test.deprecated.ts
 # Pre-existing unformatted scripts touched by #8829 only for repo-root
 # path anchoring; whole-file reformat is churn outside the bug fix.
 # Remove each entry in the slice that reformats that file.
-scripts/ci/assemble-changelog.mjs
+scripts/ci/reporting/changelog.mjs
 scripts/ci/deploy/worker.mjs
 scripts/ci/generate-auto-merge-workflow.mjs
-scripts/ci/playwright-route-universe.mjs
-scripts/ci/release-notes.mjs
-scripts/ci/select-affected-tests.mjs
-scripts/ci/summarize-vitest.mjs
+scripts/ci/selection/playwright-route-universe.mjs
+scripts/ci/reporting/release-notes.mjs
+scripts/ci/selection/affected-tests.mjs
+scripts/ci/reporting/vitest-summary.mjs
 scripts/docker/docker-entrypoint.mjs
 scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs
 scripts/generate/generate-survey-mapping.mjs
 scripts/qa/parity.mjs
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#8758 slice 2); reformat breaks it.
+archive/config/watchdogs.deprecated.json
+archive/tests/cicd_optimizations_6941.deprecated.ts
+archive/tests/workflow_race_mitigation_6578.deprecated.ts
 
 # Archive absorption copies kept exact to #8070 old head for successor
 # proof line coverage (#7827); whole-file reformat breaks absorption.
@@ -289,9 +294,15 @@ archive/src/supra/supravia/doors/operations.deprecated.ts
 archive/src/workflows/jobPipelineWorkflow.deprecated.ts
 archive/tests/suprapub_door_registry_7647.test.deprecated.ts
 archive/tests/supratik_door_parity_7853.test.deprecated.ts
-
-# Pre-existing unformatted file touched by #8954 only for referral
-# failure logging; whole-file Prettier reformat (9656 -> 12228 lines)
-# buries the defect fix and re-adds legacy lines as added lines for
-# trusted Policy Gate checks. Remove in the slice that reformats it.
-src/server/routes/handlers/agenticPayments.ts
+archive/src/client/authOutcome.deprecated.ts
+# Archive copies are frozen path-mirrored originals (#8758 slice 3);
+# formatting them breaks archive pairing. Remove on archive retirement.
+archive/scripts/ci/aggregate-coverage.deprecated.mjs
+archive/scripts/ci/assemble-changelog.deprecated.mjs
+archive/scripts/ci/playwright-route-universe.deprecated.mjs
+archive/scripts/ci/policy_gate/registry.deprecated.json
+archive/scripts/ci/release-notes.deprecated.mjs
+archive/scripts/ci/select-affected-tests.deprecated.mjs
+archive/scripts/ci/select-playwright-routes.deprecated.mjs
+archive/scripts/ci/summarize-vitest.deprecated.mjs
+archive/tests/assemble_changelog.test.deprecated.ts

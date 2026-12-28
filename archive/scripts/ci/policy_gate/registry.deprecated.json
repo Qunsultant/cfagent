@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "id": "body-fields",
+      "module": "body",
+      "fields": [
+        "RCA:",
+        "Shapes:",
+        "Gate:",
+        "Proof:",
+        "Census:"
+      ]
+    },
+    {
+      "id": "grandfather",
+      "module": "grandfather",
+      "fields": [
+        "Grandfather:"
+      ]
+    }
+  ],
+  "_deprecated": "superseded-by: scripts/supraops/verify/policy_gate/registry.json (#8758 slice 3, CDO verify home)"
+}
