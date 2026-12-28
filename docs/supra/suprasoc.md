@@ -186,3 +186,4 @@ Main merged and conflicts resolved; required checks re-triggered for serial enro
 Prettier format fixed on changed files; required checks re-triggered for serial enroll (#8954).
 Generated files restored pre-prettier; required checks re-triggered for serial enroll (#8954).
 AgenticPayments restored from main for Policy Gate; checks re-triggered (#8954).
+ReferralTrial import path fixed to suprasoc core; checks re-triggered (#8954).
