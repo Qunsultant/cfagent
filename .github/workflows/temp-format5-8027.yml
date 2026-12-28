@@ -1,0 +1,28 @@
+name: temp-format5-8027
+on:
+  push:
+    branches: [feat/supraflo-direct-mcp-7793]
+    paths: [.github/workflows/temp-format5-8027.yml]
+permissions:
+  contents: write
+jobs:
+  fmt:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/supraflo-direct-mcp-7793
+          fetch-depth: 2
+      - name: Format 5 source files and commit
+        run: |
+          set -euo pipefail
+          test -f .github/workflows/temp-format5-8027.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/temp-format5-8027.yml
+          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore src/components/JobDashboard.tsx src/components/ops/OperationsWorkbench.tsx src/pages/flo/JobsFloPage.tsx src/lib/operations/definitions/job.ts tests/unit/mcp-api-operations-drift.test.ts
+          git add -A
+          git commit -m "style: format JOB operations source files (#8027)"
+          git push origin HEAD:feat/supraflo-direct-mcp-7793
