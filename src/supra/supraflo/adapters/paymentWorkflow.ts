@@ -141,10 +141,7 @@ import {
   createProofRedemptionAdapter,
   ensureProofRedemptionSchema,
 } from "../../../data/createProofRedemptionPorts";
-import {
-  createJournalAdapter,
-  ensureJournalSchema,
-} from "../../../data/createJournalPorts";
+import { createJournalAdapter, ensureJournalSchema } from "../../../data/createJournalPorts";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
@@ -154,10 +151,7 @@ import {
   ensureFreeRunCounterSchema,
 } from "../../../data/createFreeRunCounterPorts";
 import { createApprovedFreeQuotaAdapter } from "@supra/sec";
-import {
-  createRunsPackAdapters,
-  ensureRunsPackSchema,
-} from "../../../data/createRunsPackPorts";
+import { createRunsPackAdapters, ensureRunsPackSchema } from "../../../data/createRunsPackPorts";
 import type { RunsPackBalancePort } from "../../../data/runsPackPorts";
 import {
   createReferralCodeAdapters,
@@ -290,21 +284,25 @@ export class PaymentWorkflow extends PortThinkWorkflow<
     // x402 adapter). The durable cfpay ledger writes in recordEvent
     // below stay cfpay-era until the ledger slice lands; only the
     // gate — the checkout + confirm path — goes native here.
-    const checkoutPorts = createCheckoutPorts(this.env as unknown as {
-      STRIPE_SECRET_KEY?: string;
-      STRIPE_TEST_SECRET_KEY?: string;
-      STRIPE_LIVE_SECRET_KEY?: string;
-      STRIPE_MCP_SERVER_URL?: string;
-      APP_BASE_URL?: string;
-      X402_RECIPIENT_ADDRESS?: string;
-      X402_NETWORK?: string;
-      X402_FACILITATOR_URL?: string;
-    });
+    const checkoutPorts = createCheckoutPorts(
+      this.env as unknown as {
+        STRIPE_SECRET_KEY?: string;
+        STRIPE_TEST_SECRET_KEY?: string;
+        STRIPE_LIVE_SECRET_KEY?: string;
+        STRIPE_MCP_SERVER_URL?: string;
+        APP_BASE_URL?: string;
+        X402_RECIPIENT_ADDRESS?: string;
+        X402_NETWORK?: string;
+        X402_FACILITATOR_URL?: string;
+      },
+    );
     if (!checkoutPorts && p.trigger !== "scheduled") {
       // A checkout path needs a configured native rail; coverage-only
       // scheduled runs do not. Fail closed rather than starting a
       // screener for free at scale.
-      throw new Error("Payment workflow: native checkout is not configured (no Stripe key and no X402_RECIPIENT_ADDRESS).");
+      throw new Error(
+        "Payment workflow: native checkout is not configured (no Stripe key and no X402_RECIPIENT_ADDRESS).",
+      );
     }
     // Issue #2185: prices come from the operator catalogue port,
     // never from a code constant. When AGENT_DB is bound the
@@ -436,25 +434,23 @@ export class PaymentWorkflow extends PortThinkWorkflow<
       });
       codeRunsBalance = null;
     }
-    const gate = new NativeMonetizationGate(
-      {
-        // Flagship feature flag "monetization" (#2043): OFF = free
-        // path (no checkout), ON = payment gate. Fail-closed: an
-        // unknown flag, a missing Flagship binding value, or a
-        // Flagship error all evaluate to false in the port.
-        monetizationEnabled: await createFeatureFlagPort(this.env).isEnabled(
-          "monetization",
-          { userId: p.userId, userLogin: p.userId },
-        ),
-        priceCatalogue,
-        proofRedemptions,
-        freeRunCounter,
-        approvedFreeQuota,
-        runsPackBalance,
-        codeRunsBalance,
-        checkout: checkoutPorts,
-      },
-    );
+    const gate = new NativeMonetizationGate({
+      // Flagship feature flag "monetization" (#2043): OFF = free
+      // path (no checkout), ON = payment gate. Fail-closed: an
+      // unknown flag, a missing Flagship binding value, or a
+      // Flagship error all evaluate to false in the port.
+      monetizationEnabled: await createFeatureFlagPort(this.env).isEnabled("monetization", {
+        userId: p.userId,
+        userLogin: p.userId,
+      }),
+      priceCatalogue,
+      proofRedemptions,
+      freeRunCounter,
+      approvedFreeQuota,
+      runsPackBalance,
+      codeRunsBalance,
+      checkout: checkoutPorts,
+    });
 
     // Issue #2192 follow-up: the native ledger port for the flow's
     // best-effort charge-row step. Construction itself is
@@ -556,20 +552,23 @@ export class PaymentWorkflow extends PortThinkWorkflow<
           // journal entry is skipped with a loud log, and the DO
           // row above stays authoritative.
           if (e.productId && e.versionId) {
-            await postJournalBestEffort(async () => {
-              const adapter = createJournalAdapter(this.env as { AGENT_DB?: unknown });
-              if (!adapter) return null;
-              await ensureJournalSchema(adapter.db);
-              return adapter;
-            }, mapChargeToJournalEntries({
-              transactionRef: e.runRequestId,
-              tenantId: p.tenantId,
-              runRequestId: e.runRequestId,
-              family: p.family,
-              amountUSD: e.priceUSD,
-              productId: e.productId,
-              versionId: e.versionId,
-            }));
+            await postJournalBestEffort(
+              async () => {
+                const adapter = createJournalAdapter(this.env as { AGENT_DB?: unknown });
+                if (!adapter) return null;
+                await ensureJournalSchema(adapter.db);
+                return adapter;
+              },
+              mapChargeToJournalEntries({
+                transactionRef: e.runRequestId,
+                tenantId: p.tenantId,
+                runRequestId: e.runRequestId,
+                family: p.family,
+                amountUSD: e.priceUSD,
+                productId: e.productId,
+                versionId: e.versionId,
+              }),
+            );
           } else {
             structuredLog.error("paymentWorkflow.chargeJournalSkipped", {
               message: `[payment-workflow] charge journal entry skipped for run=${e.runRequestId} (no product/version resolved — cfpay-era confirmation); DO row is authoritative.`,
@@ -664,24 +663,27 @@ export class PaymentWorkflow extends PortThinkWorkflow<
         // without them the journal entry is skipped with a loud
         // log (cfpay-era / pre-0058 runs), never invented.
         if (product?.productId && product?.versionId) {
-          await postJournalBestEffort(async () => {
-            const adapter = createJournalAdapter(this.env as { AGENT_DB?: unknown });
-            if (!adapter) return null;
-            await ensureJournalSchema(adapter.db);
-            return adapter;
-          }, mapFailureCreditToJournalEntries({
-            // Distinct from the charge's ref: a failed paid run has
-            // BOTH a charge and a credit under one runRequestId, and
-            // posting the credit under the charge's ref would be
-            // swallowed as a replay (see journalPorts.ts).
-            transactionRef: `${runRequestId}:credit`,
-            tenantId: p.tenantId,
-            runRequestId,
-            family: p.family,
-            amountUSD: priceUSD,
-            productId: product.productId,
-            versionId: product.versionId,
-          }));
+          await postJournalBestEffort(
+            async () => {
+              const adapter = createJournalAdapter(this.env as { AGENT_DB?: unknown });
+              if (!adapter) return null;
+              await ensureJournalSchema(adapter.db);
+              return adapter;
+            },
+            mapFailureCreditToJournalEntries({
+              // Distinct from the charge's ref: a failed paid run has
+              // BOTH a charge and a credit under one runRequestId, and
+              // posting the credit under the charge's ref would be
+              // swallowed as a replay (see journalPorts.ts).
+              transactionRef: `${runRequestId}:credit`,
+              tenantId: p.tenantId,
+              runRequestId,
+              family: p.family,
+              amountUSD: priceUSD,
+              productId: product.productId,
+              versionId: product.versionId,
+            }),
+          );
         } else {
           structuredLog.error("paymentWorkflow.failureCreditJournalSkipped", {
             message: `[payment-workflow] failure-credit journal entry skipped for run=${runRequestId} (no product/version resolved); DO credit row is authoritative.`,
@@ -759,12 +761,15 @@ export class PaymentWorkflow extends PortThinkWorkflow<
         family: "payment",
         runId: p.runRequestId,
         userLogin: p.email,
-        queue: (this.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } }).SCREENER_EVENTS,
+        queue: (this.env as { SCREENER_EVENTS?: { send: (body: unknown) => Promise<unknown> } })
+          .SCREENER_EVENTS,
       }),
     };
 
     if (!p.screenerCommand || typeof p.screenerCommand.jobId !== "string") {
-      throw new Error("Payment workflow payload is missing a valid screenerCommand (jobId required).");
+      throw new Error(
+        "Payment workflow payload is missing a valid screenerCommand (jobId required).",
+      );
     }
 
     return runPaymentWorkflowFlow(

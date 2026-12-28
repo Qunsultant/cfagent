@@ -165,12 +165,16 @@ describe("payment workflow flow (#2043, ported from the workspace cases)", () =>
 
   it("checkout wait timeout expires and starts nothing", async () => {
     let started = false;
-    const { deps } = depsFor(gateFor(), { ...baseAccount }, {
-      startScreener: async () => {
-        started = true;
-        return { workflowId: "x" };
+    const { deps } = depsFor(
+      gateFor(),
+      { ...baseAccount },
+      {
+        startScreener: async () => {
+          started = true;
+          return { workflowId: "x" };
+        },
       },
-    });
+    );
     const out = await runPaymentWorkflowFlow(baseParams, deps, fakeStep({ waitThrows: true }));
     expect(out.status).toBe("expired");
     expect(started).toBe(false);
@@ -204,21 +208,25 @@ describe("payment workflow flow (#2043, ported from the workspace cases)", () =>
 
   it("tenant mismatch fails closed before any start", async () => {
     const { deps } = depsFor(gateFor(), { ...baseAccount, tenantId: "t2" });
-    await expect(
-      runPaymentWorkflowFlow(baseParams, deps, fakeStep()),
-    ).rejects.toThrow(/Tenant mismatch/);
+    await expect(runPaymentWorkflowFlow(baseParams, deps, fakeStep())).rejects.toThrow(
+      /Tenant mismatch/,
+    );
   });
 
   it("screener failure after payment issues a failure credit, no cash refund claim", async () => {
     let credited = false;
-    const { deps, events } = depsFor(gateFor(), { ...baseAccount }, {
-      startScreener: async () => {
-        throw new Error("screener boom");
+    const { deps, events } = depsFor(
+      gateFor(),
+      { ...baseAccount },
+      {
+        startScreener: async () => {
+          throw new Error("screener boom");
+        },
+        issueFailureCredit: async () => {
+          credited = true;
+        },
       },
-      issueFailureCredit: async () => {
-        credited = true;
-      },
-    });
+    );
     const out = await runPaymentWorkflowFlow(baseParams, deps, fakeStep());
     expect(out.status).toBe("screener_failed_credit_issued");
     expect(credited).toBe(true);
@@ -227,12 +235,16 @@ describe("payment workflow flow (#2043, ported from the workspace cases)", () =>
 
   it("approval rejected: no capture, no screener start", async () => {
     let started = false;
-    const { deps } = depsFor(gateFor(), { ...baseAccount }, {
-      startScreener: async () => {
-        started = true;
-        return { workflowId: "x" };
+    const { deps } = depsFor(
+      gateFor(),
+      { ...baseAccount },
+      {
+        startScreener: async () => {
+          started = true;
+          return { workflowId: "x" };
+        },
       },
-    });
+    );
     const out = await runPaymentWorkflowFlow(baseParams, deps, fakeStep({ approved: false }));
     expect(out.status).toBe("approval_rejected");
     expect(started).toBe(false);
@@ -287,7 +299,10 @@ describe("payment workflow caller seam (#2043)", () => {
   it("rejects missing identity, missing jobId, and tenant mismatch", () => {
     expect(() => buildPaymentWorkflowParams({ ...input, userId: "" })).toThrow(/verified userId/);
     expect(() =>
-      buildPaymentWorkflowParams({ ...input, screenerCommand: { jobId: 7 } as unknown as WorkflowJobCommand }),
+      buildPaymentWorkflowParams({
+        ...input,
+        screenerCommand: { jobId: 7 } as unknown as WorkflowJobCommand,
+      }),
     ).toThrow(/jobId/);
     expect(() =>
       buildPaymentWorkflowParams({ ...input, account: { ...baseAccount, tenantId: "t2" } }),
@@ -328,13 +343,15 @@ describe("payment workflow caller seam (#2043)", () => {
     const out = await startPaymentWorkflowViaHost(host, params);
     expect(out.workflowId).toBe("run-1");
     expect(calls[0].binding).toBe("PAYMENT_WORKFLOW");
-    await expect(startPaymentWorkflowViaHost(undefined, params)).rejects.toThrow(
-      /runWorkflow/,
-    );
+    await expect(startPaymentWorkflowViaHost(undefined, params)).rejects.toThrow(/runWorkflow/);
   });
 
   it("delivers approval and verified events with the right types", async () => {
-    const sent: Array<{ binding: string; workflowId: string; event: { type: string; payload: unknown } }> = [];
+    const sent: Array<{
+      binding: string;
+      workflowId: string;
+      event: { type: string; payload: unknown };
+    }> = [];
     const host: PaymentWorkflowHost = {
       runWorkflow: async () => ({ id: "run-1" }),
       sendWorkflowEvent: async (binding, workflowId, event) => {

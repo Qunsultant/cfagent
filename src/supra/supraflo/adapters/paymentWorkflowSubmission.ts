@@ -153,7 +153,11 @@ export interface PaymentWorkflowBinding {
 
 export interface PaymentWorkflowHost {
   runWorkflow(binding: string, params: unknown): Promise<{ id: string }>;
-  sendWorkflowEvent(binding: string, workflowId: string, event: { type: string; payload: unknown }): Promise<void>;
+  sendWorkflowEvent(
+    binding: string,
+    workflowId: string,
+    event: { type: string; payload: unknown },
+  ): Promise<void>;
 }
 
 /** Binding path: create the payment workflow instance via the ONE seam. Throws if unbound. */
@@ -194,7 +198,9 @@ export async function startPaymentWorkflowViaHost(
   params: PaymentWorkflowEventParams,
 ): Promise<{ workflowId: string }> {
   if (!host || typeof host.runWorkflow !== "function") {
-    throw new Error("Payment workflow host does not support runWorkflow; refusing to start a screener for free.");
+    throw new Error(
+      "Payment workflow host does not support runWorkflow; refusing to start a screener for free.",
+    );
   }
   const instance = await host.runWorkflow(PAYMENT_WORKFLOW_BINDING, params);
   return { workflowId: instance.id };
@@ -207,7 +213,9 @@ export async function deliverPaymentApprovalViaHost(
   decision: { approved: boolean; approverId?: string },
 ): Promise<void> {
   if (!host || typeof host.sendWorkflowEvent !== "function") {
-    throw new Error("Payment workflow host does not support sendWorkflowEvent; approval cannot be delivered.");
+    throw new Error(
+      "Payment workflow host does not support sendWorkflowEvent; approval cannot be delivered.",
+    );
   }
   await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, paymentWorkflowInstanceId(workflowId), {
     type: "approval",
@@ -226,10 +234,18 @@ export async function deliverPaymentApprovalViaHost(
 export async function deliverPaymentVerifiedViaHost(
   host: PaymentWorkflowHost | undefined,
   workflowId: string,
-  proof: { claimTxHash?: string; paymentIntentId?: string; sessionId?: string; paymentProof?: string; payer?: string },
+  proof: {
+    claimTxHash?: string;
+    paymentIntentId?: string;
+    sessionId?: string;
+    paymentProof?: string;
+    payer?: string;
+  },
 ): Promise<void> {
   if (!host || typeof host.sendWorkflowEvent !== "function") {
-    throw new Error("Payment workflow host does not support sendWorkflowEvent; verified-payment event cannot be delivered.");
+    throw new Error(
+      "Payment workflow host does not support sendWorkflowEvent; verified-payment event cannot be delivered.",
+    );
   }
   await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, paymentWorkflowInstanceId(workflowId), {
     type: "payment_verified",

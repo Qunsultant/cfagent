@@ -19,14 +19,14 @@ charge/cover the action and what payment evidence proves it.
 
 ## 1. What SupraPay owns
 
-| Payment fact | SupraPay rule |
-|---|---|
-| Price | Prices are operator data in the price catalogue. Only an approved effective price may be charged; a missing, invalid, or proposed price fails closed. |
-| Budget | Agent spend is checked against BudgetGuard state derived from the payments ledger of record, not from a second spend store. |
-| Proof | A paid action runs only against verified payment/coverage evidence. Simulated or self-minted receipts are not payment proof. |
-| Receipt | A completed payment/coverage outcome records payer/actor attribution, amount, gateway/rail, idempotency key, status, and receipt linkage. |
+| Payment fact | SupraPay rule                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Price        | Prices are operator data in the price catalogue. Only an approved effective price may be charged; a missing, invalid, or proposed price fails closed.    |
+| Budget       | Agent spend is checked against BudgetGuard state derived from the payments ledger of record, not from a second spend store.                              |
+| Proof        | A paid action runs only against verified payment/coverage evidence. Simulated or self-minted receipts are not payment proof.                             |
+| Receipt      | A completed payment/coverage outcome records payer/actor attribution, amount, gateway/rail, idempotency key, status, and receipt linkage.                |
 | Compensation | When covered/paid work cannot start, the compensation is the recorded credit/outcome the payment flow defines — never a silent free run dressed as paid. |
-| Saga leg | Paid screener → trade composition is a saga over SupraPay's payment leg; the saga never places an order itself and never invents what to trade. |
+| Saga leg     | Paid screener → trade composition is a saga over SupraPay's payment leg; the saga never places an order itself and never invents what to trade.          |
 
 ## 2. Payments path today
 
@@ -137,7 +137,6 @@ payment rail settles. That span is legitimate for a money path: amount,
 authorization, attribution, and settlement destination are one payment fact,
 while price approval and trading-risk decisions remain outside SupraPay.
 
-
 ## Platform qualities, products, and features
 
 This capability is independently configurable through SupraSet and independently
@@ -152,15 +151,15 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Price catalogue | Per-run families `stock`, `goal`, `options`, `strategy`; premium families `options-scan`, `market-research`, `stock-signals`; entry `id`, `family`, `priceUSD`, `updatedAtMs`, `approvalStatus` (`proposed`/`approved`), `approvedBy`, `approvedAtMs`, `productId`, `segment`, `version`, `effectiveFromMs`, `effectiveToMs`; `getPrice`, `getEntry`, `getApprovedPrice`; proposed/missing/invalid price fails closed | `src/data/priceCataloguePorts.ts` |
-| Payments ledger translation | `PaymentRecord` `id`, `agentId`, `operation`, `amountCents`, `timestamp`, `idempotencyKey`, `status` (`pending`/`verified`/`failed`); ledger row session `payments-agent:<agentId>`, action `micropayment`, gateway `x402`, gatewayRef idempotency key, status `completed`; fail-loud ledger-owner unbound/unreachable | `src/payments/ledger.ts` |
-| BudgetGuard derivation | Derive daily spend and seen idempotency keys from `mas_transactions`; PaymentsAgent rows scoped by agent; agentic outbound x402/mpp spend attributed to `orchestrator`; inbound earnings and simulated rows excluded | `deriveBudgetGuardState` |
-| Paid-run submission | Catalogue price resolution; PaymentsAgent budget check; receipt-email in-turn/seam resolution; malformed/missing receipt-email refusal; one PaymentWorkflow per run-request; terminal outcomes `payment_required`, coverage-required, approval-rejected, expired, covered/paid-but-screen-failed credit, free-code no-credit, started | `src/agents/orchestrator/meshScreenDoor.ts`, `src/supra/supraflo/adapters/paymentWorkflowSubmission.ts` |
-| Receipts/attribution | Verified payer only; receipt email source stamped; usage reconciliation by `receiptId`/`tx_<receiptId>`; tenant never invented for x402/legacy rows | #4435, `src/agents/orchestrator/usageEventsReconcile.ts` |
-| Saga payment leg | Stage families `payment` and `saga`; saga blocks/legs; journey gate saga-id mismatch refusal; compensation disclosure single source; terminal outcome notice; trade leg never places order itself | `src/workflows/blocks/sagaBlocks.ts`, `src/workflows/saga*`, #2041 open |
-| One-engine adoption | Payment stages onto one engine and saga stages onto one engine — open targets | #3554, #3555 |
+| Product                     | Complete features                                                                                                                                                                                                                                                                                                                                                                                                     | Evidence                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Price catalogue             | Per-run families `stock`, `goal`, `options`, `strategy`; premium families `options-scan`, `market-research`, `stock-signals`; entry `id`, `family`, `priceUSD`, `updatedAtMs`, `approvalStatus` (`proposed`/`approved`), `approvedBy`, `approvedAtMs`, `productId`, `segment`, `version`, `effectiveFromMs`, `effectiveToMs`; `getPrice`, `getEntry`, `getApprovedPrice`; proposed/missing/invalid price fails closed | `src/data/priceCataloguePorts.ts`                                                                       |
+| Payments ledger translation | `PaymentRecord` `id`, `agentId`, `operation`, `amountCents`, `timestamp`, `idempotencyKey`, `status` (`pending`/`verified`/`failed`); ledger row session `payments-agent:<agentId>`, action `micropayment`, gateway `x402`, gatewayRef idempotency key, status `completed`; fail-loud ledger-owner unbound/unreachable                                                                                                | `src/payments/ledger.ts`                                                                                |
+| BudgetGuard derivation      | Derive daily spend and seen idempotency keys from `mas_transactions`; PaymentsAgent rows scoped by agent; agentic outbound x402/mpp spend attributed to `orchestrator`; inbound earnings and simulated rows excluded                                                                                                                                                                                                  | `deriveBudgetGuardState`                                                                                |
+| Paid-run submission         | Catalogue price resolution; PaymentsAgent budget check; receipt-email in-turn/seam resolution; malformed/missing receipt-email refusal; one PaymentWorkflow per run-request; terminal outcomes `payment_required`, coverage-required, approval-rejected, expired, covered/paid-but-screen-failed credit, free-code no-credit, started                                                                                 | `src/agents/orchestrator/meshScreenDoor.ts`, `src/supra/supraflo/adapters/paymentWorkflowSubmission.ts` |
+| Receipts/attribution        | Verified payer only; receipt email source stamped; usage reconciliation by `receiptId`/`tx_<receiptId>`; tenant never invented for x402/legacy rows                                                                                                                                                                                                                                                                   | #4435, `src/agents/orchestrator/usageEventsReconcile.ts`                                                |
+| Saga payment leg            | Stage families `payment` and `saga`; saga blocks/legs; journey gate saga-id mismatch refusal; compensation disclosure single source; terminal outcome notice; trade leg never places order itself                                                                                                                                                                                                                     | `src/workflows/blocks/sagaBlocks.ts`, `src/workflows/saga*`, #2041 open                                 |
+| One-engine adoption         | Payment stages onto one engine and saga stages onto one engine — open targets                                                                                                                                                                                                                                                                                                                                         | #3554, #3555                                                                                            |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
@@ -178,7 +177,6 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
-
 
 ## SupraPay one-definition operations (#8030 successor, gateway #8769)
 

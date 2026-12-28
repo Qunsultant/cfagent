@@ -112,10 +112,7 @@ vi.mock("agents", () => {
 });
 
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import {
-  runTradeApprovalFlow,
-  type TradeApprovalStep,
-} from "../src/agents/trading-trade-workflow";
+import { runTradeApprovalFlow, type TradeApprovalStep } from "../src/agents/trading-trade-workflow";
 import {
   getTradeApprovalStatusViaDoor,
   proposeStockTradeViaDoor,
@@ -142,10 +139,7 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
-import {
-  recordCfpayLedgerRow,
-  listCfpayLedgerRows,
-} from "../src/services/cfpayLedger";
+import { recordCfpayLedgerRow, listCfpayLedgerRows } from "../src/services/cfpayLedger";
 import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
@@ -519,16 +513,17 @@ describe("G6 screener status surface — WorkflowPort + projection (#2409)", () 
     const parentStored: ParentScreenReportInput[] = [];
     const deps: ScreenerWorkflowDeps = {
       screenRunner: {
-        runScreen: async (req) => ({
-          success: false,
-          timestamp: "2026-10-30T12:00:00.000Z",
-          totalScanned: 0,
-          expectedCount: 10,
-          matchedCount: 0,
-          universe: req.universe,
-          error: "provider down",
-          full: { marker: "full-result", universe: req.universe },
-        }) as ShardScreenResult,
+        runScreen: async (req) =>
+          ({
+            success: false,
+            timestamp: "2026-10-30T12:00:00.000Z",
+            totalScanned: 0,
+            expectedCount: 10,
+            matchedCount: 0,
+            universe: req.universe,
+            error: "provider down",
+            full: { marker: "full-result", universe: req.universe },
+          }) as ShardScreenResult,
       },
       shardStore: store,
       storeReport: async () => {},
@@ -561,7 +556,9 @@ describe("G6 screener status surface — WorkflowPort + projection (#2409)", () 
     expect(rows.find((r) => r.jobKey === "leg:TECH")?.status).toBe("failed");
     expect(rows.find((r) => r.jobKey === "leg:parent")?.status).toBe("failed");
     expect(rows.find((r) => r.jobKey === "leg:parent")?.detail).toContain("qualified partial");
-    expect(rows.find((r) => r.jobKey === "leg:parent")?.detail).toMatch(/Workflow Failed: 0\/1 shards/);
+    expect(rows.find((r) => r.jobKey === "leg:parent")?.detail).toMatch(
+      /Workflow Failed: 0\/1 shards/,
+    );
     expect(rows.find((r) => r.jobKey === "shard:TECH")).toBeUndefined();
     void now;
   });
@@ -604,64 +601,74 @@ const tradeLedger = new Map<string, FakeDraft>();
 const tradeExecutions: Array<{ orderId: string; authorizerDid: string; decision: string }> = [];
 let tradeDraftSeq = 0;
 
-TradingPlatformRegistry.register("fakeg6" as never, () => ({
-  platformId: "fakeg6",
-  name: "Fake G6 Broker",
-  getStatus: async () => ({}),
-  getQuote: async () => ({}),
-  getAccounts: async () => [],
-  getPositions: async () => ({ account: {}, positions: [] }),
-  previewOrder: async (params: { symbol: string; action: string; quantity: number }) => {
-    const orderId = `ord-g6-${++tradeDraftSeq}`;
-    const price = 100;
-    tradeLedger.set(orderId, {
-      orderId,
-      symbol: params.symbol,
-      action: params.action,
-      quantity: params.quantity,
-      price,
-      totalValue: price * params.quantity,
-      status: "previewed",
-    });
-    return {
-      orderId,
-      symbol: params.symbol,
-      action: params.action,
-      orderAction: params.action,
-      orderType: "MARKET",
-      quantity: params.quantity,
-      estimatedPrice: price,
-      estimatedTotal: price * params.quantity,
-      estimatedCommission: 0,
-      term: "GOOD_FOR_DAY",
-      status: "previewed",
-      proposerDid: "did:agent:openaimp:trading",
-      authorizerDid: "",
-      proofSignature: "sig",
-      previewMessage: "Preview generated",
-    };
-  },
-  executeOrder: (orderId: string, authorizerDid: string, decision: string) => {
-    const rec = tradeLedger.get(orderId);
-    if (!rec) {
-      throw new Error(
-        `Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`,
-      );
-    }
-    if (rec.status !== "previewed") {
-      throw new Error(
-        `Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`,
-      );
-    }
-    if (decision === "approved") {
-      tradeExecutions.push({ orderId, authorizerDid, decision });
-      rec.status = "executed";
-      return { success: true, status: "executed", orderId, executionId: `exec-${orderId}`, authorizerDid };
-    }
-    rec.status = "rejected";
-    return { success: false, status: "rejected", orderId, executionId: "", authorizerDid };
-  },
-}) as never);
+TradingPlatformRegistry.register(
+  "fakeg6" as never,
+  () =>
+    ({
+      platformId: "fakeg6",
+      name: "Fake G6 Broker",
+      getStatus: async () => ({}),
+      getQuote: async () => ({}),
+      getAccounts: async () => [],
+      getPositions: async () => ({ account: {}, positions: [] }),
+      previewOrder: async (params: { symbol: string; action: string; quantity: number }) => {
+        const orderId = `ord-g6-${++tradeDraftSeq}`;
+        const price = 100;
+        tradeLedger.set(orderId, {
+          orderId,
+          symbol: params.symbol,
+          action: params.action,
+          quantity: params.quantity,
+          price,
+          totalValue: price * params.quantity,
+          status: "previewed",
+        });
+        return {
+          orderId,
+          symbol: params.symbol,
+          action: params.action,
+          orderAction: params.action,
+          orderType: "MARKET",
+          quantity: params.quantity,
+          estimatedPrice: price,
+          estimatedTotal: price * params.quantity,
+          estimatedCommission: 0,
+          term: "GOOD_FOR_DAY",
+          status: "previewed",
+          proposerDid: "did:agent:openaimp:trading",
+          authorizerDid: "",
+          proofSignature: "sig",
+          previewMessage: "Preview generated",
+        };
+      },
+      executeOrder: (orderId: string, authorizerDid: string, decision: string) => {
+        const rec = tradeLedger.get(orderId);
+        if (!rec) {
+          throw new Error(
+            `Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`,
+          );
+        }
+        if (rec.status !== "previewed") {
+          throw new Error(
+            `Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`,
+          );
+        }
+        if (decision === "approved") {
+          tradeExecutions.push({ orderId, authorizerDid, decision });
+          rec.status = "executed";
+          return {
+            success: true,
+            status: "executed",
+            orderId,
+            executionId: `exec-${orderId}`,
+            authorizerDid,
+          };
+        }
+        rec.status = "rejected";
+        return { success: false, status: "rejected", orderId, executionId: "", authorizerDid };
+      },
+    }) as never,
+);
 
 interface TradeRunRecord {
   state: "running" | "complete" | "errored";
@@ -773,9 +780,9 @@ describe("G6 trading workflow — eviction/resume + status (#2409)", () => {
     // Incarnation 1: the settle EXECUTES (the broker fills the
     // order), then the instance is discarded before the step
     // result is journaled.
-    await expect(runTradeApprovalFlow(env, params, tradeStep(journal, plan))).rejects.toBeInstanceOf(
-      SimulatedEviction,
-    );
+    await expect(
+      runTradeApprovalFlow(env, params, tradeStep(journal, plan)),
+    ).rejects.toBeInstanceOf(SimulatedEviction);
     expect(tradeExecutions).toHaveLength(1);
 
     // Incarnation 2: the settle step is re-invoked (its memo was
@@ -979,7 +986,11 @@ describe("G6 payment workflow — eviction/resume across both waits + status (#2
     instances.set("run-g6-pay-1", { state: "complete", output: outcome });
     expect(outcome.status).toBe("started");
     expect(calls.confirmPaid).toBe(1);
-    expect(eventTypes).toEqual(["payment.checkout_created", "payment.approved", "payment.confirmed"]);
+    expect(eventTypes).toEqual([
+      "payment.checkout_created",
+      "payment.approved",
+      "payment.confirmed",
+    ]);
     expect(screenerStarts).toBe(1);
     const finalStatus = await (await binding.get("run-g6-pay-1")).status!();
     expect(finalStatus.status).toBe("complete");
@@ -1064,9 +1075,9 @@ describe("G6 payment workflow — no double charge under commit-window replay (#
     // EXECUTES — the charge lands in the ledger — and the
     // instance is discarded before the step result is
     // journaled.
-    await expect(runPaymentWorkflowFlow(params, deps, paymentStep(journal, plan))).rejects.toBeInstanceOf(
-      SimulatedEviction,
-    );
+    await expect(
+      runPaymentWorkflowFlow(params, deps, paymentStep(journal, plan)),
+    ).rejects.toBeInstanceOf(SimulatedEviction);
     expect(confirmedWrites).toEqual([{ duplicate: false }]);
     expect(await listCfpayLedgerRows(ledgerEnv, "run-g6-pay-2")).toHaveLength(1);
 
@@ -1162,7 +1173,11 @@ describe("G6 payment submission — idempotent retry at the caller seam (#2409)"
       issueFailureCredit: async () => {},
     };
     await expect(
-      runPaymentWorkflowFlow(paymentParams("run-g6-pay-6"), deps, paymentStep(newJournal(), newPlan())),
+      runPaymentWorkflowFlow(
+        paymentParams("run-g6-pay-6"),
+        deps,
+        paymentStep(newJournal(), newPlan()),
+      ),
     ).rejects.toThrow(/gate unavailable/);
   });
 });
@@ -1230,7 +1245,11 @@ describe("G6 screener parent flow — honest failure (#462/#1963 contract, #2409
     // provider's own "provider down" lives on HEALTH's
     // outcome, asserted below).
     expect(collation?.error).toMatch(/never reached analysis/);
-    const shards = (collation?.shards ?? []) as { shardId: string; status: string; error?: string }[];
+    const shards = (collation?.shards ?? []) as {
+      shardId: string;
+      status: string;
+      error?: string;
+    }[];
     expect(shards.find((s) => s.shardId === "TECH")?.status).toBe("failed");
     expect(shards.find((s) => s.shardId === "TECH")?.error).toMatch(/never reached analysis/);
     expect(shards.find((s) => s.shardId === "HEALTH")?.status).toBe("failed");
@@ -1240,7 +1259,9 @@ describe("G6 screener parent flow — honest failure (#462/#1963 contract, #2409
     expect(rows.find((r) => r.jobKey === "leg:TECH")?.status).toBe("failed");
     expect(rows.find((r) => r.jobKey === "leg:HEALTH")?.status).toBe("failed");
     expect(rows.find((r) => r.jobKey === "leg:parent")?.status).toBe("failed");
-    expect(rows.find((r) => r.jobKey === "leg:parent")?.detail).toMatch(/Workflow Failed: 0\/2 shards/);
+    expect(rows.find((r) => r.jobKey === "leg:parent")?.detail).toMatch(
+      /Workflow Failed: 0\/2 shards/,
+    );
   });
 });
 
@@ -1426,6 +1447,8 @@ describe("G6 orchestrator recovery — queued async jobs across instance replace
 
     // Double retry is refused — the retry is idempotent, not a
     // duplicate-job generator.
-    await expect(retryAsyncJob(undefined, undefined, ctx2, submitted.jobId)).rejects.toThrow(/already retried/);
+    await expect(retryAsyncJob(undefined, undefined, ctx2, submitted.jobId)).rejects.toThrow(
+      /already retried/,
+    );
   });
 });

@@ -66,7 +66,7 @@ export interface AutopilotRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): void;
   getAutopilotState(): Promise<AutopilotState>;
   writeAutopilotState(patch: Record<string, unknown>): Promise<AutopilotState>;
@@ -114,8 +114,9 @@ export async function handleAutopilotRoutes(
         // Issue #7223: the read serves through the D1-first
         // autopilot ports (same projection, same newest-first
         // order) instead of the DO-only family root.
-        recentVerdicts = (await createAutopilotPorts(deps.env ?? {})
-          .verdicts.listRecent(25)) as unknown as Array<Record<string, unknown>>;
+        recentVerdicts = (await createAutopilotPorts(deps.env ?? {}).verdicts.listRecent(
+          25,
+        )) as unknown as Array<Record<string, unknown>>;
       } catch {
         recentVerdicts = [];
       }
@@ -137,7 +138,14 @@ export async function handleAutopilotRoutes(
         verdictTrend,
       });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to read autopilot state", code: "AUTOPILOT_STATE_READ_FAILED", message: err instanceof Error ? err.message : "Failed to read autopilot state" }, { status: 500 });
+      return Response.json(
+        {
+          error: err instanceof Error ? err.message : "Failed to read autopilot state",
+          code: "AUTOPILOT_STATE_READ_FAILED",
+          message: err instanceof Error ? err.message : "Failed to read autopilot state",
+        },
+        { status: 500 },
+      );
     }
   }
 
@@ -149,11 +157,16 @@ export async function handleAutopilotRoutes(
   if (path.endsWith("/autopilot/jobs") && request.method === "GET") {
     try {
       const limitRaw = Number(url.searchParams.get("limit") ?? 50);
-      const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, Math.floor(limitRaw))) : 50;
+      const limit = Number.isFinite(limitRaw)
+        ? Math.min(200, Math.max(1, Math.floor(limitRaw)))
+        : 50;
       const jobs = await listD1JobOutcomes(deps.env ?? {}, { limit });
       return Response.json({ jobs, count: jobs.length });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to read job outcomes" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to read job outcomes" },
+        { status: 500 },
+      );
     }
   }
 
@@ -170,7 +183,14 @@ export async function handleAutopilotRoutes(
       });
       return Response.json(next);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to update autopilot state", code: "AUTOPILOT_STATE_UPDATE_FAILED", message: err instanceof Error ? err.message : "Failed to update autopilot state" }, { status: 500 });
+      return Response.json(
+        {
+          error: err instanceof Error ? err.message : "Failed to update autopilot state",
+          code: "AUTOPILOT_STATE_UPDATE_FAILED",
+          message: err instanceof Error ? err.message : "Failed to update autopilot state",
+        },
+        { status: 500 },
+      );
     }
   }
 
@@ -185,11 +205,17 @@ export async function handleAutopilotRoutes(
       deps.audit("autopilot.kill_switch", "trading", { active, reason });
       return Response.json(next);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to update kill switch" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to update kill switch" },
+        { status: 500 },
+      );
     }
   }
 
-  if (path.endsWith("/autopilot/limits") && (request.method === "POST" || request.method === "PUT")) {
+  if (
+    path.endsWith("/autopilot/limits") &&
+    (request.method === "POST" || request.method === "PUT")
+  ) {
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const limits = normalizeAutopilotLimits(body?.limits ?? body);
@@ -197,25 +223,36 @@ export async function handleAutopilotRoutes(
       deps.audit("autopilot.limits_updated", "trading", { limits });
       return Response.json(next);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to update policy limits" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to update policy limits" },
+        { status: 500 },
+      );
     }
   }
 
   if (path.endsWith("/autopilot/evaluate") && request.method === "POST") {
     try {
       const body = (await request.json().catch(() => ({}))) as any;
-      const symbol = String(body.symbol || "").trim().toUpperCase();
+      const symbol = String(body.symbol || "")
+        .trim()
+        .toUpperCase();
       const quantity = Number(body.quantity) || 0;
       if (!symbol || quantity <= 0) {
-        return Response.json({ error: "symbol and a positive quantity are required" }, { status: 400 });
+        return Response.json(
+          { error: "symbol and a positive quantity are required" },
+          { status: 400 },
+        );
       }
       const userLogin = request.headers.get("x-user-login");
       if (!userLogin) return unauthenticatedResponse();
       const limitPrice = body.limitPrice !== undefined ? Number(body.limitPrice) : undefined;
       // This endpoint is declared before the E*TRADE routes resolve the
       // environment header, so it resolves the same value locally.
-      const envHeader = (request.headers.get("x-environment") || url.searchParams.get("env") || "").toLowerCase().trim();
-      const snapshotEnv: TradingMode | undefined = envHeader === "paper" || envHeader === "live" ? envHeader : undefined;
+      const envHeader = (request.headers.get("x-environment") || url.searchParams.get("env") || "")
+        .toLowerCase()
+        .trim();
+      const snapshotEnv: TradingMode | undefined =
+        envHeader === "paper" || envHeader === "live" ? envHeader : undefined;
       // Issue #5100 (F3 of #5094): the evaluation resolves the bound
       // account first — an unbound tenant is refused with the coded
       // failure, and the resolved tuple rides the verdict record.
@@ -226,7 +263,14 @@ export async function handleAutopilotRoutes(
       const bindingMissing = ACCOUNT_BINDING_CONFIG.failureCodes.bindingMissing;
       if (!deps.env) {
         return Response.json(
-          { ok: false, code: bindingMissing, error: codedMessage(bindingMissing, "No execution environment is available to resolve the bound account.") },
+          {
+            ok: false,
+            code: bindingMissing,
+            error: codedMessage(
+              bindingMissing,
+              "No execution environment is available to resolve the bound account.",
+            ),
+          },
           { status: getOutcome(bindingMissing)?.httpStatus ?? 404 },
         );
       }
@@ -234,7 +278,14 @@ export async function handleAutopilotRoutes(
       const brokerRead = await readTenantBrokerSelection(deps.env);
       if (brokerRead.status !== "ok") {
         return Response.json(
-          { ok: false, code: bindingMissing, error: codedMessage(bindingMissing, `No broker selection is configured for this tenant: ${brokerRead.error}`) },
+          {
+            ok: false,
+            code: bindingMissing,
+            error: codedMessage(
+              bindingMissing,
+              `No broker selection is configured for this tenant: ${brokerRead.error}`,
+            ),
+          },
           { status: getOutcome(bindingMissing)?.httpStatus ?? 404 },
         );
       }
@@ -264,12 +315,21 @@ export async function handleAutopilotRoutes(
           quantity,
           orderType: body.orderType || "MARKET",
           estimatedPrice: Number.isFinite(limitPrice as number) ? (limitPrice as number) : null,
-          estimatedTotal: Number.isFinite(Number(body.estimatedTotal)) ? Number(body.estimatedTotal) : null,
+          estimatedTotal: Number.isFinite(Number(body.estimatedTotal))
+            ? Number(body.estimatedTotal)
+            : null,
         },
       });
-      return Response.json({ verdict, attestation, requestedBy: String(body.requestedBy || userLogin) });
+      return Response.json({
+        verdict,
+        attestation,
+        requestedBy: String(body.requestedBy || userLogin),
+      });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to evaluate policy" }, { status: 500 });
+      return Response.json(
+        { error: err instanceof Error ? err.message : "Failed to evaluate policy" },
+        { status: 500 },
+      );
     }
   }
 

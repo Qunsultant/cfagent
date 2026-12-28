@@ -50,19 +50,13 @@ import {
   type ScheduleKind,
   type ScreenerFamily,
 } from "./cfpayMonetization";
-import {
-  isAttendedTrigger,
-  type JobRunTrigger,
-} from "../data/jobRunRecordPorts";
+import { isAttendedTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
   toCommercialAccount,
   type CommercialAccountRecord,
   type CommercialStore,
 } from "../data/commercialPorts";
-import {
-  resolveEffectiveTier,
-  type SubscriptionStore,
-} from "../data/subscriptionPorts";
+import { resolveEffectiveTier, type SubscriptionStore } from "../data/subscriptionPorts";
 import {
   buildPaymentWorkflowParams,
   startPaymentWorkflowViaBinding,
@@ -85,7 +79,8 @@ export const SCHEDULED_COVERAGE_REQUIRED_REASON =
   "Scheduled runs need subscription included usage or prepaid credits. No unattended card charge is taken.";
 
 /** How a scheduled run is covered, per the gate's coverage rule. */
-export type PaidScreenCoverage = "subscription_included" | "credits" | "unlimited_free_grant" | null;
+export type PaidScreenCoverage =
+  "subscription_included" | "credits" | "unlimited_free_grant" | null;
 
 /**
  * Caller-side coverage read from a resolved account snapshot. Mirrors the
@@ -213,12 +208,7 @@ export function isTenantMismatchError(err: unknown): boolean {
   // seam-level "Tenant mismatch: ..." (#4604 pins that throw's text for the gate/saga/mesh callers,
   // so it stays plain until the seam conversion follow-up).
   if (err instanceof BusinessError) return err.code === "FAILURE_COMMERCIAL_FORBIDDEN";
-  const message =
-    typeof err === "string"
-      ? err
-      : err instanceof Error
-        ? err.message
-        : String(err);
+  const message = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
   return /Tenant mismatch/.test(message);
 }
 
@@ -451,7 +441,10 @@ export type PaidScreenBudgetCheck =
         operation: string;
         amountCents: number;
       }) => Promise<{ allowed: boolean; reason?: string }>;
-      deniedMessage: (verdict: { allowed: boolean; reason?: string }, amountCents: number) => string;
+      deniedMessage: (
+        verdict: { allowed: boolean; reason?: string },
+        amountCents: number,
+      ) => string;
     };
 
 /**
@@ -502,7 +495,10 @@ export type PaidScreenRouting =
         | { kind: "workflow" }
         | {
             kind: "direct";
-            consume: (coverage: Exclude<PaidScreenCoverage, null>, priceUSD: number) => Promise<void>;
+            consume: (
+              coverage: Exclude<PaidScreenCoverage, null>,
+              priceUSD: number,
+            ) => Promise<void>;
             oneOffUnavailableSkip: { status: string; reason: string };
             consumeFailedSkip: (err: unknown) => { status: string; reason: string };
           };
@@ -514,10 +510,10 @@ export interface SubmitPaidScreenInput<T = never> {
   userId: string;
   /** Account-derived tenant (#3179): stored account row wins; env default only when no row exists, audited via onEnvDefaultFallback. Manual and scheduled callers alike — never a fixed env tenant, which mismatches login-derived personal tenants (login:<login>) on a pristine DB. */
   tenant: {
-        kind: "account";
-        env: Partial<Env> | null | undefined;
-        onEnvDefaultFallback: (tenantId: string) => void;
-      };
+    kind: "account";
+    env: Partial<Env> | null | undefined;
+    onEnvDefaultFallback: (tenantId: string) => void;
+  };
   emailPolicy: PaidScreenEmailPolicy;
   budgetCheck: PaidScreenBudgetCheck;
   awaitOutcome: PaidScreenAwaitOutcome<T>;
@@ -600,12 +596,14 @@ export async function submitPaidScreen<T = never>(
   if (policy.kind === "supplied_required") {
     email = policy.email.trim();
     if (!email) {
-      return { kind: "refused", code: "checkout_email_required", message: policy.missingMessage, status: 400 };
+      return {
+        kind: "refused",
+        code: "checkout_email_required",
+        message: policy.missingMessage,
+        status: 400,
+      };
     }
-  } else if (
-    policy.kind === "gate_before_email" ||
-    policy.kind === "identity_only"
-  ) {
+  } else if (policy.kind === "gate_before_email" || policy.kind === "identity_only") {
     email = policy.email.trim();
   } else if (policy.kind === "scheduled_contact") {
     email = (policy.email ?? "").trim();
@@ -617,7 +615,11 @@ export async function submitPaidScreen<T = never>(
   if (input.pricing.kind === "catalogue") {
     priceUSD = await input.pricing.resolve();
     if (typeof priceUSD !== "number" || !Number.isFinite(priceUSD) || priceUSD <= 0) {
-      return { kind: "refused", code: input.pricing.invalidCode, message: input.pricing.invalidMessage };
+      return {
+        kind: "refused",
+        code: input.pricing.invalidCode,
+        message: input.pricing.invalidMessage,
+      };
     }
   }
 
@@ -646,7 +648,11 @@ export async function submitPaidScreen<T = never>(
       const resolved = ((await candidate.resolve()) ?? "").trim();
       if (!resolved) continue;
       if (!isValidEmailFormat(resolved)) {
-        return { kind: "refused", code: "checkout_email_required", message: candidate.invalidMessage };
+        return {
+          kind: "refused",
+          code: "checkout_email_required",
+          message: candidate.invalidMessage,
+        };
       }
       email = resolved;
       receiptEmailSource = candidate.source;

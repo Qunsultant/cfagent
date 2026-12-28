@@ -106,11 +106,7 @@ function json(data: unknown, status = 200): Response {
  * unchanged from the pre-slice literals. The `json` helper stays
  * for success payloads.
  */
-function jsonError(
-  code: string,
-  status: number,
-  fields: Record<string, unknown> = {},
-): Response {
+function jsonError(code: string, status: number, fields: Record<string, unknown> = {}): Response {
   structuredLog.warn("paymentAssuranceLive.request_refused", {
     code,
     status,
@@ -141,7 +137,10 @@ function callerLogin(request: Request, deps: PaymentAssuranceLiveDeps): string |
 function liveLogins(env: EnvRecord): string[] {
   const raw = env.PAYMENT_ASSURANCE_LIVE_LOGINS;
   if (typeof raw !== "string") return [];
-  return raw.split(",").map((s) => s.trim()).filter(Boolean);
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 async function guard(
@@ -220,7 +219,11 @@ function bindingHost(binding: PaymentWorkflowBinding): PaymentWorkflowHost {
       const started = await startPaymentWorkflowViaBinding(binding, params as never);
       return { id: started.workflowId };
     },
-    sendWorkflowEvent: async (_bindingName: string, workflowId: string, event: { type: string; payload: unknown }) => {
+    sendWorkflowEvent: async (
+      _bindingName: string,
+      workflowId: string,
+      event: { type: string; payload: unknown },
+    ) => {
       const instance = await binding.get(workflowId);
       if (!instance || typeof instance.sendEvent !== "function") {
         throw new Error(`Workflow binding cannot deliver events to instance ${workflowId}.`);
@@ -243,7 +246,11 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-async function handleStart(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+async function handleStart(
+  request: Request,
+  deps: PaymentAssuranceLiveDeps,
+  login: string,
+): Promise<Response> {
   const env = envRecord(deps);
   const body = await readBody(request);
   if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "start", login });
@@ -279,8 +286,22 @@ async function handleStart(request: Request, deps: PaymentAssuranceLiveDeps, log
   const email = testEmailFor(login);
   const account: CommercialAccount =
     mode === "coverage"
-      ? { userId: login, email, tenantId, tier: "Subscribed", creditsUSD: 0, includedRunsRemaining: 1 }
-      : { userId: login, email, tenantId, tier: "PayPerUse", creditsUSD: 0, includedRunsRemaining: 0 };
+      ? {
+          userId: login,
+          email,
+          tenantId,
+          tier: "Subscribed",
+          creditsUSD: 0,
+          includedRunsRemaining: 1,
+        }
+      : {
+          userId: login,
+          email,
+          tenantId,
+          tier: "PayPerUse",
+          creditsUSD: 0,
+          includedRunsRemaining: 0,
+        };
   const scenario = buildScenario({
     goalKind: "income",
     portfolioRef: { kind: "hypothetical" },
@@ -338,7 +359,11 @@ async function handleStart(request: Request, deps: PaymentAssuranceLiveDeps, log
   }
 }
 
-async function handleEvent(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+async function handleEvent(
+  request: Request,
+  deps: PaymentAssuranceLiveDeps,
+  login: string,
+): Promise<Response> {
   const env = envRecord(deps);
   const body = await readBody(request);
   if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "event", login });
@@ -346,7 +371,8 @@ async function handleEvent(request: Request, deps: PaymentAssuranceLiveDeps, log
     return jsonError("FAILURE_PAYMENT_ASSURANCE_LIVE_TEST_ONLY", 403, { route: "event", login });
   }
   const binding = bindingFrom(env);
-  if (!binding) return jsonError("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", 503, { route: "event", login });
+  if (!binding)
+    return jsonError("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", 503, { route: "event", login });
   const host = bindingHost(binding);
   try {
     if (body.type === "approval") {
@@ -360,7 +386,8 @@ async function handleEvent(request: Request, deps: PaymentAssuranceLiveDeps, log
     } else if (body.type === "payment_verified") {
       await deliverPaymentVerifiedViaHost(host, body.workflowId, {
         claimTxHash: typeof body.claimTxHash === "string" ? body.claimTxHash : undefined,
-        paymentIntentId: typeof body.paymentIntentId === "string" ? body.paymentIntentId : undefined,
+        paymentIntentId:
+          typeof body.paymentIntentId === "string" ? body.paymentIntentId : undefined,
       });
     } else {
       return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "event", login });
@@ -378,7 +405,12 @@ async function handleEvent(request: Request, deps: PaymentAssuranceLiveDeps, log
   }
 }
 
-async function handleStatus(_request: Request, url: URL, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+async function handleStatus(
+  _request: Request,
+  url: URL,
+  deps: PaymentAssuranceLiveDeps,
+  login: string,
+): Promise<Response> {
   const env = envRecord(deps);
   const workflowId = url.searchParams.get("workflowId");
   if (!isLiveTestId(workflowId)) {
@@ -395,9 +427,11 @@ async function handleStatus(_request: Request, url: URL, deps: PaymentAssuranceL
         instanceStatus =
           typeof result === "string"
             ? result
-            : result && typeof result === "object" && typeof (result as { status?: unknown }).status === "string"
+            : result &&
+                typeof result === "object" &&
+                typeof (result as { status?: unknown }).status === "string"
               ? (result as { status: string }).status
-              : result ?? "unknown";
+              : (result ?? "unknown");
       }
     } catch {
       // #5607 (G-5): the degrade was silent; log it.
@@ -442,22 +476,37 @@ async function handleStatus(_request: Request, url: URL, deps: PaymentAssuranceL
   return json({ workflowId, instanceStatus, checkout });
 }
 
-async function handleCheckPayment(request: Request, deps: PaymentAssuranceLiveDeps, login: string): Promise<Response> {
+async function handleCheckPayment(
+  request: Request,
+  deps: PaymentAssuranceLiveDeps,
+  login: string,
+): Promise<Response> {
   const env = envRecord(deps);
   const body = await readBody(request);
-  if (!body) return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "check-payment", login });
+  if (!body)
+    return jsonError("FAILURE_COMMERCIAL_REQUEST_INVALID", 400, { route: "check-payment", login });
   if (!isLiveTestId(body.workflowId)) {
-    return jsonError("FAILURE_PAYMENT_ASSURANCE_LIVE_TEST_ONLY", 403, { route: "check-payment", login });
+    return jsonError("FAILURE_PAYMENT_ASSURANCE_LIVE_TEST_ONLY", 403, {
+      route: "check-payment",
+      login,
+    });
   }
   // Issue #2197: native state only — the card CheckoutPort's
   // session retrieve replaces cfpay checkout.status. No card port
   // refuses instead of faking fulfillment.
   const card = resolveCheckoutPorts(deps)?.card ?? null;
   if (!card) {
-    return jsonError("FAILURE_PAYMENT_ASSURANCE_UNAVAILABLE", 409, { route: "check-payment", login });
+    return jsonError("FAILURE_PAYMENT_ASSURANCE_UNAVAILABLE", 409, {
+      route: "check-payment",
+      login,
+    });
   }
   const binding = bindingFrom(env);
-  if (!binding) return jsonError("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", 503, { route: "check-payment", login });
+  if (!binding)
+    return jsonError("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", 503, {
+      route: "check-payment",
+      login,
+    });
   let evidence: CardSessionEvidence | null = null;
   try {
     evidence = await card.retrieveCardSession({
@@ -478,7 +527,12 @@ async function handleCheckPayment(request: Request, deps: PaymentAssuranceLiveDe
       workflowId: body.workflowId as string,
       delivered: false,
     });
-    return json({ delivered: false, checkout: evidence, reason: "Checkout session is not fulfilled for this run; no payment_verified event was delivered." });
+    return json({
+      delivered: false,
+      checkout: evidence,
+      reason:
+        "Checkout session is not fulfilled for this run; no payment_verified event was delivered.",
+    });
   }
   try {
     await deliverPaymentVerifiedViaHost(bindingHost(binding), body.workflowId, {

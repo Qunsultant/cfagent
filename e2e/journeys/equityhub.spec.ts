@@ -25,7 +25,11 @@ test.describe("equityhub journey (#8800)", () => {
     expect(cookie, "LIVE_PROOF_COOKIE session required — fail closed, never skip").toBeTruthy();
     const [name, ...rest] = (cookie as string).split("=");
     await context.addCookies([{ name, value: rest.join("="), url: base }]);
-    await context.addInitScript(() => { try { localStorage.setItem("cfagent:first-run-complete:local_analyst", "1"); } catch {} });
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem("cfagent:first-run-complete:local_analyst", "1");
+      } catch {}
+    });
   });
 
   test("role menus + Ctrl+K all EquityHub subtypes reachable", async ({ page }) => {
@@ -54,7 +58,14 @@ test.describe("equityhub journey (#8800)", () => {
     const run = page.getByRole("button", { name: /run/i }).first();
     await expect(run).toBeVisible();
     await run.click(); // checkout email after run
-    const email2 = page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if (await email2.isVisible().catch(() => false)) { await email2.fill("local_analyst@assurance-test.local"); await run.click(); }
+    const email2 = page
+      .getByLabel(/checkout email/i)
+      .or(page.getByPlaceholder(/email/i))
+      .first();
+    if (await email2.isVisible().catch(() => false)) {
+      await email2.fill("local_analyst@assurance-test.local");
+      await run.click();
+    }
     const outcome = page.getByText(/scanned|error|credit|subscribe/i).first();
     await expect(outcome).toBeVisible({ timeout: 120_000 });
     const text = (await outcome.textContent()) ?? "";

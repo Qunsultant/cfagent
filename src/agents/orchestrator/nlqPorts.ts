@@ -48,7 +48,10 @@ import {
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { checkPaymentBudgetViaDoor } from "./meshDoors";
 import { submitPaidScreen, type PaidScreenStorePorts } from "../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supra/supraflo/adapters/paymentWorkflowSubmission";
+import {
+  paymentWorkflowInstanceId,
+  type PaymentWorkflowBinding,
+} from "../../supra/supraflo/adapters/paymentWorkflowSubmission";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,

@@ -34,11 +34,10 @@ This document is the full account of SupraFlo promoted from the Execution Model
 Diagram report. Claims are verified against main as of 2026-11-30; anything not
 landed is marked with its issue.
 
-
 ## Ownership (owner decision 2026-12-22)
 
-| Owns | Does not own |
-|---|---|
+| Owns                                               | Does not own                                        |
+| -------------------------------------------------- | --------------------------------------------------- |
 | Workflow execution: runs, stages, retry, lifecycle | Data adapters, research logic, scheduling decisions |
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
@@ -93,11 +92,11 @@ flowchart TB
 Residency is where a run executes: host + driver + journal + stores. Three
 implemented mappings:
 
-| Residency | Host | Journal | Stores | Use |
-|---|---|---|---|---|
-| R1 sync-host | ScheduledAgent Durable Object | identity journal | D1 | scheduled pipeline today; low priority |
-| R2 workflow | `JobPipelineWorkflow` (Cloudflare Workflow, `step.do`) | workflow step journal | D1 | **the target residency** |
-| R3 in-memory | in-memory adapter host | identity journal | in-memory | tests only |
+| Residency    | Host                                                   | Journal               | Stores    | Use                                    |
+| ------------ | ------------------------------------------------------ | --------------------- | --------- | -------------------------------------- |
+| R1 sync-host | ScheduledAgent Durable Object                          | identity journal      | D1        | scheduled pipeline today; low priority |
+| R2 workflow  | `JobPipelineWorkflow` (Cloudflare Workflow, `step.do`) | workflow step journal | D1        | **the target residency**               |
+| R3 in-memory | in-memory adapter host                                 | identity journal      | in-memory | tests only                             |
 
 There is no R4. "R2" names both this residency and the R2 blob-storage bucket;
 context disambiguates.
@@ -211,16 +210,16 @@ The **stock screener** (`screener`/`stockscr`) is the reference implementation
 (#6899): it must exercise every SupraFlo capability, and capabilities it cannot
 exercise are named with their covering job.
 
-| Capability | Stock screener | Covering job / issue |
-|---|---|---|
-| Stage kinds feed/enrich/analyze/generate/store/deliver | yes | generate runs the SupraDoc engine ([`supradoc.md`](supradoc.md), #7174) |
-| Sharding, exec modes, per-stage controls | yes | — |
-| Checkpoints/journal/run records | yes | — |
-| Delivery channels at run end | yes | — |
-| serve stage kind, composed/nested stages | no | goal screen (`goalScreen`) |
-| evaluate stage kind | no | research/OODA family |
-| HITL stage | no | #6844 (not built) |
-| Per-stage delivery notifications | no | #6896 (not built) |
+| Capability                                             | Stock screener | Covering job / issue                                                    |
+| ------------------------------------------------------ | -------------- | ----------------------------------------------------------------------- |
+| Stage kinds feed/enrich/analyze/generate/store/deliver | yes            | generate runs the SupraDoc engine ([`supradoc.md`](supradoc.md), #7174) |
+| Sharding, exec modes, per-stage controls               | yes            | —                                                                       |
+| Checkpoints/journal/run records                        | yes            | —                                                                       |
+| Delivery channels at run end                           | yes            | —                                                                       |
+| serve stage kind, composed/nested stages               | no             | goal screen (`goalScreen`)                                              |
+| evaluate stage kind                                    | no             | research/OODA family                                                    |
+| HITL stage                                             | no             | #6844 (not built)                                                       |
+| Per-stage delivery notifications                       | no             | #6896 (not built)                                                       |
 
 The bespoke screener step family (`enrich.screener`/`analyze.screener`) still
 runs in the spec; deleting it in favour of generic steps/ports is #5828 (open).
@@ -355,7 +354,6 @@ chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
 **DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
-
 
 **Screener legacy exit (#7949):** Startup-gate paths are reconformed to the conforming screener doors (#7949 legacy exit); retired screener spellings are no longer gated because they no longer exist.
 

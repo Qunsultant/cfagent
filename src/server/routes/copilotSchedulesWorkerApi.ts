@@ -13,7 +13,11 @@ import { handleKnowledgeCorpusRoutes } from "./handlers/knowledgeCorpus";
 import { handleStockCopilotRoutes } from "./handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "./handlers/copilotChannels";
 import { handleAutopilotRoutes } from "./handlers/autopilot";
-import { AUTOPILOT_STATE_KEY, getAutopilotState, writeAutopilotState } from "../../services/autopilotPolicy";
+import {
+  AUTOPILOT_STATE_KEY,
+  getAutopilotState,
+  writeAutopilotState,
+} from "../../services/autopilotPolicy";
 import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
 import { createWorkerChatContext } from "./handlers/workerChatContext";
 import { handleSearchHubRoutes } from "./handlers/searchHub";
@@ -91,34 +95,56 @@ export async function handleCopilotSchedulesWorkerRoutes(
     // The D1 confirmation store rides along so the pending queue
     // and the per-report confirmations read from D1 (migration
     // 0106) with no DO sql handle.
-    const { createReportConfirmationAdapter } = await import(
-      "../../data/createReportConfirmationPorts"
-    );
-    const res = await handleReportsRoutes(undefined, undefined, {
+    const { createReportConfirmationAdapter } =
+      await import("../../data/createReportConfirmationPorts");
+    const res = await handleReportsRoutes(
+      undefined,
+      undefined,
+      {
         env,
         audit: auditFn,
         reportConfirmationStore: createReportConfirmationAdapter(env),
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+      },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
-
   if (subPath === "/knowledge" || subPath.startsWith("/knowledge/")) {
-    const res = await handleKnowledgeCorpusRoutes(undefined, undefined, {
+    const res = await handleKnowledgeCorpusRoutes(
+      undefined,
+      undefined,
+      {
         env,
         userLogin,
         audit: auditFn,
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+      } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
   if (subPath === "/stock-copilot" || subPath.startsWith("/stock-copilot/")) {
-    const res = await handleStockCopilotRoutes(undefined, undefined, {
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      {
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
         readSettingRaw: () => null,
         audit: auditFn,
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+      } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
@@ -130,7 +156,10 @@ export async function handleCopilotSchedulesWorkerRoutes(
     subPath === "/voice" ||
     subPath.startsWith("/voice/")
   ) {
-    const res = await handleCopilotChannelsRoutes(undefined, undefined, {
+    const res = await handleCopilotChannelsRoutes(
+      undefined,
+      undefined,
+      {
         env,
         getScreenerExecutionContext: async () => ({ userLogin }),
         readSettingRaw: () => null,
@@ -155,25 +184,54 @@ export async function handleCopilotSchedulesWorkerRoutes(
             }
           : {}),
         audit: auditFn,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+      },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
   if (subPath === "/autopilot" || subPath.startsWith("/autopilot/")) {
-    const res = await handleAutopilotRoutes(undefined, undefined, {
+    const res = await handleAutopilotRoutes(
+      undefined,
+      undefined,
+      {
         env,
         audit: auditFn,
-        getAutopilotState: () => getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),
-        writeAutopilotState: (patch: Record<string, unknown>) => writeAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY, patch),
-      } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
+        getAutopilotState: () =>
+          getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),
+        writeAutopilotState: (patch: Record<string, unknown>) =>
+          writeAutopilotState(
+            undefined,
+            undefined,
+            { env, audit: auditFn },
+            AUTOPILOT_STATE_KEY,
+            patch,
+          ),
+      } as never,
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 
   if (subPath === "/search" || subPath.startsWith("/search/")) {
-    const res = await handleSearchHubRoutes(undefined, undefined, {
+    const res = await handleSearchHubRoutes(
+      undefined,
+      undefined,
+      {
         env,
         audit: auditFn,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+      },
+      normalizedRequest,
+      normalizedUrl,
+      subPath,
+      sessionId,
+    );
     if (res) return res;
   }
 

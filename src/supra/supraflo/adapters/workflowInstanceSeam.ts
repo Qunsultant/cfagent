@@ -57,7 +57,11 @@ export function normalizeWorkflowInstanceId(raw: string): string {
   if (/^[A-Za-z0-9_-]{1,100}$/.test(raw)) return raw;
   let hash = 5381;
   for (let i = 0; i < raw.length; i++) hash = ((hash << 5) + hash + raw.charCodeAt(i)) >>> 0;
-  const cleaned = raw.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'instance';
+  const cleaned =
+    raw
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "instance";
   return `${cleaned}-${hash.toString(36)}`.slice(0, 100);
 }
 
@@ -132,7 +136,10 @@ export async function startManagedWorkflowInstance(
 ): Promise<ManagedWorkflowStart> {
   let firstError: unknown = null;
   try {
-    const instance = await binding.create({ id: normalizeWorkflowInstanceId(options.id), params: options.params });
+    const instance = await binding.create({
+      id: normalizeWorkflowInstanceId(options.id),
+      params: options.params,
+    });
     return { workflowId: instance.id, existing: false };
   } catch (err) {
     firstError = err;
@@ -148,7 +155,10 @@ export async function startManagedWorkflowInstance(
   if (!options.fallbackId) throw firstError;
   const fallbackId = await options.fallbackId();
   try {
-    const instance = await binding.create({ id: normalizeWorkflowInstanceId(fallbackId), params: options.params });
+    const instance = await binding.create({
+      id: normalizeWorkflowInstanceId(fallbackId),
+      params: options.params,
+    });
     structuredLog.warn("workflowInstanceSeam.start_used_fallback_instance", {
       message: `[workflows] start used fallback instance id ${fallbackId} after id ${options.id} failed: ${errorText(firstError)}`,
       fallbackId,
@@ -300,9 +310,6 @@ export async function restartManagedWorkflowInstance(
   await instance.restart(options ?? {});
 }
 
-export function resolveWorkflowRunId(
-  stored: string | undefined,
-  derived: string,
-): string {
+export function resolveWorkflowRunId(stored: string | undefined, derived: string): string {
   return stored ?? derived;
 }

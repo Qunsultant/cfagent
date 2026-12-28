@@ -38,10 +38,7 @@ import {
 import { paymentTraceHop } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import { buildPaymentWorkflowParams } from "../src/supra/supraflo/adapters/paymentWorkflowSubmission";
 import { buildPaidScreenSubmission } from "../src/services/paidScreenSubmission";
-import {
-  meshTraceStoreForEnv,
-  readTraceHops,
-} from "../src/data/createMeshTracePorts";
+import { meshTraceStoreForEnv, readTraceHops } from "../src/data/createMeshTracePorts";
 import { deterministicSpanId } from "../src/observability/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
@@ -187,7 +184,10 @@ describe("issue #2762 — traceparent carriage into the payment workflow params"
   it("buildPaymentWorkflowParams stamps the screener command's traceparent", () => {
     const params = buildPaymentWorkflowParams({
       ...baseInput,
-      screenerCommand: { jobId: "job-2762", traceparent: TRACEPARENT } as unknown as WorkflowJobCommand,
+      screenerCommand: {
+        jobId: "job-2762",
+        traceparent: TRACEPARENT,
+      } as unknown as WorkflowJobCommand,
     });
     expect(params.traceparent).toBe(TRACEPARENT);
   });
@@ -203,7 +203,10 @@ describe("issue #2762 — traceparent carriage into the payment workflow params"
   it("buildPaidScreenSubmission carries the command's traceparent through the same seam", () => {
     const params = buildPaidScreenSubmission({
       ...baseInput,
-      screenerCommand: { jobId: "job-2762", traceparent: TRACEPARENT } as unknown as WorkflowJobCommand,
+      screenerCommand: {
+        jobId: "job-2762",
+        traceparent: TRACEPARENT,
+      } as unknown as WorkflowJobCommand,
     });
     expect(params.traceparent).toBe(TRACEPARENT);
   });
@@ -271,7 +274,9 @@ describe("issue #2762 — PaymentWorkflow step hops join the carried trace", () 
 
   it("a metered (saga) paid run records the record-usage hop after record-native-ledger", async () => {
     const env: Record<string, unknown> = {};
-    const params = tracedParams({ meterContext: { category: "saga", userLogin: "alice", tenantId: "tenant-2762" } });
+    const params = tracedParams({
+      meterContext: { category: "saga", userLogin: "alice", tenantId: "tenant-2762" },
+    });
     const { deps } = wiredDeps(env, params, checkoutGate(paidConfirm), {
       recordUsage: async () => {},
     });
