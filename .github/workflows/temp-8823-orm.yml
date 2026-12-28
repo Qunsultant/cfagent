@@ -1,0 +1,27 @@
+name: temp-8823-orm
+on:
+  push:
+    branches: [fix/8823-equityhub-generation]
+    paths: [.github/workflows/temp-8823-orm.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/8823-equityhub-generation
+          fetch-depth: 0
+      - name: Preserve orm test as mirrored successor
+        run: |
+          git config user.name OpenAIMP
+          git config user.email openaimp@users.noreply.github.com
+          git fetch origin main
+          mkdir -p tests/supra/suprares/component
+          git show origin/main:tests/orm_dml_catalogue_4386.test.ts | sed -e 's#"\.\./#"../../../../#g' -e "s#'\.\./#'../../../../#g" > tests/supra/suprares/component/orm-dml-catalogue.generated.contract.small.i2.test.ts
+          rm -f .github/workflows/temp-8823-orm.yml
+          git add -A
+          git status --short
+          git commit -m "fix: preserve orm catalogue test as successor (#8823)"
+          git push origin HEAD:fix/8823-equityhub-generation
