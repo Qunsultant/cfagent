@@ -48,6 +48,11 @@ def _residency_census(ref: str, allowed: set) -> Dict[str, int]:
             continue
         if ".deprecated." in path:
             continue
+        # Static assets / entry shell (src/client/index.html,
+        # src/client/public/**) are framework/entry surface, not
+        # capability code (#8960 root move): never counted.
+        if path.endswith(".html"):
+            continue
         family = seg[1] if len(seg) > 2 else "(root)"
         if family in allowed:
             continue
