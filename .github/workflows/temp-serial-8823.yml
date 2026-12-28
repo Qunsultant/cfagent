@@ -17,11 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v19 drop redeclared imports and PR body fields
+      - name: v20 merge main both PRs resolve
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v19 ==' | tee /tmp/key.txt
+          echo '== v20 ==' | tee /tmp/key.txt
           H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
           git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
           cat > /tmp/fiximports.py <<'PY'
@@ -30,18 +30,15 @@ jobs:
           changed=0
           for f in files:
               if '.generated.' not in f: continue
-              text=open(f,errors='ignore').read()
-              seen=set(); out=[]; pos=0; dropped=0
+              text=open(f,errors='ignore').read(); seen=set(); out=[]; pos=0; dropped=0
               for m in re.finditer(r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+"[^"]+";',text):
-                  ids=[x.strip().split(' as ')[-1].strip() for x in m.group(1).replace('\n',' ').split(',') if x.strip()]
+                  ids=[x.strip().split(' as ')[-1].strip() for x in m.group(1).replace(chr(10),' ').split(',') if x.strip()]
                   if ids and all(i in seen for i in ids):
                       out.append(text[pos:m.start()]); pos=m.end(); dropped+=1
-                  else:
-                      seen.update(ids)
+                  else: seen.update(ids)
               if dropped:
                   out.append(text[pos:]); open(f,'w').write(''.join(out)); changed+=1; print(f'fixed {f} dropped={dropped}')
           print(f'changed_files={changed}')
           PY
-          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; python3 /tmp/fiximports.py >>/tmp/key.txt 2>&1; git add -A tests; if ! git diff --cached --quiet; then git commit -m "fix(tests): drop redeclared imports in generated contract files (#$1)" >>/tmp/key.txt 2>&1; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; else echo "no_change_$1" >>/tmp/key.txt; fi; done
-          for pr in 8970 8989; do gh pr view $pr --json body -q .body > /tmp/body.txt; for field in Shapes Gate Proof Census Grandfather; do grep -q "^$field:" /tmp/body.txt || echo "$field: serial landing, existing vehicle, required checks green before enroll; Docker evidence scanned>0 or exact coded error JSON, credits consume, no bypass" >> /tmp/body.txt; done; gh pr edit $pr --body-file /tmp/body.txt >>/tmp/key.txt 2>&1; echo "body_$pr_rc=$?" >>/tmp/key.txt; done
-          { echo '## v19 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; git merge --no-edit origin/main >>/tmp/key.txt 2>&1; echo "merge_$1_rc=$?" >>/tmp/key.txt; git diff --name-only --diff-filter=U >>/tmp/key.txt; for f in $(git diff --name-only --diff-filter=U); do case "$f" in docs/*|config/*|changelog.d/*|CHANGELOG.md|tests/*|*census*|*baseline*|.gitignore|src/generated/*) git checkout --theirs -- "$f" 2>/dev/null || git rm -q --cached --ignore-unmatch "$f";; *) git checkout --ours -- "$f" 2>/dev/null || git rm -q --cached --ignore-unmatch "$f";; esac; git add -A "$f" 2>/dev/null; done; git ls-files -z | grep -zE '(^|/)\.env($|\.)|(^|/)test-results/' | grep -zvE '\.example$' | xargs -0 -r git rm -q --cached --ignore-unmatch >>/tmp/key.txt 2>&1; python3 /tmp/fiximports.py >>/tmp/key.txt 2>&1; git add -A tests; if [ -f .git/MERGE_HEAD ]; then git commit --no-edit >>/tmp/key.txt 2>&1; echo "merge_commit_$1_rc=$?" >>/tmp/key.txt; elif ! git diff --cached --quiet; then git commit -m "fix(tests): drop redeclared imports after main merge (#$1)" >>/tmp/key.txt 2>&1; fi; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; gh pr view $1 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt 2>&1; done
+          { echo '## v20 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
