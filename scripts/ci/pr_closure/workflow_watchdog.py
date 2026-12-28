@@ -15,6 +15,7 @@ from typing import List, Tuple
 
 from pr_closure.bundle import build_bundle
 from pr_closure.diff import check_unmerged_diff
+from pr_closure.generated_source import generated_only_changes
 from pr_closure.disposition import verify_closure_disposition
 from pr_closure.parsers import (
     parse_harvest_refs,
@@ -286,6 +287,8 @@ def evaluate_closure(args: WatchdogArgs, mode: str) -> ClosureVerdict:
                     "changed_files_count": len(changes),
                     "message": message}, indent=2))
     if safe:
+        return ClosureVerdict(True, changes, [], mode)
+    if generated_only_changes(changes):
         return ClosureVerdict(True, changes, [], mode)
     reasons: List[str] = []
     try:

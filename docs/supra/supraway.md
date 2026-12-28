@@ -62,6 +62,8 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
 
+Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27).
+
 A SupraWay entry names:
 
 | Field       | Meaning                                                                                                                                          |

@@ -10,7 +10,7 @@ describe("full-verification policy step PR-context inputs", () => {
       readFileSync(new URL("../../../../config/full-verification.json", import.meta.url), "utf8"),
     );
     const byId = Object.fromEntries(cfg.steps.map((s) => [s.id, s]));
-    expect(byId.policy.command).toContain("scripts/ci/policy_gate.py");
+    expect(byId.policy.command).toContain("scripts/supraops/verify/policy_gate/__main__.py");
     expect(byId.policy.skipIfMissing).toEqual(["bodyFile"]);
   });
   it("gen-check runs npm gen:check, not archived script", () => {

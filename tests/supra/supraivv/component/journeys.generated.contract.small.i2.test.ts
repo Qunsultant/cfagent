@@ -62,7 +62,7 @@ describe("journeys + docker proof (#8800)", () => {
     });
     expect(evidence.verdict).toBe("pass");
     const gates = JSON.parse(
-      readFileSync(join(ROOT, "config/quality-gates.json"), "utf8"),
+      readFileSync(join(ROOT, "config/ci/quality-gates.json"), "utf8"),
     );
     expect(gates.ci.ivv.suites).toEqual(LIVE_PROOF_SUITES);
     expect(gates.ci.ivv.required).toBe(true);
@@ -117,7 +117,7 @@ import {
   shardPlan,
   partition,
   durationBudget,
-} from "../../../../scripts/ci/playwright-route-universe.mjs";
+} from "../../../../scripts/ci/selection/playwright-route-universe.mjs";
 
 const ROUTE_ROOT = join(__dirname, "../../../..");
 const cfg = loadPlaywrightConfig(ROUTE_ROOT);
@@ -233,7 +233,7 @@ describe("playwright route universe (#8168)", () => {
         spawnSync(
           "node",
           [
-            join(ROUTE_ROOT, "scripts/ci/select-playwright-routes.mjs"),
+            join(ROUTE_ROOT, "scripts/ci/selection/playwright-routes.mjs"),
             "--event",
             event,
           ],
@@ -271,7 +271,7 @@ describe("playwright route universe (#8168)", () => {
     const cjs = createRequire(
       join(ROUTE_ROOT, "e2e", "rendered-conformance.spec.ts"),
     );
-    const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
+    const mod = cjs("../scripts/ci/selection/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
     expect(
       mod.routeUniverse(ROUTE_ROOT, cfg).map((r: { id: string }) => r.id),

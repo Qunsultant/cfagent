@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error script module has no types
-import { formatVitestSummary } from "../../../../scripts/ci/summarize-vitest.mjs";
+import { formatVitestSummary } from "../../../../scripts/ci/reporting/vitest-summary.mjs";
 // @ts-expect-error script module has no types
 import {
   analyze,
@@ -39,7 +39,7 @@ const packageJson = JSON.parse(
 };
 const qualityGates = JSON.parse(
   readFileSync(
-    new URL("../../../../config/quality-gates.json", import.meta.url),
+    new URL("../../../../config/ci/quality-gates.json", import.meta.url),
     "utf8",
   ),
 ) as {
@@ -55,8 +55,8 @@ const summaryLimits = {
 describe("first-pass CI preflight and diagnostics (#6941)", () => {
   it("provides one local command that runs the configured fast gates and every CI shard once", () => {
     expect(packageJson.scripts.preflight).toBe("node scripts/ci/preflight.mjs");
-    expect(preflight).toContain('"scripts/ci/lint-changed.mjs"');
-    expect(preflight).toContain('"scripts/ci/policy_gate.py"');
+    expect(preflight).toContain('"scripts/ci/selection/lint-changed.mjs"');
+    expect(preflight).toContain('"scripts/supraops/verify/policy_gate/__main__.py"');
     expect(preflight).toContain("readPullRequest(prNumber)");
     expect(preflight).toContain('"scripts/ci/validate-quarantine.mjs"');
     expect(preflight).toContain("config.coverageShardCount");
@@ -78,7 +78,7 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
     expect(preflight).toContain('npm(["run", "typecheck"])');
     expect(preflight).toContain('npm(["run", "test:pins"])');
     expect(preflight).toContain('npm(["run", "build"])');
-    expect(preflight).toContain("aggregate-coverage.mjs");
+    expect(preflight).toContain("reporting/coverage.mjs");
     // CI still enforces both removed checks — the budget check is not a
     // duplicate to delete, it stays exactly where it is.
     expect(ci).toContain(

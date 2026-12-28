@@ -24,6 +24,7 @@ from pr_closure.classify import (
     parse_hunks,
 )
 from pr_closure.classify_delta import classify_delta
+from pr_closure.generated_source import generated_source_entry
 from pr_closure.parsers import is_allowance_file, is_sensitive_path
 from shared.git import run_git_bytes
 
@@ -414,7 +415,7 @@ def mechanical_evidence(
                 ctx, path, old_blob, main_tree, hunks, lines_total
             ) or _historical_lines_entry(
                 ctx, path, old_blob, main_tree, hunks, lines_total
-            )
+            ) or generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_tree)
         if outcome_entry:
             absorption.append(outcome_entry)
             absorbed_paths.add(path)

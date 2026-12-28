@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatVitestSummary } from "./summarize-vitest.mjs";
+import { formatVitestSummary } from "./reporting/vitest-summary.mjs";
 import {
   staleBaseVerdict,
   PROOF_FILE,
@@ -45,14 +45,14 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  const config = JSON.parse(await readFile(join(ROOT, "config/quality-gates.json"), "utf8"));
+  const config = JSON.parse(await readFile(join(ROOT, "config/ci/quality-gates.json"), "utf8"));
   const environmentConfig = JSON.parse(
     await readFile(join(ROOT, "src/config/environment.config.json"), "utf8"),
   );
   const nodeRequirement = (await readFile(join(ROOT, ".nvmrc"), "utf8")).trim();
   const environmentName = environmentConfig.environment;
   if (!Number.isInteger(config.coverageShardCount) || config.coverageShardCount < 1) {
-    throw new Error("config/quality-gates.json must define a positive coverageShardCount");
+    throw new Error("config/ci/quality-gates.json must define a positive coverageShardCount");
   }
   if (!environmentConfig.environments?.[environmentName]) {
     throw new Error(
@@ -166,12 +166,18 @@ async function main() {
       () => nodeScript("scripts/ci/validate-definitions.mjs"),
       () => nodeScript("scripts/ci/archive-census.mjs"),
       () => npm(["run", "typecheck"]),
-      () => nodeScript("scripts/ci/lint-changed.mjs", ["--base", baseSha]),
+      () => nodeScript("scripts/ci/selection/lint-changed.mjs", ["--base", baseSha]),
       () =>
         run(
           "GitOps Policy Gate",
           process.platform === "win32" ? "python" : "python3",
-          [resolve(ROOT, "scripts/ci/policy_gate.py"), "--base", baseSha, "--head", "HEAD"],
+          [
+            resolve(ROOT, "scripts/supraops/verify/policy_gate/__main__.py"),
+            "--base",
+            baseSha,
+            "--head",
+            "HEAD",
+          ],
           {
             env: {
               ...process.env,
@@ -288,7 +294,7 @@ async function main() {
     const baseConfigPath = join(temporaryDirectory, "quality-gates-main.json");
     let baseConfig;
     try {
-      baseConfig = runGit(["show", `${baseSha}:config/quality-gates.json`]);
+      baseConfig = runGit(["show", `${baseSha}:config/ci/quality-gates.json`]);
     } catch {
       baseConfig = "{}\n";
     }
@@ -300,8 +306,8 @@ async function main() {
       await cp(item.coveragePath, join(coverageRoot, `shard-${index + 1}`), { recursive: true });
     }
     const aggregateStatus = nodeScript(
-      "scripts/ci/aggregate-coverage.mjs",
-      [coverageRoot, join(ROOT, "config/quality-gates.json"), baseConfigPath],
+      "scripts/ci/reporting/coverage.mjs",
+      [coverageRoot, join(ROOT, "config/ci/quality-gates.json"), baseConfigPath],
       { cwd: temporaryDirectory },
     );
     if (aggregateStatus !== 0) {

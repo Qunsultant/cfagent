@@ -1,7 +1,7 @@
 /**
  * Policy Gate Guards Tests (#1684)
  *
- * Verifies that scripts/ci/policy_gate.py reliably enforces:
+ * Verifies that scripts/supraops/verify/policy_gate/__main__.py reliably enforces:
  * - (a) linked issue presence, either owner form (issue #2511):
  *   OpenAIMP/cfagent#N and Qunsultant/cfagent#N both pass, non-closing
  *   form keeps passing, neither form still fails
@@ -66,7 +66,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate.py");
+const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/supraops/verify/policy_gate/__main__.py");
 
 let tempRepoDir = "";
 
@@ -1791,7 +1791,7 @@ describe("rewritten wrapper", () => {
     fs.mkdirSync(path.join(tempRepoDir, "archive", "tests"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "archive", "tests", "manual2571.test.deprecated.ts"),
-      "test('manual2571', () => {});\n",
+      "// @deprecated superseded-by: CHANGELOG.md\ntest('manual2571', () => {});\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: pr commit (#2571) #COO-spr9"]);

@@ -9,7 +9,7 @@ import {
   selectAffected,
   shardPartition,
   DOCUMENT_INDEX_PIN,
-} from "../../../../scripts/ci/select-affected-tests.mjs";
+} from "../../../../scripts/ci/selection/affected-tests.mjs";
 describe("CI integration wiring (SupraOps QA)", () => {
   it("run-all wires archive-census, gen-check, validator", () => {
     const src = readFileSync(
@@ -39,10 +39,7 @@ describe("CI integration wiring (SupraOps QA)", () => {
   });
   it("quality-gates required", () => {
     const q = JSON.parse(
-      readFileSync(
-        new URL("../../../../config/quality-gates.json", import.meta.url),
-        "utf8",
-      ),
+      readFileSync(new URL("../../../../config/ci/quality-gates.json", import.meta.url), "utf8"),
     );
     for (const k of [
       "genCheck",
@@ -142,8 +139,8 @@ describe("classify: affected-only, no full fallback (#8168)", () => {
     "package-lock.json",
     "tsconfig.json",
     "vite.config.ts",
-    "config/quality-gates.json",
-    "scripts/ci/policy_gate.py",
+    "config/ci/quality-gates.json",
+    "scripts/supraops/verify/policy_gate/__main__.py",
     "src/config/genesisConfig.ts",
     "drizzle/0001.sql",
     "public/app.js",

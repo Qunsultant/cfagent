@@ -84,7 +84,13 @@ describe("doc-sync gate check (o) owning + relevant", () => {
     try {
       return execFileSync(
         "python3",
-        [path.join(root, "scripts/ci/policy_gate.py"), "--base", "main", "--head", "HEAD"],
+        [
+          path.join(root, "scripts/supraops/verify/policy_gate/__main__.py"),
+          "--base",
+          "main",
+          "--head",
+          "HEAD",
+        ],
         {
           cwd: dir,
           encoding: "utf8",
