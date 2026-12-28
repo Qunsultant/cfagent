@@ -704,7 +704,7 @@ describe("tests/dml_route_catalogue_4387.test.ts preserved titles", () => {
  * pinned by tests/dml_route_catalogue_4387.test.ts.
  * /
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+
 import {
   buildDoDmlCatalogue,
   createDoDmlCatalogue,
@@ -1325,10 +1325,7 @@ import {
 import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
-import {
-  DO_DML_CATALOGUE,
-  type DoDmlCatalogueEntry,
-} from "../src/data/schemaComponent/doDmlCatalogue";
+
 
 const ROUTE_FILES = [
   "src/server/routes/handlers/maintenance.ts",
@@ -1832,13 +1829,7 @@ describe("migration import characterization: uncatalogued table rejected (#4387)
  * stay ruled out (near-duplicates fragile to DDL drift; a full
  * fetch would load the whole table to filter in JS).
  * /
-import {
-  buildDoDmlCatalogue,
-  createDoDmlCatalogue,
-  DO_DML_CATALOGUE,
-  validateDoDmlEntry,
-  type DoDmlCatalogueEntry,
-} from "../src/data/schemaComponent/doDmlCatalogue";
+
 import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
 import { Repository } from "../src/data/ormRepositoryCore";
 import {
