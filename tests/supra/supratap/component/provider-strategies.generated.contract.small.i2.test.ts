@@ -13,7 +13,6 @@ import { join } from "node:path";
 import {
   DEFAULT_PROVIDER_SEEDS,
 } from "../../../../src/supra/supratap/seeds/providers";
-import {
   SUPRATAP_PROVIDER_STRATEGIES,
 } from "../../../../src/supra/supratap/adapters/providers/providerStrategies";
 

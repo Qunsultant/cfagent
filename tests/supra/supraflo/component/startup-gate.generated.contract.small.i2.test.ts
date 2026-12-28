@@ -23,7 +23,6 @@ import {
   codedStartupError,
 } from "../../../../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
-import {
   loadContainerDevConfig,
   parseDevVarsStartupToken,
   bootTriggerTokenFor,

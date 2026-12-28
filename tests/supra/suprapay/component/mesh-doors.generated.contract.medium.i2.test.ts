@@ -43,17 +43,14 @@ import {
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
 } from "../../../../src/agents/orchestrator/meshDoors";
-import {
   listScheduledGoalsViaDoor,
   triggerScheduledGoalViaDoor,
 } from "../../../../src/supra/supratik/doors/scheduledGoalsDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
-import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
   registerMeshDoorCommands,
 } from "../../../../src/mcps/openaimp/meshDoorCommands";
-import {
   executePlatformMcpTool,
   getPlatformMcpTool,
   registerPlatformMcpTools,

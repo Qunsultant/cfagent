@@ -11,7 +11,6 @@ import {
   migrationVersions,
 } from "../../../../scripts/ci/pr-preflight.mjs";
 // @ts-expect-error script module has no types
-import {
   loadSteps,
   missingSkipInputs,
   parseValues,
@@ -19,7 +18,6 @@ import {
   substituteCommand,
 } from "../../../../scripts/ci/full-verification.mjs";
 // @ts-expect-error script module has no types
-import {
   discoverJourneys,
   dryRunPlan,
 } from "../../../../scripts/ci/deploy/live-proof.mjs";

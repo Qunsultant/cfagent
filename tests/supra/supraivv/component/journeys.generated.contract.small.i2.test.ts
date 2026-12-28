@@ -109,7 +109,6 @@ describe("journeys + docker proof (#8800)", () => {
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 // @ts-expect-error plain-JS shared CI module, no type declarations
-import {
   loadCiConfig,
   loadPlaywrightConfig,
   routeUniverse,

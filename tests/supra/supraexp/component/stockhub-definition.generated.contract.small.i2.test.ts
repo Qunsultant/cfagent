@@ -23,11 +23,9 @@ import {
   deepLinkHrefForNavNode,
 } from "../../../../src/client/deepLinks";
 import { mapTabToTradingSubTab } from "../../../../src/client/chat/types";
-import {
   EQUITYHUB_TABS,
   isValidEquityHubTab,
 } from "../../../../src/client/EquityHub";
-import {
   SCREENER_HUB_TABS,
   isValidScreenerTab,
 } from "../../../../src/client/ScreenersHub";

@@ -593,7 +593,6 @@ describe("REST market-data routes", () => {
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
       `import { describe, it, expect } from "vitest";
-import {
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
 } from "../src/marketDataModes";
