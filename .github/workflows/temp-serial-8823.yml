@@ -16,17 +16,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Docker Chrome proof v3
+      - name: Docker Chrome proof v4
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
           git log --oneline -3 >>/tmp/key.txt; grep -c 'dev-seed' src/supra/suprasec/doors/authHandlers.ts src/supra/suprasec/doors/authPublicRoutes.ts >>/tmp/key.txt
-          grep -nE 'ENVIRONMENT|APP_ENV' wrangler.jsonc docker-compose.yml Dockerfile >>/tmp/key.txt
+          grep -nE '"vars"|ENVIRONMENT|APP_ENV|CMD|wrangler' wrangler.jsonc Dockerfile >>/tmp/key.txt; cat .dockerignore >>/tmp/key.txt
           printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
-          printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n' > docker-compose.override.yml
+          printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n    volumes:\n      - ./.dev.vars:/app/.dev.vars:ro\n' > docker-compose.override.yml
+          cat docker-compose.override.yml >>/tmp/key.txt
           ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt; tail -5 /tmp/docker.log >>/tmp/key.txt
-          docker compose exec -T suprahub sh -c 'echo container_env=$ENVIRONMENT/$APP_ENV/$NODE_ENV; cat .dev.vars 2>/dev/null; env | grep -E "ENVIRONMENT|APP_ENV"' >>/tmp/key.txt 2>&1
+          docker compose exec -T suprahub sh -c 'pwd; ls -la .dev.vars; cat .dev.vars' >>/tmp/key.txt 2>&1
           for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" = 200 ] && break; sleep 5; done; echo "health_code=$code tries=$i" >>/tmp/key.txt
           cat > /tmp/probe.mjs <<'JS'
           import fs from 'node:fs';
@@ -39,7 +40,7 @@ jobs:
           npx playwright install --with-deps chromium >/tmp/pw.log 2>&1; echo "pw_install_rc=$?" >>/tmp/key.txt
           LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
           node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
-          cat > /tmp/runscan.mjs <<'JS'
+          cat > ./runscan.mjs <<'JS'
           import fs from 'node:fs'; import { chromium } from '@playwright/test';
           const base='http://localhost:8787'; const cookie=fs.readFileSync('/tmp/cookie.txt','utf8'); const [name,...rest]=cookie.split('=');
           const browser=await chromium.launch(); const ctx=await browser.newContext(); await ctx.addCookies([{name,value:rest.join('='),url:base}]); const page=await ctx.newPage();
@@ -47,10 +48,10 @@ jobs:
           try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,300)); }
           const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-1500).replace(/\n+/g,' | ')); await browser.close();
           JS
-          node /tmp/runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt
+          node ./runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt; rm -f ./runscan.mjs
           node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
           docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -40 >>/tmp/key.txt
           docker compose down -v >/dev/null 2>&1
           gh pr view 8970 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8970 >>/tmp/key.txt 2>&1
           gh pr view 8989 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8989 >>/tmp/key.txt 2>&1
-          { echo '## proof v3 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## proof v4 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
