@@ -1,9 +1,24 @@
-# Operations artifacts — Index
+---
+type: index
+owner: CEO-aimp
+status: active
+issue: "#8051"
+---
 
-<!-- BEGIN GENERATED: document-index -->
-## Documents
+# docs/operations/artifacts/ index
+
+<!-- BEGIN GENERATED DOCUMENT INDEX (#8051) — do not edit between markers; run `npm run docs:index` -->
+
+## Generated index
+
+### Documents in this folder
 
 | Document | Type | Owner | Status |
 | --- | --- | --- | --- |
-| [workflow-output-archive.md](workflow-output-archive.md) | — | — | — |
-<!-- END GENERATED: document-index -->
+| [Workflow output archive registry](workflow-output-archive.md) | — | — | — |
+
+### Subfolders
+
+_None._
+
+<!-- END GENERATED DOCUMENT INDEX -->
