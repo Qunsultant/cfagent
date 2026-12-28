@@ -109,7 +109,7 @@ describe("db evolution generated contract", () => {
     expect(read("scripts/docker/docker-entrypoint.mjs")).toContain(
       "db-evolution.mjs",
     );
-    expect(read("scripts/supraops/run-all.mjs")).toContain("db-evolution");
+    expect(read("scripts/supraops/run-all.mjs")).toContain("apply-baseline.mjs --proof");
     expect(
       JSON.parse(read("package.json")).scripts["qa:db-evolution"],
     ).toContain("--proof");
