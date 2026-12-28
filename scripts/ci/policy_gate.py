@@ -193,7 +193,8 @@ messages are not fallback context.
     bracket forms (server["registerTool"](, const rt =
     server.registerTool) count as hand sites (#8716).
 (w) Capability residency census (#8716, under #8117): derived
-    base-vs-head census of live src/** code outside
+    base-vs-head census of live src/** code (static .html assets /
+    entry shell are not capability code, never counted) outside
     src/supra/<capability>/, per top-level family, externalized
     allowlist in config/residency.json read from the trusted base
     (framework/entry/generated homes only, each with a reason).
@@ -1658,6 +1659,11 @@ def _residency_census(ref: str, allowed: set) -> Dict[str, int]:
         if ".test." in path or ".spec." in path or path.endswith(".md"):
             continue
         if ".deprecated." in path:
+            continue
+        # Static assets / entry shell (src/client/index.html,
+        # src/client/public/**) are framework/entry surface, not
+        # capability code (#8960 root move): never counted.
+        if path.endswith(".html"):
             continue
         family = seg[1] if len(seg) > 2 else "(root)"
         if family in allowed:

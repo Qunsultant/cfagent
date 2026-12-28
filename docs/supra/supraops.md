@@ -35,6 +35,8 @@ derives the capability-residency census outside
 `src/supra/<capability>/` (allowlist `config/residency.json`,
 trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
+Static `.html` assets/entry shell are not capability code and are
+not counted (#8960).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
