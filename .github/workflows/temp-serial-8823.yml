@@ -16,14 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect door and core
+      - name: Inspect auth module
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==door=='; cat src/server/routes/door.ts
-          echo '==core auth sections=='; grep -n -B5 -A50 'local_analyst\|__USER__\|session\|UNAUTHORIZED\|sign' src/server/routes/core.ts | head -n 320
+          find src/server -iname '*auth*' -o -iname '*door*' -o -iname '*session*' | head -n 60
+          grep -RIn 'resolveApiCaller' src --include='*.ts' | head -n 40
+          for f in $(grep -RIl 'resolveApiCaller' src --include='*.ts' | head -n 5); do echo ===$f; cat "$f"; done
       - name: Publish summary
         if: always()
         run: |
