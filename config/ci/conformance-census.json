@@ -1,5 +1,5 @@
 {
-  "_comment": "Conformance census parameters (#8116/#8163, owner 2026-12-27): one generated baseline in config/archive-census-baseline.json, ratcheted by scripts/ci/archive-census.mjs in SupraOps QA (required). Counts may only fall toward zero; regenerate baseline in the PR that shrinks them.",
+  "_comment": "Conformance census parameters (#8116/#8163, owner 2026-12-27): one generated baseline in config/archive-census-baseline.json, ratcheted by scripts/supraops/verify/archive-census.mjs in SupraOps QA (required). Counts may only fall toward zero; regenerate baseline in the PR that shrinks them.",
   "codeExtensions": [".ts", ".tsx"],
   "deprecatedMarker": ".deprecated.",
   "duplicateMinBytes": 200,

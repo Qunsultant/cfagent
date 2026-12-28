@@ -52,7 +52,7 @@
 - **B-C5.** `governance-v2.md`: scorecard workflow "created via web UI" (#1893) — `.github/workflows/governance-scorecard.yml` absent, #1893 still OPEN (script + test exist; only the workflow file is missing).
 **Stale references.** `agentic-architecture.md` baseline inventory (9 DO exports → 13; `src/services/` 40 → 109 files; tests 180 → 684; #545/#644 now CLOSED) · `think-conformance.md` baselines (177 → 684 test files; orchestrator 2,802 → 2,430 lines + split-out subdir; `tests/stubs/cloudflareThink.ts` gone; #542/#543/#545 CLOSED) · `think-roles-decision.md` inventory omits `TradingAgent`, `ReportAssetAgent`, `ORCHESTRATOR_AGENT`, both workflow exports.
 **Owner items.** #1677 vs gitops §5 small-slice rule (tracks it or proposes changing it?) · #1276 still OPEN against gitops §6 · Slack channel IDs in `communication.md` unverifiable from repo · governance-v2 "lost work" list: #1785/#1817 CLOSED — did closures deliver the owed proof/close-out? · §11 "delete head branches ON" + §22 bypass-list claims unverifiable via unauthenticated API · §21 backfill count (311/1,358) is a dated operational record, not re-derivable.
-**Confirmed-accurate (spot checks):** Policy Gate implements every §22/§23 check in `scripts/ci/policy_gate.py` · ruleset matches §22 on reviews/linear-history/required checks · all seven §21 lane labels exist · `verify-before-merge.sh` and the §22 workflows exist.
+**Confirmed-accurate (spot checks):** Policy Gate implements every §22/§23 check in `scripts/supraops/verify/policy_gate.py` · ruleset matches §22 on reviews/linear-history/required checks · all seven §21 lane labels exist · `verify-before-merge.sh` and the §22 workflows exist.
 
 ### C. Architecture/security — 9 contradictions, 7 stale, 5 owner items
 

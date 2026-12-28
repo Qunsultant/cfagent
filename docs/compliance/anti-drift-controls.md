@@ -37,7 +37,7 @@ UI Primitives Inventory (tests/ui_primitives_inventory.test.ts): Inventories and
 Theme Preferences Matrix (tests/theme_preferences.test.ts): Tests theme resolution across dark, light, system, and high-contrast modes.
 Zero-FOUC Pre-Paint Hydration: Inline script (appearance-bootstrap in index.html) applies theme tokens before initial paint.
 Multi-Tier Architecture & Security Controls Active Today
-Mandatory Rebase & Verification Gate (scripts/ci/verify-before-merge.sh): Refuses stale git bases and forces a complete rebase onto origin/main, running typechecking, tests, and build checks before any merge.
+Mandatory Rebase & Verification Gate (scripts/supraops/verify/verify-before-merge.sh): Refuses stale git bases and forces a complete rebase onto origin/main, running typechecking, tests, and build checks before any merge.
 Thin Router Inventory Pin (tests/thin_router_inventory.test.ts): Enforces thin API routes delegating to domain services and Durable Objects.
 Single-Source Schema Pin (tests/schema_single_source.test.ts): Ensures backend database schemas and frontend types stay synchronized without duplication.
 Zero KV Security Dependency: Stores sensitive OAuth tokens and session credentials in SQLite Durable Objects (SessionStore), mitigating KV daily read caps and unencrypted key exposure.

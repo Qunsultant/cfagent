@@ -117,7 +117,7 @@ describe("#5035 D1 Drizzle coverage and table map", () => {
     }
 
     // Issue #8015: predeploy migrations that are not in the Drizzle
-    // journal (scripts/ci/predeploy-d1-migrate.mjs reads the files
+    // journal (scripts/supraops/predeploy-d1-migrate.mjs reads the files
     // directly) never enter the catalogue, so their ALTER TABLE ADD
     // COLUMN columns are derived from the migration files on disk —
     // generically, never a hand-listed column set.

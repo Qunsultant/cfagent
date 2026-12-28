@@ -46,7 +46,7 @@ describe("drizzle-kit migration registry", () => {
   });
 
   it("custom planner is gone; drizzle-kit migrate is the apply path", () => {
-    expect(existsSync(path.join(ROOT, "scripts/ci/predeploy-d1-migrate.mjs"))).toBe(false);
+    expect(existsSync(path.join(ROOT, "scripts/supraops/predeploy-d1-migrate.mjs"))).toBe(false);
     const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
     expect(pkg.scripts["db:migrate:local"]).toBe("drizzle-kit migrate");
     expect(pkg.scripts["db:migrate:remote"]).toBe("drizzle-kit migrate");

@@ -149,7 +149,7 @@ PASS, bundle audit record only, discard exceptions fail closed
 until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
+`scripts/supraops/deliver/pr_closure/`.
 
 ## Amendments (owner 2026-12-25, #8604)
 

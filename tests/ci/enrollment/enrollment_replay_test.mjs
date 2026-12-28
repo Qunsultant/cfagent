@@ -2,15 +2,15 @@
 // verdicts unchanged. Run: node tests/ci/enrollment/enrollment_replay_test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { evaluateEnrollmentVerdict } from "../../../scripts/ci/enrollment/verdict.mjs";
-import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
-import { eligibleDrafts } from "../../../scripts/ci/enrollment/auto-ready.mjs";
-import { conflictDecision } from "../../../scripts/ci/enrollment/conflict-label.mjs";
-import { generateAutoMergeWorkflow } from "../../../scripts/ci/enrollment/generate.mjs";
-import { isDocsOnly, anchorMatches } from "../../../scripts/ci/security/codeql-gate.mjs";
-import { scanArgs } from "../../../scripts/ci/security/gitleaks.mjs";
-import { verifyAnchorJobs, prNumberFromRef } from "../../../scripts/ci/load/dedup.mjs";
-import { ciOutputs, playwrightOutputs } from "../../../scripts/ci/load/environment.mjs";
+import { evaluateEnrollmentVerdict } from "../../../scripts/supraops/deliver/enrollment/verdict.mjs";
+import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/supraops/deliver/enrollment/queue.mjs";
+import { eligibleDrafts } from "../../../scripts/supraops/deliver/enrollment/auto-ready.mjs";
+import { conflictDecision } from "../../../scripts/supraops/deliver/enrollment/conflict-label.mjs";
+import { generateAutoMergeWorkflow } from "../../../scripts/supraops/deliver/enrollment/generate.mjs";
+import { isDocsOnly, anchorMatches } from "../../../scripts/supraops/verify/security/codeql-gate.mjs";
+import { scanArgs } from "../../../scripts/supraops/verify/security/gitleaks.mjs";
+import { verifyAnchorJobs, prNumberFromRef } from "../../../scripts/supraops/operate/load/dedup.mjs";
+import { ciOutputs, playwrightOutputs } from "../../../scripts/supraops/operate/load/environment.mjs";
 
 const cfg = JSON.parse(readFileSync("config/ci/enrollment.json", "utf8"));
 assert.equal(cfg.label, "auto-merge");
@@ -55,7 +55,7 @@ assert.equal(
 );
 const wf = generateAutoMergeWorkflow(cfg);
 assert.ok(
-  wf.includes("config/ci/enrollment.json") && wf.includes("scripts/ci/enrollment/queue.mjs"),
+  wf.includes("config/ci/enrollment.json") && wf.includes("scripts/supraops/deliver/enrollment/queue.mjs"),
 );
 const sec = JSON.parse(readFileSync("config/ci/security.json", "utf8"));
 assert.equal(isDocsOnly(["docs/a.md", "CHANGELOG.md"], sec.codeql.docsOnlyPattern), true);

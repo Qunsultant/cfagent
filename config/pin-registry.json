@@ -174,7 +174,7 @@
       "kind": "pin",
       "triggers": [
         "config/doc-sync-map.json",
-        "scripts/ci/policy_gate.py",
+        "scripts/supraops/verify/policy_gate.py",
         "src/supra/",
         ".github/workflows/"
       ]
@@ -186,7 +186,7 @@
         "docs",
         "scripts/generate/generate-document-index.mjs",
         "config/document-index.json",
-        "scripts/ci/select-affected-tests.mjs"
+        "scripts/supraops/build/select-affected-tests.mjs"
       ]
     },
     {
@@ -697,8 +697,8 @@
       "test": "tests/universal_resolver_census_6528.test.ts",
       "kind": "census",
       "triggers": [
-        "scripts/ci/lint-changed.mjs",
-        "scripts/ci/enrollment/delivery-state.mjs",
+        "scripts/supraops/build/lint-changed.mjs",
+        "scripts/supraops/deliver/enrollment/delivery-state.mjs",
         "src/a2a/resolution.ts",
         "src/actors/agentEmailRouting.ts",
         "src/actors/capabilityManifest.ts",

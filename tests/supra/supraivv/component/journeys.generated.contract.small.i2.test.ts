@@ -14,7 +14,7 @@ import {
   runLiveProof,
   LIVE_PROOF_SUITES,
   LIVE_PROOF_CODES,
-} from "../../../../scripts/ci/deploy/live-proof.mjs";
+} from "../../../../scripts/supraops/release/deploy/live-proof.mjs";
 
 const ROOT = join(__dirname, "../../../..");
 
@@ -117,7 +117,7 @@ import {
   shardPlan,
   partition,
   durationBudget,
-} from "../../../../scripts/ci/playwright-route-universe.mjs";
+} from "../../../../scripts/supraops/build/playwright-route-universe.mjs";
 
 const ROUTE_ROOT = join(__dirname, "../../../..");
 const cfg = loadPlaywrightConfig(ROUTE_ROOT);
@@ -233,7 +233,7 @@ describe("playwright route universe (#8168)", () => {
         spawnSync(
           "node",
           [
-            join(ROUTE_ROOT, "scripts/ci/select-playwright-routes.mjs"),
+            join(ROUTE_ROOT, "scripts/supraops/build/select-playwright-routes.mjs"),
             "--event",
             event,
           ],
@@ -271,7 +271,7 @@ describe("playwright route universe (#8168)", () => {
     const cjs = createRequire(
       join(ROUTE_ROOT, "e2e", "rendered-conformance.spec.ts"),
     );
-    const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
+    const mod = cjs("../scripts/supraops/build/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
     expect(
       mod.routeUniverse(ROUTE_ROOT, cfg).map((r: { id: string }) => r.id),

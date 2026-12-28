@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-# @deprecated superseded-by: scripts/ci/deploy/live-proof.mjs (#8758 slice 4)
+# @deprecated superseded-by: scripts/supraops/release/deploy/live-proof.mjs (#8758 slice 4)
 /**
  * Issue #8614 — automated Docker live proof (SupraIVV, CISO-owned verdict).
  *

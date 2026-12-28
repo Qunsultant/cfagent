@@ -162,6 +162,6 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Way pointer: EquityHub definition (#8823) is documented in `docs/supra/supraexp.md`.
 
-Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+Unique URLs generated platform-wide from nav-config one definition; census scripts/supraops/verify/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - Way (#8157): SupraExp surfaces consume generated clients from the one operation definition; a hand client beside the generated one is a duplicate implementation to archive on zero-caller proof, not a seam to keep.

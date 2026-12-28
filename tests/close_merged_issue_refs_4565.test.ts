@@ -24,7 +24,7 @@ import {
   closingComment,
   parseClosingRefs,
   reconcileClosingRefs,
-} from "../scripts/ci/enrollment/close-issues.mjs";
+} from "../scripts/supraops/deliver/enrollment/close-issues.mjs";
 
 const REPO = "Qunsultant/cfagent";
 
@@ -61,7 +61,7 @@ describe("4565-P01 both slugs and a bare ref are closing references", () => {
 });
 
 describe("4565-P02 the grammar is the Policy Gate's, and prose is not a reference", () => {
-  const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+  const gate = readFileSync("scripts/supraops/verify/policy_gate.py", "utf8");
 
   it("uses the same three verbs and both slugs the gate accepts", () => {
     for (const verb of ["close", "fix", "resolve"]) {
@@ -153,7 +153,7 @@ describe("4565-P05 the mechanism is wired, and the rule is documented", () => {
 
   it("calls the one script with the PR number and the repository", () => {
     expect(workflow).toContain(
-      'node scripts/ci/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"',
+      'node scripts/supraops/deliver/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"',
     );
     expect(workflow).toContain("issues: write");
   });

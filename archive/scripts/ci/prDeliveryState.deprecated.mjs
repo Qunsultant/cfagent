@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/ci/enrollment/delivery-state.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/supraops/deliver/enrollment/delivery-state.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/delivery-state.mjs. No bridge; do not import or run.
 /**
  * Issue #5569 — the delivery-state check for one pull request.

@@ -21,7 +21,7 @@ const workflow = readFileSync(
 );
 const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf-8");
 const worker = readFileSync(
-  new URL("../scripts/ci/deploy/worker.mjs", import.meta.url), "utf-8");
+  new URL("../scripts/supraops/release/deploy/worker.mjs", import.meta.url), "utf-8");
 const policy = JSON.parse(readFileSync(
   new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
 
@@ -34,7 +34,7 @@ describe("deploy.yml — deploy version stamp (#6216)", () => {
     expect(workflow).toContain(
       "DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}",
     );
-    expect(workflow).toContain("node scripts/ci/deploy/worker.mjs stamp");
+    expect(workflow).toContain("node scripts/supraops/release/deploy/worker.mjs stamp");
   });
 
   it("replaces the CF_DEPLOY_VERSION placeholder with the SHA", () => {

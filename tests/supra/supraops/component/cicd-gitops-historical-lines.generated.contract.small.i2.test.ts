@@ -58,7 +58,7 @@ describe("CodeQL Tree Deduplication & Dual Workflow_Run Auto-Enqueue (#2632)", (
 });
 
 
-process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
+process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/supraops");
 const scriptArgs = ["-m", "pr_closure"];
 
 type Scenario = {

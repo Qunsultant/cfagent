@@ -7,8 +7,8 @@ files:
 ignores:
   - scripts/data/apply-baseline.mjs
   - scripts/data/regenerate-baseline.mjs
-  - scripts/ci/baseline-idempotent.mjs
-  - scripts/ci/db-evolution.mjs
+  - scripts/supraops/verify/baseline-idempotent.mjs
+  - scripts/data/apply-baseline.mjs
 rule:
   any:
     - kind: string

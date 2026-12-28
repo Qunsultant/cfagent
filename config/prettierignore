@@ -49,13 +49,13 @@ archive/tests/legacy_archive_evidence_8142.test.deprecated.ts
 # Pre-existing unformatted scripts touched by #8829 only for repo-root
 # path anchoring; whole-file reformat is churn outside the bug fix.
 # Remove each entry in the slice that reformats that file.
-scripts/ci/assemble-changelog.mjs
-scripts/ci/deploy/worker.mjs
-scripts/ci/generate-auto-merge-workflow.mjs
-scripts/ci/playwright-route-universe.mjs
-scripts/ci/release-notes.mjs
-scripts/ci/select-affected-tests.mjs
-scripts/ci/summarize-vitest.mjs
+scripts/supraops/release/assemble-changelog.mjs
+scripts/supraops/release/deploy/worker.mjs
+scripts/supraops/automate/generate-auto-merge-workflow.mjs
+scripts/supraops/build/playwright-route-universe.mjs
+scripts/supraops/release/release-notes.mjs
+scripts/supraops/build/select-affected-tests.mjs
+scripts/supraops/operate/summarize-vitest.mjs
 scripts/docker/docker-entrypoint.mjs
 scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs

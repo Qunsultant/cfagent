@@ -124,13 +124,13 @@ The definitions are not a hand-written list. They are derived from
 the catalogs by a builder, emitted as a SQL seed migration by a
 generator, and applied by the migration runner.
 
-- **Builder:** `scripts/ci/jobDefinitionSeedRows.ts` — reads the
+- **Builder:** `scripts/supraops/automate/jobDefinitionSeedRows.ts` — reads the
   job-definition catalog, the feed pipeline catalog, and the
   maintenance identities, and returns the 52 definition rows (each a
   valid resolved `JobDefinition` at version 1). It validates every
   row against the schema-derived Zod types at generation time, and
   refuses to emit a duplicate job id.
-- **Generator:** `scripts/ci/generate-job-definition-seeds.mjs` —
+- **Generator:** `scripts/supraops/automate/generate-job-definition-seeds.mjs` —
   bundles the builder and emits the SQL seed migration. Re-running
   it is byte-identical (the seed uses a fixed `updated_at`), and it
   supports a `--check` mode that fails when the emitted SQL differs
@@ -159,8 +159,8 @@ foreign keys resolve when their owning flows create the parent row:
 Regenerate the seed after any catalog change:
 
 ```sh
-node scripts/ci/generate-job-definition-seeds.mjs
-node scripts/ci/generate-job-definition-seeds.mjs --check
+node scripts/supraops/automate/generate-job-definition-seeds.mjs
+node scripts/supraops/automate/generate-job-definition-seeds.mjs --check
 ```
 
 Verify the seed landed in a database (Drizzle Gateway, or any SQLite

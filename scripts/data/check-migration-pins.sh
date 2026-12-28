@@ -15,7 +15,7 @@
 # DDL/schema parity.
 #
 # This script enforces that ownership. It runs in CI (Fast gates) and
-# in scripts/ci/verify-before-merge.sh, so a new latest pin fails before
+# in scripts/supraops/verify/verify-before-merge.sh, so a new latest pin fails before
 # push, not after CI. See gitops §7, pin rule 5.
 set -uo pipefail
 

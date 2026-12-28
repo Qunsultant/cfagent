@@ -28,7 +28,7 @@ describe("Issue #4708 — STRIPE_TEST_SECRET_KEY CI/CD & wrangler.jsonc wiring",
       /STRIPE_LIVE_SECRET_KEY:\s*\$\{\{\s*secrets\.STRIPE_LIVE_SECRET_KEY\s*\}\}/,
     );
     // #8758 slice 4: pushes declared in config/ci/deploy.json payments
-    // group, executed by scripts/ci/deploy/secrets.mjs.
+    // group, executed by scripts/supraops/release/deploy/secrets.mjs.
     const policy = JSON.parse(readFileSync(
       new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
     const payments = policy.secrets.groups.payments;

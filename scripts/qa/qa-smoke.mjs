@@ -349,7 +349,7 @@ async function postInvestigationComment(token, issueNumber, failure) {
 // Exported for tests (tests/qa_smoke_client_bundle_3891.test.ts): importing
 // this module must not run the live checks — the #411 netblock would fail
 // them and process.exit would kill the test worker. Same isMain guard as
-// scripts/ci/deploy/worker.mjs.
+// scripts/supraops/release/deploy/worker.mjs.
 const isMain =
   process.argv[1] &&
   (process.argv[1].endsWith("qa-smoke.mjs") || process.argv[1].endsWith("qa-smoke.js"));

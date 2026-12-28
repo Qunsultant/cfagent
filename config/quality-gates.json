@@ -100,8 +100,8 @@
         "^src/.*\\.(tsx|css)$",
         "^index\\.html$",
         "^config/playwright\\.config\\.",
-        "^scripts/ci/playwright-route-universe\\.mjs$",
-        "^scripts/ci/select-playwright-routes\\.mjs$",
+        "^scripts/supraops/playwright-route-universe\\.mjs$",
+        "^scripts/supraops/select-playwright-routes\\.mjs$",
         "^config/quality-gates\\.json$",
         "^src/supra/supraexp/config/nav-config\\.json$"
       ],
@@ -181,28 +181,28 @@
       "matrixFailFast": false
     },
     "genCheck": {
-      "command": "node scripts/ci/gen-check.mjs",
+      "command": "node scripts/supraops/build/gen-check.mjs",
       "required": true,
       "fix": "Regenerate gen:all, commit output"
     },
     "definitionValidator": {
-      "command": "node scripts/ci/validate-definitions.mjs",
+      "command": "node scripts/supraops/verify/validate-definitions.mjs",
       "required": true,
       "fix": "See FIX plan output; regenerate, never hand-patch",
       "foldedInto": "existing Policy Gate check (u) capability-definition; orchestrated by canonical npm run preflight + SupraOps run-all, no new check"
     },
     "archiveCensus": {
-      "command": "node scripts/ci/archive-census.mjs",
+      "command": "node scripts/supraops/verify/archive-census.mjs",
       "required": true,
       "fix": "See FIX plan output; regenerate, never hand-patch"
     },
     "prPreflight": {
-      "command": "node scripts/ci/pr-preflight.mjs",
+      "command": "node scripts/supraops/deliver/pr-preflight.mjs",
       "required": true,
       "fix": "See FIX plan output; regenerate, never hand-patch"
     },
     "fullVerification": {
-      "command": "node scripts/ci/full-verification.mjs",
+      "command": "node scripts/supraops/verify/full-verification.mjs",
       "required": true,
       "fix": "See FIX plan output; regenerate, never hand-patch"
     },

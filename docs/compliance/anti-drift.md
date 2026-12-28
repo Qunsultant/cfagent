@@ -71,7 +71,7 @@ The platform currently enforces automated anti-drift gates across multiple tiers
 | **Security**| **Constant-Time Crypto Verification** | `src/security/session.ts` | HMAC-SHA256 signature verification via `crypto.subtle.verify`. |
 | **Agentic**| **Judge Model Intent Routing** | `src/agents/judge.ts` | Dual-agent LLM Judge classifies intent and validates tool safety. |
 | **Agentic**| **Deterministic Step Caps & HITL** | `src/agents/mas.ts`, `social_approval.ts` | Enforces `MAS_MAX_STEPS` and explicit approval cards for actions. |
-| **DevOps**  | **Pre-Merge Rebase & Test Gate** | `scripts/ci/verify-before-merge.sh` | Mandates rebase onto `origin/main` and runs full `npm run check`. |
+| **DevOps**  | **Pre-Merge Rebase & Test Gate** | `scripts/supraops/verify/verify-before-merge.sh` | Mandates rebase onto `origin/main` and runs full `npm run check`. |
 | **DevOps**  | **Pinned Runner Environment** | `.github/workflows/` | Pins runner OS to `ubuntu-24.04` across all CI pipelines. |
 
 ---

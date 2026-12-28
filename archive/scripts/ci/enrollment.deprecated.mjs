@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/ci/enrollment/queue.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/supraops/deliver/enrollment/queue.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/queue.mjs. No bridge; do not import or run.
 // One enrollment mechanism (#8618, SupraOps #8109): verdict, decision,
 // enqueue with declared in-job retry, read-back + settle. Policy is declared

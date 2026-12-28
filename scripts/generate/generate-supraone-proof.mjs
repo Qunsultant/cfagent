@@ -3,7 +3,7 @@
  * Issue #8719 / #8290 — daily mechanically generated SupraOne proof
  * in the one gen:all/gen:check set (#8163).
  *
- * Consumes the existing archive census (scripts/ci/archive-census.mjs,
+ * Consumes the existing archive census (scripts/supraops/verify/archive-census.mjs,
  * the #8290 census layer — no parallel census) and the one proof
  * component (src/supra/supraops/generation/supraOneProof.ts).
  * Regenerate writes the generated artifact (counts, verdict,

@@ -251,7 +251,7 @@ helpers), the same mechanism as @supra/pub/client and
 @supra/set/client (#8335). Mechanical gate:
 `tests/client_graph_no_node_8328.test.ts` walks the value-import
 graph from `src/client/main.tsx` and is selected on every `src/`
-change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
+change by `scripts/supraops/build/select-affected-tests.mjs`. #CAIO-quns
 
 **Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
 

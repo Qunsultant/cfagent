@@ -8,9 +8,9 @@ import {
   isRetryableEnqueueError,
   nextPendingAction,
   // @ts-expect-error script module has no types
-} from "../../../../scripts/ci/enrollment/queue.mjs";
+} from "../../../../scripts/supraops/deliver/enrollment/queue.mjs";
 // @ts-expect-error script module has no types
-import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/generate.mjs";
+import { generateAutoMergeWorkflow } from "../../../../scripts/supraops/deliver/enrollment/generate.mjs";
 
 const config = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
@@ -61,7 +61,7 @@ describe("enrollment automation (#8618)", () => {
 
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
-    expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
+    expect(workflow).toContain("scripts/supraops/deliver/enrollment/queue.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
   });

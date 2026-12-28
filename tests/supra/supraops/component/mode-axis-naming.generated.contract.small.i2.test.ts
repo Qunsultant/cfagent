@@ -78,11 +78,11 @@ describe("naming standard: Equity not Stock, one home (#8823)", () => {
     const standard = readFileSync("docs/architecture/standards/naming-standard.md", "utf8");
     expect(standard).toContain("Equity, not Stock");
     expect(standard).toContain("equityhub");
-    expect(standard).not.toContain("Enforcement\nscripts/ci/naming-conformance.mjs");
+    expect(standard).not.toContain("Enforcement\nscripts/supraops/naming-conformance.mjs");
   });
 
   it("policy gate cites suprahub-solution, not the archived AIS", () => {
-    const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+    const gate = readFileSync("scripts/supraops/verify/policy_gate.py", "utf8");
     expect(gate).not.toContain("standards/application-integration-standard.md");
     expect(gate).toContain("suprahub-solution.md capability definition");
   });
