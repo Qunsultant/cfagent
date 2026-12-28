@@ -33,3 +33,12 @@ Do not place secrets, credentials, tokens, raw environment dumps, or unreviewed 
 
 - [Workflow output archive registry](../workflow-output-archive.md)
 - [Artifacts index](../index.md)
+
+<!-- BEGIN GENERATED: document-index -->
+
+### Documents
+
+_No documents in this folder yet._
+
+<!-- END GENERATED: document-index -->
+
