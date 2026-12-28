@@ -16,15 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect auth module
+      - name: Inspect SupraSec door
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          find src/server -iname '*auth*' -o -iname '*door*' -o -iname '*session*' | head -n 60
-          grep -RIn 'resolveApiCaller' src --include='*.ts' | head -n 40
-          for f in $(grep -RIl 'resolveApiCaller' src --include='*.ts' | head -n 5); do echo ===$f; cat "$f"; done
+          echo '==resolveApiCaller=='; cat src/supra/suprasec/doors/resolveApiCaller.ts
+          echo '==auth.ts=='; cat src/supra/suprasec/auth.ts
+          echo '==main dev=='; sed -n '1,120p' src/client/main.tsx
       - name: Publish summary
         if: always()
         run: |
