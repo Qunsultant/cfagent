@@ -16,16 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Land 8970 and read seeds auth
+      - name: Inspect session store credits
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
-          gh pr merge 8970 --squash; echo merge8970=$?
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title,mergedAt; done
-          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD" main; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==seeds index=='; cat src/supra/suprasec/seeds/index.ts
-          echo '==auth door=='; cat src/supra/suprasec/doors/auth.ts
-          echo '==resolveApiCaller=='; cat src/supra/suprasec/doors/resolveApiCaller.ts
+          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
+          echo '==session.ts=='; cat src/supra/suprasec/session.ts
+          echo '==credits init=='; grep -RInE 'credits|balance' src/supra/suprafin src/server/routes/handlers/billing.ts 2>/dev/null | head -n 200
+          echo '==equityhub spec=='; cat e2e/journeys/equityhub.spec.ts
       - name: Publish summary
         if: always()
         run: |
