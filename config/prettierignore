@@ -294,6 +294,12 @@ archive/src/supra/supravia/doors/operations.deprecated.ts
 archive/src/workflows/jobPipelineWorkflow.deprecated.ts
 archive/tests/suprapub_door_registry_7647.test.deprecated.ts
 archive/tests/supratik_door_parity_7853.test.deprecated.ts
+
+# Pre-existing unformatted file touched by #8954 only for referral
+# failure logging; whole-file Prettier reformat (9656 -> 12228 lines)
+# buries the defect fix and re-adds legacy lines as added lines for
+# trusted Policy Gate checks. Remove in the slice that reformats it.
+src/server/routes/handlers/agenticPayments.ts
 archive/src/client/authOutcome.deprecated.ts
 # Archive copies are frozen path-mirrored originals (#8758 slice 3);
 # formatting them breaks archive pairing. Remove on archive retirement.
