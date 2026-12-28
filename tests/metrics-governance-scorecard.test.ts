@@ -268,20 +268,17 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain("navigator.clipboard.writeText");
     expect(html).toContain('document.execCommand("copy")');
     expect(html).toContain('id="copy-feedback"');
-  });
-});
-
-describe("buildScorecardIndex", () => {
-  it("lists dated scorecards newest-first and links the latest", () => {
-    const html = buildScorecardIndex([
-      "org-dashboard-2026-09-01.html",
-      "org-dashboard.html",
-      "org-dashboard-2026-10-01.html",
-      "notes.txt",
-    ]);
-    expect(html).toContain('<a href="org-dashboard.html">Latest dashboard</a>');
-    expect(html).toContain('Org dashboard archive');
-    expect(html.indexOf("2026-10-01")).toBeLessThan(html.indexOf("2026-09-01"));
-    expect(html).not.toContain("notes.txt");
+    const indexHtml = buildScorecardIndex({
+      windowStart: "2026-09-27",
+      windowEnd: "2026-10-27",
+      generatedAt: "2026-10-27T12:00:00Z",
+    });
+    expect(indexHtml).toContain('href="2026-10-27.html"');
+    expect(indexHtml).toContain('href="org-dashboard.html"');
+    expect(indexHtml).toContain("OrgHub dashboard");
+    expect(indexHtml).toContain("2026-09-27");
+    expect(indexHtml).toContain("2026-10-27");
+    expect(indexHtml).toContain('id="copy-executive-summary"');
+    expect(indexHtml).toContain('id="copy-feedback"');
   });
 });
