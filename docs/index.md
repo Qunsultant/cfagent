@@ -336,6 +336,7 @@ Folders: 123. Documents listed in folder indexes: 834.
 | docs/documentation/ | 3 | [documentation/index.md](documentation/index.md) |
 | docs/documentation/templates/ | 7 | [documentation/templates/index.md](documentation/templates/index.md) |
 | docs/operations/ | 8 | [operations/index.md](operations/index.md) |
+| docs/operations/artifacts/ | 1 | [operations/artifacts/index.md](operations/artifacts/index.md) |
 | docs/operations/data/ | 6 | [operations/data/index.md](operations/data/index.md) |
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
