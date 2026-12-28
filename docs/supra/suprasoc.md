@@ -97,11 +97,11 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Referrals | Referral link; earned extensions; trial end date; referred count; 7-day referrer extension; 14-day referred trial; forever-free tier; 90-day expiry | `ReferralTrialSection`, `ReferralCodesSection`, `ReferralCreditRulesSection`, #6141 closed |
-| Social pipeline | Daily social post goal (`social.publish`); posting panel; social stores and pipeline | `src/agents/social/`, `SocialPostingPanel`, `socialPostingApi`, goal `daily-social-post` paused |
-| Social rewards | Reward model/ledger; invite codes; Facebook/Instagram/Threads; notifications; externalized config; management UX | #3476 open |
+| Product         | Complete features                                                                                                                                   | Evidence                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Referrals       | Referral link; earned extensions; trial end date; referred count; 7-day referrer extension; 14-day referred trial; forever-free tier; 90-day expiry | `ReferralTrialSection`, `ReferralCodesSection`, `ReferralCreditRulesSection`, #6141 closed      |
+| Social pipeline | Daily social post goal (`social.publish`); posting panel; social stores and pipeline                                                                | `src/agents/social/`, `SocialPostingPanel`, `socialPostingApi`, goal `daily-social-post` paused |
+| Social rewards  | Reward model/ledger; invite codes; Facebook/Instagram/Threads; notifications; externalized config; management UX                                    | #3476 open                                                                                      |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
@@ -177,9 +177,7 @@ Gateway #8769: the five biz/tenant operations are defineOperation definitions; r
 
 Referral seeding serial landing note (#8954): required checks are re-triggered on this head so auto-merge can complete in serial order before #8989.
 
-
 Main merged into this branch for serial landing; required checks re-triggered on the merged head (#8954).
-
 
 Generated contract duplicate imports deduped; required checks re-triggered on this head for serial landing (#8954).
 

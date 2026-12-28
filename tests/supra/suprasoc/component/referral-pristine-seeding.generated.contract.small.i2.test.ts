@@ -23,9 +23,9 @@ const MIG = path.resolve(__dirname, "../../../../src/data/migrations");
 
 function pristineDb() {
   const db = new MockD1Database({ empty: true });
-  const journal = JSON.parse(
-    readFileSync(path.join(MIG, "meta/_journal.json"), "utf8"),
-  ) as { entries: { tag: string }[] };
+  const journal = JSON.parse(readFileSync(path.join(MIG, "meta/_journal.json"), "utf8")) as {
+    entries: { tag: string }[];
+  };
   for (const entry of journal.entries) {
     db.sqlite.exec(
       readFileSync(path.join(MIG, `${entry.tag}.sql`), "utf8").replaceAll(
@@ -48,9 +48,7 @@ describe("referral pristine seeding", () => {
           .get() as { n: number }
       ).n;
     expect(count()).toBe(0);
-    const lifecycle = new D1LifecycleAdapter(
-      createD1LifecycleDb(db as unknown as D1Database),
-    );
+    const lifecycle = new D1LifecycleAdapter(createD1LifecycleDb(db as unknown as D1Database));
     await expect(lifecycle.getRules()).rejects.toMatchObject({
       code: "FAILURE_UNEXPECTED_ERROR",
     });
@@ -76,20 +74,36 @@ describe("referral pristine seeding", () => {
   });
 });
 
-
 const rules = {
-  earnAmountUSD: 5, vestingDelayMs: 0, redemptionScope: "all", expiryPeriodMs: 0,
-  extensionDays: 7, referredTrialDays: 14, maxExtensionsPerDay: 5,
-  maxExtensionsPerMonth: 20, referralTrialPlanId: null,
+  earnAmountUSD: 5,
+  vestingDelayMs: 0,
+  redemptionScope: "all",
+  expiryPeriodMs: 0,
+  extensionDays: 7,
+  referredTrialDays: 14,
+  maxExtensionsPerDay: 5,
+  maxExtensionsPerMonth: 20,
+  referralTrialPlanId: null,
   shareMessageTemplate: "Join {link} for {trialDays} days",
 };
 
 describe("referral door projection", () => {
   it("balance preserves full handler view", () => {
     const body = {
-      code: "SUCCESS_REFERRAL_BALANCE_READ", userId: "OpenAIMP", redeemableUSD: 0,
-      expiredUSD: 0, totalEarnedUSD: 0, attribution: null,
-      extension: { referredCount: 0, totalExtensionDays: 0, appliedDays: 0, bankedDays: 0, expiredDays: 0, trialEndsAtMs: null },
+      code: "SUCCESS_REFERRAL_BALANCE_READ",
+      userId: "OpenAIMP",
+      redeemableUSD: 0,
+      expiredUSD: 0,
+      totalEarnedUSD: 0,
+      attribution: null,
+      extension: {
+        referredCount: 0,
+        totalExtensionDays: 0,
+        appliedDays: 0,
+        bankedDays: 0,
+        expiredDays: 0,
+        trialEndsAtMs: null,
+      },
       rules,
     };
     const schema = cboSchemasFor("commercial", "referralBalance", "GET").response;
