@@ -57,3 +57,4 @@ export default defineConfig({
     },
   ],
 });
+// Live-proof journeys run only with LIVE_PROOF_COOKIE (#8823).
