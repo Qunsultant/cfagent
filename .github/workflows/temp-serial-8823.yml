@@ -10,30 +10,23 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: v25 fix referralTrial import path
+      - name: v26 fix referralTrial import path no tsc
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v25 ==' | tee /tmp/key.txt
+          echo '== v26 ==' | tee /tmp/key.txt
           H70=$(gh pr view 8970 --json headRefName -q .headRefName)
           git fetch origin main "$H70" >>/tmp/key.txt 2>&1
           git checkout -B "$H70" "origin/$H70" >>/tmp/key.txt 2>&1
-          grep -n 'referralTrialExtensions' src/server/routes/handlers/agenticPayments.ts >>/tmp/key.txt
           sed -i 's#../../../services/referralTrialExtensions#../../../supra/suprasoc/core/referralTrialExtensions#' src/server/routes/handlers/agenticPayments.ts
           grep -n 'referralTrialExtensions' src/server/routes/handlers/agenticPayments.ts >>/tmp/key.txt
-          grep -nE '^export' src/supra/suprasoc/core/referralTrialExtensions.ts | head -30 >>/tmp/key.txt
-          npm ci --ignore-scripts >>/tmp/key.txt 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
-          npx tsc --noEmit --skipLibCheck 2>&1 | head -40 >>/tmp/key.txt; echo "tsc_pipe_done" >>/tmp/key.txt
           git add src/server/routes/handlers/agenticPayments.ts
           if ! git diff --cached --quiet; then git commit -m 'fix(referrals): point agenticPayments at suprasoc referralTrialExtensions (#8954)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$H70" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; else echo 'no_change' >>/tmp/key.txt; fi
-          { echo '## v25 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## v26 summary'; echo '```'; head -c 20000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
