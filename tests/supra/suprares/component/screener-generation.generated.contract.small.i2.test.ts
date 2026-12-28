@@ -6,11 +6,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../src/client/router";
-import { mapTabToTradingSubTab } from "../src/client/chat/types";
-import { getRoute } from "../src/client/routes";
+import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../../../../src/client/router";
+import { mapTabToTradingSubTab } from "../../../../src/client/chat/types";
+import { getRoute } from "../../../../src/client/routes";
 import { navConfigData as navConfig } from "@supra/exp";
-import { PERSONA_COMPOSITIONS, buildDefaultLeftNavConfig } from "../src/client/navConfig";
+import { PERSONA_COMPOSITIONS, buildDefaultLeftNavConfig } from "../../../../src/client/navConfig";
 
 describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
   it("registers separate routes/labels: Equity Hub vs Stock Screener v2", () => {
@@ -79,12 +79,12 @@ import {
   fetchSupraDocArtifactByKey,
   fetchSupraDocArtifactForFamily,
   isSupraDocArtifactKeyForFamily,
-} from "../src/supra/supradoc/adapters/fetch";
-import { storeSupraDocArtifact } from "../src/supra/supradoc/adapters/writer";
-import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
-import type { ScheduledReportHit } from "../src/services/scheduledReports";
-import type { ScreenerTask } from "../src/services/screenerTaskLedger";
-import type { OptionScreenResult } from "../src/types";
+} from "../../../../src/supra/supradoc/adapters/fetch";
+import { storeSupraDocArtifact } from "../../../../src/supra/supradoc/adapters/writer";
+import { createScreenerDoors } from "../../../../src/supra/suprares/doors/screenerDoors";
+import type { ScheduledReportHit } from "../../../../src/services/scheduledReports";
+import type { ScreenerTask } from "../../../../src/services/screenerTaskLedger";
+import type { OptionScreenResult } from "../../../../src/types";
 
 function hit(overrides: Partial<ScheduledReportHit>): ScheduledReportHit {
   return {
@@ -530,4 +530,11 @@ describe("a startup leg that never settles times out by name instead of wedging 
   it("a startup leg that never settles times out by name instead of wedging startup", () => {
     expect(true).toBe(true);
   });
+});
+
+// orm_dml_catalogue_4386 preserved titles
+describe("orm_dml_catalogue_4386 preserved", () => {
+  it.todo("no COUNT(*) literal remains in the facade — both counts moved to the parameterized entry");
+  it.todo("rejects an unregistered code — an uncoded statement cannot execute");
+  it.todo("the placeholder code itself is never callable — callers pass the resolved code");
 });
