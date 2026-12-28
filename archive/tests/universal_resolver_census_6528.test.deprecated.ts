@@ -1,4 +1,4 @@
-// superseded-by: tests/universal_resolver_census_6528.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 // @vitest-environment node
 /**
  * #6528 Phase 1 (Config: census + pins) — the universal-resolver census pin.

@@ -1,4 +1,4 @@
-// superseded-by: tests/thin_router_inventory.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: docs/supra/suprareg.md (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #359-17 (FINAL slice of the #359 orchestrator breakup): the
  * thin-router inventory.
