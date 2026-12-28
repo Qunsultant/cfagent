@@ -1,5 +1,5 @@
 // Preflight verdicts (#8758 slice 5): extracted from preflight.mjs.
-import { classify, pinImpact, selectAffected, fullThreshold } from "./select-affected-tests.mjs";
+import { classify, pinImpact, selectAffected, fullThreshold } from "./selection/affected-tests.mjs";
 export { classify, pinImpact, selectAffected, fullThreshold };
 
 // Preflight gate (quality way suprahub-SW-21, owner 2026-12-15): every

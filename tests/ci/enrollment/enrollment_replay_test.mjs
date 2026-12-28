@@ -83,7 +83,7 @@ assert.equal(
   false,
 );
 assert.equal(prNumberFromRef("gh-readonly-queue/main/pr-123-abc"), "123");
-const qg = JSON.parse(readFileSync("config/quality-gates.json", "utf8"));
+const qg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8"));
 assert.equal(ciOutputs(qg).ci_runner, qg.ci.runner);
 assert.equal(
   playwrightOutputs({ needed: true, routes: ["a", "b"], shardList: [1], shards: 1 })

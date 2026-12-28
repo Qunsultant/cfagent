@@ -40267,62 +40267,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "code": {
+                    "productId": {
                       "type": "string"
                     },
                     "rules": {
-                      "type": "object",
-                      "properties": {
-                        "earnAmountUSD": {
-                          "type": "number"
-                        },
-                        "vestingDelayMs": {
-                          "type": "number"
-                        },
-                        "redemptionScope": {
-                          "type": "string"
-                        },
-                        "expiryPeriodMs": {
-                          "type": "number"
-                        },
-                        "extensionDays": {
-                          "type": "number"
-                        },
-                        "referredTrialDays": {
-                          "type": "number"
-                        },
-                        "maxExtensionsPerDay": {
-                          "type": "number"
-                        },
-                        "maxExtensionsPerMonth": {
-                          "type": "number"
-                        },
-                        "referralTrialPlanId": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "shareMessageTemplate": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "earnAmountUSD",
-                        "vestingDelayMs",
-                        "redemptionScope",
-                        "expiryPeriodMs",
-                        "extensionDays",
-                        "referredTrialDays",
-                        "maxExtensionsPerDay",
-                        "maxExtensionsPerMonth",
-                        "referralTrialPlanId",
-                        "shareMessageTemplate"
-                      ]
+                      "type": "array",
+                      "items": {}
                     }
                   },
                   "required": [
-                    "code",
+                    "productId",
                     "rules"
                   ]
                 }
@@ -40444,64 +40398,8 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "rules": {
-                      "type": "object",
-                      "properties": {
-                        "earnAmountUSD": {
-                          "type": "number"
-                        },
-                        "vestingDelayMs": {
-                          "type": "number"
-                        },
-                        "redemptionScope": {
-                          "type": "string"
-                        },
-                        "expiryPeriodMs": {
-                          "type": "number"
-                        },
-                        "extensionDays": {
-                          "type": "number"
-                        },
-                        "referredTrialDays": {
-                          "type": "number"
-                        },
-                        "maxExtensionsPerDay": {
-                          "type": "number"
-                        },
-                        "maxExtensionsPerMonth": {
-                          "type": "number"
-                        },
-                        "referralTrialPlanId": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "shareMessageTemplate": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "earnAmountUSD",
-                        "vestingDelayMs",
-                        "redemptionScope",
-                        "expiryPeriodMs",
-                        "extensionDays",
-                        "referredTrialDays",
-                        "maxExtensionsPerDay",
-                        "maxExtensionsPerMonth",
-                        "referralTrialPlanId",
-                        "shareMessageTemplate"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "rules"
-                  ]
+                    "rule": {}
+                  }
                 }
               }
             }

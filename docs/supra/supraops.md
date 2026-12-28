@@ -38,7 +38,16 @@ capability-code PR shrinks the total strictly down until zero.
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
-SupraOps owns delivery automation: CI/CD machinery, the
+
+SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
+behavior-identical — Policy Gate one module per check (a-aa) under
+`scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
+evaluation order and thresholds in `config/ci/policy-gate.json`;
+test/route selection under `scripts/ci/selection/`; summaries,
+coverage, release-notes, and changelog under `scripts/ci/reporting/`;
+quality gates in `config/ci/quality-gates.json`; replay fixtures in
+`tests/ci/`; workflow YAML thins to trigger + env + one entrypoint
+per job), the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
 the one generation pipeline. Generation is build-time, the
 SupraVia gateway is runtime: one definition per capability
@@ -607,7 +616,7 @@ implement.
   `changelog.d/`, `src/`, `tests/`, `scripts/`, or `.github/` — is a
   pure documentation PR: the gate bypasses the linked-issue, lane
   label, agent-hashtag, §23 process-line, and CHANGELOG requirements
-  for it (the `is_pure_docs` test in `scripts/ci/policy_gate.py` is
+  for it (the `is_pure_docs` test in `scripts/supraops/verify/policy_gate/context.py` is
   the operative definition). The docs-scope rule and the no-deletion
   rule above remain strictly enforced for pure documentation PRs.
 - **Gate evaluation (owner direction 2026-10-27, #1894).** The gate
@@ -1654,7 +1663,7 @@ Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-on
 
 Superseded-PR closure proof (`scripts/ci/pr_closure/`, zero approval #8818) additionally proves, in `bundle_mechanical` after archived/moved-evolved/main-absorbed and before the generated discard exception: (1) successor-evolved added-lines — a merged successor touched the file and every substantive old added line is covered in the successor merge tree (exact multiplicity vs old head, import-by-symbol, census key, site-keyed count closing; removed lines not judged because composed delta retained successor/main evolution; deletion-only delta never qualifies; sensitive paths never qualify on absent symbols or obsolete-import); and (2) stale-base main-absorbed — the old-head blob is a historical blob on main for the same path (ancestor history of the current main sha) and current main carries a different, evolved blob at that path. Anything else remains an `obsolete-generated` discard exception, fail closed with the exact remainder named. Motivated by #8070 reopening after successor #8763 merged: 281 discard exceptions, census 92 historical-blob and 189 composed successor delta.
 
-Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
+Docker build gate (#8548): required `Docker image build (compose)` CI job wired into the `Test & Build (Node 22) [PROD]` aggregator, parameters in `config/ci/quality-gates.json` `ci.docker`; staged workflow `docs/ci-staged/ci-8548-docker-build.yml` pending owner GUI install to `.github/workflows/ci.yml`.
 
 Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also proves `main-absorbed` when every substantive old added line was present at the same path in current main ancestor history (first-parent merge diffs) or is covered in current main (exact/import/census), and current main evolved to a different blob. Never-on-main added lines, deletion-only delta, absent current main, unknown history, and sensitive absent-import outcomes fail closed. #8070 remainder after #8882: 190 discard exceptions.
 
@@ -1672,7 +1681,7 @@ No QA command masks failure (`|| true` is banned in `qa:*` scripts).
 Spectral lints the generated OpenAPI document
 (`src/generated/openapi/platformV2.json`, emitted by the one operations
 generator and drift-checked by `gen:check`) at error severity;
-warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
+warnings are named residue shrinking as definitions complete. Raw Spectral output is never stored: `scripts/supraops/spectral-summary.mjs` aggregates errors/warnings by rule into `src/generated/qa/spectral-summary.json` (generated QA home, all QA reports there), uploaded as a CI artifact with retention from `config/ci/quality-gates.json` `ci.artifactRetentionDays`; parameters externalized in `ci.spectral`, errors gate, warnings ratchet down derived from the previous committed summary with delta-only output, no manual pin.
 Size-limit (`@size-limit/file`) measures the built `dist/assets/*.js`
 brotlied against the 5 MB limit; missing dist fails coded
 `QA_SIZE_DIST_MISSING`. Stryker mutation runs scoped to the dedicated

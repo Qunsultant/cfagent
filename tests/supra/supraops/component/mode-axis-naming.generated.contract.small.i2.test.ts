@@ -82,7 +82,7 @@ describe("naming standard: Equity not Stock, one home (#8823)", () => {
   });
 
   it("policy gate cites suprahub-solution, not the archived AIS", () => {
-    const gate = readFileSync("scripts/ci/policy_gate.py", "utf8");
+    const gate = readFileSync("scripts/supraops/verify/policy_gate/checks/check_u_manual_surface.py", "utf8");
     expect(gate).not.toContain("standards/application-integration-standard.md");
     expect(gate).toContain("suprahub-solution.md capability definition");
   });

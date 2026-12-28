@@ -1,50 +1,18 @@
-# Policy Gate — cfagent issue #1487, #2556.
+# Policy Gate — cfagent issue #1487, #2556. Thinned (#8758 slice 3):
+# trigger, permissions, concurrency, env wiring, one entrypoint call.
+# Checks live one per module in scripts/supraops/verify/policy_gate/checks/ (a-aa);
+# thresholds in config/ci/policy-gate.json.
 #
-# WHAT: turns gitops policy that is otherwise only prose into a required
-# check. A PR merges only if it carries (a) a linked issue, (b) a §21
-# lane label, (c) an agent hashtag, (d) a CHANGELOG entry under
-# ## [Unreleased], and (h, gitops §23) the §9 process-documentation
-# checklist line ("Process documentation impact:") in the PR body.
-# A PR that skips any of these fails here even when every test is
-# green. Check (h) lives in scripts/ci/policy_gate.py with (a)-(g);
-# this workflow only invokes it, and its job name is unchanged so
-# the ruleset's required checks are untouched.
-#
-# WHY: verified 2026-10-25, the Jules PRs #1006, #1021, #1028, #1061,
-# and #1137 each merged with zero labels and no agent hashtag, and
-# #1137 with zero issue refs. They landed via merged PRs, not direct
-# pushes — the gap was the missing gates, not a bypassed branch rule.
-# Shared-account attribution makes this worse: PR user is OpenAIMP
-# for every lane, so the label and hashtag are the attribution.
-#
-# HOW: deterministic and fast. Issue, label, and hashtag come from
-# the pull_request event context (no API calls). The CHANGELOG check
-# diffs the PR head against the merge base and requires an added
-# line inside the ## [Unreleased] section. No secrets, no network
-# beyond the checkout.
-#
-# CONTROL INTEGRITY (#2556): the policy evaluator is always executed
-# from the trusted origin/main base branch rather than the candidate PR
-# tree, preventing candidate modifications from altering their own gate.
-#
-# The active protectmain ruleset requires the "Policy Gate" job. Draft and
-# workflow-changing PRs run through the
-# same policy checks as every other PR.
+# CONTROL INTEGRITY (#2556): the evaluator package + config are always
+# extracted from the trusted origin/main base branch, never the
+# candidate PR tree, so a PR cannot alter its own gate. Job name is
+# unchanged so the ruleset's required checks are untouched.
 
 name: Policy Gate
 
 on:
   pull_request:
-    types:
-      [
-        opened,
-        synchronize,
-        reopened,
-        ready_for_review,
-        labeled,
-        unlabeled,
-        edited,
-      ]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
     branches: [main]
   merge_group:
 
@@ -53,20 +21,12 @@ permissions:
   pull-requests: read
 
 concurrency:
-  # A pull_request update or merge_group entry is one subject. Stale runs for
-  # the same subject cancel, but unrelated PR or merge-group runs do not.
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || 'other' }}
   cancel-in-progress: true
 
 jobs:
   policy-gate:
     name: Policy Gate
-    # Only an open PR can be gated. A merged or closed PR has its changes in
-    # `main` already, so the diff these checks read is empty and (d) CHANGELOG
-    # fails even though the gate passed before the merge — an `edited` event on
-    # a merged PR body (GitHub allows it) manufactured exactly that false red
-    # on #2272. Skipping closed PRs keeps the merged record equal to the gate
-    # that actually gated the merge.
     if: github.event_name == 'merge_group' || github.event.pull_request.state == 'open'
     runs-on: ubuntu-24.04
     steps:
@@ -75,7 +35,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch base branch for CHANGELOG comparison & trusted evaluator (#2556)
+      - name: Fetch base branch for trusted evaluator (#2556)
         run: git fetch origin main
 
       - name: Run policy gate from trusted base (#2556)
@@ -85,17 +45,15 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
-          # Trusted copy: evaluator plus its policy_gate submodules
-          # recursively from origin/main, not only policy_gate.py, so
-          # imports cannot resolve to candidate-PR code. The package
-          # check is the bootstrap for the PR that first lands it on
-          # main; thereafter it is always extracted.
-          trusted_dir="$(mktemp -d)"
-          git archive origin/main scripts/ci/policy_gate.py | tar -x -C "$trusted_dir"
-          if git cat-file -e origin/main:scripts/supraops/verify/policy_gate 2>/dev/null; then
-            git archive origin/main scripts/supraops/verify/policy_gate | tar -x -C "$trusted_dir"
+          mkdir -p /tmp/trusted-policy-gate
+          if git cat-file -e origin/main:scripts/supraops/verify/policy_gate/__main__.py 2>/dev/null; then
+            git archive origin/main scripts/supraops/verify/policy_gate scripts/ci/shared config/ci | tar -x -C /tmp/trusted-policy-gate
+            python3 /tmp/trusted-policy-gate/scripts/supraops/verify/policy_gate/__main__.py --base origin/main --head HEAD
+          else
+            # Bootstrap (#8758 slice 3): package not on main yet; trusted
+            # pre-slice evaluator from main, behavior-identical verdicts.
+            git archive origin/main scripts/ci/policy_gate.py scripts/ci/policy_gate | tar -x -C /tmp/trusted-policy-gate
+            PYTHONPATH="/tmp/trusted-policy-gate/scripts/ci${PYTHONPATH:+:$PYTHONPATH}" python3 /tmp/trusted-policy-gate/scripts/ci/policy_gate.py --base origin/main --head HEAD
           fi
-          PYTHONPATH="$trusted_dir/scripts/supraops/verify${PYTHONPATH:+:$PYTHONPATH}" python3 "$trusted_dir/scripts/ci/policy_gate.py" --base origin/main --head HEAD
-
       - name: Baseline regen gate (#8399)
         run: node scripts/data/regenerate-baseline.mjs --check --base origin/main

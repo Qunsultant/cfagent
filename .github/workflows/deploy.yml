@@ -78,7 +78,7 @@ jobs:
           fetch-depth: 0
           sparse-checkout: |
             src/config/environment.config.json
-            config/quality-gates.json
+            config/ci/quality-gates.json
 
       - name: Read release parameters and verify release gate
         id: read-env
@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CFG=config/quality-gates.json
+          CFG=config/ci/quality-gates.json
           # JSON is the single source for CI/release parameters/defaults.
           # Deployment must stay disabled: fail named if config ever tries
           # to enable it here (owner: Docker only, deploy paused).
@@ -732,7 +732,7 @@ jobs:
           # Curated entries on top, generated commits below, changelog link last.
           # Composition lives in the script (not inline bash) so section matching
           # and ordering are pinned by tests/release_notes_script.test.ts.
-          node scripts/ci/release-notes.mjs \
+          node scripts/ci/reporting/release-notes.mjs \
             --tag "$RELEASE_TAG" \
             --changelog CHANGELOG.md \
             --generated "$generated" \

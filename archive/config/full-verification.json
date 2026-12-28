@@ -1,5 +1,5 @@
 {
-  "_superseded-by": "config/quality-gates.json",
+  "_superseded-by": "config/ci/quality-gates.json",
   "steps": [
     {
       "id": "policy",
