@@ -81,9 +81,10 @@ describe("SupraDoc fetch by key (#5828)", () => {
           ? { bytes: new Uint8Array([1, 2]), fileName: "options.xlsx" }
           : null,
     };
-    await expect(
-      fetchSupraDocArtifactByKey(deps, "options:xlsx:abc"),
-    ).resolves.toEqual({ bytes: new Uint8Array([1, 2]), fileName: "options.xlsx" });
+    await expect(fetchSupraDocArtifactByKey(deps, "options:xlsx:abc")).resolves.toEqual({
+      bytes: new Uint8Array([1, 2]),
+      fileName: "options.xlsx",
+    });
     await expect(fetchSupraDocArtifactByKey(deps, "missing")).resolves.toBeNull();
   });
 
@@ -102,9 +103,7 @@ describe("SupraDoc fetch by key (#5828)", () => {
   });
 
   it("reads null (never throws) when the bucket is unbound", async () => {
-    await expect(
-      fetchSupraDocArtifactByKey({ env: {} }, "screener:pdf:a"),
-    ).resolves.toBeNull();
+    await expect(fetchSupraDocArtifactByKey({ env: {} }, "screener:pdf:a")).resolves.toBeNull();
   });
 });
 
@@ -219,10 +218,7 @@ describe("screener doors (#5828)", () => {
     expect(xlsx.key).toMatch(/^options:xlsx:/);
     const csv = await d.generateAndStoreOptionsCsv(optionResult);
     expect(csv.key).toMatch(/^options:csv:/);
-    expect(put.map((p) => p.latestKey)).toEqual([
-      "options:latest.xlsx",
-      "options:latest.csv",
-    ]);
+    expect(put.map((p) => p.latestKey)).toEqual(["options:latest.xlsx", "options:latest.csv"]);
   });
 
   it("stores the strategy report pdf/xlsx/csv with per-format outcomes", async () => {
@@ -266,16 +262,12 @@ describe("screener doors (#5828)", () => {
     const { doors: d } = doors("alice");
     await expect(d.sweepStaleScreenerTasks()).resolves.toHaveLength(1);
     await expect(d.pruneExpiredScreenerTasks()).resolves.toEqual(["t8"]);
-    await expect(
-      d.chargeScreenQuota({ runId: "run-1" }),
-    ).resolves.toBeUndefined();
+    await expect(d.chargeScreenQuota({ runId: "run-1" })).resolves.toBeUndefined();
   });
 
   it("D1 readers fail closed by name when AGENT_DB is unbound", async () => {
     const d = createScreenerDoors({});
-    await expect(d.getLatest("alice")).rejects.toThrow(
-      /SUPRADOC_NOT_CONFIGURED.*AGENT_DB/,
-    );
+    await expect(d.getLatest("alice")).rejects.toThrow(/SUPRADOC_NOT_CONFIGURED.*AGENT_DB/);
     await expect(d.listScreenerTasks("alice")).rejects.toThrow(/AGENT_DB/);
   });
 });

@@ -17,10 +17,7 @@
       "name": "generated valid case 1",
       "input": {
         "operation": "index.refresh_listings",
-        "indices": [
-          "generated",
-          "generated"
-        ]
+        "indices": ["generated", "generated"]
       }
     },
     {
@@ -29,10 +26,7 @@
       "name": "generated valid case 2",
       "input": {
         "operation": "index.refresh_listings",
-        "indices": [
-          "generated",
-          "generated"
-        ]
+        "indices": ["generated", "generated"]
       }
     },
     {
@@ -49,10 +43,7 @@
       "name": "generated valid case 4",
       "input": {
         "operation": "index.refresh_holdings",
-        "indices": [
-          "generated",
-          "generated"
-        ],
+        "indices": ["generated", "generated"],
         "adapterKind": "wikipedia"
       }
     },
@@ -62,9 +53,7 @@
       "name": "generated valid case 5",
       "input": {
         "operation": "index.refresh_holdings",
-        "indices": [
-          "generated"
-        ]
+        "indices": ["generated"]
       }
     },
     {
@@ -73,10 +62,7 @@
       "name": "generated valid case 6",
       "input": {
         "operation": "index.refresh_holdings",
-        "indices": [
-          "generated",
-          "generated"
-        ]
+        "indices": ["generated", "generated"]
       }
     },
     {
@@ -85,10 +71,7 @@
       "name": "generated valid case 7",
       "input": {
         "operation": "index.refresh_holdings",
-        "indices": [
-          "generated",
-          "generated"
-        ]
+        "indices": ["generated", "generated"]
       }
     },
     {
@@ -1582,9 +1565,7 @@
       "expected": "deny"
     }
   ],
-  "invariantViolations": [
-    "get /api/v2/screener/runs: duplicate declaration"
-  ],
+  "invariantViolations": ["get /api/v2/screener/runs: duplicate declaration"],
   "missingSecurityMetadata": [
     "post /api/v2/tap/api_tap_index_list_refresh: missing persona",
     "post /api/v2/tap/api_tap_index_list_refresh: missing audience",
