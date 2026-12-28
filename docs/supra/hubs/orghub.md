@@ -95,3 +95,77 @@ test) and consumes the register census when it lands:
 3. **One-Way: one agent surface per capability** — every agent operation
    has a deterministic API/MCP door (suprahub-SW-15). Value: anything an
    agent can do, done without the agent.
+
+## 6. Dashboarding, reporting, and organisational performance
+
+OrgHub (CEO) owns dashboarding, reporting, and organisational performance
+platform-wide: definition, composition, publication, and archive. Capability
+owners own their measures and evidence; OrgHub owns the one dashboard, the
+one scorecard, and the archive. SupraIVV proves, SupraAud verdicts, SupraRec
+records, and SupraLin observes; none is a second dashboard. Terminology is
+governed by `docs/architecture/foundations/terminology/README.md`.
+
+### 6.1 Archive
+
+Every dashboard report is archived immutably on publication: dated snapshot,
+source queries, definitions version, data as-of time, and preparer mechanism.
+The archive is append-only and retrievable by date, capability, hub, and
+C-suite. Nothing is overwritten; a correction is a new archived report
+superseding the prior, linked both ways.
+
+### 6.2 Identity completion and optimisation per capability
+
+Per capability: identity (name, owner, hub, definition home), completion
+against end state (definition, generation, surfaces, consumers rerouted,
+legacy archived zero-live, live proof), and optimisation (conformance,
+compliance, convergence, duplication removed, cost, latency, reliability).
+Status is evidence-derived, never asserted. The capability count home is
+`docs/supra/suprahub.md`; reconciliation of the recorded total remains an
+open document-control item until that home is updated.
+
+### 6.3 Performance framework
+
+Layered, one measures registry: ISO/IEC 38500 principles; COBIT 2019
+objectives (EDM, APO, BAI, DSS, MEA) mapped to hubs; Balanced Scorecard
+executive perspectives (financial, customer, internal process, learning and
+growth); quarterly OKRs; monthly operational-excellence review; annual
+self-assessment. Measures hierarchy: goal, critical success factor, OKR,
+key goal indicator, key performance indicator, key risk indicator, service
+level indicator, service level objective, service level agreement, error
+budget. Every measure carries definition, formula, source, cadence, owner,
+baseline, target, threshold, and archived series. No orphan metric; no
+measure without the decision it informs. Unknown values are reported as
+not recorded, never estimated.
+
+### 6.4 Cadence and reduction
+
+Daily: deprecated-surface and terminology census counts must fall or hold
+at zero; any increase is a defect. Monthly: operational-excellence scorecard
+(the existing COBIT balanced scorecard mechanism in
+`docs/operations/cobit-balanced-scorecard.md`, evolved in place, never
+duplicated). Quarterly: OKR review per hub and C-suite. Annually:
+organisational-excellence self-assessment and framework review.
+
+Baseline (2026-12-28, production): 957 documents, 3,221 `src/` files,
+2,822 `tests/` files; deprecated live occurrences (documents / `src/` /
+`tests/`): door terminology 2,568 / 3,400 / 2,478 with 32 structural
+directories and 154 files; NLQ 492 / 1,202 / 1,084; merge window 53
+documents; manual pin 27 / 3 / 64. Targets: shrink-only daily, zero live
+at end state, census proof that zero stays zero.
+
+### 6.5 C-suite performance
+
+Per C-suite (CEO, CBO, CPO, COO, CTO, CDO, CAIO, CFO, CLO, CIO, CISO), one
+comparable template: goals and OKRs, capability identity completion and
+optimisation, conformance and compliance, convergence, reliability
+(SLI/SLO/error budget), delivery (open pull requests to zero, cycle time,
+first-attempt merge), quality (escaped defects, reopened closures), risk
+and compliance, and cost. Evidence-linked throughout.
+
+### 6.6 Existing mechanism
+
+The COBIT balanced scorecard definition, its monthly workflow, and its
+collector script are the existing mechanism. OrgHub evolves that one
+mechanism: daily census, monthly scorecard, quarterly OKRs, annual
+assessment, capability and C-suite sections, and archived dated snapshots.
+No second dashboard, script, or workflow.
