@@ -53,7 +53,8 @@ test.describe("equityhub journey (#8800)", () => {
     await page.goto(`${base}/?tab=stock-screener-v2`);
     const run = page.getByRole("button", { name: /run/i }).first();
     await expect(run).toBeVisible();
-    await run.click();
+    await run.click(); // checkout email after run
+    const email2 = page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if (await email2.isVisible().catch(() => false)) { await email2.fill("local_analyst@assurance-test.local"); await run.click(); }
     const outcome = page.getByText(/scanned|error|credit|subscribe/i).first();
     await expect(outcome).toBeVisible({ timeout: 120_000 });
     const text = (await outcome.textContent()) ?? "";
