@@ -1,0 +1,2 @@
+# Deprecated 2026-12-28: staged Docker build workflow archived; superseded by .github/workflows/ci.yml (docker-build job, #8548). Original: docs/ci-staged/ci-8548-docker-build.yml
+
