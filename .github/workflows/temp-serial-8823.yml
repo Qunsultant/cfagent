@@ -16,15 +16,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect auth door signatures
+      - name: Land 8970 and read seeds auth
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
-          for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; gh pr checks $n 2>&1 | head -n 40; done
-          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          ls src/supra/suprasec src/supra/suprasec/doors
+          gh pr merge 8970 --squash; echo merge8970=$?
+          for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title,mergedAt; done
+          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD" main; git checkout -B "$HEAD" "origin/$HEAD"
+          echo '==seeds index=='; cat src/supra/suprasec/seeds/index.ts
+          echo '==auth door=='; cat src/supra/suprasec/doors/auth.ts
           echo '==resolveApiCaller=='; cat src/supra/suprasec/doors/resolveApiCaller.ts
-          echo '==auth head=='; sed -n '1,220p' src/supra/suprasec/auth.ts 2>/dev/null || find src/supra/suprasec -maxdepth 2 -type f -name '*.ts' -exec echo {} \;
       - name: Publish summary
         if: always()
         run: |
