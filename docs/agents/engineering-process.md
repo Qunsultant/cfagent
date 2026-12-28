@@ -366,3 +366,18 @@ generated-catalogue, framework-not-custom, generated-or-goes, and
 APIs-matter rules from the owner; shard comment-out and retirement
 programme from the CTO lane; the worked example and interim adoption
 from the CBO lane.
+
+## Capability ownership — no change without the owner (owner ruling 2026-12-28)
+
+Incident: `*_legacy` seed tables introduced in #8763 outside the data-layer
+owner's design broke Docker DB evolution platform-wide. This must not recur.
+
+1. SupraReg registers one owner lane per capability, table and path.
+2. Nobody changes a capability they do not own. Cross-owner work is split
+   per owner, or the owning lane co-authors and ACKs on the PR.
+3. Policy Gate enforces mechanically: diff paths map to registered owners;
+   a non-owner change without owner ACK fails CI. Unregistered path fails —
+   register first. Planted non-owner change must fail (proof in gate PR).
+4. Data layer: no legacy/scratch tables, no data migration, canonical seed
+   only, one declarative baseline/fingerprint, wipe-volume regeneration
+   proven in CI. Symptom fixes are prohibited; mechanism fixes only.
