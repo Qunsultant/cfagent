@@ -17,16 +17,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: v21 prettier changed files both PRs
+      - name: v22 restore generated pre-prettier
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v21 ==' | tee /tmp/key.txt
+          echo '== v22 ==' | tee /tmp/key.txt
+          gh pr checks 8970 >>/tmp/key.txt 2>&1
           H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
           git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
-          npm ci --ignore-scripts >>/tmp/key.txt 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
-          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; git merge --no-edit origin/main >>/tmp/key.txt 2>&1; echo "merge_$1_rc=$?" >>/tmp/key.txt; for f in $(git diff --name-only --diff-filter=U); do case "$f" in docs/*|config/*|changelog.d/*|CHANGELOG.md|tests/*|*census*|*baseline*|.gitignore) git checkout --theirs -- "$f" 2>/dev/null;; *) git checkout --ours -- "$f" 2>/dev/null;; esac; git add -A "$f" 2>/dev/null; done; git ls-files -z | grep -zE '(^|/)\.env($|\.)|(^|/)test-results/' | grep -zvE '\.example$' | xargs -0 -r git rm -q --cached --ignore-unmatch >>/tmp/key.txt 2>&1; if [ -f .git/MERGE_HEAD ]; then git commit --no-edit >>/tmp/key.txt 2>&1; echo "merge_commit_$1_rc=$?" >>/tmp/key.txt; fi; git diff --name-only origin/main...HEAD > /tmp/changed.txt; cat /tmp/changed.txt >>/tmp/key.txt; xargs -r -a /tmp/changed.txt npx prettier --config config/prettierrc.json --ignore-path config/prettierignore --write >>/tmp/key.txt 2>&1; echo "prettier_$1_rc=$?" >>/tmp/key.txt; git add -A; git diff --cached --stat | tail -5 >>/tmp/key.txt; if ! git diff --cached --quiet; then git commit -m "style: prettier changed files (#$1)" >>/tmp/key.txt 2>&1; fi; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; gh pr view $1 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt 2>&1; done
-          { echo '## v21 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; git diff --stat origin/main...HEAD | tail -25 >>/tmp/key.txt; STYLE=$(git log --grep='style: prettier changed files' --format=%H -1); echo "style_commit=$STYLE" >>/tmp/key.txt; if [ -n "$STYLE" ]; then git checkout "$STYLE^" -- src/generated tests 2>>/tmp/key.txt; fi; git add -A src/generated tests 2>/dev/null; if ! git diff --cached --quiet; then git commit -m "revert: restore generated files pre-prettier (#$1)" >>/tmp/key.txt 2>&1; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; else echo "no_generated_revert_$1" >>/tmp/key.txt; fi; git diff --stat origin/main...HEAD | tail -5 >>/tmp/key.txt; done
+          { echo '## v22 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
