@@ -56,7 +56,7 @@ import {
   DO_DML_CATALOGUE,
   validateDoDmlEntry,
   type DoDmlCatalogueEntry,
-} from "../src/data/schemaComponent/doDmlCatalogue";
+} from "../archive/src/data/schemaComponent/doDmlCatalogue.deprecated";
 import { DO_DML_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doDmlEntries";
 import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
 import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";

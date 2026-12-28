@@ -50,7 +50,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DO_DML_CATALOGUE } from "../src/data/schemaComponent/doDmlCatalogue";
+import { DO_DML_CATALOGUE } from "../archive/src/data/schemaComponent/doDmlCatalogue.deprecated";
 
 const DO_DIR = "src/data";
 
