@@ -232,13 +232,13 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 122. Documents listed in folder indexes: 821.
+Folders: 123. Documents listed in folder indexes: 833.
 
 | Folder | Documents | Index |
 |---|---:|---|
 | docs/ | 0 | [index.md](index.md) |
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
-| docs/agents/ | 16 | [agents/index.md](agents/index.md) |
+| docs/agents/ | 17 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
 | docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
@@ -357,6 +357,7 @@ Folders: 122. Documents listed in folder indexes: 821.
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
 | docs/supra/ | 41 | [supra/index.md](supra/index.md) |
 | docs/supra/hubs/ | 9 | [supra/hubs/index.md](supra/hubs/index.md) |
+| docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
 | docs/supra/supraways/ | 34 | [supra/supraways/index.md](supra/supraways/index.md) |
 
 <!-- END GENERATED DOCUMENT INDEX (#8051) -->
