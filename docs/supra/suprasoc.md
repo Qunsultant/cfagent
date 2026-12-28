@@ -187,3 +187,6 @@ Prettier format fixed on changed files; required checks re-triggered for serial 
 Generated files restored pre-prettier; required checks re-triggered for serial enroll (#8954).
 AgenticPayments restored from main for Policy Gate; checks re-triggered (#8954).
 ReferralTrial import path fixed to suprasoc core; checks re-triggered (#8954).
+
+Serial landing note: #8970 before #8989 (v27).
+
