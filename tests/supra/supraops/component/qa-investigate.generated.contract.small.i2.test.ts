@@ -20,7 +20,7 @@ vi.mock("ai", async (importOriginal) => {
 });
 
 import { generateText } from "ai";
-import { investigateQAFailure } from "../../../../src/qa/investigate";
+import { investigateQAFailure } from "../../../../src/supra/supraops/qa/investigate";
 import { MODEL_CHAINS } from "../../../../src/models/router";
 
 const generateTextMock = vi.mocked(generateText);

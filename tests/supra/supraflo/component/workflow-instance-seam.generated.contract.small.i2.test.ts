@@ -1,3 +1,4 @@
+// @generated Generation: generated workflow-instance-seam contract retired equivalent manual test tests/workflow_instance_seam_2989.test.ts moved same PR (#8988); titles/assertions preserved, payment instance-id derivation cases added
 /**
  * Issue #2989 — the ONE seam for Cloudflare workflow instance starts.
  *
@@ -20,8 +21,8 @@ import {
   resolveWorkflowRunId,
   startManagedWorkflowInstance,
   type ManagedWorkflowBinding,
-} from "../src/supra/supraflo/adapters/workflowInstanceSeam";
-import { WorkflowError } from "../src/supra/supraflo/ports/workflowPorts";
+} from "../../../../src/supra/supraflo/adapters/workflowInstanceSeam";
+import { WorkflowError } from "../../../../src/supra/supraflo/ports/workflowPorts";
 
 type InstanceStub = {
   id: string;
@@ -183,5 +184,75 @@ describe("workflow run-id resolution (#2989)", () => {
   it("a stored run id wins over the derived id; absent → derived", () => {
     expect(resolveWorkflowRunId("screen-fallbackhex", "screen-abc")).toBe("screen-fallbackhex");
     expect(resolveWorkflowRunId(undefined, "screen-abc")).toBe("screen-abc");
+  });
+});
+
+import {
+  buildPaymentWorkflowParams,
+  deliverPaymentApprovalViaHost,
+  deliverPaymentVerifiedViaHost,
+  paymentWorkflowInstanceId,
+  startPaymentWorkflowViaBinding,
+  type PaymentWorkflowBinding,
+  type PaymentWorkflowHost,
+} from "../../../../src/supra/supraflo/ports/paymentWorkflowSubmission";
+import type { WorkflowJobCommand } from "../../../../src/supra/supraflo/ports/workflowPorts";
+
+describe("payment workflow instance id derivation #8988", () => {
+  const command: WorkflowJobCommand = {
+    jobId: "screener:manual:NASDAQ100:2026-12-27T20:17:09.000Z",
+    type: "run-screen",
+    source: "test",
+    trigger: "manual",
+    userLogin: "u1",
+    shards: [],
+    role: "parent",
+  };
+  const input = {
+    runRequestId: command.jobId,
+    family: "stock" as const,
+    trigger: "manual" as const,
+    tenantId: "t1",
+    userId: "u1",
+    email: "u1@example.com",
+    account: { tenantId: "t1" } as never,
+    screenerCommand: command,
+  };
+
+  it("derives a provider-safe instance id for colon/ISO run ids", async () => {
+    const derived = paymentWorkflowInstanceId(input.runRequestId);
+    expect(derived).toMatch(/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/);
+    expect(derived.startsWith("pay-")).toBe(true);
+    expect(paymentWorkflowInstanceId(derived)).toBe(derived);
+    expect(paymentWorkflowInstanceId("run-1")).toBe("run-1");
+    const longId = `screener:manual:${"X".repeat(200)}:2026-12-27T20:17:09.000Z`;
+    expect(paymentWorkflowInstanceId(longId)).toMatch(/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/);
+    expect(paymentWorkflowInstanceId(longId)).toBe(paymentWorkflowInstanceId(longId));
+    const created: Array<{ id: string; params: unknown }> = [];
+    const binding: PaymentWorkflowBinding = {
+      create: async (options) => {
+        if (!/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/.test(options.id)) {
+          throw new Error("(instance.invalid_id) Instance has invalid id");
+        }
+        created.push(options);
+        return { id: options.id };
+      },
+      get: async () => ({}),
+    };
+    const params = buildPaymentWorkflowParams(input);
+    const out = await startPaymentWorkflowViaBinding(binding, params);
+    expect(out.workflowId).toBe(derived);
+    expect(created[0].id).toBe(derived);
+    expect((created[0].params as { runRequestId: string }).runRequestId).toBe(input.runRequestId);
+    const sent: string[] = [];
+    const host: PaymentWorkflowHost = {
+      runWorkflow: async () => ({ id: derived }),
+      sendWorkflowEvent: async (_binding, workflowId) => {
+        sent.push(workflowId);
+      },
+    };
+    await deliverPaymentVerifiedViaHost(host, input.runRequestId, { sessionId: "cs_1" });
+    await deliverPaymentApprovalViaHost(host, derived, { approved: true });
+    expect(sent).toEqual([derived, derived]);
   });
 });

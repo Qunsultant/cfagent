@@ -24,7 +24,7 @@ import {
   closingComment,
   parseClosingRefs,
   reconcileClosingRefs,
-} from "../scripts/ci/enrollment/close-issues.mjs";
+} from "../../../../scripts/ci/enrollment/close-issues.mjs";
 
 const REPO = "Qunsultant/cfagent";
 

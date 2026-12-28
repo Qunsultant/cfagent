@@ -67,7 +67,7 @@ import {
   buildPaymentWorkflowParams,
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
-} from "./paymentWorkflowSubmission";
+} from "../supra/supraflo/ports/paymentWorkflowSubmission";
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
 import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
@@ -325,7 +325,7 @@ export interface PaidScreenSubmissionInput {
 /**
  * Build the payment-workflow params for one paid screen, via the existing
  * caller seam (tenant mismatch and missing identity still throw there).
- * The runRequestId becomes the payment workflow instance id, so a retried
+ * paymentWorkflowInstanceId(runRequestId) is the payment workflow instance id (#8988), so a retried
  * submission adopts the existing instance instead of double-starting.
  * Issue #2373 (S1b): the email is the checkout contact, not identity —
  * a submission with no email builds; the gate demands one only when a

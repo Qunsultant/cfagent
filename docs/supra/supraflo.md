@@ -155,6 +155,12 @@ sequenceDiagram
 - **Execution tree and ids:** [`supraflo-exe.md`](supraflo-exe.md) — one tree
   per run, colon-segment ids, stage identity from the platform execution-tree
   convention.
+  Provider instance ids are never a raw colon-segment job/run id:
+  every start derives through the one `workflowInstanceIdForJob`
+  derivation (`screen-` for screener jobs, `pay-` via
+  `paymentWorkflowInstanceId` for payment runs, #8988; already-safe
+  payment run ids address themselves), and delivery/status/ownership
+  reads map through the same derivation.
 - **Exec modes** have four axes — concurrency, pacing, delivery, shape — set at
   the definition root and overridable per node
   (`src/services/jobPipelineConfig.ts`). The named operating-pattern catalogue

@@ -385,7 +385,7 @@ describe("handleQAFailure disposition (#2439)", () => {
     expect(src).toContain("DEPRECATED");
     expect(src).toMatch(/superseded by/);
     expect(src).toContain("scripts/qa/smoke/qa-smoke.mjs");
-    expect(src).toContain("src/qa/investigate.ts");
+    expect(src).toContain("src/supra/supraops/qa/investigate.ts");
   });
 
   it("no production caller exists — any future wiring must update the disposition deliberately", () => {

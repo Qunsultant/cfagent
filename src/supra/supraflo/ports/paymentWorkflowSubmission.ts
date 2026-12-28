@@ -2,7 +2,7 @@
  * Payment workflow submission — the OrchestratorAgent caller seam
  * (Goal 1 Phase 2, #2014, operational wiring).
  *
- * Mirrors src/services/goalScreenWorkflowSubmission.ts, but for money:
+ * Mirrors the goal screen workflow submission seam, but for money:
  * the caller (a screener route or the schedule service) already built
  * the screener command; this seam only wraps it in a payment workflow
  * start. It does NOT start a screener, does NOT extend
@@ -17,8 +17,9 @@
  * the orchestrator/scheduler before creating work, not by this seam.
  *
  * Two start paths, both documented in the repo:
- *   - Binding path (screener-style): env.PAYMENT_WORKFLOW.create()
- *     with { id, params }. The instance id is the runRequestId, so
+ *   - Binding path (screener-style): PAYMENT_WORKFLOW binding create()
+ *     with { id, params }. The instance id is
+ *     paymentWorkflowInstanceId(runRequestId) (#8988), so
  *     a retried start adopts the same instance instead of charging
  *     twice — the gate is idempotent on runRequestId regardless.
  *   - Host-agent path (trade-style, cfpay.md): a host agent with
@@ -56,13 +57,40 @@
  *     the workflow itself already started it via the port.
  */
 
-import type { CommercialAccount } from "../services/cfpayMonetization";
-import type { JobRunTrigger } from "../data/jobRunRecordPorts";
-import type { PaymentWorkflowEventParams } from "../supra/supraflo/adapters/paymentWorkflow";
-import { startManagedWorkflowInstance } from "../supra/supraflo/adapters/workflowInstanceSeam";
-import type { WorkflowJobCommand } from "../supra/supraflo/ports/workflowPorts";
+import type { CommercialAccount } from "../../../services/cfpayMonetization";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import type { NativeCommercialAccount } from "../../../services/nativeMonetization";
+import type { PaymentWorkflowParams } from "../../../workflows/paymentWorkflowFlow";
+import { startManagedWorkflowInstance } from "../adapters/workflowInstanceSeam";
+import { workflowInstanceIdForJob, type WorkflowJobCommand } from "./workflowPorts";
 
 export const PAYMENT_WORKFLOW_BINDING = "PAYMENT_WORKFLOW" as const;
+
+/** Workflow payload: ids + caller-supplied account + caller-built screener command. */
+export interface PaymentWorkflowEventParams extends PaymentWorkflowParams {
+  account: NativeCommercialAccount;
+  screenerCommand: WorkflowJobCommand;
+}
+
+/**
+ * Issue #8988: the ONE payment instance-id derivation. A
+ * runRequestId that is already a provider-safe instance id
+ * (<=100 chars of [A-Za-z0-9_-], first char not '-') is its
+ * own instance id, so in-flight/recorded ids keep addressing
+ * the same instance. An unsafe id (manual/goal screener ids
+ * are colon/ISO keys) derives deterministically through the
+ * SupraFlo workflowInstanceIdForJob derivation under the
+ * pay- prefix. Idempotent: a derived id is safe, so mapping
+ * it again returns it unchanged — start, event delivery,
+ * status and ownership reads all address one instance, and
+ * a retry adopts instead of double-charging. The raw
+ * runRequestId still rides params verbatim as the gate
+ * idempotency key.
+ */
+export function paymentWorkflowInstanceId(runRequestId: string): string {
+  if (/^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$/.test(runRequestId)) return runRequestId;
+  return workflowInstanceIdForJob("pay", runRequestId);
+}
 
 export interface PaymentWorkflowSubmissionInput {
   runRequestId: string;
@@ -146,8 +174,9 @@ export async function startPaymentWorkflowViaBinding(
     );
   }
   // Issue #2409 (G6): create-or-adopt via the ONE seam
-  // (workflowInstanceSeam, no fallback — the run-request id IS
-  // the instance id, so there is no second id to fall back to).
+  // (workflowInstanceSeam, no fallback — the instance id is
+  // paymentWorkflowInstanceId(runRequestId) (#8988), derived
+  // deterministically, so there is no second id to fall back to).
   // The Workflows binding errors when the instance id is already
   // taken, so a retried submission whose first create actually
   // landed (e.g. the caller timed out waiting) would fail here
@@ -160,7 +189,7 @@ export async function startPaymentWorkflowViaBinding(
   // create error — a genuine provider outage must stay loud,
   // never be masked as an adoption.
   const started = await startManagedWorkflowInstance(binding, {
-    id: params.runRequestId,
+    id: paymentWorkflowInstanceId(params.runRequestId),
     params,
   });
   return { workflowId: started.workflowId };
@@ -187,7 +216,7 @@ export async function deliverPaymentApprovalViaHost(
   if (!host || typeof host.sendWorkflowEvent !== "function") {
     throw new Error("Payment workflow host does not support sendWorkflowEvent; approval cannot be delivered.");
   }
-  await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, workflowId, {
+  await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, paymentWorkflowInstanceId(workflowId), {
     type: "approval",
     payload: decision,
   });
@@ -209,7 +238,7 @@ export async function deliverPaymentVerifiedViaHost(
   if (!host || typeof host.sendWorkflowEvent !== "function") {
     throw new Error("Payment workflow host does not support sendWorkflowEvent; verified-payment event cannot be delivered.");
   }
-  await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, workflowId, {
+  await host.sendWorkflowEvent(PAYMENT_WORKFLOW_BINDING, paymentWorkflowInstanceId(workflowId), {
     type: "payment_verified",
     payload: proof,
   });

@@ -378,7 +378,7 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
           { status: 400 }
         );
       }
-      const { investigateQAFailure } = await import("../../qa/investigate");
+      const { investigateQAFailure } = await import("../../supra/supraops/qa/investigate");
       const investigation = await investigateQAFailure(env as any, {
         operation,
         errorClass,

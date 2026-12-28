@@ -455,11 +455,15 @@ export class WorkflowError extends Error {
  * same issue: the hash keeps duplicate-start adoption for long
  * ids, which a fresh random fallback id cannot.)
  */
-export function workflowIdForJob(jobId: string): string {
+export function workflowInstanceIdForJob(prefix: string, jobId: string): string {
   const sanitized = jobId.replace(/[^A-Za-z0-9_-]/g, "-");
-  const short = `screen-${sanitized}`;
+  const short = `${prefix}-${sanitized}`;
   if (short.length <= 100) return short;
-  return `screen-h-${hashJobId(jobId)}`;
+  return `${prefix}-h-${hashJobId(jobId)}`;
+}
+
+export function workflowIdForJob(jobId: string): string {
+  return workflowInstanceIdForJob("screen", jobId);
 }
 
 /** Two-seed FNV-1a over the raw job id → 32 hex chars. */
