@@ -185,3 +185,4 @@ Redeclared generated imports dropped and PR body fields completed; checks re-tri
 Main merged and conflicts resolved; required checks re-triggered for serial enroll (#8954).
 Prettier format fixed on changed files; required checks re-triggered for serial enroll (#8954).
 Generated files restored pre-prettier; required checks re-triggered for serial enroll (#8954).
+AgenticPayments restored from main for Policy Gate; checks re-triggered (#8954).
