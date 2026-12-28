@@ -456,3 +456,11 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
+
+## No data migration (#9035)
+
+Owner ruling 2026-12-28: legacy tables and legacy transforms are
+deleted, never carried forward. Seeding is canonical seed only
+(18 seed sets), history restarts, and Policy Gate check (ab)
+rejects reintroduction and requires an owner-consultation
+reference on capability-touching diffs.

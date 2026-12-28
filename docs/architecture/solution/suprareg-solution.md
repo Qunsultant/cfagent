@@ -108,3 +108,8 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+Legacy deletion (#9035): baseline creates 248 canonical tables,
+legacy 0; existing volumes drop populated `*_legacy` tables in
+apply-baseline recover() with no row transform, journal adopts
+1=1, non-legacy divergence fails closed by name.

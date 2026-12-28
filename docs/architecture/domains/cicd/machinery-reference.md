@@ -638,3 +638,5 @@ Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
 
 - Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).
+
+Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.

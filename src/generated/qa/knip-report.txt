@@ -232,7 +232,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (736)
+Unused exports (733)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -412,7 +412,6 @@ src/data/inMemoryJobPipelineAdapter.ts: InMemoryJobPipelineStores
 src/data/jobStageEventPorts.ts: JOB_STAGE_EVENTS_TABLE
 src/data/journalPorts.ts: JOURNAL_ACCOUNT_CODES
 src/data/learningsStorePorts.ts: createInMemoryLearningsStore
-src/data/legacySeedTransforms.ts: LEGACY_TRANSFORMS
 src/data/lifecyclePorts.ts: DEFAULT_REFERRAL_EXPIRY_PERIOD_MS, DEFAULT_REFERRAL_TRIAL_PLAN_ID, isEarningVested
 src/data/migrationReconciler.ts: REFERENTIAL_SPINE_MIGRATION_VERSION
 src/data/migrations/index.ts: DRIZZLE_JOURNAL
@@ -555,7 +554,6 @@ src/services/optionsChainJobDefinition.ts: OPTIONS_CHAIN_JOB_KIND, OPTIONS_CHAIN
 src/services/optionsRegenerate.ts: REGENERATE_REQUIRED_FIELDS
 src/services/orderCancellation.ts: cancelScopedOrders
 src/services/outcomeTracking.ts: OUTCOME_TRACKING_TABLE, ensureOutcomeTrackingTable
-src/services/paymentWorkflowSubmission.ts: PAYMENT_WORKFLOW_BINDING
 src/services/payments.ts: WEBHOOK_GATEWAYS
 src/services/platformDomainCommands.ts: computeMemoryReadCapMode
 src/services/portfolioRisk.ts: OPTION_CONTRACT_MULTIPLIER, isOptionPosition
@@ -699,7 +697,7 @@ src/supra/supraflo/core/workflowRunsStageRead.ts: WORKFLOW_RUNS_STAGE_READ_LIMIT
 src/supra/supraflo/core/workflowStageSchedule.ts: resolveWorkflowStage
 src/supra/supraflo/doors/pipelineDispatcher.ts: PIPELINE_DISPATCHER_SEAMS_ENV
 src/supra/supraflo/index.ts: ensureAsyncJobGraphColumns, AsyncJobTenantUnresolvedError, emitOrphanRunSettled, maybeAlertStuckRunning, ASYNC_JOB_MAX_RUNTIME_ENV_VAR, DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS
-src/supra/supraflo/operations.ts: FEED_JOB_SCHEDULE_INVALID, STOCK_STAGE_OPERATION_NAMES, SUPRAFLO_SLUG, floApiNameFor, floMcpNameFor, floOutputSchema, setJobExecutionModeOperation, floOperationByMcpName, SUPRAFLO_CATALOGUE
+src/supra/supraflo/ports/paymentWorkflowSubmission.ts: PAYMENT_WORKFLOW_BINDING
 src/supra/supraflo/ports/stageRunnerPorts.ts: stagePacingTier
 src/supra/supraflo/ports/workflowEventWait.ts: WORKFLOW_WAIT_TIMEOUT_ERROR_NAME, isWorkflowWaitTimeout, waitForWorkflowEvent
 src/supra/supraflo/ports/workflowPorts.ts: DEFAULT_POLL_INTERVAL_MS, WORKFLOW_STEP_MAX_RETRIES, SHARD_DONE_EVENT, MAX_COMMAND_SYMBOLS, MAX_SCREEN_INTENT_CHARS
@@ -969,7 +967,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (740)
+Unused exported types (735)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1176,7 +1174,6 @@ src/data/jobOutcomePorts.ts: JobOutcomeKind, JobOutcomeStatus
 src/data/jobPipelinePorts.ts: JobConcurrencyMode, JobDeliveryMode, JobDurabilityMode, JobPacingMode, JobShapeMode, JobInputsConfig, JobProcessingConfig, JobOutputsConfig, JobDesiredState
 src/data/journalPorts.ts: JournalAccountType, TrialBalanceAccount
 src/data/learningsStorePorts.ts: LearningsStorePort
-src/data/legacySeedTransforms.ts: LegacyTransform, LegacyTransformResult
 src/data/lifecyclePorts.ts: ReferralTrialExtensionStatus, ReferralTrialExtensionPort, NotificationPreferencePort, DigestGuardPort, DigestPassPort
 src/data/meshEvalPorts.ts: MeshEvalOutcome, GoldenObservationOutcome
 src/data/meshProposalPorts.ts: MeshProposalFactValue
@@ -1333,7 +1330,6 @@ src/services/receiptSurface.ts: ReceiptProvenance
 src/services/recommendationBundle.ts: CompositionRepairInput, RepairOption, BundleTrade, OptimizerResult, HedgeOption, BundleAlternative (recommendationBundle)
 src/services/recommendationKernel.ts: KernelProvenance, MinimalEngineLeg, LlmContractDetail, RawOptionsIdeasResponse, WeightsRankDecorator, ComparisonArmConfig
 src/services/recommendationPortfolios.ts: RecommendationSnapshotKind, RecommendationLeg, NetGreeksSnapshot, RecommendationSnapshotLineage
-src/services/referralTrialExtensions.ts: GrantOutcome
 src/services/repairPolicies.ts: RepairLevelMarker
 src/services/repairProposals.ts: RepairStatus, RepairLeg
 src/services/researchDiscovery.ts: DiscoveryRejected
@@ -1620,9 +1616,10 @@ src/supra/supraset/core/settingsContract.ts: SupraSetSettingsWrite
 src/supra/supraset/index.ts: NotificationEvent, NotificationPolicy, ManualDeliveryEnvelope, ManualDeliveryResolution, QuotaSettingsStore, PersonaId, SupraSetSettingFamily, SupraSetSettingsRead, SupraSetSettingsWrite, SettingSeedRow, ManagedSetting, ManagedSettingWrite, ReportDispatchHitl, ReportConfirmationTtl, StockCopilotSettingKey, StockCopilotSettingWrite, StockCopilotSettingRead, HeldCopilotSelection, ResearchConfigShape, ResearchConfigPatch, SupraSetServices, EnvWithAgentDb, SupraSetDoorCatalogue, SupraSetDoorOperation
 src/supra/supraset/ports/settingsStore.ts: SettingSeedRow
 src/supra/suprasoc/core/bizService.ts: BizCopilotTenantToolAction
+src/supra/suprasoc/core/referralTrialExtensions.ts: GrantOutcome
 src/supra/suprasoc/doors/bizCopilotMcpTools.ts: BizCopilotAccountToolAction, BizCopilotChannelToolAction
 src/supra/suprasoc/doors/operations.ts: SocOutput
-src/supra/suprasoc/index.ts: SocDoorOperation, SocMcpCaller, SocOutput, SupraSocDoorContext, ManageTenantsInput, ManageTenantsSeams, SocDoorDeps
+src/supra/suprasoc/index.ts: SocDoorOperation, SocMcpCaller, SocOutput, SupraSocDoorContext, ManageTenantsInput, ManageTenantsSeams, SocDoorDeps, GrantOutcome, GrantTrialExtensionResult, TrialExtensionDeps
 src/supra/supratap/adapters/brokers/etrade/types.ts: ETradeQuote, StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeOrderDraft, ETradeOrderExecutionResult, ETradePosition, ETradeAccount, ETradeBrokerStatus, ETradePortfolioResult
 src/supra/supratap/adapters/createProviderCapturePorts.ts: ProviderCaptureDb, ProviderCaptureStore
 src/supra/supratap/adapters/createProviderConfigPorts.ts: ProviderConfigDb, ProviderConfigStore

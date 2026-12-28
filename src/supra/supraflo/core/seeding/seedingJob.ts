@@ -70,10 +70,6 @@ import {
   SUPRASET_GLOBAL_SEED_SETTINGS,
   type SupraSetSettingsStore,
 } from "@supra/set";
-import {
-  runLegacySeedTransforms,
-  type LegacyTransformCounts,
-} from "../../../../data/legacySeedTransforms";
 import { buildAllEnrichPipelineJobDefinitions } from "../../adapters/enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "../../adapters/analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "../../adapters/generatePipelineJobs";
@@ -209,8 +205,6 @@ export interface SeedingRunCounts {
   settingsSeeded: SmartSeedPlan;
   /** Smart-seed plan per executed area (row areas + definitions + settings). */
   areaPlans: Record<string, SmartSeedPlan>;
-  /** Legacy transform counts, when an AGENT_DB binding was present. */
-  legacyTransforms?: LegacyTransformCounts;
   /** The drift the run started from. */
   driftBefore: FeedPipelineSeedDrift;
 }
@@ -319,13 +313,8 @@ export async function runSeedingJob(deps: SeedingStepDeps): Promise<SeedingRunCo
   const areaPlans: Record<string, SmartSeedPlan> = {};
   const areas: SeedAreaResult[] = [];
 
-  // Legacy data transforms (#7827 item 2): migrations are
-  // structure-only; the copies/backfills run here, verified,
-  // before seed areas read the new-shape tables.
-  const legacyTransforms = deps.agentDb
-    ? await runLegacySeedTransforms(deps.agentDb as Parameters<typeof runLegacySeedTransforms>[0])
-    : undefined;
-
+  // No legacy transforms (#9035, owner ruling 2026-12-28): no data
+  // migration, canonical seed only, history restarts.
   // Row areas (spine, providers, capability routes): smart
   // seeding against each area's own table when a row store is
   // wired; otherwise the provider-config port seeds providers
@@ -520,7 +509,6 @@ export async function runSeedingJob(deps: SeedingStepDeps): Promise<SeedingRunCo
     })),
     settingsSeeded,
     areaPlans,
-    ...(legacyTransforms ? { legacyTransforms } : {}),
     driftBefore,
   };
 }
