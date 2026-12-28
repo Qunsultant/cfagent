@@ -84,9 +84,7 @@ const TRANCHE_FILES = [
 
 /** Strip block + line comments so comment-only SQL never trips the pin. */
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
 }
 
 const RAW_DML_PATTERN = /[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE|SELECT)\b/g;
@@ -127,9 +125,9 @@ describe("DO DML catalogue red-team (#4385)", () => {
   it("rejects an unregistered code — an uncoded statement cannot execute", () => {
     const catalogue = createDoDmlCatalogue();
     const storage = new SqliteTestStorage();
-    expect(() =>
-      executeDoDml(catalogue, storage, "dml.do.nope.nope", {}),
-    ).toThrowError(/not registered/);
+    expect(() => executeDoDml(catalogue, storage, "dml.do.nope.nope", {})).toThrowError(
+      /not registered/,
+    );
   });
 
   it("rejects a duplicate registration", () => {
@@ -306,8 +304,16 @@ describe("DO DML catalogue execution (#4385)", () => {
   it("DiscoveryAlert: count / insert / list round-trip through the catalogue", () => {
     const storage = storageWith("mas_discovery_alerts");
     const record = {
-      id: "a1", run_id: "r1", scope_key: "s1", symbol: "AAPL", thesis: "bullish",
-      score: 80, day: "2026-10-15", evidence: "e", fired_signals: "[]", created_at: NOW,
+      id: "a1",
+      run_id: "r1",
+      scope_key: "s1",
+      symbol: "AAPL",
+      thesis: "bullish",
+      score: 80,
+      day: "2026-10-15",
+      evidence: "e",
+      fired_signals: "[]",
+      created_at: NOW,
     };
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_discovery_alerts.insert", { record });
     expect(
@@ -321,7 +327,9 @@ describe("DO DML catalogue execution (#4385)", () => {
       }),
     ).toBe(1);
     const rows = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_discovery_alerts.list",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_discovery_alerts.list",
       { where: { scope_key: "s1" }, orderBy: "created_at DESC, id DESC", limit: 25 },
     );
     expect(rows.map((r) => r.id)).toEqual(["a1"]);
@@ -329,33 +337,68 @@ describe("DO DML catalogue execution (#4385)", () => {
 
   it("DiscoveryRun + DiscoverySetup: insert / get / list / count / prune through the catalogue", () => {
     for (const [table, insertCode, getCode, listCode, countCode, pruneAgeCode, pruneCapCode] of [
-      ["mas_discovery_runs", "dml.do.mas_discovery_runs.insert", "dml.do.mas_discovery_runs.get", "dml.do.mas_discovery_runs.list", "dml.do.mas_discovery_runs.count", "dml.do.mas_discovery_runs.prune_age", "dml.do.mas_discovery_runs.prune_cap"],
-      ["mas_discovery_setup_runs", "dml.do.mas_discovery_setup_runs.insert", "dml.do.mas_discovery_setup_runs.get", "dml.do.mas_discovery_setup_runs.list", "dml.do.mas_discovery_setup_runs.count", "dml.do.mas_discovery_setup_runs.prune_age", "dml.do.mas_discovery_setup_runs.prune_cap"],
+      [
+        "mas_discovery_runs",
+        "dml.do.mas_discovery_runs.insert",
+        "dml.do.mas_discovery_runs.get",
+        "dml.do.mas_discovery_runs.list",
+        "dml.do.mas_discovery_runs.count",
+        "dml.do.mas_discovery_runs.prune_age",
+        "dml.do.mas_discovery_runs.prune_cap",
+      ],
+      [
+        "mas_discovery_setup_runs",
+        "dml.do.mas_discovery_setup_runs.insert",
+        "dml.do.mas_discovery_setup_runs.get",
+        "dml.do.mas_discovery_setup_runs.list",
+        "dml.do.mas_discovery_setup_runs.count",
+        "dml.do.mas_discovery_setup_runs.prune_age",
+        "dml.do.mas_discovery_setup_runs.prune_cap",
+      ],
     ] as const) {
       const storage = storageWith(table);
       const record: Record<string, unknown> =
         table === "mas_discovery_runs"
-          ? { id: "d1", created_at: NOW, status: "completed", user_login: null, summary_json: '{"id":"d1"}', run_json: '{"requests":[]}' }
-          : { id: "d1", created_at: NOW, scope_key: "k", user_login: null, run_json: '{"id":"d1"}' };
+          ? {
+              id: "d1",
+              created_at: NOW,
+              status: "completed",
+              user_login: null,
+              summary_json: '{"id":"d1"}',
+              run_json: '{"requests":[]}',
+            }
+          : {
+              id: "d1",
+              created_at: NOW,
+              scope_key: "k",
+              user_login: null,
+              run_json: '{"id":"d1"}',
+            };
       executeDoDml(DO_DML_CATALOGUE, storage, insertCode, { record });
       expect(executeDoDml<number>(DO_DML_CATALOGUE, storage, countCode, {})).toBe(1);
-      const row = executeDoDml<Record<string, unknown> | null>(
-        DO_DML_CATALOGUE, storage, getCode, { id: "d1" },
-      );
+      const row = executeDoDml<Record<string, unknown> | null>(DO_DML_CATALOGUE, storage, getCode, {
+        id: "d1",
+      });
       expect(row?.run_json).toBe(record.run_json);
       const listed = executeDoDml<Array<Record<string, unknown>>>(
-        DO_DML_CATALOGUE, storage, listCode,
+        DO_DML_CATALOGUE,
+        storage,
+        listCode,
         { userLogin: null, limit: 25, offset: 0 },
       );
       expect(listed).toHaveLength(1);
       if (table === "mas_discovery_setup_runs") {
         const scoped = executeDoDml<Array<Record<string, unknown>>>(
-          DO_DML_CATALOGUE, storage, "dml.do.mas_discovery_setup_runs.list_scoped",
+          DO_DML_CATALOGUE,
+          storage,
+          "dml.do.mas_discovery_setup_runs.list_scoped",
           { userLogin: null, scopeKey: "k", limit: 25, offset: 0 },
         );
         expect(scoped).toHaveLength(1);
         const scopedMiss = executeDoDml<Array<Record<string, unknown>>>(
-          DO_DML_CATALOGUE, storage, "dml.do.mas_discovery_setup_runs.list_scoped",
+          DO_DML_CATALOGUE,
+          storage,
+          "dml.do.mas_discovery_setup_runs.list_scoped",
           { userLogin: null, scopeKey: "other", limit: 25, offset: 0 },
         );
         expect(scopedMiss).toHaveLength(0);
@@ -378,15 +421,26 @@ describe("DO DML catalogue execution (#4385)", () => {
   it("Enrichment: insert / list / get through the catalogue", () => {
     const storage = storageWith("mas_enrichment_runs");
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_enrichment_runs.insert_run", {
-      record: { id: "e1", created_at: NOW, job_id: "j1", stage: "done", record_json: '{"id":"e1"}' },
+      record: {
+        id: "e1",
+        created_at: NOW,
+        job_id: "j1",
+        stage: "done",
+        record_json: '{"id":"e1"}',
+      },
     });
     const rows = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_enrichment_runs.list_runs",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_enrichment_runs.list_runs",
       { orderBy: "created_at DESC, id DESC", limit: 20 },
     );
     expect(rows.map((r) => r.id)).toEqual(["e1"]);
     const row = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_enrichment_runs.get_run", { id: "e1" },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_enrichment_runs.get_run",
+      { id: "e1" },
     );
     expect(row?.record_json).toBe('{"id":"e1"}');
     expect(
@@ -398,22 +452,38 @@ describe("DO DML catalogue execution (#4385)", () => {
     const feed = storageWith("mas_feed_snapshots");
     executeDoDml(DO_DML_CATALOGUE, feed, "dml.do.mas_feed_snapshots.insert", {
       record: {
-        id: "f1", created_at: NOW, user_login: "alice", symbol: "AAPL", as_of: NOW,
-        data_source: "x", snapshot_json: "{}", load_params_json: "{}",
+        id: "f1",
+        created_at: NOW,
+        user_login: "alice",
+        symbol: "AAPL",
+        as_of: NOW,
+        data_source: "x",
+        snapshot_json: "{}",
+        load_params_json: "{}",
       },
     });
     const ids = executeDoDml<Array<{ id: string }>>(
-      DO_DML_CATALOGUE, feed, "dml.do.mas_feed_snapshots.ids",
+      DO_DML_CATALOGUE,
+      feed,
+      "dml.do.mas_feed_snapshots.ids",
       { where: { user_login: "alice", symbol: "AAPL" }, orderBy: "created_at DESC, id DESC" },
     );
     expect(ids.map((r) => r.id)).toEqual(["f1"]);
     const latest = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, feed, "dml.do.mas_feed_snapshots.latest",
-      { where: { user_login: "alice", symbol: "AAPL" }, orderBy: "created_at DESC, id DESC", limit: 1 },
+      DO_DML_CATALOGUE,
+      feed,
+      "dml.do.mas_feed_snapshots.latest",
+      {
+        where: { user_login: "alice", symbol: "AAPL" },
+        orderBy: "created_at DESC, id DESC",
+        limit: 1,
+      },
     );
     expect(latest.map((r) => r.id)).toEqual(["f1"]);
     const byId = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, feed, "dml.do.mas_feed_snapshots.by_id",
+      DO_DML_CATALOGUE,
+      feed,
+      "dml.do.mas_feed_snapshots.by_id",
       { where: { user_login: "alice", id: "f1" } },
     );
     expect(byId?.id).toBe("f1");
@@ -427,17 +497,26 @@ describe("DO DML catalogue execution (#4385)", () => {
     const index = storageWith("mas_index_lists");
     executeDoDml(DO_DML_CATALOGUE, index, "dml.do.mas_index_lists.insert", {
       record: {
-        id: "i1", created_at: NOW, index_id: "SPX", snapshot_date: "2026-10-15",
-        source: "s", source_label: "l", derived_from_holdings: 1,
+        id: "i1",
+        created_at: NOW,
+        index_id: "SPX",
+        snapshot_date: "2026-10-15",
+        source: "s",
+        source_label: "l",
+        derived_from_holdings: 1,
       },
     });
     const indexIds = executeDoDml<Array<{ id: string }>>(
-      DO_DML_CATALOGUE, index, "dml.do.mas_index_lists.ids",
+      DO_DML_CATALOGUE,
+      index,
+      "dml.do.mas_index_lists.ids",
       { where: { index_id: "SPX" }, orderBy: "created_at DESC, id DESC" },
     );
     expect(indexIds.map((r) => r.id)).toEqual(["i1"]);
     const indexLatest = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, index, "dml.do.mas_index_lists.latest",
+      DO_DML_CATALOGUE,
+      index,
+      "dml.do.mas_index_lists.latest",
       { where: { index_id: "SPX" }, orderBy: "created_at DESC, id DESC", limit: 1 },
     );
     expect(indexLatest.map((r) => r.id)).toEqual(["i1"]);
@@ -449,8 +528,14 @@ describe("DO DML catalogue execution (#4385)", () => {
   it("IvHistory: createOrIgnore / get / series / coverage / symbols through the catalogue", () => {
     const storage = storageWith("mas_iv_history");
     const record = {
-      symbol: "AAPL", date: "2026-10-15", atm_iv: 0.3, spot: 100,
-      expiry_date: "2026-11-20", dte: 36, collected_at: NOW, broker: "etrade",
+      symbol: "AAPL",
+      date: "2026-10-15",
+      atm_iv: 0.3,
+      spot: 100,
+      expiry_date: "2026-11-20",
+      dte: 36,
+      collected_at: NOW,
+      broker: "etrade",
     };
     expect(
       executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.insert", { record }),
@@ -459,50 +544,73 @@ describe("DO DML catalogue execution (#4385)", () => {
       executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.insert", { record }),
     ).toBe(false);
     const row = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.get",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.get",
       { where: { symbol: "AAPL", date: "2026-10-15" } },
     );
     expect(row?.atm_iv).toBe(0.3);
     const brokerRow = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.get_broker",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.get_broker",
       { where: { symbol: "AAPL", date: "2026-10-15", broker: "etrade" } },
     );
     expect(brokerRow?.atm_iv).toBe(0.3);
     const series = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.series",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.series",
       { where: { symbol: "AAPL" }, orderBy: "date DESC" },
     );
     expect(series.map((r) => r.date)).toEqual(["2026-10-15"]);
     const brokerSeries = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.series_broker",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.series_broker",
       { where: { symbol: "AAPL", broker: "etrade" }, orderBy: "date DESC" },
     );
     expect(brokerSeries.map((r) => r.date)).toEqual(["2026-10-15"]);
     const brokerLimited = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.series_broker_limit",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.series_broker_limit",
       { where: { symbol: "AAPL", broker: "etrade" }, orderBy: "date DESC", limit: 1 },
     );
     expect(brokerLimited).toHaveLength(1);
     const limited = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.series_limit",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.series_limit",
       { where: { symbol: "AAPL" }, orderBy: "date DESC", limit: 1 },
     );
     expect(limited).toHaveLength(1);
     const coverage = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.coverage", { symbol: "AAPL" },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.coverage",
+      { symbol: "AAPL" },
     );
     expect(coverage[0]?.count).toBe(1);
     const brokerCoverage = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.coverage_broker",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.coverage_broker",
       { symbol: "AAPL", broker: "etrade" },
     );
     expect(brokerCoverage[0]?.count).toBe(1);
     const symbols = executeDoDml<Array<{ symbol: string }>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.symbols", {},
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.symbols",
+      {},
     );
     expect(symbols.map((r) => r.symbol)).toEqual(["AAPL"]);
     const brokerSymbols = executeDoDml<Array<{ symbol: string }>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_iv_history.symbols_broker", { broker: "etrade" },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_iv_history.symbols_broker",
+      { broker: "etrade" },
     );
     expect(brokerSymbols.map((r) => r.symbol)).toEqual(["AAPL"]);
   });
@@ -511,33 +619,57 @@ describe("DO DML catalogue execution (#4385)", () => {
     const storage = storageWith("mas_opportunity_scans");
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.insert", {
       record: {
-        id: "sc1", generated_at: NOW, mode: "m", model_version: "v1", user_login: null,
-        schedule_id: null, async_job_id: null, workflow_id: null,
-        summary_json: '{"id":"sc1"}', result_json: "{}",
+        id: "sc1",
+        generated_at: NOW,
+        mode: "m",
+        model_version: "v1",
+        user_login: null,
+        schedule_id: null,
+        async_job_id: null,
+        workflow_id: null,
+        summary_json: '{"id":"sc1"}',
+        result_json: "{}",
       },
     });
     expect(
       executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.count", {}),
     ).toBe(1);
     const row = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.get", { id: "sc1" },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_opportunity_scans.get",
+      { id: "sc1" },
     );
     expect(row?.summary_json).toBe('{"id":"sc1"}');
     const updated = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.update_pdf_key",
-      { id: "sc1", updates: { summary_json: '{"id":"sc1","pdfKey":"k"}', result_json: '{"pdfKey":"k"}' } },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_opportunity_scans.update_pdf_key",
+      {
+        id: "sc1",
+        updates: { summary_json: '{"id":"sc1","pdfKey":"k"}', result_json: '{"pdfKey":"k"}' },
+      },
     );
     expect(updated?.summary_json).toBe('{"id":"sc1","pdfKey":"k"}');
     const linked = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.update_linkage",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_opportunity_scans.update_linkage",
       {
         id: "sc1",
-        updates: { schedule_id: "s", async_job_id: "j", workflow_id: "w", summary_json: '{"id":"sc1"}' },
+        updates: {
+          schedule_id: "s",
+          async_job_id: "j",
+          workflow_id: "w",
+          summary_json: '{"id":"sc1"}',
+        },
       },
     );
     expect(linked?.schedule_id).toBe("s");
     const listed = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_opportunity_scans.list",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_opportunity_scans.list",
       { userLogin: null, limit: 25, offset: 0 },
     );
     expect(listed).toHaveLength(1);
@@ -553,28 +685,44 @@ describe("DO DML catalogue execution (#4385)", () => {
     const storage = storageWith("mas_strategy_profiles");
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_strategy_profiles.insert", {
       record: {
-        id: "p1", user_login: "alice", name: "Alpha", version: 1,
-        spec_json: "{}", created_at: NOW, updated_at: NOW,
+        id: "p1",
+        user_login: "alice",
+        name: "Alpha",
+        version: 1,
+        spec_json: "{}",
+        created_at: NOW,
+        updated_at: NOW,
       },
     });
     const byUser = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_strategy_profiles.select_by_user",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_strategy_profiles.select_by_user",
       { where: { user_login: "alice" } },
     );
     expect(byUser.map((r) => r.id)).toEqual(["p1"]);
     const byId = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_strategy_profiles.select_by_id",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_strategy_profiles.select_by_id",
       { where: { user_login: "alice", id: "p1" } },
     );
     expect(byId?.name).toBe("Alpha");
     expect(
       executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_strategy_profiles.update", {
         where: { user_login: "alice", id: "p1" },
-        set: { name: "Beta", version: 2, spec_json: '{"v":2}', updated_at: "2026-10-16T00:00:00.000Z" },
+        set: {
+          name: "Beta",
+          version: 2,
+          spec_json: '{"v":2}',
+          updated_at: "2026-10-16T00:00:00.000Z",
+        },
       }),
     ).toBe(1);
     const after = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_strategy_profiles.select_by_id",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_strategy_profiles.select_by_id",
       { where: { user_login: "alice", id: "p1" } },
     );
     expect(after?.name).toBe("Beta");

@@ -51,7 +51,15 @@ function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesDeps {
 
 function callFeedRun(ctx: DataProviderRoutesDeps): Promise<Response> {
   const url = new URL("https://agent.internal/data-providers/alpaca/feed-run");
-  return handleDataProviderRoutes(undefined, undefined, ctx, new Request(url, { method: "POST" }), url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    new Request(url, { method: "POST" }),
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("Feed dispatch settle bound (#6710)", () => {

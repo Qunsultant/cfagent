@@ -67,9 +67,7 @@ function doFiles(): string[] {
 }
 
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
 }
 
 const WRITE_PATTERN = /[`'"]\s*(INSERT|UPDATE|DELETE|REPLACE)\b/g;
@@ -170,7 +168,15 @@ describe("DO mechanism mix (#4385)", () => {
         .map((e) => e.table),
     );
     expect([...catalogueTables].sort()).toEqual(
-      [...TRANCHE_TABLES, "mas_events", "mas_memory", "mas_messages", "mas_settings", "mas_transactions", "__table__"].sort(),
+      [
+        ...TRANCHE_TABLES,
+        "mas_events",
+        "mas_memory",
+        "mas_messages",
+        "mas_settings",
+        "mas_transactions",
+        "__table__",
+      ].sort(),
     );
     expect(catalogueTables.size).toBe(15);
   });
@@ -198,10 +204,7 @@ describe("DO mechanism mix (#4385)", () => {
     // #7530: every DO adapter is deleted; only the two schema-ledger
     // substrate files remain under src/data/do*, carrying exactly
     // their exempted statements.
-    expect(doFiles()).toEqual([
-      "src/data/doSchemaMarker.ts",
-      "src/data/doSchemaMigrations.ts",
-    ]);
+    expect(doFiles()).toEqual(["src/data/doSchemaMarker.ts", "src/data/doSchemaMigrations.ts"]);
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {

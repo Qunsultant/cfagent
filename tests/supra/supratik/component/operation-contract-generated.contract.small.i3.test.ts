@@ -39,7 +39,6 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
-import { describe, expect, it } from "vitest";
 import {
   catalogueParityViolations,
   generateOperationContractCases,

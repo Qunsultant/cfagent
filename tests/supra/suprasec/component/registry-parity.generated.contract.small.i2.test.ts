@@ -152,7 +152,6 @@ describe("suprasec seeding conformance (#7827)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { describe, expect, it } from "vitest";
 import { MCP_SCOPES } from "../../../../src/supra/suprasec/core/authz/mcpPermissionPorts";
 
 describe("suprasec gateway permission (#8769)", () => {

@@ -85,9 +85,7 @@ const ROUTE_FILES = [
 
 /** Strip block + line comments so comment-only SQL never trips the pin. */
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
 }
 
 /** The P6b raw-DML rule, restricted to the write verbs (see header). */
@@ -177,23 +175,19 @@ describe("route-held DML catalogue coverage (#4387)", () => {
           return [];
         },
       } as unknown as SqlStorage;
-      expect(
-        (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n,
-      ).toBe(2);
+      expect((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n).toBe(2);
       executeDoDml(DO_DML_CATALOGUE, storage, code, {});
-      expect(
-        (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n,
-      ).toBe(0);
+      expect((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n).toBe(0);
     }
   });
 
   it("the migration insert resolves byte-identical to the old template", () => {
-    expect(
-      migrationInsertSql("mas_reports", "id, title", "?, ?"),
-    ).toBe("INSERT OR REPLACE INTO mas_reports (id, title) VALUES (?, ?)");
-    expect(
-      migrationInsertSql("mas_events", "id, type", "?, ?"),
-    ).toBe("INSERT OR REPLACE INTO mas_events (id, type) VALUES (?, ?)");
+    expect(migrationInsertSql("mas_reports", "id, title", "?, ?")).toBe(
+      "INSERT OR REPLACE INTO mas_reports (id, title) VALUES (?, ?)",
+    );
+    expect(migrationInsertSql("mas_events", "id, type", "?, ?")).toBe(
+      "INSERT OR REPLACE INTO mas_events (id, type) VALUES (?, ?)",
+    );
   });
 });
 
@@ -202,19 +196,17 @@ describe("route-held DML catalogue red-team (#4387)", () => {
     const storage = {
       exec: () => [],
     } as unknown as SqlStorage;
-    expect(() =>
-      executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.nope.nope", {}),
-    ).toThrowError(/not registered/);
+    expect(() => executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.nope.nope", {})).toThrowError(
+      /not registered/,
+    );
   });
 
   it("rejects a parameterized entry with an uncatalogued table", () => {
-    expect(() =>
-      migrationInsertSql("definitely_not_a_table_xyz", "id", "?"),
-    ).toThrowError(/uncatalogued table/);
+    expect(() => migrationInsertSql("definitely_not_a_table_xyz", "id", "?")).toThrowError(
+      /uncatalogued table/,
+    );
     // The placeholder table itself is never a runtime table.
-    expect(() =>
-      migrationInsertSql("__table__", "id", "?"),
-    ).toThrowError(/uncatalogued table/);
+    expect(() => migrationInsertSql("__table__", "id", "?")).toThrowError(/uncatalogued table/);
   });
 });
 
@@ -241,7 +233,9 @@ function seedClearTables(db: DatabaseSync) {
   db.exec(
     `CREATE TABLE mas_events (id TEXT PRIMARY KEY, session_id TEXT, type TEXT, agent TEXT, payload TEXT, created_at TEXT)`,
   );
-  db.prepare(`INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')`).run();
+  db.prepare(
+    `INSERT INTO mas_job_outcomes_meta (k, v) VALUES ('pruned_at', '2026-10-29T00:00:00.000Z')`,
+  ).run();
   const ev = db.prepare(
     `INSERT INTO mas_events (id, session_id, type, agent, payload, created_at) VALUES (?, 'sess-1', 'test.event', 'orchestrator', '{}', '2026-10-29')`,
   );
@@ -256,10 +250,7 @@ function countRows(db: DatabaseSync, table: string): number {
 
 const CLEAR_PATH = "/api/maintenance/clear-table";
 
-async function postClear(
-  ctx: MaintenanceRouteDeps,
-  body: Record<string, unknown>,
-) {
+async function postClear(ctx: MaintenanceRouteDeps, body: Record<string, unknown>) {
   const req = new Request(`https://agent.test${CLEAR_PATH}`, {
     method: "POST",
     // Issue #6503 step 8b — the clear-table rows this file pins are
@@ -268,7 +259,15 @@ async function postClear(
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: JSON.stringify(body),
   });
-  const res = await handleMaintenanceRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${CLEAR_PATH}`), CLEAR_PATH, "sess-1");
+  const res = await handleMaintenanceRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req,
+    new URL(`https://agent.test${CLEAR_PATH}`),
+    CLEAR_PATH,
+    "sess-1",
+  );
   return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
 }
 
@@ -331,9 +330,9 @@ describe("maintenance clear characterization: meta + events (#4387)", () => {
     expect(countRows(db, "mas_job_outcomes_meta")).toBe(0);
     expect(countRows(db, "mas_events")).toBe(3);
     expect(ctx.audit).toHaveBeenCalledTimes(1);
-    expect((ctx.audit as unknown as { mock: { calls: Array<Array<unknown>> } }).mock.calls[0][0]).toBe(
-      "maintenance.table.cleared",
-    );
+    expect(
+      (ctx.audit as unknown as { mock: { calls: Array<Array<unknown>> } }).mock.calls[0][0],
+    ).toBe("maintenance.table.cleared");
   });
 
   it("confirm clears audit history only with the second confirmation (#2489)", async () => {
@@ -430,7 +429,8 @@ class FakeMigrationStorage {
       const idx = keys.indexOf(opts.startAfter);
       start = idx >= 0 ? idx + 1 : keys.length;
     }
-    const slice = opts.limit === undefined ? keys.slice(start) : keys.slice(start, start + opts.limit);
+    const slice =
+      opts.limit === undefined ? keys.slice(start) : keys.slice(start, start + opts.limit);
     const out = new Map<string, unknown>();
     for (const k of slice) out.set(k, this.kv.get(k));
     return out;
@@ -438,7 +438,9 @@ class FakeMigrationStorage {
 
   exec(sql: string, ...args: unknown[]): Iterable<Record<string, unknown>> {
     const normalized = sql.replace(/\s+/g, " ").trim();
-    const insertMatch = normalized.match(/INSERT OR REPLACE INTO ([A-Za-z0-9_]+) \(([^)]+)\) VALUES/);
+    const insertMatch = normalized.match(
+      /INSERT OR REPLACE INTO ([A-Za-z0-9_]+) \(([^)]+)\) VALUES/,
+    );
     if (insertMatch) {
       const table = insertMatch[1];
       const cols = insertMatch[2].split(",").map((c) => c.trim());
@@ -491,16 +493,21 @@ function makeMigrationCtx(storage: FakeMigrationStorage): OrchestratorMigrationD
   } as unknown as OrchestratorMigrationDeps;
 }
 
-async function postImport(
-  ctx: OrchestratorMigrationDeps,
-  body: Record<string, unknown>,
-) {
+async function postImport(ctx: OrchestratorMigrationDeps, body: Record<string, unknown>) {
   const req = new Request(`https://agent.test${IMPORT}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-user-login": ADMIN_LOGIN },
     body: JSON.stringify(body),
   });
-  const res = await handleOrchestratorMigrationRoutes(undefined, undefined, ctx, req, new URL(`https://agent.test${IMPORT}`), IMPORT, "session-1");
+  const res = await handleOrchestratorMigrationRoutes(
+    undefined,
+    undefined,
+    ctx,
+    req,
+    new URL(`https://agent.test${IMPORT}`),
+    IMPORT,
+    "session-1",
+  );
   return { status: res!.status, body: (await res!.json()) as Record<string, unknown> };
 }
 
