@@ -35,7 +35,7 @@
  *     (wrangler.jsonc, src/types.ts), and routes and doors DO call
  *     this workflow: the submission seams
  *     (src/services/paidScreenSubmission.ts and
- *     src/services/paymentWorkflowSubmission.ts) serve the HTTP
+ *     src/supra/supraflo/ports/paymentWorkflowSubmission.ts) serve the HTTP
  *     routes (src/server/routes/handlers/agenticPayments.ts and
  *     screenerResearch.ts), the mesh paid door used by chat, and
  *     scheduled tasks. A route must NOT start a screener for free
@@ -197,10 +197,8 @@ export const PAYMENT_WORKFLOW_BINDING = "PAYMENT_WORKFLOW" as const;
  * The screener command is built by the caller (route / schedule
  * service, e.g. buildGoalScreenCommand) — never invented here.
  */
-export interface PaymentWorkflowEventParams extends PaymentWorkflowParams {
-  account: NativeCommercialAccount;
-  screenerCommand: WorkflowJobCommand;
-}
+import type { PaymentWorkflowEventParams } from "../ports/paymentWorkflowSubmission";
+export type { PaymentWorkflowEventParams };
 
 /**
  * Issue #2762 (tracker #2708 A6, S17 #2428): the flow's traceHop
