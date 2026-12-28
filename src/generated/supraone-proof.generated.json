@@ -3,23 +3,23 @@
   "generator": "supraone-proof",
   "verdict": "FAIL",
   "counts": {
-    "successorLess": 520,
+    "successorLess": 518,
     "unmarked": 503,
-    "missingSuccessor": 17,
+    "missingSuccessor": 15,
     "deprecatedSuccessor": 21,
     "duplicateExtra": 1,
     "archiveEqualsLive": 0
   },
   "deltaVsPrior": {
-    "successorLess": 0,
+    "successorLess": -2,
     "unmarked": 0,
-    "missingSuccessor": 0,
+    "missingSuccessor": -2,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
   },
   "failures": [
-    "successor-less archive entries: 520 (unnamed survivor fails the proof)",
+    "successor-less archive entries: 518 (unnamed survivor fails the proof)",
     "deprecated successors: 21",
     "duplicate archive copies: 1 extra"
   ]
