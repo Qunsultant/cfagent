@@ -272,3 +272,17 @@ slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
+
+## Send-channel Strategy dispatch (#8831)
+
+`pub_send` dispatch is one Strategy per channel behind
+`ports/sendChannelStrategy.ts`, resolved through one dispatch map
+that refuses a duplicate or missing channel by name; the hand
+Slack/email/webhook/social if/else chain in the send door is
+deleted. Strategies prepare or explicitly refuse before any claim;
+`deliverOnce` claiming/recording/retry, operation names, and scopes
+are unchanged. Status/retry/config/social-draft operations,
+`pub_*` rename, and identity/data/UI/test generation remain named
+residue sequenced after the gateway successor (#8916, superseding
+#8842) and CTO generation (#8116) / SupraVia (#7677) — not claimed
+here.

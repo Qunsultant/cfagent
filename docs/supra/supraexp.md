@@ -921,6 +921,8 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
+**Security surfaces (#8602, slice 8 first sub-slice):** `ApiKeysPanel`, `ServiceTokensPanel`, `apiKeysApi`, and `serviceTokensApi` now live in `src/supra/supraexp/hubs/exphub/security/` and are exported through `@supra/exp`; `PlatformAdminPage`, `PlatformAdminPanel`, and `IaaaAdminPanel` consume them from that barrel. These are SupraExp client surfaces for SupraSec-owned operations: they call SupraSec doors through the typed HTTP client and import no `@supra/sec` server barrel. Behaviour is unchanged; the remaining `src/client` seams (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) are named for later #8602 sub-slices, not hidden.
+
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
 
 ## Seeding conformance delta (#7827, #8070 successor)
@@ -936,4 +938,4 @@ EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hub
 
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
-- EquityHub screener consumption (#8157): the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
+- EquityHub screener consumption: the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.

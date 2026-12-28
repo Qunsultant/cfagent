@@ -534,7 +534,7 @@ const CONFORMING_INTERIORS: string[] = [
   // Downloads, Security Hub, Data Hub, Data Lifecycle, Tenant Admin,
   // User Admin, Channels Admin, Run Ledger, Scheduled Goals; their
   // register entries are removed in the same PR.
-  "src/client/ApiKeysPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
   "src/client/DownloadsPanel.tsx",
   "src/client/SecurityHubHome.tsx",
   "src/client/DataHubHome.tsx",
@@ -636,7 +636,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   // Platform Admin sections.
   "src/client/AccountAdminPanel.tsx",
   "src/client/AlpacaSignInCard.tsx",
-  "src/client/ApiKeysPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/ApiKeysPanel.tsx",
   "src/client/AsyncJobsPanel.tsx",
   "src/client/ChannelsAdminPanel.tsx",
   "src/client/DataLifecyclePanel.tsx",

@@ -33,13 +33,26 @@
  * module graph, which takes a different mock set).
  *
  * handleQAFailure: this suite also pins the S18 disposition —
- * deprecated in place in src/qa/self-healing.ts naming its
+ * archived at archive/src/qa/self-healing.deprecated.ts naming its
  * successors, with a no-production-caller pin (evidence in the
  * issue body: the live QA loop in scripts/qa/smoke/qa-smoke.mjs +
  * POST /api/qa/investigate replaced the design; the function's
  * supervise half calls a method that does not exist).
  */
 import { describe, expect, it, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -363,8 +376,12 @@ describe("golden catalog vs the S15 census (#2439)", () => {
 describe("handleQAFailure disposition (#2439)", () => {
   const root = path.resolve(__dirname, "..");
 
-  it("self-healing.ts is deprecated in place, naming both successors", () => {
-    const src = fs.readFileSync(path.join(root, "src/qa/self-healing.ts"), "utf8");
+  it("self-healing.ts is archived, naming both successors", () => {
+    expect(fs.existsSync(path.join(root, "src/qa/self-healing.ts"))).toBe(false);
+    const src = fs.readFileSync(
+      path.join(root, "archive/src/qa/self-healing.deprecated.ts"),
+      "utf8",
+    );
     expect(src).toContain("DEPRECATED");
     expect(src).toMatch(/superseded by/);
     expect(src).toContain("scripts/qa/smoke/qa-smoke.mjs");
@@ -938,7 +955,6 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
-  CheckPaymentBudgetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { PaymentRecord } from "../src/payments/ledger";
@@ -1213,16 +1229,20 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const h = makeTradeHarness();
         const ctx = makeCommandContext(h.env, () => LOGIN);
         const proposed = (await executeTradingTool(
-          "propose_stock_trade",
+          "mcp_exe_propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           ctx,
         )) as { proposal: { orderId: string } };
         const orderId = proposed.proposal.orderId;
-        const started = (await executeTradingTool("start_trade_approval", { orderId }, ctx)) as {
+        const started = (await executeTradingTool(
+          "mcp_exe_start_trade_approval",
+          { orderId },
+          ctx,
+        )) as {
           workflowId: string;
         };
         await executeTradingTool(
-          "decide_trade_approval",
+          "mcp_exe_decide_trade_approval",
           { workflowId: started.workflowId, decision: "approved" },
           ctx,
         );
@@ -1246,13 +1266,13 @@ function remainingExecutions(): GoldenTaskExecution[] {
         const h = makeTradeHarness();
         const idCtx = makeCommandContext(h.env, () => LOGIN);
         const proposed = (await executeTradingTool(
-          "propose_stock_trade",
+          "mcp_exe_propose_stock_trade",
           { symbol: "AAPL", action: "BUY", quantity: 10 },
           idCtx,
         )) as { proposal: { orderId: string } };
         try {
           await executeTradingTool(
-            "start_trade_approval",
+            "mcp_exe_start_trade_approval",
             { orderId: proposed.proposal.orderId },
             makeCommandContext(h.env),
           );
@@ -1323,11 +1343,9 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
-        const result: { allowed: boolean; agentId: string } =
-          await new CheckPaymentBudgetCommand().execute(
-            { operation: "search.query", amountCents: 250 },
-            ctx,
-          );
+        const result: { allowed: boolean; agentId: string } = await payOp(
+          "mcp_pay_check_payment_budget",
+        ).execute({ operation: "search.query", amountCents: 250 }, ctx);
         return {
           outcome: "completed",
           facts: { allowed: result.allowed, agentId: result.agentId },

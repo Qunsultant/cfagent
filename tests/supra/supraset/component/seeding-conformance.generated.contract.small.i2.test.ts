@@ -66,3 +66,27 @@ describe("supraset seeding conformance (#7827)", () => {
     expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
+
+
+
+describe("supraset catalogue projection naming (#8769)", () => {
+  it("canonical target names derive api_set_/mcp_set_ from slug+operation", async () => {
+    const { projectOperation } = await import(
+      "../../../../src/supra/suprareg/catalogue/operations"
+    );
+    const op = projectOperation({
+      capability: "supraset",
+      slug: "set",
+      operation: "probe_read",
+      scope: "mcp:read",
+      method: "get",
+      path: "/api/v2/set/probe",
+      description: "probe",
+      source: "supraset/doorCatalogue.ts:probe",
+    });
+    expect(op.canonicalApiName).toBe("api_set_probe_read");
+    expect(op.canonicalMcpName).toBe("mcp_set_probe_read");
+    expect(op.apiName).toBe(op.canonicalApiName);
+    expect(op.mcpName).toBe(op.canonicalMcpName);
+  });
+});

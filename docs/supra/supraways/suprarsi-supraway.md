@@ -142,3 +142,4 @@ Agentic-Tools (Workspace, Sandbox, Browser, Web fetch, Web
 search, MCP servers, AI Search, agent Payments) belong to
 SupraRSI; consume them as SupraRSI Declared Doors, never as
 agent-local commands. Browser snap/capture/scrape landed first.
+

@@ -48,10 +48,7 @@ import {
   strategyScreenJobDefinition,
   strategyScreenJobId,
 } from "../src/workflows/optionsScreenEngine";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../src/workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
 import type { OptionsStageStorage } from "../src/workflows/optionsScreenPorts";
 import {
   createStrategyScreenAgents,
@@ -177,10 +174,7 @@ async function dispatchStrategy(
   d1: MockD1Database,
 ) {
   const request = { ...PANEL_REQUEST, runIdentity: { runId } };
-  const engineStores = optionsEngineStoresFromD1(
-    d1 as unknown as D1Database,
-    { AGENT_DB: d1 },
-  );
+  const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
   const stageStorageScope = {};
   const stageStorage = optionsStageStorageFromArtifactsDeferred(
     engineStores.stores.artifacts,
@@ -325,7 +319,9 @@ describe("strategy per-stage control (#4272)", () => {
       expect((await dispatchStrategy(sql, storage, runId, d1)).outcome).toBe("completed");
       const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
       const result = await controlOptionsStageViaDoor(
-        undefined, undefined, {
+        undefined,
+        undefined,
+        {
           env: { AGENT_DB: d1 } as never,
           orm: {} as never,
           sql,
@@ -435,10 +431,7 @@ describe("strategy per-stage control (#4272)", () => {
       const d1 = new MockD1Database();
       const runId = "control-strategy:pre-4066";
       expect((await dispatchStrategy(sql, storage, runId, d1)).outcome).toBe("completed");
-      const stores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const stores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
       const jobId = strategyScreenJobId(runId);
       const definition = await stores.stores.definitions.getDefinition(jobId);
       expect(definition).toBeDefined();
@@ -465,9 +458,9 @@ describe("strategy per-stage control (#4272)", () => {
 
   it("the stage-control tool description covers strategy runs", () => {
     const command = OPTIONS_COPILOT_OPERATIONS.find(
-      (op) => op.name === "options_copilot_stage_control",
+      (op) => op.name === "mcp_res_options_copilot_stage_control",
     )!;
-    expect(command.name).toBe("options_copilot_stage_control");
+    expect(command.name).toBe("mcp_res_options_copilot_stage_control");
     expect(command.description).toContain("strategy-screen:<runId>");
     expect(command.description).toContain("strategy run");
     expect(command.description).toContain("#4272");

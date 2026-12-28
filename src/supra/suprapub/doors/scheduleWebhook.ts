@@ -1,7 +1,7 @@
 /**
  * Issue #3311 — webhook-triggered scheduling ingress core,
  * behind the registry operation
- * `pub_schedule_webhook_followup` (#7884). The external
+ * `mcp_pub_schedule_webhook_followup` (#7884). The external
  * callback URL POST /api/schedules/webhook/followup must
  * stay (HMAC-signed external contract), so the thin ingress
  * adapter in ./webhookDoors.ts delegates to the registry
@@ -82,8 +82,7 @@ export async function handleScheduleWebhookEnvelope(
   env: Env,
   input: { headers: Headers; rawBody: string },
   throttle?:
-    | ((route: string, maxRequests: number, windowMs: number) => Response | null)
-    | undefined,
+    ((route: string, maxRequests: number, windowMs: number) => Response | null) | undefined,
   deps: ScheduleWebhookHandlerDeps = {},
 ): Promise<ScheduleWebhookEnvelopeResult> {
   if (throttle) {
@@ -160,7 +159,15 @@ export async function handleScheduleWebhookEnvelope(
   const dispatch =
     deps.dispatch ??
     (async (login: string, req: Request) =>
-      (await handleSchedulesRoutes(undefined, undefined, { env, audit: createWorkerAuditFn(env, login) } as never, req, target, "/schedules/webhook/followup", login)) ?? Response.json({ error: "Schedule webhook handler unavailable" }, { status: 500 }));
+      (await handleSchedulesRoutes(
+        undefined,
+        undefined,
+        { env, audit: createWorkerAuditFn(env, login) } as never,
+        req,
+        target,
+        "/schedules/webhook/followup",
+        login,
+      )) ?? Response.json({ error: "Schedule webhook handler unavailable" }, { status: 500 }));
   const response = await dispatch(userLogin, forwarded);
   const text = await response.text();
   let responseBody: unknown = text;

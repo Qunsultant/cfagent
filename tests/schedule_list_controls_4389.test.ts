@@ -20,7 +20,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { nextTableSort, sortTableRows, tableSortAria } from "../src/client/tableSort";
+import { nextTableSort, sortTableRows, tableSortAria } from "../src/supra/supraexp/core/tableSort";
 import {
   DEFAULT_SCHEDULE_LIST_STATUSES,
   SCHEDULE_LIST_STATUS_LABELS,
@@ -34,7 +34,10 @@ const dialog = readFileSync(
   join(here, "..", "src/client/scheduledOptionsManager/CadenceModal.tsx"),
   "utf8",
 );
-const route = readFileSync(join(here, "..", "src/supra/supratik/doors/schedulesHandler.ts"), "utf8");
+const route = readFileSync(
+  join(here, "..", "src/supra/supratik/doors/schedulesHandler.ts"),
+  "utf8",
+);
 
 describe("4389-P01 one button set, every kind", () => {
   it("renders the five controls in one cell, with no per-kind branch", () => {
@@ -89,19 +92,23 @@ describe("4389-P03 the one ordering rule", () => {
     { name: "", n: null },
     { name: "beta", n: 2 },
   ];
-  const accessor = (row: (typeof rows)[number], key: string) =>
-    key === "name" ? row.name : row.n;
+  const accessor = (row: (typeof rows)[number], key: string) => (key === "name" ? row.name : row.n);
 
   it("orders strings locale-aware and numbers numerically", () => {
     expect(sortTableRows(rows, { key: "n", direction: "asc" }, accessor).map((r) => r.n)).toEqual([
-      2, 2, 10, null,
+      2,
+      2,
+      10,
+      null,
     ]);
     expect(sortTableRows(rows, { key: "name", direction: "asc" }, accessor)[0].name).toBe("alpha");
   });
 
   it("keeps blanks last in both directions and ties in the caller's order", () => {
     expect(sortTableRows(rows, { key: "n", direction: "desc" }, accessor).at(-1)?.n).toBeNull();
-    const names = sortTableRows(rows, { key: "name", direction: "asc" }, accessor).map((r) => r.name);
+    const names = sortTableRows(rows, { key: "name", direction: "asc" }, accessor).map(
+      (r) => r.name,
+    );
     expect(names.at(-1)).toBe("");
     // "Beta" precedes "beta" in the caller's order, and a stable sort keeps it.
     expect(names.indexOf("Beta")).toBeLessThan(names.indexOf("beta"));
@@ -149,7 +156,7 @@ describe("4389-P05 the status filters are configuration", () => {
     // Issue #7320 S2: the list hides empty kinds, so the panel reads the
     // effective filter (status + hidden-kind composition), not the raw
     // status filter.
-    expect(panel).toContain("effectiveStatusFilter === \"paused\" ? Boolean(s.paused) : !s.paused");
+    expect(panel).toContain('effectiveStatusFilter === "paused" ? Boolean(s.paused) : !s.paused');
     expect(panel).toContain("Filter schedules by status");
   });
 });

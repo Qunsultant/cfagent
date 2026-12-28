@@ -1,3 +1,4 @@
+// superseded-by: src/supra/supraexp/doors/authOutcome.ts
 /**
  * Issue #2402: client-side sign-in outcome helpers (pure, no store,
  * no DOM access beyond the URL string passed in).

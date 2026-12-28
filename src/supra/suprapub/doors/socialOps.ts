@@ -20,7 +20,7 @@
  */
 import { z } from "zod";
 import { SupraPubDoorError } from "./doorError";
-import type { SupraPubDoorCaller } from "./sendDoors";
+import type { SupraPubOperationCaller } from "./sendDoors";
 import { SOCIAL_BRIEF_MAX_CHARS } from "../ports/socialBriefStore";
 import { isBriefDate } from "../core/socialDraft";
 
@@ -53,20 +53,8 @@ export const SupraPubSocialApprovalDecideInputSchema = z
   })
   .strict();
 
-const SocialChannelSchema = z.enum([
-  "threads",
-  "x",
-  "facebook",
-  "instagram",
-  "linkedin",
-]);
-const SocialDraftStatusSchema = z.enum([
-  "draft",
-  "approved",
-  "posted",
-  "failed",
-  "dry-run-posted",
-]);
+const SocialChannelSchema = z.enum(["threads", "x", "facebook", "instagram", "linkedin"]);
+const SocialDraftStatusSchema = z.enum(["draft", "approved", "posted", "failed", "dry-run-posted"]);
 
 export const SupraPubSocialBriefReadOutputSchema = z
   .object({
@@ -159,16 +147,12 @@ export const SupraPubSocialTokenHealthOutputSchema = z
           tokenEnvVar: z.string(),
           accountEnvVar: z.string().optional(),
           presence: z.enum(["configured", "unconfigured"]),
-          accountPresence: z
-            .enum(["configured", "unconfigured"])
-            .optional(),
+          accountPresence: z.enum(["configured", "unconfigured"]).optional(),
           validity: z.enum(["valid", "invalid", "unknown"]),
           validated: z.boolean(),
           validationEndpoint: z.string().nullable(),
           validationEndpointConfirmed: z.boolean(),
-          validationDetail: z
-            .enum(["unexpected-status", "transport-error"])
-            .optional(),
+          validationDetail: z.enum(["unexpected-status", "transport-error"]).optional(),
           validationStatus: z.number().optional(),
         })
         .strict(),
@@ -178,27 +162,20 @@ export const SupraPubSocialTokenHealthOutputSchema = z
 
 type DateInput = z.infer<typeof SupraPubSocialDateInputSchema>;
 type BriefWriteInput = z.infer<typeof SupraPubSocialBriefWriteInputSchema>;
-type ApprovalDecideInput = z.infer<
-  typeof SupraPubSocialApprovalDecideInputSchema
->;
+type ApprovalDecideInput = z.infer<typeof SupraPubSocialApprovalDecideInputSchema>;
 
 function requireCaller(
-  caller: SupraPubDoorCaller | null | undefined,
-): SupraPubDoorCaller {
+  caller: SupraPubOperationCaller | null | undefined,
+): SupraPubOperationCaller {
   if (!caller) {
-    throw new SupraPubDoorError(
-      401,
-      "unauthenticated",
-      "Unauthorized: Please log in.",
-    );
+    throw new SupraPubDoorError(401, "unauthenticated", "Unauthorized: Please log in.");
   }
   return caller;
 }
 
 async function socialDateOrToday(date: string | undefined): Promise<string> {
   const { zonedDateParts } = await import("../../../schedule");
-  const resolved =
-    date ?? zonedDateParts(Date.now(), "America/New_York").date;
+  const resolved = date ?? zonedDateParts(Date.now(), "America/New_York").date;
   if (!isBriefDate(resolved)) {
     throw new SupraPubDoorError(400, "invalid_date", "date must be YYYY-MM-DD.");
   }
@@ -208,13 +185,11 @@ async function socialDateOrToday(date: string | undefined): Promise<string> {
 export async function supraPubSocialBriefRead(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
-  const { createSocialBriefStoreFromEnv } = await import(
-    "../adapters/d1SocialAdapter"
-  );
+  const { createSocialBriefStoreFromEnv } = await import("../adapters/d1SocialAdapter");
   const briefStore = createSocialBriefStoreFromEnv(env as never);
   if (!briefStore) {
     throw new SupraPubDoorError(
@@ -238,15 +213,11 @@ export async function supraPubSocialBriefRead(
 export async function supraPubSocialBriefWrite(
   env: unknown,
   input: BriefWriteInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   if (!input.text.trim()) {
-    throw new SupraPubDoorError(
-      400,
-      "invalid_text",
-      "text must be a non-empty string.",
-    );
+    throw new SupraPubDoorError(400, "invalid_text", "text must be a non-empty string.");
   }
   if (input.text.length > SOCIAL_BRIEF_MAX_CHARS) {
     throw new SupraPubDoorError(
@@ -256,9 +227,7 @@ export async function supraPubSocialBriefWrite(
     );
   }
   const date = await socialDateOrToday(input.date);
-  const { createSocialBriefStoreFromEnv } = await import(
-    "../adapters/d1SocialAdapter"
-  );
+  const { createSocialBriefStoreFromEnv } = await import("../adapters/d1SocialAdapter");
   const briefStore = createSocialBriefStoreFromEnv(env as never);
   if (!briefStore) {
     throw new SupraPubDoorError(
@@ -280,16 +249,10 @@ export async function supraPubSocialBriefWrite(
 }
 
 async function socialStores(env: unknown) {
-  const { createSocialStoresFromEnv } = await import(
-    "../adapters/d1SocialAdapter"
-  );
+  const { createSocialStoresFromEnv } = await import("../adapters/d1SocialAdapter");
   const stores = createSocialStoresFromEnv(env as never);
   if (!stores) {
-    throw new SupraPubDoorError(
-      500,
-      "social_stores_unavailable",
-      "Social stores unavailable.",
-    );
+    throw new SupraPubDoorError(500, "social_stores_unavailable", "Social stores unavailable.");
   }
   return stores;
 }
@@ -297,7 +260,7 @@ async function socialStores(env: unknown) {
 export async function supraPubSocialApprovals(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
@@ -320,18 +283,14 @@ export async function supraPubSocialApprovals(
     return { ok: true as const, date, approvals };
   } catch (err) {
     if (err instanceof SupraPubDoorError) throw err;
-    throw new SupraPubDoorError(
-      500,
-      "social_stores_unavailable",
-      "Social stores unavailable.",
-    );
+    throw new SupraPubDoorError(500, "social_stores_unavailable", "Social stores unavailable.");
   }
 }
 
 export async function supraPubSocialApprovalDecide(
   env: unknown,
   input: ApprovalDecideInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   const who = requireCaller(caller);
   const { date, channel, action } = input;
@@ -341,11 +300,7 @@ export async function supraPubSocialApprovalDecide(
   const stores = await socialStores(env);
   const draft = await stores.ledger.getDraft(date, channel);
   if (!draft) {
-    throw new SupraPubDoorError(
-      404,
-      "draft_not_found",
-      `no draft for ${channel} on ${date}`,
-    );
+    throw new SupraPubDoorError(404, "draft_not_found", `no draft for ${channel} on ${date}`);
   }
   if (draft.status === "posted" || draft.status === "failed") {
     throw new SupraPubDoorError(
@@ -378,11 +333,7 @@ export async function supraPubSocialApprovalDecide(
     return { ok: true as const, rejected: true as const, date, channel };
   }
   if (!parseSocialConfig(socialEnv).postingEnabled) {
-    throw new SupraPubDoorError(
-      409,
-      "social_posting_disabled",
-      "social posting is not enabled",
-    );
+    throw new SupraPubDoorError(409, "social_posting_disabled", "social posting is not enabled");
   }
   const approved = await approvalActions.approveAndPublish({
     env: socialEnv,
@@ -432,14 +383,12 @@ export async function supraPubSocialApprovalDecide(
 export async function supraPubSocialPosts(
   env: unknown,
   input: DateInput,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const date = await socialDateOrToday(input.date);
   const stores = await socialStores(env);
-  const { resolvePostUrl, resolveSubmissionEndpoint } = await import(
-    "../adapters/socialPublisher"
-  );
+  const { resolvePostUrl, resolveSubmissionEndpoint } = await import("../adapters/socialPublisher");
   try {
     const drafts = await stores.ledger.listDrafts(date);
     const posts = drafts.map((draft) => ({
@@ -457,24 +406,18 @@ export async function supraPubSocialPosts(
     return { ok: true as const, date, posts };
   } catch (err) {
     if (err instanceof SupraPubDoorError) throw err;
-    throw new SupraPubDoorError(
-      500,
-      "social_stores_unavailable",
-      "Social stores unavailable.",
-    );
+    throw new SupraPubDoorError(500, "social_stores_unavailable", "Social stores unavailable.");
   }
 }
 
 export async function supraPubSocialTokenHealth(
   env: unknown,
   _input: Record<string, never>,
-  caller?: SupraPubDoorCaller | null,
+  caller?: SupraPubOperationCaller | null,
 ) {
   requireCaller(caller);
   const rawEnv = env as Record<string, string | undefined>;
-  const { checkAllTokenHealth } = await import(
-    "../adapters/socialTokenHealth"
-  );
+  const { checkAllTokenHealth } = await import("../adapters/socialTokenHealth");
   // Status only: configured/unconfigured + validity per channel,
   // never a token value. No live transport is wired, so validity
   // is unknown by design — never assumed valid.

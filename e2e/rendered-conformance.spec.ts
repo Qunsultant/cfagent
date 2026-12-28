@@ -36,7 +36,11 @@ import { test, expect } from "@playwright/test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error plain-JS shared CI module, no type declarations
-import { loadPlaywrightConfig, routeUniverse, partition } from "../scripts/ci/playwright-route-universe.mjs";
+import {
+  loadPlaywrightConfig,
+  routeUniverse,
+  partition,
+} from "../scripts/ci/playwright-route-universe.mjs";
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);
@@ -74,11 +78,16 @@ test.afterAll(({}, testInfo) => {
     routes: records,
   };
   writeFileSync(
-    join("test-results", `tracking-summary-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`),
+    join(
+      "test-results",
+      `tracking-summary-shard-${shardIndex}-worker-${testInfo.workerIndex}.json`,
+    ),
     JSON.stringify(summary, null, 2),
   );
   for (const r of records) {
-    const failed = Object.entries(r.checks).filter(([, ok]) => !ok).map(([n]) => n);
+    const failed = Object.entries(r.checks)
+      .filter(([, ok]) => !ok)
+      .map(([n]) => n);
     console.log(
       `[tracking] ${r.id} (${r.profile}): ${r.outcome}, screenshot ${r.screenshot}, ${r.durationMs}ms` +
         (failed.length ? `, checks differing: ${failed.join(", ")}` : ", checks conforming") +
@@ -111,23 +120,42 @@ test.beforeEach(async ({ page }) => {
 for (const route of routes) {
   test(`rendered tracking: ${route.id} (${route.profile})`, async ({ page }) => {
     const started = Date.now();
-    const done = (partial: Omit<RouteRecord, "id" | "state" | "profile" | "reason" | "owner" | "durationMs">) => {
+    const done = (
+      partial: Omit<RouteRecord, "id" | "state" | "profile" | "reason" | "owner" | "durationMs">,
+    ) => {
       const durationMs = Date.now() - started;
       records.push({
-        id: route.id, state: route.state, profile: route.profile,
-        reason: route.reason, owner: route.owner, durationMs,
+        id: route.id,
+        state: route.state,
+        profile: route.profile,
+        reason: route.reason,
+        owner: route.owner,
+        durationMs,
         ...partial,
-        checks: { ...partial.checks, withinRouteBudget: durationMs <= cfg.durationBudget.routeBudgetMs },
+        checks: {
+          ...partial.checks,
+          withinRouteBudget: durationMs <= cfg.durationBudget.routeBudgetMs,
+        },
       });
     };
     if (route.excluded) {
-      done({ outcome: "excluded", checks: {}, geometry: null, screenshot: "not-captured",
-        detail: `explicit exclusion (${route.exclusionOwner}): ${route.exclusionReason}` });
+      done({
+        outcome: "excluded",
+        checks: {},
+        geometry: null,
+        screenshot: "not-captured",
+        detail: `explicit exclusion (${route.exclusionOwner}): ${route.exclusionReason}`,
+      });
       return;
     }
     if (!route.capture) {
-      done({ outcome: "exception", checks: {}, geometry: null, screenshot: "not-captured",
-        detail: `exception disposition (${route.owner}): ${route.reason}` });
+      done({
+        outcome: "exception",
+        checks: {},
+        geometry: null,
+        screenshot: "not-captured",
+        detail: `exception disposition (${route.owner}): ${route.reason}`,
+      });
       return;
     }
     // Capture is advisory tracking: a route that cannot be captured
@@ -155,6 +183,7 @@ for (const route of routes) {
             });
             return hasVisibleH1 || document.body.innerText.includes("is Disabled");
           },
+          undefined,
           { timeout: cfg.waitsMs.routeReady },
         )
         .catch(() => null);
@@ -164,8 +193,13 @@ for (const route of routes) {
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,
         );
         const shot = await captureScreenshot(page, route.id);
-        done({ outcome: "disabled", checks: { noOverflow }, geometry: null,
-          screenshot: shot.state, detail: shot.detail });
+        done({
+          outcome: "disabled",
+          checks: { noOverflow },
+          geometry: null,
+          screenshot: shot.state,
+          detail: shot.detail,
+        });
         return;
       }
       const h1 = page.locator("h1:visible").first();
@@ -174,8 +208,13 @@ for (const route of routes) {
         .then(() => true)
         .catch(() => false);
       if (!h1Visible) {
-        done({ outcome: "capture-failed", checks: { rendered: false }, geometry: null,
-          screenshot: "not-captured", detail: "no visible h1 and no disabled notice" });
+        done({
+          outcome: "capture-failed",
+          checks: { rendered: false },
+          geometry: null,
+          screenshot: "not-captured",
+          detail: "no visible h1 and no disabled notice",
+        });
         return;
       }
       await page
@@ -255,17 +294,21 @@ for (const route of routes) {
       const tol = 1;
       const allChecks: Record<string, boolean> = { rendered: true };
       allChecks.h1AtInset =
-        g.contentLeft !== null && g.h1Left !== null &&
+        g.contentLeft !== null &&
+        g.h1Left !== null &&
         Math.abs(g.h1Left - g.contentLeft - g.insetPx) <= tol;
       allChecks.singleH1 = cfg.singleH1Exceptions[route.id]
         ? g.visibleH1Count > 1
         : g.visibleH1Count === 1;
       if (g.hasCard) {
         allChecks.cardBorderAtInset =
-          g.contentLeft !== null && g.cardBorderLeft !== null &&
+          g.contentLeft !== null &&
+          g.cardBorderLeft !== null &&
           Math.abs(g.cardBorderLeft - g.contentLeft - g.insetPx) <= tol;
         allChecks.cardTextOnePadInside =
-          g.cardBorderLeft !== null && g.cardPadLeft !== null && g.cardTextLeft !== null &&
+          g.cardBorderLeft !== null &&
+          g.cardPadLeft !== null &&
+          g.cardTextLeft !== null &&
           Math.abs(g.cardTextLeft - (g.cardBorderLeft + g.cardPadLeft)) <= tol;
       }
       allChecks.noOverflow = g.docScrollWidth <= g.viewportWidth + tol;
@@ -276,11 +319,21 @@ for (const route of routes) {
         if (name in allChecks) checks[name] = allChecks[name];
       }
       const shot = await captureScreenshot(page, route.id);
-      done({ outcome: "rendered", checks, geometry: g, screenshot: shot.state, detail: shot.detail });
+      done({
+        outcome: "rendered",
+        checks,
+        geometry: g,
+        screenshot: shot.state,
+        detail: shot.detail,
+      });
     } catch (err) {
-      done({ outcome: "capture-failed", checks: { rendered: false }, geometry: null,
+      done({
+        outcome: "capture-failed",
+        checks: { rendered: false },
+        geometry: null,
         screenshot: "not-captured",
-        detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err) });
+        detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err),
+      });
     }
   });
 }
@@ -306,14 +359,24 @@ async function captureScreenshot(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const ratio = message.match(/ratio ([0-9.]+)/)?.[1];
-      return { state: "diff", detail: ratio ? `screenshot diff ratio ${ratio}` : message.split("\n")[0].slice(0, 160) };
+      return {
+        state: "diff",
+        detail: ratio ? `screenshot diff ratio ${ratio}` : message.split("\n")[0].slice(0, 160),
+      };
     }
   }
   try {
     mkdirSync(cfg.screenshot.captureDir, { recursive: true });
-    await page.screenshot({ path: join(cfg.screenshot.captureDir, `${id}.png`), fullPage: cfg.screenshot.fullPage, timeout: cfg.timeoutsMs.expect });
+    await page.screenshot({
+      path: join(cfg.screenshot.captureDir, `${id}.png`),
+      fullPage: cfg.screenshot.fullPage,
+      timeout: cfg.timeoutsMs.expect,
+    });
     return { state: "captured", detail: "no committed baseline; captured to artifact" };
   } catch (err) {
-    return { state: "not-captured", detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : String(err) };
+    return {
+      state: "not-captured",
+      detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 160) : String(err),
+    };
   }
 }

@@ -19,7 +19,8 @@ RUN --mount=type=cache,id=cfagent-npm,target=/root/.npm,sharing=locked \
   for attempt in 1 2 3; do npm ci --include=optional --prefer-offline --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=180000 && exit 0; [ "$attempt" = 3 ] && exit 1; sleep $((attempt * 15)); done
 
 COPY . .
-RUN npm run build
+# Vite only via build:app, committed generated artifacts: gen:check is a CI gate on the full tree; Docker context excludes archive/ and docs/, so generation/check here derives partial counts and masks drift (#8950/#8550).
+RUN npm run build:app
 
 FROM node:26.15.0-trixie-slim AS runtime
 

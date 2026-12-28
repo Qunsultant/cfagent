@@ -514,3 +514,5 @@ without a verified login. Enforcement:
 `tests/supra/suprares/component/run-history.generated.contract.small.i2.test.ts`.
 
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+Way conformance (#8823): one definition generates every surface and drift fails `gen:check`; the generated contract suite `tests/supra/suprares/component/screener-generation.generated.contract.small.i2.test.ts` enforces screener parity, and manual census shrinks as generated residency replaces flat tests.

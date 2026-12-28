@@ -1,7 +1,7 @@
 /**
  * SupraPub send door operation (#7858, #7579 slice 6): the one
  * real delivery operation behind REST `POST /api/v2/pub/send`
- * and MCP `pub_send`, generated from the operations registry
+ * and MCP `mcp_pub_send`, generated from the operations registry
  * (./operations.ts) — one strict field-level Zod input schema
  * and one strict output schema for both surfaces. Short
  * capability slug standard (owner ruling 2026-12-12).
@@ -57,10 +57,7 @@
  */
 import { z } from "zod";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
-import {
-  deliveryOutcomeRecordId,
-  type DeliveryOutcomeRecorder,
-} from "@supra/rec/ports";
+import { deliveryOutcomeRecordId, type DeliveryOutcomeRecorder } from "@supra/rec/ports";
 import type { MessageProducer } from "../../../messaging/messagingPorts";
 import type { PubRetryPolicy } from "@supra/set";
 import { deliverOnce } from "../core/deliver";
@@ -68,10 +65,16 @@ import type { SupraPubChannel } from "../core/channels";
 import type { AsyncDeliverySuppressor } from "../ports/claimStorePorts";
 import type { EmailMessage } from "../ports/emailPorts";
 import type { DeliveryTransportPort } from "../ports/transportPorts";
+import {
+  createSendChannelDispatch,
+  resolveSendChannelStrategy,
+  type SendChannelPreparation,
+  type SendChannelStrategy,
+} from "../ports/sendChannelStrategy";
 
 /** The one door definition; registry and catalogue derive from it. */
 export const SUPRAPUB_SEND_DOOR = {
-  name: "pub_send",
+  name: "mcp_pub_send",
   path: "/api/v2/pub/send",
   description:
     "SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured).",
@@ -107,12 +110,7 @@ export type SupraPubSendInput = z.infer<typeof SupraPubSendInputSchema>;
 export const SupraPubSendOutputSchema = z
   .object({
     ok: z.boolean(),
-    status: z.enum([
-      "delivered",
-      "already_delivered",
-      "failed",
-      "not_configured",
-    ]),
+    status: z.enum(["delivered", "already_delivered", "failed", "not_configured"]),
     channel: z.enum(["slack", "email", "webhook", "social"]),
     error: z.string().optional(),
   })
@@ -126,7 +124,7 @@ export type SupraPubSendOutput = z.infer<typeof SupraPubSendOutputSchema>;
  * Only the identity fields the door authorizes on — never a
  * session or credential.
  */
-export interface SupraPubDoorCaller {
+export interface SupraPubOperationCaller {
   userLogin: string;
   principalKind: string;
   /**
@@ -159,13 +157,9 @@ export interface SupraPubSendSlackDelivery {
  */
 export interface SupraPubSendDeps {
   suppressor?: AsyncDeliverySuppressor;
-  slackSend?: (
-    delivery: SupraPubSendSlackDelivery,
-  ) => Promise<{ ok: boolean; error?: string }>;
+  slackSend?: (delivery: SupraPubSendSlackDelivery) => Promise<{ ok: boolean; error?: string }>;
   emailTransport?: DeliveryTransportPort<EmailMessage> | null;
-  resolveDefaultDestination?: (
-    channel: "slack" | "email",
-  ) => Promise<string | undefined>;
+  resolveDefaultDestination?: (channel: "slack" | "email") => Promise<string | undefined>;
   validateEmailRecipient?: (
     email: string,
     allowedDomainsCsv?: string,
@@ -211,29 +205,160 @@ function escapeHtml(text: string): string {
  */
 async function supraSetDefaultDestination(
   env: unknown,
-  caller: SupraPubDoorCaller,
+  caller: SupraPubOperationCaller,
   channel: "slack" | "email",
 ): Promise<string | undefined> {
   const db = (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB;
   if (!db) return undefined;
   try {
-    const { createSupraSetSettingsStore, readSupraSetSettings } =
-      await import("@supra/set");
+    const { createSupraSetSettingsStore, readSupraSetSettings } = await import("@supra/set");
     const read = await readSupraSetSettings(
       createSupraSetSettingsStore(db as never),
       caller.userLogin,
       "pipeline",
     );
     const key =
-      channel === "slack"
-        ? "pipeline.delivery.slackChannel"
-        : "pipeline.delivery.emailTo";
+      channel === "slack" ? "pipeline.delivery.slackChannel" : "pipeline.delivery.emailTo";
     const value = read.settings[key]?.trim();
     return value ? value : undefined;
   } catch {
     return undefined;
   }
 }
+
+/** Context every send-channel strategy prepares from. */
+interface SupraPubSendContext {
+  env: unknown;
+  input: SupraPubSendInput;
+  caller: SupraPubOperationCaller;
+  deps?: SupraPubSendDeps;
+}
+
+/** Operator default destination for a sendable channel. */
+async function resolveSendDestination(
+  context: SupraPubSendContext,
+  channel: "slack" | "email",
+): Promise<string | undefined> {
+  return (
+    context.input.destination ??
+    (context.deps?.resolveDefaultDestination
+      ? await context.deps.resolveDefaultDestination(channel)
+      : await supraSetDefaultDestination(context.env, context.caller, channel))
+  );
+}
+
+/**
+ * The channel strategies (#8831): one Strategy per channel
+ * behind ports/sendChannelStrategy.ts, dispatched through one
+ * map — no hand Slack/email/webhook/social if/else chain.
+ * Each strategy prepares (or explicitly refuses) the send
+ * before any claim; claiming/recording/retry stay in the one
+ * deliverOnce contract below. Behavior, names, and refusal
+ * reasons are unchanged from the hand dispatch they replace.
+ */
+export const SUPRAPUB_SEND_CHANNEL_STRATEGIES: readonly SendChannelStrategy<SupraPubSendContext>[] =
+  [
+    {
+      channel: "slack",
+      async prepare(context): Promise<SendChannelPreparation> {
+        const destination = await resolveSendDestination(context, "slack");
+        const slackSend =
+          context.deps?.slackSend ??
+          (async (delivery: SupraPubSendSlackDelivery) => {
+            const { createSlackTransport } = await import("../adapters/slackTransport");
+            return createSlackTransport(context.env).send(delivery);
+          });
+        const tenantId = context.caller.executionContext?.tenantId?.trim();
+        return {
+          kind: "send",
+          ...(destination ? { destination } : {}),
+          send: () =>
+            slackSend({
+              text: context.input.text,
+              ...(destination ? { channel: destination } : {}),
+              userLogin: context.caller.userLogin,
+              ...(tenantId ? { tenantId } : {}),
+            }),
+        };
+      },
+    },
+    {
+      channel: "email",
+      async prepare(context): Promise<SendChannelPreparation> {
+        const destination = await resolveSendDestination(context, "email");
+        if (!destination) {
+          return {
+            kind: "refused",
+            status: "not_configured",
+            error:
+              "no email recipient: destination absent and no " +
+              "pipeline.delivery.emailTo operator default for the caller",
+          };
+        }
+        const validate =
+          context.deps?.validateEmailRecipient ??
+          (await import("@supra/sec/throttle/webhookReplay")).validateEmailRecipient;
+        const allowedDomains = (
+          context.env as { EMAIL_TO_ALLOWED_DOMAINS?: string } | null | undefined
+        )?.EMAIL_TO_ALLOWED_DOMAINS;
+        const check = validate(destination, allowedDomains);
+        if (!check.ok) {
+          return { kind: "refused", status: "failed", error: check.reason };
+        }
+        const emailTransport =
+          context.deps && "emailTransport" in context.deps
+            ? context.deps.emailTransport
+            : (await import("../adapters/emailTransport")).createEmailTransport(
+                context.env as never,
+              );
+        if (!emailTransport) {
+          return {
+            kind: "refused",
+            status: "not_configured",
+            error: "email transport is not configured (EMAIL binding absent)",
+          };
+        }
+        const message: EmailMessage = {
+          to: destination,
+          subject: context.input.subject ?? DEFAULT_EMAIL_SUBJECT,
+          text: context.input.text,
+          html: `<p>${escapeHtml(context.input.text).replaceAll("\n", "<br>")}</p>`,
+        };
+        return {
+          kind: "send",
+          destination,
+          send: () => emailTransport.send(message),
+        };
+      },
+    },
+    {
+      channel: "webhook",
+      async prepare(): Promise<SendChannelPreparation> {
+        return {
+          kind: "refused",
+          status: "not_configured",
+          error:
+            "webhook send is not available through the generic send door: " +
+            "arbitrary URLs are never dispatched; use a registered webhook endpoint",
+        };
+      },
+    },
+    {
+      channel: "social",
+      async prepare(): Promise<SendChannelPreparation> {
+        return {
+          kind: "refused",
+          status: "not_configured",
+          error:
+            "social send is not available through the generic send door: " +
+            "publishing is approval-gated (draft -> approval -> publish)",
+        };
+      },
+    },
+  ];
+
+/** The one send dispatch map; duplicate/missing channel fails at load. */
+const SUPRAPUB_SEND_DISPATCH = createSendChannelDispatch(SUPRAPUB_SEND_CHANNEL_STRATEGIES);
 
 /**
  * Deliver one message through the send door. Pure given
@@ -244,7 +369,7 @@ async function supraSetDefaultDestination(
 export async function supraPubSend(
   env: unknown,
   input: SupraPubSendInput,
-  caller: SupraPubDoorCaller | null | undefined,
+  caller: SupraPubOperationCaller | null | undefined,
   deps?: SupraPubSendDeps,
 ): Promise<SupraPubSendOutput> {
   const { channel } = input;
@@ -253,105 +378,29 @@ export async function supraPubSend(
   if (!caller?.userLogin?.trim()) {
     return result(channel, "failed", "unauthenticated: caller identity required");
   }
-  if (channel === "webhook") {
-    return result(
-      channel,
-      "not_configured",
-      "webhook send is not available through the generic send door: " +
-        "arbitrary URLs are never dispatched; use a registered webhook endpoint",
-    );
+  // Strategy dispatch: resolve the channel send before
+  // claiming — an unconfigured or invalid destination must
+  // not burn the deliveryKey.
+  const preparation = await resolveSendChannelStrategy(SUPRAPUB_SEND_DISPATCH, channel).prepare({
+    env,
+    input,
+    caller,
+    deps,
+  });
+  if (preparation.kind === "refused") {
+    return result(channel, preparation.status, preparation.error);
   }
-  if (channel === "social") {
-    return result(
-      channel,
-      "not_configured",
-      "social send is not available through the generic send door: " +
-        "publishing is approval-gated (draft -> approval -> publish)",
-    );
-  }
-
-  const destination =
-    input.destination ??
-    (deps?.resolveDefaultDestination
-      ? await deps.resolveDefaultDestination(channel)
-      : await supraSetDefaultDestination(env, caller, channel));
-
-  // Resolve the channel send before claiming: an unconfigured
-  // or invalid destination must not burn the deliveryKey.
-  let send: () => Promise<{ ok: boolean; error?: string }>;
-  if (channel === "slack") {
-    const slackSend =
-      deps?.slackSend ??
-      (async (delivery: SupraPubSendSlackDelivery) => {
-        const { createSlackTransport } = await import(
-          "../adapters/slackTransport"
-        );
-        return createSlackTransport(env).send(delivery);
-      });
-    const tenantId = caller.executionContext?.tenantId?.trim();
-    send = () =>
-      slackSend({
-        text: input.text,
-        ...(destination ? { channel: destination } : {}),
-        userLogin: caller.userLogin,
-        ...(tenantId ? { tenantId } : {}),
-      });
-  } else {
-    if (!destination) {
-      return result(
-        channel,
-        "not_configured",
-        "no email recipient: destination absent and no " +
-          "pipeline.delivery.emailTo operator default for the caller",
-      );
-    }
-    const validate =
-      deps?.validateEmailRecipient ??
-      (await import("@supra/sec/throttle/webhookReplay"))
-        .validateEmailRecipient;
-    const allowedDomains = (
-      env as { EMAIL_TO_ALLOWED_DOMAINS?: string } | null | undefined
-    )?.EMAIL_TO_ALLOWED_DOMAINS;
-    const check = validate(destination, allowedDomains);
-    if (!check.ok) {
-      return result(channel, "failed", check.reason);
-    }
-    const emailTransport =
-      deps && "emailTransport" in deps
-        ? deps.emailTransport
-        : (await import("../adapters/emailTransport")).createEmailTransport(
-            env as never,
-          );
-    if (!emailTransport) {
-      return result(
-        channel,
-        "not_configured",
-        "email transport is not configured (EMAIL binding absent)",
-      );
-    }
-    const message: EmailMessage = {
-      to: destination,
-      subject: input.subject ?? DEFAULT_EMAIL_SUBJECT,
-      text: input.text,
-      html: `<p>${escapeHtml(input.text).replaceAll("\n", "<br>")}</p>`,
-    };
-    send = () => emailTransport.send(message);
-  }
+  const destination = preparation.destination;
+  const send = preparation.send;
 
   // The one claim store; AGENT_DB unbound fails closed.
   let suppressor = deps?.suppressor;
   if (!suppressor) {
     try {
-      const { createSupraPubSuppressor } = await import(
-        "../core/suppressor"
-      );
+      const { createSupraPubSuppressor } = await import("../core/suppressor");
       suppressor = createSupraPubSuppressor(env);
     } catch (err) {
-      return result(
-        channel,
-        "failed",
-        err instanceof Error ? err.message : String(err),
-      );
+      return result(channel, "failed", err instanceof Error ? err.message : String(err));
     }
   }
   const attempt = deps?.attempt ?? 1;
@@ -400,17 +449,12 @@ export async function supraPubSend(
     try {
       const { publishDeliveryRetry, resolveDeliveryRetryPolicy } =
         await import("../adapters/deliveryRetry");
-      const policy =
-        deps?.retryPolicy ??
-        (await resolveDeliveryRetryPolicy(env, caller.userLogin));
+      const policy = deps?.retryPolicy ?? (await resolveDeliveryRetryPolicy(env, caller.userLogin));
       if (policy.enabled && attempt < policy.maxAttempts) {
         let producer = deps?.retryProducer;
         if (producer === undefined) {
-          const { createMessagingPorts } = await import(
-            "../../../messaging/createMessagingPorts"
-          );
-          producer =
-            createMessagingPorts(env as never)?.producer ?? null;
+          const { createMessagingPorts } = await import("../../../messaging/createMessagingPorts");
+          producer = createMessagingPorts(env as never)?.producer ?? null;
         }
         await publishDeliveryRetry({
           producer,
@@ -432,4 +476,3 @@ export async function supraPubSend(
   }
   return result(channel, delivered.status, delivered.error);
 }
-
