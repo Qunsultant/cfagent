@@ -1,4 +1,4 @@
-// superseded-by: tests/seeding_one_place_7654.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: tests/supra/suprareg/component/seeding-one-place.generated.contract.small.i2.test.ts (#8070 archive absorption, Joint-Successors #8763)
 // @vitest-environment node
 /**
  * Issue #7654 — one seeding place, full-scope pins:

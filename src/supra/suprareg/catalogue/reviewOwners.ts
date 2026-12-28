@@ -56,7 +56,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "data",
     lane: "CDO-mha7",
-    account: null,
+    account: "mha786sh-droid",
     sharedAccount: false,
     capabilities: ["suprarec", "supratap", "suprakno", "supralin"],
     extraPaths: ["src/data/**", "src/data/drizzleSchema.ts", "drizzle.config.ts"],
@@ -80,8 +80,8 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "operations",
     lane: "COO-spr9",
-    account: "OpenAIMP",
-    sharedAccount: true,
+    account: "coo-spr9",
+    sharedAccount: false,
     capabilities: ["suprapub", "supradoc", "supratik", "supraexe", "suprasrv"],
     extraPaths: ["scripts/ci/**", "scripts/supraops/**"],
   },
@@ -128,8 +128,8 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "org",
     lane: "CEO-aimp",
-    account: "OpenAIMP",
-    sharedAccount: true,
+    account: null,
+    sharedAccount: false,
     capabilities: [],
     extraPaths: ["docs/agentic-org/**", "docs/supra/**", "AGENTS.md"],
   },

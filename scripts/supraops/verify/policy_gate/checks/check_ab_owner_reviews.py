@@ -1,4 +1,10 @@
-"""Policy Gate check (ab) — review from ALL relevant owners (#9007).
+"""Policy Gate check (ab) — ONE owner mechanism (#9007 + #9037).
+
+Exactly one (ab): review from ALL relevant owners, owner
+consultation on capability-touching diffs, and no data migration
+(legacy tables/transforms, INSERT..SELECT from legacy) — the
+#9037 owner-consultation check is consolidated here, never a
+second (ab) check.
 
 Owner correction: a PR needs approval from every executive domain
 it touches, not one lane's say-so. The domain registry is the one
@@ -27,6 +33,7 @@ the fetch for deterministic tests.
 from __future__ import annotations
 
 import fnmatch
+import re
 import json
 import os
 import subprocess
@@ -168,25 +175,93 @@ def evaluate_owner_reviews(
     return failures
 
 
+_CAPABILITY_PATH = re.compile(r"^src/supra/([a-z0-9]+)/")
+_INTRUDER_PATTERNS = [
+    (re.compile(r"(?i)CREATE TABLE[^;\n]*_legacy\b"), "legacy table creation"),
+    (re.compile(r"(?i)RENAME TO[^;\n]*_legacy\b"), "legacy table rename"),
+    (re.compile(r"legacySeedTransforms|LEGACY_TRANSFORMS|runLegacySeedTransforms"),
+     "legacy transform"),
+    (re.compile(r"(?i)INSERT( OR [A-Z]+)? INTO [^;\n]*\bSELECT\b[^;\n]*_legacy\b"),
+     "INSERT..SELECT data migration from legacy table"),
+]
+_EXEMPT = (
+    "scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py",
+    "scripts/supraops/verify/policy_gate/registry.py",
+)
+
+
+def consultation_failures(ctx: PolicyContext) -> List[str]:
+    """#9037 duties: owner consultation + no data migration."""
+    failures: List[str] = []
+    if ctx.is_pure_docs:
+        return failures
+    capabilities = sorted(
+        {m.group(1) for f in ctx.touched_files if (m := _CAPABILITY_PATH.match(f))}
+    )
+    if capabilities and not ctx.diff_only:
+        owning = re.search(r"(?im)^Owning capability:\s*(.+)$", ctx.body)
+        if not owning:
+            failures.append(
+                "(ab) owner consultation: capability-touching diff "
+                f"({', '.join(capabilities)}) has no 'Owning capability:' line"
+            )
+        elif not any(c in owning.group(1).lower() for c in capabilities):
+            failures.append(
+                "(ab) owner consultation: 'Owning capability:' does not name "
+                f"a touched capability ({', '.join(capabilities)})"
+            )
+        consultation = re.search(r"(?im)^Owner consultation:\s*(.+)$", ctx.body)
+        if not consultation or not re.search(r"#\d+|\d{4}-\d{2}-\d{2}", consultation.group(1)):
+            failures.append(
+                "(ab) owner consultation: no 'Owner consultation:' reference "
+                "(issue number or date) — capability changes require prior "
+                "owner consultation"
+            )
+    try:
+        diff = subprocess.run(
+            ["git", "diff", f"{ctx.base}...{ctx.head}", "--", "src", "scripts"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            check=True,
+        ).stdout
+    except Exception:
+        return failures
+    current = ""
+    for line in diff.splitlines():
+        if line.startswith("+++ b/"):
+            current = line[6:]
+        elif line.startswith("+") and not line.startswith("+++"):
+            if current in _EXEMPT or current.startswith("archive/"):
+                continue
+            for pattern, name in _INTRUDER_PATTERNS:
+                if pattern.search(line[1:]):
+                    failures.append(
+                        f"(ab) no data migration: {name} introduced in {current} "
+                        "— canonical seed only, history restarts"
+                    )
+                    break
+    return failures
+
+
 def check(
     ctx: PolicyContext,
     registry: Optional[List[Dict[str, Any]]] = None,
     reviews: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
+    failures = consultation_failures(ctx)
     if ctx.pr_number is None:
-        return []  # local / replay: no PR context, nothing to verify
+        return failures  # local / replay: consultation only, no reviews
     domains = registry if registry is not None else load_registry(ctx)
     if domains is None:
-        return [
+        return failures + [
             "(ab) owner reviews: config/ci/owner-reviews.json missing or "
             "unreadable in the trusted tree — fail closed"
         ]
     hit = touched_domains(domains, ctx.touched_files)
     if not hit:
-        return []
+        return failures
     fetched = reviews if reviews is not None else fetch_reviews(ctx.pr_number)
     if fetched is None:
-        return [
+        return failures + [
             f"(ab) owner reviews: could not fetch reviews for PR "
             f"#{ctx.pr_number} — fail closed"
         ]
@@ -194,4 +269,4 @@ def check(
         ["git", "rev-parse", "--verify", f"{ctx.head}^{{commit}}"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     ).stdout.strip() or ctx.head
-    return evaluate_owner_reviews(hit, fetched, ctx.pr_author, head_sha)
+    return failures + evaluate_owner_reviews(hit, fetched, ctx.pr_author, head_sha)

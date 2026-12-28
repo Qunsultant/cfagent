@@ -22,7 +22,7 @@
     {
       "domain": "data",
       "lane": "CDO-mha7",
-      "account": null,
+      "account": "mha786sh-droid",
       "sharedAccount": false,
       "capabilities": [
         "suprarec",
@@ -96,8 +96,8 @@
     {
       "domain": "operations",
       "lane": "COO-spr9",
-      "account": "OpenAIMP",
-      "sharedAccount": true,
+      "account": "coo-spr9",
+      "sharedAccount": false,
       "capabilities": [
         "suprapub",
         "supradoc",
@@ -209,8 +209,8 @@
     {
       "domain": "org",
       "lane": "CEO-aimp",
-      "account": "OpenAIMP",
-      "sharedAccount": true,
+      "account": null,
+      "sharedAccount": false,
       "capabilities": [],
       "paths": [
         "docs/agentic-org/**",

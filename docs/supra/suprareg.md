@@ -472,3 +472,11 @@ generation derives `.github/CODEOWNERS` and
 (ab) enforces approval from every touched domain. Registering
 a lane is a one-line change here plus regeneration — until
 then its domains fail closed, by design.
+
+## No data migration (#9035)
+
+Owner ruling 2026-12-28: legacy tables and legacy transforms are
+deleted, never carried forward. Seeding is canonical seed only
+(18 seed sets), history restarts, and Policy Gate check (ab)
+rejects reintroduction and requires an owner-consultation
+reference on capability-touching diffs.

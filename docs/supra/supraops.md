@@ -35,6 +35,8 @@ derives the capability-residency census outside
 `src/supra/<capability>/` (allowlist `config/residency.json`,
 trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
+Static `.html` assets/entry shell are not capability code and are
+not counted (#8960).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
@@ -1722,6 +1724,11 @@ domain's mapped account: stale approvals, self-approvals, and
 latest CHANGES_REQUESTED fail; a touched domain whose lane has
 no registered account fails closed naming the lane; a shared
 account's approval counts only with the lane hashtag in the
-review body. The gate re-runs on `pull_request_review`
+review body. Exactly one check (ab): the #9037
+owner-consultation and no-data-migration duties live in this
+same check, consolidated on reconform — never a duplicate (ab).
+Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
+@bashree-sys, COO @coo-spr9; distinct logins owed fail-closed:
+CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
 submitted/dismissed so approvals and their loss move the
 verdict; with no PR context (local, replay) the check skips.

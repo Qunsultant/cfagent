@@ -2430,6 +2430,28 @@ describe("rewritten wrapper", () => {
       generation,
     });
     expect(shrink.status).toBe(0);
+    // Static .html assets/entry shell are not capability code
+    // (#8960): adding src/client/index.html + public pages does
+    // not grow the residency census. Touched archive entry
+    // carries its superseded-by proof in the same PR (check (z)).
+    const htmlOnly = gateFixture({
+      base: {
+        "config/residency.json": JSON.stringify({ allowedOutsideFamilies: [] }),
+        "tests/unit.test.ts": "test('truthy', () => {});\n",
+        "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+          "import { it } from 'vitest';\nit('truthy', () => {});\n",
+      },
+      head: {
+        "src/client/index.html": "<!doctype html><title>x</title>\n",
+        "src/client/public/strategies/iron_condor.html": "<!doctype html>\n",
+        "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
+          "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
+        "archive/tests/unit.test.deprecated.ts":
+          "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
+      },
+      deletes: ["tests/unit.test.ts"],
+    });
+    expect(htmlOnly.status).toBe(0);
   });
 
   it("(q) rejects behavior abuse on src/supra/**, passes named residue (#8743)", () => {
