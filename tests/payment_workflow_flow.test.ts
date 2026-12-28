@@ -38,7 +38,7 @@ import {
   startPaymentWorkflowViaHost,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../src/services/paymentWorkflowSubmission";
+} from "../src/supra/supraflo/ports/paymentWorkflowSubmission";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";
 import { InMemoryPriceCatalogueAdapter } from "../src/data/inMemoryPriceCatalogueAdapter";
 
