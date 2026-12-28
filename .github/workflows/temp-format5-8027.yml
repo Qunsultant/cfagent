@@ -15,17 +15,21 @@ jobs:
         with:
           ref: feat/supraflo-direct-mcp-7793
           fetch-depth: 2
-      - name: Format 5 files and amend
+      - name: Merge main, format generator, amend
         run: |
           set -euo pipefail
           test -f .github/workflows/temp-format5-8027.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm .github/workflows/temp-format5-8027.yml
-          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore docs/supra/changelog.md docs/supra/changelog-index.json docs/supra/hubs/flohub.md docs/supra/hubs/flohub-index.json scripts/generate/generate-document-index.mjs
+          git fetch --filter=blob:none --unshallow origin main feat/supraflo-direct-mcp-7793 || git fetch origin main
+          git merge -X theirs --no-edit origin/main || true
+          if git ls-files -u | grep -q .; then git checkout --theirs -- .; git add -A; git commit --no-edit; fi
+          rm -f .github/workflows/temp-format5-8027.yml
+          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore scripts/generate/generate-document-index.mjs
           npm ci --ignore-scripts --no-audit --no-fund
           npm run gen:check
           rm -rf node_modules
           git add -A
-          git commit --amend --no-edit
-          git push --force origin HEAD:feat/supraflo-direct-mcp-7793
+          git commit -m "chore: merge main and format document-index generator (#8027)"
+          git push origin HEAD:feat/supraflo-direct-mcp-7793
