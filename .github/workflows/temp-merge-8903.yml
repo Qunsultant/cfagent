@@ -1,0 +1,37 @@
+name: temp-merge-8903
+on:
+  push:
+    branches: ["fix/8602-supraexp-security-residency-r2"]
+permissions:
+  contents: write
+concurrency: temp-merge-8903
+jobs:
+  merge:
+    if: contains(github.event.head_commit.message, '[temp-merge-8903]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/8602-supraexp-security-residency-r2
+          fetch-depth: 0
+      - name: Diagnose merge main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          echo "HEAD $(git rev-parse HEAD)"
+          echo "MAIN $(git rev-parse origin/main)"
+          echo "BASE $(git merge-base HEAD origin/main)"
+          git merge --no-commit --no-ff origin/main || true
+          echo "===STATUS==="
+          git status --porcelain
+          echo "===UNMERGED==="
+          git diff --name-only --diff-filter=U
+          for f in $(git diff --name-only --diff-filter=U); do
+            echo "=====CONFLICT $f====="
+            grep -n -E '^(<<<<<<<|=======|>>>>>>>)' "$f" || true
+            echo "---combined diff---"
+            git diff -- "$f" | head -n 400
+          done
+          echo "===END DIAG==="
+          exit 1
