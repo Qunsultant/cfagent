@@ -42,10 +42,7 @@ import {
   createJobPipelineStoresFromD1,
   type JobPipelineStores,
 } from "../../../data/createJobPipelinePorts";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../../../data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import { recordLedgerRunD1, resolveLedgerAttribution } from "../../../data/createJobRunRecordPorts";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
 import {
@@ -57,17 +54,11 @@ import { resolveChainSourceForRequest } from "../../../workflows/brokerChainSour
 import { stageQueueSendFromEnv } from "./stageQueueTransport";
 import { envStrings as envStringsFromEnv } from "../core/envStrings";
 import { createPipelineStepRegistry } from "./enrichPipelineJobs";
-import {
-  buildWorkflowDeliverService,
-  screenerStepDepsForWorkflow,
-} from "./screenerPipelineJobs";
+import { buildWorkflowDeliverService, screenerStepDepsForWorkflow } from "./screenerPipelineJobs";
 import { buildFeedJobRegistry } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../../../services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../../../services/analyzeJobs";
-import {
-  buildGenerateJobRegistry,
-  createTenantAwareCanonicalReportStore,
-} from "@supra/doc";
+import { buildGenerateJobRegistry, createTenantAwareCanonicalReportStore } from "@supra/doc";
 
 import type { GenerateStepDeps } from "../adapters/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
@@ -84,7 +75,7 @@ import type { FeedStepDeps } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../../../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../../../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../../../data/createGeneratedDatasetPorts";
-import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
+import { createDeliveryDatasetPorts } from "@supra/pub/jobs";
 import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import { createD1JobStageEventStore } from "../../../data/d1JobStageEventAdapter";
 import {
@@ -105,17 +96,20 @@ import { fetchWikipediaIndexHtml } from "../../../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import { loadFeedJobConfigSnapshotOrDefaults } from "@supra/tap";
 import { feedFirstPipelineStores, createFileFeedDefinitionsStore } from "@supra/tap";
-import {
-  buildSeedingJobDefinition,
-  seedingStepDepsForHost,
-} from "@supra/flo";
+import { buildSeedingJobDefinition, seedingStepDepsForHost } from "@supra/flo";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import type { JobPipelineDeps } from "../core/jobPipelineEngine";
 import type { JobEventSender } from "../core/jobPipelineEngine";
 import type { JobPipelineTerminateRun } from "../core/jobPipelineEngine";
 import type { JobPipelineRestartRun } from "../core/jobPipelineEngine";
-import { sendManagedWorkflowEvent, terminateManagedWorkflowInstance, restartManagedWorkflowInstance, type ManagedWorkflowBinding } from "./workflowInstanceSeam";
+import {
+  sendManagedWorkflowEvent,
+  terminateManagedWorkflowInstance,
+  restartManagedWorkflowInstance,
+  type ManagedWorkflowBinding,
+} from "./workflowInstanceSeam";
 import { JobPipelineError } from "../core/jobPipelineConfig";
+import { jobPipelineWorkflowBinding } from "../../../config/envBindings";
 import {
   runJobPipelineWorkflowFlow,
   type JobPipelineWorkflowPayload,
@@ -145,10 +139,7 @@ export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
  * identity); a job with no resolvable tenant records
  * not_wired with its coded reason.
  */
-export function generateStepDepsForWorkflow(
-  env: Env,
-  stores: JobPipelineStores,
-): GenerateStepDeps {
+export function generateStepDepsForWorkflow(env: Env, stores: JobPipelineStores): GenerateStepDeps {
   return {
     registry: buildGenerateJobRegistry(envStringsFromEnv(env)),
     analyzedStore: createAnalyzedDatasetPorts(env),
@@ -163,8 +154,7 @@ export function generateStepDepsForWorkflow(
     // Issue #6087: format assets persist to R2 where bound.
     formatAssetStore: createFormatAssetStore(env),
     shardsFor: async (jobId) =>
-      (await stores.definitions.getDefinition(jobId))?.config.processing
-        .shards ?? [],
+      (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
     // SupraDoc #7152 — the one generate.apply handler writes its
     // canonical row + format blobs through this env (the engine
     // path's writer); the legacy handler ignores it.
@@ -218,16 +208,16 @@ export function feedStepDepsForWorkflow(
       !capturePort
         ? undefined
         : createCaptureWiredFeedProvider(def, {
-        env,
-        blobStorage,
-        capturePort,
-        // Issue #4171 — the dispatch's acting login rides the
-        // payload, so per-login providers resolve exactly as
-        // they did at the host door; absent one, the service
-        // login stands (the scheduled-firing identity).
-        userLogin: opts?.userLogin ?? userLogin ?? getServiceUserLogin(env) ?? undefined,
-        ...(opts?.yahooBreaker ? { yahooBreaker: opts.yahooBreaker } : {}),
-      }),
+            env,
+            blobStorage,
+            capturePort,
+            // Issue #4171 — the dispatch's acting login rides the
+            // payload, so per-login providers resolve exactly as
+            // they did at the host door; absent one, the service
+            // login stands (the scheduled-firing identity).
+            userLogin: opts?.userLogin ?? userLogin ?? getServiceUserLogin(env) ?? undefined,
+            ...(opts?.yahooBreaker ? { yahooBreaker: opts.yahooBreaker } : {}),
+          }),
     universeStore,
     datasetStore: createFeedDatasetAdapter(env),
     indexRefresh: {
@@ -260,9 +250,7 @@ export function feedStepDepsForWorkflow(
         // #5956 — the listings-derived adapter (tech / etf /
         // lev_etf): bound for real, never a stub — a cold-store
         // hydration for one of those universes calls it.
-        listings: createListingsDerivedIndexMembershipAdapter(
-          fetchAllUsStockListings,
-        ),
+        listings: createListingsDerivedIndexMembershipAdapter(fetchAllUsStockListings),
         // #6799 — the index → source-family routing, resolved
         // from the feed-job config when present; the literal
         // switch inside the service is the file default.
@@ -279,8 +267,7 @@ export function feedStepDepsForWorkflow(
         : { ...INDEX_MIN_MEMBERS },
     },
     shardsFor: async (jobId) =>
-      (await stores.definitions.getDefinition(jobId))?.config.processing
-        .shards ?? [],
+      (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
     userLogin: userLogin ?? getServiceUserLogin(env) ?? undefined,
     env,
     // #6799 — the resolved timeouts ride with the step deps
@@ -305,9 +292,7 @@ export function feedStepDepsForWorkflow(
  * gateway's named error — there is no in-memory fallback
  * in production wiring.
  */
-export function createWorkflowDeliveryClaimsSuppressor(
-  env: Env,
-): AsyncDeliverySuppressor {
+export function createWorkflowDeliveryClaimsSuppressor(env: Env): AsyncDeliverySuppressor {
   return createD1DeliverySuppressor(env);
 }
 
@@ -405,15 +390,9 @@ export function createJobPipelineWorkflowDeps(
           // own definition composes here too, so the monthly
           // SupraTik dispatch resolves from file until the first
           // seed run writes its D1 row.
-          createFileFeedDefinitionsStore(
-            envStringsFromEnv(env),
-            opts.feedJobConfig,
-            [
-              buildSeedingJobDefinition(
-                resolveSeedingCadenceMinutes(envStringsFromEnv(env)),
-              ),
-            ],
-          ),
+          createFileFeedDefinitionsStore(envStringsFromEnv(env), opts.feedJobConfig, [
+            buildSeedingJobDefinition(resolveSeedingCadenceMinutes(envStringsFromEnv(env))),
+          ]),
         )
       : d1Stores;
   // #7422 — the switch was applied exactly when the stores above
@@ -428,12 +407,7 @@ export function createJobPipelineWorkflowDeps(
   // Issue #5823: the feed deps are built once and shared — the feed
   // steps run through them, and the screener steps bind their
   // quote/history deps over the same #3941 provider construction.
-  const feedDeps = feedStepDepsForWorkflow(
-    env,
-    stores,
-    opts?.userLogin,
-    opts?.feedJobConfig,
-  );
+  const feedDeps = feedStepDepsForWorkflow(env, stores, opts?.userLogin, opts?.feedJobConfig);
   const runRecords = new D1JobRunRecordStore(createD1JobRunRecordDb(db, env));
   // S1 (#6115, §4) — the engine's records carry no tenant/platform;
   // the attribution (resolveLedgerAttribution, always total) fills
@@ -471,8 +445,7 @@ export function createJobPipelineWorkflowDeps(
     // #6799 — the resolved timeouts win when the caller
     // resolved the config.
     feedExecutionDeadlineMs:
-      opts?.feedJobConfig?.timeouts.executionMs ??
-      resolveFeedJobTimeouts(envStrings).executionMs,
+      opts?.feedJobConfig?.timeouts.executionMs ?? resolveFeedJobTimeouts(envStrings).executionMs,
     // Issue #6333 (N8): the global stage default resolves through
     // the pipeline policy (settings > STAGE_TIMEOUT_MS > 600s) in
     // the engine — no host-side injection to shadow it.
@@ -531,16 +504,14 @@ export function createJobPipelineWorkflowDeps(
         datasetStore: createFeedDatasetAdapter(env),
         enrichedStore: createEnrichedDatasetAdapter(env),
         shardsFor: async (jobId) =>
-          (await stores.definitions.getDefinition(jobId))?.config.processing
-            .shards ?? [],
+          (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
       },
       {
         registry: buildAnalyzeJobRegistry(envStrings),
         enrichedStore: createEnrichedDatasetAdapter(env),
         analyzedStore: createAnalyzedDatasetPorts(env),
         shardsFor: async (jobId) =>
-          (await stores.definitions.getDefinition(jobId))?.config.processing
-            .shards ?? [],
+          (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
       },
       generateStepDepsForWorkflow(env, stores),
       {
@@ -558,8 +529,7 @@ export function createJobPipelineWorkflowDeps(
         // claim closed, never a silent send.
         suppressor: createWorkflowDeliveryClaimsSuppressor(env),
         shardsFor: async (jobId) =>
-          (await stores.definitions.getDefinition(jobId))?.config.processing
-            .shards ?? [],
+          (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [],
         // Issue #5885 (6c): the flipped deliver node runs
         // generic deliver.apply — the workflow residency wires
         // the real sink (the workflow deliver service, #6699)
@@ -616,12 +586,8 @@ export function createJobPipelineWorkflowDeps(
  * deployment binds no JOB_PIPELINE_WORKFLOW: cancel then stays cooperative,
  * exactly as before this slice.
  */
-export function createJobPipelineWorkflowTerminator(
-  env: Env,
-): JobPipelineTerminateRun | undefined {
-  const binding = env.JOB_PIPELINE_WORKFLOW as unknown as
-    | ManagedWorkflowBinding
-    | undefined;
+export function createJobPipelineWorkflowTerminator(env: Env): JobPipelineTerminateRun | undefined {
+  const binding = jobPipelineWorkflowBinding(env) as ManagedWorkflowBinding | undefined;
   if (!binding) return undefined;
   return async (request) => {
     await terminateManagedWorkflowInstance(binding, request.workflowInstanceId, {
@@ -638,12 +604,8 @@ export function createJobPipelineWorkflowTerminator(
  * deployment binds no JOB_PIPELINE_WORKFLOW: restartFromStage then refuses by
  * name rather than pretending the run moved.
  */
-export function createJobPipelineWorkflowRestart(
-  env: Env,
-): JobPipelineRestartRun | undefined {
-  const binding = env.JOB_PIPELINE_WORKFLOW as unknown as
-    | ManagedWorkflowBinding
-    | undefined;
+export function createJobPipelineWorkflowRestart(env: Env): JobPipelineRestartRun | undefined {
+  const binding = jobPipelineWorkflowBinding(env) as ManagedWorkflowBinding | undefined;
   if (!binding) return undefined;
   return async (request) => {
     await restartManagedWorkflowInstance(binding, request.workflowInstanceId, {
@@ -652,12 +614,8 @@ export function createJobPipelineWorkflowRestart(
   };
 }
 
-export function createJobPipelineWorkflowEventSender(
-  env: Env,
-): JobEventSender | undefined {
-  const binding = env.JOB_PIPELINE_WORKFLOW as unknown as
-    | ManagedWorkflowBinding
-    | undefined;
+export function createJobPipelineWorkflowEventSender(env: Env): JobEventSender | undefined {
+  const binding = jobPipelineWorkflowBinding(env) as ManagedWorkflowBinding | undefined;
   if (!binding) return undefined;
   return async (request) => {
     if (!request.workflowInstanceId) {
@@ -689,7 +647,10 @@ export function createScreenCollationTailDeps(env: Env): ScreenerCollationTailDe
       const stored = await storeParentScreenReportCanonical(env, input);
       return stored
         ? { stored: true, reportId: stored.reportId }
-        : { stored: false, storeError: "Parent canonical row was not written (store refused or owner missing)." };
+        : {
+            stored: false,
+            storeError: "Parent canonical row was not written (store refused or owner missing).",
+          };
     },
     nowMs: () => Date.now(),
     traceHop: async (cmd, event) => {
@@ -746,8 +707,7 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     let isScreenRun = false;
     if (this.env.AGENT_DB) {
       const probeStores = createJobPipelineStoresFromD1(this.env.AGENT_DB);
-      isScreenRun =
-        (await screenCommandFromArtifact(probeStores, event.payload.jobId)) !== null;
+      isScreenRun = (await screenCommandFromArtifact(probeStores, event.payload.jobId)) !== null;
     }
     const deps = createJobPipelineWorkflowDeps(this.env, {
       ...workflowDepsOptsForPayload(event.payload),
@@ -758,21 +718,33 @@ export class JobPipelineWorkflow extends PortThinkWorkflow<
     // proof: stable across replays of this instance, distinct
     // across instances, so a replayed flow can prove it
     // dispatched the still-running run it resumes.
-    return runJobPipelineWorkflowFlow(deps, {
-      ...step,
-      // Issue #5781 — adapt the platform step: configured steps
-      // carry the platform ctx (attempt/config) into the callback.
-      do: async <T,>(name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> =>
-        (typeof configOrFn === "function"
-          ? step.do(name, configOrFn as () => Promise<never>)
-          : step.do(
-              name,
-              configOrFn as { retries: { limit: number; delay: number; backoff: "exponential" }; timeout: number },
-              (ctx) => (maybeFn as (ctx: never) => Promise<never>)(ctx as never),
-            )) as Promise<T>,
-    }, event.payload, {
-      workflowInstanceId: event.instanceId,
-      screenTail: createScreenCollationTailDeps(this.env),
-    });
+    return runJobPipelineWorkflowFlow(
+      deps,
+      {
+        ...step,
+        // Issue #5781 — adapt the platform step: configured steps
+        // carry the platform ctx (attempt/config) into the callback.
+        do: async <T>(
+          name: string,
+          configOrFn: unknown,
+          maybeFn?: (ctx: never) => Promise<T>,
+        ): Promise<T> =>
+          (typeof configOrFn === "function"
+            ? step.do(name, configOrFn as () => Promise<never>)
+            : step.do(
+                name,
+                configOrFn as {
+                  retries: { limit: number; delay: number; backoff: "exponential" };
+                  timeout: number;
+                },
+                (ctx) => (maybeFn as (ctx: never) => Promise<never>)(ctx as never),
+              )) as Promise<T>,
+      },
+      event.payload,
+      {
+        workflowInstanceId: event.instanceId,
+        screenTail: createScreenCollationTailDeps(this.env),
+      },
+    );
   }
 }
