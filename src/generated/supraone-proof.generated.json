@@ -6,21 +6,20 @@
     "successorLess": 517,
     "unmarked": 502,
     "missingSuccessor": 15,
-    "deprecatedSuccessor": 21,
+    "deprecatedSuccessor": 0,
     "duplicateExtra": 1,
     "archiveEqualsLive": 0
   },
   "deltaVsPrior": {
-    "successorLess": -1,
-    "unmarked": -1,
+    "successorLess": 0,
+    "unmarked": 0,
     "missingSuccessor": 0,
-    "deprecatedSuccessor": 0,
+    "deprecatedSuccessor": -21,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
   },
   "failures": [
     "successor-less archive entries: 517 (unnamed survivor fails the proof)",
-    "deprecated successors: 21",
     "duplicate archive copies: 1 extra"
   ]
 }

@@ -69,7 +69,9 @@ def _archive_census(ref: str) -> Dict[str, Any]:
             successor.startswith("archive/")
             or ".deprecated." in successor
             or re.search(
-                r"@deprecated|superseded-by",
+                # Canonical self-declaration only: prose mentioning
+                # superseded-by in a live home is not a deprecation.
+                r"@deprecated[^\n]*superseded-by\s*[:=]",
                 successor_heads.get(successor, "")[:4096],
             )
         ):
@@ -153,7 +155,11 @@ def _archive_convergence_failures(merge_base: str, head: str) -> List[str]:
 
 def check(ctx: PolicyContext) -> List[str]:
     failures: List[str] = []
-    if not ctx.is_pure_docs:
+    # Runs whenever the archive tree is touched, pure-docs or not:
+    # an archive/docs markdown entry still owes successor proof.
+    if not ctx.is_pure_docs or any(
+        f.startswith("archive/") for f in ctx.touched_files
+    ):
         try:
             failures.extend(_archive_convergence_failures(ctx.merge_base, ctx.head))
         except Exception as e:
