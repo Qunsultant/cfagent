@@ -2080,7 +2080,27 @@ evidence in the same line, else it fails. Check (w) residency
 (#8716/#8117): derived outside-`src/supra/<capability>/` census per
 family (allowlist `config/residency.json`, trusted-base read) never
 increases per family or total, and a capability-code PR shrinks the
-total strictly down until zero.
+total strictly down until zero. Required checks (owner direction
+2026-12-27): `SupraOps QA` is a required check by name —
+`requiredChecks` and `gatingWorkflows` in both
+`config/ci/enrollment.json` and `config/auto-merge.json` carry it,
+the enrollment/auto-ready workflows trigger on its completion, and
+the owner adds the same name to ruleset `protectmain`; a missing or
+red SupraOps QA check never enrolls. Check (ac) standards
+allow/block (owner direction 2026-12-27; logic in
+`scripts/supraops/verify/policy_gate/boundary/standards.py`,
+`checks/check_ac_standards.py` thin dispatch only): the standards are
+externalized in `config/full-verification.json` `standards`, read
+from the trusted base tree (head only as bootstrap before the block
+lands) and diff-scoped to added lines. Block wins over a blanket
+allow; an allow exempts only the rule ids and path globs it names
+and only until its `expires` date, and an expired or malformed
+allow fails closed. Blocked: Stock-hub naming (Equity, not Stock),
+PII in telemetry/logs, unstructured raw `console.*` logs, raw hex
+colors in `src/client` (design tokens instead), and missing
+business PR fields (`Use-case:`, `User-journey:`,
+`Value and impact:` with a non-placeholder value). Changing a
+standard is a config edit, never gate code.
 Author the surface once in the capability definition
 (`docs/architecture/solution/suprahub-solution.md`,
 mapping in `docs/architecture/standards/index.md`) and generate it
