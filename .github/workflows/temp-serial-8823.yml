@@ -16,16 +16,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect SessionData and auth routes
+      - name: Inspect session store auth routes
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title,mergedAt; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          sed -n '850,960p' src/supra/suprasec/iaaa/iaaaLogin.ts
-          grep -RIn 'interface SessionData\|type SessionData\|createSession' src/supra/suprasec --include='*.ts' | head -n 60
-          grep -RIn 'api/auth\|auth/session\|dev-seed\|seed' src/server/routes src/supra/suprasec/doors --include='*.ts' | head -n 160
-          sed -n '1,160p' src/client/main.tsx
+          find src -iname '*session*' | head -n 40
+          grep -RIn 'createSession\|SessionData' src --include='*.ts' | head -n 80
+          for f in $(grep -RIl 'export.*createSession\|interface SessionData\|type SessionData' src --include='*.ts' | head -n 4); do echo ===$f; cat "$f"; done
+          grep -RIn 'auth/session\|/api/auth' src/server src/supra --include='*.ts' | head -n 120
       - name: Publish summary
         if: always()
         run: |
