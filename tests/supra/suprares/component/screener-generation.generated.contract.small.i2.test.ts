@@ -704,7 +704,6 @@ describe("tests/dml_route_catalogue_4387.test.ts preserved titles", () => {
  * pinned by tests/dml_route_catalogue_4387.test.ts.
  * /
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildDoDmlCatalogue,
@@ -1312,8 +1311,6 @@ describe("DO DML catalogue execution (#4385)", () => {
  * write 0 / write+read 3 and 2 (the remaining hits are the SELECT
  * reads named above).
  * /
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleMaintenanceRoutes,
@@ -1328,14 +1325,10 @@ import {
 import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
-import type { SqlStorage } from "../src/data/repositoryPorts";
 import {
   DO_DML_CATALOGUE,
   type DoDmlCatalogueEntry,
 } from "../src/data/schemaComponent/doDmlCatalogue";
-import { DO_DML_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doDmlEntries";
-import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
-import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
 
 const ROUTE_FILES = [
   "src/server/routes/handlers/maintenance.ts",
@@ -1839,9 +1832,6 @@ describe("migration import characterization: uncatalogued table rejected (#4387)
  * stay ruled out (near-duplicates fragile to DDL drift; a full
  * fetch would load the whole table to filter in JS).
  * /
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
 import {
   buildDoDmlCatalogue,
   createDoDmlCatalogue,
@@ -1849,11 +1839,6 @@ import {
   validateDoDmlEntry,
   type DoDmlCatalogueEntry,
 } from "../src/data/schemaComponent/doDmlCatalogue";
-import { DO_DML_CATALOGUE_ENTRIES } from "../src/data/schemaComponent/doDmlEntries";
-import { executeDoDml } from "../src/data/schemaComponent/doDmlExecutor";
-import { isValidStatementCode } from "../src/data/schemaComponent/statementCodes";
-import { SchemaErrorCode } from "../src/data/schemaComponent/schemaErrors";
-import { doTableSql } from "../src/data/schemaComponent/doCatalogue";
 import { ormTableSql } from "../src/data/schemaComponent/ormCatalogue";
 import { Repository } from "../src/data/ormRepositoryCore";
 import {
@@ -1862,7 +1847,6 @@ import {
   MESSAGE_COLUMN_MAP,
   TRANSACTION_COLUMN_MAP,
 } from "../src/data/ormColumnMaps";
-import type { SqlStorage } from "../src/data/repositoryPorts";
 
 /**
  * Real-SQLite SqlStorage with rowsWritten-faithful write cursors
