@@ -7,69 +7,33 @@ permissions:
   pull-requests: write
   issues: write
 jobs:
-  proof:
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - name: Dev seed public route proof land
+      - name: Diagnose auth seed path
         run: |
           set +e
-          exec > >(tee /tmp/proof.txt) 2>&1
-          git config user.name 'OpenAIMP'; git config user.email 'OpenAIMP@users.noreply.github.com'
-          for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title,mergedAt; done
+          exec > >(tee /tmp/out.txt) 2>&1
+          for n in 8970 8989; do echo "==PR $n"; gh pr view $n --json state,mergeable,mergeStateStatus,autoMergeRequest,headRefName,mergedAt,statusCheckRollup; gh pr checks $n; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD" main; git checkout -B "$HEAD" "origin/$HEAD"
-          git merge --no-edit origin/main; echo merge_main=$?
-          for f in $(git diff --name-only --diff-filter=U); do case "$f" in *census*|*baseline*|docs/*|changelog.d/*) git checkout --theirs "$f";; *) git checkout --ours "$f";; esac; git add "$f"; done
-          if [ -f .git/MERGE_HEAD ]; then git commit -s --no-edit; fi
-          cat src/supra/suprasec/authPublicRoutes.ts; echo '==authHandlers=='; cat src/supra/suprasec/authHandlers.ts; echo '==session types=='; grep -RIn 'interface SessionData\|type SessionData\|createSession\|setSessionCookie' src/supra/suprasec --include='*.ts' | head -n 100
-          python3 - <<'PY'
-          import pathlib
-          for fp in [pathlib.Path('src/supra/suprasec/authPublicRoutes.ts'), pathlib.Path('src/supra/suprasec/authHandlers.ts')]:
-              if fp.exists(): print(fp, fp.read_text()[:4000])
-          PY
-          printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .dev.vars; printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .env
-          cat > docker-compose.override.yml <<'YAML'
-          services:
-            suprahub:
-              environment:
-                ENVIRONMENT: development
-                NODE_ENV: development
-          YAML
-          npm ci --ignore-scripts --no-audit --no-fund; npx playwright install --with-deps chromium
-          timeout 1200 docker compose up -d --build suprahub; echo compose_rc=$?
-          for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" != 000 ] && break; sleep 5; done; echo health=$code
-          cat > ./cookie.mjs <<'JS'
-          import { chromium } from '@playwright/test';
-          import fs from 'node:fs';
-          const browser=await chromium.launch(); const ctx=await browser.newContext(); const page=await ctx.newPage();
-          page.on('response',r=>{if(r.url().includes('/api/'))console.log('api',r.status(),r.url())});
-          await page.goto('http://localhost:8787/',{waitUntil:'networkidle',timeout:60000}).catch(e=>console.log('goto',e.message));
-          const seed=await page.evaluate(async()=>{const r=await fetch('/api/auth/dev-seed',{method:'POST'});return{status:r.status,body:(await r.text()).slice(0,1000)}});
-          console.log('dev_seed',JSON.stringify(seed));
-          await page.waitForTimeout(3000);
-          const cookies=await ctx.cookies(); console.log('cookies',cookies.map(c=>c.name).join(','));
-          fs.writeFileSync('/tmp/cookie.txt',cookies.map(c=>`${c.name}=${c.value}`).join('; '));
-          for(const p of ['/api/auth/session','/api/autopilot','/api/billing/credits']){const out=await page.evaluate(async(p)=>{const r=await fetch(p);return{status:r.status,body:(await r.text()).slice(0,1000)}},p);console.log(p,JSON.stringify(out));}
-          await browser.close();
-          JS
-          node ./cookie.mjs; echo cookie_rc=$?; rm -f ./cookie.mjs docker-compose.override.yml
-          COOKIE=$(cat /tmp/cookie.txt); echo cookie_len=${#COOKIE}
-          echo credits_before=$(curl -s -H "Cookie: $COOKIE" http://localhost:8787/api/billing/credits)
-          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$COOKIE" timeout 900 npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list; echo journey_rc=$?
-          echo credits_after=$(curl -s -H "Cookie: $COOKIE" http://localhost:8787/api/billing/credits)
-          git add -A; git commit -s -m 'feat(auth): dev seeded test account normal session path (#8988)'; echo commit_rc=$?
-          git push origin "HEAD:$HEAD"; echo push8989=$?
-          gh pr merge 8989 --squash --auto; echo automerge8989=$?
-          for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title,mergedAt; done
-      - name: Publish summary
-        if: always()
-        run: |
-          { echo '```'; head -n 320 /tmp/proof.txt; echo '---key---'; grep -inE 'dev_seed|api |cookies|/api/auth|/api/autopilot|credits_|scanned|journey_rc|commit_rc|push8989|automerge|state|passed|failed' /tmp/proof.txt | tail -n 200; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo '==session.ts 1-330=='; sed -n '1,330p' src/supra/suprasec/core/sessions/session.ts
+          echo '==iaaaLogin session build=='; grep -n 'sessionData\|SessionData\|tenantId\|userId' src/supra/suprasec/core/identity/iaaaLogin.ts | head -80; sed -n '830,930p' src/supra/suprasec/core/identity/iaaaLogin.ts
+          echo '==authHandlers dispatch=='; grep -n 'handleAuthLoginRoutes\|pathname\|path ===\|path\.startsWith\|/api/auth\|/auth/' src/supra/suprasec/doors/authHandlers.ts | head -120
+          echo '==resolveApiCaller files=='; grep -rln 'resolveApiCaller' src | head -20; grep -rn 'UNAUTHORIZED' src/supra/suprasec/doors/ src/server/ 2>/dev/null | head -40
+          echo '==public route registration=='; grep -rn 'handleUnifiedAuthPublicRoutes\|registerAuthPublicRoutes' src | head -20
+          echo '==Env ENVIRONMENT=='; grep -rn 'ENVIRONMENT' src/types* src/*.ts wrangler.jsonc docker-compose.yml 2>/dev/null | head -60
+          echo '==local analyst and seeding=='; grep -rn 'local_analyst' src e2e scripts | head -40
+          echo '==credits=='; grep -rn 'billing/credits\|initialCredits\|INITIAL_CREDIT\|seedCredits\|grantCredits\|ensureCredits\|creditBalance' src | head -80
+          echo '==tenant/user ensure=='; grep -rn 'ensureTenant\|createTenant\|upsertUser\|ensureUser\|seedUser\|seedTenant' src | head -80
+          echo '==journey=='; cat e2e/journeys/equityhub.spec.ts
+          echo '==autopilot codes=='; grep -n 'AUTOPILOT_' src/server/routes/handlers/autopilot.ts
+          echo '==seam=='; grep -n 'normalizeWorkflowInstanceId' src/supra/supraflo/adapters/workflowInstanceSeam.ts
+          {
+            echo '## diag summary'; echo '```'; tail -c 55000 /tmp/out.txt; echo '```';
+          } >> "$GITHUB_STEP_SUMMARY"
