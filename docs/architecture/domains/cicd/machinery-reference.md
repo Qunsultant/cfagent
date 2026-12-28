@@ -510,7 +510,24 @@ doubleArchive in SupraOps QA) never increases base->head, counts
 derived from both trees so no stored baseline can be raised in
 the same PR to pass. Successor-less debt only shrinks toward
 zero; untouched legacy entries are census debt, touched entries
-must be proven in the touching PR. An archive rename of a manual
+must be proven in the touching PR. Check (z) runs whenever the
+archive tree is touched, pure-docs or not — an `archive/docs`
+markdown entry still owes successor proof. The existing archive
+census also derives the resolution classification for every entry
+still owing proof (successor-less, deprecated successor,
+double-archive): exactly one class per entry with its owning
+bucket and any mechanically derived candidate successor —
+delete-duplicate, fix-marker, mark-successor (live file at the
+path-mirrored home), verify-candidate (one live same-name file),
+ambiguous-candidate, restore-or-retire (code with no candidate;
+functionality may be lost), document-disposition, or
+config-disposition. `node scripts/ci/archive-census.mjs` prints
+the `ARCHIVE_RESOLUTION` class counts; `--json` carries the
+per-entry classification. A candidate is evidence to verify,
+never proof: the marker is added only after equivalence and
+zero-caller proof, and restore-or-retire entries are restored
+through the owning capability or proven obsolete — never bulk
+marked. An archive rename of a manual
 test is not a retired manual for check (r): the PR Generation line
 must not name the archive-renamed test as retired (pr-preflight
 fails it named); retirement counts only deletion or
