@@ -1567,7 +1567,11 @@ modules), shared one-way helpers `scripts/ci/shared/`, policy in
 `config/ci/pr-closure.json`, `pr-closed.yml` thin (trigger +
 permissions + env + one entrypoint call), no Bash JSON assembly
 in the closure path, replay fixtures in `tests/ci/pr_closure/`.
-Slices 2-5 (watchdog, ci/policy-gate, deploy, remaining) follow
+Slice 2: `scripts/ci/watchdog/` targets + cadence gate, policy in
+`config/ci/watchdog.json`, `watchdog.yml` thin, replay fixtures in
+`tests/ci/watchdog/`; `config/watchdogs.json` and
+`scripts/ci/closed_pr_sweep.py` deprecated/archived path-mirrored.
+Slices 3-5 (ci/policy-gate, deploy, remaining) follow
 the target architecture; documentation updates ride every PR.
 CEO verification requested for this Supra doc update.
 Closure bundle determinism (#8843): bundle trees/blobs/content read
@@ -1592,7 +1596,7 @@ parameterized mode=door|watchdog|sweep, old PR, successor set,
 head/main SHA) consumed by the close door, the closed-unmerged
 watchdog, and the hourly reconciliation sweep
 (`pr_closure.workflow_sweep`, cadence
-`config/watchdogs.json` closed-pr-sweep.cadenceMinutes=60).
+`config/ci/watchdog.json` closed-pr-sweep.cadenceMinutes=60).
 All policy externalized in `config/ci/pr-closure.json`
 `enforcement.*`: modes, proof/alert markers, blocked label,
 sweep window/max/page, alert limits, fail_closed=true,

@@ -8,11 +8,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+const read = (path: string) =>
+  readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 const ci = read(".github/workflows/ci.yml");
 const deploy = read(".github/workflows/deploy.yml");
 const selfHeal = read(".github/workflows/watchdog.yml");
-const watchdogs = JSON.parse(read("config/watchdogs.json")) as {
+const watchdogs = JSON.parse(read("config/ci/watchdog.json")) as {
   targets: Array<{ id: string; cadenceMinutes: number; command?: string }>;
 };
 const rollout = JSON.parse(read("config/deployment-rollout.json")) as {
@@ -32,7 +33,9 @@ function workflowSection(source: string, start: string, end: string): string {
 
 describe("CICD optimization #6941", () => {
   it("pins every GitHub Action to a full commit SHA", () => {
-    const workflows = readdirSync(".github/workflows").filter((file) => file.endsWith(".yml"));
+    const workflows = readdirSync(".github/workflows").filter((file) =>
+      file.endsWith(".yml"),
+    );
     for (const file of workflows) {
       for (const line of read(`.github/workflows/${file}`).split("\n")) {
         const uses = line.match(/^\s*uses:\s*(\S+)/)?.[1];
@@ -49,7 +52,7 @@ describe("CICD optimization #6941", () => {
     expect(selfHeal).toContain("timeout-minutes: 10");
     expect(selfHeal).not.toContain("contents: write");
     // #7712: the dependency audit is a watchdog command target — the weekly
-    // cadence and the audit command live in config/watchdogs.json, and the
+    // cadence and the audit command live in config/ci/watchdog.json, and the
     // watchdog's */15 tick evaluates the cadence against timestamps.
     const audit = watchdogs.targets.find((t) => t.id === "dependency-audit");
     expect(audit?.command).toBe("npm audit --audit-level=high");
@@ -57,14 +60,22 @@ describe("CICD optimization #6941", () => {
     expect(selfHeal).toContain('cron: "*/15 * * * *"');
     expect(ci).toContain("actions/dependency-review-action@");
     expect(read(".github/dependabot.yml")).toContain("npm-major-updates:");
-    expect(read(".github/dependabot.yml")).toContain("npm-minor-patch-updates:");
+    expect(read(".github/dependabot.yml")).toContain(
+      "npm-minor-patch-updates:",
+    );
   });
 
   it("uses configured Node versions and keeps the existing required check name static", () => {
-    expect(ci.match(/node-version-file: \.nvmrc/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(deploy.match(/node-version-file: \.nvmrc/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(
+      ci.match(/node-version-file: \.nvmrc/g)?.length,
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      deploy.match(/node-version-file: \.nvmrc/g)?.length,
+    ).toBeGreaterThanOrEqual(2);
     expect(ci).toContain("name: Test & Build (Node 22) [PROD]");
-    expect(ci).not.toContain("name: Test & Build (Node 22) [${{ needs.load-environment.outputs.target_env }}]");
+    expect(ci).not.toContain(
+      "name: Test & Build (Node 22) [${{ needs.load-environment.outputs.target_env }}]",
+    );
   });
 
   it("only deploys the latest successful main push from this repository", () => {
@@ -78,7 +89,10 @@ describe("CICD optimization #6941", () => {
 
   it("keeps versioned canary rollout disabled until distinct URLs and metrics exist", () => {
     expect(rollout.enabled).toBe(false);
-    expect(rollout).toMatchObject({ canaryPercent: 10, canaryObservationSeconds: 900 });
+    expect(rollout).toMatchObject({
+      canaryPercent: 10,
+      canaryObservationSeconds: 900,
+    });
     expect(rollout._comment).toContain("#7034");
     expect(deploy).not.toContain("versions upload");
     expect(deploy).not.toContain("versions deploy");
@@ -94,17 +108,35 @@ describe("mechanical closure enforcement #8921", () => {
     expect(policy.enforcement.label_bypasses).toEqual([]);
     expect(policy.enforcement.blocked_label).toBe("unmerged-work-detected");
   });
-  it("sweeps hourly through the package entrypoint, no standalone script", () => {
+  it("sweeps hourly through the watchdog target delegating to the verdict core, no standalone script", () => {
     const sweep = watchdogs.targets.find((t) => t.id === "closed-pr-sweep");
     expect(sweep?.cadenceMinutes).toBe(60);
-    expect(selfHeal).toContain("python3 -m pr_closure sweep");
+    expect(selfHeal).toContain(
+      "python3 -m watchdog --target-id closed-pr-sweep",
+    );
+    expect(read("scripts/ci/watchdog/targets/closed_pr.py")).toContain(
+      "pr_closure.workflow_sweep",
+    );
+    expect(read("scripts/ci/watchdog/targets/closed_pr.py")).toContain(
+      "run_sweep",
+    );
     expect(selfHeal).not.toContain("closed_pr_sweep.py");
   });
   it("binds proof marker to head and main", () => {
-    expect(read("scripts/ci/pr_closure/proof_markdown.py")).toContain("closure-proof-bound");
-    expect(read("scripts/ci/pr_closure/workflow_watchdog.py")).toContain("evaluate_closure");
-    expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain("evaluate_closure");
-    expect(read("scripts/ci/pr_closure/workflow_close.py")).toContain("strip_superseded_from_successor");
-    expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain("mislabelled_successors");
+    expect(read("scripts/ci/pr_closure/proof_markdown.py")).toContain(
+      "closure-proof-bound",
+    );
+    expect(read("scripts/ci/pr_closure/workflow_watchdog.py")).toContain(
+      "evaluate_closure",
+    );
+    expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain(
+      "evaluate_closure",
+    );
+    expect(read("scripts/ci/pr_closure/workflow_close.py")).toContain(
+      "strip_superseded_from_successor",
+    );
+    expect(read("scripts/ci/pr_closure/workflow_sweep.py")).toContain(
+      "mislabelled_successors",
+    );
   });
 });
