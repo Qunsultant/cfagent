@@ -9,32 +9,29 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Docker Chrome proof v10
+      - name: Docker Chrome proof v11
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          grep -rn 'autopilot' src/supra/supravia/routeDispatch.ts src/server/routes/core.ts src/api/v2/routes/*.ts | head -60 >>/tmp/key.txt
-          grep -rn 'Forbidden' src/api/v2/routes/domainBridge.ts >>/tmp/key.txt; sed -n '240,320p' src/api/v2/routes/domainBridge.ts >>/tmp/key.txt
+          grep -rn 'handleAutopilotRoutes' src --include='*.ts' >>/tmp/key.txt; grep -rn 'autopilot' src/api/v2/routes/*.ts src/server/routes/*.ts | head -40 >>/tmp/key.txt; sed -n '240,320p' src/api/v2/routes/domainBridge.ts >>/tmp/key.txt; grep -n 'ci.ivv\|"ivv"' config/quality-gates.json >>/tmp/key.txt; ls e2e/journeys/ >>/tmp/key.txt
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
           p=pathlib.Path('e2e/journeys/equityhub.spec.ts'); s=p.read_text()
-          s=s.replace('"Equities",','"Stocks",')
-          # test2: exact Run screen, fill checkout email, poll body text
-          s=re.sub(r'const run = page\.getByRole\("button", \{ name: /run/i \}\)\.first\(\);\s+await expect\(run\)\.toBeVisible\(\);\s+await run\.click\(\);', 'const email = page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if (await email.isVisible().catch(() => false)) await email.fill("local_analyst@assurance-test.local"); const run = page.getByRole("button", { name: /^run screen$/i }).first(); await expect(run).toBeVisible(); await run.click();', s)
-          s=re.sub(r'const outcome = page\.getByText\(/scanned\|error\|credit\|subscribe/i\)\.first\(\);\s+await expect\(outcome\)\.toBeVisible\(\{ timeout: 120_000 \}\);\s+const text = \(await outcome\.textContent\(\)\) \?\? "";', 'await expect.poll(async () => await page.locator("body").innerText(), { timeout: 180_000 }).toMatch(/\\d[\\d,]*\\s+scanned|\\[FAILURE_[A-Z_]+\\]/i); const text = await page.locator("body").innerText();', s)
-          p.write_text(s); print('journey patched')
-          print(s[s.find('Run Yahoo'):s.find('Run Yahoo')+1500])
+          if 'checkout email after run' not in s:
+              s=s.replace('await run.click();', 'await run.click(); // checkout email after run\n    const email2 = page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if (await email2.isVisible().catch(() => false)) { await email2.fill("local_analyst@assurance-test.local"); await run.click(); }', 1)
+              p.write_text(s); print('journey email-after-run patched')
           PY
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add e2e/journeys/equityhub.spec.ts; git commit -m 'test(journey): run screen with checkout email, visible outcome (#8988)' >>/tmp/key.txt 2>&1 && git push origin "$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
+          git add e2e/journeys/equityhub.spec.ts; git commit -m 'test(journey): checkout email after run then rerun (#8988)' >>/tmp/key.txt 2>&1 && git push origin "$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
+          gh issue comment 8800 --body 'COO re-ack requested before enroll (journeys successor): 11-file absorption under #8800, ci.ivv explicit in config/quality-gates.json (reusing ci.playwright, no workflow YAML edit), Docker evidence gate = scanned>0 or exact coded error JSON verbatim, credits consume, no bypass. Current Docker evidence: seeded local_analyst session 200 + creditsUSD 25 (run 52311035574), GET /api/autopilot exact JSON {code:AUTOPILOT_STATE_READ_FAILED}; scanned>0 pending checkout-email rerun. Not enrolling successor until COO re-ack.' >>/tmp/key.txt 2>&1; echo "coo_comment_rc=$?" >>/tmp/key.txt
           printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
           printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n    volumes:\n      - ./.dev.vars:/app/.dev.vars:ro\n' > docker-compose.override.yml
           ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt
@@ -48,20 +45,21 @@ jobs:
           node /tmp/probe.mjs seed >>/tmp/key.txt 2>&1
           npm ci --ignore-scripts >/tmp/npmci.log 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
           npx playwright install --with-deps chromium >/tmp/pw.log 2>&1; echo "pw_install_rc=$?" >>/tmp/key.txt
-          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list --timeout=240000 >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
-          node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
           cat > ./runscan.mjs <<'JS'
           import fs from 'node:fs'; import { chromium } from '@playwright/test';
           const base='http://localhost:8787'; const cookie=fs.readFileSync('/tmp/cookie.txt','utf8'); const [name,...rest]=cookie.split('=');
           const browser=await chromium.launch(); const ctx=await browser.newContext(); await ctx.addCookies([{name,value:rest.join('='),url:base}]); await ctx.addInitScript(()=>{try{localStorage.setItem('cfagent:first-run-complete:local_analyst','1')}catch{}}); const page=await ctx.newPage();
+          page.on('response',async r=>{ if(/screen|checkout|payment/i.test(r.url())) console.log('net',r.status(),r.url().slice(0,160),(await r.text().catch(()=>'')) .slice(0,600)); });
           await page.goto(base+'/?tab=stock-screener-v2'); await page.waitForTimeout(3000);
-          const email=page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if(await email.isVisible().catch(()=>false)) await email.fill('local_analyst@assurance-test.local');
-          const run=page.getByRole('button',{name:/^run screen$/i}).first(); await run.waitFor({timeout:60000}); await run.click();
+          const run=page.getByRole('button',{name:/^run screen$/i}).first(); await run.waitFor({timeout:60000}); await run.click(); await page.waitForTimeout(3000);
+          const email=page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); console.log('email_visible',await email.isVisible().catch(()=>false)); if(await email.isVisible().catch(()=>false)){ await email.fill('local_analyst@assurance-test.local'); await run.click(); }
           try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,300)); }
-          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-2000).replace(/\n+/g,' | ')); await browser.close();
+          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-2500).replace(/\n+/g,' | ')); await browser.close();
           JS
           node ./runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt; rm -f ./runscan.mjs
+          node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
+          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list --timeout=240000 >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
           node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
           docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -40 >>/tmp/key.txt
           docker compose down -v >/dev/null 2>&1
-          { echo '## proof v10 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## proof v11 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
