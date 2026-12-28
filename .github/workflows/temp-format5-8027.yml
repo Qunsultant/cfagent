@@ -28,6 +28,7 @@ jobs:
           rm -f .github/workflows/temp-format5-8027.yml
           npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore scripts/generate/generate-document-index.mjs
           npm ci --ignore-scripts --no-audit --no-fund
+          npm run docs:index
           npm run gen:check
           rm -rf node_modules
           git add -A
