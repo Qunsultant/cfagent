@@ -73,6 +73,9 @@ jobs:
       ci_playwright_timeout: ${{ steps.read-ci.outputs.ci_playwright_timeout }}
       ci_coverage_gate_timeout: ${{ steps.read-ci.outputs.ci_coverage_gate_timeout }}
       ci_aggregator_timeout: ${{ steps.read-ci.outputs.ci_aggregator_timeout }}
+      ci_docker_build_timeout: ${{ steps.read-ci.outputs.ci_docker_build_timeout }}
+      docker_compose_file: ${{ steps.read-ci.outputs.docker_compose_file }}
+      docker_service: ${{ steps.read-ci.outputs.docker_service }}
       ci_fetch_depth: ${{ steps.read-ci.outputs.ci_fetch_depth }}
       ci_checkout_fetch_depth: ${{ steps.read-ci.outputs.ci_checkout_fetch_depth }}
       ci_artifact_retention_days: ${{ steps.read-ci.outputs.ci_artifact_retention_days }}
@@ -120,6 +123,9 @@ jobs:
             echo "ci_playwright_timeout=$(jq -r '.ci.timeoutsMinutes.playwright' $CFG)"
             echo "ci_coverage_gate_timeout=$(jq -r '.ci.timeoutsMinutes.coverageGate' $CFG)"
             echo "ci_aggregator_timeout=$(jq -r '.ci.timeoutsMinutes.aggregator' $CFG)"
+          echo "ci_docker_build_timeout=$(jq -r '.ci.timeoutsMinutes.dockerBuild' $CFG)"
+          echo "docker_compose_file=$(jq -r '.ci.docker.composeFile' $CFG)"
+          echo "docker_service=$(jq -r '.ci.docker.service' $CFG)"
             echo "ci_fetch_depth=$(jq -r '.ci.fetchDepth' $CFG)"
             echo "ci_checkout_fetch_depth=$(jq -r '.ci.checkoutFetchDepth' $CFG)"
             echo "ci_artifact_retention_days=$(jq -r '.ci.artifactRetentionDays' $CFG)"
@@ -200,6 +206,7 @@ jobs:
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
+            ([.jobs[] | select(.name == "Docker image build (compose)" and .conclusion == "success")] | length == 1) and
               ([.jobs[] | select((.name | startswith("Playwright rendered-page tracking")) and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
@@ -591,11 +598,44 @@ jobs:
 
 
   # ── Job 4: the required check (ruleset name, do not rename) ──
+  # ── Job: Docker image build (#8548, SupraOps) ──
+  # Required: the owner deployment path is Docker Compose + Miniflare, but
+  # CI only dry-ran the Worker bundle, so .dockerignore allowlist misses
+  # reached the owner first. Compose build exercises Dockerfile +
+  # .dockerignore + docker-compose.yml together, exactly as the owner
+  # builds. Skipped only on docs-only / tree-dedup paths (aggregator
+  # enforces success on every normal path). Params externalized in
+  # config/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
+  docker-build:
+    name: Docker image build (compose)
+    needs: load-environment
+    if: needs.load-environment.outputs.docs_only != 'true' && needs.load-environment.outputs.tree_already_verified != 'true'
+    runs-on: ${{ needs.load-environment.outputs.ci_runner }}
+    timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_docker_build_timeout) }}
+    permissions:
+      contents: read
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: ${{ fromJSON(needs.load-environment.outputs.ci_checkout_fetch_depth) }}
+
+      - name: Validate compose configuration
+        env:
+          COMPOSE_FILE: ${{ needs.load-environment.outputs.docker_compose_file }}
+        run: docker compose -f "$COMPOSE_FILE" config --quiet
+
+      - name: 🐳 Build Docker image (compose)
+        env:
+          COMPOSE_FILE: ${{ needs.load-environment.outputs.docker_compose_file }}
+          DOCKER_SERVICE: ${{ needs.load-environment.outputs.docker_service }}
+        run: docker compose -f "$COMPOSE_FILE" build "$DOCKER_SERVICE"
+
   test-and-verify:
     # Keep the exact active ruleset context while removing the config-derived
     # environment suffix that could rename the required check.
     name: Test & Build (Node 22) [PROD]
-    needs: [load-environment, fast-gates, test-shard, playwright-gate, coverage-gate, dependency-review]
+    needs: [load-environment, fast-gates, test-shard, playwright-gate, coverage-gate, dependency-review, docker-build]
     if: always()
     runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     timeout-minutes: ${{ fromJSON(needs.load-environment.outputs.ci_aggregator_timeout) }}
@@ -611,6 +651,7 @@ jobs:
           echo "fast-gates:            ${{ needs.fast-gates.result }}"
           echo "coverage-gate:         ${{ needs.coverage-gate.result }}"
           echo "dependency-review:     ${{ needs.dependency-review.result }}"
+          echo "docker-build:          ${{ needs.docker-build.result }}"
           {
             echo "## Required CI gate results"
             echo
@@ -620,6 +661,7 @@ jobs:
             echo "| Fast gates (typecheck, lint, pins, build) | ${{ needs.fast-gates.result }} |"
             echo "| Aggregated coverage ratchet | ${{ needs.coverage-gate.result }} |"
             echo "| Dependency Review | ${{ needs.dependency-review.result }} |"
+          echo "| Docker image build (compose) | ${{ needs.docker-build.result }} |"
             echo
             echo "Commit: \`$GITHUB_SHA\`; workflow run attempt: \`$GITHUB_RUN_ATTEMPT\`."
             echo "See [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for test summaries and attached Vitest reports."
@@ -682,6 +724,13 @@ jobs:
           # separate from the blocking screener tests in Fast gates.
           if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ needs.test-shard.result }}" != "success" ]; then
             echo "::error::Nightly release requires green full-suite shards: ${{ needs.test-shard.result }}."
+            exit 1
+          fi
+          # #8548: Docker image build is required on every normal
+          # (non-docs-only, non-dedup) path — docs-only/tree-verified
+          # fast paths above already exited.
+          if [ "${{ needs.docker-build.result }}" != "success" ]; then
+            echo "::error::Docker image build (compose) did not succeed: ${{ needs.docker-build.result }}."
             exit 1
           fi
           if [ "${{ needs.fast-gates.result }}" = "success" ]; then
