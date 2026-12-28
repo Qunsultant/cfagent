@@ -6,11 +6,17 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../../../../src/client/router";
+import {
+  legacyDualHomeRedirect,
+  TAB_PARAM_OWNERS,
+} from "../../../../src/client/router";
 import { mapTabToTradingSubTab } from "../../../../src/client/chat/types";
 import { getRoute } from "../../../../src/client/routes";
 import { navConfigData as navConfig } from "@supra/exp";
-import { PERSONA_COMPOSITIONS, buildDefaultLeftNavConfig } from "../../../../src/client/navConfig";
+import {
+  PERSONA_COMPOSITIONS,
+  buildDefaultLeftNavConfig,
+} from "../../../../src/client/navConfig";
 
 describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
   it("registers separate routes/labels: Equity Hub vs Stock Screener v2", () => {
@@ -31,16 +37,20 @@ describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
     expect(v2?.label).toBe("Stock Screener v2");
     expect(hub?.label).toBe("Equity Hub");
     expect(v2?.subItems?.map((s) => s.id)).toEqual(["screener", "runs"]);
-    for (const s of v2?.subItems ?? []) expect(s.url).toContain("?tab=stock-screener-v2");
+    for (const s of v2?.subItems ?? [])
+      expect(s.url).toContain("?tab=stock-screener-v2");
     expect(hub?.subItems?.length).toBeGreaterThan(0);
-    for (const s of hub?.subItems ?? []) expect(s.url).toContain("?tab=stock-hub");
+    for (const s of hub?.subItems ?? [])
+      expect(s.url).toContain("?tab=stock-hub");
     const compositions = JSON.stringify(PERSONA_COMPOSITIONS);
     expect(compositions).toContain('"stock-screener-v2:screener"');
     expect(compositions).toContain('"stock-hub:research"');
   });
 
   it("maps each tab to its own trading sub-tab; no stock-hub redirect", () => {
-    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
+    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe(
+      "stock-screener-v2",
+    );
     expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
     expect(legacyDualHomeRedirect("?tab=stock-hub")).toBeNull();
     expect(legacyDualHomeRedirect("?tab=stock-hub&view=research")).toBeNull();
@@ -62,7 +72,9 @@ describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
     expect(tradeHub).toContain(
       '{effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}',
     );
-    expect(tradeHub).toContain('{effectiveSubTab === "stock-hub" && renderEquityHub()}');
+    expect(tradeHub).toContain(
+      '{effectiveSubTab === "stock-hub" && renderEquityHub()}',
+    );
     expect(tradeHub).toContain('"stock-screener-v2": "Stock Screener v2"');
     const equity = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(equity).toContain('registryTab: "stock-hub"');
@@ -139,19 +151,33 @@ describe("SupraDoc fetch by key (#5828)", () => {
           ? { bytes: new Uint8Array([1, 2]), fileName: "options.xlsx" }
           : null,
     };
-    await expect(fetchSupraDocArtifactByKey(deps, "options:xlsx:abc")).resolves.toEqual({
+    await expect(
+      fetchSupraDocArtifactByKey(deps, "options:xlsx:abc"),
+    ).resolves.toEqual({
       bytes: new Uint8Array([1, 2]),
       fileName: "options.xlsx",
     });
-    await expect(fetchSupraDocArtifactByKey(deps, "missing")).resolves.toBeNull();
+    await expect(
+      fetchSupraDocArtifactByKey(deps, "missing"),
+    ).resolves.toBeNull();
   });
 
   it("keeps the family prefix validation of the old getters", async () => {
-    expect(isSupraDocArtifactKeyForFamily("screener-csv", "screener:csv:a")).toBe(true);
-    expect(isSupraDocArtifactKeyForFamily("screener-csv", "screener:pdf:a")).toBe(false);
-    expect(isSupraDocArtifactKeyForFamily("options-csv", "options:csv:a")).toBe(true);
-    expect(isSupraDocArtifactKeyForFamily("goal-screen", "goal_screen:pdf:a")).toBe(true);
-    expect(isSupraDocArtifactKeyForFamily("goal-screen", "options:pdf:a")).toBe(false);
+    expect(
+      isSupraDocArtifactKeyForFamily("screener-csv", "screener:csv:a"),
+    ).toBe(true);
+    expect(
+      isSupraDocArtifactKeyForFamily("screener-csv", "screener:pdf:a"),
+    ).toBe(false);
+    expect(isSupraDocArtifactKeyForFamily("options-csv", "options:csv:a")).toBe(
+      true,
+    );
+    expect(
+      isSupraDocArtifactKeyForFamily("goal-screen", "goal_screen:pdf:a"),
+    ).toBe(true);
+    expect(isSupraDocArtifactKeyForFamily("goal-screen", "options:pdf:a")).toBe(
+      false,
+    );
     const deps = {
       getReport: async () => ({ bytes: new Uint8Array([1]), fileName: "x" }),
     };
@@ -161,7 +187,9 @@ describe("SupraDoc fetch by key (#5828)", () => {
   });
 
   it("reads null (never throws) when the bucket is unbound", async () => {
-    await expect(fetchSupraDocArtifactByKey({ env: {} }, "screener:pdf:a")).resolves.toBeNull();
+    await expect(
+      fetchSupraDocArtifactByKey({ env: {} }, "screener:pdf:a"),
+    ).resolves.toBeNull();
   });
 });
 
@@ -238,7 +266,11 @@ describe("screener doors (#5828)", () => {
           },
           putArtifact: async (input) => {
             put.push({ key: input.key, latestKey: input.latestKey });
-            return { key: input.key, fileName: input.fileName, sha256: "0".repeat(64) };
+            return {
+              key: input.key,
+              fileName: input.fileName,
+              sha256: "0".repeat(64),
+            };
           },
           listReports: async ({ userLogin }) =>
             hits.filter((h) => !userLogin || h.userLogin === userLogin),
@@ -276,7 +308,10 @@ describe("screener doors (#5828)", () => {
     expect(xlsx.key).toMatch(/^options:xlsx:/);
     const csv = await d.generateAndStoreOptionsCsv(optionResult);
     expect(csv.key).toMatch(/^options:csv:/);
-    expect(put.map((p) => p.latestKey)).toEqual(["options:latest.xlsx", "options:latest.csv"]);
+    expect(put.map((p) => p.latestKey)).toEqual([
+      "options:latest.xlsx",
+      "options:latest.csv",
+    ]);
   });
 
   it("stores the strategy report pdf/xlsx/csv with per-format outcomes", async () => {
@@ -320,12 +355,16 @@ describe("screener doors (#5828)", () => {
     const { doors: d } = doors("alice");
     await expect(d.sweepStaleScreenerTasks()).resolves.toHaveLength(1);
     await expect(d.pruneExpiredScreenerTasks()).resolves.toEqual(["t8"]);
-    await expect(d.chargeScreenQuota({ runId: "run-1" })).resolves.toBeUndefined();
+    await expect(
+      d.chargeScreenQuota({ runId: "run-1" }),
+    ).resolves.toBeUndefined();
   });
 
   it("D1 readers fail closed by name when AGENT_DB is unbound", async () => {
     const d = createScreenerDoors({});
-    await expect(d.getLatest("alice")).rejects.toThrow(/SUPRADOC_NOT_CONFIGURED.*AGENT_DB/);
+    await expect(d.getLatest("alice")).rejects.toThrow(
+      /SUPRADOC_NOT_CONFIGURED.*AGENT_DB/,
+    );
     await expect(d.listScreenerTasks("alice")).rejects.toThrow(/AGENT_DB/);
   });
 });
@@ -534,7 +573,11 @@ describe("a startup leg that never settles times out by name instead of wedging 
 
 // orm_dml_catalogue_4386 preserved titles
 describe("orm_dml_catalogue_4386 preserved", () => {
-  it.todo("no COUNT(*) literal remains in the facade — both counts moved to the parameterized entry");
+  it.todo(
+    "no COUNT(*) literal remains in the facade — both counts moved to the parameterized entry",
+  );
   it.todo("rejects an unregistered code — an uncoded statement cannot execute");
-  it.todo("the placeholder code itself is never callable — callers pass the resolved code");
+  it.todo(
+    "the placeholder code itself is never callable — callers pass the resolved code",
+  );
 });

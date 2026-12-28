@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import "../../suprares/component/screener-generation.generated.contract.small.i2.test";
 describe("screener-v2-url generated successor", () => {
   it("nav config is readable for screener routes", () => {
-    expect(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8").length).toBeGreaterThan(0);
+    expect(
+      readFileSync("src/supra/supraexp/config/nav-config.json", "utf8").length,
+    ).toBeGreaterThan(0);
   });
 });

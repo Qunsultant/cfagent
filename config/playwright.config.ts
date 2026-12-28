@@ -19,7 +19,8 @@ import { readFileSync } from "node:fs";
  * Parallelism/sharding plus the config duration budget keep the
  * worst case inside the job timeout instead of cancelling at it.
  */
-const cfg = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci.playwright;
+const cfg = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci
+  .playwright;
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
@@ -47,7 +48,8 @@ export default defineConfig({
       .replace("{host}", cfg.server.host)
       .replace("{port}", String(cfg.server.port)),
     url: baseURL,
-    reuseExistingServer: cfg.server.reuseExistingServerOutsideCi && !process.env.CI,
+    reuseExistingServer:
+      cfg.server.reuseExistingServerOutsideCi && !process.env.CI,
     timeout: cfg.timeoutsMs.webServer,
   },
   projects: [

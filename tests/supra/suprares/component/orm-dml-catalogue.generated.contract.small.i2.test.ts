@@ -107,13 +107,19 @@ function count(pattern: RegExp, source: string): number {
 
 describe("ORM-core pin: zero inline raw DML in doSqliteOrmAdapters.ts (#4386)", () => {
   it("no executable raw-DML strings remain in the adapter module", () => {
-    const text = stripComments(readFileSync("src/data/doSqliteOrmAdapters.ts", "utf8"));
+    const text = stripComments(
+      readFileSync("src/data/doSqliteOrmAdapters.ts", "utf8"),
+    );
     expect(count(RAW_DML_PATTERN, text)).toBe(0);
   });
 
   it("the only remaining .exec( site is ensureSchema's DDL", () => {
-    const text = stripComments(readFileSync("src/data/doSqliteOrmAdapters.ts", "utf8"));
-    const sites = [...text.matchAll(/this\.sql\.exec\(([^,)]+)/g)].map((m) => m[1].trim());
+    const text = stripComments(
+      readFileSync("src/data/doSqliteOrmAdapters.ts", "utf8"),
+    );
+    const sites = [...text.matchAll(/this\.sql\.exec\(([^,)]+)/g)].map((m) =>
+      m[1].trim(),
+    );
     expect(sites).toEqual(["MAS_SETTINGS_DDL"]);
   });
 
@@ -165,7 +171,9 @@ describe("ORM-core DML catalogue red-team (#4386)", () => {
 
   it("a parameterized entry with a real table fails validation", () => {
     const entry = DO_DML_CATALOGUE_ENTRIES.find((e) => e.parameterizedTable)!;
-    expect(validateDoDmlEntry({ ...entry, table: "mas_messages" }).valid).toBe(false);
+    expect(validateDoDmlEntry({ ...entry, table: "mas_messages" }).valid).toBe(
+      false,
+    );
   });
 
   it("a parameterized entry in template form fails validation", () => {
@@ -199,7 +207,9 @@ describe("ORM-core DML catalogue red-team (#4386)", () => {
       caught = err;
     }
     expect(caught).toBeInstanceOf(Error);
-    expect((caught as { code?: string }).code).toBe(SchemaErrorCode.DUPLICATE_CODE);
+    expect((caught as { code?: string }).code).toBe(
+      SchemaErrorCode.DUPLICATE_CODE,
+    );
   });
 
   it("refuses a template execution with a missing param (fail-closed, never a NULL binding)", () => {
@@ -305,33 +315,66 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
 
   it("Messages: ids_created_before / delete_by_session round-trip through the catalogue", () => {
     const storage = storageWithOrm("mas_messages");
-    const repo = new Repository(storage, "mas_messages", "id", MESSAGE_COLUMN_MAP);
+    const repo = new Repository(
+      storage,
+      "mas_messages",
+      "id",
+      MESSAGE_COLUMN_MAP,
+    );
     repo.create({
-      id: "m1", sessionId: "s1", role: "user", content: "hello",
-      agent: "mas", createdAt: T0,
+      id: "m1",
+      sessionId: "s1",
+      role: "user",
+      content: "hello",
+      agent: "mas",
+      createdAt: T0,
     });
     repo.create({
-      id: "m2", sessionId: "s1", role: "assistant", content: "hi",
-      agent: "mas", createdAt: T1,
+      id: "m2",
+      sessionId: "s1",
+      role: "assistant",
+      content: "hi",
+      agent: "mas",
+      createdAt: T1,
     });
     repo.create({
-      id: "m3", sessionId: "s2", role: "user", content: "yo",
-      agent: "mas", createdAt: T0,
+      id: "m3",
+      sessionId: "s2",
+      role: "user",
+      content: "yo",
+      agent: "mas",
+      createdAt: T0,
     });
     const ids = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_messages.ids_created_before",
-      { where: { createdAt: { $lt: "2026-01-15T00:00:00.000Z" } }, orderBy: "created_at ASC", limit: 10 },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_messages.ids_created_before",
+      {
+        where: { createdAt: { $lt: "2026-01-15T00:00:00.000Z" } },
+        orderBy: "created_at ASC",
+        limit: 10,
+      },
     );
     expect(ids.map((r) => r.id)).toEqual(["m1", "m3"]);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.delete_by_session", {
-        where: { sessionId: "s1" },
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.delete_by_session",
+        {
+          where: { sessionId: "s1" },
+        },
+      ),
     ).toBe(2);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.count", {
-        table: "mas_messages",
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.count",
+        {
+          table: "mas_messages",
+        },
+      ),
     ).toBe(1);
   });
 
@@ -339,104 +382,208 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
     const storage = storageWithOrm("mas_events");
     const repo = new Repository(storage, "mas_events", "id", EVENT_COLUMN_MAP);
     repo.create({
-      id: "e1", sessionId: "s1", type: "t", agent: "mas", payload: "{}",
-      createdAt: T0, previousEventHash: null, eventHash: "hash-1",
+      id: "e1",
+      sessionId: "s1",
+      type: "t",
+      agent: "mas",
+      payload: "{}",
+      createdAt: T0,
+      previousEventHash: null,
+      eventHash: "hash-1",
     });
     repo.create({
-      id: "e2", sessionId: "s1", type: "t", agent: "mas", payload: "{}",
-      createdAt: T1, previousEventHash: "hash-1", eventHash: "hash-2",
+      id: "e2",
+      sessionId: "s1",
+      type: "t",
+      agent: "mas",
+      payload: "{}",
+      createdAt: T1,
+      previousEventHash: "hash-1",
+      eventHash: "hash-2",
     });
     const ids = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_events.ids_created_before",
-      { where: { createdAt: { $lt: "2026-01-15T00:00:00.000Z" } }, orderBy: "created_at ASC", limit: 10 },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_events.ids_created_before",
+      {
+        where: { createdAt: { $lt: "2026-01-15T00:00:00.000Z" } },
+        orderBy: "created_at ASC",
+        limit: 10,
+      },
     );
     expect(ids.map((r) => r.id)).toEqual(["e1"]);
     const tail = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_events.tail_hash", {},
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_events.tail_hash",
+      {},
     );
     expect(tail).toEqual([{ event_hash: "hash-2" }]);
   });
 
   it("Memory: clear / keys_updated_before / search / list_recent round-trip through the catalogue", () => {
     const storage = storageWithOrm("mas_memory");
-    const repo = new Repository(storage, "mas_memory", "key", MEMORY_COLUMN_MAP);
+    const repo = new Repository(
+      storage,
+      "mas_memory",
+      "key",
+      MEMORY_COLUMN_MAP,
+    );
     repo.create({ key: "alpha", value: "Alpha value", updatedAt: T0 });
     repo.create({ key: "beta", value: "Beta value", updatedAt: T1 });
     repo.create({ key: "gamma", value: "unrelated", updatedAt: T0 });
     const keys = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_memory.keys_updated_before",
-      { where: { updatedAt: { $lt: "2026-01-15T00:00:00.000Z" } }, orderBy: "updated_at ASC", limit: 10 },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_memory.keys_updated_before",
+      {
+        where: { updatedAt: { $lt: "2026-01-15T00:00:00.000Z" } },
+        orderBy: "updated_at ASC",
+        limit: 10,
+      },
     );
     expect(keys.map((r) => r.key)).toEqual(["alpha", "gamma"]);
     const found = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_memory.search",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_memory.search",
       { like: "%alpha%", limit: 10 },
     );
-    expect(found).toEqual([{ key: "alpha", value: "Alpha value", updated_at: T0 }]);
+    expect(found).toEqual([
+      { key: "alpha", value: "Alpha value", updated_at: T0 },
+    ]);
     const recent = executeDoDml<Array<Record<string, unknown>>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_memory.list_recent",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_memory.list_recent",
       { orderBy: "updated_at DESC", limit: 2 },
     );
     expect(recent.map((r) => r.key)).toEqual(["beta", "alpha"]);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_memory.clear", {}),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_memory.clear",
+        {},
+      ),
     ).toBe(3);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_memory.count", {
-        table: "mas_memory",
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_memory.count",
+        {
+          table: "mas_memory",
+        },
+      ),
     ).toBe(0);
   });
 
   it("Ledger: replace / four transitions round-trip through the catalogue", () => {
     const storage = storageWithOrm("mas_transactions");
-    const repo = new Repository(storage, "mas_transactions", "id", TRANSACTION_COLUMN_MAP);
+    const repo = new Repository(
+      storage,
+      "mas_transactions",
+      "id",
+      TRANSACTION_COLUMN_MAP,
+    );
     const record = {
-      id: "tx1", sessionId: "s1", action: "charge", amount: 200, currency: "USD",
-      customer: "cust-1", gateway: "stripe", gatewayRef: "gw-1", status: "authorized",
-      checkoutUrl: "https://pay.example/tx1", proposerDid: "did:ex:proposer",
-      authorizerDid: "did:ex:authorizer", proofSignature: "sig", note: "original note",
-      createdAt: T0, updatedAt: T0, tenantId: null,
+      id: "tx1",
+      sessionId: "s1",
+      action: "charge",
+      amount: 200,
+      currency: "USD",
+      customer: "cust-1",
+      gateway: "stripe",
+      gatewayRef: "gw-1",
+      status: "authorized",
+      checkoutUrl: "https://pay.example/tx1",
+      proposerDid: "did:ex:proposer",
+      authorizerDid: "did:ex:authorizer",
+      proofSignature: "sig",
+      note: "original note",
+      createdAt: T0,
+      updatedAt: T0,
+      tenantId: null,
     };
     const replaced = executeDoDml<Record<string, unknown>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.replace", { record },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_transactions.replace",
+      { record },
     );
     expect(replaced.id).toBe("tx1");
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.complete_with_gateway", {
-        where: { id: "tx1" },
-        set: {
-          status: "completed", gatewayRef: "gw-2", checkoutUrl: "https://pay.example/new",
-          authorizerDid: "did:ex:human", note: "Confirmed", updatedAt: T1,
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_transactions.complete_with_gateway",
+        {
+          where: { id: "tx1" },
+          set: {
+            status: "completed",
+            gatewayRef: "gw-2",
+            checkoutUrl: "https://pay.example/new",
+            authorizerDid: "did:ex:human",
+            note: "Confirmed",
+            updatedAt: T1,
+          },
         },
-      }),
+      ),
     ).toBe(1);
     const row = repo.findById("tx1")!;
     expect(row.status).toBe("completed");
     expect(row.gatewayRef).toBe("gw-2");
     expect(row.amount).toBe(200);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.reject_with_note", {
-        where: { id: "tx1" },
-        set: { status: "rejected", authorizerDid: "did:ex:reviewer", note: "No", updatedAt: T1 },
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_transactions.reject_with_note",
+        {
+          where: { id: "tx1" },
+          set: {
+            status: "rejected",
+            authorizerDid: "did:ex:reviewer",
+            note: "No",
+            updatedAt: T1,
+          },
+        },
+      ),
     ).toBe(1);
     expect(repo.findById("tx1")!.status).toBe("rejected");
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.complete_by_id", {
-        where: { id: "tx1" },
-        set: { status: "completed", updatedAt: T1 },
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_transactions.complete_by_id",
+        {
+          where: { id: "tx1" },
+          set: { status: "completed", updatedAt: T1 },
+        },
+      ),
     ).toBe(1);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.complete_by_gateway_ref", {
-        updatedAt: T1, ref: "gw-2",
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_transactions.complete_by_gateway_ref",
+        {
+          updatedAt: T1,
+          ref: "gw-2",
+        },
+      ),
     ).toBe(1);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_transactions.complete_by_gateway_ref", {
-        updatedAt: T1, ref: "no_such_ref",
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_transactions.complete_by_gateway_ref",
+        {
+          updatedAt: T1,
+          ref: "no_such_ref",
+        },
+      ),
     ).toBe(0);
   });
 
@@ -445,26 +592,45 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
     storage.exec(doTableSql("mas_settings"));
     // The set idiom, exactly as the adapter runs it: DELETE then INSERT.
     expect(
-      executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_settings.delete", { id: "k1" }),
+      executeDoDml<boolean>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_settings.delete",
+        { id: "k1" },
+      ),
     ).toBe(false);
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_settings.insert", {
       record: { key: "k1", value: "v1", updated_at: T0 },
     });
     const row = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_settings.get", { id: "k1" },
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_settings.get",
+      { id: "k1" },
     );
     expect(row).toEqual({ key: "k1", value: "v1", updated_at: T0 });
     expect(
       executeDoDml<Record<string, unknown> | null>(
-        DO_DML_CATALOGUE, storage, "dml.do.mas_settings.get", { id: "missing" },
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_settings.get",
+        { id: "missing" },
       ),
     ).toBeNull();
     expect(
-      executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_settings.delete", { id: "k1" }),
+      executeDoDml<boolean>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_settings.delete",
+        { id: "k1" },
+      ),
     ).toBe(true);
     expect(
       executeDoDml<Record<string, unknown> | null>(
-        DO_DML_CATALOGUE, storage, "dml.do.mas_settings.get", { id: "k1" },
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_settings.get",
+        { id: "k1" },
       ),
     ).toBeNull();
   });
@@ -473,66 +639,123 @@ describe("ORM-core DML catalogue execution (#4386)", () => {
     const storage = storageWithOrm("mas_messages");
     const table = "mas_messages";
     const record = {
-      id: "p1", session_id: "s1", role: "user", content: "hello",
-      agent: "mas", created_at: T0,
+      id: "p1",
+      session_id: "s1",
+      role: "user",
+      content: "hello",
+      agent: "mas",
+      created_at: T0,
     };
     expect(
       executeDoDml<Record<string, unknown>>(
-        DO_DML_CATALOGUE, storage, "dml.do.mas_messages.insert", { table, record },
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.insert",
+        { table, record },
       ),
     ).toEqual(record);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.count", { table }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.count",
+        { table },
+      ),
     ).toBe(1);
     expect(
       executeDoDml<Record<string, unknown> | null>(
-        DO_DML_CATALOGUE, storage, "dml.do.mas_messages.find_by_id", { table, id: "p1" },
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.find_by_id",
+        { table, id: "p1" },
       ),
     ).toEqual(record);
     expect(
       executeDoDml<Array<Record<string, unknown>>>(
-        DO_DML_CATALOGUE, storage, "dml.do.mas_messages.find_many",
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.find_many",
         { table, where: { session_id: "s1" } },
       ),
     ).toHaveLength(1);
     const updated = executeDoDml<Record<string, unknown> | null>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_messages.update",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_messages.update",
       { table, id: "p1", updates: { content: "edited" } },
     );
     expect(updated?.content).toBe("edited");
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.update_where", {
-        table, where: { session_id: "s1" }, set: { agent: "other" },
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.update_where",
+        {
+          table,
+          where: { session_id: "s1" },
+          set: { agent: "other" },
+        },
+      ),
     ).toBe(1);
     expect(
-      executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.insert_or_ignore", {
-        table, record,
-      }),
+      executeDoDml<boolean>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.insert_or_ignore",
+        {
+          table,
+          record,
+        },
+      ),
     ).toBe(false);
     const replaced = executeDoDml<Record<string, unknown>>(
-      DO_DML_CATALOGUE, storage, "dml.do.mas_messages.insert_or_replace",
+      DO_DML_CATALOGUE,
+      storage,
+      "dml.do.mas_messages.insert_or_replace",
       { table, record: { ...record, content: "replaced" } },
     );
     expect(replaced.content).toBe("replaced");
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.count", { table }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.count",
+        { table },
+      ),
     ).toBe(1);
     expect(
-      executeDoDml<boolean>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.delete", {
-        table, id: "p1",
-      }),
+      executeDoDml<boolean>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.delete",
+        {
+          table,
+          id: "p1",
+        },
+      ),
     ).toBe(true);
     executeDoDml(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.insert", {
-      table, record: { ...record, id: "p2" },
+      table,
+      record: { ...record, id: "p2" },
     });
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.delete_where", {
-        table, where: { session_id: "s1" },
-      }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.delete_where",
+        {
+          table,
+          where: { session_id: "s1" },
+        },
+      ),
     ).toBe(1);
     expect(
-      executeDoDml<number>(DO_DML_CATALOGUE, storage, "dml.do.mas_messages.count", { table }),
+      executeDoDml<number>(
+        DO_DML_CATALOGUE,
+        storage,
+        "dml.do.mas_messages.count",
+        { table },
+      ),
     ).toBe(0);
   });
 });
