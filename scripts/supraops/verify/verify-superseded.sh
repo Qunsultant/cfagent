@@ -15,5 +15,5 @@ if [ $# -lt 1 ]; then
   exit 1
 fi
 
-PYTHONPATH=scripts/supraops python3 -m pr_closure "$@"
+PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure "$@"
 

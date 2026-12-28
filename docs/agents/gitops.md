@@ -1119,7 +1119,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
 
 1. **Verify the landed change actually covers your PR's scope** â€” run the verification guardrail:
    ```bash
-   PYTHONPATH=scripts/supraops python3 -m pr_closure <branch>
+   PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure <branch>
    # or: scripts/supraops/verify/verify-superseded.sh <branch>
    ```
    Do not assume equivalence from the title or issue association alone.
@@ -1139,7 +1139,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
    - At successor open/reopen/edit, the `label-superseded` job labels each
      declared old PR `superseded`. The label is a claim, not proof.
    - On successor merge, the `close-superseded` job runs successor-proof
-     verification (`PYTHONPATH=scripts/supraops python3 -m pr_closure --successor-proof`):
+     verification (`PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --successor-proof`):
      both PRs must reference the same issue (closing/refs keyword or title
      `(#N)`; bare `#N` mentions do not count), the successor must be
      merged (with a named `successor_merge_commit`; merged without one
@@ -1189,7 +1189,7 @@ When the same change lands on `main` through another PR first (parallel lanes, Â
      #7813 via #8242 + #8296): declare the set with a structured
      `Joint-Successors: #<a>, #<b>` line in the old PR or a successor
      (or `Supersedes #<old> jointly with #<other>`), and the bundle
-     (`PYTHONPATH=scripts/supraops python3 -m pr_closure bundle <old> <a>,<b> <out>`) proves absorption
+     (`PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure bundle <old> <a>,<b> <out>`) proves absorption
      as the **union** over every successor's merge tree â€” per file, and
      per old-delta hunk for `successor-evolved`. Fail closed: **any**
      joint successor unmerged or without a merge commit, any declared

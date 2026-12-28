@@ -4,18 +4,18 @@
 One typed, parameterized entrypoint for the whole closure path;
 pr-closed.yml is thin (trigger + permissions + env + one call):
 
-    PYTHONPATH=scripts/supraops python3 -m pr_closure <target> [--base REF]
-    PYTHONPATH=scripts/supraops python3 -m pr_closure --parse-supersedes FILE
-    PYTHONPATH=scripts/supraops python3 -m pr_closure --parse-successor-refs FILE
-    PYTHONPATH=scripts/supraops python3 -m pr_closure --parse-joint-successors FILE
-    PYTHONPATH=scripts/supraops python3 -m pr_closure --successor-proof BUNDLE
-    PYTHONPATH=scripts/supraops python3 -m pr_closure --closure-disposition BUNDLE
-    PYTHONPATH=scripts/supraops python3 -m pr_closure bundle OLD SUCC[,SUCC] OUT
-    PYTHONPATH=scripts/supraops python3 -m pr_closure classify < payload.json
-    PYTHONPATH=scripts/supraops python3 -m pr_closure watchdog --pr N ...
-    PYTHONPATH=scripts/supraops python3 -m pr_closure label-superseded --pr N
-    PYTHONPATH=scripts/supraops python3 -m pr_closure close-superseded --pr N
-    PYTHONPATH=scripts/supraops python3 -m pr_closure preview --pr OLD  # post audit bundle, close nothing
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure <target> [--base REF]
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --parse-supersedes FILE
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --parse-successor-refs FILE
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --parse-joint-successors FILE
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --successor-proof BUNDLE
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --closure-disposition BUNDLE
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure bundle OLD SUCC[,SUCC] OUT
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure classify < payload.json
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure watchdog --pr N ...
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure label-superseded --pr N
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure close-superseded --pr N
+    PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure preview --pr OLD  # post audit bundle, close nothing
 
 Legacy flags/verdicts are behavior-identical to
 verify_pr_closure.py; bundle replaces superseded_proof_bundle.sh;

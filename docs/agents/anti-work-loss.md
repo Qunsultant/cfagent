@@ -25,7 +25,7 @@ The lifecycle prevents unreviewed work abandonment both before a closure is atte
 ```mermaid
 flowchart TD
     subgraph Layer1["Layer 1: Pre-Closure Prevention (Local & Agent-Level)"]
-        A["Operator or Agent Prepares to Close PR as 'Superseded'"] --> B["Run: PYTHONPATH=scripts/supraops python3 -m pr_closure <branch>"]
+        A["Operator or Agent Prepares to Close PR as 'Superseded'"] --> B["Run: PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure <branch>"]
         B --> C{"Unmerged functional code in src/, tests/, scripts/, docs/?"}
         C -- "Yes (Diff > 0)" --> D["❌ Fails with Exit Code 1<br>Refuses Closure"]
         D --> E["Option A: Rebase onto main to merge delta"]
@@ -59,7 +59,7 @@ Located at [`scripts/supraops/deliver/pr_closure/`](../../scripts/supraops/deliv
 
 ```bash
 # Verify whether a branch can be safely closed as superseded:
-PYTHONPATH=scripts/supraops python3 -m pr_closure <branch_or_commit>
+PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure <branch_or_commit>
 
 # Or using the shell wrapper:
 scripts/supraops/verify/verify-superseded.sh <branch_or_commit>
@@ -76,7 +76,7 @@ scripts/supraops/verify/verify-superseded.sh <branch_or_commit>
 A successor PR declares `Supersedes #<old>` in its body. On successor merge,
 `.github/workflows/pr-closed.yml` (`label-superseded` at open,
 `close-superseded` at merge) verifies with
-`PYTHONPATH=scripts/supraops python3 -m pr_closure --successor-proof <bundle.json>`
+`PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure --successor-proof <bundle.json>`
 (bundle built by `python3 -m pr_closure bundle`): same referenced
 issue on both PRs, successor merged with a named `successor_merge_commit`
 (merged without one fails closed), and **named successor merge-tree
@@ -249,7 +249,7 @@ Multi-developer and multi-agent execution environments face a structural risk of
 
 1. **Diff-Before-Close Rule**:
    - An open PR or branch must NEVER be closed as "superseded", "duplicate", or "redundant" based purely on issue number, PR title, or verbal intent.
-   - Before any closure command is run, the operator must execute `PYTHONPATH=scripts/supraops python3 -m pr_closure <branch>` (or `scripts/supraops/verify/verify-superseded.sh <branch>`).
+   - Before any closure command is run, the operator must execute `PYTHONPATH=scripts/supraops/deliver:scripts/supraops python3 -m pr_closure <branch>` (or `scripts/supraops/verify/verify-superseded.sh <branch>`).
    - If the script outputs exit code 1 (indicating non-empty unmerged changes in `src/`, `tests/`, `scripts/`, or `docs/`), closing the PR is strictly prohibited.
    - The unmerged work must be harvested: either rebase the branch onto `origin/main` to merge the residual contribution, or file a dedicated follow-up issue with the unique commit references before closing the original PR.
 
