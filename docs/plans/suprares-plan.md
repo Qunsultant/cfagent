@@ -69,3 +69,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
   live while deploys are held).
 
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).
+
+Sequencing (#8823): EquityHub screener generation lands serially in the existing PR stream; after merge, Docker + Chrome proof (EquityHub Run scanned>0, exact coded error) is still owed before any working claim — merged is not working. Remaining legacy operations (512 api + 298 mcp) migrate capability by capability under the same pipeline.

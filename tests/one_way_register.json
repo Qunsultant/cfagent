@@ -1145,7 +1145,7 @@
       "capability": "SupraExp",
       "layer": "L-1",
       "fullStackArea": "FS-1",
-      "canonical": "src/client/tableSort.ts",
+      "canonical": "src/supra/supraexp/core/tableSort.ts",
       "forbiddenAlternatives": "Local SortHeader copies / local sort logic",
       "owningLane": "cpo-dhmp",
       "enforcingTest": "tests/one_way_census_7048.test.ts",

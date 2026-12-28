@@ -1,5 +1,4 @@
 ---
-
 Client boundary (#8912): pure seed definitions via narrow client entries only (`@supra/res/client`); server barrels never enter the client graph. Allow AND block lists are externalized config (`config/full-verification.json` `clientImports`, block wins, `@supra/*` default-deny); add/remove an entry there — no code change — enforced always by the required `client-graph` full-verification step.
 type: plans
 hub: exphub
@@ -44,22 +43,22 @@ platform, consuming every other capability through doors only.
 
 ## Documents to create
 
-| Document | Home | Status | Tracking issue |
-|---|---|---|---|
-| `supraexp-plan.md` (this file) | `docs/plans/` | active | #7838 |
-| `exphub-plans.md` | `docs/plans/` | planned (hub plans, indexes capability plans) | #7672 |
-| `supraexp-design.md` | `docs/architecture/solution/` | active | #7838 |
-| Capability document `supraexp.md` | `docs/supra/` | active | #7672 |
-| Ways `supraexp-supraway.md` | `docs/supra/supraways/` | active | #7672 |
+| Document                          | Home                          | Status                                        | Tracking issue |
+| --------------------------------- | ----------------------------- | --------------------------------------------- | -------------- |
+| `supraexp-plan.md` (this file)    | `docs/plans/`                 | active                                        | #7838          |
+| `exphub-plans.md`                 | `docs/plans/`                 | planned (hub plans, indexes capability plans) | #7672          |
+| `supraexp-design.md`              | `docs/architecture/solution/` | active                                        | #7838          |
+| Capability document `supraexp.md` | `docs/supra/`                 | active                                        | #7672          |
+| Ways `supraexp-supraway.md`       | `docs/supra/supraways/`       | active                                        | #7672          |
 
 ## Census of existing documents
 
-| Existing document | Classification | Successor |
-|---|---|---|
-| `docs/plans/supraexp-platform-plan.md` | consolidate → plans | this file; preserved at `archive/docs/plans/supraexp-platform-plan.md` |
-| `docs/plans/exphub-composed-experience-7838.md` | consolidate → plans + design record | this file + `supraexp-design.md`; preserved at `archive/docs/plans/exphub-composed-experience-7838.md` |
-| `docs/plans/UX/baseline/*` | measurements/audits — link, do not absorb | named in design doc |
-| `docs/supra/supraexp.md`, `docs/supra/hubs/exphub.md`, `docs/supra/supraways/supraexp-supraway.md` | capability/hub/ways — link, do not absorb | pointers repointed to this plan |
+| Existing document                                                                                  | Classification                            | Successor                                                                                              |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `docs/plans/supraexp-platform-plan.md`                                                             | consolidate → plans                       | this file; preserved at `archive/docs/plans/supraexp-platform-plan.md`                                 |
+| `docs/plans/exphub-composed-experience-7838.md`                                                    | consolidate → plans + design record       | this file + `supraexp-design.md`; preserved at `archive/docs/plans/exphub-composed-experience-7838.md` |
+| `docs/plans/UX/baseline/*`                                                                         | measurements/audits — link, do not absorb | named in design doc                                                                                    |
+| `docs/supra/supraexp.md`, `docs/supra/hubs/exphub.md`, `docs/supra/supraways/supraexp-supraway.md` | capability/hub/ways — link, do not absorb | pointers repointed to this plan                                                                        |
 
 ## Consolidation plan
 
@@ -114,20 +113,19 @@ deprecation in place, agent thins with every slice.
 
 ## Sequence (existing issues only, priority order)
 
-| # | Issue | Slice | Enables | Status |
-|---|-------|-------|---------|--------|
-| 1 | #7838, #7788, #3835 | Research generated core: Fluent + schema-generated sections + persona, screener first | Research surfaces generated from one declaration, resident in supraexp/ | #8205/#8211 merged 2026-12-22; Docker/Chrome proof owed, merged != working; residency slice ScreenerResultsView -> supraexp run-report/custom, census 484->483 client files, design updated same PR |
-| 2 | #8257, #8258, #8259, #8272, #7972, #7945, #7946, #7947 | Derived census/invariants: URL, exactly-once sections, one picker definition, doc-sync, exact coded errors, persona enforcement, Ctrl+K generated | Generation proven by census, no hand lists/pins | Filed native under #7672; build per plan |
-| 3 | #6946, #7960 | Individual deployment: standalone SupraExp Docker platform | Independent deploy proof; standalone build is the residency test | Plan written; build awaits owner go |
-| 4 | #7793, #7950, #7016, #7011 | Doors/gates: remote MCP, command-registry retirement, first-attempt gate | Consumption through doors only; first-attempt merge | Open |
-| 5 | #6951 re-scoped, #7048/#7610, #7320, #7494, #4625, #7046/#4738, #7002-#7006, #6991-#6997, #6151/#6152, #5268 | Residency moves riding slices 1-4: src/client -> supraexp, URL/inset/Tabs/WCAG/nav contract on generated surfaces | Outside-residency census 484 -> 0, research first | Open; legacy polished only as it moves |
-| 6 | #4634, #5105-#5108, #4923, #4929-#4940, #4571, #6097/#4487, #6973, #3082/#3831/#3832 | Lower: brokerage/order, Autopilot, goals, ads/commercial, agentic | Product breadth after research/generation/deployment | Wait for generated shell |
+| #   | Issue                                                                                                        | Slice                                                                                                                                             | Enables                                                                 | Status                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | #7838, #7788, #3835                                                                                          | Research generated core: Fluent + schema-generated sections + persona, screener first                                                             | Research surfaces generated from one declaration, resident in supraexp/ | #8205/#8211 merged 2026-12-22; Docker/Chrome proof owed, merged != working; residency slice ScreenerResultsView -> supraexp run-report/custom, census 484->483 client files, design updated same PR |
+| 2   | #8257, #8258, #8259, #8272, #7972, #7945, #7946, #7947                                                       | Derived census/invariants: URL, exactly-once sections, one picker definition, doc-sync, exact coded errors, persona enforcement, Ctrl+K generated | Generation proven by census, no hand lists/pins                         | Filed native under #7672; build per plan                                                                                                                                                            |
+| 3   | #6946, #7960                                                                                                 | Individual deployment: standalone SupraExp Docker platform                                                                                        | Independent deploy proof; standalone build is the residency test        | Plan written; build awaits owner go                                                                                                                                                                 |
+| 4   | #7793, #7950, #7016, #7011                                                                                   | Doors/gates: remote MCP, command-registry retirement, first-attempt gate                                                                          | Consumption through doors only; first-attempt merge                     | Open                                                                                                                                                                                                |
+| 5   | #6951 re-scoped, #7048/#7610, #7320, #7494, #4625, #7046/#4738, #7002-#7006, #6991-#6997, #6151/#6152, #5268 | Residency moves riding slices 1-4: src/client -> supraexp, URL/inset/Tabs/WCAG/nav contract on generated surfaces                                 | Outside-residency census 484 -> 0, research first                       | Open; legacy polished only as it moves                                                                                                                                                              |
+| 6   | #4634, #5105-#5108, #4923, #4929-#4940, #4571, #6097/#4487, #6973, #3082/#3831/#3832                         | Lower: brokerage/order, Autopilot, goals, ads/commercial, agentic                                                                                 | Product breadth after research/generation/deployment                    | Wait for generated shell                                                                                                                                                                            |
 
 Proof per slice: generated census delta (outside-residency down),
 related tests green, standalone Docker build, rendered in owner's
 Chrome (research Run scanned > 0, exact coded error), SupraOne
 identification and doc-sync in the same PR.
-
 
 ## Combined from prior plans (preserved, not lost)
 
@@ -160,12 +158,12 @@ without asking the lane.
 
 ## Capability list
 
-| Capability | Owner | Capability document | Chapter status |
-|---|---|---|---|
-| SupraExp | cpo-dhmp (ExpHub) | `../supra/supraexp.md` | linked |
-| SupraSku (consumed) | BizHub/CBO | `../supra/suprasku.md` | linked |
-| SupraTap (consumed, one data door) | CTO lane | `../supra/supratap.md` | linked |
-| SupraReg (consumed, catalogue) | platform | `../supra/suprareg.md` | linked |
+| Capability                         | Owner             | Capability document    | Chapter status |
+| ---------------------------------- | ----------------- | ---------------------- | -------------- |
+| SupraExp                           | cpo-dhmp (ExpHub) | `../supra/supraexp.md` | linked         |
+| SupraSku (consumed)                | BizHub/CBO        | `../supra/suprasku.md` | linked         |
+| SupraTap (consumed, one data door) | CTO lane          | `../supra/supratap.md` | linked         |
+| SupraReg (consumed, catalogue)     | platform          | `../supra/suprareg.md` | linked         |
 
 ## Open decisions
 
@@ -186,6 +184,7 @@ without asking the lane.
   down every slice, research code first.
 
 ---
+
 #cpo-dhmp — Issue #7838
 
 ## Seeding conformance delta (#7827, #8070 successor)
@@ -201,4 +200,4 @@ Plan dependency: EquityHub definition (#8823) — see `docs/supra/supraexp.md`.
 
 Unique URL census: see `docs/supra/supraexp.md` (#8823).
 
-- Plan status (#8157): generated-client consumption slice built and rebased for serial merge; next step after merge is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim.
+- Plan status (#8157): generated-client consumption merged in #8928; next step is Docker rebuild plus Chrome proof (Run scanned>0 or exact coded error) before any working claim — merged is not working.

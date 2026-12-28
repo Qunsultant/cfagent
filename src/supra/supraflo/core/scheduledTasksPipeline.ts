@@ -183,7 +183,7 @@ import {
   type GenerateJobSurfaceView,
   type GenerateStepDeps,
 } from "../adapters/generatePipelineJobs";
-import { createDeliveryDatasetPorts } from "../../../data/createDeliveryDatasetPorts";
+import { createDeliveryDatasetPorts } from "@supra/pub/jobs";
 
 import {
   buildPipelineChainRegistry,
