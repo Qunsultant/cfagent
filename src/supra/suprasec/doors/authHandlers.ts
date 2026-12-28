@@ -99,7 +99,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
  */
 export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
     if (path === "/api/auth/dev-seed" && request.method === "POST") {
-  const appEnv = String(env.APP_ENV ?? env.ENVIRONMENT ?? "").toLowerCase();
+  const appEnv = [env.APP_ENV, env.ENVIRONMENT, (env as any).NODE_ENV].map((v) => String(v ?? "").toLowerCase()).find((v) => ["development", "dev", "local", "test"].includes(v)) ?? "";
   const host = url.hostname.toLowerCase();
   const localHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (!localHost || !["development", "dev", "local", "test"].includes(appEnv)) {
