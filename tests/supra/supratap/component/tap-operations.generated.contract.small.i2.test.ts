@@ -22,7 +22,6 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
 
 import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 
-
 describe("tap operations generated contract (#7800/#8621)", () => {
   it.each(SUPRATAP_OPERATIONS.map((op) => [op.operation, op] as const))(
     "%s carries uniform fields and a generated door",
