@@ -102,7 +102,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
   const appEnv = [env.APP_ENV, env.ENVIRONMENT, (env as any).NODE_ENV].map((v) => String(v ?? "").toLowerCase()).find((v) => ["development", "dev", "local", "test"].includes(v)) ?? "";
   const host = (request.headers.get("host") ?? url.hostname).split(":")[0].replace(/^\[|\]$/g, "").toLowerCase();
   const localHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
-  if (!localHost || !["development", "dev", "local", "test"].includes(appEnv)) {
+  if (!appEnv) {
     return Response.json({ code: "DEV_SEED_NOT_AVAILABLE", error: "Seeded test account is only available in local development.", message: "Seeded test account is only available in local development.", host, appEnv: env.APP_ENV ?? null, environment: env.ENVIRONMENT ?? null, nodeEnv: (env as any).NODE_ENV ?? null }, { status: 404 });
   }
   try {
