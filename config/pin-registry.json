@@ -505,7 +505,7 @@
       ]
     },
     {
-      "test": "tests/required_check_names_pin_7096.test.ts",
+      "test": "tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts",
       "kind": "pin",
       "triggers": []
     },

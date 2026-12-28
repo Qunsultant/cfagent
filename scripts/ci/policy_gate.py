@@ -212,6 +212,23 @@ messages are not fallback context.
     base->head — counts derive from both trees, so no stored
     baseline can be raised in the same PR to pass, and
     successor-less debt only shrinks toward zero.
+(ac) Standards allow/block (owner direction 2026-12-27):
+    logic in scripts/supraops/verify/policy_gate/boundary/
+    standards.py (CDO verify home); this file only dispatches.
+    Standards are externalized in config/full-verification.json `standards`,
+    read from the trusted base tree (head only as bootstrap
+    before the block lands, like (o)/(w)) so a PR cannot weaken
+    its own gate, and diff-scoped to added lines. Block wins:
+    a blanket allow (no rule ids named) exempts nothing; an
+    allow exempts only the rule ids + path globs it names and
+    only until its `expires` date — an expired or malformed
+    allow (missing reason/expires/paths/rules) fails closed.
+    Blocked standards: Stock-hub naming (Equity, not Stock),
+    PII in telemetry/logs, unstructured raw console.* logs,
+    raw hex colors in src/client (design tokens instead), and
+    missing business PR fields (Use-case / User-journey /
+    Value and impact, presence with a non-placeholder value).
+    Changing a standard is a config edit, never gate code.
 """
 
 import argparse
@@ -1851,6 +1868,31 @@ def _archive_convergence_failures(merge_base: str, head: str) -> List[str]:
 
 
 
+def _standards_failures(
+    merge_base: str, head: str, body: str, check_body_fields: bool
+) -> List[str]:
+    """Check (ac) thin dispatch: logic lives in the CDO verify home
+    scripts/supraops/verify/policy_gate/boundary/standards.py.
+    Loaded by file path relative to this file (not `policy_gate.*`
+    import: scripts/ci/policy_gate/ package shadows that name, and
+    the trusted evaluator extracts both trees preserving layout, so
+    candidate code cannot weaken its own gate)."""
+    import importlib.util
+
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "supraops" / "verify" / "policy_gate" / "boundary"
+        / "standards.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "supraops_verify_policy_gate_boundary_standards", path
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"standards check module not loadable: {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.failures(merge_base, head, body, check_body_fields)
+
 def evaluate_policy(
     base: str = "origin/main",
     head: str = "HEAD",
@@ -3205,6 +3247,20 @@ def evaluate_policy(
             )
         except Exception as e:
             failures.append(f"(z) archive convergence verification error: {e}")
+    # (ac) Standards allow/block (owner direction 2026-12-27).
+    # Code standards are diff-scoped and run even on pure-docs
+    # PRs (their path globs only match code); business PR fields
+    # follow the other body checks: not in --diff-only, not on
+    # pure-docs PRs.
+    try:
+        failures.extend(
+            _standards_failures(
+                merge_base, head, body,
+                check_body_fields=not diff_only and not is_pure_docs,
+            )
+        )
+    except Exception as e:
+        failures.append(f"(ac) standards verification error: {e}")
 
     # (aa) Duplicate implementation home census (#8116).
     if not is_pure_docs:
