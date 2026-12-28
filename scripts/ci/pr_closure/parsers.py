@@ -68,7 +68,12 @@ def parse_successor_refs(text: str) -> List[int]:
 
 
 JOINT_SUCCESSORS_RE = re.compile(
-    r"(?im)^\s*joint[-\s]successors?\s*:\s*(.+?)\s*$"
+    # Own line, or after sentence punctuation on the same line
+    # ("Superseded by merged #8953. Joint-Successors: #8953") --
+    # the inline form lanes actually submitted (#8936/#8951) and
+    # the line-anchored parser silently dropped, so the joint set
+    # judged was incomplete. Prose without the colon never counts.
+    r"(?im)(?:^\s*|[.!?;]\s+)joint[-\s]successors?\s*:\s*(.+?)\s*$"
 )
 JOINTLY_WITH_RE = re.compile(
     r"(?im)^\s*supersedes\s+#\d+\b[^\n]*\bjointly\s+with\s+"
@@ -116,6 +121,10 @@ def is_allowance_file(path: str) -> bool:
     return (
         any(path.startswith(p) for p in allowance["prefixes"])
         or any(path.endswith(s) for s in allowance["suffixes"])
+        # Generated/evolving outputs do not block closure: they are
+        # regenerated from source in CI, and the source/generator
+        # delta is judged on its own path (owner/CEO 2026-12-27).
+        or any(g in path for g in allowance.get("generated_infixes", []))
     )
 
 

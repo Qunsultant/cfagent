@@ -987,16 +987,38 @@ describe("successor-proof verifier (#8112)", () => {
       file,
       "Joint-Successors: #8242, #8296\n" +
         "Supersedes #7813 jointly with #8300\n" +
-        "Prose about joint successors #9999 does not count.\n",
+        "Prose about joint successors #9999 does not count.\n" +
+        "Superseded by merged #8953. Joint-Successors: #8953, #8967\n",
     );
     try {
       const stdout = execFileSync("python3", [...scriptArgs, "--parse-joint-successors", file], {
         encoding: "utf-8",
       });
-      expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8300"]);
+      expect(stdout.trim().split("\n")).toEqual(["8242", "8296", "8953", "8967", "8300"]);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("deletion-only delta absorbed when successor deleted same path; generated file does not block", () => {
+    const bundle = runBundleScenario("1", "2", {
+      pulls: {
+        "1": { json: { head: { sha: "oldhead" }, base: { sha: "oldbase" }, title: "Old (#8112)", body: "Refs #8112", labels: [] },
+          files: ["archive/archive/src/x.deprecated.ts", "tests/y.generated.contract.small.i2.test.ts"] },
+        "2": { json: { merged: true, merge_commit_sha: "mergesha", base: { ref: "main" }, title: "New (#8112)", body: "Fixes #8112\nSupersedes #1" },
+          files: ["archive/archive/src/x.deprecated.ts"] },
+      },
+      blobs: { "archive/src/x.deprecated.ts@mergesha": "blobX", "archive/src/x.deprecated.ts@main": "blobX" },
+      contents: {},
+      trees: { mergesha: [["blobX", "archive/src/x.deprecated.ts"]], main: [["blobX", "archive/src/x.deprecated.ts"]] },
+      compare: { files: [
+        { filename: "archive/archive/src/x.deprecated.ts", patch: "@@ -1,2 +0,0 @@\n-export const x = 1;\n-export const y = 2;" },
+        { filename: "tests/y.generated.contract.small.i2.test.ts", patch: "@@ -1 +1 @@\n-old\n+new" },
+      ] },
+    });
+    expect(bundle.absorption).toHaveLength(1);
+    expect(bundle.absorption[0].kind).toBe("deleted");
+    expect(runProof(bundle).status).toBe(0);
   });
 
   it("bundle builder emits successor-evolved evidence from old-delta hunks", () => {

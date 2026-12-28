@@ -217,6 +217,11 @@ function generateValue(schema: JsonSchema, rand: () => number, at: string): unkn
   }
   if ("const" in schema) return schema.const;
   if ("default" in schema && rand() < 0.5) return schema.default;
+  if (Array.isArray(schema.type)) {
+    const types = schema.type as string[];
+    const picked = types[Math.floor(rand() * types.length)];
+    return generateValue({ ...schema, type: picked }, rand, at);
+  }
   const variants = (schema.anyOf ?? schema.oneOf) as JsonSchema[] | undefined;
   if (variants?.length) {
     return generateValue(variants[Math.floor(rand() * variants.length)], rand, at);
@@ -273,7 +278,9 @@ function invalidCases(
   const key = `${def.method} ${def.path}`;
   const cases: GeneratedContractCase[] = [];
   const required = (schema.required ?? []) as string[];
+  const requiredProps = (schema.properties ?? {}) as Record<string, JsonSchema>;
   for (const field of required) {
+    if (requiredProps[field] && "default" in requiredProps[field]) continue;
     const input = { ...valid };
     delete input[field];
     cases.push({
@@ -283,7 +290,10 @@ function invalidCases(
       input,
     });
   }
-  if (schema.additionalProperties === false) {
+  if (
+    schema.additionalProperties === false &&
+    !def.inputSchema.safeParse({ ...valid, __undeclared: true }).success
+  ) {
     cases.push({
       operationKey: key,
       kind: "invalid",

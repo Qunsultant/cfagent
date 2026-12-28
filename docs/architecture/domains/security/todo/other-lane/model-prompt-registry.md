@@ -104,7 +104,7 @@ prompt-behavior change to file separately, not a silent gap here.
   here but not pinned as task models; a chain change is a code change
   reviewed as such, and folding chains into the registry is follow-up
   work if the owner wants one pin surface for both.
-- **QA-internal prompts:** `src/qa/investigate.ts` (post-deploy QA
+- **QA-internal prompts:** `src/supra/supraops/qa/investigate.ts` (post-deploy QA
   investigation) is internal tooling, not a production user/trade path,
   and is excluded from this registry deliberately.
 

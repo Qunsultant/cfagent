@@ -16,7 +16,8 @@
   ],
   "allowance": {
     "prefixes": ["changelog.d/", "docs/"],
-    "suffixes": [".md"]
+    "suffixes": [".md"],
+    "generated_infixes": [".generated."]
   },
   "gh_retry_delays_seconds": [2, 5, 15],
   "labels": {
