@@ -38,6 +38,7 @@ from .checks import (
     check_x_product_name,
     check_z_archive_convergence,
     check_aa_duplicate_home,
+    check_ab_owner_consultation,
 )
 from .context import build_context
 
@@ -75,6 +76,7 @@ DIFF_CHECKS = [
     check_w_residency.check,
     check_z_archive_convergence.check,
     check_aa_duplicate_home.check,
+    check_ab_owner_consultation.check,
 ]
 
 

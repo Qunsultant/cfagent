@@ -1,4 +1,4 @@
-// superseded-by: src/data/legacySeedTransforms.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: src/supra/supraflo/core/seeding/seedingJob.ts
 /**
  * Issue #7827 item 2 — legacy data transforms live in seeding,
  * never in migrations. Migrations are structure-only: 0006/0011
