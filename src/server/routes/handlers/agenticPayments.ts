@@ -120,21 +120,11 @@ import {
 } from "../../../services/checkoutDisplay";
 import { createCheckoutPorts, type CheckoutEnv } from "../../../services/createCheckoutPorts";
 import { isCheckoutPortGuardError } from "../../../services/checkoutPortErrors";
-import {
-  createBillingCheckoutPorts,
-  type BillingCheckoutEnv,
-} from "../../../services/createBillingCheckoutPorts";
+import { createBillingCheckoutPorts, type BillingCheckoutEnv } from "../../../services/createBillingCheckoutPorts";
 import { createBillingPorts, type BillingEnv } from "../../../services/createBillingPorts";
 import { StripePaymentStrategy } from "../../../patterns/paymentStrategies";
 
-import {
-  PRICE_FAMILIES,
-  PROPOSED_SEED_PRICES,
-  assertCataloguePriceFamily,
-  assertPriceFamily,
-  type PriceEntry,
-  type PriceFamily,
-} from "../../../data/priceCataloguePorts";
+import { PRICE_FAMILIES, PROPOSED_SEED_PRICES, assertCataloguePriceFamily, assertPriceFamily, type PriceEntry, type PriceFamily } from "../../../data/priceCataloguePorts";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
@@ -149,7 +139,10 @@ import {
   ensureFreeRunCounterSchema,
 } from "../../../data/createFreeRunCounterPorts";
 import { FREE_RUN_FAMILIES } from "../../../data/freeRunCounterPorts";
-import { createFreeAccessGrantAdapter, ensureFreeAccessGrantSchema } from "@supra/sec";
+import {
+  createFreeAccessGrantAdapter,
+  ensureFreeAccessGrantSchema,
+} from "@supra/sec";
 import { assertFreeAccessGrantInput } from "@supra/sec";
 import {
   createReferralCodeAdapters,
@@ -182,7 +175,10 @@ import {
   createCommercialAdapter,
   ensureCommercialSchema,
 } from "../../../data/createCommercialPorts";
-import { createJournalAdapter, ensureJournalSchema } from "../../../data/createJournalPorts";
+import {
+  createJournalAdapter,
+  ensureJournalSchema,
+} from "../../../data/createJournalPorts";
 import {
   createNativeLedgerAdapter,
   ensureNativeLedgerSchema,
@@ -238,12 +234,13 @@ import {
   executeRefund,
   requestRefund,
 } from "../../../services/refundService";
-import {
-  createPayPerRunPaymentResolver,
-  createBundlePaymentResolver,
-} from "../../../services/refundPaymentIntent";
+import { createPayPerRunPaymentResolver, createBundlePaymentResolver } from "../../../services/refundPaymentIntent";
 import { PaymentGatewayService } from "../../../services/payments";
-import { codedMessage, resolveOutcome, BusinessError } from "../../../outcomes/outcomeAspects";
+import {
+  codedMessage,
+  resolveOutcome,
+  BusinessError,
+} from "../../../outcomes/outcomeAspects";
 import { logAspectEvent } from "../../../aspects/loggingAspect";
 import {
   confirmChannelPurchase,
@@ -251,7 +248,10 @@ import {
   reconcileChannel,
   type CfpayChannelClient,
 } from "../../../services/cfpayChannel";
-import { createTopUpDraftAdapter, ensureTopUpSchema } from "../../../data/createTopUpPorts";
+import {
+  createTopUpDraftAdapter,
+  ensureTopUpSchema,
+} from "../../../data/createTopUpPorts";
 import type { D1TopUpAdapter } from "../../../data/d1TopUpAdapter";
 import {
   assertTopUpAmountUSD,
@@ -263,19 +263,17 @@ import {
   ensureProductBundleSchema,
 } from "../../../data/createProductBundlePorts";
 import type { D1ProductBundleAdapter } from "../../../data/d1ProductBundleAdapter";
-import { assertBundle, isBundlePriceApproved } from "../../../data/productBundles";
+import {
+  assertBundle,
+  isBundlePriceApproved,
+} from "../../../data/productBundles";
 import {
   createChannelDraftAdapter,
   ensureChannelSchema,
 } from "../../../data/createCfpayChannelPorts";
 import type { ChannelDraft } from "../../../data/cfpayChannelPorts";
 import type { D1SubscriptionAdapter } from "../../../data/d1SubscriptionAdapter";
-import {
-  isPlanPriceApproved,
-  resolveEffectiveTier,
-  resolveTierTransition,
-  type SubscriptionPlanRecord,
-} from "../../../data/subscriptionPorts";
+import { isPlanPriceApproved, resolveEffectiveTier, resolveTierTransition, type SubscriptionPlanRecord } from "../../../data/subscriptionPorts";
 import {
   NO_ACCOUNT_PAID_MESSAGE,
   resolveEffectiveTenantId,
@@ -287,28 +285,15 @@ import {
   USAGE_BILLING_DEFAULT_LIMIT,
 } from "../../../services/usageBillingSurface";
 import { ensureUsageEventsTable } from "../../../services/scheduledReports";
+import { activateSubscription, grantSubscription, assertPlanEffectiveAndApprovedForSegment } from "../../../services/subscriptionActivation";
+import { activateTrialSubscription, trialStartedMessage } from "../../../services/trialSubscriptionActivation";
 import {
-  activateSubscription,
-  grantSubscription,
-  assertPlanEffectiveAndApprovedForSegment,
-} from "../../../services/subscriptionActivation";
-import {
-  activateTrialSubscription,
-  trialStartedMessage,
-} from "../../../services/trialSubscriptionActivation";
-import { createProductAdapter, ensureProductSchema } from "../../../data/createProductPorts";
+  createProductAdapter,
+  ensureProductSchema,
+} from "../../../data/createProductPorts";
 import type { D1ProductAdapter } from "../../../data/d1ProductAdapter";
-import {
-  FREE_PRODUCT_ID,
-  assertProductRank,
-  perRunProductId,
-  resolveEffectiveVersion,
-} from "../../../data/productPorts";
-import {
-  moveSubscriptionToVersion,
-  runBulkMove,
-  setAccountSegment,
-} from "../../../services/versionMoves";
+import { FREE_PRODUCT_ID, assertProductRank, perRunProductId, resolveEffectiveVersion } from "../../../data/productPorts";
+import { moveSubscriptionToVersion, runBulkMove, setAccountSegment } from "../../../services/versionMoves";
 import { createD1BatchRunner } from "../../../data/d1BatchRunner";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
 import {
@@ -330,7 +315,10 @@ import {
   type RunsPackVersion,
 } from "../../../data/runsPackPorts";
 import { activateRunsPack } from "../../../services/runsPackActivation";
-import { createLifecycleAdapter, ensureLifecycleSchema } from "../../../data/createLifecyclePorts";
+import {
+  createLifecycleAdapter,
+  ensureLifecycleSchema,
+} from "../../../data/createLifecyclePorts";
 import type { D1LifecycleAdapter } from "../../../data/d1LifecycleAdapter";
 import {
   applyUnsubscribe,
@@ -339,24 +327,20 @@ import {
   signUnsubscribeToken,
   type LifecycleEmailSender,
 } from "@supra/pub";
-import { createLifecycleEmailSender, resolveLifecycleEmailTier } from "@supra/pub";
+import {
+  createLifecycleEmailSender,
+  resolveLifecycleEmailTier,
+} from "@supra/pub";
 import { digestDayKey, expiredBalanceFor } from "../../../data/lifecyclePorts";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
 import { listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec";
-import {
-  invalidatePlatformContextForLogin,
-  invalidatePlatformContextForPrincipal,
-} from "@supra/sec/doors/platformContextInvalidate";
+import { invalidatePlatformContextForLogin, invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { canGrantRole, type MembershipStore } from "@supra/sec/authz/authorization";
 import { removeRoleBinding } from "@supra/sec/membership/roleGrants";
-import {
-  findLiveStoreOperatorBinding,
-  listLiveStoreOperatorMemberships,
-  resolveStoreOperatorAccess,
-} from "@supra/sec/authz/storeOperatorGate";
+import { findLiveStoreOperatorBinding, listLiveStoreOperatorMemberships, resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
 import { observeLedgerWriteContext } from "@supra/sec/doors/commercialExecutionContext";
 import { authorizeLedgerWrite } from "@supra/sec/authz/serviceDispatch";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
@@ -374,11 +358,12 @@ import {
   convertReferralCreditsForRunPartial,
   recordFirstPaidRunEarning,
 } from "../../../services/referralCredits";
-import { applyBankedExtensions, grantTrialExtension, trialExtensionSummary } from "@supra/soc";
 import {
-  createWorkflowPorts,
-  type WorkflowEnv,
-} from "../../../supra/supraflo/adapters/createWorkflowPorts";
+  applyBankedExtensions,
+  grantTrialExtension,
+  trialExtensionSummary,
+} from "../../../services/referralTrialExtensions";
+import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
 
@@ -455,7 +440,7 @@ export interface AgenticPaymentsRouteDeps {
   audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
-    payload: Record<string, unknown>,
+    payload: Record<string, unknown>
   ): void;
 }
 
@@ -474,7 +459,7 @@ function resolveAgenticRouteMode(
   deps: AgenticPaymentsRouteDeps,
   key: keyof PaymentsModeValues,
   run: unknown,
-  legacy: PaymentsSurfaceMode,
+  legacy: PaymentsSurfaceMode
 ): PaymentsSurfaceMode {
   const section = universalModesOf(
     universal,
@@ -484,18 +469,12 @@ function resolveAgenticRouteMode(
     keyof PaymentsModeValues,
     {
       switchName: string;
-      resolve: (
-        levels: PaymentsModeScopeLevels,
-        legacy: PaymentsSurfaceMode,
-      ) => ResolvedPaymentsSwitch;
+      resolve: (levels: PaymentsModeScopeLevels, legacy: PaymentsSurfaceMode) => ResolvedPaymentsSwitch;
     }
   > = {
     create: { switchName: PAYMENTS_CREATE_MODE_SWITCH, resolve: resolvePaymentsCreateMode },
     confirm: { switchName: PAYMENTS_CONFIRM_MODE_SWITCH, resolve: resolvePaymentsConfirmMode },
-    transactions: {
-      switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH,
-      resolve: resolvePaymentsTransactionsMode,
-    },
+    transactions: { switchName: PAYMENTS_TRANSACTIONS_MODE_SWITCH, resolve: resolvePaymentsTransactionsMode },
     wallet: { switchName: AGENTIC_WALLET_MODE_SWITCH, resolve: resolveAgenticWalletMode },
     screener: { switchName: PREMIUM_SCREENER_MODE_SWITCH, resolve: resolvePremiumScreenerMode },
     research: { switchName: PREMIUM_RESEARCH_MODE_SWITCH, resolve: resolvePremiumResearchMode },
@@ -528,11 +507,7 @@ function resolveAgenticRouteMode(
 function codedOutcomeResponse(code: string): Response {
   const resolved = resolveOutcome(code);
   return Response.json(
-    {
-      code: resolved.code,
-      message: resolved.businessMessage,
-      retryable: resolved.entry?.retryable ?? false,
-    },
+    { code: resolved.code, message: resolved.businessMessage, retryable: resolved.entry?.retryable ?? false },
     { status: resolved.entry?.httpStatus ?? 500 },
   );
 }
@@ -589,29 +564,17 @@ export async function handleAgenticPaymentsRoutes(
   // ==========================================
 
   // Agentic Wallet Status & Micropayment Metrics
-  if (
-    (path.endsWith("/payments/agentic/wallet") || path.includes("/payments/agentic/wallet")) &&
-    request.method === "GET"
-  ) {
+  if ((path.endsWith("/payments/agentic/wallet") || path.includes("/payments/agentic/wallet")) && request.method === "GET") {
     try {
       // #1728: mode "mcp" adopts the MCP status shape
       // ({success: true, ...status}); mode "rest" (legacy) keeps
       // the raw status.
-      const walletMode = resolveAgenticRouteMode(
-        universal,
-        deps,
-        "wallet",
-        url.searchParams.get("mode"),
-        "rest",
-      );
+      const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", url.searchParams.get("mode"), "rest");
       const paymentService = new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId);
       const status = await paymentService.getWalletStatus();
       return Response.json(walletMode === "mcp" ? { success: true, ...status } : status);
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -630,7 +593,8 @@ export async function handleAgenticPaymentsRoutes(
     route: "record" | "record-cfpay",
   ): Promise<Response | null> => {
     const gate = await authorizeLedgerWrite(
-      deps.executionContextMembershipStore ?? wiredMembershipStore(deps.env),
+      deps.executionContextMembershipStore ??
+        wiredMembershipStore(deps.env),
       {
         presentedLogin: request.headers.get("x-user-login"),
         serviceLogin: getServiceUserLogin(deps.env),
@@ -649,7 +613,8 @@ export async function handleAgenticPaymentsRoutes(
       return Response.json(
         {
           code: "FAILURE_COMMERCIAL_FORBIDDEN",
-          error: "Forbidden: ledger recording requires the payment service identity.",
+          error:
+            "Forbidden: ledger recording requires the payment service identity.",
         },
         { status: 403 },
       );
@@ -682,7 +647,9 @@ export async function handleAgenticPaymentsRoutes(
       // audited; absence is a silent no-op. Never denies, never
       // throws — the request proceeds exactly as without this call.
       await observeLedgerWriteContext({
-        getStore: () => deps.executionContextMembershipStore ?? wiredMembershipStore(deps.env),
+        getStore: () =>
+          deps.executionContextMembershipStore ??
+          wiredMembershipStore(deps.env),
         request,
         nowMs: Date.now(),
         audit: (type, payload) => deps.audit(type, "payments", payload),
@@ -706,25 +673,16 @@ export async function handleAgenticPaymentsRoutes(
       const idempotencyKey =
         typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
       const amountCents = Number(body.amountCents);
-      if (
-        !agentId ||
-        !operation ||
-        !idempotencyKey ||
-        !Number.isFinite(amountCents) ||
-        amountCents <= 0
-      ) {
+      if (!agentId || !operation || !idempotencyKey || !Number.isFinite(amountCents) || amountCents <= 0) {
         return Response.json(
           { error: "agentId, operation, idempotencyKey and a positive amountCents are required" },
-          { status: 400 },
+          { status: 400 }
         );
       }
       const orm = getWorkerSafeOrm();
       const existing = findPaymentsAgentRowByKey(await orm.transactions.findMany(), idempotencyKey);
       if (existing) {
-        return Response.json(
-          { duplicate: true, record: toPaymentRecord(existing) },
-          { status: 409 },
-        );
+        return Response.json({ duplicate: true, record: toPaymentRecord(existing) }, { status: 409 });
       }
       const tx = buildLedgerTransaction(
         {
@@ -736,7 +694,7 @@ export async function handleAgenticPaymentsRoutes(
           proofSignature: typeof body.proofSignature === "string" ? body.proofSignature : undefined,
           createdAt: typeof body.createdAt === "string" ? body.createdAt : undefined,
         },
-        AGENT_DIDS.PAYMENTS,
+        AGENT_DIDS.PAYMENTS
       );
       await orm.transactions.create(tx);
       deps.audit("payments_agent.recorded", "payments", {
@@ -785,10 +743,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       return Response.json({ duplicate: false, record: toPaymentRecord(tx) });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -809,7 +764,9 @@ export async function handleAgenticPaymentsRoutes(
       // audited; absence is a silent no-op. Never denies, never
       // throws — the request proceeds exactly as without this call.
       await observeLedgerWriteContext({
-        getStore: () => deps.executionContextMembershipStore ?? wiredMembershipStore(deps.env),
+        getStore: () =>
+          deps.executionContextMembershipStore ??
+          wiredMembershipStore(deps.env),
         request,
         nowMs: Date.now(),
         audit: (type, payload) => deps.audit(type, "payments", payload),
@@ -832,27 +789,16 @@ export async function handleAgenticPaymentsRoutes(
       const userId = typeof body.userId === "string" ? body.userId.trim() : "";
       const family = typeof body.family === "string" ? body.family.trim() : "";
       const priceUSD = Number(body.priceUSD);
-      if (
-        !kind ||
-        !runRequestId ||
-        !userId ||
-        !family ||
-        !Number.isFinite(priceUSD) ||
-        priceUSD <= 0
-      ) {
+      if (!kind || !runRequestId || !userId || !family || !Number.isFinite(priceUSD) || priceUSD <= 0) {
         return Response.json(
-          {
-            error:
-              "kind (charge|credit), runRequestId, userId, family and a positive priceUSD are required",
-          },
+          { error: "kind (charge|credit), runRequestId, userId, family and a positive priceUSD are required" },
           { status: 400 },
         );
       }
       const orm = getWorkerSafeOrm();
       const sessionId = cfpayLedgerSessionId(runRequestId);
-      const existing = (await orm.transactions.findMany()).find(
-        (t) => t.sessionId === sessionId && t.action === kind,
-      );
+      const existing = (await orm.transactions.findMany())
+        .find((t) => t.sessionId === sessionId && t.action === kind);
       if (existing) {
         return Response.json({ duplicate: true, record: existing }, { status: 409 });
       }
@@ -878,10 +824,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({ duplicate: false, record: tx });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -895,15 +838,11 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ error: "runRequestId is required" }, { status: 400 });
       }
       const sessionId = cfpayLedgerSessionId(runRequestId);
-      const rows = (await getWorkerSafeOrm().transactions.findMany()).filter(
-        (t) => t.sessionId === sessionId,
-      );
+      const rows = (await getWorkerSafeOrm().transactions.findMany())
+        .filter((t) => t.sessionId === sessionId);
       return Response.json({ runRequestId, count: rows.length, rows });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -945,10 +884,7 @@ export async function handleAgenticPaymentsRoutes(
       );
       return Response.json(report);
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -1034,7 +970,8 @@ export async function handleAgenticPaymentsRoutes(
   if (callerLogin !== null) {
     try {
       const aliasKv = deps.storeOperatorAliasKv ?? wiredAliasKv(deps.env);
-      const membershipStore = deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
+      const membershipStore =
+        deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
       const callerAccess = await resolveStoreOperatorAccess({
         login: callerLogin,
         tenantId: resolveIaaaTenant(deps.env),
@@ -1042,7 +979,8 @@ export async function handleAgenticPaymentsRoutes(
         kv: aliasKv,
         membershipStore,
       });
-      callerHasStoreOperatorMembership = callerAccess.allowed && callerAccess.via === "membership";
+      callerHasStoreOperatorMembership =
+        callerAccess.allowed && callerAccess.via === "membership";
     } catch {
       callerHasStoreOperatorMembership = false;
     }
@@ -1149,35 +1087,21 @@ export async function handleAgenticPaymentsRoutes(
     } catch {
       // Best-effort: the legacy rows above still answer.
     }
-    return [...byLogin.values()].sort((a, b) =>
-      a.login < b.login ? -1 : a.login > b.login ? 1 : 0,
-    );
+    return [...byLogin.values()].sort((a, b) => (a.login < b.login ? -1 : a.login > b.login ? 1 : 0));
   };
   const canAccessAccount = (login: string | null, userId: string): boolean =>
     login !== null && (login === userId || isStoreOperator(login));
   const requireStore = (): D1CommercialAdapter | Response => {
     const adapter = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
   const requireSubs = (): D1SubscriptionAdapter | Response => {
     const adapter = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
@@ -1187,10 +1111,7 @@ export async function handleAgenticPaymentsRoutes(
   const requireProducts = (): D1ProductAdapter | Response => {
     const adapter = createProductAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        { error: "Product store unavailable: AGENT_DB is not bound." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Product store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     return adapter;
   };
@@ -1200,26 +1121,14 @@ export async function handleAgenticPaymentsRoutes(
   const requireBillingPolicy = (): D1BillingPolicyAdapter | Response => {
     const adapter = createBillingPolicyAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
   const requireBillingCustomers = (): D1BillingCustomerAdapter | Response => {
     const adapter = createBillingCustomerAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
@@ -1229,24 +1138,17 @@ export async function handleAgenticPaymentsRoutes(
   const requireBundles = (): D1ProductBundleAdapter | Response => {
     const adapter = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        { error: "Bundle store unavailable: AGENT_DB is not bound." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Bundle store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     return adapter;
   };
-  const ensureBundleStores = async (bundles: D1ProductBundleAdapter): Promise<Response | null> => {
+  const ensureBundleStores = async (
+    bundles: D1ProductBundleAdapter,
+  ): Promise<Response | null> => {
     try {
       await ensureProductBundleSchema(bundles.db);
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return null;
   };
@@ -1258,13 +1160,7 @@ export async function handleAgenticPaymentsRoutes(
       await ensureBillingPolicySchema(policy.db);
       await ensureBillingCustomerSchema(customers.db);
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return null;
   };
@@ -1285,27 +1181,17 @@ export async function handleAgenticPaymentsRoutes(
   const requireLifecycle = (): D1LifecycleAdapter | Response => {
     const adapter = createLifecycleAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
-  const ensureLifecycle = async (lifecycle: D1LifecycleAdapter): Promise<Response | null> => {
+  const ensureLifecycle = async (
+    lifecycle: D1LifecycleAdapter,
+  ): Promise<Response | null> => {
     try {
       await ensureLifecycleSchema(lifecycle.db);
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return null;
   };
@@ -1315,7 +1201,8 @@ export async function handleAgenticPaymentsRoutes(
   // Issue #6798 — the sender lives in the digest module now
   // (createLifecycleEmailSender); the route calls it, the
   // DiscreteJobWorkflow executor calls the same function.
-  const lifecycleSender = (): LifecycleEmailSender | null => createLifecycleEmailSender(deps.env);
+  const lifecycleSender = (): LifecycleEmailSender | null =>
+    createLifecycleEmailSender(deps.env);
   // Issue #2208: unsubscribe-token secret (NAME only — the value
   // is a worker secret, never in code). Unbound means digests go
   // out without an unsubscribe link, and the unsubscribe route
@@ -1330,13 +1217,7 @@ export async function handleAgenticPaymentsRoutes(
   const requireMonetization = async (): Promise<Response | null> => {
     const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_FORBIDDEN",
-          error: "monetization flag is OFF; subscription purchase is disabled.",
-        },
-        { status: 403 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; subscription purchase is disabled." }, { status: 403 });
     }
     return null;
   };
@@ -1346,26 +1227,14 @@ export async function handleAgenticPaymentsRoutes(
   const requireRefundFlag = async (): Promise<Response | null> => {
     const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_FORBIDDEN",
-          error: "monetization flag is OFF; refunds are disabled.",
-        },
-        { status: 403 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; refunds are disabled." }, { status: 403 });
     }
     return null;
   };
   const requireRefunds = (): RefundPorts | Response => {
     const ports = createRefundPorts(deps.env as { AGENT_DB?: unknown });
     if (!ports) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return ports;
   };
@@ -1386,10 +1255,7 @@ export async function handleAgenticPaymentsRoutes(
       await ensureCommercialSchema(store.db);
       await ensureSubscriptionSchema(subs.db);
     } catch (err: any) {
-      return Response.json(
-        { code: schemaFailureCode, error: codedMessage(schemaFailureCode) },
-        { status: 503 },
-      );
+      return Response.json({ code: schemaFailureCode, error: codedMessage(schemaFailureCode) }, { status: 503 });
     }
     return null;
   };
@@ -1399,24 +1265,10 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       const userId = url.searchParams.get("userId") ?? "";
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!userId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." },
-          { status: 400 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!userId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." }, { status: 400 });
       if (!canAccessAccount(login, userId)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only the account owner or a store operator may read an account.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only the account owner or a store operator may read an account." }, { status: 403 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -1439,10 +1291,7 @@ export async function handleAgenticPaymentsRoutes(
       const effectiveTier = resolveEffectiveTier(record, subscriptions, Date.now());
       return Response.json({ code: "SUCCESS_ACCOUNT_READ", record, effectiveTier });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -1468,14 +1317,7 @@ export async function handleAgenticPaymentsRoutes(
       // this handler previously returned raw text for the 401. The
       // cause in the original #3335 session remains unknown — each
       // mode is now diagnosable instead.
-      if (!login)
-        return Response.json(
-          {
-            code: "FAILURE_IDENTITY_LOGIN_REQUIRED",
-            error: codedMessage("FAILURE_IDENTITY_LOGIN_REQUIRED"),
-          },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_IDENTITY_LOGIN_REQUIRED", error: codedMessage("FAILURE_IDENTITY_LOGIN_REQUIRED") }, { status: 401 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -1488,13 +1330,7 @@ export async function handleAgenticPaymentsRoutes(
       );
       return Response.json({ ...toPlatformIdentityView(identity), code: "SUCCESS_IDENTITY_READ" });
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_IDENTITY_READ_FAILED",
-          error: codedMessage("FAILURE_IDENTITY_READ_FAILED"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_IDENTITY_READ_FAILED", error: codedMessage("FAILURE_IDENTITY_READ_FAILED") }, { status: 503 });
     }
   }
 
@@ -1540,17 +1376,13 @@ export async function handleAgenticPaymentsRoutes(
     }
     try {
       const store = requireStore();
-      if (store instanceof Response)
-        return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
+      if (store instanceof Response) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       const subs = requireSubs();
-      if (subs instanceof Response)
-        return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
+      if (subs instanceof Response) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       const refunds = requireRefunds();
-      if (refunds instanceof Response)
-        return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
+      if (refunds instanceof Response) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       const lifecycle = requireLifecycle();
-      if (lifecycle instanceof Response)
-        return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
+      if (lifecycle instanceof Response) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       const ensured = await ensureStores(store, subs);
       if (ensured) return usageBillingCoded("FAILURE_USAGE_BILLING_STORE_UNAVAILABLE");
       const ensuredLifecycle = await ensureLifecycle(lifecycle);
@@ -1598,17 +1430,10 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        tenantId?: unknown;
-        tier?: unknown;
-        creditsUSD?: unknown;
-        includedRuns?: unknown;
+        userId?: unknown; tenantId?: unknown; tier?: unknown; creditsUSD?: unknown; includedRuns?: unknown;
         unlimitedFreeGrant?: unknown;
       };
       const store = requireStore();
@@ -1662,13 +1487,7 @@ export async function handleAgenticPaymentsRoutes(
         includedRuns: body.includedRuns,
         unlimitedFreeGrant: grantUpdate,
       });
-      const transition = resolveTierTransition(
-        previousAccount,
-        previousSubscriptions,
-        record,
-        previousSubscriptions,
-        Date.now(),
-      );
+      const transition = resolveTierTransition(previousAccount, previousSubscriptions, record, previousSubscriptions, Date.now());
       deps.audit("commercial.account.upserted", "payments", {
         userId: record.id,
         tenantId: record.tenantId,
@@ -1716,25 +1535,13 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        deltaUSD?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { userId?: unknown; deltaUSD?: unknown };
       const userId = typeof body.userId === "string" ? body.userId : "";
       const deltaUSD = Number(body.deltaUSD);
       if (!userId || !Number.isFinite(deltaUSD)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "userId and a finite deltaUSD are required.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId and a finite deltaUSD are required." }, { status: 400 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -1773,13 +1580,7 @@ export async function handleAgenticPaymentsRoutes(
   const requireFreeRunCounter = async () => {
     const counter = createFreeRunCounterAdapter(deps.env as { AGENT_DB?: unknown });
     if (!counter) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: "Free-run counter unavailable: AGENT_DB is not bound.",
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Free-run counter unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     await ensureFreeRunCounterSchema(counter.db);
     return counter;
@@ -1789,19 +1590,9 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.freeRunAllowance) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only a store operator may read the free-run allowance.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only a store operator may read the free-run allowance." }, { status: 403 });
       }
       const counter = await requireFreeRunCounter();
       if (counter instanceof Response) return counter;
@@ -1811,10 +1602,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       return Response.json({ code: "SUCCESS_FREE_RUN_ALLOWANCE_READ", allowances });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -1823,10 +1611,7 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { family?: unknown; runs?: unknown };
       const counter = await requireFreeRunCounter();
@@ -1836,11 +1621,7 @@ export async function handleAgenticPaymentsRoutes(
       // non-negative integer" — both surface as 400 below.
       const runs = await counter.setAllowance({ family: body.family, runs: body.runs });
       const family = typeof body.family === "string" ? body.family : "";
-      deps.audit("commercial.free_run_allowance.set", "payments", {
-        family,
-        runs,
-        operator: login,
-      });
+      deps.audit("commercial.free_run_allowance.set", "payments", { family, runs, operator: login });
       return Response.json({ code: "SUCCESS_FREE_RUN_ALLOWANCE_UPDATED", family, runs });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -1911,17 +1692,10 @@ export async function handleAgenticPaymentsRoutes(
     let userId = "";
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       userId = url.searchParams.get("userId") || login;
       if (!canAccessAccount(login, userId)) {
-        return Response.json(
-          {
-            error:
-              "Forbidden: only the account owner or a store operator may read the approved-free quota.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ error: "Forbidden: only the account owner or a store operator may read the approved-free quota." }, { status: 403 });
       }
       const quota = await requireApprovedFreeQuota();
       if (quota instanceof Response) return quota;
@@ -1945,15 +1719,8 @@ export async function handleAgenticPaymentsRoutes(
       const families = [];
       for (const family of APPROVED_FREE_QUOTA_FAMILIES) {
         const cap = await quota.getCap(family);
-        const used =
-          tenantId && period ? await quota.getUsed({ tenantId, login: userId, family, period }) : 0;
-        families.push({
-          family,
-          cap,
-          used,
-          remaining: cap === null ? null : Math.max(0, cap - used),
-          period,
-        });
+        const used = tenantId && period ? await quota.getUsed({ tenantId, login: userId, family, period }) : 0;
+        families.push({ family, cap, used, remaining: cap === null ? null : Math.max(0, cap - used), period });
       }
       return Response.json({
         userId,
@@ -1989,12 +1756,7 @@ export async function handleAgenticPaymentsRoutes(
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        family?: unknown;
-        capRuns?: unknown;
-        windowKind?: unknown;
-        atLimitAction?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { family?: unknown; capRuns?: unknown; windowKind?: unknown; atLimitAction?: unknown };
       const quota = await requireApprovedFreeQuota();
       if (quota instanceof Response) return quota;
       // One thing per call: a cap, the window, or the at-limit action.
@@ -2006,11 +1768,7 @@ export async function handleAgenticPaymentsRoutes(
       // an audit record). The POST never claims exactly-once from
       // an id — the upsert itself is the dedup (tech-standards §7.2).
       if (body.family !== undefined || body.capRuns !== undefined) {
-        const capRuns = await quota.setCap({
-          family: body.family,
-          capRuns: body.capRuns,
-          updatedBy: login,
-        });
+        const capRuns = await quota.setCap({ family: body.family, capRuns: body.capRuns, updatedBy: login });
         const family = typeof body.family === "string" ? body.family : "";
         const code = "SUCCESS_APPROVED_FREE_QUOTA_UPDATED";
         const message = resolveOutcome(code).businessMessage ?? code;
@@ -2024,11 +1782,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ family, capRuns, code, message });
       }
       if (body.windowKind !== undefined || body.atLimitAction !== undefined) {
-        const settings = await quota.setSettings({
-          windowKind: body.windowKind,
-          atLimitAction: body.atLimitAction,
-          updatedBy: login,
-        });
+        const settings = await quota.setSettings({ windowKind: body.windowKind, atLimitAction: body.atLimitAction, updatedBy: login });
         const code = "SUCCESS_APPROVED_FREE_QUOTA_UPDATED";
         const message = resolveOutcome(code).businessMessage ?? code;
         deps.audit("commercial.approved_free_quota_settings.set", "payments", {
@@ -2060,37 +1814,16 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       const tenantId = url.searchParams.get("tenantId") ?? "";
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!tenantId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "tenantId is required." },
-          { status: 400 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!tenantId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "tenantId is required." }, { status: 400 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only a store operator may read tenant settings.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only a store operator may read tenant settings." }, { status: 403 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
-      return Response.json({
-        code: "SUCCESS_TENANT_SETTINGS_READ",
-        tenantId,
-        adsEnabled: await store.getTenantAdsEnabled(tenantId),
-      });
+      return Response.json({ code: "SUCCESS_TENANT_SETTINGS_READ", tenantId, adsEnabled: await store.getTenantAdsEnabled(tenantId) });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -2099,38 +1832,20 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        tenantId?: unknown;
-        adsEnabled?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { tenantId?: unknown; adsEnabled?: unknown };
       const tenantId = typeof body.tenantId === "string" ? body.tenantId : "";
       if (!tenantId || typeof body.adsEnabled !== "boolean") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "tenantId and a boolean adsEnabled are required.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "tenantId and a boolean adsEnabled are required." }, { status: 400 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
       const record = await store.setTenantAdsEnabled(tenantId, body.adsEnabled);
-      deps.audit("commercial.tenant_settings.set", "payments", {
-        tenantId,
-        adsEnabled: body.adsEnabled,
-      });
+      deps.audit("commercial.tenant_settings.set", "payments", { tenantId, adsEnabled: body.adsEnabled });
       return Response.json({ code: "SUCCESS_TENANT_SETTINGS_UPDATED", record });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -2147,19 +1862,10 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.submit) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        family?: unknown;
-        trigger?: unknown;
-        scheduleKind?: unknown;
-        authorizedAtSubmission?: unknown;
-        tenantId?: unknown;
-        screenerCommand?: unknown;
-        email?: unknown;
+        family?: unknown; trigger?: unknown; scheduleKind?: unknown; authorizedAtSubmission?: unknown;
+        tenantId?: unknown; screenerCommand?: unknown; email?: unknown;
       };
       const family = body.family;
       // #2219 fix (session scoped always): a client-supplied
@@ -2171,63 +1877,21 @@ export async function handleAgenticPaymentsRoutes(
       const email = typeof body.email === "string" ? body.email.trim() : "";
       const trigger = body.trigger === undefined ? "manual" : body.trigger;
       const screenerCommand = body.screenerCommand as { jobId?: unknown } | undefined;
-      if (
-        family !== "stock" &&
-        family !== "goal" &&
-        family !== "options" &&
-        family !== "strategy"
-      ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "family must be stock, goal, options, or strategy.",
-          },
-          { status: 400 },
-        );
+      if (family !== "stock" && family !== "goal" && family !== "options" && family !== "strategy") {
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "family must be stock, goal, options, or strategy." }, { status: 400 });
       }
-      if (!email)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "email (checkout contact) is required.",
-          },
-          { status: 400 },
-        );
+      if (!email) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "email (checkout contact) is required." }, { status: 400 });
       if (trigger !== "manual" && trigger !== "scheduled") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "trigger must be manual or scheduled.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "trigger must be manual or scheduled." }, { status: 400 });
       }
       if (body.scheduleKind === "recurring") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "Recurring schedules are created via the schedule service, not this route.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Recurring schedules are created via the schedule service, not this route." }, { status: 400 });
       }
       if (body.scheduleKind !== undefined && body.scheduleKind !== "one_off") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "scheduleKind must be one_off when given.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "scheduleKind must be one_off when given." }, { status: 400 });
       }
       if (!screenerCommand || typeof screenerCommand.jobId !== "string") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "screenerCommand with a jobId is required.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "screenerCommand with a jobId is required." }, { status: 400 });
       }
       const runRequestId = `run-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
 
@@ -2253,25 +1917,13 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       let monetizationOn: boolean;
       try {
         monetizationOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Monetization state unavailable; no run starts.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Monetization state unavailable; no run starts." }, { status: 503 });
       }
       let tenantId: string;
       if (identity.hasAccount) {
@@ -2281,10 +1933,7 @@ export async function handleAgenticPaymentsRoutes(
         // PROPOSED no-account behavior (#2219): a paid path with
         // no resolved account fails closed, directing the user to
         // account setup — never an invented account or tenant.
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: NO_ACCOUNT_PAID_MESSAGE },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: NO_ACCOUNT_PAID_MESSAGE }, { status: 403 });
       } else {
         // Free path (flag OFF), session scoped always: the scope
         // label is the namespaced personal login-as-tenant id (#4602).
@@ -2292,10 +1941,7 @@ export async function handleAgenticPaymentsRoutes(
         // no anonymous tenant is invented, and no account row is created.
         tenantId = resolveEffectiveTenantId(null, login);
       }
-      const account = {
-        ...toCommercialAccount(login, identity.stored, email, tenantId),
-        tier: identity.tier,
-      };
+      const account = { ...toCommercialAccount(login, identity.stored, email, tenantId), tier: identity.tier };
       // #2219 fix (session scoped always): the screener command's
       // tenant is stamped from the session-derived tenant above,
       // exactly like userLogin — a client-supplied tenantId inside
@@ -2320,13 +1966,7 @@ export async function handleAgenticPaymentsRoutes(
         // against two concurrent submissions spending one credit;
         // a lost race falls through to the payment path below.
         if (!createWorkflowPorts(deps.env as unknown as WorkflowEnv)) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Screener workflow port unavailable; credit not redeemed, retry later.",
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Screener workflow port unavailable; credit not redeemed, retry later." }, { status: 503 });
         }
         let redeemed = false;
         try {
@@ -2336,46 +1976,20 @@ export async function handleAgenticPaymentsRoutes(
           // #5606 (G-3): a replay is the typed already-redeemed code;
           // any other failure is a store failure (503), never a leak.
           if (!(err instanceof BusinessError && err.code === "FAILURE_CREDIT_ALREADY_REDEEMED")) {
-            return Response.json(
-              {
-                code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-                error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-              },
-              { status: 503 },
-            );
+            return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
           }
         }
         if (redeemed) {
-          const handle = await tryStartScreenerWorkflow(deps.env, verifiedCommand, {
-            readSettingRaw: deps.readSettingRaw,
-          });
+          const handle = await tryStartScreenerWorkflow(deps.env, verifiedCommand, { readSettingRaw: deps.readSettingRaw });
           if (!handle) {
             // Residual gap, stated plainly: the credit is claimed
             // but no run started. The audit row below is the
             // operator's re-issue signal; there is no operator
             // credit-issue route yet.
-            deps.audit("commercial.redeem.start_failed", "payments", {
-              runRequestId,
-              creditRunId: credit.creditRunId,
-              userId: login,
-            });
-            return Response.json(
-              {
-                code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-                error:
-                  "Credit redeemed but the screener could not start; an operator must re-issue.",
-                runRequestId,
-                creditRedeemed: true,
-              },
-              { status: 503 },
-            );
+            deps.audit("commercial.redeem.start_failed", "payments", { runRequestId, creditRunId: credit.creditRunId, userId: login });
+            return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Credit redeemed but the screener could not start; an operator must re-issue.", runRequestId, creditRedeemed: true }, { status: 503 });
           }
-          deps.audit("commercial.credit.redeemed", "payments", {
-            runRequestId,
-            creditRunId: credit.creditRunId,
-            family,
-            userId: login,
-          });
+          deps.audit("commercial.credit.redeemed", "payments", { runRequestId, creditRunId: credit.creditRunId, family, userId: login });
           // Issue #2137 follow-ups: record the submission owner
           // (verified session login) so submission-status can
           // enforce owner-only reads. BEST-EFFORT here, like the
@@ -2384,11 +1998,7 @@ export async function handleAgenticPaymentsRoutes(
           // fail a delivered run — it is a loud log + audit row,
           // and the status read then fails closed (404) for it.
           try {
-            await store.recordPaidSubmission({
-              workflowId: handle.workflowId,
-              userId: login,
-              runRequestId,
-            });
+            await store.recordPaidSubmission({ workflowId: handle.workflowId, userId: login, runRequestId });
           } catch (err: any) {
             structuredLog.error("agenticPayments.paid_submission_record_failed", {
               message: `[payments] paid-submission record failed for ${handle.workflowId}: ${err?.message || "unknown error"}`,
@@ -2396,11 +2006,7 @@ export async function handleAgenticPaymentsRoutes(
               runRequestId,
               error: err?.message || "unknown error",
             });
-            deps.audit("commercial.submission.record_failed", "payments", {
-              runRequestId,
-              workflowId: handle.workflowId,
-              userId: login,
-            });
+            deps.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: handle.workflowId, userId: login });
           }
           // Issue #2155: project the redemption into the D1 journal
           // (Dr 2000 / Cr 4000 — the replacement run is delivered).
@@ -2415,23 +2021,20 @@ export async function handleAgenticPaymentsRoutes(
           // the credit is already spent, so a journal failure
           // must not fail a delivered run.
           if (credit.productId && credit.versionId) {
-            await postJournalBestEffort(
-              async () => {
-                const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-                if (!adapter) return null;
-                await ensureJournalSchema(adapter.db);
-                return adapter;
-              },
-              mapRedemptionToJournalEntries({
-                transactionRef: runRequestId,
-                tenantId,
-                runRequestId,
-                family,
-                amountUSD: credit.amountUSD,
-                productId: credit.productId,
-                versionId: credit.versionId,
-              }),
-            );
+            await postJournalBestEffort(async () => {
+              const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+              if (!adapter) return null;
+              await ensureJournalSchema(adapter.db);
+              return adapter;
+            }, mapRedemptionToJournalEntries({
+              transactionRef: runRequestId,
+              tenantId,
+              runRequestId,
+              family,
+              amountUSD: credit.amountUSD,
+              productId: credit.productId,
+              versionId: credit.versionId,
+            }));
           } else {
             structuredLog.error("agenticPayments.redemptionJournalSkipped", {
               message: `[payments] redemption journal entry skipped for run=${runRequestId} (claim ${credit.creditRunId} has no product/version — pre-0058 claim); credit already redeemed.`,
@@ -2439,13 +2042,7 @@ export async function handleAgenticPaymentsRoutes(
               creditRunId: credit.creditRunId,
             });
           }
-          return Response.json({
-            code: "SUCCESS_RUN_SUBMITTED",
-            runRequestId,
-            status: "redeemed_started",
-            creditRunId: credit.creditRunId,
-            workflowId: handle.workflowId,
-          });
+          return Response.json({ code: "SUCCESS_RUN_SUBMITTED", runRequestId, status: "redeemed_started", creditRunId: credit.creditRunId, workflowId: handle.workflowId });
         }
       }
 
@@ -2522,13 +2119,7 @@ export async function handleAgenticPaymentsRoutes(
                   });
                 }
               } catch (err: any) {
-                return Response.json(
-                  {
-                    code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-                    error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-                  },
-                  { status: 503 },
-                );
+                return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
               }
             }
           }
@@ -2561,13 +2152,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await store.recordPaidSubmission({ workflowId: runRequestId, userId: login, runRequestId });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       try {
         const binding = deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
@@ -2577,11 +2162,7 @@ export async function handleAgenticPaymentsRoutes(
           // the returned id best-effort (the workflow already
           // started, so this must not fail the submission).
           try {
-            await store.recordPaidSubmission({
-              workflowId: started.workflowId,
-              userId: login,
-              runRequestId,
-            });
+            await store.recordPaidSubmission({ workflowId: started.workflowId, userId: login, runRequestId });
           } catch (recordErr: any) {
             structuredLog.error("agenticPayments.paid_submission_record_failed", {
               message: `[payments] paid-submission record failed for ${started.workflowId}: ${recordErr?.message || "unknown error"}`,
@@ -2589,11 +2170,7 @@ export async function handleAgenticPaymentsRoutes(
               runRequestId,
               error: recordErr?.message || "unknown error",
             });
-            deps.audit("commercial.submission.record_failed", "payments", {
-              runRequestId,
-              workflowId: started.workflowId,
-              userId: login,
-            });
+            deps.audit("commercial.submission.record_failed", "payments", { runRequestId, workflowId: started.workflowId, userId: login });
           }
         }
         // Issue #2657: automatic referral earn, AFTER the payment
@@ -2658,16 +2235,12 @@ export async function handleAgenticPaymentsRoutes(
                             },
                           );
                           if (grant.outcome === "cap_refused") {
-                            deps.audit(
-                              "commercial.referral.trial_extension_grant_failed",
-                              "payments",
-                              {
-                                referrerUserId: attribution.referrerUserId,
-                                referredUserId: login,
-                                runRequestId,
-                                reason: "cap refused: daily or monthly extension cap reached",
-                              },
-                            );
+                            deps.audit("commercial.referral.trial_extension_grant_failed", "payments", {
+                              referrerUserId: attribution.referrerUserId,
+                              referredUserId: login,
+                              runRequestId,
+                              reason: "cap refused: daily or monthly extension cap reached",
+                            });
                           } else if (grant.extension) {
                             deps.audit("commercial.referral.trial_extension_granted", "payments", {
                               referrerUserId: attribution.referrerUserId,
@@ -2711,26 +2284,12 @@ export async function handleAgenticPaymentsRoutes(
             });
           }
         }
-        return Response.json({
-          code: "SUCCESS_RUN_SUBMITTED",
-          runRequestId,
-          workflowId: started.workflowId,
-          status: "payment_started",
-        });
+        return Response.json({ code: "SUCCESS_RUN_SUBMITTED", runRequestId, workflowId: started.workflowId, status: "payment_started" });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -2745,66 +2304,29 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.submissionStatus) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const workflowId = url.searchParams.get("workflowId") ?? "";
-      if (!workflowId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "workflowId is required." },
-          { status: 400 },
-        );
+      if (!workflowId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "workflowId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       try {
         await ensureCommercialSchema(store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       let submission;
       try {
         submission = await store.getPaidSubmission(workflowId);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
-      if (!submission)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_NOT_FOUND", error: "Submission not found." },
-          { status: 404 },
-        );
+      if (!submission) return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: "Submission not found." }, { status: 404 });
       if (submission.userId !== login) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: this submission belongs to another user.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: this submission belongs to another user." }, { status: 403 });
       }
-      const binding = deps.env.PAYMENT_WORKFLOW as unknown as
-        { get(id: string): Promise<unknown> } | undefined;
+      const binding = deps.env.PAYMENT_WORKFLOW as unknown as { get(id: string): Promise<unknown> } | undefined;
       if (!binding || typeof binding.get !== "function") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Payment workflow binding is not configured.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment workflow binding is not configured." }, { status: 503 });
       }
       let status = "unknown";
       let outcome: string | undefined;
@@ -2813,8 +2335,7 @@ export async function handleAgenticPaymentsRoutes(
         const instance = await binding.get(workflowId);
         const statusFn = (instance as { status?: unknown }).status;
         if (typeof statusFn === "function") {
-          const result = (await (statusFn as () => Promise<unknown>).call(instance)) as
-            { status?: unknown; output?: unknown } | string | null;
+          const result = (await (statusFn as () => Promise<unknown>).call(instance)) as { status?: unknown; output?: unknown } | string | null;
           status =
             typeof result === "string"
               ? result
@@ -2826,12 +2347,7 @@ export async function handleAgenticPaymentsRoutes(
           // convention as sagaStatus.ts) — the poller maps
           // outcome === "quota_exhausted" to the catalog message.
           // Existing {workflowId, status} is unchanged otherwise.
-          if (
-            result &&
-            typeof result === "object" &&
-            result.output &&
-            typeof result.output === "object"
-          ) {
+          if (result && typeof result === "object" && result.output && typeof result.output === "object") {
             const output = result.output as Record<string, unknown>;
             if (typeof output.status === "string") outcome = output.status;
             if (typeof output.outcomeCode === "string") outcomeCode = output.outcomeCode;
@@ -2848,10 +2364,7 @@ export async function handleAgenticPaymentsRoutes(
         ...(outcomeCode ? { outcomeCode } : {}),
       });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -2878,11 +2391,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.plans) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
       const store = requireStore();
@@ -2902,15 +2411,10 @@ export async function handleAgenticPaymentsRoutes(
         const effective = resolveEffectiveVersion(versions, segment, Date.now());
         if (effective) plans.push(effective);
       }
-      plans.sort(
-        (a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      );
+      plans.sort((a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       return Response.json({ code: "SUCCESS_PLANS_LISTED", plans });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -2924,27 +2428,12 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as {
-        id?: unknown;
-        name?: unknown;
-        priceUSD?: unknown;
-        periodDays?: unknown;
-        includedRuns?: unknown;
-        trialDays?: unknown;
-        monthlyPlanId?: unknown;
+        id?: unknown; name?: unknown; priceUSD?: unknown; periodDays?: unknown; includedRuns?: unknown; trialDays?: unknown; monthlyPlanId?: unknown;
         /** Issue #3289: optional version fields — productId, segment, effectiveFromMs, effectiveToMs, billingPeriod, featuresJson, stripePriceId. The version NUMBER is always server-assigned, never client-supplied. */
-        productId?: unknown;
-        segment?: unknown;
-        effectiveFromMs?: unknown;
-        effectiveToMs?: unknown;
-        billingPeriod?: unknown;
-        featuresJson?: unknown;
-        stripePriceId?: unknown;
+        productId?: unknown; segment?: unknown; effectiveFromMs?: unknown; effectiveToMs?: unknown; billingPeriod?: unknown; featuresJson?: unknown; stripePriceId?: unknown;
       };
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
@@ -2952,10 +2441,7 @@ export async function handleAgenticPaymentsRoutes(
       if (store instanceof Response) return store;
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
-      const monthlyPlanId =
-        typeof body.monthlyPlanId === "string" && body.monthlyPlanId.trim()
-          ? body.monthlyPlanId.trim()
-          : "";
+      const monthlyPlanId = typeof body.monthlyPlanId === "string" && body.monthlyPlanId.trim() ? body.monthlyPlanId.trim() : "";
       const hasExplicitPrice = body.priceUSD !== undefined && body.priceUSD !== null;
       let priceUSD = body.priceUSD;
       let annualDiscountPct: number | null = null;
@@ -3031,12 +2517,7 @@ export async function handleAgenticPaymentsRoutes(
         ...(monthlyPlanId ? { monthlyPlanId } : {}),
         ...(derivedPriceUSD !== null ? { annualDiscountPct, derivedPriceUSD } : {}),
       });
-      return Response.json({
-        plan,
-        code: "SUCCESS_PLAN_CREATED",
-        message: created.businessMessage,
-        retryable: created.entry?.retryable ?? false,
-      });
+      return Response.json({ plan, code: "SUCCESS_PLAN_CREATED", message: created.businessMessage, retryable: created.entry?.retryable ?? false });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -3057,24 +2538,13 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.plansApprove) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { planId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
       const store = requireStore();
@@ -3090,12 +2560,7 @@ export async function handleAgenticPaymentsRoutes(
         planId: plan.id,
         approvedBy: login,
       });
-      return Response.json({
-        plan,
-        code: "SUCCESS_PLAN_APPROVED",
-        message: approved.businessMessage,
-        retryable: approved.entry?.retryable ?? false,
-      });
+      return Response.json({ plan, code: "SUCCESS_PLAN_APPROVED", message: approved.businessMessage, retryable: approved.entry?.retryable ?? false });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -3114,18 +2579,11 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { planId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
       const store = requireStore();
@@ -3154,18 +2612,14 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.bundles) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const bundles = requireBundles();
       if (bundles instanceof Response) return bundles;
       const ensured = await ensureBundleStores(bundles);
       if (ensured) return ensured;
       return Response.json({ bundles: await bundles.listBundles(true) });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -3184,12 +2638,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as {
-        id?: unknown;
-        name?: unknown;
-        memberProductIds?: unknown;
-        priceUSD?: unknown;
-        periodDays?: unknown;
-        includedRunsPerMember?: unknown;
+        id?: unknown; name?: unknown; memberProductIds?: unknown; priceUSD?: unknown; periodDays?: unknown; includedRunsPerMember?: unknown;
       };
       const bundles = requireBundles();
       if (bundles instanceof Response) return bundles;
@@ -3201,10 +2650,7 @@ export async function handleAgenticPaymentsRoutes(
       if (validated.id) {
         const existing = await bundles.getBundle(validated.id);
         if (existing) {
-          return Response.json(
-            { error: `Bundle ${validated.id} already exists.` },
-            { status: 409 },
-          );
+          return Response.json({ error: `Bundle ${validated.id} already exists.` }, { status: 409 });
         }
       }
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
@@ -3212,8 +2658,7 @@ export async function handleAgenticPaymentsRoutes(
       if (catalogue) {
         try {
           const entries = await catalogue.getAllPrices();
-          for (const e of entries)
-            if (e.approvalStatus === "approved") approvedFamilies.add(e.family);
+          for (const e of entries) if (e.approvalStatus === "approved") approvedFamilies.add(e.family);
         } catch {
           // Catalogue unreadable: no member can be proven listed — refuse
           // rather than creating a bundle whose members may not be sold.
@@ -3237,12 +2682,7 @@ export async function handleAgenticPaymentsRoutes(
         memberProductIds: bundle.memberProductIds,
         priceUSD: bundle.priceUSD,
       });
-      return Response.json({
-        bundle,
-        code: created.code,
-        message: created.businessMessage,
-        retryable: created.entry?.retryable ?? false,
-      });
+      return Response.json({ bundle, code: created.code, message: created.businessMessage, retryable: created.entry?.retryable ?? false });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -3263,8 +2703,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.bundlesApprove) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -3284,12 +2723,7 @@ export async function handleAgenticPaymentsRoutes(
         bundleId: bundle.id,
         approvedBy: login,
       });
-      return Response.json({
-        bundle,
-        code: approved.code,
-        message: approved.businessMessage,
-        retryable: approved.entry?.retryable ?? false,
-      });
+      return Response.json({ bundle, code: approved.code, message: approved.businessMessage, retryable: approved.entry?.retryable ?? false });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -3347,8 +2781,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.bundleCheckout) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
       const body = (await request.json().catch(() => ({}))) as { bundleId?: unknown };
@@ -3390,21 +2823,12 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
       const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
-        return Response.json(
-          { error: "Billing checkout is not configured (Stripe)." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
       const existingCustomer = await customers.getCustomer(login);
       const draftId = `bbnd-${crypto.randomUUID()}`;
@@ -3417,19 +2841,10 @@ export async function handleAgenticPaymentsRoutes(
           metadata: { userId: login, bundleId: bundle.id, tenantId },
         });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       if (!created.url || !created.id) {
-        return Response.json(
-          { error: "Stripe subscription checkout could not be created." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Stripe subscription checkout could not be created." }, { status: 503 });
       }
       deps.audit("commercial.bundle.billing_checkout_created", "payments", {
         userId: login,
@@ -3443,20 +2858,10 @@ export async function handleAgenticPaymentsRoutes(
         checkoutRequestId: draftId,
         checkoutUrl: created.url,
         checkoutSessionId: created.id,
-        bundle: {
-          id: bundle.id,
-          name: bundle.name,
-          priceUSD: bundle.priceUSD,
-          periodDays: bundle.periodDays,
-          includedRunsPerMember: bundle.includedRunsPerMember,
-          memberProductIds: bundle.memberProductIds,
-        },
+        bundle: { id: bundle.id, name: bundle.name, priceUSD: bundle.priceUSD, periodDays: bundle.periodDays, includedRunsPerMember: bundle.includedRunsPerMember, memberProductIds: bundle.memberProductIds },
       });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -3477,31 +2882,19 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.bundlePurchase) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        bundleId?: unknown;
-        checkoutRequestId?: unknown;
-        checkoutSessionId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { bundleId?: unknown; checkoutRequestId?: unknown; checkoutSessionId?: unknown };
       const bundleId = typeof body.bundleId === "string" ? body.bundleId : "";
-      const checkoutRequestId =
-        typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
-      const checkoutSessionId =
-        typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
+      const checkoutRequestId = typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
+      const checkoutSessionId = typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
       if (!bundleId) return Response.json({ error: "bundleId is required." }, { status: 400 });
-      if (!checkoutRequestId)
-        return Response.json({ error: "checkoutRequestId is required." }, { status: 400 });
+      if (!checkoutRequestId) return Response.json({ error: "checkoutRequestId is required." }, { status: 400 });
       if (!checkoutRequestId.startsWith("bbnd-")) {
-        return Response.json(
-          { error: "checkoutRequestId must come from the bundle checkout route." },
-          { status: 400 },
-        );
+        return Response.json({ error: "checkoutRequestId must come from the bundle checkout route." }, { status: 400 });
       }
-      if (!checkoutSessionId)
-        return Response.json({ error: "checkoutSessionId is required." }, { status: 400 });
+      if (!checkoutSessionId) return Response.json({ error: "checkoutSessionId is required." }, { status: 400 });
       const bundles = requireBundles();
       if (bundles instanceof Response) return bundles;
       const store = requireStore();
@@ -3538,21 +2931,12 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
       const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
-        return Response.json(
-          { error: "Billing checkout is not configured (Stripe)." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
       const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
@@ -3569,13 +2953,7 @@ export async function handleAgenticPaymentsRoutes(
           message: `[payments] commercial.bundle.purchase.verify failed: ${err?.message || "unknown error"}`,
           error: err?.message || "unknown error",
         });
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       if (
         evidence.status !== "complete" ||
@@ -3599,13 +2977,7 @@ export async function handleAgenticPaymentsRoutes(
           message: `[payments] commercial.bundle.purchase.provider_verify failed: ${err?.message || "unknown error"}`,
           error: err?.message || "unknown error",
         });
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       if (provider.priceId !== priceId) {
         return codedOutcomeResponse("FAILURE_BUNDLE_PURCHASE_NOT_PAID");
@@ -3616,9 +2988,7 @@ export async function handleAgenticPaymentsRoutes(
       const existingMapping = await customers.getCustomer(login);
       if (existingMapping && existingMapping.stripeCustomerId !== evidence.customerId) {
         return Response.json(
-          {
-            error: `Billing customer mismatch: mapped to ${existingMapping.stripeCustomerId}, session names ${evidence.customerId} (operator resolves; no bundle activated).`,
-          },
+          { error: `Billing customer mismatch: mapped to ${existingMapping.stripeCustomerId}, session names ${evidence.customerId} (operator resolves; no bundle activated).` },
           { status: 409 },
         );
       }
@@ -3627,9 +2997,7 @@ export async function handleAgenticPaymentsRoutes(
       if (replayByDraft) {
         return codedOutcomeResponse("FAILURE_BUNDLE_PURCHASE_EXISTS");
       }
-      const existingRow = await bundles.findBundlePurchaseByProviderSubscriptionId(
-        evidence.subscriptionId,
-      );
+      const existingRow = await bundles.findBundlePurchaseByProviderSubscriptionId(evidence.subscriptionId);
       if (existingRow) {
         return codedOutcomeResponse("FAILURE_BUNDLE_PURCHASE_EXISTS");
       }
@@ -3670,11 +3038,7 @@ export async function handleAgenticPaymentsRoutes(
         });
         return codedOutcomeResponse("FAILURE_UNEXPECTED_ERROR");
       }
-      await customers.recordCustomer({
-        userId: login,
-        tenantId,
-        stripeCustomerId: evidence.customerId,
-      });
+      await customers.recordCustomer({ userId: login, tenantId, stripeCustomerId: evidence.customerId });
       deps.audit("commercial.bundle.billing_activated", "payments", {
         userId: login,
         tenantId,
@@ -3718,20 +3082,17 @@ export async function handleAgenticPaymentsRoutes(
       // purchase (Dr 1000 / Cr 2100), best-effort, never thrown.
       // The RECOGNITION schedule (deferred → earned over the
       // period) is a follow-up slice and is not posted here.
-      await postJournalBestEffort(
-        async () => {
-          const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-          if (!adapter) return null;
-          await ensureJournalSchema(adapter.db);
-          return adapter;
-        },
-        mapBundlePurchaseToJournalEntries({
-          transactionRef: checkoutRequestId,
-          tenantId,
-          bundlePurchaseId: created.purchase.id,
-          amountUSD: bundle.priceUSD,
-        }),
-      );
+      await postJournalBestEffort(async () => {
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+        if (!adapter) return null;
+        await ensureJournalSchema(adapter.db);
+        return adapter;
+      }, mapBundlePurchaseToJournalEntries({
+        transactionRef: checkoutRequestId,
+        tenantId,
+        bundlePurchaseId: created.purchase.id,
+        amountUSD: bundle.priceUSD,
+      }));
       const purchased = resolveOutcome("SUCCESS_BUNDLE_PURCHASED");
       return Response.json({
         purchase: created.purchase,
@@ -3766,34 +3127,14 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionCheckout) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        planId?: unknown;
-        tenantId?: unknown;
-        email?: unknown;
-        offerContext?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { planId?: unknown; tenantId?: unknown; email?: unknown; offerContext?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
       const email = typeof body.email === "string" ? body.email.trim() : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
-      if (!email)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "email (checkout contact) is required.",
-          },
-          { status: 400 },
-        );
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
+      if (!email) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "email (checkout contact) is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -3801,16 +3142,8 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       // Issue #3357: only an APPROVED plan price may be charged — refuse before any provider call.
       // Fail-closed with a catalog-coded message, never a raw error string.
       if (!isPlanPriceApproved(plan)) {
@@ -3830,13 +3163,7 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       // #2219 (rebased onto #2198's native card checkout): the tenant
       // comes from the resolved identity, never the request body; the
@@ -3860,27 +3187,19 @@ export async function handleAgenticPaymentsRoutes(
         // segment code — the raw message never reaches the client.
         return codedOutcomeResponse("FAILURE_PLAN_NOT_EFFECTIVE_FOR_SEGMENT");
       }
-      const ports = createCheckoutPorts(
-        deps.env as unknown as {
-          STRIPE_SECRET_KEY?: string;
-          STRIPE_TEST_SECRET_KEY?: string;
-          STRIPE_LIVE_SECRET_KEY?: string;
-          STRIPE_MCP_SERVER_URL?: string;
-          APP_BASE_URL?: string;
-          X402_RECIPIENT_ADDRESS?: string;
-          X402_NETWORK?: string;
-          X402_FACILITATOR_URL?: string;
-        },
-      );
+      const ports = createCheckoutPorts(deps.env as unknown as {
+        STRIPE_SECRET_KEY?: string;
+        STRIPE_TEST_SECRET_KEY?: string;
+        STRIPE_LIVE_SECRET_KEY?: string;
+        STRIPE_MCP_SERVER_URL?: string;
+        APP_BASE_URL?: string;
+        X402_RECIPIENT_ADDRESS?: string;
+        X402_NETWORK?: string;
+        X402_FACILITATOR_URL?: string;
+      });
       const card = ports?.card ?? null;
       if (!card) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Native card checkout is not configured.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Native card checkout is not configured." }, { status: 503 });
       }
       const checkoutRequestId = `sub-${crypto.randomUUID()}`;
       const created = await card.createCheckout({
@@ -3890,21 +3209,9 @@ export async function handleAgenticPaymentsRoutes(
         userId: login,
       });
       if (!created.checkoutUrl || !created.checkoutId) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Stripe checkout could not be created.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Stripe checkout could not be created." }, { status: 503 });
       }
-      deps.audit("commercial.subscription.checkout_created", "payments", {
-        userId: login,
-        tenantId,
-        planId: plan.id,
-        checkoutRequestId,
-        checkoutSessionId: created.checkoutId,
-      });
+      deps.audit("commercial.subscription.checkout_created", "payments", { userId: login, tenantId, planId: plan.id, checkoutRequestId, checkoutSessionId: created.checkoutId });
       // Issue #3246: an offer acceptance is audit-only metadata on
       // the existing mint — ignored when absent, audited when the
       // client passes a well-formed offerContext. It authorizes
@@ -3921,18 +3228,11 @@ export async function handleAgenticPaymentsRoutes(
           ...(offerContext.shownAtMs !== undefined ? { shownAtMs: offerContext.shownAtMs } : {}),
         });
       }
-      return Response.json({
-        code: "SUCCESS_SUBSCRIPTION_CHECKOUT_CREATED",
+      return Response.json({ code: "SUCCESS_SUBSCRIPTION_CHECKOUT_CREATED",
         checkoutRequestId,
         checkoutUrl: created.checkoutUrl,
         checkoutSessionId: created.checkoutId,
-        plan: {
-          id: plan.id,
-          name: plan.name,
-          priceUSD: plan.priceUSD,
-          periodDays: plan.periodDays,
-          includedRuns: plan.includedRuns,
-        },
+        plan: { id: plan.id, name: plan.name, priceUSD: plan.priceUSD, periodDays: plan.periodDays, includedRuns: plan.includedRuns },
       });
     } catch (err: any) {
       // #3573: a guard failure (timeout / breaker open) maps to its
@@ -3941,10 +3241,7 @@ export async function handleAgenticPaymentsRoutes(
       if (isCheckoutPortGuardError(err)) {
         return codedOutcomeResponse(err.outcomeCode);
       }
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -3962,48 +3259,19 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionPurchase) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        planId?: unknown;
-        tenantId?: unknown;
-        checkoutRequestId?: unknown;
-        checkoutSessionId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { planId?: unknown; tenantId?: unknown; checkoutRequestId?: unknown; checkoutSessionId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      const checkoutRequestId =
-        typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
-      const checkoutSessionId =
-        typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
-      if (!checkoutRequestId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId is required." },
-          { status: 400 },
-        );
+      const checkoutRequestId = typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
+      const checkoutSessionId = typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
+      if (!checkoutRequestId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId is required." }, { status: 400 });
       if (!checkoutRequestId.startsWith("sub-")) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "checkoutRequestId must come from the subscription checkout route.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId must come from the subscription checkout route." }, { status: 400 });
       }
-      if (!checkoutSessionId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutSessionId is required." },
-          { status: 400 },
-        );
+      if (!checkoutSessionId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutSessionId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -4011,16 +3279,8 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       // Issue #3357: only an APPROVED plan price may be charged — refuse before any provider call.
       // Fail-closed with a catalog-coded message, never a raw error string.
       if (!isPlanPriceApproved(plan)) {
@@ -4045,36 +3305,22 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
-      const ports = createCheckoutPorts(
-        deps.env as unknown as {
-          STRIPE_SECRET_KEY?: string;
-          STRIPE_TEST_SECRET_KEY?: string;
-          STRIPE_LIVE_SECRET_KEY?: string;
-          STRIPE_MCP_SERVER_URL?: string;
-          APP_BASE_URL?: string;
-          X402_RECIPIENT_ADDRESS?: string;
-          X402_NETWORK?: string;
-          X402_FACILITATOR_URL?: string;
-        },
-      );
+      const ports = createCheckoutPorts(deps.env as unknown as {
+        STRIPE_SECRET_KEY?: string;
+        STRIPE_TEST_SECRET_KEY?: string;
+        STRIPE_LIVE_SECRET_KEY?: string;
+        STRIPE_MCP_SERVER_URL?: string;
+        APP_BASE_URL?: string;
+        X402_RECIPIENT_ADDRESS?: string;
+        X402_NETWORK?: string;
+        X402_FACILITATOR_URL?: string;
+      });
       const card = ports?.card ?? null;
       if (!card) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Native card checkout is not configured.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Native card checkout is not configured." }, { status: 503 });
       }
       let evidence;
       try {
@@ -4086,13 +3332,7 @@ export async function handleAgenticPaymentsRoutes(
         if (isCheckoutPortGuardError(err)) {
           return codedOutcomeResponse(err.outcomeCode);
         }
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Payment verification unavailable.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification unavailable." }, { status: 503 });
       }
       const expectedCents = Math.round(plan.priceUSD * 100);
       if (
@@ -4101,22 +3341,10 @@ export async function handleAgenticPaymentsRoutes(
         evidence.amountTotalCents !== expectedCents ||
         evidence.clientReferenceId !== checkoutRequestId
       ) {
-        return Response.json(
-          {
-            code: "FAILURE_SUBSCRIPTION_NOT_PAID",
-            error: "Checkout is not paid for this plan; no subscription activated.",
-          },
-          { status: 402 },
-        );
+        return Response.json({ code: "FAILURE_SUBSCRIPTION_NOT_PAID", error: "Checkout is not paid for this plan; no subscription activated." }, { status: 402 });
       }
       if (!evidence.paymentIntentId) {
-        return Response.json(
-          {
-            code: "FAILURE_SUBSCRIPTION_NOT_PAID",
-            error: "Paid checkout carries no payment intent; no subscription activated.",
-          },
-          { status: 402 },
-        );
+        return Response.json({ code: "FAILURE_SUBSCRIPTION_NOT_PAID", error: "Paid checkout carries no payment intent; no subscription activated." }, { status: 402 });
       }
       // Issue #2522: tier-change audit — capture the before rows
       // (identity.stored is the pre-activation account row) so
@@ -4135,7 +3363,9 @@ export async function handleAgenticPaymentsRoutes(
         // Issue #5605 (G-2): the subscription-row + account-row
         // pair runs as one D1 batch unit. AGENT_DB is bound here
         // (requireStore/requireSubs above fail closed otherwise).
-        batch: createD1BatchRunner((deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database),
+        batch: createD1BatchRunner(
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+        ),
       });
       // The activation creates the row that flips the effective
       // tier, so the new side is computed from the returned
@@ -4171,35 +3401,27 @@ export async function handleAgenticPaymentsRoutes(
       // all return before this point). The RECOGNITION schedule
       // (deferred → earned over the period) is a follow-up slice
       // and is deliberately not posted here.
-      await postJournalBestEffort(
-        async () => {
-          const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-          if (!adapter) return null;
-          await ensureJournalSchema(adapter.db);
-          return adapter;
-        },
-        mapSubscriptionPurchaseToJournalEntries({
-          transactionRef: checkoutRequestId,
-          tenantId,
-          subscriptionId: subscription.id,
-          amountUSD: plan.priceUSD,
-          // Issue #3289: per-charge recording (§3.9) — the product
-          // and version purchased (planId IS the version id).
-          productId: plan.productId,
-          versionId: plan.id,
-        }),
-      );
+      await postJournalBestEffort(async () => {
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+        if (!adapter) return null;
+        await ensureJournalSchema(adapter.db);
+        return adapter;
+      }, mapSubscriptionPurchaseToJournalEntries({
+        transactionRef: checkoutRequestId,
+        tenantId,
+        subscriptionId: subscription.id,
+        amountUSD: plan.priceUSD,
+        // Issue #3289: per-charge recording (§3.9) — the product
+        // and version purchased (planId IS the version id).
+        productId: plan.productId,
+        versionId: plan.id,
+      }));
       const effectiveTier = resolveEffectiveTier(account, [subscription], Date.now());
       // #6151 S1: activation writes the subscription row the tier
       // fact reads — drop the purchaser's cached facts so the next
       // load sees the fresh tier. Best-effort; never fails the purchase.
       await invalidatePlatformContextForLogin(deps.env, subscription.userId, "subscription-change");
-      return Response.json({
-        code: "SUCCESS_SUBSCRIPTION_PURCHASED",
-        subscription,
-        account,
-        effectiveTier,
-      });
+      return Response.json({ code: "SUCCESS_SUBSCRIPTION_PURCHASED", subscription, account, effectiveTier });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -4232,13 +3454,7 @@ export async function handleAgenticPaymentsRoutes(
     if (!adapter) {
       // Issue #3571 (residual): the store-unavailable failure renders
       // from the catalog, never a hand-written string.
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
@@ -4250,10 +3466,7 @@ export async function handleAgenticPaymentsRoutes(
   const requireRunsPack = (): RunsPackAdapters | Response => {
     const adapters = createRunsPackAdapters(deps.env as { AGENT_DB?: unknown });
     if (!adapters) {
-      return Response.json(
-        { error: "Runs-pack store unavailable: AGENT_DB is not bound." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Runs-pack store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     return adapters;
   };
@@ -4273,16 +3486,10 @@ export async function handleAgenticPaymentsRoutes(
       message: `[payments] commercial.runs_pack failed: ${err instanceof Error ? err.message : "unknown error"}`,
       error: err instanceof Error ? err.message : "unknown error",
     });
-    return new Response(
-      JSON.stringify({
-        error: codedMessage("FAILURE_UNEXPECTED_ERROR"),
-        code: "FAILURE_UNEXPECTED_ERROR",
-      }),
-      {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      },
-    );
+    return new Response(JSON.stringify({ error: codedMessage("FAILURE_UNEXPECTED_ERROR"), code: "FAILURE_UNEXPECTED_ERROR" }), {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    });
   };
 
   /**
@@ -4352,18 +3559,14 @@ export async function handleAgenticPaymentsRoutes(
       };
       const email = typeof body.email === "string" ? body.email.trim() : "";
       if (!email) {
-        return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.checkout", {
-          userLogin: login,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.checkout", { userLogin: login });
       }
       let rail: "card" | "x402" = "card";
       if (body.rail !== undefined) {
         try {
           rail = assertTopUpRail(body.rail);
         } catch {
-          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.checkout", {
-            userLogin: login,
-          });
+          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.checkout", { userLogin: login });
         }
       }
       let amountUSD: number;
@@ -4385,10 +3588,7 @@ export async function handleAgenticPaymentsRoutes(
         await ensureBillingPolicySchema(policy.db);
         policyValue = await policy.getPolicy();
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", {
-          userLogin: login,
-          rail,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", { userLogin: login, rail });
       }
       if (amountUSD < policyValue.topUpMinUSD || amountUSD > policyValue.topUpMaxUSD) {
         throw new BusinessError("FAILURE_TOP_UP_AMOUNT_INVALID");
@@ -4400,10 +3600,7 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", {
-          userLogin: login,
-          rail,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", { userLogin: login, rail });
       }
       // #2219: the tenant comes from the resolved identity, never the request body.
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
@@ -4412,10 +3609,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureTopUpSchema(drafts.db);
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", {
-          userLogin: login,
-          rail,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.checkout", { userLogin: login, rail });
       }
       const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
       const port = ports?.[rail] ?? null;
@@ -4450,11 +3644,11 @@ export async function handleAgenticPaymentsRoutes(
           challengeNonce: rail === "x402" ? (created.challenge?.nonce ?? null) : null,
         });
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_DRAFT_RECORD_FAILED", "top_up.checkout", {
-          userLogin: login,
-          rail,
-          topUpRequestId,
-        });
+        return topUpCodedResponse(
+          "FAILURE_TOP_UP_DRAFT_RECORD_FAILED",
+          "top_up.checkout",
+          { userLogin: login, rail, topUpRequestId },
+        );
       }
       const checkoutOutcome = resolveOutcome("SUCCESS_TOP_UP_CHECKOUT_CREATED");
       deps.audit("commercial.top_up.checkout_created", "payments", {
@@ -4507,9 +3701,7 @@ export async function handleAgenticPaymentsRoutes(
         },
       );
     } catch (err: any) {
-      return topUpErrorResponse(err, "top_up.checkout", {
-        userLogin: commercialLogin() ?? undefined,
-      });
+      return topUpErrorResponse(err, "top_up.checkout", { userLogin: commercialLogin() ?? undefined });
     }
   }
 
@@ -4538,9 +3730,7 @@ export async function handleAgenticPaymentsRoutes(
       };
       const topUpRequestId = typeof body.topUpRequestId === "string" ? body.topUpRequestId : "";
       if (!topUpRequestId) {
-        return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", {
-          userLogin: login,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", { userLogin: login });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -4553,23 +3743,14 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureTopUpSchema(drafts.db);
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.confirm", {
-          userLogin: login,
-          topUpRequestId,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.confirm", { userLogin: login, topUpRequestId });
       }
       const draft = await drafts.getDraft(topUpRequestId);
       if (!draft) {
-        return topUpCodedResponse("FAILURE_TOP_UP_NOT_FOUND", "top_up.confirm", {
-          userLogin: login,
-          topUpRequestId,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_NOT_FOUND", "top_up.confirm", { userLogin: login, topUpRequestId });
       }
       if (draft.userLogin !== login) {
-        return topUpCodedResponse("FAILURE_TOP_UP_FORBIDDEN", "top_up.confirm", {
-          userLogin: login,
-          topUpRequestId,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_FORBIDDEN", "top_up.confirm", { userLogin: login, topUpRequestId });
       }
       // Issue #3571: cross-tenant confirm refuses — the draft
       // belongs to the tenant resolved at mint; a caller whose
@@ -4584,16 +3765,10 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch {
-        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.confirm", {
-          userLogin: login,
-          topUpRequestId,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_STORE_UNAVAILABLE", "top_up.confirm", { userLogin: login, topUpRequestId });
       }
       if (confirmIdentity.tenantId && confirmIdentity.tenantId !== draft.tenantId) {
-        return topUpCodedResponse("FAILURE_TOP_UP_FORBIDDEN", "top_up.confirm", {
-          userLogin: login,
-          topUpRequestId,
-        });
+        return topUpCodedResponse("FAILURE_TOP_UP_FORBIDDEN", "top_up.confirm", { userLogin: login, topUpRequestId });
       }
       if (draft.status !== "minted") {
         throw new BusinessError("FAILURE_TOP_UP_REPLAY");
@@ -4611,11 +3786,7 @@ export async function handleAgenticPaymentsRoutes(
             ? body.checkoutSessionId
             : draft.checkoutSessionId;
         if (!sessionId) {
-          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", {
-            userLogin: login,
-            topUpRequestId: draft.id,
-            rail: draft.rail,
-          });
+          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", { userLogin: login, topUpRequestId: draft.id, rail: draft.rail });
         }
         checkoutSessionId = sessionId;
         let evidence;
@@ -4640,18 +3811,11 @@ export async function handleAgenticPaymentsRoutes(
       } else {
         const paymentProof = typeof body.paymentProof === "string" ? body.paymentProof : "";
         if (!paymentProof) {
-          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", {
-            userLogin: login,
-            topUpRequestId: draft.id,
-            rail: draft.rail,
-          });
+          return topUpCodedResponse("FAILURE_TOP_UP_VALIDATION", "top_up.confirm", { userLogin: login, topUpRequestId: draft.id, rail: draft.rail });
         }
         let verdict;
         try {
-          verdict = await port.verifyCryptoPayment({
-            paymentProof,
-            expectedAmountUSD: draft.amountUSD,
-          });
+          verdict = await port.verifyCryptoPayment({ paymentProof, expectedAmountUSD: draft.amountUSD });
         } catch {
           throw new BusinessError("FAILURE_TOP_UP_CHECKOUT_UNAVAILABLE");
         }
@@ -4702,11 +3866,7 @@ export async function handleAgenticPaymentsRoutes(
       // never a client-supplied amount.
       let account = await store.getAccount(login);
       if (!account) {
-        account = await store.upsertAccount({
-          userId: login,
-          tenantId: draft.tenantId,
-          tier: "Free",
-        });
+        account = await store.upsertAccount({ userId: login, tenantId: draft.tenantId, tier: "Free" });
       }
       let credited;
       try {
@@ -4766,11 +3926,7 @@ export async function handleAgenticPaymentsRoutes(
         // already credited) keeps its own coded status; only an
         // unexpected store failure takes CREDIT_MARK_FAILED.
         if (err instanceof BusinessError) {
-          return topUpErrorResponse(err, "top_up.confirm", {
-            userLogin: login,
-            topUpRequestId: draft.id,
-            rail: draft.rail,
-          });
+          return topUpErrorResponse(err, "top_up.confirm", { userLogin: login, topUpRequestId: draft.id, rail: draft.rail });
         }
         return topUpCodedResponse(
           "FAILURE_TOP_UP_CREDIT_MARK_FAILED",
@@ -4803,19 +3959,16 @@ export async function handleAgenticPaymentsRoutes(
       // never a failed top-up. Posted only after crediting success, never
       // on any refusal path above (402/403/404/409/503 all return before
       // this point).
-      await postJournalBestEffort(
-        async () => {
-          const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-          if (!adapter) return null;
-          await ensureJournalSchema(adapter.db);
-          return adapter;
-        },
-        mapTopUpToJournalEntries({
-          transactionRef: draft.id,
-          tenantId: draft.tenantId,
-          amountUSD: draft.amountUSD,
-        }),
-      );
+      await postJournalBestEffort(async () => {
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+        if (!adapter) return null;
+        await ensureJournalSchema(adapter.db);
+        return adapter;
+      }, mapTopUpToJournalEntries({
+        transactionRef: draft.id,
+        tenantId: draft.tenantId,
+        amountUSD: draft.amountUSD,
+      }));
       return topUpCodedResponse(
         "SUCCESS_TOP_UP_CREDITED",
         "top_up.confirm",
@@ -4828,9 +3981,7 @@ export async function handleAgenticPaymentsRoutes(
         },
       );
     } catch (err: any) {
-      return topUpErrorResponse(err, "top_up.confirm", {
-        userLogin: commercialLogin() ?? undefined,
-      });
+      return topUpErrorResponse(err, "top_up.confirm", { userLogin: commercialLogin() ?? undefined });
     }
   }
 
@@ -4853,8 +4004,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.runsPackCheckout) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
       const body = (await request.json().catch(() => ({}))) as {
@@ -4864,8 +4014,7 @@ export async function handleAgenticPaymentsRoutes(
         offerContext?: unknown;
       };
       const email = typeof body.email === "string" ? body.email.trim() : "";
-      if (!email)
-        return Response.json({ error: "email (checkout contact) is required." }, { status: 400 });
+      if (!email) return Response.json({ error: "email (checkout contact) is required." }, { status: 400 });
       const versionId = typeof body.versionId === "string" ? body.versionId.trim() : "";
       if (!versionId) return Response.json({ error: "versionId is required." }, { status: 400 });
       let rail: "card" | "x402" = "card";
@@ -4873,10 +4022,7 @@ export async function handleAgenticPaymentsRoutes(
         try {
           rail = assertRunsPackRail(body.rail);
         } catch {
-          return Response.json(
-            { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: 'rail must be "card" or "x402".' },
-            { status: 400 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "rail must be \"card\" or \"x402\"." }, { status: 400 });
         }
       }
       const store = requireStore();
@@ -4890,25 +4036,15 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureRunsPackSchema(packs.versions.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const version = await packs.versions.getVersion(versionId);
-      if (!version)
-        return Response.json({ error: `No runs-pack version ${versionId}.` }, { status: 404 });
+      if (!version) return Response.json({ error: `No runs-pack version ${versionId}.` }, { status: 404 });
       if (version.approvalStatus !== "approved") {
         throw new BusinessError("FAILURE_RUNS_PACK_NO_APPROVED_PRICE");
       }
       if (!version.active) {
-        return Response.json(
-          { error: `Runs-pack version ${versionId} is not active.` },
-          { status: 409 },
-        );
+        return Response.json({ error: `Runs-pack version ${versionId} is not active.` }, { status: 409 });
       }
       let identity;
       try {
@@ -4917,13 +4053,7 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       // #2219: the tenant comes from the resolved identity, never the request body.
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
@@ -5048,8 +4178,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.runsPackConfirm) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
       const body = (await request.json().catch(() => ({}))) as {
@@ -5059,8 +4188,7 @@ export async function handleAgenticPaymentsRoutes(
         payer?: unknown;
       };
       const packRequestId = typeof body.packRequestId === "string" ? body.packRequestId : "";
-      if (!packRequestId)
-        return Response.json({ error: "packRequestId is required." }, { status: 400 });
+      if (!packRequestId) return Response.json({ error: "packRequestId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -5072,21 +4200,12 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureRunsPackSchema(packs.drafts.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const draft = await packs.drafts.getDraft(packRequestId);
       if (!draft) return Response.json({ error: "Unknown runs pack." }, { status: 404 });
       if (draft.userLogin !== login) {
-        return Response.json(
-          { error: "Forbidden: only the runs-pack owner may confirm it." },
-          { status: 403 },
-        );
+        return Response.json({ error: "Forbidden: only the runs-pack owner may confirm it." }, { status: 403 });
       }
       const purchased = resolveOutcome("SUCCESS_RUNS_PACK_PURCHASED");
       if (draft.status === "credited") {
@@ -5097,11 +4216,7 @@ export async function handleAgenticPaymentsRoutes(
         // not a different result.
         let account = await store.getAccount(login);
         if (!account) {
-          account = await store.upsertAccount({
-            userId: login,
-            tenantId: draft.tenantId,
-            tier: "Free",
-          });
+          account = await store.upsertAccount({ userId: login, tenantId: draft.tenantId, tier: "Free" });
         }
         const packRunsRemaining = await packs.balance.getBalance(login);
         return Response.json({
@@ -5129,8 +4244,7 @@ export async function handleAgenticPaymentsRoutes(
           typeof body.checkoutSessionId === "string" && body.checkoutSessionId
             ? body.checkoutSessionId
             : draft.checkoutSessionId;
-        if (!sessionId)
-          return Response.json({ error: "checkoutSessionId is required." }, { status: 400 });
+        if (!sessionId) return Response.json({ error: "checkoutSessionId is required." }, { status: 400 });
         checkoutSessionId = sessionId;
         let evidence;
         try {
@@ -5153,14 +4267,10 @@ export async function handleAgenticPaymentsRoutes(
         paymentIntentId = evidence.paymentIntentId;
       } else {
         const paymentProof = typeof body.paymentProof === "string" ? body.paymentProof : "";
-        if (!paymentProof)
-          return Response.json({ error: "paymentProof is required." }, { status: 400 });
+        if (!paymentProof) return Response.json({ error: "paymentProof is required." }, { status: 400 });
         let verdict;
         try {
-          verdict = await port.verifyCryptoPayment({
-            paymentProof,
-            expectedAmountUSD: draft.priceUSD,
-          });
+          verdict = await port.verifyCryptoPayment({ paymentProof, expectedAmountUSD: draft.priceUSD });
         } catch {
           throw new BusinessError("FAILURE_RUNS_PACK_UNAVAILABLE");
         }
@@ -5182,10 +4292,7 @@ export async function handleAgenticPaymentsRoutes(
         throw new BusinessError("FAILURE_RUNS_PACK_NO_APPROVED_PRICE");
       }
       if (!version.active) {
-        return Response.json(
-          { error: `Runs-pack version ${draft.versionId} is not active.` },
-          { status: 409 },
-        );
+        return Response.json({ error: `Runs-pack version ${draft.versionId} is not active.` }, { status: 409 });
       }
       // Verified: claim the draft for crediting BEFORE the credit lands
       // (#3572, the top-up precedent). The claim is a single conditional
@@ -5217,11 +4324,7 @@ export async function handleAgenticPaymentsRoutes(
       // missing), then credit exactly the draft runs — never a client-supplied count.
       let account = await store.getAccount(login);
       if (!account) {
-        account = await store.upsertAccount({
-          userId: login,
-          tenantId: draft.tenantId,
-          tier: "Free",
-        });
+        account = await store.upsertAccount({ userId: login, tenantId: draft.tenantId, tier: "Free" });
       }
       let activation;
       try {
@@ -5258,13 +4361,10 @@ export async function handleAgenticPaymentsRoutes(
             error: releaseErr instanceof Error ? releaseErr.message : String(releaseErr),
             metadata: { userLogin: login, packRequestId: draft.id },
           });
-          return Response.json(
-            {
-              code: "FAILURE_UNEXPECTED_ERROR",
-              error: `Runs pack claimed but the credit failed and the claim could not be released: ${draft.id}.`,
-            },
-            { status: 500 },
-          );
+          return Response.json({
+            code: "FAILURE_UNEXPECTED_ERROR",
+            error: `Runs pack claimed but the credit failed and the claim could not be released: ${draft.id}.`,
+          }, { status: 500 });
         }
         throw err;
       }
@@ -5292,13 +4392,7 @@ export async function handleAgenticPaymentsRoutes(
           message: `[payments] commercial.runs_pack.confirm failed: ${err?.message || "unknown error"}`,
           error: err?.message || "unknown error",
         });
-        return Response.json(
-          {
-            code: "FAILURE_UNEXPECTED_ERROR",
-            error: `Runs pack credited but the draft could not be marked: ${draft.id}.`,
-          },
-          { status: 500 },
-        );
+        return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: `Runs pack credited but the draft could not be marked: ${draft.id}.` }, { status: 500 });
       }
       void marked;
       deps.audit("commercial.runs_pack.purchased", "payments", {
@@ -5320,23 +4414,20 @@ export async function handleAgenticPaymentsRoutes(
       // is a loud log + a reconcile flag, never a failed purchase.
       // Posted only after crediting success, never on any refusal
       // path above (402/403/404/409/503 all return before this point).
-      await postJournalBestEffort(
-        async () => {
-          const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-          if (!adapter) return null;
-          await ensureJournalSchema(adapter.db);
-          return adapter;
-        },
-        mapChargeToJournalEntries({
-          transactionRef: draft.id,
-          tenantId: draft.tenantId,
-          runRequestId: draft.id,
-          family: "runs_pack",
-          productId: draft.productId,
-          versionId: draft.versionId,
-          amountUSD: draft.priceUSD,
-        }),
-      );
+      await postJournalBestEffort(async () => {
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+        if (!adapter) return null;
+        await ensureJournalSchema(adapter.db);
+        return adapter;
+      }, mapChargeToJournalEntries({
+        transactionRef: draft.id,
+        tenantId: draft.tenantId,
+        runRequestId: draft.id,
+        family: "runs_pack",
+        productId: draft.productId,
+        versionId: draft.versionId,
+        amountUSD: draft.priceUSD,
+      }));
       return Response.json({
         account,
         packRequestId: draft.id,
@@ -5376,21 +4467,12 @@ export async function handleAgenticPaymentsRoutes(
   const requireReferralCodes = async (): Promise<ReferralCodeAdapters | Response> => {
     const adapters = createReferralCodeAdapters(deps.env as { AGENT_DB?: unknown });
     if (!adapters) {
-      return Response.json(
-        { error: "Referral-code store unavailable: AGENT_DB is not bound." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Referral-code store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     try {
       await ensureReferralCodeSchema(adapters.rules.db);
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapters;
   };
@@ -5419,7 +4501,9 @@ export async function handleAgenticPaymentsRoutes(
       // invalid message — it must not leak whether the code
       // exists or which tenant it belongs to.
       const status =
-        err instanceof ReferralCodeScopeRefusedError ? 403 : (outcome.entry?.httpStatus ?? 500);
+        err instanceof ReferralCodeScopeRefusedError
+          ? 403
+          : outcome.entry?.httpStatus ?? 500;
       return new Response(JSON.stringify({ error: codedMessage(catalogCode), code: catalogCode }), {
         status,
         headers: { "content-type": "application/json" },
@@ -5432,16 +4516,10 @@ export async function handleAgenticPaymentsRoutes(
       message: `[payments] commercial.referral_code failed: ${err instanceof Error ? err.message : "unknown error"}`,
       error: err instanceof Error ? err.message : "unknown error",
     });
-    return new Response(
-      JSON.stringify({
-        error: codedMessage("FAILURE_UNEXPECTED_ERROR"),
-        code: "FAILURE_UNEXPECTED_ERROR",
-      }),
-      {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      },
-    );
+    return new Response(JSON.stringify({ error: codedMessage("FAILURE_UNEXPECTED_ERROR"), code: "FAILURE_UNEXPECTED_ERROR" }), {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    });
   };
 
   /**
@@ -5460,7 +4538,8 @@ export async function handleAgenticPaymentsRoutes(
       const kv = deps.referralCodeAliasKv ?? wiredAliasKv(deps.env);
       const internalUserId = await lookupInternalUserIdByLogin(kv, login);
       if (!internalUserId) return false;
-      const store = deps.referralCodeMembershipStore ?? wiredMembershipStore(deps.env);
+      const store =
+        deps.referralCodeMembershipStore ?? wiredMembershipStore(deps.env);
       const memberships = await store.getMembershipsByUser(internalUserId);
       return isTenantAdminForTenant(memberships, tenantId, Date.now());
     } catch {
@@ -5472,10 +4551,8 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodeRules) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
-      if (!isStoreOperator(login))
-        return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
       const productId = url.searchParams.get("productId") ?? "";
       if (!productId) return Response.json({ error: "productId is required." }, { status: 400 });
       const codes = await requireReferralCodes();
@@ -5495,21 +4572,12 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodeRules) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
-      if (!isStoreOperator(login))
-        return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
       const body = (await request.json().catch(() => ({}))) as {
-        productId: unknown;
-        issuer?: unknown;
-        runsPerCode?: unknown;
-        reusable?: unknown;
-        expiryDays?: unknown;
-        attributionMode?: unknown;
-        maxRedemptionsPerCode?: unknown;
-        maxRedemptionsPerLogin?: unknown;
-        globalCap?: unknown;
-        active?: unknown;
+        productId: unknown; issuer?: unknown; runsPerCode?: unknown; reusable?: unknown;
+        expiryDays?: unknown; attributionMode?: unknown; maxRedemptionsPerCode?: unknown;
+        maxRedemptionsPerLogin?: unknown; globalCap?: unknown; active?: unknown;
       };
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
@@ -5536,14 +4604,10 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodeIssue) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        productId?: unknown;
-        kind?: unknown;
-        issuer?: unknown;
-        referrerUserId?: unknown;
-        tenantScope?: unknown;
+        productId?: unknown; kind?: unknown; issuer?: unknown;
+        referrerUserId?: unknown; tenantScope?: unknown;
       };
       const productId = typeof body.productId === "string" ? body.productId.trim() : "";
       if (!productId) return Response.json({ error: "productId is required." }, { status: 400 });
@@ -5559,8 +4623,7 @@ export async function handleAgenticPaymentsRoutes(
       let tenantScope: string | null = null;
       let referrerUserId: string | null = null;
       if (issuer === "platform_admin") {
-        if (!isStoreOperator(login))
-          return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
+        if (!isStoreOperator(login)) return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
         tenantScope = requestedTenantScope;
         referrerUserId =
           typeof body.referrerUserId === "string" && body.referrerUserId.trim()
@@ -5568,16 +4631,10 @@ export async function handleAgenticPaymentsRoutes(
             : null;
       } else if (issuer === "tenant_admin") {
         if (!requestedTenantScope) {
-          return Response.json(
-            { error: "tenantScope is required for tenant-admin issuance." },
-            { status: 400 },
-          );
+          return Response.json({ error: "tenantScope is required for tenant-admin issuance." }, { status: 400 });
         }
         if (!(await isTenantAdminForReferralCode(login, requestedTenantScope))) {
-          return Response.json(
-            { error: "Forbidden: tenant-admin membership required for this tenant." },
-            { status: 403 },
-          );
+          return Response.json({ error: "Forbidden: tenant-admin membership required for this tenant." }, { status: 403 });
         }
         tenantScope = requestedTenantScope;
         referrerUserId =
@@ -5587,10 +4644,7 @@ export async function handleAgenticPaymentsRoutes(
       } else {
         // The user issuer is self-service only — it never goes
         // through this route (see POST /referral-codes/mine).
-        return Response.json(
-          { error: "Forbidden: user issuance uses POST /referral-codes/mine." },
-          { status: 403 },
-        );
+        return Response.json({ error: "Forbidden: user issuance uses POST /referral-codes/mine." }, { status: 403 });
       }
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
@@ -5633,10 +4687,8 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodes) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
-      if (!isStoreOperator(login))
-        return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
       const productId = url.searchParams.get("productId") ?? "";
       if (!productId) return Response.json({ error: "productId is required." }, { status: 400 });
       const codes = await requireReferralCodes();
@@ -5654,21 +4706,17 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodeRevoke) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
-      if (!isStoreOperator(login))
-        return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ error: "Forbidden: operator only." }, { status: 403 });
       const body = (await request.json().catch(() => ({}))) as { codeId?: unknown };
       const codeId = typeof body.codeId === "string" ? body.codeId.trim() : "";
       if (!codeId) return Response.json({ error: "codeId is required." }, { status: 400 });
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
       const before = await codes.codes.getCode(codeId);
-      if (!before)
-        return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
+      if (!before) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       const revoked = await codes.codes.revokeCode(codeId, Date.now());
-      if (!revoked)
-        return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
+      if (!revoked) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       if (before.revokedAtMs === null) {
         deps.audit("commercial.referral_code.revoked", "payments", {
           codeId,
@@ -5696,8 +4744,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodeRedeem) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as { code?: unknown };
       const codeValue = typeof body.code === "string" ? body.code : "";
       if (!codeValue) return Response.json({ error: "code is required." }, { status: 400 });
@@ -5768,10 +4815,7 @@ export async function handleAgenticPaymentsRoutes(
           redeemerLogin: err.redeemerLogin,
           runsGranted: err.runsGranted,
         });
-        return Response.json(
-          { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-          { status: 500 },
-        );
+        return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
       }
       return referralCodeErrorResponse(err);
     }
@@ -5783,8 +4827,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodesMine) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
       const rows = await codes.codes.listCodesByIssuerLogin(login);
@@ -5805,8 +4848,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodesMine) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as { productId?: unknown };
       const productId = typeof body.productId === "string" ? body.productId.trim() : "";
       if (!productId) return Response.json({ error: "productId is required." }, { status: 400 });
@@ -5849,31 +4891,22 @@ export async function handleAgenticPaymentsRoutes(
   // Revokes one of the caller's own codes. A code issued by
   // anyone else answers 403 (never 404 — the existence of
   // another login's code must not leak through this route).
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodesMineRevoke) &&
-    request.method === "POST"
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodesMineRevoke) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as { codeId?: unknown };
       const codeId = typeof body.codeId === "string" ? body.codeId.trim() : "";
       if (!codeId) return Response.json({ error: "codeId is required." }, { status: 400 });
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
       const before = await codes.codes.getCode(codeId);
-      if (!before)
-        return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
+      if (!before) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       if (before.issuerLogin !== login) {
-        return Response.json(
-          { error: "Forbidden: only the issuing login may revoke this code." },
-          { status: 403 },
-        );
+        return Response.json({ error: "Forbidden: only the issuing login may revoke this code." }, { status: 403 });
       }
       const revoked = await codes.codes.revokeCode(codeId, Date.now());
-      if (!revoked)
-        return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
+      if (!revoked) return Response.json({ error: `Unknown referral code ${codeId}.` }, { status: 404 });
       if (before.revokedAtMs === null) {
         deps.audit("commercial.referral_code.revoked", "payments", {
           codeId,
@@ -5895,12 +4928,10 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralCodesBalance) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const userId = url.searchParams.get("userId") ?? "";
       if (!userId) return Response.json({ error: "userId is required." }, { status: 400 });
-      if (!canAccessAccount(login, userId))
-        return Response.json({ error: "Forbidden." }, { status: 403 });
+      if (!canAccessAccount(login, userId)) return Response.json({ error: "Forbidden." }, { status: 403 });
       const codes = await requireReferralCodes();
       if (codes instanceof Response) return codes;
       const codeRunsAvailable = await codes.balances.getBalance(userId);
@@ -5927,28 +4958,13 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!login || !isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        planId?: unknown;
-        tenantId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { userId?: unknown; planId?: unknown; tenantId?: unknown };
       const userId = typeof body.userId === "string" ? body.userId : "";
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!userId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." },
-          { status: 400 },
-        );
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!userId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." }, { status: 400 });
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -5956,16 +4972,8 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       // Issue #2522: tier-change audit — capture the before rows
       // so the audit can state previous → new effective tier.
       const previousAccount = await store.getAccount(userId);
@@ -5979,7 +4987,9 @@ export async function handleAgenticPaymentsRoutes(
         // Issue #5605 (G-2): the subscription-row + account-row
         // pair runs as one D1 batch unit (AGENT_DB bound here —
         // requireStore/requireSubs above fail closed otherwise).
-        batch: createD1BatchRunner((deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database),
+        batch: createD1BatchRunner(
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+        ),
       });
       const grantedSubscriptions = await subs.listSubscriptions(userId);
       const grantTransition = resolveTierTransition(
@@ -6001,12 +5011,7 @@ export async function handleAgenticPaymentsRoutes(
         newEffectiveTier: grantTransition.newEffectiveTier,
       });
       const effectiveTier = resolveEffectiveTier(account, [subscription], Date.now());
-      return Response.json({
-        code: "SUCCESS_SUBSCRIPTION_GRANTED",
-        subscription,
-        account,
-        effectiveTier,
-      });
+      return Response.json({ code: "SUCCESS_SUBSCRIPTION_GRANTED", subscription, account, effectiveTier });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -6033,23 +5038,12 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionTrial) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        planId?: unknown;
-        tenantId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { planId?: unknown; tenantId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -6057,21 +5051,10 @@ export async function handleAgenticPaymentsRoutes(
       const ensured = await ensureStores(store, subs);
       if (ensured) return ensured;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       if (plan.trialDays === null || plan.trialDays === undefined) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} offers no trial.` },
-          { status: 409 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} offers no trial.` }, { status: 409 });
       }
       // #2219 fix, same as purchase: the tenant comes from the
       // resolved identity, never the request body. A missing
@@ -6085,13 +5068,7 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
       const previousSubscriptions = await subs.listSubscriptions(login);
@@ -6198,26 +5175,15 @@ export async function handleAgenticPaymentsRoutes(
   // subscription metadata; the tenant comes from the resolved identity, never the request body
   // (same rule as the one-time checkout, #2219). An existing customer mapping is passed through
   // so a second checkout reuses the provider customer instead of fragmenting customers.
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingCheckout) &&
-    request.method === "POST"
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingCheckout) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
       const body = (await request.json().catch(() => ({}))) as { planId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -6231,16 +5197,8 @@ export async function handleAgenticPaymentsRoutes(
       const ensuredBilling = await ensureBillingStores(policy, customers);
       if (ensuredBilling) return ensuredBilling;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       // Issue #3357: only an APPROVED plan price may be charged — refuse before any provider call.
       // Fail-closed with a catalog-coded message, never a raw error string.
       if (!isPlanPriceApproved(plan)) {
@@ -6318,24 +5276,14 @@ export async function handleAgenticPaymentsRoutes(
         checkoutSessionId: created.id,
         stripeCustomerId: existingCustomer?.stripeCustomerId ?? null,
       });
-      return Response.json({
-        code: "SUCCESS_BILLING_CHECKOUT_CREATED",
+      return Response.json({ code: "SUCCESS_BILLING_CHECKOUT_CREATED", 
         checkoutRequestId: draftId,
         checkoutUrl: created.url,
         checkoutSessionId: created.id,
-        plan: {
-          id: plan.id,
-          name: plan.name,
-          priceUSD: plan.priceUSD,
-          periodDays: plan.periodDays,
-          includedRuns: plan.includedRuns,
-        },
+        plan: { id: plan.id, name: plan.name, priceUSD: plan.priceUSD, periodDays: plan.periodDays, includedRuns: plan.includedRuns },
       });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -6351,53 +5299,22 @@ export async function handleAgenticPaymentsRoutes(
   // activates nothing. A replay (existing provider row) refuses with 409; a customer-mapping
   // mismatch refuses with 409 (possible account confusion, operator resolves). Included-run
   // bypass stays OFF: this confers tier only, never included runs.
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingPurchase) &&
-    request.method === "POST"
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingPurchase) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireMonetization();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        planId?: unknown;
-        checkoutRequestId?: unknown;
-        checkoutSessionId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { planId?: unknown; checkoutRequestId?: unknown; checkoutSessionId?: unknown };
       const planId = typeof body.planId === "string" ? body.planId : "";
-      const checkoutRequestId =
-        typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
-      const checkoutSessionId =
-        typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
-      if (!checkoutRequestId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId is required." },
-          { status: 400 },
-        );
+      const checkoutRequestId = typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : "";
+      const checkoutSessionId = typeof body.checkoutSessionId === "string" ? body.checkoutSessionId : "";
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
+      if (!checkoutRequestId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId is required." }, { status: 400 });
       if (!checkoutRequestId.startsWith("bill-")) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "checkoutRequestId must come from the Billing checkout route.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutRequestId must come from the Billing checkout route." }, { status: 400 });
       }
-      if (!checkoutSessionId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutSessionId is required." },
-          { status: 400 },
-        );
+      if (!checkoutSessionId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "checkoutSessionId is required." }, { status: 400 });
       const store = requireStore();
       if (store instanceof Response) return store;
       const subs = requireSubs();
@@ -6411,16 +5328,8 @@ export async function handleAgenticPaymentsRoutes(
       const ensuredBilling = await ensureBillingStores(policy, customers);
       if (ensuredBilling) return ensuredBilling;
       const plan = await subs.getPlan(planId);
-      if (!plan)
-        return Response.json(
-          { code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` },
-          { status: 404 },
-        );
-      if (!plan.active)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` },
-          { status: 409 },
-        );
+      if (!plan) return Response.json({ code: "FAILURE_PLAN_NOT_FOUND", error: `No plan ${planId}.` }, { status: 404 });
+      if (!plan.active) return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Plan ${planId} is not active.` }, { status: 409 });
       // Issue #3357: only an APPROVED plan price may be charged — refuse before any provider call.
       // Fail-closed with a catalog-coded message, never a raw error string.
       if (!isPlanPriceApproved(plan)) {
@@ -6430,10 +5339,7 @@ export async function handleAgenticPaymentsRoutes(
       const priceId = policyValue.stripePriceByPlan[plan.id];
       if (!priceId) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: `No operator-mapped Stripe Price id for plan ${plan.id}: Billing purchase is not configured.`,
-          },
+          { code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: `No operator-mapped Stripe Price id for plan ${plan.id}: Billing purchase is not configured.` },
           { status: 503 },
         );
       }
@@ -6444,46 +5350,22 @@ export async function handleAgenticPaymentsRoutes(
           { userId: login, nowMs: Date.now() },
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       const tenantId = resolveEffectiveTenantId(identity.tenantId, login);
       const ports = createBillingCheckoutPorts(deps.env as unknown as BillingCheckoutEnv);
       if (!ports) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Billing checkout is not configured (Stripe).",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing checkout is not configured (Stripe)." }, { status: 503 });
       }
       const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Billing is not configured (Stripe).",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing is not configured (Stripe)." }, { status: 503 });
       }
       let evidence;
       try {
         evidence = await ports.retrieveSubscriptionSession(checkoutSessionId);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Payment verification unavailable.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification unavailable." }, { status: 503 });
       }
       if (
         evidence.status !== "complete" ||
@@ -6494,73 +5376,34 @@ export async function handleAgenticPaymentsRoutes(
         evidence.metadata?.userId !== login ||
         evidence.metadata?.planId !== plan.id
       ) {
-        return Response.json(
-          {
-            code: "FAILURE_SUBSCRIPTION_NOT_PAID",
-            error:
-              "Billing checkout is not paid for this plan and user; no subscription activated.",
-          },
-          { status: 402 },
-        );
+        return Response.json({ code: "FAILURE_SUBSCRIPTION_NOT_PAID", error: "Billing checkout is not paid for this plan and user; no subscription activated." }, { status: 402 });
       }
       let provider;
       try {
         provider = await billing.retrieveProviderSubscription(evidence.subscriptionId);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Billing subscription verification unavailable.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing subscription verification unavailable." }, { status: 503 });
       }
       if (provider.priceId !== priceId) {
-        return Response.json(
-          {
-            code: "FAILURE_SUBSCRIPTION_PRICE_MISMATCH",
-            error:
-              "Billing subscription price does not match the operator-mapped price for this plan; no subscription activated.",
-          },
-          { status: 402 },
-        );
+        return Response.json({ code: "FAILURE_SUBSCRIPTION_PRICE_MISMATCH", error: "Billing subscription price does not match the operator-mapped price for this plan; no subscription activated." }, { status: 402 });
       }
       if (provider.status !== "active" && provider.status !== "trialing") {
-        return Response.json(
-          {
-            code: "FAILURE_SUBSCRIPTION_NOT_ACTIVE",
-            error: "Billing subscription is not active; no subscription activated.",
-          },
-          { status: 402 },
-        );
+        return Response.json({ code: "FAILURE_SUBSCRIPTION_NOT_ACTIVE", error: "Billing subscription is not active; no subscription activated." }, { status: 402 });
       }
       const existingMapping = await customers.getCustomer(login);
       if (existingMapping && existingMapping.stripeCustomerId !== evidence.customerId) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_CONFLICT",
-            error: `Billing customer mismatch: mapped to ${existingMapping.stripeCustomerId}, session names ${evidence.customerId} (operator resolves; no subscription activated).`,
-          },
+          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Billing customer mismatch: mapped to ${existingMapping.stripeCustomerId}, session names ${evidence.customerId} (operator resolves; no subscription activated).` },
           { status: 409 },
         );
       }
       const existingRow = await subs.findByProviderSubscriptionId(evidence.subscriptionId);
       if (existingRow) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_CONFLICT",
-            error: `Billing subscription ${evidence.subscriptionId} already activated subscription ${existingRow.id}.`,
-          },
-          { status: 409 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_CONFLICT", error: `Billing subscription ${evidence.subscriptionId} already activated subscription ${existingRow.id}.` }, { status: 409 });
       }
       const beforeAccount = await store.getAccount(login);
       const previousSubscriptions = await subs.listSubscriptions(login);
-      await customers.recordCustomer({
-        userId: login,
-        tenantId,
-        stripeCustomerId: evidence.customerId,
-      });
+      await customers.recordCustomer({ userId: login, tenantId, stripeCustomerId: evidence.customerId });
       const subscription = await recordBillingSubscription({
         subs,
         provider,
@@ -6594,24 +5437,21 @@ export async function handleAgenticPaymentsRoutes(
       // purchase (Dr 1000 / Cr 2100), best-effort, never thrown.
       // The RECOGNITION schedule (deferred → earned over the
       // period) is a follow-up slice and is not posted here.
-      await postJournalBestEffort(
-        async () => {
-          const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
-          if (!adapter) return null;
-          await ensureJournalSchema(adapter.db);
-          return adapter;
-        },
-        mapSubscriptionPurchaseToJournalEntries({
-          transactionRef: checkoutRequestId,
-          tenantId,
-          subscriptionId: subscription.id,
-          amountUSD: plan.priceUSD,
-          // Issue #3289: per-charge recording (§3.9) — the product
-          // and version purchased (planId IS the version id).
-          productId: plan.productId,
-          versionId: plan.id,
-        }),
-      );
+      await postJournalBestEffort(async () => {
+        const adapter = createJournalAdapter(deps.env as { AGENT_DB?: unknown });
+        if (!adapter) return null;
+        await ensureJournalSchema(adapter.db);
+        return adapter;
+      }, mapSubscriptionPurchaseToJournalEntries({
+        transactionRef: checkoutRequestId,
+        tenantId,
+        subscriptionId: subscription.id,
+        amountUSD: plan.priceUSD,
+        // Issue #3289: per-charge recording (§3.9) — the product
+        // and version purchased (planId IS the version id).
+        productId: plan.productId,
+        versionId: plan.id,
+      }));
       // Issue #5235 (slice 2.30): best-effort receipt row (gateway
       // stripe) so the purchase surfaces in Billing receipts AND in
       // the revenue summary's subscription line — mas_transactions
@@ -6649,12 +5489,7 @@ export async function handleAgenticPaymentsRoutes(
         });
       }
       const effectiveTier = resolveEffectiveTier(afterAccount, [subscription], Date.now());
-      return Response.json({
-        code: "SUCCESS_BILLING_PURCHASE_COMPLETED",
-        subscription,
-        account: afterAccount,
-        effectiveTier,
-      });
+      return Response.json({ code: "SUCCESS_BILLING_PURCHASE_COMPLETED", subscription, account: afterAccount, effectiveTier });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -6684,48 +5519,25 @@ export async function handleAgenticPaymentsRoutes(
       const rawBody = await request.text();
       let verification;
       try {
-        verification = await new PaymentGatewayService(deps.env).verifyWebhookSignature(
-          "stripe",
-          rawBody,
-          request.headers,
-        );
+        verification = await new PaymentGatewayService(deps.env).verifyWebhookSignature("stripe", rawBody, request.headers);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Webhook verification unavailable.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Webhook verification unavailable." }, { status: 503 });
       }
       if (!verification.isValid) {
-        return Response.json(
-          {
-            code: "FAILURE_WEBHOOK_SIGNATURE_INVALID",
-            error: "Invalid webhook signature: nothing applied.",
-          },
-          { status: 401 },
-        );
+        return Response.json({ code: "FAILURE_WEBHOOK_SIGNATURE_INVALID", error: "Invalid webhook signature: nothing applied." }, { status: 401 });
       }
       let eventPayload: any;
       try {
         eventPayload = JSON.parse(rawBody);
       } catch {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Malformed webhook payload." },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Malformed webhook payload." }, { status: 400 });
       }
       const eventType = typeof eventPayload?.type === "string" ? eventPayload.type : "";
       const eventObject = eventPayload?.data?.object ?? {};
       const isInvoiceEvent = eventType.startsWith("invoice.");
       const providerSubscriptionId = isInvoiceEvent
-        ? typeof eventObject.subscription === "string"
-          ? eventObject.subscription
-          : ""
-        : typeof eventObject.id === "string"
-          ? eventObject.id
-          : "";
+        ? (typeof eventObject.subscription === "string" ? eventObject.subscription : "")
+        : (typeof eventObject.id === "string" ? eventObject.id : "");
       const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
         deps.audit("commercial.billing.webhook", "payments", {
@@ -6734,21 +5546,11 @@ export async function handleAgenticPaymentsRoutes(
           applied: false,
           reason: "billing_flag_off",
         });
-        return Response.json({
-          code: "FAILURE_COMMERCIAL_FLAG_OFF",
-          applied: false,
-          reason: "billing_flag_off",
-        });
+        return Response.json({ code: "FAILURE_COMMERCIAL_FLAG_OFF", applied: false, reason: "billing_flag_off" });
       }
       const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Billing is not configured (Stripe).",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing is not configured (Stripe)." }, { status: 503 });
       }
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
@@ -6758,25 +5560,13 @@ export async function handleAgenticPaymentsRoutes(
         await ensureSubscriptionSchema(subs.db);
         await ensureBillingPolicySchema(policy.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       let policyValue;
       try {
         policyValue = await policy.getPolicy();
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const KNOWN_TYPES = new Set([
         "customer.subscription.created",
@@ -6800,21 +5590,11 @@ export async function handleAgenticPaymentsRoutes(
           ) {
             provider = null;
           } else {
-            return Response.json(
-              {
-                code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-                error: "Billing subscription verification unavailable.",
-              },
-              { status: 503 },
-            );
+            return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing subscription verification unavailable." }, { status: 503 });
           }
         }
       }
-      const webhookEvent: BillingWebhookEvent = {
-        type: eventType,
-        providerSubscriptionId,
-        provider,
-      };
+      const webhookEvent: BillingWebhookEvent = { type: eventType, providerSubscriptionId, provider };
       const result = await applyBillingWebhookEvent({
         verified: true,
         event: webhookEvent,
@@ -6840,17 +5620,13 @@ export async function handleAgenticPaymentsRoutes(
           "subscription-change",
         );
       }
-      return Response.json({
-        code: "SUCCESS_BILLING_WEBHOOK_APPLIED",
+      return Response.json({ code: "SUCCESS_BILLING_WEBHOOK_APPLIED", 
         applied: result.applied,
         reason: result.reason,
         subscriptionId: result.subscription?.id ?? null,
       });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -6859,46 +5635,25 @@ export async function handleAgenticPaymentsRoutes(
   // as the refund policy routes). POST validates a partial update (invalid → 400) and audits.
   // Values not yet edited by an operator are the PROPOSED seed values pending owner approval —
   // the GET response says so rather than claiming approval.
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.billingPolicy) &&
-    (request.method === "GET" || request.method === "POST")
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.billingPolicy) && (request.method === "GET" || request.method === "POST")) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only a store operator may read or set billing policy.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only a store operator may read or set billing policy." }, { status: 403 });
       }
       const policy = requireBillingPolicy();
       if (policy instanceof Response) return policy;
       try {
         await ensureBillingPolicySchema(policy.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       if (request.method === "GET") {
         const policyValue = await policy.getPolicy();
-        return Response.json({
-          code: "SUCCESS_BILLING_POLICY_READ",
+        return Response.json({ code: "SUCCESS_BILLING_POLICY_READ", 
           policy: policyValue,
-          seedNote:
-            "Values not yet edited by an operator are PROPOSED seed values pending owner approval.",
+          seedNote: "Values not yet edited by an operator are PROPOSED seed values pending owner approval.",
         });
       }
       const body = (await request.json().catch(() => ({}))) as unknown;
@@ -6908,13 +5663,7 @@ export async function handleAgenticPaymentsRoutes(
       } catch (err: any) {
         // Issue #3357: a catalog-coded discount failure renders from the catalog.
         if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
       const updated = await policy.updatePolicy(partial);
       // Issue #3357: the discount change is audited with code + message + login
@@ -6956,10 +5705,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       return Response.json({ code: "SUCCESS_BILLING_POLICY_UPDATED", policy: updated });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -6999,24 +5745,17 @@ export async function handleAgenticPaymentsRoutes(
       message: `[payments] commercial.channel failed: ${err instanceof Error ? err.message : "unknown error"}`,
       error: err instanceof Error ? err.message : "unknown error",
     });
-    return new Response(
-      JSON.stringify({
-        error: codedMessage("FAILURE_UNEXPECTED_ERROR"),
-        code: "FAILURE_UNEXPECTED_ERROR",
-      }),
-      {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      },
-    );
+    return new Response(JSON.stringify({ error: codedMessage("FAILURE_UNEXPECTED_ERROR"), code: "FAILURE_UNEXPECTED_ERROR" }), {
+      status: 500,
+      headers: { "content-type": "application/json" },
+    });
   };
 
   const channelClientFor = (
     config: NonNullable<ReturnType<typeof getCfpayConfig>>,
   ): CfpayChannelClient => ({
     createCheckout: (input) => cfpayA2AOperation(config, "/a2a/payments", "checkout.create", input),
-    getStatus: (requestId) =>
-      cfpayA2AOperation(config, "/a2a/payments", "checkout.status", { requestId }),
+    getStatus: (requestId) => cfpayA2AOperation(config, "/a2a/payments", "checkout.status", { requestId }),
     fulfil: (requestId, paymentIntentId) =>
       cfpayA2AOperation(config, "/a2a/payments", "checkout.fulfil", { requestId, paymentIntentId }),
     listPayments: (limit) => cfpayA2AOperation(config, "/a2a/payments", "payments.list", { limit }),
@@ -7028,10 +5767,7 @@ export async function handleAgenticPaymentsRoutes(
     if (!config) {
       return new Response(
         JSON.stringify({
-          error: codedMessage(
-            "FAILURE_CHANNEL_NOT_CONFIGURED",
-            "cfpay A2A token is not configured",
-          ),
+          error: codedMessage("FAILURE_CHANNEL_NOT_CONFIGURED", "cfpay A2A token is not configured"),
           code: "FAILURE_CHANNEL_NOT_CONFIGURED",
         }),
         { status: 503, headers: { "content-type": "application/json" } },
@@ -7076,16 +5812,10 @@ export async function handleAgenticPaymentsRoutes(
     }
   };
 
-  const requireChannelMonetization = async (): Promise<Response | null> => {
+const requireChannelMonetization = async (): Promise<Response | null> => {
     const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
     if (!flagOn) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_FORBIDDEN",
-          error: "monetization flag is OFF; cfpay channel purchases are disabled.",
-        },
-        { status: 403 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; cfpay channel purchases are disabled." }, { status: 403 });
     }
     return null;
   };
@@ -7093,30 +5823,20 @@ export async function handleAgenticPaymentsRoutes(
   // POST /payments/agentic/commercial/channel/checkout — mint.
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.channelCheckout) && request.method === "POST") {
     const login = request.headers.get("x-user-login");
-    if (!login)
-      return new Response(JSON.stringify({ error: "Not authenticated." }), {
-        status: 401,
-        headers: { "content-type": "application/json" },
-      });
+    if (!login) return new Response(JSON.stringify({ error: "Not authenticated." }), { status: 401, headers: { "content-type": "application/json" } });
     const flagError = await requireChannelMonetization();
     if (flagError) return flagError;
     const configOrError = requireChannelConfig();
     if (configOrError instanceof Response) return configOrError;
     try {
-      const body = (await request.json().catch(() => null)) as {
-        family?: unknown;
-        email?: unknown;
-      } | null;
+      const body = (await request.json().catch(() => null)) as { family?: unknown; email?: unknown } | null;
       const store = createCommercialAdapter(deps.env as { AGENT_DB?: unknown });
       const subs = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
       const policyAdapter = createBillingPolicyAdapter(deps.env as { AGENT_DB?: unknown });
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!store || !subs || !policyAdapter || !catalogue || !drafts) {
-        return new Response(JSON.stringify({ error: "Store is not available." }), {
-          status: 503,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
       await ensureCommercialSchema(store.db);
       await ensureSubscriptionSchema(subs.db);
@@ -7161,19 +5881,13 @@ export async function handleAgenticPaymentsRoutes(
   // POST /payments/agentic/commercial/channel/purchase — confirm (HITL).
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.channelPurchase) && request.method === "POST") {
     const login = request.headers.get("x-user-login");
-    if (!login)
-      return new Response(JSON.stringify({ error: "Not authenticated." }), {
-        status: 401,
-        headers: { "content-type": "application/json" },
-      });
+    if (!login) return new Response(JSON.stringify({ error: "Not authenticated." }), { status: 401, headers: { "content-type": "application/json" } });
     const flagError = await requireChannelMonetization();
     if (flagError) return flagError;
     const configOrError = requireChannelConfig();
     if (configOrError instanceof Response) return configOrError;
     try {
-      const body = (await request.json().catch(() => null)) as {
-        channelRequestId?: unknown;
-      } | null;
+      const body = (await request.json().catch(() => null)) as { channelRequestId?: unknown } | null;
       const channelRequestId =
         typeof body?.channelRequestId === "string" && body.channelRequestId.trim()
           ? body.channelRequestId.trim()
@@ -7184,10 +5898,7 @@ export async function handleAgenticPaymentsRoutes(
       const subs = createSubscriptionAdapter(deps.env as { AGENT_DB?: unknown });
       const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!store || !subs || !drafts) {
-        return new Response(JSON.stringify({ error: "Store is not available." }), {
-          status: 503,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
       await ensureCommercialSchema(store.db);
       await ensureSubscriptionSchema(subs.db);
@@ -7202,11 +5913,7 @@ export async function handleAgenticPaymentsRoutes(
       );
       const existing = await store.getAccount(login);
       if (!existing) {
-        await store.upsertAccount({
-          userId: login,
-          tenantId: resolveEffectiveTenantId(identity.tenantId, login),
-          tier: "Free",
-        });
+        await store.upsertAccount({ userId: login, tenantId: resolveEffectiveTenantId(identity.tenantId, login), tier: "Free" });
       }
       const result = await confirmChannelPurchase(
         {
@@ -7241,25 +5948,15 @@ export async function handleAgenticPaymentsRoutes(
   // GET /payments/agentic/commercial/channel/purchases?userId= — read, not flag-gated.
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.channelPurchases) && request.method === "GET") {
     const login = request.headers.get("x-user-login");
-    if (!login)
-      return new Response(JSON.stringify({ error: "Not authenticated." }), {
-        status: 401,
-        headers: { "content-type": "application/json" },
-      });
+    if (!login) return new Response(JSON.stringify({ error: "Not authenticated." }), { status: 401, headers: { "content-type": "application/json" } });
     const targetUser = url.searchParams.get("userId") ?? login;
     if (!canAccessAccount(login, targetUser)) {
-      return new Response(JSON.stringify({ error: "Forbidden." }), {
-        status: 403,
-        headers: { "content-type": "application/json" },
-      });
+      return new Response(JSON.stringify({ error: "Forbidden." }), { status: 403, headers: { "content-type": "application/json" } });
     }
     try {
       const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!drafts) {
-        return new Response(JSON.stringify({ error: "Store is not available." }), {
-          status: 503,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
       await ensureChannelSchema(drafts.db);
       const purchases = await drafts.listByUser(targetUser);
@@ -7275,26 +5972,16 @@ export async function handleAgenticPaymentsRoutes(
   // POST /payments/agentic/commercial/channel/reconcile — operator-only, not flag-gated.
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.channelReconcile) && request.method === "POST") {
     const login = request.headers.get("x-user-login");
-    if (!login)
-      return new Response(JSON.stringify({ error: "Not authenticated." }), {
-        status: 401,
-        headers: { "content-type": "application/json" },
-      });
+    if (!login) return new Response(JSON.stringify({ error: "Not authenticated." }), { status: 401, headers: { "content-type": "application/json" } });
     if (!isStoreOperator(login)) {
-      return new Response(JSON.stringify({ error: "Forbidden." }), {
-        status: 403,
-        headers: { "content-type": "application/json" },
-      });
+      return new Response(JSON.stringify({ error: "Forbidden." }), { status: 403, headers: { "content-type": "application/json" } });
     }
     const configOrError = requireChannelConfig();
     if (configOrError instanceof Response) return configOrError;
     try {
       const drafts = createChannelDraftAdapter(deps.env as { AGENT_DB?: unknown });
       if (!drafts) {
-        return new Response(JSON.stringify({ error: "Store is not available." }), {
-          status: 503,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Store is not available." }), { status: 503, headers: { "content-type": "application/json" } });
       }
       await ensureChannelSchema(drafts.db);
       const result = await reconcileChannel({ drafts, cfpay: channelClientFor(configOrError) });
@@ -7350,21 +6037,11 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionCancel) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as { userId?: unknown };
       const targetUser = typeof body.userId === "string" && body.userId ? body.userId : login;
       if (targetUser !== login && !isStoreOperator(login)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only the subscriber or a store operator may cancel.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only the subscriber or a store operator may cancel." }, { status: 403 });
       }
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
@@ -7387,8 +6064,7 @@ export async function handleAgenticPaymentsRoutes(
       const unexpired = (await subs.listSubscriptions(targetUser)).filter(
         (s) => s.status === "active" && s.periodEndMs > nowMs,
       );
-      const inScope =
-        tenantScope === "resolved" ? unexpired.filter((s) => s.tenantId === tenantId) : unexpired;
+      const inScope = tenantScope === "resolved" ? unexpired.filter((s) => s.tenantId === tenantId) : unexpired;
       // Issue #2662: read-only policy read; any failure falls back to
       // period_end (fail-safe toward preserving access).
       let downgradeTiming: "period_end" | "immediate" = "period_end";
@@ -7437,10 +6113,7 @@ export async function handleAgenticPaymentsRoutes(
       if (bundleAdapter) {
         await ensureProductBundleSchema(bundleAdapter.db);
         liveBundlePurchases = (await bundleAdapter.listBundlePurchases(targetUser)).filter(
-          (p) =>
-            p.status === "active" &&
-            p.periodEndMs > nowMs &&
-            (tenantScope === "unresolved" || p.tenantId === tenantId),
+          (p) => p.status === "active" && p.periodEndMs > nowMs && (tenantScope === "unresolved" || p.tenantId === tenantId),
         );
       }
       if (verified.length === 0 && liveBundlePurchases.length === 0) {
@@ -7451,8 +6124,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json(
           {
             code: "FAILURE_SUBSCRIPTION_CANCEL_NONE_ACTIVE",
-            message: resolveOutcome("FAILURE_SUBSCRIPTION_CANCEL_NONE_ACTIVE").entry!
-              .businessMessage,
+            message: resolveOutcome("FAILURE_SUBSCRIPTION_CANCEL_NONE_ACTIVE").entry!.businessMessage,
             retryable: false,
             canceled: [],
             remaining,
@@ -7474,9 +6146,7 @@ export async function handleAgenticPaymentsRoutes(
               : await subs.cancelSubscription(row.id, nowMs);
           if (one) canceled.push(one);
         }
-        canceled.sort(
-          (a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-        );
+        canceled.sort((a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       } else {
         const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
         if (!billing) {
@@ -7484,8 +6154,7 @@ export async function handleAgenticPaymentsRoutes(
           return Response.json(
             {
               code: "FAILURE_SUBSCRIPTION_CANCEL_NOT_CONFIGURED",
-              message: resolveOutcome("FAILURE_SUBSCRIPTION_CANCEL_NOT_CONFIGURED").entry!
-                .businessMessage,
+              message: resolveOutcome("FAILURE_SUBSCRIPTION_CANCEL_NOT_CONFIGURED").entry!.businessMessage,
               retryable: false,
               canceled: [],
               remaining,
@@ -7573,8 +6242,7 @@ export async function handleAgenticPaymentsRoutes(
           }
         }
       }
-      const accessThroughMs =
-        canceled.length > 0 ? Math.max(...canceled.map((s) => s.periodEndMs)) : null;
+      const accessThroughMs = canceled.length > 0 ? Math.max(...canceled.map((s) => s.periodEndMs)) : null;
       const cancelCode =
         downgradeTiming === "immediate"
           ? "SUCCESS_SUBSCRIPTION_CANCELED_IMMEDIATE"
@@ -7604,9 +6272,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({
         userId: targetUser,
-        ...(downgradeTiming === "immediate"
-          ? { code: "SUCCESS_SUBSCRIPTION_CANCELED_IMMEDIATE" }
-          : { code: "SUCCESS_SUBSCRIPTION_CANCELED_PERIOD_END" }),
+        ...(downgradeTiming === "immediate" ? { code: "SUCCESS_SUBSCRIPTION_CANCELED_IMMEDIATE" } : { code: "SUCCESS_SUBSCRIPTION_CANCELED_PERIOD_END" }),
         message: cancelMessage,
         canceled,
         remaining,
@@ -7640,49 +6306,22 @@ export async function handleAgenticPaymentsRoutes(
   // unexpired; plan exists and is active; price operator-mapped;
   // provider price differs. Provider failure changes nothing locally
   // (provider update runs before the local write).
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingChangePlan) &&
-    request.method === "POST"
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.subscriptionBillingChangePlan) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "monetization flag is OFF; plan changes are disabled.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; plan changes are disabled." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        subscriptionId?: unknown;
-        planId?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { subscriptionId?: unknown; planId?: unknown };
       const subscriptionId = typeof body.subscriptionId === "string" ? body.subscriptionId : "";
       const planId = typeof body.planId === "string" ? body.planId : "";
-      if (!subscriptionId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "subscriptionId is required." },
-          { status: 400 },
-        );
-      if (!planId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." },
-          { status: 400 },
-        );
+      if (!subscriptionId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "subscriptionId is required." }, { status: 400 });
+      if (!planId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "planId is required." }, { status: 400 });
       const subs = requireSubs();
       if (subs instanceof Response) return subs;
       const store = requireStore();
@@ -7694,42 +6333,20 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureBillingPolicySchema(billingPolicyAdapter.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const billingPolicy = await billingPolicyAdapter.getPolicy();
       const billing = createBillingPorts(deps.env as unknown as BillingEnv, true);
       if (!billing) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Billing plan change is not configured (Stripe).",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Billing plan change is not configured (Stripe)." }, { status: 503 });
       }
       const existingRow = await subs.getSubscription(subscriptionId);
-      if (!existingRow)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No subscription ${subscriptionId}.` },
-          { status: 404 },
-        );
+      if (!existingRow) return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No subscription ${subscriptionId}.` }, { status: 404 });
       const beforeAccount = await store.getAccount(existingRow.userId);
       const beforeSubscriptions = await subs.listSubscriptions(existingRow.userId);
       let changed;
       try {
-        changed = await changeBillingPlanPrice({
-          billing,
-          subs,
-          policy: billingPolicy,
-          subscriptionId,
-          planId,
-        });
+        changed = await changeBillingPlanPrice({ billing, subs, policy: billingPolicy, subscriptionId, planId });
       } catch (err: any) {
         // #5606 (G-3): typed failures render from the catalog;
         // anything else logs server-side and answers the generic code.
@@ -7743,13 +6360,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       const afterAccount = await store.getAccount(changed.record.userId);
       const afterSubscriptions = await subs.listSubscriptions(changed.record.userId);
-      const transition = resolveTierTransition(
-        beforeAccount,
-        beforeSubscriptions,
-        afterAccount,
-        afterSubscriptions,
-        Date.now(),
-      );
+      const transition = resolveTierTransition(beforeAccount, beforeSubscriptions, afterAccount, afterSubscriptions, Date.now());
       deps.audit("commercial.subscription.plan_changed", "payments", {
         subscriptionId: changed.record.id,
         userId: changed.record.userId,
@@ -7760,17 +6371,13 @@ export async function handleAgenticPaymentsRoutes(
         previousEffectiveTier: transition.previousEffectiveTier,
         newEffectiveTier: transition.newEffectiveTier,
       });
-      return Response.json({
-        code: "SUCCESS_SUBSCRIPTION_PLAN_CHANGED",
+      return Response.json({ code: "SUCCESS_SUBSCRIPTION_PLAN_CHANGED", 
         subscription: changed.record,
         fromPlanId: changed.fromPlanId,
         prorationBehavior: changed.prorationBehavior,
       });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -7780,24 +6387,10 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       const userId = url.searchParams.get("userId") ?? "";
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!userId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." },
-          { status: 400 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!userId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." }, { status: 400 });
       if (!canAccessAccount(login, userId)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: only the subscriber or a store operator may read a subscription.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only the subscriber or a store operator may read a subscription." }, { status: 403 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -7827,20 +6420,9 @@ export async function handleAgenticPaymentsRoutes(
       } catch {
         // Keep empty (see above).
       }
-      return Response.json({
-        code: "SUCCESS_SUBSCRIPTION_READ",
-        userId,
-        effectiveTier,
-        current,
-        subscriptions,
-        bundlePurchases,
-        bundleEntitlements,
-      });
+      return Response.json({ code: "SUCCESS_SUBSCRIPTION_READ", userId, effectiveTier, current, subscriptions, bundlePurchases, bundleEntitlements });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -7875,11 +6457,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.pricing) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const monetizationEnabled = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       let prices: Record<string, number> = { ...PROPOSED_SEED_PRICES };
       try {
@@ -7923,8 +6501,7 @@ export async function handleAgenticPaymentsRoutes(
       } catch {
         // Unavailable: keep null (see above).
       }
-      return Response.json({
-        code: "SUCCESS_PRICING_READ",
+      return Response.json({ code: "SUCCESS_PRICING_READ", 
         monetizationEnabled,
         prices,
         topUpLimits,
@@ -7933,10 +6510,7 @@ export async function handleAgenticPaymentsRoutes(
         failurePolicy: NATIVE_PAYMENT_DISCLOSURE,
       });
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read pricing." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read pricing." }, { status: 500 });
     }
   }
 
@@ -7954,34 +6528,19 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!login) {
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+        return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       }
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "Price catalogue unavailable: AGENT_DB is not bound.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       const entries = await catalogue.getAllPrices();
       return Response.json({ code: "SUCCESS_PRICES_LISTED", entries });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -7998,10 +6557,7 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as {
         family?: unknown;
@@ -8010,24 +6566,12 @@ export async function handleAgenticPaymentsRoutes(
       };
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "Price catalogue unavailable: AGENT_DB is not bound.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       try {
         await ensurePriceCatalogueSchema(catalogue.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       // #2547: a price write lands as PROPOSED (setPrice clears
       // any prior approval). Approval is a separate, explicit
@@ -8036,21 +6580,14 @@ export async function handleAgenticPaymentsRoutes(
       // approver — the body cannot name a different approver.
       if (body.approvalStatus !== undefined && body.approvalStatus !== "approved") {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error:
-              'approvalStatus must be "approved" when present: use a price write to return an entry to proposed.',
-          },
+          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: 'approvalStatus must be "approved" when present: use a price write to return an entry to proposed.' },
           { status: 400 },
         );
       }
       let entry = null;
       if (body.priceUSD !== undefined) {
         entry = await catalogue.setPrice({ family: body.family, priceUSD: body.priceUSD });
-        deps.audit("commercial.price.set", "payments", {
-          family: entry.family,
-          priceUSD: entry.priceUSD,
-        });
+        deps.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
       }
       if (body.approvalStatus === "approved") {
         entry = await catalogue.approvePrice({ family: body.family, approverId: login });
@@ -8063,11 +6600,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       if (!entry) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error:
-              "Nothing to do: provide priceUSD to set a price or approvalStatus approved to approve one.",
-          },
+          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Nothing to do: provide priceUSD to set a price or approvalStatus approved to approve one." },
           { status: 400 },
         );
       }
@@ -8092,10 +6625,7 @@ export async function handleAgenticPaymentsRoutes(
   // for the holder's segment; a move onto a superseded, future, expired, deactivated, or
   // unapproved version refuses (409), as does a move across products. A move onto the version
   // already held is a no-op success ({ moved: false }). Runs and credits are untouched.
-  if (
-    request.method === "POST" &&
-    matchCatalogRoute(commercialRouteById("subscriptionMove"), path)
-  ) {
+  if (request.method === "POST" && matchCatalogRoute(commercialRouteById("subscriptionMove"), path)) {
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
@@ -8105,15 +6635,10 @@ export async function handleAgenticPaymentsRoutes(
         commercialRouteById("subscriptionMove"),
         path,
       );
-      const body = (await request.json().catch(() => ({}))) as {
-        toVersionId?: unknown;
-        reason?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { toVersionId?: unknown; reason?: unknown };
       const toVersionId = typeof body.toVersionId === "string" ? body.toVersionId.trim() : "";
-      if (!subscriptionId)
-        return Response.json({ error: "subscriptionId is required." }, { status: 400 });
-      if (!toVersionId)
-        return Response.json({ error: "toVersionId is required." }, { status: 400 });
+      if (!subscriptionId) return Response.json({ error: "subscriptionId is required." }, { status: 400 });
+      if (!toVersionId) return Response.json({ error: "toVersionId is required." }, { status: 400 });
       const reason = typeof body.reason === "string" ? body.reason : null;
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -8126,13 +6651,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const result = await moveSubscriptionToVersion({
         subs,
@@ -8144,7 +6663,9 @@ export async function handleAgenticPaymentsRoutes(
         reason,
         // Issue #5605 (G-2): the planId update + audit-row pair
         // runs as one D1 batch unit (AGENT_DB bound here).
-        batch: createD1BatchRunner((deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database),
+        batch: createD1BatchRunner(
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+        ),
       });
       deps.audit("commercial.product.move", "payments", {
         userId: result.subscription.userId,
@@ -8185,10 +6706,7 @@ export async function handleAgenticPaymentsRoutes(
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
       const { userId } = extractCatalogParams(commercialRouteById("accountSegment"), path);
-      const body = (await request.json().catch(() => ({}))) as {
-        segment?: unknown;
-        reason?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { segment?: unknown; reason?: unknown };
       const segment = typeof body.segment === "string" ? body.segment.trim() : "";
       if (!userId) return Response.json({ error: "userId is required." }, { status: 400 });
       if (!segment) return Response.json({ error: "segment is required." }, { status: 400 });
@@ -8204,13 +6722,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const result = await setAccountSegment({
         store,
@@ -8292,8 +6804,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.products) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -8313,10 +6824,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       return Response.json({ products: withVersions });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -8327,8 +6835,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.products) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -8344,13 +6851,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const product = await products.createProduct(body);
       deps.audit("commercial.product.created", "payments", {
@@ -8445,8 +6946,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.offer) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
         trigger?: unknown;
         family?: unknown;
@@ -8456,10 +6956,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         trigger = assertOfferTrigger(body.trigger);
       } catch {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Unknown offer trigger." },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Unknown offer trigger." }, { status: 400 });
       }
       if (trigger === "ambient") {
         return Response.json(
@@ -8468,22 +6965,13 @@ export async function handleAgenticPaymentsRoutes(
         );
       }
       if (typeof body.family !== "string" || !body.family) {
-        return Response.json(
-          { error: `family is required for trigger ${trigger}.` },
-          { status: 400 },
-        );
+        return Response.json({ error: `family is required for trigger ${trigger}.` }, { status: 400 });
       }
       let family: PriceFamily;
       try {
         family = assertPriceFamily(body.family);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: `Invalid price family: ${String(body.family)}.`,
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: `Invalid price family: ${String(body.family)}.` }, { status: 400 });
       }
       const runRequestId =
         typeof body.runRequestId === "string" && body.runRequestId ? body.runRequestId : undefined;
@@ -8532,21 +7020,14 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.offerCompare) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const familyParam = url.searchParams.get("family") ?? undefined;
       let family: PriceFamily | undefined;
       if (familyParam !== undefined) {
         try {
           family = assertPriceFamily(familyParam);
         } catch {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-              error: `Invalid price family: ${familyParam}.`,
-            },
-            { status: 400 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: `Invalid price family: ${familyParam}.` }, { status: 400 });
         }
       }
       const ports = await bindOfferPorts();
@@ -8583,12 +7064,8 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.offerDismiss) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
-      const body = (await request.json().catch(() => ({}))) as {
-        trigger?: unknown;
-        family?: unknown;
-      };
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      const body = (await request.json().catch(() => ({}))) as { trigger?: unknown; family?: unknown };
       let trigger: OfferTrigger;
       try {
         trigger = assertOfferTrigger(body.trigger);
@@ -8631,12 +7108,7 @@ export async function handleAgenticPaymentsRoutes(
         code: dismissed.code,
         message: dismissed.businessMessage,
       });
-      await suppressions.setSuppression({
-        login,
-        trigger,
-        suppressedUntilMs,
-        dismissedAtMs: nowMs,
-      });
+      await suppressions.setSuppression({ login, trigger, suppressedUntilMs, dismissedAtMs: nowMs });
       return Response.json({ suppressedUntilMs });
     } catch (err: any) {
       if (err instanceof BusinessError) return codedOutcomeResponse(err.code);
@@ -8654,8 +7126,7 @@ export async function handleAgenticPaymentsRoutes(
   if (request.method === "POST" && matchCatalogRoute(commercialRouteById("productRank"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -8689,13 +7160,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const existing = await products.getProduct(productId);
       if (!existing) return Response.json({ error: `No product ${productId}.` }, { status: 404 });
@@ -8712,10 +7177,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({ product: updated });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -8727,8 +7189,7 @@ export async function handleAgenticPaymentsRoutes(
   if (request.method === "GET" && matchCatalogRoute(commercialRouteById("productVersions"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -8745,10 +7206,7 @@ export async function handleAgenticPaymentsRoutes(
       const versions = await loadProductVersions(product, subs, catalogue, packs, segment);
       return Response.json({ product, versions });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -8761,14 +7219,10 @@ export async function handleAgenticPaymentsRoutes(
   // version. The Free baseline (prod-free) carries no versions
   // and refuses. A pack version's terms are (runs, price) —
   // never derived from a per-run price.
-  if (
-    request.method === "POST" &&
-    matchCatalogRoute(commercialRouteById("productVersions"), path)
-  ) {
+  if (request.method === "POST" && matchCatalogRoute(commercialRouteById("productVersions"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -8776,10 +7230,7 @@ export async function handleAgenticPaymentsRoutes(
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
       const priceUSD = body.priceUSD;
       if (typeof priceUSD !== "number" || !Number.isFinite(priceUSD) || priceUSD < 0) {
-        return Response.json(
-          { error: "priceUSD must be a finite non-negative number." },
-          { status: 400 },
-        );
+        return Response.json({ error: "priceUSD must be a finite non-negative number." }, { status: 400 });
       }
       const products = requireProducts();
       if (products instanceof Response) return products;
@@ -8792,22 +7243,13 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const product = await products.getProduct(productId);
       if (!product) return Response.json({ error: `No product ${productId}.` }, { status: 404 });
       if (product.id === FREE_PRODUCT_ID) {
         return Response.json(
-          {
-            error:
-              "The Free baseline carries no versions: it is a read-only baseline, never purchasable.",
-          },
+          { error: "The Free baseline carries no versions: it is a read-only baseline, never purchasable." },
           { status: 409 },
         );
       }
@@ -8821,16 +7263,9 @@ export async function handleAgenticPaymentsRoutes(
         try {
           await ensureRunsPackSchema(packs.versions.db);
         } catch (err: any) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-              error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
         }
-        const segment =
-          typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
+        const segment = typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
         const version = await packs.versions.createVersion({
           productId: product.id,
           segment,
@@ -8856,43 +7291,22 @@ export async function handleAgenticPaymentsRoutes(
       }
       const includedRuns = body.includedRuns;
       if (typeof includedRuns !== "number" || !Number.isInteger(includedRuns) || includedRuns < 0) {
-        return Response.json(
-          { error: "includedRuns must be a non-negative integer." },
-          { status: 400 },
-        );
+        return Response.json({ error: "includedRuns must be a non-negative integer." }, { status: 400 });
       }
       const trialDays = body.trialDays ?? null;
-      if (
-        trialDays !== null &&
-        (typeof trialDays !== "number" || !Number.isInteger(trialDays) || trialDays < 0)
-      ) {
-        return Response.json(
-          { error: "trialDays must be null or a non-negative integer." },
-          { status: 400 },
-        );
+      if (trialDays !== null && (typeof trialDays !== "number" || !Number.isInteger(trialDays) || trialDays < 0)) {
+        return Response.json({ error: "trialDays must be null or a non-negative integer." }, { status: 400 });
       }
-      const segment =
-        typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
+      const segment = typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
       const effectiveFromMs =
-        body.effectiveFromMs === undefined || body.effectiveFromMs === null
-          ? Date.now()
-          : body.effectiveFromMs;
-      if (
-        typeof effectiveFromMs !== "number" ||
-        !Number.isFinite(effectiveFromMs) ||
-        effectiveFromMs < 0
-      ) {
-        return Response.json(
-          { error: "effectiveFromMs must be a non-negative epoch-ms number." },
-          { status: 400 },
-        );
+        body.effectiveFromMs === undefined || body.effectiveFromMs === null ? Date.now() : body.effectiveFromMs;
+      if (typeof effectiveFromMs !== "number" || !Number.isFinite(effectiveFromMs) || effectiveFromMs < 0) {
+        return Response.json({ error: "effectiveFromMs must be a non-negative epoch-ms number." }, { status: 400 });
       }
       const effectiveToMs = body.effectiveToMs ?? null;
       if (
         effectiveToMs !== null &&
-        (typeof effectiveToMs !== "number" ||
-          !Number.isFinite(effectiveToMs) ||
-          effectiveToMs <= effectiveFromMs)
+        (typeof effectiveToMs !== "number" || !Number.isFinite(effectiveToMs) || effectiveToMs <= effectiveFromMs)
       ) {
         return Response.json(
           { error: "effectiveToMs must be an epoch-ms number after effectiveFromMs when present." },
@@ -8901,18 +7315,12 @@ export async function handleAgenticPaymentsRoutes(
       }
       const billingPeriod = body.billingPeriod ?? null;
       if (billingPeriod !== null && billingPeriod !== "monthly" && billingPeriod !== "annual") {
-        return Response.json(
-          { error: 'billingPeriod must be "monthly" or "annual" when present.' },
-          { status: 400 },
-        );
+        return Response.json({ error: 'billingPeriod must be "monthly" or "annual" when present.' }, { status: 400 });
       }
       let featuresJson: string | null = null;
       if (body.features !== undefined && body.features !== null) {
         if (!Array.isArray(body.features) || body.features.some((f) => typeof f !== "string")) {
-          return Response.json(
-            { error: "features must be an array of strings when present." },
-            { status: 400 },
-          );
+          return Response.json({ error: "features must be an array of strings when present." }, { status: 400 });
         }
         featuresJson = JSON.stringify(body.features);
       }
@@ -8922,22 +7330,12 @@ export async function handleAgenticPaymentsRoutes(
           : typeof body.stripePriceId === "string" && body.stripePriceId.trim()
             ? body.stripePriceId.trim()
             : null;
-      if (
-        body.stripePriceId !== undefined &&
-        body.stripePriceId !== null &&
-        typeof body.stripePriceId !== "string"
-      ) {
-        return Response.json(
-          { error: "stripePriceId must be a string when present." },
-          { status: 400 },
-        );
+      if (body.stripePriceId !== undefined && body.stripePriceId !== null && typeof body.stripePriceId !== "string") {
+        return Response.json({ error: "stripePriceId must be a string when present." }, { status: 400 });
       }
       if (product.kind !== "subscription") {
         return Response.json(
-          {
-            error:
-              "Per-run product versions are catalogue versions: create them via the catalogue versions route.",
-          },
+          { error: "Per-run product versions are catalogue versions: create them via the catalogue versions route." },
           { status: 400 },
         );
       }
@@ -8985,8 +7383,7 @@ export async function handleAgenticPaymentsRoutes(
   if (request.method === "POST" && matchCatalogRoute(commercialRouteById("versionApprove"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9015,20 +7412,11 @@ export async function handleAgenticPaymentsRoutes(
         try {
           await ensureRunsPackSchema(packs.versions.db);
         } catch (err: any) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-              error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
         }
         const existing = await packs.versions.getVersion(versionId);
         if (!existing || existing.productId !== productId) {
-          return Response.json(
-            { error: `No version ${versionId} for product ${productId}.` },
-            { status: 404 },
-          );
+          return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
         }
         const version = await packs.versions.approveVersion(versionId, login);
         deps.audit("commercial.runs_pack.version.approved", "payments", {
@@ -9041,10 +7429,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       const existing = await subs.getPlan(versionId);
       if (!existing || existing.productId !== productId) {
-        return Response.json(
-          { error: `No version ${versionId} for product ${productId}.` },
-          { status: 404 },
-        );
+        return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
       }
       const plan = await subs.approvePlan(versionId, login);
       const approved = resolveOutcome("SUCCESS_PLAN_APPROVED");
@@ -9055,12 +7440,7 @@ export async function handleAgenticPaymentsRoutes(
         planId: plan.id,
         approvedBy: login,
       });
-      return Response.json({
-        plan,
-        code: approved.code,
-        message: approved.businessMessage,
-        retryable: approved.entry?.retryable ?? false,
-      });
+      return Response.json({ plan, code: approved.code, message: approved.businessMessage, retryable: approved.entry?.retryable ?? false });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
       // anything else logs server-side and answers the generic code.
@@ -9078,14 +7458,10 @@ export async function handleAgenticPaymentsRoutes(
   // (operator only) — deactivate a version: blocks NEW
   // purchases only; holders ride to period end or plan change.
   // Mirrors POST /plans/deactivate exactly.
-  if (
-    request.method === "POST" &&
-    matchCatalogRoute(commercialRouteById("versionDeactivate"), path)
-  ) {
+  if (request.method === "POST" && matchCatalogRoute(commercialRouteById("versionDeactivate"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9112,20 +7488,11 @@ export async function handleAgenticPaymentsRoutes(
         try {
           await ensureRunsPackSchema(packs.versions.db);
         } catch (err: any) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-              error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
         }
         const existing = await packs.versions.getVersion(versionId);
         if (!existing || existing.productId !== productId) {
-          return Response.json(
-            { error: `No version ${versionId} for product ${productId}.` },
-            { status: 404 },
-          );
+          return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
         }
         const version = await packs.versions.deactivateVersion(versionId);
         deps.audit("commercial.runs_pack.version.deactivated", "payments", {
@@ -9136,10 +7503,7 @@ export async function handleAgenticPaymentsRoutes(
       }
       const existing = await subs.getPlan(versionId);
       if (!existing || existing.productId !== productId) {
-        return Response.json(
-          { error: `No version ${versionId} for product ${productId}.` },
-          { status: 404 },
-        );
+        return Response.json({ error: `No version ${versionId} for product ${productId}.` }, { status: 404 });
       }
       const plan = await subs.deactivatePlan(versionId);
       deps.audit("commercial.plan.deactivated", "payments", { planId: plan.id });
@@ -9165,8 +7529,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.catalogueVersions) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9176,28 +7539,19 @@ export async function handleAgenticPaymentsRoutes(
       if (products instanceof Response) return products;
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
-        return Response.json(
-          { error: "Price catalogue unavailable: AGENT_DB is not bound." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       const product = await products.getProduct(productId);
       if (!product) return Response.json({ error: `No product ${productId}.` }, { status: 404 });
       if (product.kind !== "per_run") {
-        return Response.json(
-          { error: "Catalogue versions exist for per-run products only." },
-          { status: 400 },
-        );
+        return Response.json({ error: "Catalogue versions exist for per-run products only." }, { status: 400 });
       }
       const family = familyForProductId(product.id);
       const segment = url.searchParams.get("segment") ?? undefined;
       const versions = family ? await catalogue.listVersions(family, segment) : [];
       return Response.json({ product, versions });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -9211,8 +7565,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.catalogueVersions) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9223,43 +7576,22 @@ export async function handleAgenticPaymentsRoutes(
         // too — the catalogue validator, not the per-run one.
         family = assertCataloguePriceFamily(body.family);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
       const priceUSD = body.priceUSD;
       if (typeof priceUSD !== "number" || !Number.isFinite(priceUSD) || priceUSD < 0) {
-        return Response.json(
-          { error: "priceUSD must be a finite non-negative number." },
-          { status: 400 },
-        );
+        return Response.json({ error: "priceUSD must be a finite non-negative number." }, { status: 400 });
       }
-      const segment =
-        typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
+      const segment = typeof body.segment === "string" && body.segment.trim() ? body.segment.trim() : "default";
       const effectiveFromMs =
-        body.effectiveFromMs === undefined || body.effectiveFromMs === null
-          ? Date.now()
-          : body.effectiveFromMs;
-      if (
-        typeof effectiveFromMs !== "number" ||
-        !Number.isFinite(effectiveFromMs) ||
-        effectiveFromMs < 0
-      ) {
-        return Response.json(
-          { error: "effectiveFromMs must be a non-negative epoch-ms number." },
-          { status: 400 },
-        );
+        body.effectiveFromMs === undefined || body.effectiveFromMs === null ? Date.now() : body.effectiveFromMs;
+      if (typeof effectiveFromMs !== "number" || !Number.isFinite(effectiveFromMs) || effectiveFromMs < 0) {
+        return Response.json({ error: "effectiveFromMs must be a non-negative epoch-ms number." }, { status: 400 });
       }
       const effectiveToMs = body.effectiveToMs ?? null;
       if (
         effectiveToMs !== null &&
-        (typeof effectiveToMs !== "number" ||
-          !Number.isFinite(effectiveToMs) ||
-          effectiveToMs <= effectiveFromMs)
+        (typeof effectiveToMs !== "number" || !Number.isFinite(effectiveToMs) || effectiveToMs <= effectiveFromMs)
       ) {
         return Response.json(
           { error: "effectiveToMs must be an epoch-ms number after effectiveFromMs when present." },
@@ -9268,33 +7600,15 @@ export async function handleAgenticPaymentsRoutes(
       }
       const catalogue = createPriceCatalogueAdapter(deps.env as { AGENT_DB?: unknown });
       if (!catalogue) {
-        return Response.json(
-          { error: "Price catalogue unavailable: AGENT_DB is not bound." },
-          { status: 503 },
-        );
+        return Response.json({ error: "Price catalogue unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       try {
         await ensurePriceCatalogueSchema(catalogue.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
-      const entry = await catalogue.createVersion({
-        family,
-        priceUSD,
-        segment,
-        effectiveFromMs,
-        effectiveToMs,
-      });
-      deps.audit("commercial.price.set", "payments", {
-        family: entry.family,
-        priceUSD: entry.priceUSD,
-      });
+      const entry = await catalogue.createVersion({ family, priceUSD, segment, effectiveFromMs, effectiveToMs });
+      deps.audit("commercial.price.set", "payments", { family: entry.family, priceUSD: entry.priceUSD });
       return Response.json({ entry });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -9321,14 +7635,10 @@ export async function handleAgenticPaymentsRoutes(
   // are recorded and counted, never fatal. Audited
   // commercial.product.bulk_move (real runs only — a dry run
   // is a read and writes nothing).
-  if (
-    request.method === "POST" &&
-    matchCatalogRoute(commercialRouteById("productBulkMove"), path)
-  ) {
+  if (request.method === "POST" && matchCatalogRoute(commercialRouteById("productBulkMove"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9336,13 +7646,7 @@ export async function handleAgenticPaymentsRoutes(
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
       if (!reason) {
-        return Response.json(
-          {
-            error:
-              "reason is required: a bulk move is an explicit operator action with an audit trail.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ error: "reason is required: a bulk move is an explicit operator action with an audit trail." }, { status: 400 });
       }
       const segmentScope =
         body.segmentScope === undefined || body.segmentScope === null
@@ -9350,11 +7654,7 @@ export async function handleAgenticPaymentsRoutes(
           : typeof body.segmentScope === "string" && body.segmentScope.trim()
             ? body.segmentScope.trim()
             : null;
-      if (
-        body.segmentScope !== undefined &&
-        body.segmentScope !== null &&
-        typeof body.segmentScope !== "string"
-      ) {
+      if (body.segmentScope !== undefined && body.segmentScope !== null && typeof body.segmentScope !== "string") {
         return Response.json({ error: "segmentScope must be a string or null." }, { status: 400 });
       }
       const dryRun = body.dryRun === true;
@@ -9363,10 +7663,7 @@ export async function handleAgenticPaymentsRoutes(
           ? body.resumeBulkMoveId.trim()
           : undefined;
       const limit = body.limit === undefined || body.limit === null ? undefined : body.limit;
-      if (
-        limit !== undefined &&
-        (typeof limit !== "number" || !Number.isInteger(limit) || limit <= 0)
-      ) {
+      if (limit !== undefined && (typeof limit !== "number" || !Number.isInteger(limit) || limit <= 0)) {
         return Response.json({ error: "limit must be a positive integer." }, { status: 400 });
       }
       const store = requireStore();
@@ -9380,13 +7677,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureProductSchema(products.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const result = await runBulkMove({
         subs,
@@ -9402,7 +7693,9 @@ export async function handleAgenticPaymentsRoutes(
         // Issue #5605 (G-2): forwarded to each per-customer
         // move so each customer's pair runs as one D1 batch unit
         // (AGENT_DB bound here).
-        batch: createD1BatchRunner((deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database),
+        batch: createD1BatchRunner(
+          (deps.env as { AGENT_DB?: unknown }).AGENT_DB as D1Database,
+        ),
       });
       if (!dryRun && result.bulkMove) {
         deps.audit("commercial.product.bulk_move", "payments", {
@@ -9435,14 +7728,10 @@ export async function handleAgenticPaymentsRoutes(
   // GET /payments/agentic/commercial/products/:productId/bulk-moves
   // (operator only) — the bulk-move summaries for one product,
   // newest first.
-  if (
-    request.method === "GET" &&
-    matchCatalogRoute(commercialRouteById("productBulkMoves"), path)
-  ) {
+  if (request.method === "GET" && matchCatalogRoute(commercialRouteById("productBulkMoves"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9454,10 +7743,7 @@ export async function handleAgenticPaymentsRoutes(
       const bulkMoves = await products.listBulkMoves(productId);
       return Response.json({ bulkMoves });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -9465,14 +7751,10 @@ export async function handleAgenticPaymentsRoutes(
   // (operator only) — one bulk-move summary plus its
   // per-customer move rows (the audit that answers "who moved,
   // from what, to what").
-  if (
-    request.method === "GET" &&
-    matchCatalogRoute(commercialRouteById("productBulkMoveDetail"), path)
-  ) {
+  if (request.method === "GET" && matchCatalogRoute(commercialRouteById("productBulkMoveDetail"), path)) {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
@@ -9484,18 +7766,12 @@ export async function handleAgenticPaymentsRoutes(
       if (products instanceof Response) return products;
       const bulkMove = await products.getBulkMove(bulkMoveId);
       if (!bulkMove || bulkMove.productId !== productId) {
-        return Response.json(
-          { error: `No bulk move ${bulkMoveId} for product ${productId}.` },
-          { status: 404 },
-        );
+        return Response.json({ error: `No bulk move ${bulkMoveId} for product ${productId}.` }, { status: 404 });
       }
       const moves = await products.listMovesForBulkMove(bulkMoveId);
       return Response.json({ bulkMove, moves });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -9521,29 +7797,17 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       let operators: EffectiveOperatorEntry[];
       try {
         operators = await listEffectiveOperators();
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       return Response.json({ code: "SUCCESS_OPERATORS_LISTED", operators });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -9551,30 +7815,18 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { login?: unknown };
       let target: string;
       try {
         target = assertOperatorLogin(body.login);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
       if (envOperators.has(target)) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_CONFLICT",
-            error: `Login ${target} is already an env-managed operator: env operators are managed via dashboard, not via the UI. Run platform bootstrap initialize to migrate env operators to memberships.`,
-          },
+          { code: "FAILURE_COMMERCIAL_CONFLICT", error: `Login ${target} is already an env-managed operator: env operators are managed via dashboard, not via the UI. Run platform bootstrap initialize to migrate env operators to memberships.` },
           { status: 409 },
         );
       }
@@ -9588,44 +7840,21 @@ export async function handleAgenticPaymentsRoutes(
         deps.storeOperatorAliasKv === undefined &&
         (deps.env as unknown as Record<string, unknown>).AGENT_DB === undefined
       ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "Operator membership store unavailable: AGENT_DB is not bound.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Operator membership store unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       const aliasKv = deps.storeOperatorAliasKv ?? wiredAliasKv(deps.env);
-      const membershipStore = deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
+      const membershipStore =
+        deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: granting store-operator requires a wired session identity.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: granting store-operator requires a wired session identity." }, { status: 403 });
       }
       const targetId = await lookupInternalUserIdByLogin(aliasKv, target);
       if (targetId === null) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: `Login ${target} has no wired identity: the user must sign in once before they can be granted store-operator.`,
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: `Login ${target} has no wired identity: the user must sign in once before they can be granted store-operator.` }, { status: 400 });
       }
       if (targetId === callerId) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: you cannot grant store-operator to yourself.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: you cannot grant store-operator to yourself." }, { status: 403 });
       }
       const targetMemberships = await membershipStore.getMembershipsByUser(targetId);
       const liveBinding = findLiveStoreOperatorBinding(targetMemberships, tenantId, nowMs);
@@ -9650,13 +7879,7 @@ export async function handleAgenticPaymentsRoutes(
         try {
           await ensureStoreOperatorsSchema(adapter.db);
         } catch (err: any) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-              error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
         }
         const existing = await adapter.listOperators();
         const already = existing.find((entry) => entry.login === target);
@@ -9673,26 +7896,12 @@ export async function handleAgenticPaymentsRoutes(
       });
       if (!granted.ok) {
         if (granted.code === "GRANT_DENIED") {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_FORBIDDEN",
-              error: "Forbidden: granting store-operator requires a tenant-admin.",
-            },
-            { status: 403 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: granting store-operator requires a tenant-admin." }, { status: 403 });
         }
-        return Response.json(
-          { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-          { status: 500 },
-        );
+        return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
       }
       const minted = granted.membership.roleBindings.find((b) => b.role === "store-operator");
-      deps.audit("commercial.operator.added", "payments", {
-        operatorLogin: target,
-        operatorInternalUserId: targetId,
-        addedBy: login,
-        via: "membership",
-      });
+      deps.audit("commercial.operator.added", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: "membership" });
       // #6151 S1: the grant changes the target's PDP decisions —
       // drop their cached context facts so the next load
       // re-resolves. Best-effort; never fails the grant. (This
@@ -9727,23 +7936,14 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { login?: unknown };
       let target: string;
       try {
         target = assertOperatorLogin(body.login);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
       // #6180 — remove revokes a store-operator membership through
       // the role-grants machinery, and deletes a store row when one
@@ -9756,25 +7956,14 @@ export async function handleAgenticPaymentsRoutes(
         deps.storeOperatorAliasKv === undefined &&
         (deps.env as unknown as Record<string, unknown>).AGENT_DB === undefined
       ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "Operator membership store unavailable: AGENT_DB is not bound.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "Operator membership store unavailable: AGENT_DB is not bound." }, { status: 503 });
       }
       const aliasKv = deps.storeOperatorAliasKv ?? wiredAliasKv(deps.env);
-      const membershipStore = deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
+      const membershipStore =
+        deps.storeOperatorMembershipStore ?? wiredMembershipStore(deps.env);
       const callerId = login === null ? null : await lookupInternalUserIdByLogin(aliasKv, login);
       if (login === null || callerId === null) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: revoking store-operator requires a wired session identity.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: revoking store-operator requires a wired session identity." }, { status: 403 });
       }
       const grantDecision = await canGrantRole(membershipStore, {
         granterInternalUserId: callerId,
@@ -9784,13 +7973,7 @@ export async function handleAgenticPaymentsRoutes(
         nowMs,
       });
       if (grantDecision.decision === "deny") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: revoking store-operator requires a tenant-admin.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: revoking store-operator requires a tenant-admin." }, { status: 403 });
       }
       const targetId = await lookupInternalUserIdByLogin(aliasKv, target);
       const targetMemberships =
@@ -9810,22 +7993,13 @@ export async function handleAgenticPaymentsRoutes(
           await ensureStoreOperatorsSchema(adapter.db);
           storeEntries = await adapter.listOperators();
         } catch (err: any) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-              error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
         }
       }
       const hasStoreRow = storeEntries.some((entry) => entry.login === target);
       if (!bindingToRemove && !hasStoreRow) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_NOT_FOUND",
-            error: `No store-operator membership and no store operator row for login ${target}.`,
-          },
+          { code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No store-operator membership and no store operator row for login ${target}.` },
           { status: 404 },
         );
       }
@@ -9857,33 +8031,20 @@ export async function handleAgenticPaymentsRoutes(
       }
       if (otherHolders === 0) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_CONFLICT",
-            error:
-              "Refusing to remove the last effective operator: the system must never reach zero operators through the UI.",
-          },
+          { code: "FAILURE_COMMERCIAL_CONFLICT", error: "Refusing to remove the last effective operator: the system must never reach zero operators through the UI." },
           { status: 409 },
         );
       }
       if (hasStoreRow && adapter) {
         const removed = await adapter.removeOperator({ login: target });
         if (!removed) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_NOT_FOUND",
-              error: `No store operator row for login ${target}.`,
-            },
-            { status: 404 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No store operator row for login ${target}.` }, { status: 404 });
         }
       }
       if (bindingToRemove) {
         const result = removeRoleBinding(bindingToRemove.membership, bindingToRemove.bindingIndex);
         if (!result.ok) {
-          return Response.json(
-            { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-            { status: 500 },
-          );
+          return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
         }
         if (result.emptied) {
           await membershipStore.revokeMembership(bindingToRemove.membership.membershipId, nowMs);
@@ -9891,12 +8052,7 @@ export async function handleAgenticPaymentsRoutes(
           await membershipStore.put(result.membership);
         }
       }
-      deps.audit("commercial.operator.removed", "payments", {
-        operatorLogin: target,
-        operatorInternalUserId: targetId,
-        addedBy: login,
-        via: bindingToRemove ? "membership" : "store",
-      });
+      deps.audit("commercial.operator.removed", "payments", { operatorLogin: target, operatorInternalUserId: targetId, addedBy: login, via: bindingToRemove ? "membership" : "store" });
       return Response.json({ code: "SUCCESS_OPERATOR_REMOVED", removed: target });
     } catch (err: any) {
       // #5606 (G-3): typed failures render from the catalog;
@@ -9929,35 +8085,20 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refunds) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const flag = await requireRefundFlag();
       if (flag) return flag;
       const body = (await request.json().catch(() => ({}))) as {
-        kind?: unknown;
-        originalPaymentRef?: unknown;
-        amountUSD?: unknown;
-        reason?: unknown;
-        originalAmountUSD?: unknown;
-        originalPaidAtMs?: unknown;
-        rail?: unknown;
-        family?: unknown;
+        kind?: unknown; originalPaymentRef?: unknown; amountUSD?: unknown; reason?: unknown;
+        originalAmountUSD?: unknown; originalPaidAtMs?: unknown;
+        rail?: unknown; family?: unknown;
       };
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       // Issue #5227: the bundle refund decision is made — bundles
       // ARE refundable under the decided policy (30-day window,
@@ -10049,60 +8190,28 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refundsApprove) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const flag = await requireRefundFlag();
       if (flag) return flag;
-      const body = (await request.json().catch(() => ({}))) as {
-        refundId?: unknown;
-        decision?: unknown;
-        note?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { refundId?: unknown; decision?: unknown; note?: unknown };
       const refundId = typeof body.refundId === "string" ? body.refundId : "";
-      if (!refundId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "refundId is required." },
-          { status: 400 },
-        );
+      if (!refundId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "refundId is required." }, { status: 400 });
       if (body.decision !== "approve" && body.decision !== "deny") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "decision must be approve or deny.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "decision must be approve or deny." }, { status: 400 });
       }
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const record = await decideRefund(
         { refundStore: ports.store },
-        {
-          refundId,
-          decision: body.decision,
-          approverLogin: login,
-          note: typeof body.note === "string" ? body.note : undefined,
-        },
+        { refundId, decision: body.decision, approverLogin: login, note: typeof body.note === "string" ? body.note : undefined },
       );
       deps.audit("commercial.refund.decided", "payments", {
         refundId: record.id,
@@ -10130,46 +8239,23 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refundsExecute) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const flagOn = await createFeatureFlagPort(deps.env).isEnabled("monetization");
       if (!flagOn) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "monetization flag is OFF; refunds are disabled.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "monetization flag is OFF; refunds are disabled." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as { refundId?: unknown };
       const refundId = typeof body.refundId === "string" ? body.refundId : "";
-      if (!refundId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "refundId is required." },
-          { status: 400 },
-        );
+      if (!refundId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "refundId is required." }, { status: 400 });
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
@@ -10179,21 +8265,11 @@ export async function handleAgenticPaymentsRoutes(
       if (ensured) return ensured;
       const gateway = {
         executeRefund: async (params: {
-          transactionId: string;
-          amount: number;
-          gateway: "stripe";
-          gatewayRef: string;
-          userLogin: string;
-          reason: string;
+          transactionId: string; amount: number; gateway: "stripe"; gatewayRef: string; userLogin: string; reason: string;
         }) => {
           const service = new PaymentGatewayService(deps.env);
           const res = await service.executeRefund(params);
-          return {
-            success: res.success,
-            refundId: res.refundId,
-            amountRefunded: res.amountRefunded,
-            message: res.message,
-          };
+          return { success: res.success, refundId: res.refundId, amountRefunded: res.amountRefunded, message: res.message };
         },
       };
       // Issue #2522: tier-change audit — executeRefund may revoke
@@ -10203,9 +8279,7 @@ export async function handleAgenticPaymentsRoutes(
       const refundBefore = await ports.store.getRefund(refundId);
       const refundUserId = refundBefore?.userId ?? null;
       const refundBeforeAccount = refundUserId ? await store.getAccount(refundUserId) : null;
-      const refundBeforeSubscriptions = refundUserId
-        ? await subs.listSubscriptions(refundUserId)
-        : [];
+      const refundBeforeSubscriptions = refundUserId ? await subs.listSubscriptions(refundUserId) : [];
       // Issue #2204 follow-up: composite resolver — the subscription
       // resolver OR the pay-per-run resolver over the native ledger
       // (charge row, card rail only; null when unresolvable, so an
@@ -10225,7 +8299,9 @@ export async function handleAgenticPaymentsRoutes(
         await ensureNativeLedgerSchema(nativeLedger.db);
       }
       const subscriptionResolver = createSubscriptionPaymentResolver(subs);
-      const payPerRunResolver = nativeLedger ? createPayPerRunPaymentResolver(nativeLedger) : null;
+      const payPerRunResolver = nativeLedger
+        ? createPayPerRunPaymentResolver(nativeLedger)
+        : null;
       const bundleStore = createProductBundleAdapter(deps.env as { AGENT_DB?: unknown });
       if (bundleStore) {
         await ensureProductBundleSchema(bundleStore.db);
@@ -10263,9 +8339,8 @@ export async function handleAgenticPaymentsRoutes(
                 if (await native.findRow(runRequestId, "credit")) return true;
               }
               const sessionId = cfpayLedgerSessionId(runRequestId);
-              return (await getWorkerSafeOrm().transactions.findMany()).some(
-                (t) => t.sessionId === sessionId && t.action === "credit" && isCfpayLedgerRow(t),
-              );
+              return (await getWorkerSafeOrm().transactions.findMany())
+                .some((t) => t.sessionId === sessionId && t.action === "credit" && isCfpayLedgerRow(t));
             },
           },
           gateway,
@@ -10327,40 +8402,20 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refunds) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const refundId = url.searchParams.get("refundId") ?? "";
       if (refundId) {
         const record = await ports.store.getRefund(refundId);
-        if (!record)
-          return Response.json(
-            { code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No refund ${refundId}.` },
-            { status: 404 },
-          );
+        if (!record) return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: `No refund ${refundId}.` }, { status: 404 });
         if (record.userId !== login && !isStoreOperator(login)) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_FORBIDDEN",
-              error: "Forbidden: only the refund owner or a store operator may read a refund.",
-            },
-            { status: 403 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: only the refund owner or a store operator may read a refund." }, { status: 403 });
         }
         return Response.json({ code: "SUCCESS_REFUND_READ", refund: record });
       }
@@ -10369,10 +8424,7 @@ export async function handleAgenticPaymentsRoutes(
       const refunds = await ports.store.listRefunds(target);
       return Response.json({ code: "SUCCESS_REFUNDS_LISTED", refunds });
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read refunds." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read refunds." }, { status: 500 });
     }
   }
 
@@ -10385,43 +8437,19 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refundPolicy) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const policy = await ports.policy.getPolicy();
-      if (!policy)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Refund policy is not configured.",
-          },
-          { status: 503 },
-        );
-      return Response.json({
-        code: "SUCCESS_REFUND_POLICY_READ",
-        policy,
-        disclosure: REFUND_POLICY_COPY,
-      });
+      if (!policy) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Refund policy is not configured." }, { status: 503 });
+      return Response.json({ code: "SUCCESS_REFUND_POLICY_READ", policy, disclosure: REFUND_POLICY_COPY });
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read refund policy." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to read refund policy." }, { status: 500 });
     }
   }
 
@@ -10430,29 +8458,16 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refundPolicy) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
       try {
@@ -10460,19 +8475,10 @@ export async function handleAgenticPaymentsRoutes(
         deps.audit("commercial.refund.policy.set", "payments", { policy });
         return Response.json({ code: "SUCCESS_REFUND_POLICY_UPDATED", policy });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to set refund policy." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to set refund policy." }, { status: 500 });
     }
   }
 
@@ -10488,48 +8494,23 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.refundPolicyApprove) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: store operator required." }, { status: 403 });
       }
       const ports = requireRefunds();
       if (ports instanceof Response) return ports;
       try {
         await ensureRefundSchema(ports.store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        kind?: unknown;
-        approved?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { kind?: unknown; approved?: unknown };
       if (body.kind !== "subscription" && body.kind !== "pay_per_run" && body.kind !== "bundle") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "kind must be subscription, pay_per_run, or bundle.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "kind must be subscription, pay_per_run, or bundle." }, { status: 400 });
       }
       if (typeof body.approved !== "boolean") {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "approved must be a boolean." },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "approved must be a boolean." }, { status: 400 });
       }
       try {
         const policy = await ports.policy.setKindApproval(body.kind, body.approved, login);
@@ -10541,19 +8522,10 @@ export async function handleAgenticPaymentsRoutes(
         });
         return Response.json({ code: "SUCCESS_REFUND_POLICY_APPROVED", policy });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to set refund policy approval." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to set refund policy approval." }, { status: 500 });
     }
   }
 
@@ -10591,30 +8563,15 @@ export async function handleAgenticPaymentsRoutes(
   // four-condition rule the gate applies. Crypto is paid ONLY when
   // the facilitator verifies the supplied proof for this run's amount
   // and recipient (and the claimed payer matches, when supplied).
-  if (
-    path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.submissionCheckPayment) &&
-    request.method === "POST"
-  ) {
+  if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.submissionCheckPayment) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        runRequestId?: unknown;
-        sessionId?: unknown;
-        family?: unknown;
-        paymentProof?: unknown;
-        payer?: unknown;
+        runRequestId?: unknown; sessionId?: unknown; family?: unknown; paymentProof?: unknown; payer?: unknown;
       };
       const runRequestId = typeof body.runRequestId === "string" ? body.runRequestId : "";
-      if (!runRequestId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "runRequestId is required." },
-          { status: 400 },
-        );
+      if (!runRequestId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "runRequestId is required." }, { status: 400 });
       const asString = (v: unknown): string | undefined =>
         typeof v === "string" && v.length > 0 ? v : undefined;
       if (
@@ -10623,13 +8580,7 @@ export async function handleAgenticPaymentsRoutes(
         (body.paymentProof !== undefined && typeof body.paymentProof !== "string") ||
         (body.payer !== undefined && typeof body.payer !== "string")
       ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "sessionId, family, paymentProof, and payer must be strings when supplied.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "sessionId, family, paymentProof, and payer must be strings when supplied." }, { status: 400 });
       }
       // Issue #2137 + #4606 (strict unknown-to-404 check-payment):
       // the verified session login must own the submission being
@@ -10645,51 +8596,23 @@ export async function handleAgenticPaymentsRoutes(
       try {
         await ensureCommercialSchema(ownershipStore.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       let ownershipSubmission;
       try {
         ownershipSubmission = await ownershipStore.getPaidSubmission(runRequestId);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       if (!ownershipSubmission) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_NOT_FOUND", error: "Submission not found." },
-          { status: 404 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_NOT_FOUND", error: "Submission not found." }, { status: 404 });
       }
       if (ownershipSubmission.userId !== login) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_FORBIDDEN",
-            error: "Forbidden: this submission belongs to another user.",
-          },
-          { status: 403 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: this submission belongs to another user." }, { status: 403 });
       }
       const envRecord = deps.env as unknown as Record<string, unknown>;
       const ports = createCheckoutPorts(deps.env as unknown as CheckoutEnv);
-      if (!ports)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Payment verification is temporarily unavailable.",
-          },
-          { status: 503 },
-        );
+      if (!ports) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
       // Resolve the card session + family from the checkout_created
       // audit trail when the caller did not supply a session id.
       let sessionId = asString(body.sessionId);
@@ -10699,8 +8622,7 @@ export async function handleAgenticPaymentsRoutes(
           const orm = getWorkerSafeOrm() as unknown as {
             events?: { findMany?: (args: unknown) => Array<{ payload?: unknown }> };
           };
-          const rows =
-            orm.events?.findMany?.({ where: { type: "payment.checkout_created" } }) ?? [];
+          const rows = orm.events?.findMany?.({ where: { type: "payment.checkout_created" } }) ?? [];
           for (let i = rows.length - 1; i >= 0; i -= 1) {
             const raw = (rows[i] as { payload?: unknown }).payload;
             let payload: Record<string, unknown> = {};
@@ -10737,26 +8659,13 @@ export async function handleAgenticPaymentsRoutes(
         }
       };
       const deliver = async (
-        proof: {
-          sessionId?: string;
-          paymentIntentId?: string;
-          paymentProof?: string;
-          payer?: string;
-        },
+        proof: { sessionId?: string; paymentIntentId?: string; paymentProof?: string; payer?: string },
         state: string,
         rail: "stripe" | "x402",
       ) => {
         const binding = deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
         if (!binding || typeof binding.get !== "function") {
-          return Response.json({
-            code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-            runRequestId,
-            paid: true,
-            delivered: false,
-            state,
-            paymentUrl: null,
-            rail,
-          });
+          return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", runRequestId, paid: true, delivered: false, state, paymentUrl: null, rail });
         }
         try {
           const host: PaymentWorkflowHost = {
@@ -10764,11 +8673,7 @@ export async function handleAgenticPaymentsRoutes(
               const started = await startPaymentWorkflowViaBinding(binding, params as never);
               return { id: started.workflowId };
             },
-            sendWorkflowEvent: async (
-              _bindingName: string,
-              workflowId: string,
-              event: { type: string; payload: unknown },
-            ) => {
+            sendWorkflowEvent: async (_bindingName: string, workflowId: string, event: { type: string; payload: unknown }) => {
               const instance = await binding.get(workflowId);
               if (!instance || typeof instance.sendEvent !== "function") {
                 throw new Error("Workflow binding cannot deliver events.");
@@ -10777,46 +8682,16 @@ export async function handleAgenticPaymentsRoutes(
             },
           };
           await deliverPaymentVerifiedViaHost(host, runRequestId, proof);
-          return Response.json({
-            code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-            runRequestId,
-            paid: true,
-            delivered: true,
-            state,
-            paymentUrl: null,
-            rail,
-          });
+          return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", runRequestId, paid: true, delivered: true, state, paymentUrl: null, rail });
         } catch {
-          return Response.json({
-            code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-            runRequestId,
-            paid: true,
-            delivered: false,
-            state,
-            paymentUrl: null,
-            rail,
-          });
+          return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", runRequestId, paid: true, delivered: false, state, paymentUrl: null, rail });
         }
       };
       // Card path: a session id is known (caller-supplied or audited).
       if (sessionId) {
-        if (!ports.card)
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+        if (!ports.card) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         const price = await resolvePrice();
-        if (price === null)
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+        if (price === null) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         let evidence;
         try {
           evidence = await ports.card.retrieveCardSession({ sessionId });
@@ -10827,13 +8702,7 @@ export async function handleAgenticPaymentsRoutes(
           if (isCheckoutPortGuardError(err)) {
             return codedOutcomeResponse(err.outcomeCode);
           }
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         }
         const paid =
           evidence.status === "complete" &&
@@ -10843,13 +8712,9 @@ export async function handleAgenticPaymentsRoutes(
         if (!paid) {
           // Unpaid: present the native checkoutUrl when Stripe still
           // serves one (open session); never invent a link.
-          return Response.json({
-            code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-            runRequestId,
-            paid: false,
-            state: evidence.status || "unknown",
-            paymentUrl: evidence.checkoutUrl ?? null,
-            rail: "stripe",
+          return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", 
+            runRequestId, paid: false, state: evidence.status || "unknown",
+            paymentUrl: evidence.checkoutUrl ?? null, rail: "stripe",
           });
         }
         return deliver(
@@ -10861,29 +8726,12 @@ export async function handleAgenticPaymentsRoutes(
       // Crypto path: the caller supplies a payment proof to verify.
       const paymentProof = asString(body.paymentProof);
       if (paymentProof) {
-        if (!ports.x402)
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+        if (!ports.x402) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         const price = await resolvePrice();
-        if (price === null)
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+        if (price === null) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         let verdict;
         try {
-          verdict = await ports.x402.verifyCryptoPayment({
-            paymentProof,
-            expectedAmountUSD: price,
-          });
+          verdict = await ports.x402.verifyCryptoPayment({ paymentProof, expectedAmountUSD: price });
         } catch (err) {
           // #3573: a guard failure (timeout / breaker open) maps to its
           // catalog-coded 503; any other verification failure is the
@@ -10891,27 +8739,20 @@ export async function handleAgenticPaymentsRoutes(
           if (isCheckoutPortGuardError(err)) {
             return codedOutcomeResponse(err.outcomeCode);
           }
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-              error: "Payment verification is temporarily unavailable.",
-            },
-            { status: 503 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Payment verification is temporarily unavailable." }, { status: 503 });
         }
         const payer = asString(body.payer);
         const paid = verdict.verified && (!payer || verdict.payer === payer);
         if (!paid) {
-          return Response.json({
-            code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-            runRequestId,
-            paid: false,
-            state: "unverified",
-            paymentUrl: null,
-            rail: "x402",
+          return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", 
+            runRequestId, paid: false, state: "unverified", paymentUrl: null, rail: "x402",
           });
         }
-        return deliver({ paymentProof, payer: verdict.payer ?? payer }, "verified", "x402");
+        return deliver(
+          { paymentProof, payer: verdict.payer ?? payer },
+          "verified",
+          "x402",
+        );
       }
       // Informational path: nothing verifiable was supplied. For the
       // x402-only configuration, present the 402 challenge flow (no
@@ -10926,38 +8767,22 @@ export async function handleAgenticPaymentsRoutes(
               ? (envRecord.X402_NETWORK as string)
               : "base-sepolia",
         });
-        return Response.json({
-          code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-          runRequestId,
-          paid: false,
-          state: "awaiting_proof",
-          paymentUrl: null,
-          rail: "x402",
+        return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", 
+          runRequestId, paid: false, state: "awaiting_proof", paymentUrl: null, rail: "x402",
           challengeFlow: {
             network: network.x402Network,
             ...(price !== null ? { amountUSD: price } : {}),
             currency: "USDC",
-            recipient:
-              typeof envRecord.X402_RECIPIENT_ADDRESS === "string"
-                ? envRecord.X402_RECIPIENT_ADDRESS
-                : undefined,
+            recipient: typeof envRecord.X402_RECIPIENT_ADDRESS === "string" ? envRecord.X402_RECIPIENT_ADDRESS : undefined,
             note: "Crypto payments have no link: complete the 402 payment with your wallet or agent, then verify with your payment proof.",
           },
         });
       }
-      return Response.json({
-        code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED",
-        runRequestId,
-        paid: false,
-        state: "checkout_not_found",
-        paymentUrl: null,
-        rail: "stripe",
+      return Response.json({ code: "SUCCESS_SUBMISSION_PAYMENT_CHECKED", 
+        runRequestId, paid: false, state: "checkout_not_found", paymentUrl: null, rail: "stripe",
       });
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to check payment." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to check payment." }, { status: 500 });
     }
   }
 
@@ -10972,17 +8797,9 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.goalCommand) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        jobId?: unknown;
-        goalKind?: unknown;
-        direction?: unknown;
-        symbols?: unknown;
-        tenantId?: unknown;
+        jobId?: unknown; goalKind?: unknown; direction?: unknown; symbols?: unknown; tenantId?: unknown;
       };
       const jobId = typeof body.jobId === "string" ? body.jobId : "";
       const goalKind = typeof body.goalKind === "string" ? body.goalKind : "";
@@ -10991,27 +8808,10 @@ export async function handleAgenticPaymentsRoutes(
       const symbols = Array.isArray(body.symbols)
         ? body.symbols.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
         : undefined;
-      if (!jobId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "jobId is required." },
-          { status: 400 },
-        );
-      if (!(goalKind in GOAL_TAXONOMY))
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "goalKind is not a known goal kind.",
-          },
-          { status: 400 },
-        );
+      if (!jobId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "jobId is required." }, { status: 400 });
+      if (!(goalKind in GOAL_TAXONOMY)) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "goalKind is not a known goal kind." }, { status: 400 });
       if (!["bullish", "bearish", "range_bound", "volatile", "unknown"].includes(direction)) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "direction must be bullish, bearish, range_bound, volatile, or unknown.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "direction must be bullish, bearish, range_bound, volatile, or unknown." }, { status: 400 });
       }
       const scenario = buildScenario({
         goalKind: goalKind as keyof typeof GOAL_TAXONOMY,
@@ -11030,10 +8830,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({ code: "SUCCESS_GOAL_COMMAND_BUILT", screenerCommand });
     } catch {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to build goal command." },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: "Failed to build goal command." }, { status: 500 });
     }
   }
 
@@ -11047,28 +8844,18 @@ export async function handleAgenticPaymentsRoutes(
       // here derived state from [] — BudgetGuard saw zero spend.
       // getWorkerSafeOrm is the D1-backed read every sibling
       // ledger route uses.
-      const state = deriveBudgetGuardState(
-        await getWorkerSafeOrm().transactions.findMany(),
-        agentId,
-      );
+      const state = deriveBudgetGuardState(await getWorkerSafeOrm().transactions.findMany(), agentId);
       return Response.json({ code: "SUCCESS_BUDGET_STATE_READ", agentId, state });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
   // Issue #896: PaymentsAgent-origin payments, read back from the ledger.
   if (path.endsWith("/payments/agentic/ledger/payments") && request.method === "GET") {
     try {
-      const rawLimit = Number(
-        url.searchParams.get("limit") ?? COMMERCIAL_DEFAULTS.ledgerPaymentsDefaultLimit,
-      );
-      const limit = Number.isFinite(rawLimit)
-        ? Math.max(1, Math.min(500, Math.floor(rawLimit)))
-        : COMMERCIAL_DEFAULTS.ledgerPaymentsDefaultLimit;
+      const rawLimit = Number(url.searchParams.get("limit") ?? COMMERCIAL_DEFAULTS.ledgerPaymentsDefaultLimit);
+      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, Math.floor(rawLimit))) : COMMERCIAL_DEFAULTS.ledgerPaymentsDefaultLimit;
       // Newest first. createdAt is millisecond-resolution, so two
       // payments recorded in the same millisecond tie on timestamp;
       // Array.sort is stable, which would then return them in
@@ -11079,28 +8866,19 @@ export async function handleAgenticPaymentsRoutes(
         .map((row, index) => ({ row, index }))
         .sort(
           (a, b) =>
-            String(b.row.createdAt).localeCompare(String(a.row.createdAt)) || b.index - a.index,
+            String(b.row.createdAt).localeCompare(String(a.row.createdAt)) ||
+            b.index - a.index
         )
         .slice(0, limit)
         .map(({ row }) => toPaymentRecord(row));
-      return Response.json({
-        code: "SUCCESS_LEDGER_PAYMENTS_LISTED",
-        count: payments.length,
-        payments,
-      });
+      return Response.json({ code: "SUCCESS_LEDGER_PAYMENTS_LISTED", count: payments.length, payments });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
   // Agentic Auto-Approve Limit (HITL threshold)
-  if (
-    path.endsWith("/payments/agentic/auto-approve-limit") ||
-    path.includes("/payments/agentic/auto-approve-limit")
-  ) {
+  if (path.endsWith("/payments/agentic/auto-approve-limit") || path.includes("/payments/agentic/auto-approve-limit")) {
     const paymentService = new ETradeAgenticPaymentService(deps.getOrm?.(), deps.env, sessionId);
     if (request.method === "GET") {
       // #7530: persisted limit is D1-async; a fresh per-request
@@ -11109,19 +8887,12 @@ export async function handleAgenticPaymentsRoutes(
       // #1728: mode "mcp" adopts the MCP status shape (the full
       // wallet status, which carries autoApproveLimitUSD); mode
       // "rest" (legacy) keeps {autoApproveLimitUSD, network}.
-      const walletMode = resolveAgenticRouteMode(
-        universal,
-        deps,
-        "wallet",
-        url.searchParams.get("mode"),
-        "rest",
-      );
+      const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", url.searchParams.get("mode"), "rest");
       if (walletMode === "mcp") {
         const status = await paymentService.getWalletStatus();
         return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", success: true, ...status });
       }
-      return Response.json({
-        code: "SUCCESS_AUTO_APPROVE_LIMIT_READ",
+      return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_READ", 
         autoApproveLimitUSD: paymentService.getAutoApproveLimit(),
         network: deps.env.X402_NETWORK || "base-sepolia",
       });
@@ -11137,34 +8908,20 @@ export async function handleAgenticPaymentsRoutes(
         const walletMode = resolveAgenticRouteMode(universal, deps, "wallet", body.mode, "rest");
         const limit = Number(body.limitUSD !== undefined ? body.limitUSD : body.limit);
         if (isNaN(limit) || limit < 0) {
-          return Response.json(
-            {
-              code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-              error: "Invalid limitUSD. Must be non-negative number.",
-            },
-            { status: 400 },
-          );
+          return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "Invalid limitUSD. Must be non-negative number." }, { status: 400 });
         }
         await paymentService.setAutoApproveLimit(limit);
         deps.audit("agentic_payment.limit_updated", "payments", { limitUSD: limit });
         if (walletMode === "mcp") {
-          return Response.json({
-            code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED",
+          return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", 
             success: true,
             message: `Agentic payment auto-approval limit set to $${limit.toFixed(2)} USD.`,
             autoApproveLimitUSD: limit,
           });
         }
-        return Response.json({
-          code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED",
-          success: true,
-          autoApproveLimitUSD: limit,
-        });
+        return Response.json({ code: "SUCCESS_AUTO_APPROVE_LIMIT_UPDATED", success: true, autoApproveLimitUSD: limit });
       } catch (err: any) {
-        return Response.json(
-          { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-          { status: 500 },
-        );
+        return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
       }
     }
   }
@@ -11182,22 +8939,10 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralBalance) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const userId = url.searchParams.get("userId") ?? "";
-      if (!userId)
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." },
-          { status: 400 },
-        );
-      if (!canAccessAccount(login, userId))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." },
-          { status: 403 },
-        );
+      if (!userId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId is required." }, { status: 400 });
+      if (!canAccessAccount(login, userId)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." }, { status: 403 });
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
@@ -11218,8 +8963,7 @@ export async function handleAgenticPaymentsRoutes(
         { lifecycle, subs },
         { userId, nowMs: Date.now() },
       );
-      return Response.json({
-        code: "SUCCESS_REFERRAL_BALANCE_READ",
+      return Response.json({ code: "SUCCESS_REFERRAL_BALANCE_READ", 
         userId,
         redeemableUSD,
         // #5229: expired credit is surfaced, never silently deducted.
@@ -11245,15 +8989,7 @@ export async function handleAgenticPaymentsRoutes(
         },
       });
     } catch (err: any) {
-      structuredLog.error("agenticPayments.referral_route_failed", {
-        route: path,
-        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
-        error: err?.message || "unknown error",
-      });
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11263,11 +8999,7 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralRules) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
@@ -11289,15 +9021,7 @@ export async function handleAgenticPaymentsRoutes(
         },
       });
     } catch (err: any) {
-      structuredLog.error("agenticPayments.referral_route_failed", {
-        route: path,
-        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
-        error: err?.message || "unknown error",
-      });
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11308,27 +9032,12 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralRules) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!isStoreOperator(login))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." },
-          { status: 403 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." }, { status: 403 });
       const body = (await request.json().catch(() => ({}))) as {
-        earnAmountUSD: unknown;
-        vestingDelayMs: unknown;
-        redemptionScope: unknown;
-        expiryPeriodMs?: unknown;
-        extensionDays?: unknown;
-        referredTrialDays?: unknown;
-        maxExtensionsPerDay?: unknown;
-        maxExtensionsPerMonth?: unknown;
-        referralTrialPlanId?: unknown;
-        shareMessageTemplate?: unknown;
+        earnAmountUSD: unknown; vestingDelayMs: unknown; redemptionScope: unknown; expiryPeriodMs?: unknown;
+        extensionDays?: unknown; referredTrialDays?: unknown; maxExtensionsPerDay?: unknown;
+        maxExtensionsPerMonth?: unknown; referralTrialPlanId?: unknown; shareMessageTemplate?: unknown;
       };
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
@@ -11339,10 +9048,7 @@ export async function handleAgenticPaymentsRoutes(
         rules = await lifecycle.setRules(body);
       } catch (validationErr: any) {
         return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: validationErr?.message ?? "Invalid referral rules.",
-          },
+          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: validationErr?.message ?? "Invalid referral rules." },
           { status: 400 },
         );
       }
@@ -11374,15 +9080,7 @@ export async function handleAgenticPaymentsRoutes(
         },
       });
     } catch (err: any) {
-      structuredLog.error("agenticPayments.referral_route_failed", {
-        route: path,
-        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
-        error: err?.message || "unknown error",
-      });
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11392,33 +9090,13 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralRecordEarn) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!isStoreOperator(login))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." },
-          { status: 403 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." }, { status: 403 });
       const body = (await request.json().catch(() => ({}))) as {
-        referrerUserId?: unknown;
-        referredUserId?: unknown;
-        tenantId?: unknown;
+        referrerUserId?: unknown; referredUserId?: unknown; tenantId?: unknown;
       };
-      if (
-        typeof body.referrerUserId !== "string" ||
-        typeof body.referredUserId !== "string" ||
-        typeof body.tenantId !== "string"
-      ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "referrerUserId, referredUserId, and tenantId are required.",
-          },
-          { status: 400 },
-        );
+      if (typeof body.referrerUserId !== "string" || typeof body.referredUserId !== "string" || typeof body.tenantId !== "string") {
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "referrerUserId, referredUserId, and tenantId are required." }, { status: 400 });
       }
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
@@ -11441,8 +9119,7 @@ export async function handleAgenticPaymentsRoutes(
       // operator can re-grant by re-posting (the grant is
       // idempotent per referred user).
       let extension: Awaited<ReturnType<typeof grantTrialExtension>>["extension"] = null;
-      let extensionOutcome: Awaited<ReturnType<typeof grantTrialExtension>>["outcome"] | null =
-        null;
+      let extensionOutcome: Awaited<ReturnType<typeof grantTrialExtension>>["outcome"] | null = null;
       try {
         const grantSubs = requireSubs();
         if (!(grantSubs instanceof Response)) {
@@ -11479,17 +9156,9 @@ export async function handleAgenticPaymentsRoutes(
           reason: grantErr?.message ?? "unknown error",
         });
       }
-      return Response.json({
-        code: "SUCCESS_REFERRAL_EARNING_RECORDED",
-        earning,
-        extension,
-        extensionOutcome,
-      });
+      return Response.json({ code: "SUCCESS_REFERRAL_EARNING_RECORDED", earning, extension, extensionOutcome });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11506,33 +9175,13 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.referralAttribute) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
-      if (!isStoreOperator(login))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." },
-          { status: 403 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!isStoreOperator(login)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden: operator only." }, { status: 403 });
       const body = (await request.json().catch(() => ({}))) as {
-        referrerUserId?: unknown;
-        referredUserId?: unknown;
-        tenantId?: unknown;
+        referrerUserId?: unknown; referredUserId?: unknown; tenantId?: unknown;
       };
-      if (
-        typeof body.referrerUserId !== "string" ||
-        typeof body.referredUserId !== "string" ||
-        typeof body.tenantId !== "string"
-      ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "referrerUserId, referredUserId, and tenantId are required.",
-          },
-          { status: 400 },
-        );
+      if (typeof body.referrerUserId !== "string" || typeof body.referredUserId !== "string" || typeof body.tenantId !== "string") {
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "referrerUserId, referredUserId, and tenantId are required." }, { status: 400 });
       }
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
@@ -11550,10 +9199,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({ code: "SUCCESS_REFERRAL_ATTRIBUTION_RECORDED", attribution });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11574,21 +9220,12 @@ export async function handleAgenticPaymentsRoutes(
   const requireFreeAccessGrant = async () => {
     const adapter = createFreeAccessGrantAdapter(deps.env as { AGENT_DB?: unknown });
     if (!adapter) {
-      return Response.json(
-        { error: "Free-access grant store unavailable: AGENT_DB is not bound." },
-        { status: 503 },
-      );
+      return Response.json({ error: "Free-access grant store unavailable: AGENT_DB is not bound." }, { status: 503 });
     }
     try {
       await ensureFreeAccessGrantSchema(adapter.db);
     } catch (err: any) {
-      return Response.json(
-        {
-          code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-          error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-        },
-        { status: 503 },
-      );
+      return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
     }
     return adapter;
   };
@@ -11597,16 +9234,12 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.freeAccessGrant) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
       const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        kind?: unknown;
-        expiresAtMs?: unknown;
-        reason?: unknown;
+        userId?: unknown; kind?: unknown; expiresAtMs?: unknown; reason?: unknown;
       };
       const userId = typeof body.userId === "string" ? body.userId.trim() : "";
       if (!userId) return Response.json({ error: "userId is required." }, { status: 400 });
@@ -11617,45 +9250,22 @@ export async function handleAgenticPaymentsRoutes(
       let validated;
       try {
         validated = assertFreeAccessGrantInput(
-          {
-            login: userId,
-            kind: body.kind,
-            expiresAtMs: body.expiresAtMs,
-            reason: body.reason,
-            grantedBy: login,
-          },
+          { login: userId, kind: body.kind, expiresAtMs: body.expiresAtMs, reason: body.reason, grantedBy: login },
           Date.now(),
         );
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
       const store = requireStore();
       if (store instanceof Response) return store;
       try {
         await ensureCommercialSchema(store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const targetAccount = await store.getAccount(userId);
       if (!targetAccount) {
-        return Response.json(
-          {
-            error: `No commercial account for user ${userId}. The operator creates the account first.`,
-          },
-          { status: 400 },
-        );
+        return Response.json({ error: `No commercial account for user ${userId}. The operator creates the account first.` }, { status: 400 });
       }
       const grants = await requireFreeAccessGrant();
       if (grants instanceof Response) return grants;
@@ -11698,15 +9308,11 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.freeAccessRevoke) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       if (!isStoreOperator(login)) {
         return Response.json({ error: "Forbidden: store operator required." }, { status: 403 });
       }
-      const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        reason?: unknown;
-      };
+      const body = (await request.json().catch(() => ({}))) as { userId?: unknown; reason?: unknown };
       const userId = typeof body.userId === "string" ? body.userId.trim() : "";
       if (!userId) return Response.json({ error: "userId is required." }, { status: 400 });
       if (body.reason !== undefined && body.reason !== null && typeof body.reason !== "string") {
@@ -11714,38 +9320,23 @@ export async function handleAgenticPaymentsRoutes(
       }
       // An optional reason rides the audit event only — the row
       // carries no revoke reason.
-      const reason =
-        typeof body.reason === "string" && body.reason.trim() ? body.reason.trim() : undefined;
+      const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim() : undefined;
       const store = requireStore();
       if (store instanceof Response) return store;
       try {
         await ensureCommercialSchema(store.db);
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE"),
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }
       const targetAccount = await store.getAccount(userId);
       if (!targetAccount) {
-        return Response.json(
-          {
-            error: `No commercial account for user ${userId}. The operator creates the account first.`,
-          },
-          { status: 400 },
-        );
+        return Response.json({ error: `No commercial account for user ${userId}. The operator creates the account first.` }, { status: 400 });
       }
       const grants = await requireFreeAccessGrant();
       if (grants instanceof Response) return grants;
       const revoked = await grants.revokeActive(userId, Date.now());
       if (!revoked) {
-        return Response.json(
-          { error: `No active free-access grant for user ${userId}.` },
-          { status: 404 },
-        );
+        return Response.json({ error: `No active free-access grant for user ${userId}.` }, { status: 404 });
       }
       deps.audit("commercial.free_access.revoked", "payments", {
         userId,
@@ -11775,12 +9366,10 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.freeAccess) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
+      if (!login) return Response.json({ error: "Unauthorized: verified login required." }, { status: 401 });
       const userId = url.searchParams.get("userId") ?? "";
       if (!userId) return Response.json({ error: "userId is required." }, { status: 400 });
-      if (!canAccessAccount(login, userId))
-        return Response.json({ error: "Forbidden." }, { status: 403 });
+      if (!canAccessAccount(login, userId)) return Response.json({ error: "Forbidden." }, { status: 403 });
       const grants = await requireFreeAccessGrant();
       if (grants instanceof Response) return grants;
       const nowMs = Date.now();
@@ -11790,10 +9379,7 @@ export async function handleAgenticPaymentsRoutes(
       ]);
       return Response.json({ userId, active, history });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11801,39 +9387,18 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.lifecyclePreferences) && request.method === "GET") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const userId = url.searchParams.get("userId") ?? "";
       const tenantId = url.searchParams.get("tenantId") ?? "";
-      if (!userId || !tenantId)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "userId and tenantId are required.",
-          },
-          { status: 400 },
-        );
-      if (!canAccessAccount(login, userId))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." },
-          { status: 403 },
-        );
+      if (!userId || !tenantId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId and tenantId are required." }, { status: 400 });
+      if (!canAccessAccount(login, userId)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." }, { status: 403 });
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
       if (ensured) return ensured;
-      return Response.json({
-        code: "SUCCESS_LIFECYCLE_PREFERENCES_READ",
-        preferences: await lifecycle.getPreferences(userId, tenantId),
-      });
+      return Response.json({ code: "SUCCESS_LIFECYCLE_PREFERENCES_READ", preferences: await lifecycle.getPreferences(userId, tenantId) });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11842,31 +9407,14 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.lifecyclePreferences) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        tenantId?: unknown;
-        digestEnabled?: unknown;
-        welcomeEnabled?: unknown;
+        userId?: unknown; tenantId?: unknown; digestEnabled?: unknown; welcomeEnabled?: unknown;
       };
       if (typeof body.userId !== "string" || typeof body.tenantId !== "string") {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "userId and tenantId are required.",
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId and tenantId are required." }, { status: 400 });
       }
-      if (!canAccessAccount(login, body.userId))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." },
-          { status: 403 },
-        );
+      if (!canAccessAccount(login, body.userId)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." }, { status: 403 });
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
@@ -11879,10 +9427,7 @@ export async function handleAgenticPaymentsRoutes(
       });
       return Response.json({ code: "SUCCESS_LIFECYCLE_PREFERENCES_UPDATED", preferences });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -11896,34 +9441,16 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.lifecycleWelcome) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        email?: unknown;
-        tenantId?: unknown;
+        userId?: unknown; email?: unknown; tenantId?: unknown;
       };
       if (typeof body.userId !== "string" || typeof body.email !== "string") {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId and email are required." },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId and email are required." }, { status: 400 });
       }
-      if (!canAccessAccount(login, body.userId))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." },
-          { status: 403 },
-        );
+      if (!canAccessAccount(login, body.userId)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." }, { status: 403 });
       const sender = lifecycleSender();
-      if (!sender)
-        return Response.json({
-          code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT",
-          sent: false,
-          reason: "no-email-transport",
-        });
+      if (!sender) return Response.json({ code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT", sent: false, reason: "no-email-transport" });
       let preferences;
       const lifecycle = createLifecycleAdapter(deps.env as { AGENT_DB?: unknown });
       if (lifecycle && typeof body.tenantId === "string" && body.tenantId) {
@@ -11945,13 +9472,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         tier = await resolveEmailTier(body.userId);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "TierUnavailable: the tier store could not be read; welcome mail was not sent.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "TierUnavailable: the tier store could not be read; welcome mail was not sent." }, { status: 503 });
       }
       const result = await sendWelcomeBestEffort({
         sender,
@@ -11966,18 +9487,9 @@ export async function handleAgenticPaymentsRoutes(
       if (result.sent && lifecycle && typeof body.tenantId === "string" && body.tenantId) {
         await lifecycle.setSubscriberEmail(body.userId, body.tenantId, body.email).catch(() => {});
       }
-      return Response.json({
-        ...result,
-        ...(result.sent
-          ? { code: "SUCCESS_LIFECYCLE_WELCOME_SENT" }
-          : { code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT" }),
-      });
+      return Response.json({ ...result, ...(result.sent ? { code: "SUCCESS_LIFECYCLE_WELCOME_SENT" } : { code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT" }) });
     } catch (err: any) {
-      return Response.json({
-        code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT",
-        sent: false,
-        reason: "send-failed",
-      });
+      return Response.json({ code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT", sent: false, reason: "send-failed" });
     }
   }
 
@@ -11988,49 +9500,21 @@ export async function handleAgenticPaymentsRoutes(
   if (path.endsWith(COMMERCIAL_ROUTE_SUFFIXES.lifecycleDigestSend) && request.method === "POST") {
     try {
       const login = commercialLogin();
-      if (!login)
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." },
-          { status: 401 },
-        );
+      if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
       const body = (await request.json().catch(() => ({}))) as {
-        userId?: unknown;
-        tenantId?: unknown;
-        email?: unknown;
-        items?: unknown;
+        userId?: unknown; tenantId?: unknown; email?: unknown; items?: unknown;
       };
-      if (
-        typeof body.userId !== "string" ||
-        typeof body.tenantId !== "string" ||
-        typeof body.email !== "string"
-      ) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: "userId, tenantId, and email are required.",
-          },
-          { status: 400 },
-        );
+      if (typeof body.userId !== "string" || typeof body.tenantId !== "string" || typeof body.email !== "string") {
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "userId, tenantId, and email are required." }, { status: 400 });
       }
-      if (!canAccessAccount(login, body.userId))
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." },
-          { status: 403 },
-        );
-      const items = Array.isArray(body.items)
-        ? body.items.filter((i): i is string => typeof i === "string")
-        : [];
+      if (!canAccessAccount(login, body.userId)) return Response.json({ code: "FAILURE_COMMERCIAL_FORBIDDEN", error: "Forbidden." }, { status: 403 });
+      const items = Array.isArray(body.items) ? body.items.filter((i): i is string => typeof i === "string") : [];
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
       if (ensured) return ensured;
       const sender = lifecycleSender();
-      if (!sender)
-        return Response.json({
-          code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT",
-          sent: false,
-          reason: "no-email-transport",
-        });
+      if (!sender) return Response.json({ code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT", sent: false, reason: "no-email-transport" });
       const secret = unsubscribeSecret();
       const unsubscribeUrl = secret
         ? `https://agent.openaimp.com${commercialBarePath("lifecycleUnsubscribe")}?token=${await signUnsubscribeToken(secret, body.userId, body.tenantId)}`
@@ -12042,13 +9526,7 @@ export async function handleAgenticPaymentsRoutes(
       try {
         tier = await resolveEmailTier(body.userId);
       } catch {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE",
-            error: "TierUnavailable: the tier store could not be read; digest mail was not sent.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: "TierUnavailable: the tier store could not be read; digest mail was not sent." }, { status: 503 });
       }
       const result = await sendDailyDigest({
         store: lifecycle,
@@ -12066,17 +9544,9 @@ export async function handleAgenticPaymentsRoutes(
       if (result.sent) {
         await lifecycle.setSubscriberEmail(body.userId, body.tenantId, body.email).catch(() => {});
       }
-      return Response.json({
-        ...result,
-        ...(result.sent
-          ? { code: "SUCCESS_LIFECYCLE_DIGEST_SENT" }
-          : { code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT" }),
-      });
+      return Response.json({ ...result, ...(result.sent ? { code: "SUCCESS_LIFECYCLE_DIGEST_SENT" } : { code: "FAILURE_LIFECYCLE_EMAIL_NOT_SENT" }) });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -12107,10 +9577,7 @@ export async function handleAgenticPaymentsRoutes(
       const login = commercialLogin();
       const serviceLogin = getServiceUserLogin(deps.env);
       if (!login || !serviceLogin || login !== serviceLogin) {
-        return Response.json(
-          { code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: service identity required." },
-          { status: 401 },
-        );
+        return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: service identity required." }, { status: 401 });
       }
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
@@ -12118,22 +9585,11 @@ export async function handleAgenticPaymentsRoutes(
       if (ensured) return ensured;
       const day = digestDayKey(Date.now());
       if (await lifecycle.hasDigestPassRun(day)) {
-        return Response.json({
-          code: "SUCCESS_LIFECYCLE_DIGEST_SKIPPED",
-          fired: false,
-          reason: "already-ran-today",
-          dateKey: day,
-        });
+        return Response.json({ code: "SUCCESS_LIFECYCLE_DIGEST_SKIPPED", fired: false, reason: "already-ran-today", dateKey: day });
       }
       const sender = lifecycleSender();
       if (!sender) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Digest pass unavailable: no email transport configured.",
-          },
-          { status: 503 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Digest pass unavailable: no email transport configured." }, { status: 503 });
       }
       const body = (await request.json().catch(() => ({}))) as { itemsByUser?: unknown };
       const itemsByUser: Record<string, string[]> = {};
@@ -12163,18 +9619,9 @@ export async function handleAgenticPaymentsRoutes(
         itemsByUser,
         trigger: "scheduled",
       });
-      return Response.json({
-        code: "SUCCESS_LIFECYCLE_DIGEST_QUEUED",
-        fired: true,
-        queued: true,
-        workflowInstanceId: instanceId,
-        dateKey: day,
-      });
+      return Response.json({ code: "SUCCESS_LIFECYCLE_DIGEST_QUEUED", fired: true, queued: true, workflowInstanceId: instanceId, dateKey: day });
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
@@ -12186,20 +9633,10 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const body = (await request.json().catch(() => ({}))) as { token?: unknown };
       if (typeof body.token !== "string" || !body.token) {
-        return Response.json(
-          { code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "token is required." },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "token is required." }, { status: 400 });
       }
       const secret = unsubscribeSecret();
-      if (!secret)
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE",
-            error: "Unsubscribe is not configured.",
-          },
-          { status: 503 },
-        );
+      if (!secret) return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: "Unsubscribe is not configured." }, { status: 503 });
       const lifecycle = requireLifecycle();
       if (lifecycle instanceof Response) return lifecycle;
       const ensured = await ensureLifecycle(lifecycle);
@@ -12208,19 +9645,10 @@ export async function handleAgenticPaymentsRoutes(
         const preferences = await applyUnsubscribe(lifecycle, secret, body.token);
         return Response.json({ code: "SUCCESS_LIFECYCLE_UNSUBSCRIBED", preferences });
       } catch (err: any) {
-        return Response.json(
-          {
-            code: "FAILURE_COMMERCIAL_REQUEST_INVALID",
-            error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID"),
-          },
-          { status: 400 },
-        );
+        return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: codedMessage("FAILURE_COMMERCIAL_REQUEST_INVALID") }, { status: 400 });
       }
     } catch (err: any) {
-      return Response.json(
-        { code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") },
-        { status: 500 },
-      );
+      return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
 
