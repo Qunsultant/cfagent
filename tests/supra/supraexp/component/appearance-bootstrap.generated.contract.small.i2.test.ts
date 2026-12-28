@@ -1,9 +1,16 @@
+/**
+ * Generated mirrored contract (SupraExp): pre-paint appearance
+ * bootstrap in the client entry shell, cases derived from the
+ * runtime validators (theme/typography/designTokens) the inline
+ * script must match. Retired manual equivalent folded in on
+ * generated equivalence (#8643): tests/appearance_bootstrap.test.ts.
+ */
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { normalizeTheme } from '../src/client/theme';
-import { getStoredFontScale } from '../src/client/typography';
-import { getStoredDensity } from '../src/client/designTokens';
+import { normalizeTheme } from '../../../../src/client/theme';
+import { getStoredFontScale } from '../../../../src/client/typography';
+import { getStoredDensity } from '../../../../src/client/designTokens';
 
 const html = readFileSync('index.html', 'utf8');
 const script = html.match(/<script id="appearance-bootstrap">([\s\S]*?)<\/script>/)?.[1];

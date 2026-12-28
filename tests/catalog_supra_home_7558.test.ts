@@ -138,14 +138,10 @@ describe("catalog Supra home conformance (#7558)", () => {
     expect(adapter).toContain("drizzle-orm");
   });
 
-  it("(c) kind alignment: baseline squash, backfill in seeding (#7827 item 2, #8399)", () => {
+  it("(c) baseline squash, no legacy tables/transforms (#9035)", () => {
     const sql = readFileSync("src/data/migrations/20261226214246_baseline_8399.sql", "utf8");
-    // Baseline carries squashed 0012 section; stock->equity backfill
-    // runs in the seeding job's legacy transforms, count-verified.
     expect(sql).toContain("final-schema, idempotent");
-    const transforms = readFileSync("src/data/legacySeedTransforms.ts", "utf8");
-    expect(transforms).toContain("SET `kind` = 'equity'");
-    expect(transforms).toContain("WHERE `kind` = 'stock'");
+    expect(sql).not.toContain("_legacy");
     const journal = JSON.parse(readFileSync("src/data/migrations/meta/_journal.json", "utf8")) as {
       entries: Array<{ idx: number; tag: string }>;
     };

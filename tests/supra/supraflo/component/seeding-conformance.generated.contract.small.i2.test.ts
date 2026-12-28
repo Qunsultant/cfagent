@@ -114,3 +114,5 @@ describe("supraflo seeding conformance (#7827)", () => {
     expect(existsSync7827(entries[0].path)).toBe(true);
   });
 });
+
+// #9035: seeding job carries no legacy transform stage (asserted in suprapod seeding-conformance).
