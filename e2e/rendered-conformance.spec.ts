@@ -155,6 +155,7 @@ for (const route of routes) {
             });
             return hasVisibleH1 || document.body.innerText.includes("is Disabled");
           },
+          undefined,
           { timeout: cfg.waitsMs.routeReady },
         )
         .catch(() => null);
