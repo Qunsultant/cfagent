@@ -12,11 +12,10 @@
 # Error details
 
 ```
-Error: LIVE_PROOF_COOKIE session required — fail closed, never skip
+Error: expect(received).toContain(expected) // indexOf
 
-expect(received).toBeTruthy()
-
-Received: ""
+Expected value: 404
+Received array: [200, 401, 403]
 ```
 
 # Test source
@@ -46,8 +45,7 @@ Received: ""
   22 | 
   23 | test.describe("equityhub journey (#8800)", () => {
   24 |   test.beforeEach(async ({ context }) => {
-> 25 |     expect(cookie, "LIVE_PROOF_COOKIE session required — fail closed, never skip").toBeTruthy();
-     |                                                                                    ^ Error: LIVE_PROOF_COOKIE session required — fail closed, never skip
+  25 |     expect(cookie, "LIVE_PROOF_COOKIE session required — fail closed, never skip").toBeTruthy();
   26 |     const [name, ...rest] = (cookie as string).split("=");
   27 |     await context.addCookies([{ name, value: rest.join("="), url: base }]);
   28 |   });
@@ -96,7 +94,8 @@ Received: ""
   71 |       failOnStatusCode: false,
   72 |     });
   73 |     // Denied (401/403 coded) or allowed for admin session — never 500/generic.
-  74 |     expect([200, 401, 403]).toContain(res.status());
+> 74 |     expect([200, 401, 403]).toContain(res.status());
+     |                             ^ Error: expect(received).toContain(expected) // indexOf
   75 |     if (res.status() !== 200) {
   76 |       const body = await res.text();
   77 |       expect(body).toMatch(/code|error/i);
