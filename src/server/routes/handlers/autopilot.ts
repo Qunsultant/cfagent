@@ -137,7 +137,7 @@ export async function handleAutopilotRoutes(
         verdictTrend,
       });
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to read autopilot state" }, { status: 500 });
+      return Response.json({ error: err instanceof Error ? err.message : "Failed to read autopilot state", code: "AUTOPILOT_STATE_READ_FAILED", message: err instanceof Error ? err.message : "Failed to read autopilot state" }, { status: 500 });
     }
   }
 
@@ -170,7 +170,7 @@ export async function handleAutopilotRoutes(
       });
       return Response.json(next);
     } catch (err) {
-      return Response.json({ error: err instanceof Error ? err.message : "Failed to update autopilot state" }, { status: 500 });
+      return Response.json({ error: err instanceof Error ? err.message : "Failed to update autopilot state", code: "AUTOPILOT_STATE_UPDATE_FAILED", message: err instanceof Error ? err.message : "Failed to update autopilot state" }, { status: 500 });
     }
   }
 
