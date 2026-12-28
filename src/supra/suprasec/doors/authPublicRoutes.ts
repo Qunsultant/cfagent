@@ -69,6 +69,7 @@ export function registerAuthPublicRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       handler: wrapPublicMetadata,
       responseSchema: PublicClientMetadataResponseSchema,
     },
+    { method: "post", path: "/api/auth/dev-seed", summary: "Seed local development test account session", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/login", summary: "Render interactive login page", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/auth/logout", summary: "Clear authenticated session", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },
     { method: "post", path: "/auth/logout", summary: "Clear authenticated session", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },

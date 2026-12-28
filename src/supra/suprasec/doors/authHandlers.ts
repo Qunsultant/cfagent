@@ -39,7 +39,7 @@ import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../../data/seedGovernanceRoute";
 import { resolveSupraSec } from "../service/securitySettingsService";
 import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
-import { clearSessionCookie } from "../core/sessions/session";
+import { clearSessionCookie, createSession, setSessionCookie } from "../core/sessions/session";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveIdleTimeoutMs } from "@supra/sec/config/sessionLimits";
 import { rotateUserSessionsForEnv, sessionRotationCookie } from "@supra/sec/sessions/sessionRotation";
@@ -98,6 +98,32 @@ import { createObservabilitySink } from "../../../observability/createObservabil
  * next delegation exactly as the inline chain did.
  */
 export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
+    if (path === "/api/auth/dev-seed" && request.method === "POST") {
+  const appEnv = String(env.APP_ENV ?? env.ENVIRONMENT ?? "").toLowerCase();
+  const host = url.hostname.toLowerCase();
+  const localHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  if (!localHost || !["development", "dev", "local", "test"].includes(appEnv)) {
+    return Response.json({ code: "DEV_SEED_NOT_AVAILABLE", error: "Seeded test account is only available in local development.", message: "Seeded test account is only available in local development." }, { status: 404 });
+  }
+  try {
+    const nowMs = Date.now();
+    const login = "local_analyst";
+    let account: unknown = null;
+    try {
+      const ports = (await import("../../../data/createCommercialPorts")) as any;
+      const store = ports.createCommercialAdapter(env as { AGENT_DB?: unknown });
+      if (store) {
+        if (ports.ensureCommercialSchema) { try { await ports.ensureCommercialSchema(store); } catch { try { await ports.ensureCommercialSchema((env as any).AGENT_DB); } catch { /* store ensures schema */ } } }
+        account = await store.getAccount(login);
+        if (!account) account = await store.upsertAccount({ userId: login, email: "local_analyst@assurance-test.local", tenantId: resolveIaaaTenant(env), tier: "PayPerUse", creditsUSD: 25, includedRuns: 0 });
+      }
+    } catch { account = null; }
+    const sessionId = await createSession(env, { githubLogin: login, githubAvatar: "https://avatars.githubusercontent.com/u/82253453?v=4", githubName: "Institutional Analyst", createdAt: nowMs, firstCreatedAt: nowMs, internalUserId: login, providerIssuer: "dev-seed", providerSubject: login, authTimeMs: nowMs, lastActivityMs: nowMs, sessionVersion: 1 });
+    return Response.json({ ok: true, seeded: true, user: { login, name: "Institutional Analyst" }, account }, { headers: { "Set-Cookie": setSessionCookie(sessionId), "Cache-Control": "no-store" } });
+  } catch (err) {
+    return Response.json({ code: "DEV_SEED_FAILED", error: err instanceof Error ? err.message : String(err), message: "Seeded test account creation failed." }, { status: 500 });
+  }
+}
     // --- Authentication endpoints ---
     // #945 provider registry dispatch, completed by #1254 PR-B:
     // the generic /auth/login/<id> + /auth/callback/<id> family
