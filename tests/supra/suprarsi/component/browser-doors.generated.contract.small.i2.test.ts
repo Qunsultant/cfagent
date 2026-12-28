@@ -103,7 +103,7 @@ describe("snap extraction corrected homes (#8388)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { SUPRARSI_BROWSER_DOORS } from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
+
 
 describe("suprarsi gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {
