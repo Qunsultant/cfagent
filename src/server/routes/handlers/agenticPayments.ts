@@ -105,10 +105,11 @@ import { universalModesOf } from "../../../config/universalModes";
 import {
   buildPaymentWorkflowParams,
   deliverPaymentVerifiedViaHost,
+  paymentWorkflowInstanceId,
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../../services/paymentWorkflowSubmission";
+} from "../../../supra/supraflo/adapters/paymentWorkflowSubmission";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { auditEventPort } from "@supra/aud";
 import { cfpayA2AOperation, getCfpayConfig } from "../../../services/cfpayA2A";
@@ -2146,19 +2147,19 @@ export async function handleAgenticPaymentsRoutes(
       // BEFORE starting the workflow, so a record failure fails
       // closed (503) with nothing started — never an orphaned
       // workflow whose status no owner can read. The binding
-      // creates the instance with id = runRequestId, so the
+      // creates the instance with id = paymentWorkflowInstanceId(runRequestId) (#8988), so the
       // workflowId is known here; if the binding ever returns a
       // different id, that id is recorded too, below.
       try {
-        await store.recordPaidSubmission({ workflowId: runRequestId, userId: login, runRequestId });
+        await store.recordPaidSubmission({ workflowId: paymentWorkflowInstanceId(runRequestId), userId: login, runRequestId });
       } catch (err: any) {
         return Response.json({ code: "FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_SERVICE_UNAVAILABLE") }, { status: 503 });
       }
       try {
         const binding = deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined;
         const started = await startPaymentWorkflowViaBinding(binding, params);
-        if (started.workflowId !== runRequestId) {
-          // Binding broke the id = runRequestId contract: record
+        if (started.workflowId !== paymentWorkflowInstanceId(runRequestId)) {
+          // Binding broke the derived-id contract: record
           // the returned id best-effort (the workflow already
           // started, so this must not fail the submission).
           try {
@@ -2305,8 +2306,11 @@ export async function handleAgenticPaymentsRoutes(
     try {
       const login = commercialLogin();
       if (!login) return Response.json({ code: "FAILURE_AUTH_NO_SESSION", error: "Unauthorized: verified login required." }, { status: 401 });
-      const workflowId = url.searchParams.get("workflowId") ?? "";
-      if (!workflowId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "workflowId is required." }, { status: 400 });
+      const rawWorkflowId = url.searchParams.get("workflowId") ?? "";
+      if (!rawWorkflowId) return Response.json({ code: "FAILURE_COMMERCIAL_REQUEST_INVALID", error: "workflowId is required." }, { status: 400 });
+      // Issue #8988: callers may address by returned workflowId
+      // or by runRequestId; both map to the one instance id.
+      const workflowId = paymentWorkflowInstanceId(rawWorkflowId);
       const store = requireStore();
       if (store instanceof Response) return store;
       try {
@@ -8586,7 +8590,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       // the verified session login must own the submission being
       // verified, before any Stripe retrieve, audit scan, or
       // facilitator call. Every paid submission records
-      // (workflowId == runRequestId) under the verified login before
+      // (workflowId == paymentWorkflowInstanceId(runRequestId), #8988) under the verified login before
       // the workflow starts (redeemed runs start no payment workflow).
       // An unknown submission returns 404 (matching submission-status),
       // and a record owned by another login returns 403. An unbound
@@ -8600,7 +8604,7 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
       }
       let ownershipSubmission;
       try {
-        ownershipSubmission = await ownershipStore.getPaidSubmission(runRequestId);
+        ownershipSubmission = await ownershipStore.getPaidSubmission(paymentWorkflowInstanceId(runRequestId));
       } catch (err: any) {
         return Response.json({ code: "FAILURE_COMMERCIAL_STORE_UNAVAILABLE", error: codedMessage("FAILURE_COMMERCIAL_STORE_UNAVAILABLE") }, { status: 503 });
       }

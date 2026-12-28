@@ -1729,7 +1729,7 @@ export async function handleScreenerResearchRoutes(
                   : {}),
               }),
             paymentBinding: paymentWorkflowBinding(deps.env) as
-              | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
+              | import("../../../supra/supraflo/adapters/paymentWorkflowSubmission").PaymentWorkflowBinding
               | undefined,
             awaitOutcome: { kind: "none" },
           });

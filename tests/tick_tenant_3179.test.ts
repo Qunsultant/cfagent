@@ -74,8 +74,8 @@ vi.mock("../src/data/createSubscriptionPorts", () => ({
   ensureSubscriptionSchema: async () => {},
 }));
 
-vi.mock("../src/services/paymentWorkflowSubmission", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/services/paymentWorkflowSubmission")>();
+vi.mock("../src/supra/supraflo/adapters/paymentWorkflowSubmission", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supraflo/adapters/paymentWorkflowSubmission")>();
   return {
     ...actual,
     startPaymentWorkflowViaBinding: vi.fn(async () => ({ workflowId: "wf-test-1" })),
@@ -96,7 +96,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveTickTenant } from "../src/services/paidScreenSubmission";
-import { startPaymentWorkflowViaBinding } from "../src/services/paymentWorkflowSubmission";
+import { startPaymentWorkflowViaBinding } from "../src/supra/supraflo/adapters/paymentWorkflowSubmission";
 import { startGoalScreenWorkflow } from "../src/services/goalScreenWorkflowSubmission";
 
 const ALICE = "alice@example.com";

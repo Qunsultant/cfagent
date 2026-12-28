@@ -48,7 +48,7 @@ import {
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { checkPaymentBudgetViaDoor } from "./meshDoors";
 import { submitPaidScreen, type PaidScreenStorePorts } from "../../services/paidScreenSubmission";
-import type { PaymentWorkflowBinding } from "../../services/paymentWorkflowSubmission";
+import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supra/supraflo/adapters/paymentWorkflowSubmission";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
@@ -652,7 +652,7 @@ async function defaultPaymentWorkflowStatus(
       }
     | undefined;
   if (!binding || typeof binding.get !== "function") return null;
-  const instance = await binding.get(workflowId);
+  const instance = await binding.get(paymentWorkflowInstanceId(workflowId));
   if (!instance || typeof instance.status !== "function") return null;
   const st = await instance.status();
   return {

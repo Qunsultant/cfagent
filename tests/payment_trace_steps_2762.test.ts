@@ -36,7 +36,7 @@ import {
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
 import { paymentTraceHop } from "../src/supra/supraflo/adapters/paymentWorkflow";
-import { buildPaymentWorkflowParams } from "../src/services/paymentWorkflowSubmission";
+import { buildPaymentWorkflowParams } from "../src/supra/supraflo/adapters/paymentWorkflowSubmission";
 import { buildPaidScreenSubmission } from "../src/services/paidScreenSubmission";
 import {
   meshTraceStoreForEnv,

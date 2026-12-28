@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { RESEARCH_TASK_HEARTBEAT_MS } from "../../../../src/supra/supravia/adapters/orchestratorWorkerHost";
+import { SCHEDULER_CENSUS } from "../../../../src/supra/supratik/core/schedulerCensus";
 
 const wrangler = readFileSync("wrangler.jsonc", "utf8");
 const deleted = [...wrangler.matchAll(/"deleted_classes":\s*\[([^\]]*)\]/g)].flatMap((m) =>
@@ -40,5 +41,18 @@ describe("SupraTik zero-DO (#8485)", () => {
   it("research heartbeat constant is served by the Worker host", () => {
     expect(RESEARCH_TASK_HEARTBEAT_MS).toBeGreaterThan(0);
     expect(research).toContain("orchestratorWorkerHost");
+  });
+});
+
+describe("scheduler census payment submission home (#8988)", () => {
+  it("registers payment submission at its SupraFlo home", () => {
+    expect(
+      SCHEDULER_CENSUS.some(
+        (entry) => entry.file === "src/supra/supraflo/adapters/paymentWorkflowSubmission.ts",
+      ),
+    ).toBe(true);
+    expect(
+      SCHEDULER_CENSUS.some((entry) => entry.file === "src/services/paymentWorkflowSubmission.ts"),
+    ).toBe(false);
   });
 });

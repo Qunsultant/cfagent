@@ -35,7 +35,7 @@
  *     (wrangler.jsonc, src/types.ts), and routes and doors DO call
  *     this workflow: the submission seams
  *     (src/services/paidScreenSubmission.ts and
- *     src/services/paymentWorkflowSubmission.ts) serve the HTTP
+ *     src/supra/supraflo/adapters/paymentWorkflowSubmission.ts) serve the HTTP
  *     routes (src/server/routes/handlers/agenticPayments.ts and
  *     screenerResearch.ts), the mesh paid door used by chat, and
  *     scheduled tasks. A route must NOT start a screener for free
