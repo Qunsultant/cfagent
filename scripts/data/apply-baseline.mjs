@@ -260,6 +260,12 @@ export function recover(dbFile) {
       if (diffNames.length && diffNames.every((n) => n.endsWith("_legacy"))) {
         const db = open(dbFile);
         try {
+          // No untransformed rows may be lost: populated legacy scratch
+          // fails closed naming counts; only empty scratch syncs.
+          for (const n of diffNames) {
+            const c = db.prepare(`SELECT COUNT(*) AS c FROM "${n}"`).get().c;
+            if (c > 0) throw new DbEvolutionError(C.schemaDiverged, `legacy table ${n} has ${c} untransformed rows`);
+          }
           for (const n of diffNames) db.exec(`DROP TABLE IF EXISTS "${n}"`);
           for (const e of entries)
             db.exec(readFileSync(path.join(CONFIG.migrationsDir, `${e.tag}.sql`), "utf8"));
