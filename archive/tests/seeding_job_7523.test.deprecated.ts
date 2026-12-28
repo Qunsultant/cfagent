@@ -87,7 +87,11 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     expect(second.routesAdded).toBe(0);
     expect(second.definitionsWritten).toBe(0);
     expect(second.retiredDisabled).toBe(0);
-    expect(second.driftBefore).toEqual({ missing: [], stale: [], retiredLive: [] });
+    expect(second.driftBefore).toEqual({
+      missing: [],
+      stale: [],
+      retiredLive: [],
+    });
     for (const row of await deps.definitionsStore.listDefinitions()) {
       expect(row.version).toBe(versionsBefore.get(row.jobId));
     }
@@ -134,7 +138,11 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
 
     // A primary row wins on conflict (DB-first).
     const fileRow = (await fallback.getDefinition("yahoo-quotes"))!;
-    await primary.saveDefinition({ ...fileRow, version: 7, name: "stored row" });
+    await primary.saveDefinition({
+      ...fileRow,
+      version: 7,
+      name: "stored row",
+    });
     const merged = await layered.getDefinition("yahoo-quotes");
     expect(merged?.version).toBe(7);
     expect(merged?.name).toBe("stored row");
@@ -174,17 +182,13 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
         ...raw,
         root: { ...raw.root, schedule: { enabled: true, interval } },
       });
-    const repaired = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw,
-      stored("every 10080 minutes"),
-      "wikipedia-universe",
-    );
+    const repaired = effectiveFeedJobDefinition<{
+      root: { schedule: { interval: string } };
+    }>(raw, stored("every 10080 minutes"), "wikipedia-universe");
     expect(repaired.root.schedule.interval).toBe("every 43200 minutes");
-    const operator = effectiveFeedJobDefinition<{ root: { schedule: { interval: string } } }>(
-      raw,
-      stored("every 20160 minutes"),
-      "wikipedia-universe",
-    );
+    const operator = effectiveFeedJobDefinition<{
+      root: { schedule: { interval: string } };
+    }>(raw, stored("every 20160 minutes"), "wikipedia-universe");
     expect(operator.root.schedule.interval).toBe("every 20160 minutes");
   });
 
@@ -199,3 +203,4 @@ describe("the SupraFlo seeding job (#7523, supratap-SW-1)", () => {
     );
   });
 });
+// superseded-by: tests/supra/supraflo/component/seeding-conformance.generated.contract.small.i2.test.ts
