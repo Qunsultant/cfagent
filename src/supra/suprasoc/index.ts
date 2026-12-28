@@ -60,3 +60,14 @@ export {
 } from "./core/bizService";
 /** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
 export { SEED_AREAS as SUPRASOC_SEED_AREAS } from "./seeds/index";
+
+export {
+  applyBankedExtensions,
+  extendTrialSubscription,
+  grantTrialExtension,
+  renderShareMessage,
+  trialExtensionSummary,
+  type GrantOutcome,
+  type GrantTrialExtensionResult,
+  type TrialExtensionDeps,
+} from "./core/referralTrialExtensions"; // #8954 residency: referral engine in SupraSoc home
