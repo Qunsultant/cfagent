@@ -431,19 +431,25 @@ implement.
 
 - **Ruleset (owner-side setting, §19.4).** `main` must be protected
   by a ruleset that blocks direct pushes, force pushes, and
-  deletions, requires a pull request, and requires six status checks
-  (five until owner decision 2026-12-26 22:53 EST added SupraOps QA;
-  SupraOps QA was never in the §19.4 spec verified 2026-11-09 #3917 —
-  it was not removed, it was never required):
+  deletions, requires a pull request, and requires seven status checks:
+  Load Active Environment, Gitleaks secret scan, Test & Build (Node 22)
+  [PROD], Policy Gate, Analyze (javascript-typescript), SupraOps QA
+  (owner 2026-12-26), and Fast gates (typecheck + build) (owner
+  2026-12-27). Bypass list empty — nobody skips. SupraOps QA executes
+  gen:check (every generator, drift fails), definition validator,
+  the one generated census baseline (archive + handDoor/duplicateHome/
+  nonResident/manualTest, rise fails, target zero), full verification,
+  Docker journeys (health + screener scanned>0), and qa:supraops.
 
-  | Required check                          | Workflow                            |
-  | --------------------------------------- | ----------------------------------- |
-  | Load Active Environment                 | `.github/workflows/ci.yml`          |
-  | Test & Build (Node 22) [PROD]           | `.github/workflows/ci.yml`          |
-  | Policy Gate                             | `.github/workflows/policy-gate.yml` |
-  | Gitleaks secret scan                    | `.github/workflows/gitleaks.yml`    |
-  | Analyze (javascript-typescript)         | `.github/workflows/codeql.yml`      |
-  | SupraOps QA (owner decision 2026-12-26) | `.github/workflows/supraops-qa.yml` |
+  | Required check                                    | Workflow                            |
+  | ------------------------------------------------- | ----------------------------------- |
+  | Load Active Environment                           | `.github/workflows/ci.yml`          |
+  | Test & Build (Node 22) [PROD]                     | `.github/workflows/ci.yml`          |
+  | Policy Gate                                       | `.github/workflows/policy-gate.yml` |
+  | Gitleaks secret scan                              | `.github/workflows/gitleaks.yml`    |
+  | Analyze (javascript-typescript)                   | `.github/workflows/codeql.yml`      |
+  | SupraOps QA (owner decision 2026-12-26)           | `.github/workflows/supraops-qa.yml` |
+  | Fast gates (typecheck + build) (owner 2026-12-27) | `.github/workflows/ci.yml`          |
 
   **Verified against the live ruleset 2026-11-09 (#3917).** Ruleset
   `protectmain` (id 25543527) is active with `deletion`,
@@ -611,7 +617,8 @@ implement.
   before waiting for queue admission, confirm that the checks required
   by ruleset 25543527 (`protectmain`) — Load Active Environment,
   Test & Build (Node 22) [PROD], Policy Gate, Gitleaks secret scan,
-  and Analyze (javascript-typescript) — are present and running on
+  Analyze (javascript-typescript), SupraOps QA, and Fast gates
+  (typecheck + build) — are present and running on
   the PR branch head; a head where they never register is usually a
   stale base or a merge conflict, not slow CI.
 - **Detection backstop — RETIRED (#7096).** `.github/workflows/main-audit.yml` ("Main Audit", daily + workflow_dispatch) used to check every new main commit for an associated merged PR and file an `[audit] Direct push to main detected` issue on a direct-push commit. It is DEPRECATED by rename (`.github/workflows/main-audit.yml.deprecated`, gitops §22 — never deleted): the renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs. It was red on 27 of 27 runs since 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints; issue #6096), so it detected nothing — a detector that never runs is dead weight, not a safety net. The backstop is redundant anyway: the ruleset (§19.4, ruleset 25543527) blocks direct pushes to `main` at the API level (`pull_request` required, `deletion`/`non_fast_forward` blocked), so a direct push cannot land for the audit to find. The §23 process-documentation-drift detection that the second Main Audit job carried is retired with the workflow; the Policy Gate (§22) remains the enforcement — it fails any PR whose body lacks the §9 process-documentation checklist line. Deletion of the deprecated file needs the gate amendment (see the deprecation ledger).

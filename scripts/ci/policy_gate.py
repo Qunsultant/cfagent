@@ -215,6 +215,7 @@ messages are not fallback context.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import posixpath
@@ -967,7 +968,7 @@ def _test_structure_failures(
         } | {
             old for old, new in renamed
             if _is_test_file(old) and not _is_generated_test(old)
-            and _is_generated_test(new)
+            and (_is_generated_test(new) or new.startswith("archive/"))
         }
         if len(named_retired & actual_retired) < len(generated_added):
             failures.append(
@@ -1571,6 +1572,39 @@ def _register_tool_failures(merge_base: str, head: str) -> List[str]:
         )
     return failures
 
+
+
+def _duplicate_home_failures(merge_base: str, head: str) -> List[str]:
+    """Check (aa): duplicate implementation home census never rises
+    (#8116/#8163). Exact-content duplicate src code files (>=200
+    bytes, config/ci/conformance-census.json duplicateMinBytes);
+    same metric as archive-census duplicateHome baseline."""
+    def census(ref: str):
+        listing = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", ref, "src"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        ).stdout.splitlines()
+        paths = [p for p in listing if p.endswith((".ts", ".tsx"))
+                 and ".deprecated." not in p]
+        contents = _contents_at(ref, paths)
+        by_hash: Dict[str, List[str]] = {}
+        for path in paths:
+            body = contents.get(path, "")
+            if len(body.encode("utf-8", "ignore")) >= 200:
+                digest = hashlib.sha256(body.encode("utf-8", "ignore")).hexdigest()
+                by_hash.setdefault(digest, []).append(path)
+        groups = [sorted(v) for v in by_hash.values() if len(v) > 1]
+        return sum(len(g) - 1 for g in groups), groups
+    base_count, _ = census(merge_base)
+    head_count, groups = census(head)
+    if head_count > base_count:
+        return [
+            "(aa) duplicate implementation: duplicate-home census "
+            f"increased {base_count}->{head_count} {groups} — one "
+            "implementation, one home; consume the survivor, archive "
+            "the duplicate with superseded-by proof (#8116)"
+        ]
+    return []
 
 def _residency_allowlist(merge_base: str, head: str) -> set:
     """Externalized residency allowlist, trusted base first (#8716)."""
@@ -3155,6 +3189,13 @@ def evaluate_policy(
             )
         except Exception as e:
             failures.append(f"(z) archive convergence verification error: {e}")
+
+    # (aa) Duplicate implementation home census (#8116).
+    if not is_pure_docs:
+        try:
+            failures.extend(_duplicate_home_failures(merge_base, head))
+        except Exception as e:
+            failures.append(f"(aa) duplicate implementation verification error: {e}")
 
     return failures
 
