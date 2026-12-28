@@ -36,3 +36,10 @@ export {
   type SupraOneCensus,
   type SupraOneProof,
 } from "./supraOneProof";
+export {
+  componentContractGenerator,
+  generateComponentContract,
+  validateComponentContract,
+  type ComponentContractDefinition,
+  type ComponentContractStep,
+} from "./componentContractGenerator";

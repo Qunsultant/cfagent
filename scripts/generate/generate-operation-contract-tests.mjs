@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Issue #8645 / pipeline #8163 — operation-contract test generation
+ * Issue #8645 / pipeline #8163 — operation + component contract test generation
  * in the one gen:all/gen:check set.
  *
  * The one GenerationRunner (#8612/#8631) derives the generated
@@ -40,7 +40,8 @@ try {
       contents: [
         'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
-        "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS);",
+        'import { PANEL_CONTRACTS } from "./src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts";',
+        "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS, PANEL_CONTRACTS);",
       ].join("\n"),
       resolveDir: root,
       loader: "ts",

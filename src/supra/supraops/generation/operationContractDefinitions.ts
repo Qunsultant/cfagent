@@ -14,6 +14,7 @@
  */
 import { GenerationRunner, defaultGeneratorRegistry, type GeneratedArtifact } from "./generator";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
+import type { ComponentContractDefinition } from "./componentContractGenerator";
 
 export const OPERATION_CONTRACT_OPTIONS: GenerationOptions = {
   seed: 8612,
@@ -41,9 +42,11 @@ export function operationContractDefinitions(
 /** Every artifact the registered generators emit for a registry. */
 export function operationContractArtifacts(
   operations: readonly OperationDefinition[],
+  componentContracts: readonly ComponentContractDefinition[] = [],
 ): GeneratedArtifact[] {
   return new GenerationRunner(defaultGeneratorRegistry()).runAll({
     definitions: operationContractDefinitions(operations),
+    componentContracts,
     options: OPERATION_CONTRACT_OPTIONS,
   });
 }

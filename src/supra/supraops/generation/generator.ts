@@ -17,6 +17,10 @@ import {
   type GenerationOptions,
   type OperationDefinition,
 } from "./operationContractGenerator";
+import {
+  componentContractGenerator,
+  type ComponentContractDefinition,
+} from "./componentContractGenerator";
 
 export interface GeneratedArtifact {
   /** Repository-relative path of the generated file. */
@@ -27,6 +31,8 @@ export interface GeneratedArtifact {
 
 export interface GenerationContext {
   definitions: readonly OperationDefinition[];
+  /** Component-contract definitions (#9007), injected by consumers. */
+  componentContracts?: readonly ComponentContractDefinition[];
   options: GenerationOptions;
 }
 
@@ -117,5 +123,7 @@ export const operationContractGenerator: Generator = {
 
 /** Registry with every generation module registered exactly once. */
 export function defaultGeneratorRegistry(): GeneratorRegistry {
-  return new GeneratorRegistry().register(operationContractGenerator);
+  return new GeneratorRegistry()
+    .register(operationContractGenerator)
+    .register(componentContractGenerator);
 }

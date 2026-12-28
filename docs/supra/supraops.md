@@ -77,6 +77,14 @@ Partial, named: persona/audience, tenant binding, HITL,
 audit, and immutable operationId wait for #8578 definition
 fields; strict mode fails closed on missing security metadata.
 
+Component-contract family (#9007): capability owners author
+panel contract definitions as structured scenarios in their
+own home (SupraExp security:
+`panelContracts.contractDefinition.ts`); the registered
+`component-contract-tests` generator in the same registry
+emits the mirrored generated suites, drift-checked by the
+same `gen:check` door. Invalid definitions fail closed.
+
 ## Derived zero-DO invariant (#8477)
 
 Policy Gate check (s) ratchets Durable Objects derived from
