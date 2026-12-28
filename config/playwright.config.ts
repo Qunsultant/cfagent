@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
  * No hardcoded waits/workers/timeouts here; no repository variables.
  *
  * Route universe is generated from the one catalogue/register named
- * in that config (scripts/ci/playwright-route-universe.mjs): nightly
+ * in that config (scripts/supraops/build/playwright-route-universe.mjs): nightly
  * all configured routes, PR related routes + critical smoke.
  * Parallelism/sharding plus the config duration budget keep the
  * worst case inside the job timeout instead of cancelling at it.

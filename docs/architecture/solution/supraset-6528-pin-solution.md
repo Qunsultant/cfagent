@@ -521,7 +521,7 @@ exclusive — only one of each pair is written per environment).
 **The deployed count is 40, not 49.** The 40 comes from the Cloudflare
 deploy error itself (error 10055, run 45546276362: 93 total − 53 vars = 40
 secrets). Why fewer than 49: `optional_secret` **skips an absent value**
-(`scripts/ci/put-secret.sh`: "push when configured, report when absent" —
+(`scripts/supraops/put-secret.sh`: "push when configured, report when absent" —
 it warns and skips, never fails), so optional secrets whose GitHub secret
 is unset are never written to the Worker; and some `require_secret` names
 are aliases/fallbacks of one another (e.g. `GH_CLIENT_ID` /
@@ -572,7 +572,7 @@ Common to all three (repo test conventions, §6):
 - Each PR that adds a pin **adds its file to the `test:pins` script in
   `package.json` in the same PR** (gitops §7 rule 1); CI runs
   `npm run test:pins` (`.github/workflows/ci.yml:194`), Tier 1 runs it
-  (`scripts/ci/verify-tier1.sh:152`), and `scripts/ci/verify-before-merge.sh:43`
+  (`scripts/supraops/verify/verify-tier1.sh:152`), and `scripts/supraops/verify/verify-before-merge.sh:43`
   runs it.
 - Each pin is **mutation-checked scratch-only** before landing (plant one
   unrecorded definition → red; revert the plant), per #6528's acceptance
@@ -962,8 +962,8 @@ survey docs themselves are not parsed by the pins.
   #3525 header states the reason: CI-injected env vars must not move the
   pin). `vite.config.ts` test section sets `testTimeout: 25000` and a
   netblock setup (`tests/netblock.setup.ts`).
-- **Enforcement chain:** `scripts/ci/verify-tier1.sh` step 3 runs
-  `npm run test:pins`; `scripts/ci/verify-before-merge.sh:43` runs it;
+- **Enforcement chain:** `scripts/supraops/verify/verify-tier1.sh` step 3 runs
+  `npm run test:pins`; `scripts/supraops/verify/verify-before-merge.sh:43` runs it;
   CI Fast gates run it (`.github/workflows/ci.yml:194`). New pin files
   must be added to the `test:pins` script in the same PR (gitops §7 rule
   1); a pin file that exists but is not in `test:pins` runs only in the

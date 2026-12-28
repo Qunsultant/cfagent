@@ -732,7 +732,7 @@ jobs:
           # Curated entries on top, generated commits below, changelog link last.
           # Composition lives in the script (not inline bash) so section matching
           # and ordering are pinned by tests/release_notes_script.test.ts.
-          node scripts/ci/release-notes.mjs \
+          node scripts/supraops/release/release-notes.mjs \
             --tag "$RELEASE_TAG" \
             --changelog CHANGELOG.md \
             --generated "$generated" \

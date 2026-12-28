@@ -9,8 +9,8 @@ import {
   evaluateCoverageThresholds,
   mergeCoverageReports,
   summarizeCoverage,
-} from "../../../../scripts/ci/aggregate-coverage.mjs";
-import { validateQuarantine } from "../../../../scripts/ci/validate-quarantine.mjs";
+} from "../../../../scripts/supraops/build/aggregate-coverage.mjs";
+import { validateQuarantine } from "../../../../scripts/supraops/verify/validate-quarantine.mjs";
 
 describe("6941 CI quality gates", () => {
   it("merges counters across shards before computing the aggregate", () => {

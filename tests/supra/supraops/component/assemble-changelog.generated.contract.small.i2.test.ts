@@ -7,7 +7,7 @@
  * tests/supra/supraops/component/assemble-changelog.generated.contract.small.i2.test.ts
  *
  * The release PR folds changelog.d fragments into CHANGELOG.md with
- * scripts/ci/assemble-changelog.mjs (issue #1801). These tests pin the
+ * scripts/supraops/release/assemble-changelog.mjs (issue #1801). These tests pin the
  * fold contract:
  * - fragment bullets merge under the matching existing `### ` header and
  *   append new headers after the existing ones;
@@ -20,7 +20,7 @@
  *   loudly instead of publishing a half-folded changelog.
  */
 import { describe, it, expect } from "vitest";
-import { foldChangelog, parseArgs } from "../../../../scripts/ci/assemble-changelog.mjs";
+import { foldChangelog, parseArgs } from "../../../../scripts/supraops/release/assemble-changelog.mjs";
 
 const CHANGELOG = [
   "# Changelog",

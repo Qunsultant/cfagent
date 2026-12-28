@@ -20,7 +20,7 @@ entry in the single deprecation ledger
 frozen: no new imports, and refactoring is permitted only to migrate
 consumers off them. Sole exception: a deleted *test* file whose every test
 name survives in an added file (#1917).
-**Status.** ENFORCED — Policy Gate check (i) (`scripts/ci/policy_gate.py`);
+**Status.** ENFORCED — Policy Gate check (i) (`scripts/supraops/verify/policy_gate.py`);
 the `deletion-watchdog` workflow stands behind it.
 **Conformance at `9925ead8`.** Gate in force at base.
 

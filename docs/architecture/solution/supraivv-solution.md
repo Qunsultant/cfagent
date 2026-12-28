@@ -15,7 +15,7 @@ while summaries implied affected-only.
 
 - **Core (deterministic):** classification/selection logic, pin registry
   reading, verdict computation. Existing surfaces classified as IVV core:
-  `scripts/ci/select-affected-tests.mjs`, `scripts/ci/preflight.mjs`,
+  `scripts/supraops/build/select-affected-tests.mjs`, `scripts/supraops/deliver/preflight.mjs`,
   `config/pin-registry.json`, `config/quality-gates.json`, CI classify/
   shard wiring in `.github/workflows/ci.yml`. Home move (#7771) renames
   into `src/supra/supraivv/{core,ports,adapters,doors,config}` behind one
@@ -45,7 +45,7 @@ Deterministic core over ports, config-externalized thresholds, fail-closed
 full fallback, no DO/agent code, one mechanism consumed uniformly by CI,
 preflight, and daily duty.
 
-- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/ci/enrollment.json` `requiredChecks` via the one verdict mechanism `scripts/ci/enrollment/verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
+- **Rendered-page tracking (#8168):** generated route universe from the one catalogue/register, profile-dispositioned, config-externalized selection/workers/shards/waits/timeouts/screenshot/server/duration-budget/fail-fast; nightly all configured, PR related + smoke; advisory, never a second hand registry or pinned route list. Advisory holds end-to-end: merge-queue enrollment and the draft ready-flip judge required checks by name from `config/ci/enrollment.json` `requiredChecks` via the one verdict mechanism `scripts/supraops/deliver/enrollment/verdict.mjs` — advisory shards excluded, missing required fails closed (#8168).
 
 Generated QA tools (#8526): ts-morph/ast-grep/fast-check/Stryker proving slice — generated property tests and AST checks replace manual pins; see docs/supra/supraivv.md.
 
@@ -85,7 +85,7 @@ partials, strict fail-closed until they land.
   Check (q) declaration is cross-checked against the delta.
 
 - **Automated live proof (#8614):** deterministic harness
-  `scripts/ci/live-proof.mjs` over generated surfaces only (catalogue,
+  `scripts/supraops/live-proof.mjs` over generated surfaces only (catalogue,
   OpenAPI/Scalar, MCP listing); advertised == callable set equality,
   counts derived from the running system, auth fail-closed, JSON
   evidence + issue-ready failure summary for the CI failure loop.

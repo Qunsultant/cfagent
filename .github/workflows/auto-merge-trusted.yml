@@ -1,5 +1,5 @@
-# GENERATED from config/auto-merge.json by scripts/ci/generate-auto-merge-workflow.mjs (#8618).
-# Do not hand-edit. One enrollment mechanism: scripts/ci/enrollment.mjs.
+# GENERATED from config/auto-merge.json by scripts/supraops/automate/generate-auto-merge-workflow.mjs (#8618).
+# Do not hand-edit. One enrollment mechanism: scripts/supraops/deliver/enrollment.mjs.
 name: Auto-merge trusted PRs
 
 on:
@@ -60,8 +60,8 @@ jobs:
           fetch() { if [ -n "$MECHANISM_REF" ]; then gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1?ref=$MECHANISM_REF"; else gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1"; fi; }
           export AUTO_MERGE_CONFIG="$(fetch config/auto-merge.json)"
           mkdir -p /tmp/enroll
-          fetch scripts/ci/enrollment-verdict.mjs > /tmp/enroll/enrollment-verdict.mjs
-          fetch scripts/ci/enrollment.mjs > /tmp/enroll/enrollment.mjs
+          fetch scripts/supraops/deliver/enrollment-verdict.mjs > /tmp/enroll/enrollment-verdict.mjs
+          fetch scripts/supraops/deliver/enrollment.mjs > /tmp/enroll/enrollment.mjs
           if [ "$EVENT_NAME" = "pull_request" ]; then
             node /tmp/enroll/enrollment.mjs label "$PR_NUMBER"
             node /tmp/enroll/enrollment.mjs pr "$PR_NUMBER"

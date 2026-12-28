@@ -31,7 +31,7 @@ config/ci/                    # externalized policy, schema-validated
   policy-gate.json  pr-closure.json  watchdog.json  deploy.json
   enrollment.json  quality-gates.json  watchdogs.json
 
-scripts/ci/
+scripts/supraops/
   pr_closure/   parsers.py proof.py disposition.py diff.py bundle.py classify.py __main__.py
   policy_gate/  checks/ (one module per check a–t) registry.py __main__.py
   watchdog/     targets/ (run-failures, stale, security, audit, closed-pr, deletion) __main__.py

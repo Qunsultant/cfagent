@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-# @deprecated superseded-by: scripts/ci/deploy/worker.mjs (#8758 slice 4)
+# @deprecated superseded-by: scripts/supraops/release/deploy/worker.mjs (#8758 slice 4)
 /**
  * scripts/ci/deploy-worker.mjs
  *

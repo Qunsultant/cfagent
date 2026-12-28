@@ -17,10 +17,10 @@ const workflow = readFileSync(
   new URL("../.github/workflows/deploy.yml", import.meta.url),
   "utf-8"
 );
-// #8758 slice 4: tag/publish logic lives in scripts/ci/deploy/release.mjs,
+// #8758 slice 4: tag/publish logic lives in scripts/supraops/release/deploy/release.mjs,
 // policy in config/ci/deploy.json; deploy.yml wires env + entrypoint only.
 const release = readFileSync(
-  new URL("../scripts/ci/deploy/release.mjs", import.meta.url), "utf-8");
+  new URL("../scripts/supraops/release/deploy/release.mjs", import.meta.url), "utf-8");
 const policy = JSON.parse(readFileSync(
   new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
 
@@ -46,15 +46,15 @@ describe("deploy.yml — GitHub Releases carry the curated changelog", () => {
   });
 
   it("hands the tag and the previous tag to the release step", () => {
-    expect(tagRelease).toContain("node scripts/ci/deploy/release.mjs tag");
-    expect(tagRelease).toContain("node scripts/ci/deploy/release.mjs publish");
+    expect(tagRelease).toContain("node scripts/supraops/release/deploy/release.mjs tag");
+    expect(tagRelease).toContain("node scripts/supraops/release/deploy/release.mjs publish");
     expect(release).toContain("RELEASE_TAG=${verdict.tag}");
     expect(release).toContain("PREVIOUS_TAG=${verdict.previousTag}");
   });
 
   it("composes the body from CHANGELOG.md for this tag", () => {
     expect(policy.release.releaseNotesScript)
-      .toBe("scripts/ci/reporting/release-notes.mjs");
+      .toBe("scripts/supraops/reporting/release-notes.mjs");
     expect(policy.release.changelog).toBe("CHANGELOG.md");
     expect(publish).toContain("policy.release.releaseNotesScript");
     expect(publish).toContain('"--tag", tag');

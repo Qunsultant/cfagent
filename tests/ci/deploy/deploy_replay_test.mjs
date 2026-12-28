@@ -1,18 +1,18 @@
-// Replay tests for scripts/ci/deploy/ (#8758 slice 4): verdicts the
+// Replay tests for scripts/supraops/release/deploy/ (#8758 slice 4): verdicts the
 // embedded deploy.yml Bash produced, proven unchanged against the
 // extracted modules + config/ci/deploy.json.
 // Run: node tests/ci/deploy/deploy_replay_test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { loadDeployPolicy } from "../../../scripts/ci/deploy/config.mjs";
-import { evaluateEnvironment, GateError } from "../../../scripts/ci/deploy/environment.mjs";
-import { planSecrets, putSecret, syncGroup } from "../../../scripts/ci/deploy/secrets.mjs";
-import { computeTag } from "../../../scripts/ci/deploy/release.mjs";
+import { loadDeployPolicy } from "../../../scripts/supraops/release/deploy/config.mjs";
+import { evaluateEnvironment, GateError } from "../../../scripts/supraops/release/deploy/environment.mjs";
+import { planSecrets, putSecret, syncGroup } from "../../../scripts/supraops/release/deploy/secrets.mjs";
+import { computeTag } from "../../../scripts/supraops/release/deploy/release.mjs";
 import {
   clientAssetFromIndex, deployWithRetry, isContainersForbiddenError,
   stampDeployVersion, stripContainersConfig,
-} from "../../../scripts/ci/deploy/worker.mjs";
-import { LIVE_PROOF_SUITES, runLiveProof } from "../../../scripts/ci/deploy/live-proof.mjs";
+} from "../../../scripts/supraops/release/deploy/worker.mjs";
+import { LIVE_PROOF_SUITES, runLiveProof } from "../../../scripts/supraops/release/deploy/live-proof.mjs";
 
 const policy = loadDeployPolicy();
 const qualityGates = {

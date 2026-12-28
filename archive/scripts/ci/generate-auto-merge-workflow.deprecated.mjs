@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/ci/enrollment/generate.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/supraops/deliver/enrollment/generate.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/generate.mjs. No bridge; do not import or run.
 // Generates .github/workflows/auto-merge-trusted.yml from the declaration
 // in config/auto-merge.json (#8618/#8516). Do not hand-edit the YAML:

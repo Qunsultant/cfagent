@@ -19,7 +19,7 @@ const autoUpdateDeprecated = readFileSync(
 );
 const autoMergeTrustedYml =
   readFileSync(new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
-  readFileSync(new URL("../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
+  readFileSync(new URL("../scripts/supraops/deliver/enrollment/queue.mjs", import.meta.url), "utf-8");
 const autoMergeConfig = JSON.parse(
   readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );

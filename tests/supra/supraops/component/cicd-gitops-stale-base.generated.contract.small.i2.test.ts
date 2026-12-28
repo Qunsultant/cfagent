@@ -33,7 +33,7 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     const content = readFileSync(archivedPath, "utf-8");
     expect(content).toContain("RETIRED");
     expect(content).toContain("/.github/ @OpenAIMP");
-    expect(content).toContain("/scripts/ci/ @OpenAIMP");
+    expect(content).toContain("/scripts/supraops/ @OpenAIMP");
     expect(content).toContain("/AGENTS.md @OpenAIMP");
     expect(content).toContain("/docs/agents/ @OpenAIMP");
     expect(content).toContain("/environment.config.json @OpenAIMP");
@@ -126,7 +126,7 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
   });
 });
 
-process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
+process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/supraops");
 const scriptArgs = ["-m", "pr_closure"];
 
 type Scenario = {

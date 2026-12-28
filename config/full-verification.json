@@ -2,7 +2,7 @@
   "steps": [
     {
       "id": "policy",
-      "command": ["python3", "scripts/ci/policy_gate.py", "--base", "{base}", "--head", "{head}"],
+      "command": ["python3", "scripts/supraops/verify/policy_gate.py", "--base", "{base}", "--head", "{head}"],
       "required": true,
       "fix": "Fix exact Policy Gate lines; regenerate body/diff, never hand-patch",
       "skipIfMissing": ["bodyFile"]
@@ -39,13 +39,13 @@
     },
     {
       "id": "validator",
-      "command": ["node", "scripts/ci/validate-definitions.mjs"],
+      "command": ["node", "scripts/supraops/verify/validate-definitions.mjs"],
       "required": true,
       "fix": "Fix definition coded DEF_* errors"
     },
     {
       "id": "archive-census",
-      "command": ["node", "scripts/ci/archive-census.mjs"],
+      "command": ["node", "scripts/supraops/verify/archive-census.mjs"],
       "required": true,
       "fix": "Name successor / shrink census"
     },
@@ -53,7 +53,7 @@
       "id": "pr-preflight",
       "command": [
         "node",
-        "scripts/ci/pr-preflight.mjs",
+        "scripts/supraops/deliver/pr-preflight.mjs",
         "--base",
         "{base}",
         "--head",
@@ -71,7 +71,7 @@
     },
     {
       "id": "journeys-dry",
-      "command": ["node", "scripts/ci/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
+      "command": ["node", "scripts/supraops/release/deploy/live-proof.mjs", "--suite", "journeys", "--dry-run"],
       "required": true,
       "fix": "Journey discovery failed closed: e2e/*.spec.ts specs missing or suite unknown; fix journey discovery/classification"
     },
@@ -87,7 +87,7 @@
     },
     {
       "id": "enrollment-sim",
-      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
+      "command": ["node", "scripts/supraops/deliver/enrollment-verdict.mjs", "--simulate"],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }

@@ -40,7 +40,7 @@ describe("doc-sync registry owning capability", () => {
   it("maps workflow and CI areas to cicd/gitops docs that exist", () => {
     const rule = registry.rules.find((r: any) => r.id === "cicd");
     expect(rule.code).toContain(".github/workflows/**");
-    expect(rule.code).toContain("scripts/ci/**");
+    expect(rule.code).toContain("scripts/supraops/**");
     for (const doc of rule.docsAny ?? []) {
       expect(fs.existsSync(path.join(root, doc)), doc).toBe(true);
     }
@@ -84,7 +84,7 @@ describe("doc-sync gate check (o) owning + relevant", () => {
     try {
       return execFileSync(
         "python3",
-        [path.join(root, "scripts/ci/policy_gate.py"), "--base", "main", "--head", "HEAD"],
+        [path.join(root, "scripts/supraops/verify/policy_gate.py"), "--base", "main", "--head", "HEAD"],
         {
           cwd: dir,
           encoding: "utf8",
@@ -182,12 +182,12 @@ describe("doc-sync gate check (o) owning + relevant", () => {
       "Process documentation impact: updated",
       "Process documentation impact: none — mechanical rename only, behavior unchanged",
     );
-    expect(fixture({ "scripts/ci/x.py": "x=1\n" }, exempt)).not.toContain("(o) doc-sync");
+    expect(fixture({ "scripts/supraops/x.py": "x=1\n" }, exempt)).not.toContain("(o) doc-sync");
     const bare = body.replace(
       "Process documentation impact: updated",
       "Process documentation impact: none",
     );
-    expect(fixture({ "scripts/ci/x.py": "x=1\n" }, bare)).toContain("(o) doc-sync [cicd]");
+    expect(fixture({ "scripts/supraops/x.py": "x=1\n" }, bare)).toContain("(o) doc-sync [cicd]");
   });
 
   it("stamp paragraph in 3 docs fails", () => {

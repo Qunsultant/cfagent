@@ -316,7 +316,7 @@ All development on this issue must follow:
 - Everything user-scoped, session-scoped, run-scoped — no shared mutable client state
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
-- Pre-merge: no routine rebase; same PR by default, successor only when same-PR genuinely impossible (docs/supra/supraops.md §11); run scripts/ci/verify-before-merge.sh; post-merge CI is mandatory
+- Pre-merge: no routine rebase; same PR by default, successor only when same-PR genuinely impossible (docs/supra/supraops.md §11); run scripts/supraops/verify/verify-before-merge.sh; post-merge CI is mandatory
 - Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 

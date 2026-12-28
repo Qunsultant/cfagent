@@ -11,7 +11,7 @@ for (const s of [
   "validate-definitions",
   
 ])
-  execSync(`node scripts/ci/${s}.mjs`, {
+  execSync(`node scripts/supraops/${s}.mjs`, {
     cwd: REPO_ROOT,
     stdio: "inherit",
   });

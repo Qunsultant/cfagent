@@ -9,8 +9,8 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-describe("Anti-Work-Loss Guardrail (scripts/ci/pr_closure, #8758)", () => {
-  process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
+describe("Anti-Work-Loss Guardrail (scripts/supraops/pr_closure, #8758)", () => {
+  process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/supraops");
   const scriptArgs = ["-m", "pr_closure"];
   let tempRepoDir: string;
 

@@ -89,7 +89,7 @@ One convention, one definition, generated surfaces, mechanical gate. Today mixed
 Operation = named action on entity, verb_entity, generates API/MCP/UI/job.
 
 ## Deployment / infrastructure / network / performance / environment
-- Deployment: environment `prod|staging|dev`, release `<slug>-<version>`, workflow `ci-<slug>`, script `scripts/ci/<verb>-<entity>.mjs`
+- Deployment: environment `prod|staging|dev`, release `<slug>-<version>`, workflow `ci-<slug>`, script `scripts/supraops/<verb>-<entity>.mjs`
 - Infrastructure: resource `<env>-<slug>-<entity>`, network `<env>-<slug>-net`
 - Performance: budget `<slug>.<entity>.p95_ms`, load test `<slug>-<entity>-load`
 - Observability separate operations: metric/log/trace/alert `<slug>.<entity>.<signal>`
@@ -97,7 +97,7 @@ Operation = named action on entity, verb_entity, generates API/MCP/UI/job.
 
 ## Identity / registry
 Identity `<slug>.<principal>`, One-Way register entry `<slug>.<entity>.<operation>`,
-workflow `ci-<slug>-<action>`, script `scripts/ci/<verb>-<entity>.mjs`.
+workflow `ci-<slug>-<action>`, script `scripts/supraops/<verb>-<entity>.mjs`.
 Yes belong here, generated registry names.
 
 ## Mapping
@@ -115,6 +115,6 @@ and archive entries keep their original names as records.
 
 ## Enforcement
 Policy Gate CI and preflight census ratchet: Stock hub-naming census only
-falls, new Stock hub naming fails. `scripts/ci/naming-conformance.mjs` does
+falls, new Stock hub naming fails. `scripts/supraops/naming-conformance.mjs` does
 not exist on main; naming it here as enforcement was a false claim, removed
 until that gate is built and planted-violation proven in CI.

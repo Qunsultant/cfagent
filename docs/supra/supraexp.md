@@ -682,7 +682,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | One context | Platform → tenant → user → subscription/tier → role, resolved once server-side per session | `src/security/platformContext.ts` (#6220) |
 | One of everything | One shell, one primitive set, one token system, one control plane | §1/§2; `ux-architecture.md` §6 |
 | No hard coding | Every default/constant/setting externalized and configurable through a config file | Repo AGENTS.md; `environment.config.json` (#6550) |
-| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/ci/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
+| Publish-early + Tier 1 + rebase-and-merge | PRs open ready; Tier 1 = `scripts/supraops/verify/verify-tier1.sh`; merge via queue, rebase method, the moment checks are green | `docs/agents/gitops.md`; repo AGENTS.md |
 | TDD + pin tests | Behaviour changes update pin tests in the same PR | `docs/agents/gitops.md` §7 |
 | Branch-as-lock | Branch first, then claim comment; specific issue number in the branch name | `docs/agents/gitops.md` §24; repo AGENTS.md |
 
@@ -932,8 +932,8 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/ci/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
+EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts`, validated by `scripts/supraops/verify/validate-definitions.mjs` in SupraOps QA; chain in `docs/architecture/solution/suprahub-solution.md` section 12.5, executed by SupraOps.
 
-Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+Unique URLs generated platform-wide from nav-config one definition; census scripts/supraops/verify/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - EquityHub screener consumption (#8157): the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.

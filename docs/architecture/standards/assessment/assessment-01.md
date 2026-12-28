@@ -38,7 +38,7 @@ Minor non-conformances and evolution recommendations are identified across requi
 * **Strengths:**
   - Explicit Workers Observability pipeline enabled in `wrangler.jsonc` with 100% head sampling (`head_sampling_rate: 1`) and invocation logs.
   - Centralized error aspect (`src/aspects/loggingAspect.ts`, `src/aspects/errorCodes.ts`) and global worker error boundaries (`workerErrorBoundary.ts`).
-  - Strict release enablement via GitOps and pre-merge verification (`scripts/ci/verify-before-merge.sh`).
+  - Strict release enablement via GitOps and pre-merge verification (`scripts/supraops/verify/verify-before-merge.sh`).
 * **Gaps / Non-Conformances:**
   - *Minor (P2):* No external OpenTelemetry APM endpoint exporter is currently configured in `wrangler.jsonc` (relies entirely on Cloudflare dashboard log streams).
 * **Evidence:** `wrangler.jsonc`, `src/aspects/loggingAspect.ts`, `tests/worker_error_boundary.test.ts`.
@@ -111,10 +111,10 @@ Minor non-conformances and evolution recommendations are identified across requi
 * **Strengths:**
   - 100% Edge-native global serverless deployment with zero cold starts (`wrangler.jsonc`).
   - Fully declarative IaC using `wrangler.jsonc` bindings for all compute, storage, vector, and cron triggers.
-  - Strict GitOps workflow (`AGENTS.md`, `docs/agents/gitops.md`) with automated rebase verification script (`scripts/ci/verify-before-merge.sh`) and pinned GitHub runner OS (`ubuntu-24.04`).
+  - Strict GitOps workflow (`AGENTS.md`, `docs/agents/gitops.md`) with automated rebase verification script (`scripts/supraops/verify/verify-before-merge.sh`) and pinned GitHub runner OS (`ubuntu-24.04`).
 * **Gaps / Non-Conformances:**
   - *Minor (P2):* Infrastructure is defined solely via `wrangler.jsonc` without secondary Terraform/Pulumi state management wrappers.
-* **Evidence:** `wrangler.jsonc`, `.github/workflows/ci.yml`, `scripts/ci/verify-before-merge.sh`.
+* **Evidence:** `wrangler.jsonc`, `.github/workflows/ci.yml`, `scripts/supraops/verify/verify-before-merge.sh`.
 
 ---
 

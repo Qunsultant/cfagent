@@ -2,14 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 // @ts-expect-error script module has no types
-import { formatVitestSummary } from "../../../../scripts/ci/summarize-vitest.mjs";
+import { formatVitestSummary } from "../../../../scripts/supraops/operate/summarize-vitest.mjs";
 // @ts-expect-error script module has no types
 import {
   analyze,
   catalogUnionCheck,
   migrationRegistryCheck,
   migrationVersions,
-} from "../../../../scripts/ci/pr-preflight.mjs";
+} from "../../../../scripts/supraops/deliver/pr-preflight.mjs";
 // @ts-expect-error script module has no types
 import {
   loadSteps,
@@ -17,19 +17,19 @@ import {
   parseValues,
   runSteps,
   substituteCommand,
-} from "../../../../scripts/ci/full-verification.mjs";
+} from "../../../../scripts/supraops/verify/full-verification.mjs";
 // @ts-expect-error script module has no types
 import {
   discoverJourneys,
   dryRunPlan,
-} from "../../../../scripts/ci/deploy/live-proof.mjs";
+} from "../../../../scripts/supraops/release/deploy/live-proof.mjs";
 
 const ci = readFileSync(
   new URL("../../../../.github/workflows/ci.yml", import.meta.url),
   "utf8",
 );
 const preflight = readFileSync(
-  new URL("../../../../scripts/ci/preflight.mjs", import.meta.url),
+  new URL("../../../../scripts/supraops/deliver/preflight.mjs", import.meta.url),
   "utf8",
 );
 const packageJson = JSON.parse(
@@ -54,11 +54,11 @@ const summaryLimits = {
 
 describe("first-pass CI preflight and diagnostics (#6941)", () => {
   it("provides one local command that runs the configured fast gates and every CI shard once", () => {
-    expect(packageJson.scripts.preflight).toBe("node scripts/ci/preflight.mjs");
-    expect(preflight).toContain('"scripts/ci/lint-changed.mjs"');
-    expect(preflight).toContain('"scripts/ci/policy_gate.py"');
+    expect(packageJson.scripts.preflight).toBe("node scripts/supraops/deliver/preflight.mjs");
+    expect(preflight).toContain('"scripts/supraops/build/lint-changed.mjs"');
+    expect(preflight).toContain('"scripts/supraops/verify/policy_gate.py"');
     expect(preflight).toContain("readPullRequest(prNumber)");
-    expect(preflight).toContain('"scripts/ci/validate-quarantine.mjs"');
+    expect(preflight).toContain('"scripts/supraops/verify/validate-quarantine.mjs"');
     expect(preflight).toContain("config.coverageShardCount");
     expect(preflight).toContain(
       "--shard=${shard}/${config.coverageShardCount}",
@@ -178,7 +178,7 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
       }),
     ).toEqual([
       "node",
-      "scripts/ci/pr-preflight.mjs",
+      "scripts/supraops/deliver/pr-preflight.mjs",
       "--base",
       "origin/main",
       "--head",

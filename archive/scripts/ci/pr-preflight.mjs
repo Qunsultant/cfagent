@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/ci/preflight.mjs
+// @deprecated superseded-by: scripts/supraops/deliver/preflight.mjs
 /**
  * PR preflight producer (#8823 mechanism slice).
  *

@@ -88,7 +88,7 @@ function resolve(spec: string, importer: string): string | null {
 // config/full-verification.json `clientImports`; adding/removing an
 // entry there is the whole change, enforced on every run of this
 // test (required `client-graph` step in the same config, consumed by
-// scripts/ci/full-verification.mjs in SupraOps QA CI).
+// scripts/supraops/verify/full-verification.mjs in SupraOps QA CI).
 // Semantics: block wins over allow; any `@supra/*` specifier not
 // allow-listed is denied by default (new capabilities included);
 // patterns are exact, `prefix/*`, `prefix/**`, or `prefix*`, matched

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/ci/enrollment/delivery-state-cli.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/supraops/deliver/enrollment/delivery-state-cli.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/delivery-state-cli.mjs. No bridge; do not import or run.
 /**
  * Issue #5569 / #5570 — print one pull request's delivery state, from the two

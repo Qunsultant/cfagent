@@ -1400,7 +1400,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 ## 2026-12-12 — #7654 one seeding place
 
-- Deprecated in place: `scripts/ci/generate-job-definition-seeds.mjs`
+- Deprecated in place: `scripts/supraops/automate/generate-job-definition-seeds.mjs`
   (refuses by name; generated seed SQL retired, migration DDL-only).
 - Date: 2026-12-12
 - Reason: seeding job inserts catalogue definitions empty->insert

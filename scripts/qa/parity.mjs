@@ -34,7 +34,7 @@
  *
  * Parity surface, deliberately: typecheck + suite + build. The design
  * token check stays in `npm run check` (it guards token drift, not
- * behavior), and the policy gate stays in scripts/ci/verify-before-merge.sh
+ * behavior), and the policy gate stays in scripts/supraops/verify/verify-before-merge.sh
  * (it guards PR policy, not behavior). This harness composes with both
  * and replaces neither.
  */

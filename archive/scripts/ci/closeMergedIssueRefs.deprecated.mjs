@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/ci/enrollment/close-issues.mjs (#8758 slice 5)
+// @deprecated superseded-by: scripts/supraops/deliver/enrollment/close-issues.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/close-issues.mjs. No bridge; do not import or run.
 /**
  * Issue #4565 — close the issues a merged PR named, accepting EITHER

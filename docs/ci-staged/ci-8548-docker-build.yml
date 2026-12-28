@@ -9,7 +9,7 @@ on:
   merge_group:
   workflow_dispatch:
   # Owner 2026-12-23: PR/merge-group runs execute only related tests
-  # (scripts/ci/select-affected-tests.mjs, direct importers + one barrel
+  # (scripts/supraops/build/select-affected-tests.mjs, direct importers + one barrel
   # pass-through) in the single cached Fast-gates job — no PR shards. The nightly
   # schedule run on main executes the FULL suite; only a green nightly
   # full suite may produce the nightly release tag/notes (existing
@@ -91,9 +91,9 @@ jobs:
           fetch-depth: 50
           sparse-checkout: |
             src/config/environment.config.json
-            scripts/ci/select-affected-tests.mjs
-            scripts/ci/select-playwright-routes.mjs
-            scripts/ci/playwright-route-universe.mjs
+            scripts/supraops/build/select-affected-tests.mjs
+            scripts/supraops/build/select-playwright-routes.mjs
+            scripts/supraops/build/playwright-route-universe.mjs
             src/supra/supraexp/config/nav-config.json
             config/quality-gates.json
 
@@ -138,7 +138,7 @@ jobs:
             git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' $CFG) origin "$BASE_SHA" 2>/dev/null || true
             CHANGED=$(git diff --name-only "$BASE_SHA"...HEAD 2>/dev/null || true)
           fi
-          SEL=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-playwright-routes.mjs --event "$EVENT_NAME")
+          SEL=$(printf '%s\n' "$CHANGED" | node scripts/supraops/build/select-playwright-routes.mjs --event "$EVENT_NAME")
           echo "Playwright selection: $SEL"
           {
             echo "playwright_needed=$(printf '%s' "$SEL" | jq -r '.needed')"
@@ -188,7 +188,7 @@ jobs:
             git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json) 2>/dev/null || true
             CHANGED=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
             if [ -n "$CHANGED" ]; then
-              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-affected-tests.mjs --classify | jq -r '.mode // "affected"')
+              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/supraops/build/select-affected-tests.mjs --classify | jq -r '.mode // "affected"')
             fi
           fi
           echo "test_mode=$TEST_MODE" >> "$GITHUB_OUTPUT"
@@ -323,14 +323,14 @@ jobs:
         # untouched legacy file never blocks a PR, and new code must be clean.
         env:
           LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node scripts/ci/lint-changed.mjs
+        run: node scripts/supraops/build/lint-changed.mjs
 
       # - name: 🧷 Pin suites (accounting, censuses, router inventory, policy gate)
         # run: npm run test:pins
       # Related tests run below in this same single cached job (no PR shards).
 
       - name: Validate quarantine ownership and expiry
-        run: node scripts/ci/validate-quarantine.mjs
+        run: node scripts/supraops/verify/validate-quarantine.mjs
 
       - name: 🏗️ Verify Frontend Production Bundle Build
         run: npm run build
@@ -356,7 +356,7 @@ jobs:
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json) origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=$(jq -r '.ci.fetchDepth' config/quality-gates.json)
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA")
+            SELECTION=$(node scripts/supraops/build/select-affected-tests.mjs --base "$BASE_SHA")
             echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) related-tests=\(.tests|length)"'
             if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
               mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
@@ -374,7 +374,7 @@ jobs:
         env:
           VITEST_REPORT_PATH: vitest-results.json
           VITEST_REPORT_TITLE: Related tests (single job)
-        run: node scripts/ci/summarize-vitest.mjs
+        run: node scripts/supraops/operate/summarize-vitest.mjs
 
       - name: Upload Vitest result report
         if: always() && github.event_name != 'schedule'
@@ -451,7 +451,7 @@ jobs:
         env:
           VITEST_REPORT_PATH: vitest-results.json
           VITEST_REPORT_TITLE: Tests nightly shard ${{ matrix.shard }}
-        run: node scripts/ci/summarize-vitest.mjs
+        run: node scripts/supraops/operate/summarize-vitest.mjs
 
       - name: Upload Vitest result report
         if: always()
@@ -585,7 +585,7 @@ jobs:
           else
             printf '{}\n' > quality-gates-main.json
           fi
-          node scripts/ci/aggregate-coverage.mjs \
+          node scripts/supraops/build/aggregate-coverage.mjs \
             coverage-raw config/quality-gates.json quality-gates-main.json
 
 

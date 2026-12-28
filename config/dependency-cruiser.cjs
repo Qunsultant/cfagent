@@ -64,7 +64,7 @@ module.exports = {
       // #8399: only docker entrypoint / db-evolution may invoke drizzle-kit.
       name: "only-db-evolution-drizzle-kit",
       severity: "error",
-      from: { pathNot: "^(scripts/docker/docker-entrypoint|scripts/ci/db-evolution)\\.mjs$" },
+      from: { pathNot: "^(scripts/docker/docker-entrypoint|scripts/supraops/db-evolution)\\.mjs$" },
       to: { path: "drizzle-kit" },
     },
     {

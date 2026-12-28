@@ -12,7 +12,7 @@ import path from "node:path";
 // the union over a possibly joint successor set. Successor file-subset
 // alone, a `superseded` label, any unmerged joint successor, or a single
 // uncovered old-delta hunk never passes.
-process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/ci");
+process.env.PYTHONPATH = path.resolve(__dirname, "../../../../scripts/supraops");
 const scriptArgs = ["-m", "pr_closure"];
 
 function runProof(bundle: Record<string, unknown>, extra: string[] = []) {
@@ -1918,7 +1918,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
 
   const content = fs.readFileSync(workflowPath, "utf-8");
   const pkg = (name: string) =>
-    fs.readFileSync(path.resolve(__dirname, `../../../../scripts/ci/pr_closure/${name}`), "utf-8");
+    fs.readFileSync(path.resolve(__dirname, `../../../../scripts/supraops/deliver/pr_closure/${name}`), "utf-8");
   const watchdog = pkg("workflow_watchdog.py");
   const close = pkg("workflow_close.py");
   const main = pkg("__main__.py");
@@ -2041,7 +2041,7 @@ describe("pr_closure replay fixtures (#8758)", () => {
     expect(policy.absorption_kinds).toContain("obsolete-generated");
     expect(policy.closure.approval).toBe("none");
     expect(policy.closure.self_close_on_pass).toBe(true);
-    const dir = path.resolve(__dirname, "../../../../scripts/ci/pr_closure");
+    const dir = path.resolve(__dirname, "../../../../scripts/supraops/pr_closure");
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".py"))) {
       const lines = fs.readFileSync(path.join(dir, file), "utf-8").split("\n").length;
       expect(lines, file).toBeLessThanOrEqual(301);
@@ -2065,7 +2065,7 @@ function zeroVerify(b: unknown) {
   fs.writeFileSync(file, JSON.stringify(b));
   try {
     const out = execFileSync("python3", ["-m", "pr_closure", "--successor-proof", file],
-      { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, PYTHONPATH: "scripts/ci" } });
+      { cwd: process.cwd(), encoding: "utf8", env: { ...process.env, PYTHONPATH: "scripts/supraops" } });
     return JSON.parse(out);
   } catch (e: any) { return JSON.parse(e.stdout); }
 }
@@ -2103,7 +2103,7 @@ describe("zero-approval closure (#8818)", () => {
     expect(r.unabsorbed_functional).toContain("src/server/routes/handlers/brokerScreen.ts");
   });
   it("preview subcommand exists; closure policy externalized", () => {
-    const main = fs.readFileSync(path.resolve(root, "scripts/ci/pr_closure/__main__.py"), "utf8");
+    const main = fs.readFileSync(path.resolve(root, "scripts/supraops/deliver/pr_closure/__main__.py"), "utf8");
     expect(main).toContain('"preview": _preview_main');
     const config = JSON.parse(fs.readFileSync(path.resolve(root, "config/ci/pr-closure.json"), "utf8"));
     expect(config.closure.approval).toBe("none");

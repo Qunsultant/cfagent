@@ -9,7 +9,7 @@ import {
   selectAffected,
   shardPartition,
   DOCUMENT_INDEX_PIN,
-} from "../../../../scripts/ci/select-affected-tests.mjs";
+} from "../../../../scripts/supraops/build/select-affected-tests.mjs";
 describe("CI integration wiring (SupraOps QA)", () => {
   it("run-all wires archive-census, gen-check, validator", () => {
     const src = readFileSync(
@@ -56,7 +56,7 @@ describe("CI integration wiring (SupraOps QA)", () => {
 });
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module
-import { proofVerdict, PROOF_FILE } from "../../../../scripts/ci/preflight.mjs";
+import { proofVerdict, PROOF_FILE } from "../../../../scripts/supraops/deliver/preflight.mjs";
 
 const expected = {
   head: "abc",
@@ -86,7 +86,7 @@ describe("impacted-test preflight proof (#7903)", () => {
   });
   it("preflight wires record + verify, preview writes nothing", () => {
     const src = readFileSync(
-      new URL("../../../../scripts/ci/preflight.mjs", import.meta.url),
+      new URL("../../../../scripts/supraops/deliver/preflight.mjs", import.meta.url),
       "utf8",
     );
     expect(PROOF_FILE).toBe(".preflight-proof.json");
@@ -143,7 +143,7 @@ describe("classify: affected-only, no full fallback (#8168)", () => {
     "tsconfig.json",
     "vite.config.ts",
     "config/quality-gates.json",
-    "scripts/ci/policy_gate.py",
+    "scripts/supraops/verify/policy_gate.py",
     "src/config/genesisConfig.ts",
     "drizzle/0001.sql",
     "public/app.js",

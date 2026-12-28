@@ -86,7 +86,7 @@ flowchart TD
     end
 
     subgraph Layer2["2. PR Creation & Policy Gate"]
-        B --> C["Automated Policy Gate\n(scripts/ci/policy_gate.py)"]
+        B --> C["Automated Policy Gate\n(scripts/supraops/verify/policy_gate.py)"]
         C --> D{"Rule (f) Base Fresh?\nRule (i) Zero Deletions?\nRule (e) Changelog Added?"}
         D -- "Violated" --> Reject1["Block PR Head\n(Red Status)"]
     end
@@ -125,7 +125,7 @@ flowchart TD
 
 ## 2. The 6 Automated Controls & Gates
 
-### Control 1: Automated Policy Gate (`scripts/ci/policy_gate.py`)
+### Control 1: Automated Policy Gate (`scripts/supraops/verify/policy_gate.py`)
 - **Stale Base Detection (Rule `f`)**: Compares the PR merge base against `origin/main`. If the branch attempts to re-introduce older states or commits superseded by subsequent work on `main`, the gate fails.
 - **Zero Deletions (Rule `i` / §22)**: Replaying old PRs that dropped files or lack recent additions is strictly forbidden. Files can only be deprecated in place naming their successor module.
 - **Changelog Fragment (Rule `e`)**: Every functional PR must include a `changelog.d/<issue>.<type>.md` fragment documenting what changed.
@@ -134,10 +134,10 @@ flowchart TD
 - **Speculative Head Testing**: PRs are never tested in isolation. The Merge Queue rebases the PR onto the current tip of `main` (along with preceding queued PRs) into a transient branch before executing the full suite.
 - **Auto-Eviction on Race**: If `main` advances while tests run, the queued PR is automatically evicted, rebased, and re-tested, eliminating race-condition regressions.
 
-### Control 3: Pre-Close Verification (`scripts/ci/verify_pr_closure.py` & `scripts/ci/verify-superseded.sh`)
+### Control 3: Pre-Close Verification (`scripts/supraops/verify_pr_closure.py` & `scripts/supraops/verify/verify-superseded.sh`)
 - **Diff-Before-Close Rule (§11, §24)**: Before an agent or developer closes any PR as "superseded" or "duplicate", they must run:
   ```bash
-  python3 scripts/ci/verify_pr_closure.py <branch>
+  python3 scripts/supraops/verify_pr_closure.py <branch>
   ```
 - If the semantic diff against `main` contains unmerged functional code, closing without rebasing or carving out the delta into an issue is prohibited.
 
@@ -162,11 +162,11 @@ Use this checklist before opening, closing, or merging any branch:
 | :--- | :--- | :--- |
 | **1. Fresh Base** | Ensure branch is cut from current `main` | `git fetch origin main && git rebase origin/main` |
 | **2. TDD & Types** | Red-to-green tests and type safety | `npx tsc --noEmit && npm test` |
-| **3. Policy Check** | Run local diff-only policy gate | `python3 scripts/ci/policy_gate.py --base origin/main --head HEAD --diff-only` |
+| **3. Policy Check** | Run local diff-only policy gate | `python3 scripts/supraops/verify/policy_gate.py --base origin/main --head HEAD --diff-only` |
 | **4. Zero Deletions**| Confirm no files are deleted | `git diff --cached --diff-filter=D --summary` (must be empty) |
 | **5. Changelog** | Confirm fragment exists | `changelog.d/<issue>.<type>.md` |
 | **6. Auto-Merge** | Enroll in merge queue | `gh pr merge <pr_number> --auto` |
-| **7. Close Verify** | Before closing unmerged PRs | `python3 scripts/ci/verify_pr_closure.py <branch>` |
+| **7. Close Verify** | Before closing unmerged PRs | `python3 scripts/supraops/verify_pr_closure.py <branch>` |
 | **8. Post-Merge** | Confirm main is green | `gh run list --branch main --limit 3` |
 
 ---
@@ -359,7 +359,7 @@ the same day.
 
 | # | Check | Evidence | Enforcement |
 |---|---|---|---|
-| 1 | Branch rebased on fresh main before push | preflight stale-base verdict | `scripts/ci/preflight.mjs` fails when behind |
+| 1 | Branch rebased on fresh main before push | preflight stale-base verdict | `scripts/supraops/deliver/preflight.mjs` fails when behind |
 | 2 | Preflight green locally (CI replication) | preflight output on pushed head | mark-ready only after green |
 | 3 | Pin impact preview reviewed | triggered pin suites named | pin registry `config/pin-registry.json` |
 | 4 | Affected tests selected, not full suite by default | selector mode + count in CI | import graph + pin registry + textual refs |

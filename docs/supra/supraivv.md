@@ -97,7 +97,7 @@ pin to go stale or flip.
 Owner direction 2026-12-25: with every PR the manual tests go away,
 generated tests come into play, and the test folder structure maps to
 the capability folder structure. Mechanically enforced by Policy Gate
-check (r) in the one gate (`scripts/ci/policy_gate.py`), diff-derived
+check (r) in the one gate (`scripts/supraops/verify/policy_gate.py`), diff-derived
 only, no hand pin/list: no new flat manual test files (added tests
 under `tests/supra/<capability>/`, generated tests classified mirrored per QA standard (#8187)
 `tests/supra/<capability>/<level>/<subject>.<type>.<size>.<integrity>.test.ts`;
@@ -166,7 +166,7 @@ on generated equivalence is.
 ## Automated Docker live proof (#8614)
 
 Merged is not live, and live proof is not a manual chat checklist.
-`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) runs against the
+`scripts/supraops/release/deploy/live-proof.mjs` (`npm run proof:live`) runs against the
 rebuilt Docker/compose system and consumes only generated surfaces:
 app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
 schemes, catalogue path documented), Scalar UI, and the served MCP

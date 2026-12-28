@@ -8,7 +8,7 @@
  *
  * Verifies:
  * 1. policy-gate.yml runs on both pull_request and merge_group and passes GH_TOKEN
- *    so scripts/ci/policy_gate.py evaluates each queued PR individually + aggregate.
+ *    so scripts/supraops/verify/policy_gate.py evaluates each queued PR individually + aggregate.
  * 2. ci.yml enforces a 24h non-transitive tree-dedup anchor (verifying Fast gates +
  *    all 4 Tests shards concluded success), supports a docs-only fast path inside
  *    load-environment, writes to $GITHUB_STEP_SUMMARY, and keeps test-and-verify on if: always().
@@ -26,19 +26,19 @@ const policyGateYml = readFileSync(
 const ciYml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf-8");
 const gitleaksYml =
   readFileSync(new URL("../.github/workflows/gitleaks.yml", import.meta.url), "utf-8") +
-  readFileSync(new URL("../scripts/ci/security/gitleaks.mjs", import.meta.url), "utf-8") +
+  readFileSync(new URL("../scripts/supraops/verify/security/gitleaks.mjs", import.meta.url), "utf-8") +
   readFileSync(new URL("../config/ci/security.json", import.meta.url), "utf-8");
 // #7712: auto-update-prs-app.yml is retired (.deprecated); its enrollment
 // scoping guards live in auto-merge-trusted.yml and are pinned below.
 const autoMergeTrustedYml =
   readFileSync(new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
-  readFileSync(new URL("../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
+  readFileSync(new URL("../scripts/supraops/deliver/enrollment/queue.mjs", import.meta.url), "utf-8");
 const conflictLabelYml =
   readFileSync(
     new URL("../.github/workflows/conflict-label-workflow.yml", import.meta.url),
     "utf-8",
   ) +
-  readFileSync(new URL("../scripts/ci/enrollment/conflict-label.mjs", import.meta.url), "utf-8");
+  readFileSync(new URL("../scripts/supraops/deliver/enrollment/conflict-label.mjs", import.meta.url), "utf-8");
 const autoMergeConfig = JSON.parse(
   readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );

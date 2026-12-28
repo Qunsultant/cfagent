@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatFailureIssue,
   runLiveProof,
-} from "../../../../scripts/ci/deploy/live-proof.mjs";
+} from "../../../../scripts/supraops/release/deploy/live-proof.mjs";
 
 function fakeFetch(catalogTools: string[], callableTools: string[]) {
   return async (url: string, init: { method?: string; body?: string } = {}) => {
@@ -298,9 +298,9 @@ import { join } from "node:path";
 import {
   staleBaseVerdict,
   formatPinImpact,
-} from "../../../../scripts/ci/preflight.mjs";
+} from "../../../../scripts/supraops/deliver/preflight.mjs";
 // @ts-expect-error plain .mjs CI script, no types
-import { pinImpact } from "../../../../scripts/ci/select-affected-tests.mjs";
+import { pinImpact } from "../../../../scripts/supraops/build/select-affected-tests.mjs";
 
 describe("stale-base check", () => {
   it("current base passes, stale base fails, --allow-stale overrides", () => {

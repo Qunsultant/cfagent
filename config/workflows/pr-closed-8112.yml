@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-        run: node scripts/ci/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"
+        run: node scripts/supraops/deliver/enrollment/close-issues.mjs --pr "$PR_NUMBER" --repo "$REPO"
 
   closure-watchdog:
     name: Check for unmerged work on closed PR

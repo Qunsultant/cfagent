@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/ci/preflight.mjs
+// @deprecated superseded-by: scripts/supraops/deliver/preflight.mjs
 // SupraOps build phase: full verification producer. Composes every gate
 // locally before push; verify-tier1 is one step (policy), superseded as
 // the whole. Fail-closed: missing mechanism/config/step = failure named.

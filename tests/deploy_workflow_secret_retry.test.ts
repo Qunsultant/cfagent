@@ -3,7 +3,7 @@
  * non-blocking job, fail-closed for secrets the deployment cannot
  * run without, optional absences reported never silent.
  * #8758 slice 4: the implementation moved from put-secret.sh +
- * embedded deploy.yml Bash to scripts/ci/deploy/secrets.mjs with
+ * embedded deploy.yml Bash to scripts/supraops/release/deploy/secrets.mjs with
  * groups declared in config/ci/deploy.json; deploy.yml keeps only
  * env wiring + one entrypoint call per group step. Assertions below
  * pin the same shape at its new homes.
@@ -14,9 +14,9 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(
   new URL("../.github/workflows/deploy.yml", import.meta.url), "utf-8");
 const helper = readFileSync(
-  new URL("../scripts/ci/deploy/secrets.mjs", import.meta.url), "utf-8");
+  new URL("../scripts/supraops/release/deploy/secrets.mjs", import.meta.url), "utf-8");
 const worker = readFileSync(
-  new URL("../scripts/ci/deploy/worker.mjs", import.meta.url), "utf-8");
+  new URL("../scripts/supraops/release/deploy/worker.mjs", import.meta.url), "utf-8");
 const policy = JSON.parse(readFileSync(
   new URL("../config/ci/deploy.json", import.meta.url), "utf-8"));
 
@@ -62,7 +62,7 @@ describe("deploy.yml — secret sync (#590)", () => {
 
   it("keeps the code deploy job free of secret pushes", () => {
     const deploy = section("\n  deploy:", "\n  # ── Step 2b:");
-    expect(deploy).toContain("node scripts/ci/deploy/worker.mjs deploy");
+    expect(deploy).toContain("node scripts/supraops/release/deploy/worker.mjs deploy");
     expect(worker).toContain("wrangler\", \"deploy\"");
     expect(deploy).not.toContain("secrets.mjs");
   });
@@ -108,7 +108,7 @@ describe("deploy.yml — Alpaca secret sync (#3277)", () => {
   });
 });
 
-describe("scripts/ci/deploy/secrets.mjs (#590)", () => {
+describe("scripts/supraops/release/deploy/secrets.mjs (#590)", () => {
   it("pushes through wrangler with a bounded, backed-off retry", () => {
     expect(helper).toContain('"wrangler", "secret", "put", name');
     expect(policy.secrets.retry).toEqual(

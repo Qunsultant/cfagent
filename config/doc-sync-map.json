@@ -40,7 +40,7 @@
     {
       "code": [
         ".github/workflows/**",
-        "scripts/ci/**"
+        "scripts/supraops/**"
       ],
       "docsAny": [
         "docs/architecture/domains/cicd/machinery-reference.md",
@@ -79,8 +79,8 @@
     },
     {
       "code": [
-        "scripts/ci/pr_closure/**",
-        "scripts/ci/shared/**",
+        "scripts/supraops/deliver/pr_closure/**",
+        "scripts/supraops/shared/**",
         "config/ci/pr-closure.json"
       ],
       "docsAny": [

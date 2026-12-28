@@ -484,7 +484,7 @@ exceptions there.
 ### E. Verification — the proof before merge
 
 - [ ] Typecheck green (`npm run typecheck`).
-- [ ] Tier 1 green (`bash scripts/ci/verify-tier1.sh`) + `npm run test:pins`
+- [ ] Tier 1 green (`bash scripts/supraops/verify/verify-tier1.sh`) + `npm run test:pins`
       explicitly.
 - [ ] WCAG gate green; template conformance + #4825 gate green; neutrality
       census green (`tests/neutrality_census_3525.test.ts` — no provider brand

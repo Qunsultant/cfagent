@@ -29,8 +29,8 @@ const read = (relative: string) =>
 
 const workflow =
   read(".github/workflows/auto-ready-drafts.yml") +
-  read("scripts/ci/enrollment/auto-ready.mjs") +
-  read("scripts/ci/enrollment/verdict.mjs");
+  read("scripts/supraops/deliver/enrollment/auto-ready.mjs") +
+  read("scripts/supraops/deliver/enrollment/verdict.mjs");
 const config = JSON.parse(read("config/ci/enrollment.json")) as {
   label: string;
   gatingWorkflows: string[];

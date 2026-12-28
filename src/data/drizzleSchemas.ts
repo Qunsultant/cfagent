@@ -5,7 +5,7 @@
  * never hand-written to match it.
  *
  * Two consumers:
- * 1. The seed generator (`scripts/ci/jobDefinitionSeedRows.ts`)
+ * 1. The seed generator (`scripts/supraops/automate/jobDefinitionSeedRows.ts`)
  *    validates every seed row at generation time, so a row that
  *    cannot be inserted never reaches the SQL seed file.
  * 2. The D1 insert paths (`d1JobPipelineAdapter`,

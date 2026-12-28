@@ -375,7 +375,7 @@ owner — never claimed generated, and never filled by a new manual file.
 The CTO ensures a definition exists for every solution and capability;
 collaborators conform to it. Conformance is mechanical, not manual
 review alone: `npm run validate:definitions`
-(`scripts/ci/validate-definitions.mjs`, vocabulary externalized in
+(`scripts/supraops/verify/validate-definitions.mjs`, vocabulary externalized in
 `config/definition-validator.json`) validates every authored definition
 fail-closed with coded errors — identity, audience/personas, routes,
 monetization, operations with field-level schemas, sections, Ctrl+K —
@@ -387,7 +387,7 @@ in place, never a second validator. The exact validator gaps being
 completed are sections denominator, generated-versus-custom per section,
 Ctrl+K entries, persona/audience, and monetization, each with planted
 invalid-definition tests failing closed by coded error, extending
-`scripts/ci/validate-definitions.mjs` in place.
+`scripts/supraops/verify/validate-definitions.mjs` in place.
 
 ## 6. Naming
 
@@ -1239,7 +1239,7 @@ document, SupraWay document, capability plan, and capability solution
 document, created from the documentation templates and updated in the
 slice that touches the capability.
 
-Unique URL rule: every menu/submenu/tab/subtab/action has one canonical URL from nav-config.json; aliases carry nav=<parent:id>; Ctrl+K ?tab=chat&palette=open; credits ?tab=checkout&checkoutTab=topup; subscription ?tab=checkout&checkoutTab=subscriptions. Census scripts/ci/unique-url-census.mjs.
+Unique URL rule: every menu/submenu/tab/subtab/action has one canonical URL from nav-config.json; aliases carry nav=<parent:id>; Ctrl+K ?tab=chat&palette=open; credits ?tab=checkout&checkoutTab=topup; subscription ?tab=checkout&checkoutTab=subscriptions. Census scripts/supraops/verify/unique-url-census.mjs.
 
 Unique URLs are generated platform-wide from the one nav definition (`nav-config.json`) by `generate-deep-link-catalog.mjs`: every menu/sub-menu/tab/sub-tab/action gets a canonical `nav=`/`action=` URL, destination aliases are named in `GENERATED_NAV_ALIASES`, duplicate canonical URLs fail generation, and `gen:check` drift-fails. Hand-written URLs are not a source of truth.
 

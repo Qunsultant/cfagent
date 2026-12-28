@@ -311,6 +311,6 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 EquityHub definition home and validation: see `docs/supra/supraexp.md` (EquityHub definition, #8823).
 
-Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
+Unique URL census: see `docs/supra/supraexp.md` (#8823).
 
 - Solution (#8157): one definition path — `SCREENER_DOOR_DEFINITIONS` feed the operation generator, which emits the client the EquityHub page consumes; monetization 402 resubmits the paid body through that same generated client with no bypass. Docker/Chrome Run scanned>0 proof is still owed; merged is not working.

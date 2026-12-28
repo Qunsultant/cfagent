@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @deprecated superseded-by: scripts/ci/preflight.mjs
+// @deprecated superseded-by: scripts/supraops/deliver/preflight.mjs
 /**
  * Named gen:check CI gate (#8116/#8823 blueprint §2/§17).
  *

@@ -36,7 +36,7 @@ params/duration budget/fail-fast in `config/quality-gates.json`
 identical tree within its dedup window instead of re-running cold.
 The auto-merge bot judges the required checks by name
 (`config/ci/enrollment.json` `requiredChecks`, one mechanism
-`scripts/ci/enrollment/verdict.mjs`, #8168): advisory checks
+`scripts/supraops/deliver/enrollment/verdict.mjs`, #8168): advisory checks
 (Playwright shards, coverage) never block enrollment, and a required
 check missing from the rollup fails closed.
 

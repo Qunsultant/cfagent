@@ -51,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-        run: node scripts/ci/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
+        run: node scripts/supraops/deliver/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
