@@ -363,7 +363,7 @@ import {
   applyBankedExtensions,
   grantTrialExtension,
   trialExtensionSummary,
-} from "../../../services/referralTrialExtensions";
+} from "@supra/soc";
 import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
@@ -8993,6 +8993,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         },
       });
     } catch (err: any) {
+      structuredLog.error("agenticPayments.referral_route_failed", {
+        route: path,
+        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
+        error: err?.message || "unknown error",
+      });
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
@@ -9025,6 +9030,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         },
       });
     } catch (err: any) {
+      structuredLog.error("agenticPayments.referral_route_failed", {
+        route: path,
+        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
+        error: err?.message || "unknown error",
+      });
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
@@ -9084,6 +9094,11 @@ const requireChannelMonetization = async (): Promise<Response | null> => {
         },
       });
     } catch (err: any) {
+      structuredLog.error("agenticPayments.referral_route_failed", {
+        route: path,
+        code: err?.code ?? "FAILURE_UNEXPECTED_ERROR",
+        error: err?.message || "unknown error",
+      });
       return Response.json({ code: "FAILURE_UNEXPECTED_ERROR", error: codedMessage("FAILURE_UNEXPECTED_ERROR") }, { status: 500 });
     }
   }
