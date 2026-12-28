@@ -16,21 +16,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Docker Chrome proof v2
+      - name: Docker Chrome proof v3
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
           git log --oneline -3 >>/tmp/key.txt; grep -c 'dev-seed' src/supra/suprasec/doors/authHandlers.ts src/supra/suprasec/doors/authPublicRoutes.ts >>/tmp/key.txt
+          grep -nE 'ENVIRONMENT|APP_ENV' wrangler.jsonc docker-compose.yml Dockerfile >>/tmp/key.txt
           printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
-          docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt; tail -20 /tmp/docker.log >>/tmp/key.txt
+          printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n' > docker-compose.override.yml
+          ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt; tail -5 /tmp/docker.log >>/tmp/key.txt
+          docker compose exec -T suprahub sh -c 'echo container_env=$ENVIRONMENT/$APP_ENV/$NODE_ENV; cat .dev.vars 2>/dev/null; env | grep -E "ENVIRONMENT|APP_ENV"' >>/tmp/key.txt 2>&1
           for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" = 200 ] && break; sleep 5; done; echo "health_code=$code tries=$i" >>/tmp/key.txt
           cat > /tmp/probe.mjs <<'JS'
           import fs from 'node:fs';
-          const base='http://localhost:8787'; const mode=process.argv[2];
-          let cookie='';
-          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,2000)); console.log('set_cookie_name',sc.split('=')[0]); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); }
-          else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
+          const base='http://localhost:8787'; const mode=process.argv[2]; let cookie='';
+          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,2000)); console.log('set_cookie_name',sc.split('=')[0]); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); } else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
           for (const path of ['/api/autopilot','/api/payments/agentic/commercial/account?userId=local_analyst','/api/payments/agentic/commercial/usage-billing']) { const r=await fetch(base+path,{headers:{Cookie:cookie}}); console.log('api',mode,r.status,path,(await r.text()).slice(0,1500)); }
           JS
           node /tmp/probe.mjs seed >>/tmp/key.txt 2>&1; echo "probe_seed_rc=$?" >>/tmp/key.txt
@@ -39,20 +40,17 @@ jobs:
           LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
           node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
           cat > /tmp/runscan.mjs <<'JS'
-          import fs from 'node:fs';
-          import { chromium } from '@playwright/test';
+          import fs from 'node:fs'; import { chromium } from '@playwright/test';
           const base='http://localhost:8787'; const cookie=fs.readFileSync('/tmp/cookie.txt','utf8'); const [name,...rest]=cookie.split('=');
           const browser=await chromium.launch(); const ctx=await browser.newContext(); await ctx.addCookies([{name,value:rest.join('='),url:base}]); const page=await ctx.newPage();
           await page.goto(base+'/?tab=stock-screener-v2'); const run=page.getByRole('button',{name:/run/i}).first(); await run.waitFor({timeout:60000}); await run.click();
-          try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,500)); }
-          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-2000).replace(/\n+/g,' | '));
-          await browser.close();
+          try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,300)); }
+          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-1500).replace(/\n+/g,' | ')); await browser.close();
           JS
           node /tmp/runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt
           node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
-          docker compose logs --tail=400 suprahub 2>&1 | grep -iE 'dev-seed|error|invalid_id|scanned' | tail -60 >>/tmp/key.txt
+          docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -40 >>/tmp/key.txt
           docker compose down -v >/dev/null 2>&1
           gh pr view 8970 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8970 >>/tmp/key.txt 2>&1
           gh pr view 8989 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8989 >>/tmp/key.txt 2>&1
-          cat /tmp/key.txt
-          { echo '## proof v2 summary'; echo '```'; tail -c 50000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## proof v3 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
