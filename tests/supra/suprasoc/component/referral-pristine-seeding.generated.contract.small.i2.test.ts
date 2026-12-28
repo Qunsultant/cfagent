@@ -84,7 +84,7 @@ const rules = {
   shareMessageTemplate: "Join {link} for {trialDays} days",
 };
 
-describe("referral door projection", () => {
+describe("referral gateway projection", () => {
   it("balance preserves full handler view", () => {
     const body = {
       code: "SUCCESS_REFERRAL_BALANCE_READ", userId: "OpenAIMP", redeemableUSD: 0,
