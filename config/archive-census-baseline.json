@@ -3,12 +3,12 @@
   "successorLess": 517,
   "unmarked": 502,
   "missingSuccessor": 15,
-  "deprecatedSuccessor": 21,
+  "deprecatedSuccessor": 0,
   "duplicateExtra": 1,
   "archiveEqualsLive": 0,
   "doubleArchive": 0,
   "handDoor": 135,
   "duplicateHome": 1,
   "nonResident": 1814,
-  "manualTest": 2619
+  "manualTest": 2617
 }

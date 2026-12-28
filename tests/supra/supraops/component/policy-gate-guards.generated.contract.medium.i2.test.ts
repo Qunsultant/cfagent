@@ -53,7 +53,9 @@
  * - (z) archive convergence (SupraOne #8287, owner 2026-12-27):
  *   touched archive entries carry canonical superseded-by naming a
  *   live successor; double-archive rejected; derived census
- *   successorLess/deprecatedSuccessor/doubleArchive never increases
+ *   successorLess/deprecatedSuccessor/doubleArchive never increases;
+ *   pure-docs archive markdown still runs (z); archive census
+ *   classifies every successor-less entry into one resolution class
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -2525,5 +2527,37 @@ describe("rewritten wrapper", () => {
     });
     expect(proven.stdout).not.toContain("(z) archive convergence");
     expect(proven.status).toBe(0);
+  });
+
+  it("(z) archive convergence runs on pure-docs archive markdown (#8287)", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-archive-docs-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-archive-docs"]);
+      fs.mkdirSync(path.join(dir, "archive", "docs"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "archive", "docs", "old.deprecated.md"), "# Old\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "docs: archive old doc"]);
+      const result = runPolicyGate(
+        {
+          PR_TITLE: "docs: archive old doc",
+          PR_BODY: "Qunsultant/cfagent#8287\n#CAIO-quns",
+          PR_LABELS: "lane:caio-quns",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir,
+      );
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain(
+        "(z) archive convergence: archive/docs/old.deprecated.md is unmarked",
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
