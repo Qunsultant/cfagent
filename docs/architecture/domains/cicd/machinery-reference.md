@@ -496,7 +496,10 @@ conforming declaration. Check (q) requires named evidence for
 bracket forms. Check (w) derives the residency census outside
 `src/supra/<capability>/` per family (allowlist
 `config/residency.json`, trusted-base read): never up, strictly
-down on capability-code PRs until zero.
+down on capability-code PRs until zero. Static `.html` assets and
+the entry shell (`src/client/index.html`, `src/client/public/**`)
+are framework/entry surface, not capability code, and are not
+counted (#8960).
 
 Archive convergence (owner 2026-12-27, SupraOne #8287): Policy
 Gate check (z) makes archive/deprecate proof mechanical in the
