@@ -71,6 +71,7 @@ describe("supraexe seeding conformance (#7827)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
+import { TRADING_DOORS } from "../../../../src/supra/supraexe/doors/tradingMcpTools";
 
 describe("supraexe gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {

@@ -39,6 +39,14 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
+import {
+  catalogueParityViolations,
+  generateOperationContractCases,
+  generatePermissionCases,
+  generatedOperationInvariants,
+  missingSecurityMetadata,
+  type OperationDefinition,
+} from "../../../../src/supra/supraops/generation";
 
 import {
   SUPRATIK_CATALOGUE,

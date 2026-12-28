@@ -65,6 +65,8 @@ lands, reviewers enforce this guideline by name and a violation blocks
 merge. A guideline with no mechanism is a named failure — #8117 is the
 mechanism, and its absence is tracked, not assumed away.
 
+Worked example (#8602): moving `ApiKeysPanel`/`ServiceTokensPanel` and their API modules from `src/client/` into `src/supra/supraexp/hubs/exphub/security/` applied rules 1-3 together — one SupraExp home, consumers (`PlatformAdminPage`, `PlatformAdminPanel`, `IaaaAdminPanel`) rewired to `@supra/exp` in the same PR, and the old `src/client` paths retired by rename with no shim left behind. The capability record is `docs/supra/supraexp.md`; this guideline states the rule, not the inventory.
+
 This guideline is vendor-independent and technology-neutral. Technology
 detail belongs only in [`../technical/`](../../technical/README.md).
 Listed once in the master index [`../../index.md`](../../../index.md);

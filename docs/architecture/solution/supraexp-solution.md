@@ -288,6 +288,17 @@ input, not commentary:
    client imports from the resident file (`components/ui`,
    `RegeneratePdfButton`) are named seams to converge in later
    slices, not hidden.
+   Design decision (#8602): the security experience home is
+   `hubs/exphub/security/` inside SupraExp, not a client folder
+   inside SupraSec. Its `index.ts` is re-exported by
+   `hubs/exphub/index.ts` into the `@supra/exp` barrel, so consumers
+   depend on the published experience surface while authorization,
+   token, and API-key operations remain SupraSec server
+   responsibilities behind doors. Deep imports into the security
+   folder and browser imports of a SupraSec server barrel are both
+   non-conforming; the remaining `src/client` seams named in
+   `docs/supra/supraexp.md` are transitional dependencies to
+   converge, not a second home.
 4. **SupraOne way + SupraOps way.** One implementation, proven;
    operationalization automated (build/verify/deliver/release/
    operate), duplicates and manual custom code removed on evidence.

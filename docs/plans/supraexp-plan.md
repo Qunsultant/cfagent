@@ -127,6 +127,9 @@ related tests green, standalone Docker build, rendered in owner's
 Chrome (research Run scanned > 0, exact coded error), SupraOne
 identification and doc-sync in the same PR.
 
+
+Plan status (#8602): slice 8's first sub-slice moves the two security panels and their two API modules home (record: `docs/supra/supraexp.md`, Residency convergence); it does not close #8602. Next in sequence are the remaining client-seam convergences (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) and the other security screens/APIs, each moving on touch with consumers repointed in the same PR. Proof for this sub-slice is the repointed pin/contract suites in CI plus rendered Platform Admin / IAAA admin surfaces after merge; merged alone is not working proof.
+
 ## Combined from prior plans (preserved, not lost)
 
 - `archive/docs/plans/supraexp-platform-plan.md` — end state and

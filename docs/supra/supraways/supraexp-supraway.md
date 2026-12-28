@@ -151,6 +151,8 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
+Way application (#8602): a security screen is experience code, so it resides with SupraExp even though the operation it calls is owned by SupraSec. The conforming shape is resident panel + resident typed API module, consumed through `@supra/exp`, calling SupraSec doors over HTTP; importing SupraSec internals to "keep security together" breaks the client/server boundary this way exists to protect. Full surface record: `docs/supra/supraexp.md` (Residency convergence).
+
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 3 file(s) under `src/supra/supraexp/`
