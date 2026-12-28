@@ -11,6 +11,7 @@ import {
   migrationVersions,
 } from "../../../../scripts/ci/pr-preflight.mjs";
 // @ts-expect-error script module has no types
+import {
   loadSteps,
   missingSkipInputs,
   parseValues,
@@ -18,6 +19,7 @@ import {
   substituteCommand,
 } from "../../../../scripts/ci/full-verification.mjs";
 // @ts-expect-error script module has no types
+import {
   discoverJourneys,
   dryRunPlan,
 } from "../../../../scripts/ci/deploy/live-proof.mjs";
@@ -205,7 +207,7 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
   });
 
   it("CI mode without a body file named-skips pr-preflight, never false-fails", () => {
-    const steps = loadSteps(new URL("../../../..", 
+    const steps = loadSteps(new URL("../../../..", import.meta.url).pathname);
     const ran: string[] = [];
     const result = runSteps(steps, {
       only: ["pr-preflight"],

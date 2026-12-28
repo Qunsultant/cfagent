@@ -1245,7 +1245,7 @@ describe("CAIO objection negatives (#8112)", () => {
       "@@ -1 +1 @@\n+import { Gone, Kept } from './x';\n",
       "import { Kept } from './y';\nKept();\n",
     );
-    expect(out.kind).toBe("obsolete-
+    expect(out.kind).toBe("obsolete-import");
   });
   it("census substring/tuple-second/count-site negatives", () => {
     // key only as substring of another line: not same-key

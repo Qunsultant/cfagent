@@ -16,6 +16,7 @@ import {
   ManageTenantsInputSchema,
   manageTenants,
 } from "@supra/soc";
+import {
   MCP_PERMISSION_DENIED_CODE,
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
@@ -37,6 +38,7 @@ import { FakeD1Database } from "../../../helpers/fakeD1";
 import type { Env } from "../../../../src/types";
 import { existsSync, readFileSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import {
   SUPRASOC_DOOR_OPERATIONS,
   SUPRASOC_BIZ_MCP_TOOL_METADATA,
   registerSupraSocBizMcpTools,

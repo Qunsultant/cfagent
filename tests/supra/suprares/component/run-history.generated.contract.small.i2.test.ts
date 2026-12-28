@@ -15,12 +15,14 @@ import {
   RUN_HISTORY_SOURCES,
   type RunHistoryKind,
 } from "../../../../src/supra/suprares/core/screenerCollation";
+import {
   OPTIONS_RUNS_KEY,
   OPTIONS_RUNS_LIMIT,
   readOptionsRuns,
   recordOptionsRun,
   type OptionsRunRecord,
 } from "../../../../src/supra/suprares/core/optionsRunHistory";
+import {
   handleEtradeOptionsRoutes,
   type EtradeOptionsRouteDeps,
 } from "../../../../src/server/routes/handlers/etradeOptions";
@@ -319,7 +321,7 @@ describe("options run history (#223)", () => {
     // itself must still call the shared history writer and log a
     // storage failure instead of swallowing it.
     expect(body).toContain("recordOptionsOrchestratorRun(");
-    const helper = readFileSync(new URL("../../../../src/services/optionsServeRecord.ts", 
+    const helper = readFileSync(new URL("../../../../src/services/optionsServeRecord.ts", import.meta.url), "utf-8");
     expect(helper).toContain("recordOptionsRun(deps.storage");
     expect(helper).toContain("Could not persist options run");
     // The route lives in the options route module.

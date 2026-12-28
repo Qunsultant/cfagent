@@ -29,6 +29,7 @@ import {
   operationEntries,
   operationEntry,
 } from "../src/supra/suprareg/catalogue/operationCatalogue";
+import {
   canonicalApiNameFor,
   canonicalMcpNameFor,
   projectOperation,

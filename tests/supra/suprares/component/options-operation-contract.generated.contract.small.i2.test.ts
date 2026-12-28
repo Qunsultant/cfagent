@@ -52,6 +52,7 @@ import {
   optionsCatalogue,
 } from "../../../../src/supra/suprares/doors/optionsRoutes";
 import { getPlatformOpenApiDocument } from "../../../../src/api/v2/platformApp";
+import {
   catalogueParityViolations,
   generateOperationContractCases,
   generatePermissionCases,

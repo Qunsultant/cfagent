@@ -45,6 +45,7 @@ import {
 import { SCREENER_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { buildMcpCatalog, type ServedMcpCatalog } from "../../../../src/mcps/openaimp/catalog";
+import {
   fetchMcpCatalog,
   parseMcpCatalog,
   sampleArgsFromSchema,
@@ -52,6 +53,7 @@ import { buildMcpCatalog, type ServedMcpCatalog } from "../../../../src/mcps/ope
   toClientTool,
 } from "../../../../src/client/mcpCatalog";
 import { REST_APIS_CATALOG } from "../../../../src/client/restEndpointsData";
+import {
   buildMcpCorrelationRows,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,

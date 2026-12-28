@@ -19,7 +19,9 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * SUPRATAP_OPERATIONS definitions (#7800) — uniform fields and
  * generated doors manifest parity.
  */
+
 import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+
 
 describe("tap operations generated contract (#7800/#8621)", () => {
   it.each(SUPRATAP_OPERATIONS.map((op) => [op.operation, op] as const))(

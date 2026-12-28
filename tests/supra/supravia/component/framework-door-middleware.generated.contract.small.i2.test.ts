@@ -22,6 +22,7 @@ import {
   registerMcpOperations,
   type AnyOperationDeclaration,
 } from "@supra/via/gateway";
+import {
   OPTIONS_COPILOT_DOORS,
   OPTIONS_COPILOT_MCP_TOOL_METADATA,
   OPTIONS_COPILOT_OPERATIONS,
