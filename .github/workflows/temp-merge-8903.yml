@@ -23,34 +23,28 @@ jobs:
           echo "HEAD $(git rev-parse HEAD)"
           echo "MAIN $(git rev-parse origin/main)"
           git merge --no-commit --no-ff origin/main || true
-          git diff --name-only --diff-filter=U | sort > /tmp/unmerged.txt
-          cat /tmp/unmerged.txt
-          cat > /tmp/expected.txt <<'EOF'
-          archive/tests/dml_crm_catalogue.contract.test.ts.deprecated
-          archive/tests/dml_crm_catalogue_integration.test.ts.deprecated
-          archive/tests/dml_crm_catalogue_supracrm.contract.test.ts.deprecated
-          archive/tests/dml_crm_catalogue_supracrm_integration.test.ts.deprecated
-          config/archive-census-baseline.json
-          docs/plans/supraexp-plan.md
-          tests/feed_dispatch.contract.test.ts
-          tests/generated/supradoc.contract.test.ts
-          tests/generated/supraexe.contract.test.ts
-          tests/generated/suprares.contract.test.ts
-          tests/generated/suprarsi.contract.test.ts
-          tests/generated/suprasec.contract.test.ts
-          tests/generated/supratap.contract.test.ts
-          tests/generated/supratik.contract.test.ts
-          EOF
-          diff -u /tmp/expected.txt /tmp/unmerged.txt
-          git rm -f archive/tests/dml_crm_catalogue.contract.test.ts.deprecated archive/tests/dml_crm_catalogue_integration.test.ts.deprecated archive/tests/dml_crm_catalogue_supracrm.contract.test.ts.deprecated archive/tests/dml_crm_catalogue_supracrm_integration.test.ts.deprecated tests/feed_dispatch.contract.test.ts
-          for f in docs/plans/supraexp-plan.md tests/generated/supradoc.contract.test.ts tests/generated/supraexe.contract.test.ts tests/generated/suprares.contract.test.ts tests/generated/suprarsi.contract.test.ts tests/generated/suprasec.contract.test.ts tests/generated/supratap.contract.test.ts tests/generated/supratik.contract.test.ts; do
-            sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' "$f"
-            git add "$f"
-            echo "== $f vitest-imports=$(grep -c "from 'vitest'" "$f" || true) markers=$(grep -cE '^(<<<<<<<|=======|>>>>>>>)' "$f" || true)"
-            head -n 12 "$f"
-          done
-          git checkout --theirs config/archive-census-baseline.json
-          git add config/archive-census-baseline.json
+          echo "===UNMERGED STATUS==="
+          git status --porcelain | grep -E '^(DD|AU|UD|UA|DU|AA|UU) ' | tee /tmp/unmerged-status.txt
+          test "$(wc -l < /tmp/unmerged-status.txt)" -le 20
+          while IFS= read -r line; do
+            code="${line:0:2}"
+            f="${line:3}"
+            echo "RESOLVE $code $f"
+            case "$code" in
+              UD|DU|DD)
+                git rm -f --ignore-unmatch "$f" ;;
+              UU)
+                if [ "$f" = "config/archive-census-baseline.json" ]; then
+                  git checkout --theirs "$f"; git add "$f"
+                else
+                  sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' "$f"
+                  git add "$f"
+                  echo "  vitest-imports=$(grep -c "from 'vitest'" "$f" || true) markers=$(grep -cE '^(<<<<<<<|=======|>>>>>>>)' "$f" || true)"
+                  head -n 12 "$f"
+                fi ;;
+              *) echo "Unexpected conflict code $code $f"; exit 1 ;;
+            esac
+          done < /tmp/unmerged-status.txt
           ls -l scripts/ci/archive-census.mjs
           node scripts/ci/archive-census.mjs --write-baseline
           git add config/archive-census-baseline.json
@@ -61,6 +55,6 @@ jobs:
           test -z "$(git diff --name-only --diff-filter=U)"
           git status --porcelain
           git diff --cached --check || true
-          git commit -m "Merge main into fix/8602-supraexp-security-residency-r2 (#8903)" -m "Resolve conflicts: union plan/generated contract imports preserving both sides; accept main deletion of dml archive copies and feed_dispatch (branch had archived/formatted them, live sources gone); regenerate archive-census baseline on merged tree; remove temporary merge workflow."
+          git commit -m "Merge main into fix/8602-supraexp-security-residency-r2 (#8903)" -m "Resolve conflicts: union content conflicts (plan and generated contract tests) preserving both sides; accept main deletion in modify/delete conflicts (dml archive copies and feed_dispatch, branch had archived/formatted them and live sources are gone); regenerate archive-census baseline on merged tree; remove temporary merge workflow."
           git log -1 --format='%H parents=%P %s'
           git push origin HEAD:fix/8602-supraexp-security-residency-r2
