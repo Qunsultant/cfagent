@@ -177,3 +177,6 @@ Gateway #8769: the five biz/tenant operations are defineOperation definitions; r
 
 Referral seeding serial landing note (#8954): required checks are re-triggered on this head so auto-merge can complete in serial order before #8989.
 
+
+Main merged into this branch for serial landing; required checks re-triggered on the merged head (#8954).
+
