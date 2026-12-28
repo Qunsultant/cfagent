@@ -61,6 +61,7 @@ const GATING = [
   "Policy Gate",
   "CodeQL",
   "Secret Scanning",
+  "SupraOps QA",
   "Auto-merge trusted PRs",
 ];
 

@@ -133,6 +133,12 @@
       "severity": "fail"
     },
     {
+      "id": "standards",
+      "family": "boundary",
+      "module": "boundary.standards",
+      "severity": "fail"
+    },
+    {
       "id": "pin_discipline",
       "family": "pin",
       "module": "pin.pin_discipline",
