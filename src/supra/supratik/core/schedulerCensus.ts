@@ -474,7 +474,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik dispatches the discrete job — the hunt's firing path — to the workflow residency through the one start seam; the workflow executes.",
   },
   {
-    file: "src/services/paymentWorkflowSubmission.ts",
+    file: "src/supra/supraflo/ports/paymentWorkflowSubmission.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
