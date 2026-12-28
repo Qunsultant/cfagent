@@ -2,7 +2,7 @@
 # PR Closure Watchdog — issue #3437, #3444 (anti-work-loss backstop).
 #
 # WHAT: When any pull request is closed without being merged, this workflow
-# runs `scripts/ci/verify_pr_closure.py` against origin/main.
+# runs `scripts/supraops/verify_pr_closure.py` against origin/main.
 #
 # WHY: An agent or developer might close a PR as "superseded" without running
 # the pre-closure diff check. This watchdog mechanically detects discarded
@@ -80,7 +80,7 @@ jobs:
           git fetch origin "$HEAD_SHA" || git fetch origin "+refs/pull/$PR_NUMBER/head:pr-$PR_NUMBER" || true
 
           set +e
-          JSON_OUT=$(python3 scripts/ci/verify_pr_closure.py "$HEAD_SHA" --base origin/main --ignore-changelog --json 2>&1)
+          JSON_OUT=$(python3 scripts/supraops/verify_pr_closure.py "$HEAD_SHA" --base origin/main --ignore-changelog --json 2>&1)
           STATUS=$?
           set -e
 
