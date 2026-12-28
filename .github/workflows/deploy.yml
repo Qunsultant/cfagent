@@ -4,31 +4,22 @@ permissions: {}
 
 # Owner 2026-12-23: deployment is NOT enabled anywhere. Docker only;
 # deploy / secret-sync / post-deploy QA remain paused/disabled
-# (deploy_allowed is hard-false below and asserted against JSON config).
-# This existing workflow is optimized only for the nightly release
-# process: green nightly FULL suite in ci.yml -> release tag + notes here.
-# PRs run related tests only and never release. Hotfix is the sole manual
-# exception and still requires green CI for the exact commit; it also
-# never deploys. No new workflow.
-# Release tag increments are serialized by the tag-release concurrency
-# group so two releases cannot compute the same next patch.
-
-# Versioned canary rollout is deferred until #7034 provides distinct candidate
-# and stable URLs with version-specific metrics.
-# Runner pin: ubuntu-24.04 everywhere below. ubuntu-latest began migrating
-# toward Ubuntu 26 and segfaulted deploys (exit 139, #596). Pin until a
-# runner migration is a deliberate, tested change.
+# (deploy_allowed hard-false, asserted in scripts/ci/deploy/environment.mjs
+# against config/ci/quality-gates.json). This workflow is optimized only
+# for the nightly release process: green nightly FULL suite in ci.yml ->
+# release tag + notes here. Hotfix is the sole manual exception, still
+# requires green CI for the exact commit, and never deploys.
+# #8758 slice 4: YAML = trigger, permissions, concurrency, env wiring,
+# one entrypoint call per step. All decision logic lives in
+# scripts/ci/deploy/; policy in config/ci/deploy.json (bootstrap
+# literals below mirror it, census-asserted). Runner pin ubuntu-24.04
+# (#596 segfault on ubuntu-latest migration).
 
 on:
-  # Nightly release only after the scheduled FULL suite in ci.yml succeeds
-  # on main. workflow_run carries the exact tested head_sha; load-environment
-  # tags that commit even if main moved while the suite ran.
   workflow_run:
     workflows: ["Continuous Integration & Test Verification"]
     types: [completed]
     branches: [main]
-  # Hotfix exception only: manual release from main after green CI for the
-  # exact commit (verified in load-environment). This never deploys.
   workflow_dispatch:
     inputs:
       release_mode:
@@ -44,7 +35,6 @@ on:
         type: string
 
 jobs:
-  # ── Step 1: read src/config/environment.config.json or input to determine target environment ──
   load-environment:
     name: Load Active Environment
     runs-on: ubuntu-24.04
@@ -79,6 +69,8 @@ jobs:
           sparse-checkout: |
             src/config/environment.config.json
             config/ci/quality-gates.json
+            config/ci/deploy.json
+            scripts/ci/deploy
 
       - name: Read release parameters and verify release gate
         id: read-env
@@ -87,88 +79,13 @@ jobs:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           HOTFIX_REASON: ${{ inputs.hotfix_reason }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          CFG=config/ci/quality-gates.json
-          # JSON is the single source for CI/release parameters/defaults.
-          # Deployment must stay disabled: fail named if config ever tries
-          # to enable it here (owner: Docker only, deploy paused).
-          if [ "$(jq -r '.ci.release.deployEnabled' "$CFG")" != "false" ]; then
-            echo "::error::ci.release.deployEnabled must remain false; deployment is not enabled anywhere (Docker only)."
-            exit 1
-          fi
-          if [ "$(jq -r '.ci.release.runtime' "$CFG")" != "docker-only" ]; then
-            echo "::error::ci.release.runtime must remain docker-only."
-            exit 1
-          fi
-          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Resolved release SHA is not a full commit SHA."
-            exit 1
-          fi
-          git fetch origin main --quiet
-          if ! git merge-base --is-ancestor "$RELEASE_SHA" origin/main; then
-            echo "::error::Release SHA $RELEASE_SHA is not in current main history."
-            exit 1
-          fi
-          TARGET_ENV=$(jq -r '.environment' src/config/environment.config.json)
-          if [[ ! "$TARGET_ENV" =~ ^(PROD|TEST)$ ]]; then
-            echo "::error::Unknown environment in config: $TARGET_ENV"
-            exit 1
-          fi
-          if [ "$EVENT_NAME" = "workflow_run" ]; then
-            # Job-level if already proved: scheduled ci.yml, success, main.
-            # That scheduled run is the nightly FULL suite.
-            RELEASE_MODE="nightly"
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            RELEASE_MODE="hotfix"
-            if [ -z "${HOTFIX_REASON:-}" ]; then
-              echo "::error::Hotfix release requires hotfix_reason."
-              exit 1
-            fi
-            MAIN_SHA=$(git rev-parse origin/main)
-            if [ "$RELEASE_SHA" != "$MAIN_SHA" ]; then
-              echo "::error::Hotfix release must tag current main ($MAIN_SHA), not $RELEASE_SHA."
-              exit 1
-            fi
-            # Hotfix skips waiting for nightly, never skips tests: require a
-            # successful ci.yml run for this exact commit (related tests).
-            PAGE_SIZE=$(jq -r '.ci.apiPageSizes.workflowRuns' "$CFG")
-            GREEN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_SHA&status=success&per_page=$PAGE_SIZE" \
-              --jq '.workflow_runs | length')
-            if [ "$GREEN" -lt 1 ]; then
-              echo "::error::Hotfix release refused: no successful CI run for exact commit $RELEASE_SHA."
-              exit 1
-            fi
-            echo "Hotfix reason: $HOTFIX_REASON"
-          else
-            echo "::error::Unsupported release event: $EVENT_NAME"
-            exit 1
-          fi
-          {
-            echo "target_env=$TARGET_ENV"
-            echo "deploy_sha=$RELEASE_SHA"
-            echo "deploy_commit_short=${RELEASE_SHA:0:8}"
-            # Hard-disabled: deploy, secret sync and QA can never run here.
-            echo "deploy_allowed=false"
-            echo "release_allowed=true"
-            echo "release_mode=$RELEASE_MODE"
-            echo "ci_runner=$(jq -r '.ci.runner' "$CFG")"
-            echo "ci_release_timeout=$(jq -r '.ci.timeoutsMinutes.release' "$CFG")"
-            echo "ci_tag_prefix=$(jq -r '.ci.release.tagPrefix' "$CFG")"
-          } >> "$GITHUB_OUTPUT"
-          echo "Release mode: $RELEASE_MODE; commit: $RELEASE_SHA; deployment disabled (Docker only)."
+        run: node scripts/ci/deploy/environment.mjs
 
-  # ── Step 2: build & deploy using secrets from the GitHub Environment ──
   deploy:
     runs-on: ubuntu-24.04
-    # #7096: the actual Cloudflare deploy is serialized here (one live deploy
-    # at a time). The workflow-level serial lock is gone, so a queued deploy
-    # no longer blocks the other jobs from a newer run.
     concurrency:
       group: production-deploy
       cancel-in-progress: false
-    # Backstop for the secret-push steps: a hung Cloudflare API call is bounded
-    # per attempt (see put_secret) and the whole job must never sit for hours.
     timeout-minutes: 60
     name: Build & Deploy [${{ needs.load-environment.outputs.target_env }}]
     needs: load-environment
@@ -178,10 +95,8 @@ jobs:
     environment: ${{ needs.load-environment.outputs.target_env }}
     permissions:
       contents: read
-
     env:
       APP_ENV: ${{ needs.load-environment.outputs.target_env }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -200,15 +115,7 @@ jobs:
       - name: TypeScript type check
         run: npm run typecheck
 
-      # Issue #523: the full test suite intentionally does NOT run here.
-      # ci.yml already runs the identical suite (npm run test:ci) on the PR
-      # and again on the push to main, so the code being deployed is tested.
-      # Re-running it in the deploy job doubled exposure to the suite's
-      # low-rate nondeterministic failures and let a test flake block a
-      # production deploy of verified code (2026-10-20, main @ b01142c).
-      # Typecheck + build above/below remain this job's deterministic gates.
-      # Do not re-add a test step here without reading #523.
-
+      # #523: full suite runs in ci.yml on the exact tree; do not re-add here.
       - name: Build frontend
         id: build
         env:
@@ -219,115 +126,38 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: |
-          KV_ID=$(curl -s "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces" \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            | jq -r '.result[] | select(.title=="AGENT_SESSIONS") | .id' 2>/dev/null || echo "")
-
-          if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
-            echo "Creating AGENT_SESSIONS namespace via API..."
-            CREATE_RESP=$(curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces" \
-              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d '{"title":"AGENT_SESSIONS"}')
-            echo "Create response: $CREATE_RESP"
-            KV_ID=$(echo "$CREATE_RESP" | jq -r '.result.id' 2>/dev/null || echo "")
-          fi
-
-          if [ -z "$KV_ID" ] || [ "$KV_ID" = "null" ]; then
-            echo "Failed to get or create KV namespace"
-            exit 1
-          fi
-
-          echo "KV namespace ID: $KV_ID"
-          echo "KV_ID=$KV_ID" >> $GITHUB_ENV
-
-      - name: Update wrangler.jsonc with KV ID
-        run: sed -i "s/<YOUR_KV_NAMESPACE_ID>/$KV_ID/g" wrangler.jsonc
+        run: node scripts/ci/deploy/worker.mjs kv
 
       - name: Stamp deploy version into wrangler.jsonc
-        run: |
-          # Issue #6216: the async-job host version. CF_VERSION_METADATA.id
-          # is not available inside a Durable Object, so the claim stamped
-          # null and the stillborn gate could never fire. This step injects
-          # the deployed commit's SHA as the CF_DEPLOY_VERSION var (a plain
-          # var, visible in the DO env), the same sed pattern as the KV ID
-          # step above. The SHA is the deployed head: the CI workflow_run's
-          # head_sha, or github.sha for a manual dispatch. The resolver
-          # (src/agents/orchestrator/asyncJobs.ts `hostVersionFromEnv`)
-          # accepts only a full 40-hex SHA, so a failed stamp reads as
-          # unknown, never as a fake version — hence the hard failure
-          # below when the SHA cannot be resolved or the stamp does not
-          # land: a deploy without a version is a broken deploy.
-          DEPLOY_SHA="${{ needs.load-environment.outputs.deploy_sha }}"
-          if [ -z "$DEPLOY_SHA" ]; then
-            echo "Failed to resolve the deployed commit SHA"
-            exit 1
-          fi
-          sed -i "s/<DEPLOY_VERSION>/$DEPLOY_SHA/g" wrangler.jsonc
-          grep -q "$DEPLOY_SHA" wrangler.jsonc || {
-            echo "CF_DEPLOY_VERSION was not stamped into wrangler.jsonc"
-            exit 1
-          }
-          echo "Stamped CF_DEPLOY_VERSION=$DEPLOY_SHA"
+        env:
+          DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
+        run: node scripts/ci/deploy/worker.mjs stamp
 
       - name: Ensure Vectorize index for VectorMemory (PR #6)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: |
-          if ! npx wrangler vectorize get vector-memory 2>/dev/null; then
-            echo "Creating vector-memory index..."
-            npx wrangler vectorize create vector-memory --dimensions 768 --metric cosine
-          else
-            echo "vector-memory index already exists"
-          fi
+        run: node scripts/ci/deploy/worker.mjs vectorize
 
-      # Drizzle Kit applies migrations pre-deployment (vendor-agnostic;
-      # D1 is the configured adapter target, see drizzle.config.ts).
       - name: Apply migrations (pre-deployment via Drizzle Kit)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        CLOUDFLARE_DATABASE_ID: 8d1bebf1-b2c4-4a55-8673-03140afb8023
-        run: npx drizzle-kit migrate
+        run: node scripts/ci/deploy/worker.mjs migrate
 
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-        run: |
-          # #7096: retry a transient Cloudflare deploy failure (3 attempts,
-          # 15s then 30s backoff). A single transient API blip must not fail
-          # the deploy and pause the lane; a real failure still fails after
-          # the third attempt.
-          attempt=1
-          until node scripts/ci/deploy-worker.mjs; do
-            if [ "$attempt" -ge 3 ]; then
-              echo "::error::Deploy failed after 3 attempts."
-              exit 1
-            fi
-            echo "Deploy attempt $attempt failed; retrying in $((attempt * 15))s..."
-            sleep $((attempt * 15))
-            attempt=$((attempt + 1))
-          done
+        run: node scripts/ci/deploy/worker.mjs deploy
 
       - name: Capture built client asset
         id: client
-        run: |
-          set -euo pipefail
-          CLIENT_ASSET=$(sed -n 's/.*src="\([^"]*\.js\)".*/\1/p' dist/index.html | head -n 1)
-          if [ -z "$CLIENT_ASSET" ]; then
-            echo "::error::Could not identify the built client entry asset."
-            exit 1
-          fi
-          echo "client_asset=$CLIENT_ASSET" >> "$GITHUB_OUTPUT"
+        run: node scripts/ci/deploy/worker.mjs client-asset
 
-
-  # ── Step 2b: sync Worker secrets (issue #590) ─────────────────────────
-  # A separate, non-blocking job on purpose: the Worker code is already
-  # deployed when this runs, so a Cloudflare secrets blip must not read as
-  # "the code deploy failed", and tag release / QA must not wait on it.
+  # ── Step 2b: sync Worker secrets (#590) ──
+  # Separate non-blocking job: a secrets blip must not read as
+  # "the code deploy failed" and must not block tag release / QA.
   sync-secrets:
     runs-on: ubuntu-24.04
     name: Sync Worker secrets [${{ needs.load-environment.outputs.target_env }}]
@@ -344,16 +174,13 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: |
-            scripts/ci/put-secret.sh
+            config/ci/deploy.json
+            scripts/ci/deploy
 
       - name: Start secret sync summary
         env:
           DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
-        run: |
-          echo "## Worker secrets — $APP_ENV" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Code deploy \`$DEPLOY_SHA\` is already live; this job only refreshes Worker secrets." >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/ci/deploy/secrets.mjs --summary-start
 
       - name: Set core secrets on Cloudflare Worker
         env:
@@ -380,82 +207,7 @@ jobs:
           S_SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           S_SLACK_CHANNEL: ${{ secrets.SLACK_CHANNEL }}
           S_GRAFANA_CLOUD_API_KEY: ${{ secrets.GRAFANA_CLOUD_API_KEY }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          GH_ID="$S_GH_CLIENT_ID"
-          if [ -z "$GH_ID" ]; then GH_ID="$S_GITHUB_CLIENT_ID"; fi
-          GH_SEC="$S_GH_CLIENT_SECRET"
-          if [ -z "$GH_SEC" ]; then GH_SEC="$S_GITHUB_CLIENT_SECRET"; fi
-
-          # Auth/session secrets are required: an absent value is a
-          # configuration failure, not a reason to skip the push.
-          require_secret GITHUB_CLIENT_ID "$GH_ID"
-          require_secret GITHUB_CLIENT_SECRET "$GH_SEC"
-          require_secret APP_BASE_URL "$S_APP_BASE_URL"
-          require_secret SESSION_SECRET "$S_SESSION_SECRET"
-          # Outbound cfpay A2A token (#2053): the direction-explicit
-          # Worker secret CFPAY_OUTBOUND_TOKEN is written from the same
-          # GitHub-secret source as before. The old Worker secret name
-          # is still written alongside it during transition (the code
-          # reads the new name first and falls back to the old one),
-          # so this deploy cannot break live outbound dispatch; the
-          # old name is retired only by a later owner-directed removal
-          # once the new secret is proven live. The GitHub secret
-          # source name itself is unchanged in this slice (an owner
-          # action to rename it, if wanted); Worker secret names are
-          # what the code reads. This writes NO inbound token:
-          # A2A_API_TOKEN is never set by deploy, by design.
-          require_secret CFPAY_OUTBOUND_TOKEN "$S_DASHBOARD_API_KEY"
-          require_secret DASHBOARD_API_KEY_IS_A2A_TOKEN "$S_DASHBOARD_API_KEY"
-
-          # Notification targets are genuinely optional; absence is reported.
-          optional_secret SCREENER_SLACK_CHANNEL "$S_SCREENER_SLACK_CHANNEL"
-          optional_secret SCREENER_EMAIL_TO "$S_SCREENER_EMAIL_TO"
-          optional_secret CHANNEL_EMAIL_PRINCIPALS "$S_CHANNEL_EMAIL_PRINCIPALS"
-
-          # Think webhook channel credential (#3474; sync added by
-          # #3821): genuinely optional — the channel fails closed
-          # (503) until the operator sets the GitHub secret, so
-          # absence is reported here, never a sync failure.
-          optional_secret THINK_WEBHOOK_SECRET "$S_THINK_WEBHOOK_SECRET"
-
-          # Slack channel credentials (#3974, #3980). Owner direction: sync
-          # the WHOLE Slack credential set now, so enabling a channel later
-          # is configuration only and never needs another deploy change.
-          # Every name is optional — absence is reported in the job summary
-          # and leaves the channel in its own fail-closed state, never a
-          # deploy failure. Five have readers today (signing secret, bot
-          # token, client id, client secret, webhook URL); three are staged
-          # for a reader that does not exist yet (app id, app token,
-          # verification token) and configure nothing until that code lands
-          # — see docs/architecture/security/api-security.md §7.
-          optional_secret SLACK_APP_ID "$S_SLACK_APP_ID"
-          optional_secret SLACK_APP_TOKEN "$S_SLACK_APP_TOKEN"
-          optional_secret SLACK_BOT_TOKEN "$S_SLACK_BOT_TOKEN"
-          optional_secret SLACK_CLIENT_ID "$S_SLACK_CLIENT_ID"
-          optional_secret SLACK_CLIENT_SECRET "$S_SLACK_CLIENT_SECRET"
-          optional_secret SLACK_SIGNING_SECRET "$S_SLACK_SIGNING_SECRET"
-          optional_secret SLACK_VERIFICATION_TOKEN "$S_SLACK_VERIFICATION_TOKEN"
-          optional_secret SLACK_WEBHOOK_URL "$S_SLACK_WEBHOOK_URL"
-          # The default destination for the bot-API legs (#3980). Not a
-          # credential — a channel id or #name — but it belongs with the
-          # set: without it a bot-token deployment with no per-call
-          # channel refuses by name instead of posting.
-          optional_secret SLACK_CHANNEL "$S_SLACK_CHANNEL"
-
-          # Grafana Cloud OTLP backend (#5164, owner direction
-          # 2026-11-22): only the API key is a secret, living in
-          # GitHub Secrets and reaching the Worker through this
-          # job, so enabling the backend later is configuration
-          # only. The endpoint + instance ID are config values
-          # in config/otel.json, not secrets. The key is
-          # optional — absence is reported in the job summary
-          # and the backend stays off, failing closed with the
-          # coded OBS message naming the missing secret, never
-          # a deploy failure.
-          optional_secret GRAFANA_CLOUD_API_KEY "$S_GRAFANA_CLOUD_API_KEY"
+        run: node scripts/ci/deploy/secrets.mjs --group core
 
       - name: Set E*TRADE secrets on Cloudflare Worker [${{ needs.load-environment.outputs.target_env }}]
         env:
@@ -474,55 +226,7 @@ jobs:
           S_ETRADE_CONSUMER_SECRET: ${{ secrets.ETRADE_CONSUMER_SECRET }}
           S_ET_BASE_URL: ${{ secrets.ET_BASE_URL }}
           S_ETRADE_BASE_URL: ${{ secrets.ETRADE_BASE_URL }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          TARGET_KEY="$S_ET_API_KEY"
-          if [ -z "$TARGET_KEY" ]; then TARGET_KEY="$S_ETRADE_API_KEY"; fi
-          if [ -z "$TARGET_KEY" ]; then TARGET_KEY="$S_ET_PROD_API_KEY"; fi
-          if [ -z "$TARGET_KEY" ]; then TARGET_KEY="$S_PROD_ET_API_KEY"; fi
-          if [ -z "$TARGET_KEY" ]; then TARGET_KEY="$S_ETRADE_CONSUMER_KEY"; fi
-
-          TARGET_SEC="$S_ET_API_SECRET"
-          if [ -z "$TARGET_SEC" ]; then TARGET_SEC="$S_ETRADE_API_SECRET"; fi
-          if [ -z "$TARGET_SEC" ]; then TARGET_SEC="$S_ET_PROD_API_SECRET"; fi
-          if [ -z "$TARGET_SEC" ]; then TARGET_SEC="$S_PROD_ET_API_SECRET"; fi
-          if [ -z "$TARGET_SEC" ]; then TARGET_SEC="$S_ETRADE_CONSUMER_SECRET"; fi
-
-          if [ "$ACTIVE_ENV_NAME" = "PROD" ]; then
-            DEFAULT_BASE="https://api.etrade.com/v1"
-          else
-            DEFAULT_BASE="https://apisb.etrade.com/v1"
-          fi
-
-          TARGET_URL="$S_ET_BASE_URL"
-          if [ -z "$TARGET_URL" ]; then TARGET_URL="$S_ETRADE_BASE_URL"; fi
-          if [ -z "$TARGET_URL" ]; then TARGET_URL="$DEFAULT_BASE"; fi
-
-          echo "Target Environment: $ACTIVE_ENV_NAME"
-          echo "Target Base URL: $TARGET_URL"
-          echo "Key length: ${#TARGET_KEY}"
-          echo "Secret length: ${#TARGET_SEC}"
-
-          # Without broker credentials the screener and every order path are
-          # dead, so an empty E*TRADE key is a hard failure.
-          require_secret ET_API_KEY "$TARGET_KEY"
-          if [ "$ACTIVE_ENV_NAME" = "PROD" ]; then
-            require_secret ET_PROD_API_KEY "$TARGET_KEY"
-          else
-            require_secret ET_SANDBOX_API_KEY "$TARGET_KEY"
-          fi
-
-          require_secret ET_API_SECRET "$TARGET_SEC"
-          if [ "$ACTIVE_ENV_NAME" = "PROD" ]; then
-            require_secret ET_PROD_API_SECRET "$TARGET_SEC"
-          else
-            require_secret ET_SANDBOX_API_SECRET "$TARGET_SEC"
-          fi
-
-          require_secret ET_BASE_URL "$TARGET_URL"
-          require_secret APP_ENV "$ACTIVE_ENV_NAME"
+        run: node scripts/ci/deploy/secrets.mjs --group etrade
 
       - name: Set Alpaca secrets on Cloudflare Worker [${{ needs.load-environment.outputs.target_env }}]
         env:
@@ -535,21 +239,7 @@ jobs:
           S_ALPACA_PAPER_API_KEY: ${{ secrets.ALPACA_PAPER_API_KEY }}
           S_ALPACA_PAPER_SECRET_KEY: ${{ secrets.ALPACA_PAPER_SECRET_KEY }}
           S_ALPACA_PAPER_URL: ${{ secrets.ALPACA_PAPER_URL }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          # Issue #3277 (S3): the owner created all seven Alpaca secrets, so a
-          # missing one is a configuration failure, not a reason to skip.
-          # GitHub secret names mirror Worker secret names; no code reads
-          # these names yet — the dual-mode resolver lands separately.
-          require_secret ALPACA_LIVE_API_KEY "$S_ALPACA_LIVE_API_KEY"
-          require_secret ALPACA_LIVE_SECRET_KEY "$S_ALPACA_LIVE_SECRET_KEY"
-          require_secret ALPACA_LIVE_URL "$S_ALPACA_LIVE_URL"
-          require_secret ALPACA_MARKET_URL "$S_ALPACA_MARKET_URL"
-          require_secret ALPACA_PAPER_API_KEY "$S_ALPACA_PAPER_API_KEY"
-          require_secret ALPACA_PAPER_SECRET_KEY "$S_ALPACA_PAPER_SECRET_KEY"
-          require_secret ALPACA_PAPER_URL "$S_ALPACA_PAPER_URL"
+        run: node scripts/ci/deploy/secrets.mjs --group alpaca
 
       - name: Set Public.com secrets on Cloudflare Worker [${{ needs.load-environment.outputs.target_env }}]
         env:
@@ -557,16 +247,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           S_PUBLIC_API_KEY: ${{ secrets.PUBLIC_API_KEY }}
           S_PUBLIC_LIVE_URL: ${{ secrets.PUBLIC_LIVE_URL }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          # #4048: the deployment credential Public reads as a FALLBACK (a
-          # user's stored personal token always wins). Both are optional:
-          # optional_secret warns and skips an absent value, so the per-user
-          # connect flow keeps working on a deployment without them.
-          optional_secret PUBLIC_API_KEY "$S_PUBLIC_API_KEY"
-          optional_secret PUBLIC_LIVE_URL "$S_PUBLIC_LIVE_URL"
+        run: node scripts/ci/deploy/secrets.mjs --group public
 
       - name: Set Payment Gateway secrets on Cloudflare Worker [${{ needs.load-environment.outputs.target_env }}]
         env:
@@ -583,28 +264,7 @@ jobs:
           LEMONSQUEEZY_STORE_ID: ${{ secrets.LEMONSQUEEZY_STORE_ID }}
           LEMONSQUEEZY_WEBHOOK_SECRET: ${{ secrets.LEMONSQUEEZY_WEBHOOK_SECRET }}
           MPP_SECRET_KEY: ${{ secrets.MPP_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          # Gateways differ per deployment, so each key stays optional — but
-          # absence is now a warning plus a summary line, never a silent skip.
-          # Issue #4708: sync STRIPE_TEST_SECRET_KEY and STRIPE_LIVE_SECRET_KEY
-          # alongside STRIPE_SECRET_KEY, falling back STRIPE_SECRET_KEY to
-          # STRIPE_TEST_SECRET_KEY when STRIPE_SECRET_KEY is not separately set.
-          EFFECTIVE_STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY"
-          if [ -z "$EFFECTIVE_STRIPE_SECRET_KEY" ]; then EFFECTIVE_STRIPE_SECRET_KEY="$STRIPE_TEST_SECRET_KEY"; fi
-          optional_secret STRIPE_SECRET_KEY "$EFFECTIVE_STRIPE_SECRET_KEY"
-          optional_secret STRIPE_TEST_SECRET_KEY "$STRIPE_TEST_SECRET_KEY"
-          optional_secret STRIPE_LIVE_SECRET_KEY "$STRIPE_LIVE_SECRET_KEY"
-          optional_secret STRIPE_WEBHOOK_SECRET "$STRIPE_WEBHOOK_SECRET"
-          optional_secret PAYPAL_CLIENT_ID "$PAYPAL_CLIENT_ID"
-          optional_secret PAYPAL_CLIENT_SECRET "$PAYPAL_CLIENT_SECRET"
-          optional_secret PAYPAL_ENVIRONMENT "$PAYPAL_ENVIRONMENT"
-          optional_secret LEMONSQUEEZY_API_KEY "$LEMONSQUEEZY_API_KEY"
-          optional_secret LEMONSQUEEZY_STORE_ID "$LEMONSQUEEZY_STORE_ID"
-          optional_secret LEMONSQUEEZY_WEBHOOK_SECRET "$LEMONSQUEEZY_WEBHOOK_SECRET"
-          optional_secret MPP_SECRET_KEY "$MPP_SECRET_KEY"
+        run: node scripts/ci/deploy/secrets.mjs --group payments
 
       - name: Set Google OAuth secrets on Cloudflare Worker
         env:
@@ -612,39 +272,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           S_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           S_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-      
-          optional_secret GOOGLE_CLIENT_ID "$S_GOOGLE_CLIENT_ID"
-          optional_secret GOOGLE_CLIENT_SECRET "$S_GOOGLE_CLIENT_SECRET"
-          
+        run: node scripts/ci/deploy/secrets.mjs --group google
 
       - name: Set Threads secrets on Cloudflare Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           S_THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-        run: |
-          set -euo pipefail
-          source scripts/ci/put-secret.sh
-
-          optional_secret THREADS_ACCESS_TOKEN "$S_THREADS_ACCESS_TOKEN"
+        run: node scripts/ci/deploy/secrets.mjs --group threads
 
       - name: Finish secret sync summary
         if: always()
-        run: |
-          if [ "${{ job.status }}" = "success" ]; then
-            echo "All configured secrets synced." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Secret sync failed — see the annotation above. The deployed code is unaffected; re-run this job after fixing the Cloudflare/GitHub secret." >> "$GITHUB_STEP_SUMMARY"
-          fi
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/ci/deploy/secrets.mjs --summary-finish
 
-  # ── Step 3: nightly/hotfix release tag + notes (issue #321) ──
-  # Decoupled from deploy: deployment remains paused/disabled (Docker
-  # only). Nightly runs only after green scheduled FULL suite; hotfix is
-  # manual after green CI for the exact commit. Format from JSON tagPrefix
-  # (v0.1.<patch> auto-incrementing; milestones bump minor/major manually).
+  # ── Step 3: nightly/hotfix release tag + notes (#321) ──
   tag-release:
     runs-on: ${{ needs.load-environment.outputs.ci_runner }}
     name: Tag Release
@@ -669,88 +312,15 @@ jobs:
           RELEASE_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
           RELEASE_MODE: ${{ needs.load-environment.outputs.release_mode }}
           TAG_PREFIX: ${{ needs.load-environment.outputs.ci_tag_prefix }}
-        run: |
-          set -euo pipefail
-          # Idempotent re-run: reuse an existing release tag on this commit.
-          EXISTING=$(git tag --list "${TAG_PREFIX}*" --points-at "$RELEASE_SHA" --sort=-v:refname | head -1)
-          LATEST=$(git tag --list "${TAG_PREFIX}*" --sort=-v:refname | head -1)
-          if [ -n "$EXISTING" ]; then
-            TAG="$EXISTING"
-            PREVIOUS_TAG=$(git tag --list "${TAG_PREFIX}*" --sort=-v:refname | grep -vx "$TAG" | head -1 || true)
-            echo "Reusing existing tag $TAG for commit $RELEASE_SHA"
-          else
-            if [ -z "$LATEST" ]; then
-              PATCH=0
-            else
-              PATCH=${LATEST#"$TAG_PREFIX"}
-              PATCH=$((PATCH + 1))
-            fi
-            TAG="${TAG_PREFIX}$PATCH"
-            PREVIOUS_TAG="$LATEST"
-            echo "Creating $RELEASE_MODE release tag: $TAG for commit $RELEASE_SHA"
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" -m "$RELEASE_MODE release $RELEASE_SHA (deployment disabled; Docker only)" "$RELEASE_SHA"
-            git push origin "$TAG"
-            echo "Tagged $TAG"
-          fi
-          # PREVIOUS_TAG scopes generated notes to this release only.
-          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          echo "PREVIOUS_TAG=$PREVIOUS_TAG" >> "$GITHUB_ENV"
+        run: node scripts/ci/deploy/release.mjs tag
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${RELEASE_TAG:-}" ]; then
-            echo "::error title=Release not published::RELEASE_TAG is empty; the tag step did not export it"
-            exit 1
-          fi
-          # Idempotent: a re-run of the same commit keeps the existing notes.
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG already exists; leaving its notes untouched."
-            exit 0
-          fi
-          workdir="$(mktemp -d)"
-          generated="$workdir/generated.md"
-          notes="$workdir/notes.md"
+          RELEASE_MODE: ${{ needs.load-environment.outputs.release_mode }}
+        run: node scripts/ci/deploy/release.mjs publish
 
-          # Ask GitHub for exactly the commit list `--generate-notes` would
-          # print, scoped to this release. A failure here costs the commit list,
-          # never the release: the curated changelog is the point of the step.
-          generate_args=(-f tag_name="$RELEASE_TAG")
-          if [ -n "${PREVIOUS_TAG:-}" ]; then
-            generate_args+=(-f previous_tag_name="$PREVIOUS_TAG")
-          fi
-          if ! gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
-              "${generate_args[@]}" -q .body > "$generated"; then
-            echo "::warning title=Generated notes unavailable::gh api generate-notes failed; publishing the curated changelog only"
-            : > "$generated"
-          fi
-
-          # Curated entries on top, generated commits below, changelog link last.
-          # Composition lives in the script (not inline bash) so section matching
-          # and ordering are pinned by tests/release_notes_script.test.ts.
-          node scripts/ci/reporting/release-notes.mjs \
-            --tag "$RELEASE_TAG" \
-            --changelog CHANGELOG.md \
-            --generated "$generated" \
-            --repo "$GITHUB_REPOSITORY" \
-            --out "$notes"
-
-          if [ ! -s "$notes" ]; then
-            echo "::error title=Release not published::no release notes could be composed for $RELEASE_TAG"
-            exit 1
-          fi
-
-          # One create with the finished body: `--generate-notes` cannot be
-          # combined with --notes-file, and create-then-edit left a window where
-          # a cancelled run published a release without its changelog.
-          gh release create "$RELEASE_TAG" --title "$RELEASE_TAG (${{ needs.load-environment.outputs.release_mode }} release; deployment disabled)" --notes-file "$notes"
-          echo "Published $RELEASE_TAG with the curated changelog and this deploy's commit list."
-
-  # ── Step 4: post-deploy QA smoke test (ported from cfpay) ──
+  # ── Step 4: post-deploy QA smoke test ──
   qa-smoke:
     runs-on: ubuntu-24.04
     name: Post-deploy QA
@@ -781,13 +351,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_URL: https://agent.openaimp.com
-          # #1754: service token for POST /api/qa/investigate (session-less
-          # caller). Owner action: create the QA_INVESTIGATE_TOKEN GitHub
-          # secret and set the same value as a Worker secret; until then
-          # the smoke's AI-diagnosis comment warns 401 and is skipped.
           QA_INVESTIGATE_TOKEN: ${{ secrets.QA_INVESTIGATE_TOKEN }}
           EXPECTED_COMMIT: ${{ needs.load-environment.outputs.deploy_commit_short }}
           EXPECTED_DEPLOY_SHA: ${{ needs.load-environment.outputs.deploy_sha }}
           EXPECTED_CLIENT_ASSET: ${{ needs.deploy.outputs.client_asset }}
-        run: node scripts/qa/qa-smoke.mjs
-
+        run: node scripts/qa/smoke/qa-smoke.mjs
