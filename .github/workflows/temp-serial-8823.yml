@@ -17,13 +17,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v22 restore generated pre-prettier
+      - name: v23 restore agenticPayments main 8970
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v22 ==' | tee /tmp/key.txt
+          echo '== v23 ==' | tee /tmp/key.txt
           gh pr checks 8970 >>/tmp/key.txt 2>&1
-          H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
-          git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
-          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; git diff --stat origin/main...HEAD | tail -25 >>/tmp/key.txt; STYLE=$(git log --grep='style: prettier changed files' --format=%H -1); echo "style_commit=$STYLE" >>/tmp/key.txt; if [ -n "$STYLE" ]; then git checkout "$STYLE^" -- src/generated tests 2>>/tmp/key.txt; fi; git add -A src/generated tests 2>/dev/null; if ! git diff --cached --quiet; then git commit -m "revert: restore generated files pre-prettier (#$1)" >>/tmp/key.txt 2>&1; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; else echo "no_generated_revert_$1" >>/tmp/key.txt; fi; git diff --stat origin/main...HEAD | tail -5 >>/tmp/key.txt; done
-          { echo '## v22 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          H70=$(gh pr view 8970 --json headRefName -q .headRefName)
+          git fetch origin main "$H70" >>/tmp/key.txt 2>&1
+          git checkout -B "$H70" "origin/$H70" >>/tmp/key.txt 2>&1
+          git diff origin/main...HEAD --stat >>/tmp/key.txt
+          git diff origin/main...HEAD -- src/server/routes/handlers/agenticPayments.ts | head -120 >>/tmp/key.txt
+          git checkout origin/main -- src/server/routes/handlers/agenticPayments.ts >>/tmp/key.txt 2>&1
+          git add src/server/routes/handlers/agenticPayments.ts
+          if ! git diff --cached --quiet; then git commit -m 'revert: restore agenticPayments from main, no direct env read (#8954)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$H70" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; else echo 'no_change' >>/tmp/key.txt; fi
+          git diff --stat origin/main...HEAD | tail -5 >>/tmp/key.txt
+          { echo '## v23 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
