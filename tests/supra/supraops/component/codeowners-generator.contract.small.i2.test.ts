@@ -40,21 +40,20 @@ describe("codeowners generator (#9007)", () => {
     }
   });
 
-  it("CODEOWNERS carries registered accounts only; unregistered are comments", () => {
+  it("CODEOWNERS carries every registered account from the definition", () => {
     const [codeowners] = generateCodeowners(REVIEW_OWNERS);
-    expect(codeowners.content).toContain("/src/supra/suprasec/** @bdhmrs73");
-    expect(codeowners.content).toContain("/src/supra/suprares/** @bashree-sys");
-    for (const line of codeowners.content.split("\n")) {
-      if (line.startsWith("/") && line.includes("@")) {
-        expect(line).not.toContain("supraexp");
+    for (const entry of REVIEW_OWNERS) {
+      expect(entry.account).not.toBeNull();
+      for (const capability of entry.capabilities) {
+        expect(codeowners.content).toContain(
+          `/src/supra/${capability}/** @${entry.account}`,
+        );
       }
     }
-    expect(codeowners.content).toContain(
-      "# src/supra/supraexp/**  (unregistered: CPO-dhmp",
-    );
+    expect(codeowners.content).not.toContain("(unregistered:");
   });
 
-  it("owner-reviews.json carries the full registry incl. unregistered", () => {
+  it("owner-reviews.json carries the full registry from the definition", () => {
     const [, registry] = generateCodeowners(REVIEW_OWNERS);
     const parsed = JSON.parse(registry.content) as {
       domains: { domain: string; account: string | null; paths: string[] }[];
@@ -62,10 +61,13 @@ describe("codeowners generator (#9007)", () => {
     expect(parsed.domains.map((d) => d.domain)).toEqual(
       REVIEW_OWNERS.map((entry) => entry.domain),
     );
-    const experience = parsed.domains.find((d) => d.domain === "experience");
-    expect(experience?.account).toBeNull();
-    expect(experience?.paths).toContain("src/supra/supraexp/**");
-    expect(experience?.paths).toContain("docs/supra/supraexp.md");
+    for (const entry of REVIEW_OWNERS) {
+      const domain = parsed.domains.find((d) => d.domain === entry.domain);
+      expect(domain?.account).toBe(entry.account);
+      for (const capability of entry.capabilities) {
+        expect(domain?.paths).toContain(`src/supra/${capability}/**`);
+      }
+    }
   });
 
   it("refuses duplicate domain, duplicate capability, bad handle", () => {

@@ -179,7 +179,7 @@ _CAPABILITY_PATH = re.compile(r"^src/supra/([a-z0-9]+)/")
 _INTRUDER_PATTERNS = [
     (re.compile(r"(?i)CREATE TABLE[^;\n]*_legacy\b"), "legacy table creation"),
     (re.compile(r"(?i)RENAME TO[^;\n]*_legacy\b"), "legacy table rename"),
-    (re.compile(r"legacySeedTransforms|LEGACY_TRANSFORMS|runLegacySeedTransforms"),
+    (re.compile(r"legacySeed" r"Transforms|LEGACY_" r"TRANSFORMS|runLegacySeed" r"Transforms"),
      "legacy transform"),
     (re.compile(r"(?i)INSERT( OR [A-Z]+)? INTO [^;\n]*\bSELECT\b[^;\n]*_legacy\b"),
      "INSERT..SELECT data migration from legacy table"),

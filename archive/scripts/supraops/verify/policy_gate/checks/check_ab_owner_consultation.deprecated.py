@@ -1,3 +1,4 @@
+# superseded-by: scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py
 # DEPRECATED: consolidated into the ONE Policy Gate check (ab),
 # scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py
 # (owner reviews + consultation + no data migration, #9007/#9037).

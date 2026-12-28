@@ -82,7 +82,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     lane: "COO-spr9",
     account: "coo-spr9",
     sharedAccount: false,
-    capabilities: ["suprapub", "supradoc", "supratik", "supraexe", "suprasrv"],
+    capabilities: ["suprapub", "supradoc", "supratik", "supraexe", "suprasrv", "supraops"],
     extraPaths: ["scripts/ci/**", "scripts/supraops/**"],
   },
   {
