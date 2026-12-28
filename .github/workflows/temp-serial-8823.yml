@@ -6,6 +6,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  actions: read
 jobs:
   proof:
     runs-on: ubuntu-latest
@@ -16,31 +17,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v14 write wiring and payment workflow inspect
+      - name: v15 merge main into 8970
         run: |
           set +e
-          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
-          git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          cat > /tmp/patch.py <<'PY'
-          import pathlib
-          p=pathlib.Path('src/server/routes/copilotSchedulesWorkerApi.ts'); s=p.read_text()
-          if 'writeAutopilotState' not in s:
-              s=s.replace('AUTOPILOT_STATE_KEY, getAutopilotState }', 'AUTOPILOT_STATE_KEY, getAutopilotState, writeAutopilotState }')
-              anchor='getAutopilotState: () => getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),'
-              assert anchor in s
-              s=s.replace(anchor, anchor+'\n        writeAutopilotState: (patch: Record<string, unknown>) => writeAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY, patch),')
-              p.write_text(s); print('patched write wiring')
-          else:
-              print('write wiring present')
-          PY
-          sed -n '134,175p' src/services/autopilotPolicy.ts >>/tmp/key.txt
-          python3 /tmp/patch.py >>/tmp/key.txt 2>&1; echo "patch_rc=$?" >>/tmp/key.txt
-          git diff >>/tmp/key.txt
-          if ! git diff --quiet; then git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com; git add -A; git commit -m 'fix(autopilot): wire writeAutopilotState in worker dispatch (#8988)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; fi
-          echo '== payment workflow files ==' >>/tmp/key.txt
-          grep -rlnE 'class .*Payment.*Workflow|PaymentWorkflow|pay-screener' src --include='*.ts' | head -20 >>/tmp/key.txt
-          grep -rnE 'workflows|WorkflowEntrypoint|extends Workflow' wrangler.jsonc docker-compose.yml Dockerfile* 2>/dev/null | head -40 >>/tmp/key.txt
-          grep -rn 'ivv' config/quality-gates.json >>/tmp/key.txt; echo "ivv_grep_rc=$?" >>/tmp/key.txt
-          grep -rnE '11-file|11 file|eleven' docs e2e config 2>/dev/null | head -20 >>/tmp/key.txt
-          gh issue view 8929 --json title,state,body -q '.title+" "+.state+"\n"+(.body[0:3000])' >>/tmp/key.txt 2>&1
-          { echo '## v14 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
+          HEAD=$(gh pr view 8970 --json headRefName -q .headRefName); echo "head8970=$HEAD" | tee /tmp/key.txt
+          gh run view 52334875388 --log-failed 2>/dev/null | grep -E 'FAIL|Error:|Cannot find|failed to load' | head -40 >>/tmp/key.txt
+          git fetch origin main "$HEAD" >>/tmp/key.txt 2>&1
+          git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
+          git merge --no-edit origin/main >>/tmp/key.txt 2>&1; echo "merge_rc=$?" >>/tmp/key.txt
+          git diff --name-only --diff-filter=U >>/tmp/key.txt
+          for f in $(git diff --name-only --diff-filter=U); do case "$f" in docs/*|config/*|changelog.d/*|CHANGELOG.md|*census*|*baseline*) git checkout --theirs -- "$f";; *) git checkout --ours -- "$f";; esac; git add "$f"; done
+          if [ -f .git/MERGE_HEAD ]; then git commit --no-edit >>/tmp/key.txt 2>&1; echo "merge_commit_rc=$?" >>/tmp/key.txt; fi
+          git log --oneline -3 >>/tmp/key.txt
+          git push origin "HEAD:$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
+          echo '== payment workflow grep ==' >>/tmp/key.txt
+          git checkout -B tmp8989 origin/issue-8988-screener-payment-instance-id >>/tmp/key.txt 2>&1
+          grep -nE 'waitForEvent|step\.|sleep|approval|checkout|consume|credits' src/services/cfpayMonetization.ts | head -80 >>/tmp/key.txt
+          sed -n '40,90p' wrangler.jsonc >>/tmp/key.txt
+          { echo '## v15 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
