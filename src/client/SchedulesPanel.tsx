@@ -161,12 +161,7 @@ import {
 } from "@supra/tik/config";
 import type { ScheduleProvenance } from "../schedule";
 import { SCHEDULE_ROW_COLUMN_LABELS } from "@supra/tik/config";
-import {
-  nextTableSort,
-  sortTableRows,
-  tableSortAria,
-  type TableSort,
-} from "./tableSort";
+import { nextTableSort, sortTableRows, tableSortAria, type TableSort } from "@supra/exp";
 import { classifyScheduleKind, countSchedulesByKind } from "../services/scheduleKinds";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
 import { createClientLogger } from "./clientLogger";
@@ -229,9 +224,14 @@ export function cronToEnglish(cron: string): string {
     const m = min.padStart(2, "0");
     const ampm = h >= 12 ? "PM" : "AM";
     const h12 = h % 12 === 0 ? 12 : h % 12;
-    const days = dow === "1-5" ? "Weekdays" :
-                 dow === "0" ? "Sundays" :
-                 dow === "6" ? "Saturdays" : `Days ${dow}`;
+    const days =
+      dow === "1-5"
+        ? "Weekdays"
+        : dow === "0"
+          ? "Sundays"
+          : dow === "6"
+            ? "Saturdays"
+            : `Days ${dow}`;
     return `${days} at ${h12}:${m} ${ampm} UTC`;
   }
 
@@ -256,7 +256,7 @@ export function payloadSummary(payload: any): string {
     return `Symbols: ${payload.symbols.slice(0, 6).join(", ")}${payload.symbols.length > 6 ? "…" : ""}`;
   }
   const keys = Object.keys(payload).filter(
-    (k) => !["userLogin", "environment", "env", "trigger"].includes(k)
+    (k) => !["userLogin", "environment", "env", "trigger"].includes(k),
   );
   if (!keys.length) return "";
   // Issue #4354 — the scope cell shows its value IN FULL. It used to cut at
@@ -493,7 +493,12 @@ function genericCadence(s: ScheduleItem): string {
   return s.type;
 }
 
-export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusScheduleId = null }: SchedulesPanelProps) {
+export function SchedulesPanel({
+  activeEnv,
+  userLogin,
+  onPreviewTrade,
+  focusScheduleId = null,
+}: SchedulesPanelProps) {
   const toast = useToast();
   // Issue #6301 — the tenant's resolved broker (stored selection, else
   // the vocabulary default alpaca) from the one client home, so the
@@ -592,14 +597,14 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       // Issue #3121 Phase 2 (#3123) — the one client module; the
       // list item is the server shape (ScheduleItem is the panel's
       // wider local view of the same rows).
-      setSchedules(
-        (await listSchedules(envHeaders)) as unknown as ScheduleItem[],
-      );
+      setSchedules((await listSchedules(envHeaders)) as unknown as ScheduleItem[]);
     } catch (err) {
       // Issue #7320 — the page shows the service's message when the
       // call reached it, else the fixed transport notice; the raw
       // failure goes to OTEL, never the page.
-      log.warn("schedules.load.failed", { error: err instanceof Error ? err.message : String(err) });
+      log.warn("schedules.load.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       setError(serviceMessage(err) ?? "Failed to load schedules");
     } finally {
       setLoading(false);
@@ -633,7 +638,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         if (status === 403) {
           setEmptyGate("denied");
         } else {
-          log.warn("schedules.empty-gate.failed", { error: err instanceof Error ? err.message : String(err) });
+          log.warn("schedules.empty-gate.failed", {
+            error: err instanceof Error ? err.message : String(err),
+          });
           setEmptyGateError(serviceMessage(err) ?? "Failed to load IAAA overview.");
           setEmptyGate("error");
         }
@@ -658,8 +665,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       await fetchSchedules();
       return result;
     } catch (err) {
-      log.warn("schedules.action.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.action.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
       return null;
     }
   };
@@ -687,9 +698,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
 
   const handlePauseResume = async (s: ScheduleItem) => {
     const result = await runAction(() =>
-      s.paused
-        ? resumeSchedule(s.id, envHeaders)
-        : pauseSchedule(s.id, envHeaders),
+      s.paused ? resumeSchedule(s.id, envHeaders) : pauseSchedule(s.id, envHeaders),
     );
     if (result !== null) setRefreshSignal((n) => n + 1);
   };
@@ -700,9 +709,17 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
    * "Trigger Options schedules now". The count lives in the confirm
    * body only (a safety check, not a label). */
   const bulkButtonLabel = (verb: "pause" | "resume" | "trigger", scope: ScheduleListFilter) => {
-    if (verb === "pause") return scope === "all" ? "Pause all schedules" : `Pause ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
-    if (verb === "resume") return scope === "all" ? "Resume all schedules" : `Resume ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
-    return scope === "all" ? "Trigger all schedules now" : `Trigger ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules now`;
+    if (verb === "pause")
+      return scope === "all"
+        ? "Pause all schedules"
+        : `Pause ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
+    if (verb === "resume")
+      return scope === "all"
+        ? "Resume all schedules"
+        : `Resume ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules`;
+    return scope === "all"
+      ? "Trigger all schedules now"
+      : `Trigger ${SCHEDULE_LIST_FILTER_LABELS[scope]} schedules now`;
   };
 
   /** "all schedules" or "Options schedules" — the confirm's scope noun. */
@@ -727,8 +744,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     } catch (err) {
       // Issue #7320 — the bulk failure shows the service's message
       // (or the fixed transport notice); the raw failure goes to OTEL.
-      log.warn("schedules.bulk.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.bulk.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
     } finally {
       setBulkBusy(false);
       setBulkTarget(null);
@@ -769,7 +790,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     } catch (err) {
       // Issue #7320 — the partial-wipe note carries the service's
       // message (or the fixed transport notice), never `err.message`.
-      log.warn("schedules.wipe.clear.failed", { error: err instanceof Error ? err.message : String(err) });
+      log.warn("schedules.wipe.clear.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       clearError = serviceMessage(err) ?? "Failed to clear the schedule table.";
     }
     return { cancelResult, pausedDeleted, ...(clearError !== undefined ? { clearError } : {}) };
@@ -785,8 +808,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       setEmptyPreview({ cancel, clear });
       setEmptyModalOpen(true);
     } catch (err) {
-      log.warn("schedules.empty.preview.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.empty.preview.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
     } finally {
       setEmptyBusy(false);
     }
@@ -819,8 +846,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         unexpectedRemaining: freshSchedules.filter((s) => !expected.has(s.id)).map((s) => s.id),
       });
     } catch (err) {
-      log.warn("schedules.empty.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.empty.confirm.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
     } finally {
       setEmptyBusy(false);
       setEmptyModalOpen(false);
@@ -847,12 +878,21 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         listBuiltinGoals(),
       ]);
       const track1 = track1RecreatePlan();
-      const needed = resetNeededSet(scheduleRows, builtin.goals, builtin.removedBuiltinGoalIds, track1);
+      const needed = resetNeededSet(
+        scheduleRows,
+        builtin.goals,
+        builtin.removedBuiltinGoalIds,
+        track1,
+      );
       setResetPreview({ cancel, clear, builtin, track1, needed });
       setResetModalOpen(true);
     } catch (err) {
-      log.warn("schedules.reset.preview.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.reset.preview.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
     } finally {
       setResetBusy(false);
     }
@@ -892,10 +932,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         .filter((r) => r.ok && r.scheduleId !== undefined)
         .map((r) => r.scheduleId as string);
       const planted = [...plantedGoalIds, ...plantedTrack1Ids];
-      const expected = new Set([
-        ...planted,
-        ...preview.needed.declaredTasks,
-      ]);
+      const expected = new Set([...planted, ...preview.needed.declaredTasks]);
       setResetResult({
         cancelled: cancelResult.cancelled,
         pausedDeleted,
@@ -909,8 +946,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         unexpectedRemaining: fresh.filter((s) => !expected.has(s.id)).map((s) => s.id),
       });
     } catch (err) {
-      log.warn("schedules.reset.confirm.failed", { error: err instanceof Error ? err.message : String(err) });
-      setActionError(serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE);
+      log.warn("schedules.reset.confirm.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      setActionError(
+        serviceCodedMessage(err) ?? serviceMessage(err) ?? SERVICE_UNREACHABLE_MESSAGE,
+      );
     } finally {
       setResetBusy(false);
       setResetModalOpen(false);
@@ -920,7 +961,12 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
 
   const applyFrequency = async (
     s: ScheduleItem,
-    body: { scheduleType: "interval" | "cron"; intervalSeconds?: number; cron?: string; subDailyOptIn?: boolean }
+    body: {
+      scheduleType: "interval" | "cron";
+      intervalSeconds?: number;
+      cron?: string;
+      subDailyOptIn?: boolean;
+    },
   ) => {
     setCadenceBusy(true);
     setCadenceError(null);
@@ -934,7 +980,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
       await fetchSchedules();
       setRefreshSignal((n) => n + 1);
     } catch (err) {
-      log.warn("schedules.cadence.failed", { error: err instanceof Error ? err.message : String(err) });
+      log.warn("schedules.cadence.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       setCadenceError(serviceMessage(err) ?? "Failed to update the cadence.");
     } finally {
       setCadenceBusy(false);
@@ -948,7 +996,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     try {
       setDetail(await getSchedule(s.id, envHeaders));
     } catch (err) {
-      log.warn("schedules.detail.failed", { error: err instanceof Error ? err.message : String(err) });
+      log.warn("schedules.detail.failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       setDetailError(serviceMessage(err) ?? "Schedule details unavailable.");
     } finally {
       setDetailLoading(false);
@@ -1011,13 +1061,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     paused: allSchedules.filter((s) => Boolean(s.paused)).length,
   };
   const effectiveStatusFilter: ScheduleListStatusFilter =
-    statusFilter === "all" || (statusCounts[statusFilter] ?? 0) > 0
-      ? statusFilter
-      : "all";
+    statusFilter === "all" || (statusCounts[statusFilter] ?? 0) > 0 ? statusFilter : "all";
   const effectiveSourceFilter: ScheduleSourceFilter =
-    sourceFilter === "all" || (sourceCounts[sourceFilter] ?? 0) > 0
-      ? sourceFilter
-      : "all";
+    sourceFilter === "all" || (sourceCounts[sourceFilter] ?? 0) > 0 ? sourceFilter : "all";
 
   // Filter by the active kind (issue #4329 S2): "all" is the unfiltered list.
   const filtered = allSchedules.filter(
@@ -1046,13 +1092,11 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
     (s) => effectiveAgentFilter === "all" || s.source?.agent === effectiveAgentFilter,
   );
   const workflowValues = scheduleSourceWorkflows(allSchedules);
-  const effectiveWorkflowFilter = workflowValues.includes(workflowFilter)
-    ? workflowFilter
-    : "all";
+  const effectiveWorkflowFilter = workflowValues.includes(workflowFilter) ? workflowFilter : "all";
   const workflowFiltered = agentFiltered.filter(
     (s) => effectiveWorkflowFilter === "all" || s.source?.workflow === effectiveWorkflowFilter,
   );
-  // The one ordering rule (`src/client/tableSort.ts`): numbers numeric, strings
+  // The one ordering rule (`src/supra/supraexp/core/tableSort.ts`): numbers numeric, strings
   // locale-aware, blanks last, ties stable.
   const sortValue = (s: ScheduleItem, key: string): string | number | null => {
     switch (key) {
@@ -1099,7 +1143,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
   // the groups it owns, or when rows exist. On "all" with no generic
   // rows the screening section's own empty state is the page's single
   // empty state (issue #2329: no duplicate "nothing here" blocks).
-  const showGenericSection = filtered.length > 0 || effectiveActiveTab === "system" || effectiveActiveTab === "queued";
+  const showGenericSection =
+    filtered.length > 0 || effectiveActiveTab === "system" || effectiveActiveTab === "queued";
 
   // The filter buttons are configuration (#4329 S2): the set and the default
   // live in src/supra/supratik/config/scheduleListModes.ts, with the owner's order as the
@@ -1164,11 +1209,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
                 baseline names its origin (provenance reason on the
                 payload); user- and agent-created rows show no badge. */}
             {s.payload?.provenance?.reason === "strategy-scan-baseline" ? (
-              <Badge
-                tone="neutral"
-                size="xs"
-                title="System-armed strategy-scan baseline"
-              >
+              <Badge tone="neutral" size="xs" title="System-armed strategy-scan baseline">
                 System baseline
               </Badge>
             ) : null}
@@ -1201,18 +1242,18 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           <strong className="ui-meta">{genericCadence(s)}</strong>
           <span className="ui-meta">
             {s.id === "token-renewal"
-                ? `Last renewal: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}`
-                : s.id === "retention"
-                  ? `Last pass: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
-                  : s.id === "nightly-research"
-                    ? `Last research: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}`
-                    : s.id === "sweep-stale-ledger-tasks"
-                      ? `Last task sweep: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
-                      : s.id === "sweep-stale-async-jobs"
-                        ? `Last job sweep: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
-                        : s.id === "schedule-watchdog"
-                          ? `Last watchdog: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
-                          : `Next run: ${s.paused ? "paused" : formatNextRun(s)}`}
+              ? `Last renewal: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}`
+              : s.id === "retention"
+                ? `Last pass: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
+                : s.id === "nightly-research"
+                  ? `Last research: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}`
+                  : s.id === "sweep-stale-ledger-tasks"
+                    ? `Last task sweep: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
+                    : s.id === "sweep-stale-async-jobs"
+                      ? `Last job sweep: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
+                      : s.id === "schedule-watchdog"
+                        ? `Last watchdog: ${formatLastEvent(s.lastRunAt)}${s.lastRunOutcome ? ` (${s.lastRunOutcome})` : ""}${s.lastRunDetail ? ` — ${s.lastRunDetail}` : ""}`
+                        : `Next run: ${s.paused ? "paused" : formatNextRun(s)}`}
           </span>
         </Stack>
       ),
@@ -1253,7 +1294,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         if (thesis) lines.push(`Thesis: ${thesis}`);
         if (summary) lines.push(summary);
         if (payload.maxItems != null) lines.push(`Max items: ${payload.maxItems}`);
-        const accountScoped = ACCOUNT_SCOPED.some((name) => s.callback.toLowerCase().includes(name));
+        const accountScoped = ACCOUNT_SCOPED.some((name) =>
+          s.callback.toLowerCase().includes(name),
+        );
         const owner = payload.userLogin;
         const environment = payload.environment || payload.env;
         // Issue #3655: the account label names the schedule's broker
@@ -1315,70 +1358,70 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           // there; any other row's cadence dialog, interval-only for the live
           // feed). No kind gets a shorter list and no kind gets a second word.
           <Flex gap="1" align="center" justify="end">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              if (SCREENING_CALLBACKS.has(s.callback)) {
-                setEditRequest({ scheduleId: s.id, nonce: Date.now() });
-                return;
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                if (SCREENING_CALLBACKS.has(s.callback)) {
+                  setEditRequest({ scheduleId: s.id, nonce: Date.now() });
+                  return;
+                }
+                setCadenceError(null);
+                setCadenceTarget(s);
+              }}
+              title={
+                SCREENING_CALLBACKS.has(s.callback)
+                  ? "Edit this schedule"
+                  : "Edit this schedule's cadence"
               }
-              setCadenceError(null);
-              setCadenceTarget(s);
-            }}
-            title={
-              SCREENING_CALLBACKS.has(s.callback)
-                ? "Edit this schedule"
-                : "Edit this schedule's cadence"
-            }
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setDetailsTarget(s);
-              void readDetails(s);
-            }}
-            title="Open every stored detail for this schedule"
-          >
-            Details
-          </Button>
-          <ActionButton
-            to="schedules:trigger-now"
-            params={{ schedule: s.id }}
-            variant="secondary"
-            tone="subtle"
-            size="sm"
-            disabled={!!s.paused}
-            title={s.paused ? "Resume before triggering" : "Trigger this schedule now"}
-          >
-            Trigger Now
-          </ActionButton>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => handlePauseResume(s)}
-            title={s.paused ? "Resume schedule" : "Pause schedule"}
-          >
-            {s.paused ? "Resume" : "Pause"}
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            tone="subtle"
-            size="sm"
-            disabled={deleteRefusal !== null}
-            onClick={() => setDeleteTarget(s)}
-            title={deleteRefusal ?? "Delete this schedule"}
-          >
-            Delete
-          </Button>
-        </Flex>
+            >
+              Edit
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setDetailsTarget(s);
+                void readDetails(s);
+              }}
+              title="Open every stored detail for this schedule"
+            >
+              Details
+            </Button>
+            <ActionButton
+              to="schedules:trigger-now"
+              params={{ schedule: s.id }}
+              variant="secondary"
+              tone="subtle"
+              size="sm"
+              disabled={!!s.paused}
+              title={s.paused ? "Resume before triggering" : "Trigger this schedule now"}
+            >
+              Trigger Now
+            </ActionButton>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => handlePauseResume(s)}
+              title={s.paused ? "Resume schedule" : "Pause schedule"}
+            >
+              {s.paused ? "Resume" : "Pause"}
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              tone="subtle"
+              size="sm"
+              disabled={deleteRefusal !== null}
+              onClick={() => setDeleteTarget(s)}
+              title={deleteRefusal ?? "Delete this schedule"}
+            >
+              Delete
+            </Button>
+          </Flex>
         );
       },
     },
@@ -1554,8 +1597,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               );
             })()}
             <p>
-              Own instance only — KV is never touched; nothing platform-wide is wiped. This
-              cannot be undone.
+              Own instance only — KV is never touched; nothing platform-wide is wiped. This cannot
+              be undone.
             </p>
           </div>
         )}
@@ -1593,14 +1636,13 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             <p>
               After the reset, the list will hold the needed set:{" "}
               {resetPreview.needed.seededGoals.length} built-in goal(s) will be re-seeded:{" "}
-              {resetPreview.needed.seededGoals.join(", ")}.{" "}
-              {resetPreview.needed.track1.length} Track 1 screen(s) will be re-created:{" "}
-              {resetPreview.needed.track1.join(", ")}.
+              {resetPreview.needed.seededGoals.join(", ")}. {resetPreview.needed.track1.length}{" "}
+              Track 1 screen(s) will be re-created: {resetPreview.needed.track1.join(", ")}.
             </p>
             {resetPreview.needed.declaredTasks.length > 0 && (
               <p>
-                {resetPreview.needed.declaredTasks.length} declared task(s) will re-arm on the
-                next Think reconcile: {resetPreview.needed.declaredTasks.join(", ")}.
+                {resetPreview.needed.declaredTasks.length} declared task(s) will re-arm on the next
+                Think reconcile: {resetPreview.needed.declaredTasks.join(", ")}.
               </p>
             )}
             {resetPreview.needed.goneForGood.length > 0 && (
@@ -1611,14 +1653,14 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
             )}
             {resetPreview.needed.removedGoals.length > 0 && (
               <p>
-                {resetPreview.needed.removedGoals.length} built-in goal(s) stay removed — the
-                owner removed them, so the reset never re-seeds them:{" "}
+                {resetPreview.needed.removedGoals.length} built-in goal(s) stay removed — the owner
+                removed them, so the reset never re-seeds them:{" "}
                 {resetPreview.needed.removedGoals.join(", ")}.
               </p>
             )}
             <p>
-              Own instance only — KV is never touched; nothing platform-wide is wiped. This
-              cannot be undone.
+              Own instance only — KV is never touched; nothing platform-wide is wiped. This cannot
+              be undone.
             </p>
           </div>
         )}
@@ -1626,7 +1668,8 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
 
       {userLogin && (
         <div className="ui-meta">
-          Schedules for <strong>{userLogin}</strong>{activeEnv ? ` · ${tenantBrokerLabel} ${activeEnv}` : ""}
+          Schedules for <strong>{userLogin}</strong>
+          {activeEnv ? ` · ${tenantBrokerLabel} ${activeEnv}` : ""}
         </div>
       )}
 
@@ -1825,9 +1868,10 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           the probe, so the same note covers it. */}
       {emptyGate === "denied" && (
         <p className="ui-meta">
-          Emptying the list and resetting to defaults are platform-admin actions — this account
-          is not a platform admin. The <a href={deepLinkHrefForNavNode("schedules", "queue")}>admin queue</a> holds the
-          same wipe.
+          Emptying the list and resetting to defaults are platform-admin actions — this account is
+          not a platform admin. The{" "}
+          <a href={deepLinkHrefForNavNode("schedules", "queue")}>admin queue</a> holds the same
+          wipe.
         </p>
       )}
       {emptyGate === "error" && emptyGateError && (
@@ -1887,14 +1931,13 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
           </p>
           {emptyResult.failed.length > 0 && (
             <p>
-              Failed to cancel:{" "}
-              {emptyResult.failed.map((f) => `${f.id} (${f.error})`).join(", ")}.
+              Failed to cancel: {emptyResult.failed.map((f) => `${f.id} (${f.error})`).join(", ")}.
             </p>
           )}
           {emptyResult.clearError !== undefined && (
             <p>
-              The paused-records clear failed: {emptyResult.clearError} — the alarms were
-              cancelled but the paused records were not deleted.
+              The paused-records clear failed: {emptyResult.clearError} — the alarms were cancelled
+              but the paused records were not deleted.
             </p>
           )}
           {emptyResult.remaining.length > 0 && (
@@ -1957,8 +2000,7 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               </p>
               {seededFailed.length > 0 && (
                 <p>
-                  Failed to re-seed:{" "}
-                  {seededFailed.map((r) => `${r.id} (${r.error})`).join(", ")}.
+                  Failed to re-seed: {seededFailed.map((r) => `${r.id} (${r.error})`).join(", ")}.
                 </p>
               )}
               <p>
@@ -1972,14 +2014,13 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               )}
               {resetResult.missingPlanted.length > 0 && (
                 <p>
-                  Planted but not listed after the reset:{" "}
-                  {resetResult.missingPlanted.join(", ")}.
+                  Planted but not listed after the reset: {resetResult.missingPlanted.join(", ")}.
                 </p>
               )}
               {resetResult.pendingDeclared.length > 0 && (
                 <p>
-                  {resetResult.pendingDeclared.length} declared task(s) still to re-arm on the
-                  next Think reconcile: {resetResult.pendingDeclared.join(", ")}.
+                  {resetResult.pendingDeclared.length} declared task(s) still to re-arm on the next
+                  Think reconcile: {resetResult.pendingDeclared.join(", ")}.
                 </p>
               )}
               {resetResult.remaining.length > 0 && (
@@ -2006,25 +2047,28 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
         </Notice>
       )}
 
-      {userLogin && (effectiveActiveTab === "all" || effectiveActiveTab === "stocks" || effectiveActiveTab === "options") && (
-        <ScheduledOptionsManager
-          activeEnv={activeEnv}
-          userLogin={userLogin}
-          onPreviewTrade={onPreviewTrade}
-          groupFilter={effectiveActiveTab === "all" ? "all" : effectiveActiveTab}
-          refreshSignal={refreshSignal}
-          // Issue #4331: the one list is the table below; the manager keeps its
-          // form and opens that form when a row's Edit control sends a request.
-          showSchedulesSection={false}
-          // Issue #4332: the options-run columns (symbols, actionable setups) ride
-          // the one ledger, so its card is not repeated here.
-          showLatestRuns={false}
-          // Issue #7320 S2: creation lives on the create view — the hero
-          // (Trigger / New Schedule / Quick create) is hidden here.
-          showCreateHero={false}
-          editRequest={editRequest ?? undefined}
-        />
-      )}
+      {userLogin &&
+        (effectiveActiveTab === "all" ||
+          effectiveActiveTab === "stocks" ||
+          effectiveActiveTab === "options") && (
+          <ScheduledOptionsManager
+            activeEnv={activeEnv}
+            userLogin={userLogin}
+            onPreviewTrade={onPreviewTrade}
+            groupFilter={effectiveActiveTab === "all" ? "all" : effectiveActiveTab}
+            refreshSignal={refreshSignal}
+            // Issue #4331: the one list is the table below; the manager keeps its
+            // form and opens that form when a row's Edit control sends a request.
+            showSchedulesSection={false}
+            // Issue #4332: the options-run columns (symbols, actionable setups) ride
+            // the one ledger, so its card is not repeated here.
+            showLatestRuns={false}
+            // Issue #7320 S2: creation lives on the create view — the hero
+            // (Trigger / New Schedule / Quick create) is hidden here.
+            showCreateHero={false}
+            editRequest={editRequest ?? undefined}
+          />
+        )}
 
       {/* Issue #6503 step 14 — the ticker push is a feed, not a
           schedule: its record lives in the TickerAgent's own store,
@@ -2041,21 +2085,35 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               title={
                 <>
                   {scheduleDisplayName(feed)}
-                  <Badge tone="accent" size="xs">Feed</Badge>
+                  <Badge tone="accent" size="xs">
+                    Feed
+                  </Badge>
                   {/* Issue #3121 #4237 — the feed's health: a stopped
                       push reads as a missed push, an idle feed (no
                       listeners) as Idle, never as missed. */}
                   <Badge
-                    tone={feed.health === "stale" ? "warning" : feed.health === "idle" ? "neutral" : "success"}
+                    tone={
+                      feed.health === "stale"
+                        ? "warning"
+                        : feed.health === "idle"
+                          ? "neutral"
+                          : "success"
+                    }
                     size="xs"
                     dot
                   >
-                    {feed.health === "stale" ? "Missed push" : feed.health === "idle" ? "Idle" : "Healthy"}
+                    {feed.health === "stale"
+                      ? "Missed push"
+                      : feed.health === "idle"
+                        ? "Idle"
+                        : "Healthy"}
                   </Badge>
                   <Badge tone={feed.paused ? "warning" : "success"} size="xs" dot>
                     {feed.paused ? "Paused" : "Active"}
                   </Badge>
-                  <span className="ui-meta">A feed, not a schedule — its record lives in the ticker agent</span>
+                  <span className="ui-meta">
+                    A feed, not a schedule — its record lives in the ticker agent
+                  </span>
                 </>
               }
             />
@@ -2096,7 +2154,9 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
                 size="sm"
                 disabled={!!feed.paused}
                 onClick={() => handleTriggerNow(feed)}
-                title={feed.paused ? "Resume before triggering" : "Push to the connected clients now"}
+                title={
+                  feed.paused ? "Resume before triggering" : "Push to the connected clients now"
+                }
               >
                 Trigger Now
               </Button>
@@ -2153,10 +2213,13 @@ export function SchedulesPanel({ activeEnv, userLogin, onPreviewTrade, focusSche
               <p className="ui-meta">
                 {(() => {
                   const parts: string[] = [];
-                  if (effectiveActiveTab !== "all") parts.push(SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]);
+                  if (effectiveActiveTab !== "all")
+                    parts.push(SCHEDULE_LIST_FILTER_LABELS[effectiveActiveTab]);
                   if (effectiveSourceFilter !== "all") {
                     parts.push(
-                      effectiveSourceFilter === "cron" ? "Cron" : SCHEDULE_SOURCE_FILTER_LABELS[effectiveSourceFilter],
+                      effectiveSourceFilter === "cron"
+                        ? "Cron"
+                        : SCHEDULE_SOURCE_FILTER_LABELS[effectiveSourceFilter],
                     );
                   }
                   if (effectiveAgentFilter !== "all") parts.push(`agent ${effectiveAgentFilter}`);

@@ -1,3 +1,6 @@
+<!-- superseded-by: docs/architecture/solution/sechub-solution.md -->
+<!-- Consolidated into sechub-solution.md §3.13 Service tokens (#2681); archived copy, zero live callers (references name it as archived source only). Classified in #8903 touched scope per relayed owner archive direction 2026-12-27. -->
+
 # Service tokens (`svc_token`) — issue #2681
 
 A service token is a credential **for** a provisioned service identity,

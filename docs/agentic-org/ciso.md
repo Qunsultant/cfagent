@@ -804,7 +804,7 @@ deploy without the required authorization.
 
 ### Capability programs owned
 
-CISO-bhdm owns, under the Composable Platform Program (parent #7665; capability programs filed and linked (counts in `docs/supra/suprahub.md` only)): **SupraSec #7666, SupraWho #7682 (SecHub; SupraWho owner-ratified 2026-12-15)**. SupraAud #7667 and SupraIVV #7770 transferred to GRCHub/CLO-arsi by owner ruling 2026-12-17.
+CISO-bhdm owns, under the Composable Platform Program (parent #7665; capability programs filed and linked (counts in `docs/supra/suprahub.md` only)): **SupraSec #7666, SupraWho #7682 (SecHub; SupraWho owner-ratified 2026-12-15)**. SupraAud #7667 and SupraIVV #7770 belong to GRCHub/CLO-arsi — owner ruling 2026-12-27 (confirming the 2026-12-17 transfer); CLO-arsi is the SupraIVV verdict authority and decides when `ci.ivv` becomes required, CISO collaborates on security proof/fields only and gives no IVV verdict.
 
 Coordinates with: CBO (#7577 SupraSec home), CLO (SupraAud/SupraIVV assurance boundary), CAIO (adaptation-audit), CFO (alarm/arm/fire door vs #7421). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue

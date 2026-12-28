@@ -190,11 +190,15 @@ try {
   const doors = [];
   for (const def of definitions) {
     const id = `${def.slug}:${def.operation}`;
+    // View operations share a collection route, distinguished by
+    // the declared ?view= query (screener runs?view=latest vs
+    // history): route identity includes the view, never path alone.
+    const view = def.resource?.view ?? def.definition?.resource?.view;
     const keys = {
       id,
       api: def.apiName,
       mcp: def.mcpName,
-      route: `${def.method.toUpperCase()} ${def.path}${def.resource?.view ? `?view=${def.resource.view}` : ""}`,
+      route: `${def.method.toUpperCase()} ${def.path}${view ? `?view=${view}` : ""}`,
       client: camel(def.apiName),
     };
     for (const [namespace, key] of Object.entries(keys)) {
@@ -239,11 +243,7 @@ try {
       // Served OpenAPI operationId for this route: view operations
       // share the non-view sibling's served id (types derive from it).
       servedOperationId: apiServed.get(routeKey),
-      api: {
-        name: def.apiName,
-        method: def.method.toUpperCase(),
-        path: def.path,
-      },
+      api: { name: def.apiName, method: def.method.toUpperCase(), path: def.path },
       mcp: { name: def.mcpName, scope: def.scope },
       canonicalApiName: def.canonicalApiName,
       canonicalMcpName: def.canonicalMcpName,
