@@ -44,7 +44,7 @@ vi.mock("agents/x402", () => {
 });
 
 const investigateCalls = vi.hoisted(() => [] as Array<unknown>);
-vi.mock("../src/qa/investigate", () => {
+vi.mock("../src/supra/supraops/qa/investigate", () => {
   return {
     investigateQAFailure: async (_env: any, failure: unknown) => {
       investigateCalls.push(failure);
@@ -87,7 +87,10 @@ async function makeEnv(extra: Record<string, unknown> = {}) {
   // #6989: sessions live on D1 now — seed the session there and
   // bind AGENT_DB (the DO fake's session rows are never read).
   const d1 = new MockD1Database();
-  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userLogin: LOGIN });
+  await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
+    githubLogin: LOGIN,
+    userLogin: LOGIN,
+  });
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
     AI: {},
@@ -105,7 +108,12 @@ const req = (
     method: opts.method || "GET",
     headers: {
       // Q5 slice: cookie-authenticated test requests carry the CSRF token a real client sends.
-      ...(opts.cookie ? { Cookie: `session_id=${opts.cookie}; csrf_token=csrf-test-token`, "X-CSRF-Token": "csrf-test-token" } : {}),
+      ...(opts.cookie
+        ? {
+            Cookie: `session_id=${opts.cookie}; csrf_token=csrf-test-token`,
+            "X-CSRF-Token": "csrf-test-token",
+          }
+        : {}),
       ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(opts.headers || {}),
     },
@@ -117,7 +125,10 @@ const qaBody = { operation: "check_failed", errorClass: "test", detail: "test de
 describe("gate-coverage audit #1754: previously ungated routes", () => {
   it("POST /api/qa/investigate unauthenticated → 401, no investigation runs", async () => {
     investigateCalls.length = 0;
-    const res = await worker.fetch(req("/api/qa/investigate", { method: "POST", body: qaBody }), await makeEnv());
+    const res = await worker.fetch(
+      req("/api/qa/investigate", { method: "POST", body: qaBody }),
+      await makeEnv(),
+    );
     expect(res.status).toBe(401);
     expect(investigateCalls).toHaveLength(0);
   });
@@ -186,7 +197,10 @@ describe("gate-coverage audit #1754: previously ungated routes", () => {
   });
 
   it("GET /api/options/flows/presets with a valid session → 200, presets as before", async () => {
-    const res = await worker.fetch(req("/api/options/flows/presets", { cookie: SESSION_ID }), await makeEnv());
+    const res = await worker.fetch(
+      req("/api/options/flows/presets", { cookie: SESSION_ID }),
+      await makeEnv(),
+    );
     expect(res.status).toBe(200);
     const data = (await res.json()) as { success?: boolean; presets?: unknown };
     expect(data.success).toBe(true);

@@ -16,7 +16,7 @@
  * a script, which service code cannot import; and the only
  * in-src predecessor (src/qa/self-healing.ts) was retired in
  * place by #2439 — superseded by scripts/qa/smoke/qa-smoke.mjs (filing)
- * and src/qa/investigate.ts (diagnosis) — with a pin asserting
+ * and src/supra/supraops/qa/investigate.ts (diagnosis) — with a pin asserting
  * it has no caller, so building on it would resurrect a
  * dispositioned module. This adapter is the minimal REST shape
  * both of those already use, scoped to exactly one operation:
