@@ -64,12 +64,12 @@
 /scripts/supraops/** @coo-spr9
 
 # finance — CFO-qunso
-# src/supra/suprapay/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprapay.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
-# src/supra/suprasub/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprasub.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
-# src/supra/suprarev/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprarev.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+/src/supra/suprapay/** @cfo-qunso
+/docs/supra/suprapay.md @cfo-qunso
+/src/supra/suprasub/** @cfo-qunso
+/docs/supra/suprasub.md @cfo-qunso
+/src/supra/suprarev/** @cfo-qunso
+/docs/supra/suprarev.md @cfo-qunso
 
 # business — CBO-mlops
 /src/supra/suprasku/** @mlops4openaimp-star

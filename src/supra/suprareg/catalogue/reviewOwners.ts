@@ -88,7 +88,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "finance",
     lane: "CFO-qunso",
-    account: null,
+    account: "cfo-qunso",
     sharedAccount: false,
     capabilities: ["suprapay", "suprasub", "suprarev"],
     extraPaths: [],

@@ -123,7 +123,7 @@
     {
       "domain": "finance",
       "lane": "CFO-qunso",
-      "account": null,
+      "account": "cfo-qunso",
       "sharedAccount": false,
       "capabilities": [
         "suprapay",
