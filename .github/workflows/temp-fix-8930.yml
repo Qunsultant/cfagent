@@ -1,0 +1,23 @@
+name: temp-fix-8930
+on:
+  push:
+    branches: [fix/8823-equityhub-generation]
+    paths: [.github/workflows/temp-fix-8930.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Diagnose archive census
+        run: |
+          node scripts/ci/archive-census.mjs --json > /tmp/c.json || true
+          python3 -c "import json; d=json.load(open('/tmp/c.json')); print([e for e in d.get('entries',[]) if e.get('successorLess') or e.get('missingSuccessor')])"
+          git fetch origin main
+          git diff --name-status origin/main...HEAD | head -n 200
