@@ -7,31 +7,25 @@ permissions:
   pull-requests: write
   issues: write
 jobs:
-  land:
+  diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Land 8970 serial and inspect signup
+      - name: Inspect auth gate dev boot
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
-          git config user.name 'OpenAIMP'; git config user.email 'OpenAIMP@users.noreply.github.com'
-          for n in 8970 8989; do gh pr view $n --json state,mergeable,headRefName,title; done
-          HEAD=$(gh pr view 8970 --json headRefName -q .headRefName); echo head8970=$HEAD
-          git fetch origin main "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          git merge --no-edit origin/main; echo merge_rc=$?
-          git diff --name-only --diff-filter=U
-          for f in $(git diff --name-only --diff-filter=U); do echo conflict=$f; case "$f" in *census*|*baseline*|docs/*|changelog.d/*) git checkout --theirs "$f";; *) git checkout --ours "$f";; esac; git add "$f"; done
-          if [ -f .git/MERGE_HEAD ]; then git commit -s --no-edit; echo merge_commit=$?; fi
-          git push origin "HEAD:$HEAD"; echo push8970=$?
-          gh pr merge 8970 --squash --auto; echo automerge8970=$?
-          echo '==auth gate=='; grep -RInE 'UNAUTHORIZED|/api/auth|sign-up|trustedOrigins|betterAuth|auth.handler' src/server src --include='*.ts' | head -n 220
-          echo '==seed scripts=='; grep -RInE 'seed.*user|test.*account|local_analyst|signUp' scripts src e2e --include='*.ts' --include='*.tsx' --include='*.mjs' | head -n 160
+          for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
+          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
+          echo '==main dev boot=='; sed -n '1,140p' src/client/main.tsx
+          echo '==server core early=='; grep -n -B10 -A80 'core-early\|UNAUTHORIZED\|api/auth' src/server/server.ts | head -n 260
+          echo '==apiRefusals=='; find src -iname '*refusal*'; grep -RIn 'apiRefusal\|UNAUTHORIZED' src/server --include='*.ts' | head -n 120
+          echo '==auth config=='; grep -RInE 'betterAuth|trustedOrigins|emailAndPassword|disableSignUp' src --include='*.ts' | head -n 120
       - name: Publish summary
         if: always()
         run: |
