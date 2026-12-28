@@ -16,40 +16,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v13 autopilot wiring and payment inspect
+      - name: v14 write wiring and payment workflow inspect
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          echo '== PR states ==' >>/tmp/key.txt
-          gh pr view 8970 --json state,mergeable,mergeStateStatus,headRefName,mergedAt,autoMergeRequest >>/tmp/key.txt 2>&1
-          gh pr view 8989 --json state,mergeable,mergeStateStatus,headRefName,mergedAt,autoMergeRequest >>/tmp/key.txt 2>&1
-          gh pr checks 8970 >>/tmp/key.txt 2>&1; echo "checks8970_rc=$?" >>/tmp/key.txt
-          gh pr checks 8989 >>/tmp/key.txt 2>&1; echo "checks8989_rc=$?" >>/tmp/key.txt
-          echo '== 8800 last comments ==' >>/tmp/key.txt
-          gh api repos/Qunsultant/cfagent/issues/8800/comments --jq '.[-4:][] | .user.login + " " + .created_at + " " + (.body[0:400])' >>/tmp/key.txt 2>&1
-          echo '== autopilot handler deps ==' >>/tmp/key.txt
-          grep -nE 'AutopilotState|AUTOPILOT_' src/server/routes/handlers/autopilot.ts | head -60 >>/tmp/key.txt
-          grep -nE '^export (async )?function|^export const' src/services/autopilotPolicy.ts | head -40 >>/tmp/key.txt
-          echo '== paid screen grep ==' >>/tmp/key.txt
-          grep -nE 'credit|checkout|workflow|consume|deduct|entitle|price|stripe|sendEvent' src/services/paidScreenSubmission.ts | head -100 >>/tmp/key.txt
-          echo '== quality gates ci ==' >>/tmp/key.txt
-          python3 -c "import json; d=json.load(open('config/quality-gates.json')); print(json.dumps(d.get('ci',d),indent=1)[:4000])" >>/tmp/key.txt 2>&1
-          ls e2e/journeys/ >>/tmp/key.txt 2>&1
           cat > /tmp/patch.py <<'PY'
-          import pathlib, re
+          import pathlib
           p=pathlib.Path('src/server/routes/copilotSchedulesWorkerApi.ts'); s=p.read_text()
-          if 'getAutopilotState' not in s:
-              s=s.replace('import { handleAutopilotRoutes } from "./handlers/autopilot";', 'import { handleAutopilotRoutes } from "./handlers/autopilot";\nimport { AUTOPILOT_STATE_KEY, getAutopilotState } from "../../services/autopilotPolicy";')
-              pat=r'(handleAutopilotRoutes\(undefined, undefined, \{[^}]*?audit: auditFn,)'
-              repl=r'\1\n        getAutopilotState: () => getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),'
-              s2,n=re.subn(pat,repl,s,count=1)
-              assert n==1, 'autopilot call site not found'
-              p.write_text(s2); print('patched autopilot wiring')
+          if 'writeAutopilotState' not in s:
+              s=s.replace('AUTOPILOT_STATE_KEY, getAutopilotState }', 'AUTOPILOT_STATE_KEY, getAutopilotState, writeAutopilotState }')
+              anchor='getAutopilotState: () => getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),'
+              assert anchor in s
+              s=s.replace(anchor, anchor+'\n        writeAutopilotState: (patch: Record<string, unknown>) => writeAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY, patch),')
+              p.write_text(s); print('patched write wiring')
           else:
-              print('autopilot wiring already present')
+              print('write wiring present')
           PY
+          sed -n '134,175p' src/services/autopilotPolicy.ts >>/tmp/key.txt
           python3 /tmp/patch.py >>/tmp/key.txt 2>&1; echo "patch_rc=$?" >>/tmp/key.txt
-          git diff --stat >>/tmp/key.txt; git diff >>/tmp/key.txt
-          if ! git diff --quiet; then git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com; git add -A; git commit -m 'fix(autopilot): wire getAutopilotState in worker dispatch (#8988)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; fi
-          { echo '## v13 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          git diff >>/tmp/key.txt
+          if ! git diff --quiet; then git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com; git add -A; git commit -m 'fix(autopilot): wire writeAutopilotState in worker dispatch (#8988)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; fi
+          echo '== payment workflow files ==' >>/tmp/key.txt
+          grep -rlnE 'class .*Payment.*Workflow|PaymentWorkflow|pay-screener' src --include='*.ts' | head -20 >>/tmp/key.txt
+          grep -rnE 'workflows|WorkflowEntrypoint|extends Workflow' wrangler.jsonc docker-compose.yml Dockerfile* 2>/dev/null | head -40 >>/tmp/key.txt
+          grep -rn 'ivv' config/quality-gates.json >>/tmp/key.txt; echo "ivv_grep_rc=$?" >>/tmp/key.txt
+          grep -rnE '11-file|11 file|eleven' docs e2e config 2>/dev/null | head -20 >>/tmp/key.txt
+          gh issue view 8929 --json title,state,body -q '.title+" "+.state+"\n"+(.body[0:3000])' >>/tmp/key.txt 2>&1
+          { echo '## v14 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
