@@ -143,7 +143,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
   it("GET /payments/gateways keeps its 3-field shape from the command", async () => {
     const { db, orm, audit } = setup();
     const spy = cannedTool({
-      get_payment_gateways: {
+      mcp_pay_get_payment_gateways: {
         gateways: [{ gatewayId: "cmd-gw" }],
         agentDids: { X: "did:x" },
         userDid: "did:user",
@@ -169,13 +169,13 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
       agentDids: { X: "did:x" },
       userDid: "did:user",
     });
-    expect(spy).toHaveBeenCalledWith("get_payment_gateways", {}, expect.anything());
+    expect(spy).toHaveBeenCalledWith("mcp_pay_get_payment_gateways", {}, expect.anything());
   });
 
   it("GET /payments/transactions maps command rows and keeps summary stats", async () => {
     const { db, orm, audit } = setup();
     const spy = cannedTool({
-      get_transactions: {
+      mcp_pay_get_transactions: {
         count: 1,
         transactions: [
           {
@@ -226,7 +226,7 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
     // route legacy). The row-mapping + summary contract above is
     // unchanged; only the call shape gained the mode carrier.
     expect(spy).toHaveBeenCalledWith(
-      "get_transactions",
+      "mcp_pay_get_transactions",
       { limit: 50, mode: "rest" },
       expect.anything(),
     );

@@ -48,7 +48,7 @@ describe("suprapub independent proof (#8446)", () => {
     expect(SUPRAPUB_GENERATED_DEFINITIONS).toHaveLength(SUPRAPUB_DOOR_OPERATIONS.length);
     for (const [i, def] of SUPRAPUB_GENERATED_DEFINITIONS.entries()) {
       const op = SUPRAPUB_DOOR_OPERATIONS[i];
-      // #8741: the generated definitions ARE the one defineDoor
+      // #8741: the generated definitions ARE the one defineOperation
       // definitions (grandfathered pub_* names), not a projection
       // with invented api_/mcp_ names.
       expect(def).toBe(op.definition);

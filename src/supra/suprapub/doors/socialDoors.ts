@@ -4,7 +4,7 @@
  * MCP inputSchema and OpenAPI generated from it, never
  * hand-written. Short capability slug standard (owner ruling
  * 2026-12-12): REST `/api/v2/pub/social`, MCP
- * `pub_social_channel`. Registered in the one door catalogue
+ * `mcp_pub_social_channel`. Registered in the one door catalogue
  * (src/supra/supravia/doorCatalogue.ts SUPRAPUB_REGISTRY_ENTRY).
  *
  * Read-only channel descriptor: posting/live flags and, per
@@ -27,7 +27,7 @@ import type { Env } from "../../../types";
 
 /** The one door definition; registry, catalogue and descriptor derive from it. */
 export const SUPRAPUB_SOCIAL_DOOR = {
-  name: "pub_social_channel",
+  name: "mcp_pub_social_channel",
   path: "/api/v2/pub/social",
   description:
     "SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces).",
@@ -35,19 +35,19 @@ export const SUPRAPUB_SOCIAL_DOOR = {
 
 export const SupraPubSocialChannelSchema = z
   .object({
-  ok: z.literal(true),
-  capability: z.literal("SupraPub"),
-  channel: z.literal("social"),
-  postingEnabled: z.boolean(),
-  livePublishing: z.boolean(),
-  platforms: z.array(
-    z.object({
-      platform: z.enum(["threads", "x", "facebook", "instagram", "linkedin"]),
-      disposition: z.enum(["autonomous", "approval"]),
-      tokenConfigured: z.boolean(),
-      accountConfigured: z.boolean().optional(),
-    }),
-  ),
+    ok: z.literal(true),
+    capability: z.literal("SupraPub"),
+    channel: z.literal("social"),
+    postingEnabled: z.boolean(),
+    livePublishing: z.boolean(),
+    platforms: z.array(
+      z.object({
+        platform: z.enum(["threads", "x", "facebook", "instagram", "linkedin"]),
+        disposition: z.enum(["autonomous", "approval"]),
+        tokenConfigured: z.boolean(),
+        accountConfigured: z.boolean().optional(),
+      }),
+    ),
     doors: z.array(
       z
         .object({
@@ -61,9 +61,7 @@ export const SupraPubSocialChannelSchema = z
   })
   .strict();
 
-export type SupraPubSocialChannel = z.infer<
-  typeof SupraPubSocialChannelSchema
->;
+export type SupraPubSocialChannel = z.infer<typeof SupraPubSocialChannelSchema>;
 
 /** Env half the descriptor reads — presence only, never values. */
 export type SupraPubSocialChannelEnv = SocialEnv & {
@@ -84,9 +82,8 @@ export function supraPubSocialChannel(
   env: SupraPubSocialChannelEnv | undefined | null,
 ): SupraPubSocialChannel {
   const config = parseSocialConfig(env);
-  const livePublishing = resolveEnvironmentConfig(
-    env as Partial<Env> | undefined,
-  ).workerSettings.social.livePublishing;
+  const livePublishing = resolveEnvironmentConfig(env as Partial<Env> | undefined).workerSettings
+    .social.livePublishing;
   return {
     ok: true,
     capability: "SupraPub",

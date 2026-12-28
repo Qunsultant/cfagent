@@ -92,7 +92,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     expect(existsSync("src/services/platformCommandRegistry.ts")).toBe(false);
     expect(existsSync("archive/src/services/platformCommandRegistry.deprecated.ts")).toBe(true);
     expect(findMcpTool(DOMAIN_MCP_TOOLS, "list_database_tables")).toBeDefined();
-    expect(findMcpTool(DOMAIN_MCP_TOOLS, "get_payment_gateways")).toBeDefined();
+    expect(findMcpTool(DOMAIN_MCP_TOOLS, "mcp_pay_get_payment_gateways")).toBeDefined();
     expect(getPlatformMcpTool("manage_categories")).toBeUndefined(); // #7793 SupraSoc generated door
     // One estate, no duplicate names within it.
     const names = PLATFORM_MCP_TOOLS.map((t) => t.name);

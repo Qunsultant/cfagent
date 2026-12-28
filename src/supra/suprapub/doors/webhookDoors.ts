@@ -6,22 +6,16 @@
  *   POST /api/schedules/webhook/followup
  * The adapter only matches the path, captures the raw body +
  * headers, and delegates to the registry operation handler
- * (`pub_managed_webhook_ingress` /
- * `pub_schedule_webhook_followup` in ./operations.ts). No
+ * (`mcp_pub_managed_webhook_ingress` /
+ * `mcp_pub_schedule_webhook_followup` in ./operations.ts). No
  * separate schema or dispatch logic lives at the edge;
  * verification, replay protection, and routing are the
  * operation handlers' envelope cores, reached identically
  * from REST, MCP, and this adapter.
  */
 import type { Env } from "../../../types";
-import {
-  MANAGED_WEBHOOK_ROUTE_PREFIX,
-  type ManagedWebhookHandlerDeps,
-} from "./managedWebhooks";
-import {
-  SCHEDULE_WEBHOOK_ROUTE,
-  type ScheduleWebhookHandlerDeps,
-} from "./scheduleWebhook";
+import { MANAGED_WEBHOOK_ROUTE_PREFIX, type ManagedWebhookHandlerDeps } from "./managedWebhooks";
+import { SCHEDULE_WEBHOOK_ROUTE, type ScheduleWebhookHandlerDeps } from "./scheduleWebhook";
 import { SUPRAPUB_DOOR_OPERATIONS } from "./operations";
 import { SupraPubDoorError } from "./doorError";
 
@@ -37,15 +31,16 @@ export {
   type ScheduleWebhookHandlerDeps,
 } from "./scheduleWebhook";
 
-type Throttle = (
-  route: string,
-  maxRequests: number,
-  windowMs: number,
-) => Response | null;
+type Throttle = (route: string, maxRequests: number, windowMs: number) => Response | null;
 
 function operationHandler(name: string) {
   const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name);
-  if (!op) throw new SupraPubDoorError(500, "operation_not_registered", `SupraPub operation ${name} is not registered.`);
+  if (!op)
+    throw new SupraPubDoorError(
+      500,
+      "operation_not_registered",
+      `SupraPub operation ${name} is not registered.`,
+    );
   return op;
 }
 
@@ -66,7 +61,7 @@ export async function handleManagedWebhookRequest(
   throttle: Throttle,
   deps: ManagedWebhookHandlerDeps = {},
 ): Promise<Response> {
-  const op = operationHandler("pub_managed_webhook_ingress");
+  const op = operationHandler("mcp_pub_managed_webhook_ingress");
   const input = op.inputSchema.parse({
     endpointId,
     rawBody: await request.text(),
@@ -96,7 +91,7 @@ export async function handleScheduleWebhookRequest(
   throttle: Throttle,
   deps: ScheduleWebhookHandlerDeps = {},
 ): Promise<Response> {
-  const op = operationHandler("pub_schedule_webhook_followup");
+  const op = operationHandler("mcp_pub_schedule_webhook_followup");
   const input = op.inputSchema.parse({
     rawBody: await request.text(),
     headers: headersRecord(request),
@@ -123,11 +118,11 @@ export async function handleManagedWebhookRoutes(
   path: string,
   throttle: Throttle,
 ): Promise<Response | null> {
-    if (path.startsWith("/api/webhooks/") && request.method === "POST") {
-      const endpointId = path.slice(MANAGED_WEBHOOK_ROUTE_PREFIX.length);
-      if (!endpointId || endpointId.includes("/")) return null;
-      return handleManagedWebhookRequest(request, env, endpointId, throttle);
-    }
+  if (path.startsWith("/api/webhooks/") && request.method === "POST") {
+    const endpointId = path.slice(MANAGED_WEBHOOK_ROUTE_PREFIX.length);
+    if (!endpointId || endpointId.includes("/")) return null;
+    return handleManagedWebhookRequest(request, env, endpointId, throttle);
+  }
   return null;
 }
 

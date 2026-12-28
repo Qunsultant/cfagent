@@ -218,8 +218,8 @@ describe("suprahub development process (#8773)", () => {
     for (const banned of [
       "server.registerTool",
       'fake "generated"',
-      "defineDoor",
-      "registerDoors",
+      "defineOperation",
+      "registerMcpOperations",
     ]) {
       expect(doc).toContain(banned);
     }

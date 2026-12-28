@@ -23,12 +23,7 @@
  *   acting identity) surfaces as -32000 with the refusal text.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import {
-  MCP_PROMPTS,
-  MCP_RESOURCES,
-  MCP_SERVER_INFO,
-  MCP_TOOLS,
-} from "../src/mcps/openaimp";
+import { MCP_PROMPTS, MCP_RESOURCES, MCP_SERVER_INFO, MCP_TOOLS } from "../src/mcps/openaimp";
 import { handleOpenaimpMcpHttpRequest } from "../src/mcps/openaimp/handler";
 import {
   createInMemoryMcpPermissionPort,
@@ -133,8 +128,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
     const resp = await send({ jsonrpc: "2.0", id: 3, method: "tools/list", params: {} });
     expect(resp.error).toBeUndefined();
     expect(resp.result.tools.length).toBe(MCP_TOOLS.length);
-    const byName = (list: any[]) =>
-      [...list].sort((a, b) => a.name.localeCompare(b.name));
+    const byName = (list: any[]) => [...list].sort((a, b) => a.name.localeCompare(b.name));
     expect(byName(resp.result.tools)).toEqual(byName(MCP_TOOLS as any[]));
     expect(resp.result.tools.map((t: any) => t.name)).toContain("mcp_screener_screen_run");
     expect(resp.result.tools.map((t: any) => t.name)).toContain("execute_nlq");
@@ -168,7 +162,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
         method: "tools/call",
         params: { name: "list_database_tables", arguments: {} },
       },
-      { submitJob }
+      { submitJob },
     );
     expect(resp.error).toBeUndefined();
     expect(submitJob).toHaveBeenCalledWith({
@@ -189,7 +183,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
         method: "tools/call",
         params: { name: "list_database_tables", arguments: {} },
       },
-      { principal: ANONYMOUS, submitJob }
+      { principal: ANONYMOUS, submitJob },
     );
     expect(submitJob).not.toHaveBeenCalled();
     expect(resp.result).toBeUndefined();
@@ -203,9 +197,9 @@ describe("MCP server protocol acceptance (#2494)", () => {
         jsonrpc: "2.0",
         id: 7,
         method: "tools/call",
-        params: { name: "draft_payment", arguments: {} },
+        params: { name: "mcp_pay_draft_payment", arguments: {} },
       },
-      { principal: READER, permissionPort: READ_ONLY_PORT }
+      { principal: READER, permissionPort: READ_ONLY_PORT },
     );
     expect(resp.result).toBeUndefined();
     expect(resp.error?.code).toBe(-32000);

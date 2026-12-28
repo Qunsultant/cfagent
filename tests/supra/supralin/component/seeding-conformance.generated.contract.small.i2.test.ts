@@ -114,3 +114,27 @@ describe("supralin seeding conformance (#7827)", () => {
     expect(existsSync7827("src/supra/supralin/seeds/index.ts")).toBe(false);
   });
 });
+
+
+
+describe("supralin catalogue projection naming (#8769)", () => {
+  it("canonical target names derive api_lin_/mcp_lin_ from slug+operation", async () => {
+    const { projectOperation } = await import(
+      "../../../../src/supra/suprareg/catalogue/operations"
+    );
+    const op = projectOperation({
+      capability: "supralin",
+      slug: "lin",
+      operation: "probe_read",
+      scope: "mcp:read",
+      method: "get",
+      path: "/api/v2/lin/probe",
+      description: "probe",
+      source: "supralin/doorCatalogue.ts:probe",
+    });
+    expect(op.canonicalApiName).toBe("api_lin_probe_read");
+    expect(op.canonicalMcpName).toBe("mcp_lin_probe_read");
+    expect(op.apiName).toBe(op.canonicalApiName);
+    expect(op.mcpName).toBe(op.canonicalMcpName);
+  });
+});

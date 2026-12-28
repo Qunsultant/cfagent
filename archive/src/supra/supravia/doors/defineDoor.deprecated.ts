@@ -1,4 +1,11 @@
 /**
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/supravia/gateway/defineOperation.ts
+ */
+/**
  * Issue #8578 (SupraVia #7677) — the ONE operation definition.
  *
  * Evolves Declared Doors (#8167) into the single definition the

@@ -1,4 +1,11 @@
 /**
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/supravia/gateway/defineOperation.ts
+ */
+/**
  * SupraVia doors — the framework door middleware (#8167) lives
  * here: defineDoor declarations + the registerDoors wrapper +
  * the registerGatewayOperations Hono gateway registrar (#8575,

@@ -650,10 +650,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "knowledge_search",
       "query_platform_knowledge",
-      "draft_payment",
-      "confirm_payment_draft",
-      "get_payment_gateways",
-      "get_transactions",
       "execute_nlq",
       "get_async_job",
       // Issue #5175 slice 5: the id resolver — core MCP command, mcp:read.
@@ -724,16 +720,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "etrade_cancel_order",
     ],
     commandSources: [{ file: "src/mcps/openaimp/etradeCommands.ts", kind: "readonly-name" }],
-  },
-  {
-    id: "agentic-payment-mcp-commands",
-    name: "Agentic-payment MCP commands",
-    source: "src/mcps/openaimp/agenticPaymentCommands.ts",
-    status: "live",
-    commands: ["paid_options_screener", "paid_market_research", "agentic_wallet_status"],
-    commandSources: [
-      { file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" },
-    ],
   },
   {
     id: "goal-chain-mcp-commands",
@@ -863,9 +849,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "list_scheduled_goals",
       "trigger_scheduled_goal",
-      "check_payment_budget",
-      "get_payment_budget",
-      "get_payments_overview",
       "stock_copilot_remediate_gaps",
       "run_feed_job",
       "get_feed_job_status",
@@ -913,6 +896,27 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/supra/suprares/doors/optionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/supra/suprares/doors/optionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
   },
   {
+    id: "suprapay-gateway-doors",
+    name: "SupraPay gateway operations",
+    source: "src/supra/suprapay/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_pay_draft_payment",
+      "mcp_pay_confirm_payment_draft",
+      "mcp_pay_get_payment_gateways",
+      "mcp_pay_get_transactions",
+      "mcp_pay_paid_options_screener",
+      "mcp_pay_paid_market_research",
+      "mcp_pay_agentic_wallet_status",
+      "mcp_pay_check_payment_budget",
+      "mcp_pay_get_payment_budget",
+      "mcp_pay_get_payments_overview",
+    ],
+    notes:
+      "One-definition SupraPay operations (#8030 successor, gateway #8769): not McpToolFactory/platform commands; defineOperation generates api_pay_<operation> REST/OpenAPI and registerMcpOperations the MCP tools, scope mcp:payments and HITL confirm preserved, served names grandfathered.",
+  },
+  {
     id: "generated-screener-doors",
     name: "Generated screener doors (SupraRes)",
     source: "src/supra/suprares/doors/screenerRoutes.ts",
@@ -938,7 +942,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/suprares/doors/optionsCopilotMcpTools.ts",
     status: "live",
     commands: [],
-    toolNames: ["run_options_strategy_screen", "options_copilot_stage_control"],
+    toolNames: ["mcp_res_run_options_strategy_screen", "mcp_res_options_copilot_stage_control"],
     notes:
       "Direct SupraRes capability doors (#8127, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; the SupraRes operations registry generates the catalog, /mcp/v2 registration, and dispatch over the options strategy/stage-control doors, preserving mcp:write scope, acting-identity gate, queued execution and audit.",
   },
@@ -965,15 +969,15 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "live",
     commands: [],
     toolNames: [
-      "propose_stock_trade",
-      "propose_options_trade",
-      "get_trading_accounts",
-      "get_trading_positions",
-      "get_trading_quote",
-      "start_trade_approval",
-      "decide_trade_approval",
-      "get_trade_approval_status",
-      "slack_send_pre_trade_approval",
+      "mcp_exe_propose_stock_trade",
+      "mcp_exe_propose_options_trade",
+      "mcp_exe_get_trading_accounts",
+      "mcp_exe_get_trading_positions",
+      "mcp_exe_get_trading_quote",
+      "mcp_exe_start_trade_approval",
+      "mcp_exe_decide_trade_approval",
+      "mcp_exe_get_trade_approval_status",
+      "mcp_exe_slack_send_pre_trade_approval",
     ],
     notes:
       "Direct SupraExe capability doors (#8340, Mars 2026-12-21 no platform commands): not McpToolFactory/platform commands; Declared Doors generate the catalog, /mcp/v2 registration and dispatch over the trading door, preserving mcp:trade/mcp:read scopes, approval HITL on start/decide, sync proposals/approval and queued reads, acting-identity gate and audit.",
@@ -984,9 +988,13 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/supradoc/doors/mcpTools.ts",
     status: "live",
     commands: [],
-    toolNames: ["list_report_assets", "get_report_asset", "generate_report_asset"],
+    toolNames: [
+      "mcp_doc_list_report_assets",
+      "mcp_doc_get_report_asset",
+      "mcp_doc_generate_report_asset",
+    ],
     notes:
-      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerDoors owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
+      "Declared Doors (supravia-SW-11, #8358): report tools declare once in SupraDoc home, registerMcpOperations owns registerTool/SupraSec gate/audit/OTEL; not McpToolFactory/platform commands. Scopes mcp:read/mcp:read/mcp:write, HITL none, sync direct in-process. meshDoors report section deleted same slice.",
   },
   {
     id: "suprapub-snap-doors",
@@ -994,7 +1002,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/suprapub/doors/operations.ts",
     status: "live",
     commands: [],
-    toolNames: ["pub_slack_transaction_snap"],
+    toolNames: ["mcp_pub_slack_transaction_snap"],
     notes:
       "SupraPub registry operation (#7884 survivor, #8388): Slack dispatch alone is SupraPub (Mars correction: snap/capture/scrape are SupraRSI Browser Declared Doors), executing through doors/snapDoor.ts Worker executor, no meshDoors/DO; not a platform command. Scope mcp:write, HITL none, sync. Approval ticket is a SupraExe Declared Door (mcp:trade, HITL approval); caller-supplied humanApproved/proposerDid removed.",
   },
@@ -1004,9 +1012,13 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/supra/suprarsi/doors/browserToolMcpTools.ts",
     status: "live",
     commands: [],
-    toolNames: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    toolNames: [
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
+    ],
     notes:
-      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerDoors owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
+      "Declared Doors (supravia-SW-11, #8388): Mars ruling 2026-12-23 agent tools belong to SupraRSI, all eight Agentic-Tools; Browser snap/capture/scrape declare in SupraRSI home, registerMcpOperations owns gate/audit/OTEL; not platform commands. Scopes mcp:write/mcp:write/mcp:read, HITL none, sync. Dispatch SupraPub, ticket SupraExe; caller-supplied humanApproved/proposerDid removed.",
   },
   {
     id: "generated-soc-doors",
@@ -1528,14 +1540,14 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     door: "chat-turn",
     status: "exposed",
     operations: [
-      "propose_stock_trade",
-      "propose_options_trade",
-      "get_trading_accounts",
-      "get_trading_positions",
-      "get_trading_quote",
-      "start_trade_approval",
-      "decide_trade_approval",
-      "get_trade_approval_status",
+      "mcp_exe_propose_stock_trade",
+      "mcp_exe_propose_options_trade",
+      "mcp_exe_get_trading_accounts",
+      "mcp_exe_get_trading_positions",
+      "mcp_exe_get_trading_quote",
+      "mcp_exe_start_trade_approval",
+      "mcp_exe_decide_trade_approval",
+      "mcp_exe_get_trade_approval_status",
     ],
     gate: "Acting-login carrier required (fail-closed without one). Proposals are preview-only; execution runs only through the approval door's TradingTradeWorkflow (#2375) — the synchronous settle (executeApprovedOrder) is never a door operation.",
     notes: "#8470 direct Worker door calls with explicit acting login; no instance addressing.",
@@ -1585,7 +1597,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "PaymentsAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["check_payment_budget", "get_payment_budget", "get_payments_overview"],
+    operations: [
+      "mcp_pay_check_payment_budget",
+      "mcp_pay_get_payment_budget",
+      "mcp_pay_get_payments_overview",
+    ],
     gate: "Acting-login carrier required (fail-closed without one); checks are attributed to AGENTIC_SPEND_AGENT_ID with the acting login carried as requester (#2341).",
     notes:
       "processPaidRequest is deliberately NOT on this door: the chat paid-request flow is PaymentWorkflow with a budget check first (#2378), never the raw paid request.",
@@ -1636,7 +1652,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "exposed",
     operations: [
       ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
-      "run_options_strategy_screen",
+      "mcp_res_run_options_strategy_screen",
       "nlq.execute",
     ],
     gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #7838 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
@@ -1767,7 +1783,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SupraDoc",
     door: "chat-turn",
     status: "exposed",
-    operations: ["generate_report_asset", "list_report_assets", "get_report_asset"],
+    operations: [
+      "mcp_doc_generate_report_asset",
+      "mcp_doc_list_report_assets",
+      "mcp_doc_get_report_asset",
+    ],
     gate: "Acting-login carrier required (fail-closed without one); owner-scoped in the SupraDoc seam.",
     notes:
       "Generation stays with the SupraDoc engine and the A2A door; the chat door is the read side. " +
@@ -1812,7 +1832,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "BrowserAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
+    operations: [
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
+    ],
     gate: "Acting-login carrier required (fail-closed without one). No caller-supplied webhookUrl on any door — delivery targets are env configuration only (#2351, the #2223 precedent).",
     notes:
       'Addressed to the fixed instance "browser" (the class is stateless/env-driven); results propagate verbatim, degraded labels included.',
@@ -1863,7 +1887,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SlackAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
+    operations: ["mcp_exe_slack_send_pre_trade_approval", "mcp_pub_slack_transaction_snap"],
     gate: "Acting-login carrier required (fail-closed without one). The approval-ticket operation posts the HITL gate — it approves and executes nothing. No caller-supplied webhookUrl.",
     notes:
       "Worker executor (#8143, SlackAgent DO retired); approval ticket is a SupraExe Declared Door and dispatch a SupraPub registry operation (#8388 corrected homes).",

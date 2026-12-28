@@ -4,7 +4,7 @@
  *
  * `sendTransactionSnapToSlack` / `captureAndSendToSlack` posted
  * `channel: options.channel` straight to `chat.postMessage`. Callers
- * (`browser_snap_transaction`, `browser_capture_page`) often pass none,
+ * (`mcp_rsi_browser_snap_transaction`, `mcp_rsi_browser_capture_page`) often pass none,
  * and this class had no SLACK_CHANNEL fallback — unlike the trading
  * agent and slackFiles — so with only SLACK_BOT_TOKEN configured Slack
  * rejected the post and the operator saw a Slack API error instead of a

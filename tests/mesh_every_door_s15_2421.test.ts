@@ -609,20 +609,32 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "run_research_job",
       "define_pipeline_chain",
     ],
-    PaymentsAgent: ["check_payment_budget", "get_payment_budget", "get_payments_overview"],
-    TradingAgent: [
-      "propose_stock_trade",
-      "propose_options_trade",
-      "get_trading_accounts",
-      "get_trading_positions",
-      "get_trading_quote",
-      "start_trade_approval",
-      "decide_trade_approval",
-      "get_trade_approval_status",
+    PaymentsAgent: [
+      "mcp_pay_check_payment_budget",
+      "mcp_pay_get_payment_budget",
+      "mcp_pay_get_payments_overview",
     ],
-    SupraDoc: ["generate_report_asset", "list_report_assets", "get_report_asset"],
-    BrowserAgent: ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables"],
-    SlackAgent: ["slack_send_pre_trade_approval", "pub_slack_transaction_snap"],
+    TradingAgent: [
+      "mcp_exe_propose_stock_trade",
+      "mcp_exe_propose_options_trade",
+      "mcp_exe_get_trading_accounts",
+      "mcp_exe_get_trading_positions",
+      "mcp_exe_get_trading_quote",
+      "mcp_exe_start_trade_approval",
+      "mcp_exe_decide_trade_approval",
+      "mcp_exe_get_trade_approval_status",
+    ],
+    SupraDoc: [
+      "mcp_doc_generate_report_asset",
+      "mcp_doc_list_report_assets",
+      "mcp_doc_get_report_asset",
+    ],
+    BrowserAgent: [
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
+    ],
+    SlackAgent: ["mcp_exe_slack_send_pre_trade_approval", "mcp_pub_slack_transaction_snap"],
   };
 
   it("each door class's census chat operations are exactly its mesh-door commands", () => {
@@ -660,11 +672,11 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       ...EXPECTED_CHAT_OPS.SupraDoc,
       // #8388 Mars ruling: snap/capture/scrape SupraRSI +
       // dispatch SupraPub + ticket SupraExe Declared Doors.
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
-      "slack_send_pre_trade_approval",
-      "pub_slack_transaction_snap",
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
+      "mcp_exe_slack_send_pre_trade_approval",
+      "mcp_pub_slack_transaction_snap",
     ]);
     expect(
       [
@@ -690,7 +702,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
       ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
-      "run_options_strategy_screen",
+      "mcp_res_run_options_strategy_screen",
       "nlq.execute",
     ]);
   });

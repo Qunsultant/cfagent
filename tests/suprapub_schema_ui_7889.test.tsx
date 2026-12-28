@@ -40,8 +40,7 @@ const invokeMock = vi.fn(async () => ({ ok: true, status: "delivered" }));
 
 vi.mock("../src/client/suprapubApi", () => ({
   fetchSupraPubDoorCatalogue: async () => catalogue,
-  invokeSupraPubOperation: (...args: unknown[]) =>
-    invokeMock(...(args as [never, never])),
+  invokeSupraPubOperation: (...args: unknown[]) => invokeMock(...(args as [never, never])),
   isSupraPubUnauthenticated: () => false,
 }));
 
@@ -60,36 +59,26 @@ describe("catalogue operations drift (#7889)", () => {
       expect(entry?.scope, op.name).toBe(op.scope);
       expect(entry?.description, op.name).toBe(op.description);
       expect(entry?.inputLocation, op.name).toBe(
-        op.method === "post"
-          ? "body"
-          : op.inputLocation === "query"
-            ? "query"
-            : "none",
+        op.method === "post" ? "body" : op.inputLocation === "query" ? "query" : "none",
       );
-      const { $schema: _dialect, ...expected } = z.toJSONSchema(
-        op.inputSchema,
-      ) as Record<string, unknown>;
+      const { $schema: _dialect, ...expected } = z.toJSONSchema(op.inputSchema) as Record<
+        string,
+        unknown
+      >;
       expect(entry?.inputSchema, op.name).toEqual(expected);
-      expect(entry?.inputSchema, op.name).toEqual(
-        supraPubOperationInputJsonSchema(op),
-      );
+      expect(entry?.inputSchema, op.name).toEqual(supraPubOperationInputJsonSchema(op));
       expect(entry?.inputSchema, op.name).not.toHaveProperty("$schema");
     }
   });
 
   it("send operation schema carries the enum + required fields the section renders", () => {
-    const send = catalogue.operations.find((op) => op.name === "pub_send");
+    const send = catalogue.operations.find((op) => op.name === "mcp_pub_send");
     expect(send).toBeDefined();
     const schema = send!.inputSchema as {
       properties: Record<string, { enum?: string[] }>;
       required?: string[];
     };
-    expect(schema.properties.channel.enum).toEqual([
-      "slack",
-      "email",
-      "webhook",
-      "social",
-    ]);
+    expect(schema.properties.channel.enum).toEqual(["slack", "email", "webhook", "social"]);
     expect(schema.required).toContain("channel");
     expect(schema.required).toContain("text");
     expect(schema.required).toContain("deliveryKey");
@@ -117,10 +106,7 @@ describe("SupraReg registration + one generator (#7889)", () => {
         surface: "platform-admin:suprapub",
       })),
     );
-    const via = readFileSync(
-      join(process.cwd(), "src/supra/supravia/doorCatalogue.ts"),
-      "utf8",
-    );
+    const via = readFileSync(join(process.cwd(), "src/supra/supravia/doorCatalogue.ts"), "utf8");
     expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");
     expect(via).toContain('"generated-section"');
     expect(via).toContain('generatedSurface: "platform-admin:suprapub"');
@@ -169,10 +155,7 @@ describe("generated surface drift (#7889)", () => {
     return section!;
   }
 
-  function setValue(
-    el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
-    value: string,
-  ) {
+  function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
     const proto =
       el instanceof HTMLTextAreaElement
         ? window.HTMLTextAreaElement.prototype
@@ -193,9 +176,8 @@ describe("generated surface drift (#7889)", () => {
       const section = sectionFor(op.name);
       expect(container.textContent, op.name).toContain(op.name);
       expect(section.textContent, op.name).toContain(`Run ${op.name}`);
-      const properties = (
-        op.inputSchema as { properties?: Record<string, unknown> }
-      ).properties ?? {};
+      const properties =
+        (op.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
       for (const field of Object.keys(properties)) {
         const control =
           section.querySelector(`#root_${field}`) ??
@@ -215,7 +197,7 @@ describe("generated surface drift (#7889)", () => {
 
   it("submitting the generated pub_send section invokes it with form values", async () => {
     await render();
-    const section = sectionFor("pub_send");
+    const section = sectionFor("mcp_pub_send");
     const channel = section.querySelector("#root_channel") as HTMLSelectElement;
     const destination = section.querySelector("#root_destination") as HTMLInputElement;
     const text = section.querySelector("#root_text") as HTMLTextAreaElement;
@@ -241,7 +223,7 @@ describe("generated surface drift (#7889)", () => {
       { name: string },
       Record<string, unknown>,
     ];
-    expect(operation.name).toBe("pub_send");
+    expect(operation.name).toBe("mcp_pub_send");
     expect(values).toEqual({
       channel: "slack",
       destination: "#ops",
@@ -254,13 +236,11 @@ describe("generated surface drift (#7889)", () => {
 
   it("required fields block submit with a field error, no invocation", async () => {
     await render();
-    const section = sectionFor("pub_social_approval_decide");
+    const section = sectionFor("mcp_pub_social_approval_decide");
     const form = section.querySelector("form") as HTMLFormElement;
     expect(form).not.toBeNull();
     await act(async () => {
-      form.dispatchEvent(
-        new Event("submit", { bubbles: true, cancelable: true }),
-      );
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     });
     expect(invokeMock).not.toHaveBeenCalled();
     expect(section.textContent?.toLowerCase()).toContain("required");

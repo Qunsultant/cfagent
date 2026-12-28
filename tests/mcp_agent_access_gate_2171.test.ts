@@ -22,7 +22,14 @@ import {
   type McpPrincipal,
   type McpScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { createAgentGrant, createAgentIdentity, createMemoryAgentGrantStore, createMemoryAgentIdentityStore, revokeAgentGrant, type AgentAccessDeps } from "@supra/sec/authz/agentAccess";
+import {
+  createAgentGrant,
+  createAgentIdentity,
+  createMemoryAgentGrantStore,
+  createMemoryAgentIdentityStore,
+  revokeAgentGrant,
+  type AgentAccessDeps,
+} from "@supra/sec/authz/agentAccess";
 
 const NOW = 1_800_000_000_000;
 const TENANT = "tenant-1";
@@ -159,7 +166,7 @@ describe("agent access at the MCP gate (#2171)", () => {
       executeWithPermissionGate({
         port: READ_ONLY_PORT,
         principal: READER_KEY,
-        toolName: "draft_payment",
+        toolName: "mcp_pay_draft_payment",
         audit,
         agentAccess: { mode: "enforce", deps, agentId: AGENT_ID, tenantId: TENANT, nowMs: NOW },
         run,
@@ -169,7 +176,7 @@ describe("agent access at the MCP gate (#2171)", () => {
     expect(audit).toHaveBeenCalledWith(
       "mcp.permission_denied",
       "mcp",
-      expect.objectContaining({ tool: "draft_payment" }),
+      expect.objectContaining({ tool: "mcp_pay_draft_payment" }),
     );
     expect(audit.mock.calls.some((c) => String(c[0]).startsWith("agent."))).toBe(false);
   });

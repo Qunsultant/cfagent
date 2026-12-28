@@ -34,20 +34,25 @@ import {
   ensureScheduledReportsTable,
   storeReportAtGeneration,
 } from "../src/services/scheduledReports";
-import {
-  handleReportsRoutes,
-  type ReportsRouteDeps,
-} from "../src/server/routes/handlers/reports";
+import { handleReportsRoutes, type ReportsRouteDeps } from "../src/server/routes/handlers/reports";
 import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
-const reportCtx = (env: any, login: any) => ({ env, actingLogin: () => login, audit: () => {} }) as any;
+const reportCtx = (env: any, login: any) =>
+  ({ env, actingLogin: () => login, audit: () => {} }) as any;
 const listReportAssetsViaDoor = async (env: any, login: any) => {
-  const r: any = await executeSupraDocTool("list_report_assets", {}, reportCtx(env, login));
+  const r: any = await executeSupraDocTool("mcp_doc_list_report_assets", {}, reportCtx(env, login));
   if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code });
   return r;
 };
 const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
-  const r: any = await executeSupraDocTool("get_report_asset", { key }, reportCtx(env, login));
-  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code });
+  const r: any = await executeSupraDocTool(
+    "mcp_doc_get_report_asset",
+    { key },
+    reportCtx(env, login),
+  );
+  if (!r.ok)
+    throw Object.assign(new Error(r.error), {
+      code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code,
+    });
   return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
 };
 import { MeshDoorError } from "@supra/via/door-identity";
@@ -138,7 +143,10 @@ function replayCtx(sql: MockSqlStorage, env: unknown): ReportsRouteDeps {
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
-    deliverStoredReportWebhook: vi.fn(async () => ({ outcome: "sent" as const, result: { success: true, status: 200 } })),
+    deliverStoredReportWebhook: vi.fn(async () => ({
+      outcome: "sent" as const,
+      result: { success: true, status: 200 },
+    })),
     sendReportEmail: vi.fn(async () => true),
     sendReportWebhook: vi.fn(async () => ({ success: true, status: 200 })),
     storeResearchReportCanonicalAsync: vi.fn(async () => ({ reportId: "r1", generationId: "g1" })),
@@ -159,7 +167,15 @@ function replayReq(login: string | null, body: unknown) {
 }
 
 async function postReplay(sql: MockSqlStorage, env: unknown, login: string | null, body: unknown) {
-  const res = (await handleReportsRoutes(undefined, undefined, replayCtx(sql, env), replayReq(login, body), new URL("https://agent.internal/api/reports/replay"), "/api/reports/replay", "sess"))!;
+  const res = (await handleReportsRoutes(
+    undefined,
+    undefined,
+    replayCtx(sql, env),
+    replayReq(login, body),
+    new URL("https://agent.internal/api/reports/replay"),
+    "/api/reports/replay",
+    "sess",
+  ))!;
   return { status: res.status, json: (await res.json()) as Record<string, any> };
 }
 

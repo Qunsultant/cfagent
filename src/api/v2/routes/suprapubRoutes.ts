@@ -19,7 +19,7 @@ import {
   SUPRAPUB_DOOR_OPERATIONS,
   SupraPubDoorError,
   supraPubFeatureEnabled,
-  type SupraPubDoorCaller,
+  type SupraPubOperationCaller,
   type SupraPubDoorOperation,
 } from "@supra/pub/doors";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
@@ -35,7 +35,7 @@ export interface SupraPubRegistryRouteOptions {
    * Tekhub passes its internal composition caller for the
    * catalogue operation only.
    */
-  resolveCaller?: (c: never) => SupraPubDoorCaller | null | undefined;
+  resolveCaller?: (c: never) => SupraPubOperationCaller | null | undefined;
 }
 
 export function registerSupraPubRegistryRoutes(
@@ -93,9 +93,7 @@ export function registerSupraPubRegistryRoutes(
         },
       }),
       async (c) => {
-        const caller = options.resolveCaller
-          ? options.resolveCaller(c as never)
-          : c.get("caller");
+        const caller = options.resolveCaller ? options.resolveCaller(c as never) : c.get("caller");
         // Legacy gate order: feature-disabled 404 before auth.
         if (
           !(await supraPubFeatureEnabled(
@@ -142,8 +140,7 @@ export function registerSupraPubRegistryRoutes(
           // #7890: thread the validated ExecutionContext carried
           // on the request into the door handler.
           const carried = requestExecutionContext(c.req.raw);
-          const executionContext =
-            carried?.outcome === "resolved" ? carried.context : undefined;
+          const executionContext = carried?.outcome === "resolved" ? carried.context : undefined;
           const output = op.outputSchema.parse(
             await op.handler(c.env, input, {
               userLogin: caller.userLogin,

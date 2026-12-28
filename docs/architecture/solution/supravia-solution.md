@@ -513,7 +513,7 @@ is not live-proven.
 `permission` (SupraSec scope or public-with-reason, HITL,
 persona, audience), named `service { name, execute }`, and an
 immutable generated `operationId` (`api_<slug>_<operation>`,
-`mcp_<slug>_<operation>`; grandfathered names recorded once).
+`mcp_<slug>_<operation>`; no grandfathered names — Policy Gate (u) rejects authored names, defineOperation and the generator refuse non-canonical names).
 The definition is frozen; catalogue scope/auth/hitl/inputSchema/
 handler are derived projections. Retired parallel spellings
 (top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,

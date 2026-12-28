@@ -1101,6 +1101,13 @@ _DEFINE_DOOR_RETIRED = {
     "operationId", "inputSchema", "outputSchema", "mcpInputSchema",
     "auth", "handler", "scope", "hitl",
 }
+# Naming control (fail-closed, no grandfather): apiName/mcpName are
+# generated api_<slug>_<operation> / mcp_<slug>_<operation> (#7843).
+# Authoring either name in a definition is a retired spelling; the
+# runtime defineOperation and the operations generator enforce the
+# exact canonical pair, this gate rejects the authored override in
+# any touched file before it can land.
+_DEFINE_NAMING_RETIRED = {"apiName", "mcpName"}
 
 
 def _contents_at(ref: str, paths: List[str]) -> Dict[str, str]:
@@ -1240,6 +1247,15 @@ def _define_call_problems(content: str) -> List[str]:
                     "defineDoor declaration uses retired spelling(s) "
                     + ", ".join(retired)
                 )
+        naming = sorted(_DEFINE_NAMING_RETIRED & keys)
+        if naming:
+            problems.append(
+                f"define{kind} declaration authors generated name(s) "
+                + ", ".join(naming)
+                + " — apiName/mcpName are generated "
+                "api_<slug>_<operation>/mcp_<slug>_<operation>, "
+                "no grandfathered names"
+            )
     return problems
 
 
@@ -1352,7 +1368,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "Exemption is proven only: @generated/DO NOT EDIT header, "
                 "exact definition name/dir declaring "
                 "identity/operations/data/ui/test markers, or "
-                "defineDoor/defineOperation in the same file"
+                "defineOperation in the same file"
             )
         elif _definition_exact_name(path) and _missing_definition_markers(content):
             failures.append(
@@ -1464,7 +1480,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
             failures.append(
                 f"(u) capability definition: hand operation registry in "
                 f"{path} ({pattern}) — declare operations once via "
-                "defineDoor/defineOperation in the capability definition "
+                "defineOperation in the capability definition "
                 "and generate API/MCP/catalogue/tests via the one CTO "
                 "pipeline (#8116/#8695/#8743); expanding or renaming a "
                 "manual registry is not a bypass, removing it passes. "
@@ -1504,7 +1520,7 @@ _REGISTER_TOOL_RE = re.compile(
     r"|(?:const|let|var)\s+[A-Za-z_]\w*\s*=\s*[\w.]*\.registerTool\b"
 )
 _APPROVED_REGISTRAR = "src/supra/supravia/gateway/registerMcpOperations.ts"
-_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR, "src/supra/supravia/doors/registerDoors.ts"}
+_APPROVED_REGISTRARS = {_APPROVED_REGISTRAR}
 
 
 def _register_tool_census(ref: str) -> Dict[str, int]:
