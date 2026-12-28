@@ -1,0 +1,222 @@
+{
+  "generator": "codeowners",
+  "source": "src/supra/suprareg/catalogue/reviewOwners.ts",
+  "domains": [
+    {
+      "domain": "security",
+      "lane": "CISO-bhdm",
+      "account": "bdhmrs73",
+      "sharedAccount": false,
+      "capabilities": [
+        "suprasec",
+        "suprawho"
+      ],
+      "paths": [
+        "src/supra/suprasec/**",
+        "docs/supra/suprasec.md",
+        "src/supra/suprawho/**",
+        "docs/supra/suprawho.md",
+        "docs/agentic-org/ciso.md"
+      ]
+    },
+    {
+      "domain": "data",
+      "lane": "CDO-mha7",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprarec",
+        "supratap",
+        "suprakno",
+        "supralin"
+      ],
+      "paths": [
+        "src/supra/suprarec/**",
+        "docs/supra/suprarec.md",
+        "src/supra/supratap/**",
+        "docs/supra/supratap.md",
+        "src/supra/suprakno/**",
+        "docs/supra/suprakno.md",
+        "src/supra/supralin/**",
+        "docs/supra/supralin.md",
+        "src/data/**",
+        "src/data/drizzleSchema.ts",
+        "drizzle.config.ts"
+      ]
+    },
+    {
+      "domain": "investment",
+      "lane": "CIO-prot",
+      "account": "bashree-sys",
+      "sharedAccount": false,
+      "capabilities": [
+        "suprares",
+        "supracap",
+        "suprasim",
+        "suprabox"
+      ],
+      "paths": [
+        "src/supra/suprares/**",
+        "docs/supra/suprares.md",
+        "src/supra/supracap/**",
+        "docs/supra/supracap.md",
+        "src/supra/suprasim/**",
+        "docs/supra/suprasim.md",
+        "src/supra/suprabox/**",
+        "docs/supra/suprabox.md"
+      ]
+    },
+    {
+      "domain": "technology",
+      "lane": "CTO-mbshr",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprareg",
+        "supraset",
+        "supravia",
+        "supraflo",
+        "supraque"
+      ],
+      "paths": [
+        "src/supra/suprareg/**",
+        "docs/supra/suprareg.md",
+        "src/supra/supraset/**",
+        "docs/supra/supraset.md",
+        "src/supra/supravia/**",
+        "docs/supra/supravia.md",
+        "src/supra/supraflo/**",
+        "docs/supra/supraflo.md",
+        "src/supra/supraque/**",
+        "docs/supra/supraque.md",
+        ".github/workflows/**",
+        "config/ci/**"
+      ]
+    },
+    {
+      "domain": "operations",
+      "lane": "COO-spr9",
+      "account": "OpenAIMP",
+      "sharedAccount": true,
+      "capabilities": [
+        "suprapub",
+        "supradoc",
+        "supratik",
+        "supraexe",
+        "suprasrv"
+      ],
+      "paths": [
+        "src/supra/suprapub/**",
+        "docs/supra/suprapub.md",
+        "src/supra/supradoc/**",
+        "docs/supra/supradoc.md",
+        "src/supra/supratik/**",
+        "docs/supra/supratik.md",
+        "src/supra/supraexe/**",
+        "docs/supra/supraexe.md",
+        "src/supra/suprasrv/**",
+        "docs/supra/suprasrv.md",
+        "scripts/ci/**",
+        "scripts/supraops/**"
+      ]
+    },
+    {
+      "domain": "finance",
+      "lane": "CFO-qunso",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprapay",
+        "suprasub",
+        "suprarev"
+      ],
+      "paths": [
+        "src/supra/suprapay/**",
+        "docs/supra/suprapay.md",
+        "src/supra/suprasub/**",
+        "docs/supra/suprasub.md",
+        "src/supra/suprarev/**",
+        "docs/supra/suprarev.md"
+      ]
+    },
+    {
+      "domain": "business",
+      "lane": "CBO-mlops",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprasku",
+        "suprasoc",
+        "supramkt"
+      ],
+      "paths": [
+        "src/supra/suprasku/**",
+        "docs/supra/suprasku.md",
+        "src/supra/suprasoc/**",
+        "docs/supra/suprasoc.md",
+        "src/supra/supramkt/**",
+        "docs/supra/supramkt.md"
+      ]
+    },
+    {
+      "domain": "experience",
+      "lane": "CPO-dhmp",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "supraexp"
+      ],
+      "paths": [
+        "src/supra/supraexp/**",
+        "docs/supra/supraexp.md"
+      ]
+    },
+    {
+      "domain": "ai",
+      "lane": "CAIO-quns",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprasyn",
+        "suprarsi"
+      ],
+      "paths": [
+        "src/supra/suprasyn/**",
+        "docs/supra/suprasyn.md",
+        "src/supra/suprarsi/**",
+        "docs/supra/suprarsi.md"
+      ]
+    },
+    {
+      "domain": "governance",
+      "lane": "CLO-arsi",
+      "account": null,
+      "sharedAccount": false,
+      "capabilities": [
+        "suprapre",
+        "supraaud",
+        "supraivv"
+      ],
+      "paths": [
+        "src/supra/suprapre/**",
+        "docs/supra/suprapre.md",
+        "src/supra/supraaud/**",
+        "docs/supra/supraaud.md",
+        "src/supra/supraivv/**",
+        "docs/supra/supraivv.md"
+      ]
+    },
+    {
+      "domain": "org",
+      "lane": "CEO-aimp",
+      "account": "OpenAIMP",
+      "sharedAccount": true,
+      "capabilities": [],
+      "paths": [
+        "docs/agentic-org/**",
+        "docs/supra/**",
+        "AGENTS.md"
+      ]
+    }
+  ]
+}

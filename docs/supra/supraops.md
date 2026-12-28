@@ -38,7 +38,6 @@ capability-code PR shrinks the total strictly down until zero.
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
-
 SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
 behavior-identical — Policy Gate one module per check (a-aa) under
 `scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
@@ -112,6 +111,20 @@ The SupraOps QA generated-tests step executes generated suites
 (drift-checked); Policy Gate check (r) consumes the derived
 manual census and family pairing verdict in CI. One pipeline,
 one gate — no lane-local census, runner, or registry.
+
+## OrgHub dashboard generation and archive (#6195)
+
+SupraOps mechanism, OrgHub/CEO definition: the one modular scorecard
+mechanism (`scripts/metrics/scorecard/governance-scorecard.mjs`,
+`collect.mjs`, `render.mjs`, `core.mjs`) regenerates the exact OrgHub
+Operational Excellence Dashboard format with collected current readings.
+`.github/workflows/cobit-scorecard.yml` archives daily and posts the
+monthly COBIT scorecard, uploading `org-dashboard-archive` (dated
+HTML/JSON, latest `org-dashboard.html`, `index.html`) for daily,
+monthly, quarterly, and annual comparison. The dashboard contract suite
+is generated from the template by
+`scripts/metrics/scorecard/generate-dashboard-test.mjs` and retires the
+flat manual scorecard test; no second dashboard, script, or workflow.
 
 ## Docker workerd optional dependency (#8679)
 
@@ -1691,3 +1704,24 @@ pass and the break threshold is enforced. The one canonical preflight
 build, and SupraOps QA CI runs the same gates, so green means the
 stack ran. Knip (report artifact) and jscpd (threshold 100) remain
 named shrink-only residue, not gates.
+
+## Owner-review enforcement (#9007)
+
+Review comes from ALL relevant owners (owner correction
+2026-12-28). The registered `codeowners` generator in the one
+generation pipeline derives two artifacts from the one
+review-owner definition owned by SupraReg
+(`src/supra/suprareg/catalogue/reviewOwners.ts`):
+`.github/CODEOWNERS` for GitHub-native review requests
+(registered accounts only; unregistered lanes appear as
+comments) and `config/ci/owner-reviews.json`, the full registry
+Policy Gate check (ab) reads from the trusted tree. Check (ab)
+maps touched files to domains and requires a latest-state
+APPROVED review on the current head commit from every touched
+domain's mapped account: stale approvals, self-approvals, and
+latest CHANGES_REQUESTED fail; a touched domain whose lane has
+no registered account fails closed naming the lane; a shared
+account's approval counts only with the lane hashtag in the
+review body. The gate re-runs on `pull_request_review`
+submitted/dismissed so approvals and their loss move the
+verdict; with no PR context (local, replay) the check skips.

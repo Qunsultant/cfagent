@@ -29,10 +29,10 @@ consumer and the decision it feeds (no-field-without-a-consumer).
   - CFO operating plan tracking — TRACKED 2026-10-30 (issue #2474): cost drivers
     audited from `wrangler.jsonc` and `package.json` — Workers AI / LLM Judge
     calls, 15 Durable Object classes, ticker/quote polling, Workflows + queues
-    + 30-minute ScheduledAgent tick, 100% invocation-log sampling, R2 + D1 +
-    Vectorize + AI Search, and Browser Rendering. Paid-service costs remain
-    GAP / not recorded until actuals are recorded from Cloudflare billing;
-    no estimate is recorded here.
+    - 30-minute ScheduledAgent tick, 100% invocation-log sampling, R2 + D1 +
+      Vectorize + AI Search, and Browser Rendering. Paid-service costs remain
+      GAP / not recorded until actuals are recorded from Cloudflare billing;
+      no estimate is recorded here.
 
 ### 2. Customer — delivery serving users
 
@@ -113,3 +113,20 @@ consumer and the decision it feeds (no-field-without-a-consumer).
   only, gaps stated not filled.
 - All open epics mapped to milestones or explicitly unmapped with reason
   (separate step).
+
+## OrgHub dashboard generation and archive
+
+The scorecard is rendered inside the OrgHub Operational Excellence
+Dashboard by the one modular mechanism:
+`scripts/metrics/scorecard/governance-scorecard.mjs` (entry),
+`collect.mjs` (GitHub scorecard/open-PR collection plus local census,
+estate, door/NLQ artifacts, capability ownership, canonical terms),
+`render.mjs` (markdown scorecard and exact dashboard template), and
+`core.mjs` (shared helpers; required checks read from
+`config/ci/enrollment.json`). The workflow
+`.github/workflows/cobit-scorecard.yml` archives daily and posts the
+monthly scorecard, uploading `org-dashboard-archive` containing immutable
+`org-dashboard-YYYY-MM-DD.html`, `org-dashboard-YYYY-MM-DD.json`, latest
+`org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
+definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
+`docs/architecture/foundations/terminology/README.md`.

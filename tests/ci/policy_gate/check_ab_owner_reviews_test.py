@@ -1,0 +1,157 @@
+"""Unit tests for Policy Gate check (ab) owner reviews (#9007).
+
+Run: python3 -m unittest tests.ci.policy_gate.check_ab_owner_reviews_test
+or directly: python3 tests/ci/policy_gate/check_ab_owner_reviews_test.py
+"""
+import os
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from scripts.supraops.verify.policy_gate.checks import check_ab_owner_reviews as ab  # noqa: E402
+from scripts.supraops.verify.policy_gate.context import PolicyContext  # noqa: E402
+
+HEAD = "a" * 40
+STALE = "b" * 40
+
+REGISTRY = [
+    {"domain": "security", "lane": "CISO-bhdm", "account": "bdhmrs73",
+     "sharedAccount": False, "paths": ["src/supra/suprasec/**"]},
+    {"domain": "investment", "lane": "CIO-prot", "account": "bashree-sys",
+     "sharedAccount": False, "paths": ["src/supra/suprares/**"]},
+    {"domain": "experience", "lane": "CPO-dhmp", "account": None,
+     "sharedAccount": False, "paths": ["src/supra/supraexp/**"]},
+    {"domain": "operations", "lane": "COO-spr9", "account": "OpenAIMP",
+     "sharedAccount": True, "paths": ["scripts/supraops/**"]},
+    {"domain": "org", "lane": "CEO-aimp", "account": "OpenAIMP",
+     "sharedAccount": True, "paths": ["docs/supra/**"]},
+]
+
+
+def review(login, state="APPROVED", commit=HEAD, body=""):
+    return {"user": {"login": login}, "state": state,
+            "commit_id": commit, "body": body}
+
+
+def ctx(touched, pr_number=9007, pr_author="someone-else"):
+    return PolicyContext(
+        base="origin/main", head=HEAD, title="", body="", labels=[],
+        diff_only=False, skip_stale_base=False, touched_files=touched,
+        pr_number=pr_number, pr_author=pr_author,
+    )
+
+
+class CheckAbOwnerReviewsTest(unittest.TestCase):
+    def run_check(self, touched, reviews, **kw):
+        return ab.check(ctx(touched, **kw), registry=REGISTRY, reviews=reviews)
+
+    def test_multi_domain_all_approved_passes(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts", "src/supra/suprares/y.ts"],
+            [review("bdhmrs73"), review("bashree-sys")],
+        )
+        self.assertEqual(failures, [])
+
+    def test_missing_one_domain_fails(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts", "src/supra/suprares/y.ts"],
+            [review("bdhmrs73")],
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("investment", failures[0])
+
+    def test_stale_commit_approval_fails(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73", commit=STALE)]
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("stale", failures[0])
+
+    def test_self_approval_excluded(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73")],
+            pr_author="bdhmrs73",
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("security", failures[0])
+
+    def test_changes_requested_latest_fails(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"],
+            [review("bdhmrs73"), review("bdhmrs73", state="CHANGES_REQUESTED")],
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("CHANGES_REQUESTED", failures[0])
+
+    def test_dismissed_is_not_approved(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"],
+            [review("bdhmrs73"), review("bdhmrs73", state="DISMISSED")],
+        )
+        self.assertEqual(len(failures), 1)
+
+    def test_unregistered_domain_fails_naming_lane(self):
+        failures = self.run_check(
+            ["src/supra/supraexp/panel.tsx"],
+            [review("bdhmrs73"), review("bashree-sys")],
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("CPO-dhmp", failures[0])
+        self.assertIn("reviewOwners.ts", failures[0])
+
+    def test_shared_account_needs_lane_hashtag(self):
+        failures = self.run_check(
+            ["scripts/supraops/verify/x.py"], [review("OpenAIMP")]
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("#COO-spr9", failures[0])
+
+    def test_shared_account_with_hashtag_passes(self):
+        failures = self.run_check(
+            ["scripts/supraops/verify/x.py", "docs/supra/supraops.md"],
+            [review("OpenAIMP", body="approved #COO-spr9 #CEO-aimp")],
+        )
+        self.assertEqual(failures, [])
+
+    def test_shared_account_self_approval_excluded(self):
+        failures = self.run_check(
+            ["scripts/supraops/verify/x.py"],
+            [review("OpenAIMP", body="#COO-spr9")],
+            pr_author="OpenAIMP",
+        )
+        self.assertEqual(len(failures), 1)
+
+    def test_no_pr_context_skips(self):
+        failures = ab.check(
+            ctx(["src/supra/supraexp/panel.tsx"], pr_number=None),
+            registry=REGISTRY, reviews=[],
+        )
+        self.assertEqual(failures, [])
+
+    def test_fetch_failure_fails_closed(self):
+        os.environ["PR_REVIEWS_JSON"] = "not json"
+        try:
+            failures = ab.check(
+                ctx(["src/supra/suprasec/x.ts"]), registry=REGISTRY
+            )
+        finally:
+            del os.environ["PR_REVIEWS_JSON"]
+        self.assertEqual(len(failures), 1)
+        self.assertIn("fail closed", failures[0])
+
+    def test_env_override_reviews(self):
+        import json
+        os.environ["PR_REVIEWS_JSON"] = json.dumps([review("bdhmrs73")])
+        try:
+            failures = ab.check(
+                ctx(["src/supra/suprasec/x.ts"]), registry=REGISTRY
+            )
+        finally:
+            del os.environ["PR_REVIEWS_JSON"]
+        self.assertEqual(failures, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

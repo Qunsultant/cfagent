@@ -43,3 +43,10 @@ export {
   type ComponentContractDefinition,
   type ComponentContractStep,
 } from "./componentContractGenerator";
+export {
+  codeownersGenerator,
+  generateCodeowners,
+  reviewOwnerEntryPaths,
+  validateReviewOwners,
+  type ReviewOwnerEntry,
+} from "./codeownersGenerator";

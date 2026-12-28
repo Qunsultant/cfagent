@@ -17,14 +17,19 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
   const deployPath = path.resolve(__dirname, "../../../../.github/workflows/deploy.yml");
   const fixerPath = path.resolve(__dirname, "../../../../.github/workflows/self-heal-fixer-nocopilot.yml");
 
-  it("retires .github/CODEOWNERS by rename to archive (#7725)", () => {
-    // Owner decision 2026-12-13: every lane authors through the single
-    // OpenAIMP account, so code-owner review would be self-review and
-    // cannot gate merges. The file is retired by rename (gitops §22),
-    // never deleted; cicd.md's ownership table is the record and the
-    // Policy Gate is the enforcement. Lane-mapped CODEOWNERS returns
-    // only under #4078 if per-lane identities ever exist.
-    expect(existsSync(codeownersPath)).toBe(false);
+  it("generates .github/CODEOWNERS from the review-owner registry (#9007)", () => {
+    // Owner correction 2026-12-28 (PR #9007): review from ALL
+    // relevant owners. Per-lane identities now exist for some
+    // lanes, so CODEOWNERS returns — generated from the one
+    // definition src/supra/suprareg/catalogue/reviewOwners.ts by
+    // the registered codeowners generator, registered accounts
+    // only; unregistered lanes are comments and Policy Gate check
+    // (ab) fails closed on their paths. The retired #7725 file
+    // stays archived as the historical record.
+    expect(existsSync(codeownersPath)).toBe(true);
+    const generated = readFileSync(codeownersPath, "utf-8");
+    expect(generated).toContain("GENERATED from src/supra/suprareg/catalogue/reviewOwners.ts");
+    expect(generated).toContain("/src/supra/suprasec/** @bdhmrs73");
     const archivedPath = path.resolve(
       __dirname,
       "../../../../archive/.github/CODEOWNERS",

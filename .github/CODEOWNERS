@@ -1,0 +1,103 @@
+# GENERATED from src/supra/suprareg/catalogue/reviewOwners.ts
+# by the registered codeowners generator (SupraOps generation
+# pipeline). Never hand-edit: change the definition and run
+# npm run gen:all. Registered accounts only — an unregistered
+# lane appears as a comment and Policy Gate check (ab) fails
+# closed on its paths until the lane registers its account.
+
+# security — CISO-bhdm
+/src/supra/suprasec/** @bdhmrs73
+/docs/supra/suprasec.md @bdhmrs73
+/src/supra/suprawho/** @bdhmrs73
+/docs/supra/suprawho.md @bdhmrs73
+/docs/agentic-org/ciso.md @bdhmrs73
+
+# data — CDO-mha7
+# src/supra/suprarec/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprarec.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# src/supra/supratap/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# docs/supra/supratap.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# src/supra/suprakno/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprakno.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# src/supra/supralin/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# docs/supra/supralin.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# src/data/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# src/data/drizzleSchema.ts  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+# drizzle.config.ts  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+
+# investment — CIO-prot
+/src/supra/suprares/** @bashree-sys
+/docs/supra/suprares.md @bashree-sys
+/src/supra/supracap/** @bashree-sys
+/docs/supra/supracap.md @bashree-sys
+/src/supra/suprasim/** @bashree-sys
+/docs/supra/suprasim.md @bashree-sys
+/src/supra/suprabox/** @bashree-sys
+/docs/supra/suprabox.md @bashree-sys
+
+# technology — CTO-mbshr
+# src/supra/suprareg/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprareg.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# src/supra/supraset/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraset.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# src/supra/supravia/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# docs/supra/supravia.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# src/supra/supraflo/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraflo.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# src/supra/supraque/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraque.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# .github/workflows/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+# config/ci/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+
+# operations — COO-spr9
+/src/supra/suprapub/** @OpenAIMP
+/docs/supra/suprapub.md @OpenAIMP
+/src/supra/supradoc/** @OpenAIMP
+/docs/supra/supradoc.md @OpenAIMP
+/src/supra/supratik/** @OpenAIMP
+/docs/supra/supratik.md @OpenAIMP
+/src/supra/supraexe/** @OpenAIMP
+/docs/supra/supraexe.md @OpenAIMP
+/src/supra/suprasrv/** @OpenAIMP
+/docs/supra/suprasrv.md @OpenAIMP
+/scripts/ci/** @OpenAIMP
+/scripts/supraops/** @OpenAIMP
+
+# finance — CFO-qunso
+# src/supra/suprapay/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprapay.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+# src/supra/suprasub/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprasub.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+# src/supra/suprarev/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprarev.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
+
+# business — CBO-mlops
+# src/supra/suprasku/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprasku.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+# src/supra/suprasoc/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprasoc.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+# src/supra/supramkt/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+# docs/supra/supramkt.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+
+# experience — CPO-dhmp
+# src/supra/supraexp/**  (unregistered: CPO-dhmp must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraexp.md  (unregistered: CPO-dhmp must register a GitHub account in reviewOwners.ts)
+
+# ai — CAIO-quns
+# src/supra/suprasyn/**  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprasyn.md  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
+# src/supra/suprarsi/**  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprarsi.md  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
+
+# governance — CLO-arsi
+# src/supra/suprapre/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+# docs/supra/suprapre.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+# src/supra/supraaud/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraaud.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+# src/supra/supraivv/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+# docs/supra/supraivv.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+
+# org — CEO-aimp
+/docs/agentic-org/** @OpenAIMP
+/docs/supra/** @OpenAIMP
+/AGENTS.md @OpenAIMP

@@ -456,3 +456,19 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
+
+## Review-owner registry (#9007)
+
+SupraReg owns the one review-owner definition,
+`src/supra/suprareg/catalogue/reviewOwners.ts`: each executive
+domain with its lane, its registered GitHub account (or `null`
+while unregistered), whether that account is shared between
+lanes, its capability list, and any extra owned paths outside
+capability homes. Capability paths are generated from the list
+(`src/supra/<capability>/**` plus `docs/supra/<capability>.md`),
+never hand-duplicated. The definition is data only; SupraOps
+generation derives `.github/CODEOWNERS` and
+`config/ci/owner-reviews.json` from it, and Policy Gate check
+(ab) enforces approval from every touched domain. Registering
+a lane is a one-line change here plus regeneration — until
+then its domains fail closed, by design.

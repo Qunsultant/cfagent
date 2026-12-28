@@ -3,7 +3,7 @@
 Order is the original evaluate_policy order, preserved exactly so
 failure lists are byte-identical: body checks (a, b, c, x, h, k, l, o, q)
 gated on not-diff-only and not-pure-docs, then (d), (e), (f), (i),
-(j), (m), (n), (p)/(y), (r), (s), (t), (u), (v), (w), (z), (aa)
+(j), (m), (n), (p)/(y), (r), (s), (t), (u), (v), (w), (z), (aa), (ab)
 — (y)/(z)/(aa) ported from current main at reconform. (g) is superseded by
 (i) and registered as a no-op so the letter census stays complete.
 """
@@ -38,6 +38,7 @@ from .checks import (
     check_x_product_name,
     check_z_archive_convergence,
     check_aa_duplicate_home,
+    check_ab_owner_reviews,
 )
 from .context import build_context
 
@@ -75,6 +76,7 @@ DIFF_CHECKS = [
     check_w_residency.check,
     check_z_archive_convergence.check,
     check_aa_duplicate_home.check,
+    check_ab_owner_reviews.check,
 ]
 
 
@@ -86,6 +88,8 @@ def evaluate_policy(
     labels: Optional[List[str]] = None,
     diff_only: bool = False,
     skip_stale_base: bool = False,
+    pr_number: Optional[int] = None,
+    pr_author: str = "",
 ) -> List[str]:
     """Run all policy gate evaluations and return any failure reasons."""
     ctx = build_context(
@@ -96,6 +100,8 @@ def evaluate_policy(
         labels=labels,
         diff_only=diff_only,
         skip_stale_base=skip_stale_base,
+        pr_number=pr_number,
+        pr_author=pr_author,
     )
     failures: List[str] = []
     if not diff_only and not ctx.is_pure_docs:

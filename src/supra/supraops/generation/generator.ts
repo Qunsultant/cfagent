@@ -21,6 +21,7 @@ import {
   componentContractGenerator,
   type ComponentContractDefinition,
 } from "./componentContractGenerator";
+import { codeownersGenerator, type ReviewOwnerEntry } from "./codeownersGenerator";
 
 export interface GeneratedArtifact {
   /** Repository-relative path of the generated file. */
@@ -33,6 +34,8 @@ export interface GenerationContext {
   definitions: readonly OperationDefinition[];
   /** Component-contract definitions (#9007), injected by consumers. */
   componentContracts?: readonly ComponentContractDefinition[];
+  /** Review-owner registry definition (#9007), injected by consumers. */
+  reviewOwners?: readonly ReviewOwnerEntry[];
   options: GenerationOptions;
 }
 
@@ -125,5 +128,6 @@ export const operationContractGenerator: Generator = {
 export function defaultGeneratorRegistry(): GeneratorRegistry {
   return new GeneratorRegistry()
     .register(operationContractGenerator)
-    .register(componentContractGenerator);
+    .register(componentContractGenerator)
+    .register(codeownersGenerator);
 }
