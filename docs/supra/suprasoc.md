@@ -183,3 +183,4 @@ Generated contract duplicate imports deduped; required checks re-triggered on th
 
 Redeclared generated imports dropped and PR body fields completed; checks re-triggered (#8954).
 Main merged and conflicts resolved; required checks re-triggered for serial enroll (#8954).
+Prettier format fixed on changed files; required checks re-triggered for serial enroll (#8954).
