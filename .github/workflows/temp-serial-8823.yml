@@ -16,16 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect session core
+      - name: Inspect core session issuance
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==core.ts=='; grep -n -B5 -A60 'UNAUTHORIZED\|__USER__\|session\|cookie' src/server/routes/handlers/core.ts | head -n 300
-          echo '==dispatch auth=='; grep -n -B5 -A40 'auth\|session\|cookie\|UNAUTHORIZED' src/server/routes/workerApiDispatch.ts | head -n 240
-          echo '==session files=='; find src -iname '*session*' -o -iname '*auth*' | head -n 60
-          echo '==cookie set=='; grep -RIn 'Set-Cookie\|set-cookie\|session=' src/server --include='*.ts' | head -n 120
+          echo '==core 1-220=='; sed -n '1,220p' src/server/routes/handlers/core.ts
+          echo '==core 450-700=='; sed -n '450,700p' src/server/routes/handlers/core.ts
+          echo '==resolveApiCaller=='; grep -RIn 'resolveApiCaller' src/server --include='*.ts' | head -n 40
       - name: Publish summary
         if: always()
         run: |
