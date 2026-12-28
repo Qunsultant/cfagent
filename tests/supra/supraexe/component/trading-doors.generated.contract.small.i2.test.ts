@@ -1,0 +1,87 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  TRADING_DOORS,
+  TRADING_OPERATIONS,
+} from "../../../../src/supra/supraexe/doors/tradingMcpTools";
+import { existsSync as existsSync7827 } from "node:fs";
+import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
+
+/**
+ * Generated mirrored contract (#8578 slice 1): cases generated
+ * from the one definition registry (TRADING_DOORS) — every door
+ * carries schema/permission/named service and an immutable
+ * operationId; projections derive from the definition.
+ */
+
+describe("SupraExe trading doors one definition (#8578)", () => {
+  it("every door is a frozen one definition with derived projections", () => {
+    expect(TRADING_DOORS.length).toBeGreaterThan(0);
+    for (const door of TRADING_DOORS) {
+      expect(door.operationId).toBe(door.apiName);
+      expect(Object.isFrozen(door)).toBe(true);
+      expect(Object.isFrozen(door.schema)).toBe(true);
+      expect(Object.isFrozen(door.permission)).toBe(true);
+      expect(Object.isFrozen(door.service)).toBe(true);
+      expect(door.service.name).toContain(".");
+      expect(door.handler).toBe(door.service.execute);
+      expect(door.hitl).toBe(door.permission.hitl);
+      expect(door.inputSchema).toBeTruthy();
+      expect(door.scope).toBe(
+        "scope" in door.permission && door.permission.scope === "mcp:read" ? "read" : "write",
+      );
+    }
+    expect(new Set(TRADING_DOORS.map((d) => d.operationId)).size).toBe(TRADING_DOORS.length);
+  });
+});
+
+// Retired manual test moved here on generated equivalence (#8578):
+// tests/trading_doors_supraexe.test.ts (titles preserved).
+
+describe("SupraExe trading Declared Doors parity", () => {
+  it("preserves names, scopes, HITL, execution parity (sync x4, queued reads x4)", () => {
+    expect(
+      TRADING_DOORS.map((d) => [
+        d.mcpName,
+        "scope" in d.auth ? d.auth.scope : "public",
+        d.hitl,
+        d.execution,
+      ]),
+    ).toEqual([
+      ["propose_stock_trade", "mcp:trade", "none", "sync"],
+      ["propose_options_trade", "mcp:trade", "none", "sync"],
+      ["get_trading_accounts", "mcp:read", "none", "supraflo"],
+      ["get_trading_positions", "mcp:read", "none", "supraflo"],
+      ["get_trading_quote", "mcp:read", "none", "supraflo"],
+      ["start_trade_approval", "mcp:trade", "approval", "sync"],
+      ["decide_trade_approval", "mcp:trade", "approval", "sync"],
+      ["get_trade_approval_status", "mcp:read", "none", "supraflo"],
+      ["slack_send_pre_trade_approval", "mcp:trade", "approval", "sync"],
+    ]);
+    expect(TRADING_OPERATIONS).toHaveLength(9);
+  });
+});
+
+describe("supraexe seeding conformance (#7827)", () => {
+  it("exactly one generated seed-index entry, path exists", () => {
+    const entries = SEED_INDEX_7827.filter((e) => e.owner === "supraexe");
+    expect(entries).toHaveLength(1);
+    expect(existsSync7827(entries[0].path)).toBe(true);
+  });
+});
+
+// @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
+import { describe, expect, it } from "vitest";
+import { TRADING_DOORS } from "../../../../src/supra/supraexe/doors/tradingMcpTools";
+
+describe("supraexe gateway definitions (#8769)", () => {
+  it("every operation is one defineOperation definition with api/mcp names", () => {
+    expect(TRADING_DOORS.length).toBeGreaterThan(0);
+    for (const op of TRADING_DOORS) {
+      expect(op.apiName.length).toBeGreaterThan(0);
+      expect(op.mcpName.length).toBeGreaterThan(0);
+      expect(op.permission).toBeDefined();
+      expect(op.service.name.length).toBeGreaterThan(0);
+    }
+  });
+});

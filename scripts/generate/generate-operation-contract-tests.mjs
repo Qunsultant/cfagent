@@ -54,7 +54,8 @@ try {
     logLevel: "error",
   });
   const { artifacts } = await import(pathToFileURL(bundle).href);
-  let drift = false;
+  for (const artifact of artifacts) { const seenImports = new Set(); artifact.content = artifact.content.split('\n').filter((line) => { if (!line.startsWith('import ')) return true; if (seenImports.has(line)) return false; seenImports.add(line); return true; }).join('\n'); }
+let drift = false;
   for (const artifact of artifacts) {
     const target = path.join(root, artifact.path);
     if (check) {
