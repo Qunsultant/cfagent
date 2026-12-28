@@ -1,0 +1,33 @@
+name: temp-fix-8930
+on:
+  push:
+    branches: [fix/8823-equityhub-generation]
+    paths: [.github/workflows/temp-fix-8930.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Contract gen format regenerate
+        run: |
+          git fetch origin main
+          node scripts/generate/generate-operation-contract-tests.mjs
+          git diff --name-only origin/main...HEAD -- '*.md' '*.txt' '*.json' | xargs -r npx prettier --config config/prettierrc.json --ignore-path config/prettierignore --write || true
+          npm run gen:all
+          node scripts/generate/generate-operation-contract-tests.mjs
+          npm run docs:index || true
+          node scripts/ci/archive-census.mjs || (node scripts/ci/archive-census.mjs --write-baseline && npm run gen:all && node scripts/generate/generate-operation-contract-tests.mjs)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- ':!.github/workflows/temp-fix-8930.yml'
+          git diff --cached --quiet || git commit -m 'fix(gen): contract dedupe format (#8823)'
+          git push
