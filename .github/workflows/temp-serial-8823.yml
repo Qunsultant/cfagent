@@ -16,21 +16,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Diagnose session and credits
+      - name: Diagnose routing commercial
         run: |
           set +e
           exec > >(tee /tmp/out.txt) 2>&1
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==client main 1-120=='; sed -n '1,120p' src/client/main.tsx
-          echo '==SessionData type=='; grep -n 'SessionData' src/types.ts; awk '/(interface|type) SessionData/{f=1} f{print NR": "$0} f&&/^}/{exit}' src/types.ts
-          echo '==Env relevant=='; sed -n '860,930p' src/types.ts
-          echo '==buildExtended and base=='; sed -n '420,470p' src/supra/suprasec/core/identity/iaaaLogin.ts; sed -n '760,835p' src/supra/suprasec/core/identity/iaaaLogin.ts
-          echo '==resolveApiCaller=='; cat src/supra/suprasec/doors/resolveApiCaller.ts
-          echo '==auth session endpoint=='; grep -rn 'api/auth/session\|/auth/session\|auth/session' src e2e | head -40
-          echo '==credits endpoints=='; grep -rn 'credits' src/server/routes src/api src/supra --include='*.ts' | grep -i 'path\|route\|/api\|balance\|consume\|deduct\|debit' | head -100
-          echo '==screener run payment=='; grep -rn 'scanned' src/supra/suprares src/server --include='*.ts' | head -60
-          echo '==docker compose=='; cat docker-compose.yml; echo '==dev vars example=='; cat .dev.vars.example
-          echo '==journey=='; cat e2e/journeys/equityhub.spec.ts
+          echo '==platformApp=='; cat src/api/v2/platformApp.ts
+          echo '==core dispatch grep=='; grep -n 'authPublic\|resolveApiCaller\|unauthorized\|handleAuth\|/api/' src/server/routes/core.ts | head -100
+          echo '==worker entry grep=='; grep -rn 'handleUnifiedAuthPublicRoutes\|platformApp\|routeRequest' src/*.ts src/server/*.ts src/server/routes/*.ts | head -60
+          echo '==authenticateRequest=='; sed -n '1,220p' src/supra/suprasec/doors/auth.ts
+          echo '==authHandlers head imports logout=='; sed -n '1,210p' src/supra/suprasec/doors/authHandlers.ts
+          echo '==commercial account store=='; grep -rn 'includedRunsRemaining\|creditsUSD' src --include='*.ts' | grep -v test | head -80
+          echo '==account creation signup=='; grep -rn 'getAccount\|putAccount\|saveAccount\|upsertAccount\|createAccount' src/server/routes/handlers/agenticPayments.ts src/server/routes/handlers/paymentAssuranceLive.ts | head -60; sed -n '240,330p' src/server/routes/handlers/paymentAssuranceLive.ts
+          echo '==screener payment gate=='; grep -rn 'instance.invalid_id\|invalid_id\|priceUSD\|includedRuns\|creditsUSD' src/supra/supraflo src/supra/suprares src/server/routes/handlers/agenticPayments.ts --include='*.ts' | head -100
+          echo '==summary endpoints=='; grep -rn 'commercial/account\|account/summary\|billing' src/api src/server/routes --include='*.ts' | head -80
+          echo '==environment resolve=='; grep -rn 'APP_ENV\|ENVIRONMENT' src/config src/supra/suprasec --include='*.ts' | head -60
           {
-            echo '## diag2 summary'; echo '```'; tail -c 55000 /tmp/out.txt; echo '```';
+            echo '## diag3 summary'; echo '```'; tail -c 55000 /tmp/out.txt; echo '```';
           } >> "$GITHUB_STEP_SUMMARY"
