@@ -85,7 +85,7 @@ describe("first-pass CI preflight and diagnostics (#6941)", () => {
       "npx wrangler deploy --dry-run --outdir /tmp/wrangler-dry-run",
     );
     expect(ci).toContain(
-      "node scripts/metrics/measure-startup.mjs --out startup-measurement.json",
+      "node scripts/metrics/startup/measure-startup.mjs --out startup-measurement.json",
     );
   });
 

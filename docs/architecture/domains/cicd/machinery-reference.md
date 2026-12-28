@@ -170,6 +170,8 @@ failure files the deduped issue and fails the job).
   so a tree conflict between grouped PRs ejects the group. Coordinated
   merge windows set max group size 1 (owner setting) to remove cross-PR
   coupling where it matters.
+Duplicate originals removed (#8887): enrollment, deploy, metrics, QA, and generate substitutes are the sole live implementations; archive markers name existing successors.
+
 - **Enrollment verdict is required-by-name (#8168).** Enrollment and the draft ready-flip judge only `config/ci/enrollment.json` `requiredChecks` on the head rollup, via the one mechanism `scripts/ci/enrollment/verdict.mjs` (config + script read from the default branch, never PR code). Advisory checks — Playwright rendered-page shards, coverage, auto-merge's own checks — are excluded: failing, pending or cancelled advisory never blocks a PR whose required checks are green (the #8335 regression after the #8277 advisory aggregator, when the whole-rollup verdict still vetoed enrollment). A required name missing from the rollup, or an empty `requiredChecks`, fails closed (MISSING, never enroll); duplicate runs of a required name keep the #4501 rule (SUCCESS wins, cancelled never decides alone). Proof: `tests/enrollment_required_by_name_8168.test.ts`.
 - **Required checks in the queue.** Each gate workflow handles
   `merge_group`, so the exact tree that lands is the tree CI proved.

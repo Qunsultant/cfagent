@@ -7,10 +7,7 @@
   "owningCapability": {
     "bodyField": "Owning capability",
     "codePattern": "src/supra/{cap}/**",
-    "docsAll": [
-      "docs/supra/{cap}.md",
-      "docs/architecture/solution/{cap}-solution.md"
-    ],
+    "docsAll": ["docs/supra/{cap}.md", "docs/architecture/solution/{cap}-solution.md"],
     "docsGroups": [
       {
         "id": "plan",
@@ -30,30 +27,18 @@
   "duplicateStamp": {
     "maxDocs": 2,
     "minParagraphChars": 80,
-    "docPatterns": [
-      "docs/**/*.md",
-      "AGENTS.md"
-    ],
+    "docPatterns": ["docs/**/*.md", "AGENTS.md"],
     "description": "Identical normalized added paragraph in more than maxDocs docs in one PR fails; one home + pointers."
   },
   "rules": [
     {
-      "code": [
-        ".github/workflows/**",
-        "scripts/ci/**"
-      ],
-      "docsAny": [
-        "docs/architecture/domains/cicd/machinery-reference.md",
-        "docs/agents/gitops.md"
-      ],
+      "code": [".github/workflows/**", "scripts/ci/**"],
+      "docsAny": ["docs/architecture/domains/cicd/machinery-reference.md", "docs/agents/gitops.md"],
       "id": "cicd",
       "owner": "CI/CD machinery reference / gitops rulebook"
     },
     {
-      "code": [
-        "src/config/**",
-        "config/**"
-      ],
+      "code": ["src/config/**", "config/**"],
       "docsAny": [
         "docs/supra/supraset.md",
         "docs/architecture/solution/supraset-solution.md",
@@ -66,9 +51,7 @@
       "owner": "SupraSet configuration capability"
     },
     {
-      "code": [
-        "scripts/**"
-      ],
+      "code": ["scripts/**"],
       "docsAny": [
         "docs/agents/gitops.md",
         "docs/agents/process-index.md",
@@ -78,11 +61,7 @@
       "owner": "process index / gitops"
     },
     {
-      "code": [
-        "scripts/ci/pr_closure/**",
-        "scripts/ci/shared/**",
-        "config/ci/pr-closure.json"
-      ],
+      "code": ["scripts/ci/pr_closure/**", "scripts/ci/shared/**", "config/ci/pr-closure.json"],
       "docsAny": [
         "docs/architecture/domains/cicd/machinery-reference.md",
         "docs/agents/gitops.md",
@@ -92,23 +71,13 @@
       "owner": "CI/CD machinery reference / gitops closure policy / SupraOps"
     },
     {
-      "code": [
-        "src/supra/supraops/generation/**",
-        "scripts/**/generat*",
-        "src/supra/supravia/**"
-      ],
-      "docsAny": [
-        "docs/supra/supraway.md"
-      ],
+      "code": ["src/supra/supraops/generation/**", "scripts/**/generat*", "src/supra/supravia/**"],
+      "docsAny": ["docs/supra/supraway.md"],
       "id": "decision-generation",
       "owner": "SupraOps generation way / capability doc"
     },
     {
-      "code": [
-        "src/client/**",
-        "src/supra/supraexp/**",
-        "src/supra/suprasec/client.ts"
-      ],
+      "code": ["src/client/**", "src/supra/supraexp/**"],
       "docsAny": [
         "docs/architecture/foundations/guidelines/capability-residency.md",
         "docs/supra/supraway.md"
@@ -122,35 +91,19 @@
         "src/supra/suprareg/**",
         "src/supra/supraflo/core/seeding/**"
       ],
-      "docsAny": [
-        "docs/supra/suprareg.md",
-        "docs/supra/supraflo.md"
-      ],
+      "docsAny": ["docs/supra/suprareg.md", "docs/supra/supraflo.md"],
       "id": "decision-seeds",
       "owner": "SupraReg/SupraFlo seeding docs"
     },
     {
-      "code": [
-        "src/**/gateway*",
-        "src/supra/supravia/**"
-      ],
-      "docsAny": [
-        "docs/supra/supravia.md",
-        "docs/supra/supraway.md"
-      ],
+      "code": ["src/**/gateway*", "src/supra/supravia/**"],
+      "docsAny": ["docs/supra/supravia.md", "docs/supra/supraway.md"],
       "id": "decision-gateway",
       "owner": "SupraVia gateway doc"
     },
     {
-      "code": [
-        "src/data/drizzleSchema.ts",
-        "src/**/drizzleSchemas.ts",
-        "src/supra/*/data/**"
-      ],
-      "docsAny": [
-        "docs/supra/supraway.md",
-        "docs/architecture/standards/standards.md"
-      ],
+      "code": ["src/data/drizzleSchema.ts", "src/**/drizzleSchemas.ts", "src/supra/*/data/**"],
+      "docsAny": ["docs/supra/supraway.md", "docs/architecture/standards/standards.md"],
       "id": "decision-data-layer",
       "owner": "data-layer standard / supraway"
     }
