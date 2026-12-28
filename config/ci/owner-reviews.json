@@ -69,7 +69,7 @@
     {
       "domain": "technology",
       "lane": "CTO-mbshr",
-      "account": null,
+      "account": "mbshrashkh-art",
       "sharedAccount": false,
       "capabilities": [
         "suprareg",
@@ -142,7 +142,7 @@
     {
       "domain": "business",
       "lane": "CBO-mlops",
-      "account": null,
+      "account": "mlops4openaimp-star",
       "sharedAccount": false,
       "capabilities": [
         "suprasku",
@@ -161,7 +161,7 @@
     {
       "domain": "experience",
       "lane": "CPO-dhmp",
-      "account": null,
+      "account": "dhmprstw",
       "sharedAccount": false,
       "capabilities": [
         "supraexp"
@@ -174,7 +174,7 @@
     {
       "domain": "ai",
       "lane": "CAIO-quns",
-      "account": null,
+      "account": "qunsultant-dotcom",
       "sharedAccount": false,
       "capabilities": [
         "suprasyn",
@@ -190,7 +190,7 @@
     {
       "domain": "governance",
       "lane": "CLO-arsi",
-      "account": null,
+      "account": "agenticrsi-commits",
       "sharedAccount": false,
       "capabilities": [
         "suprapre",
@@ -209,7 +209,7 @@
     {
       "domain": "org",
       "lane": "CEO-aimp",
-      "account": null,
+      "account": "arsi-aimp",
       "sharedAccount": false,
       "capabilities": [],
       "paths": [

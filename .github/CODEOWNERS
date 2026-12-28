@@ -36,18 +36,18 @@
 /docs/supra/suprabox.md @bashree-sys
 
 # technology — CTO-mbshr
-# src/supra/suprareg/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprareg.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# src/supra/supraset/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraset.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# src/supra/supravia/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# docs/supra/supravia.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# src/supra/supraflo/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraflo.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# src/supra/supraque/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraque.md  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# .github/workflows/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
-# config/ci/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
+/src/supra/suprareg/** @mbshrashkh-art
+/docs/supra/suprareg.md @mbshrashkh-art
+/src/supra/supraset/** @mbshrashkh-art
+/docs/supra/supraset.md @mbshrashkh-art
+/src/supra/supravia/** @mbshrashkh-art
+/docs/supra/supravia.md @mbshrashkh-art
+/src/supra/supraflo/** @mbshrashkh-art
+/docs/supra/supraflo.md @mbshrashkh-art
+/src/supra/supraque/** @mbshrashkh-art
+/docs/supra/supraque.md @mbshrashkh-art
+/.github/workflows/** @mbshrashkh-art
+/config/ci/** @mbshrashkh-art
 
 # operations — COO-spr9
 /src/supra/suprapub/** @coo-spr9
@@ -72,32 +72,32 @@
 # docs/supra/suprarev.md  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
 
 # business — CBO-mlops
-# src/supra/suprasku/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprasku.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
-# src/supra/suprasoc/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprasoc.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
-# src/supra/supramkt/**  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
-# docs/supra/supramkt.md  (unregistered: CBO-mlops must register a GitHub account in reviewOwners.ts)
+/src/supra/suprasku/** @mlops4openaimp-star
+/docs/supra/suprasku.md @mlops4openaimp-star
+/src/supra/suprasoc/** @mlops4openaimp-star
+/docs/supra/suprasoc.md @mlops4openaimp-star
+/src/supra/supramkt/** @mlops4openaimp-star
+/docs/supra/supramkt.md @mlops4openaimp-star
 
 # experience — CPO-dhmp
-# src/supra/supraexp/**  (unregistered: CPO-dhmp must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraexp.md  (unregistered: CPO-dhmp must register a GitHub account in reviewOwners.ts)
+/src/supra/supraexp/** @dhmprstw
+/docs/supra/supraexp.md @dhmprstw
 
 # ai — CAIO-quns
-# src/supra/suprasyn/**  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprasyn.md  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
-# src/supra/suprarsi/**  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprarsi.md  (unregistered: CAIO-quns must register a GitHub account in reviewOwners.ts)
+/src/supra/suprasyn/** @qunsultant-dotcom
+/docs/supra/suprasyn.md @qunsultant-dotcom
+/src/supra/suprarsi/** @qunsultant-dotcom
+/docs/supra/suprarsi.md @qunsultant-dotcom
 
 # governance — CLO-arsi
-# src/supra/suprapre/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprapre.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
-# src/supra/supraaud/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraaud.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
-# src/supra/supraivv/**  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
-# docs/supra/supraivv.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
+/src/supra/suprapre/** @agenticrsi-commits
+/docs/supra/suprapre.md @agenticrsi-commits
+/src/supra/supraaud/** @agenticrsi-commits
+/docs/supra/supraaud.md @agenticrsi-commits
+/src/supra/supraivv/** @agenticrsi-commits
+/docs/supra/supraivv.md @agenticrsi-commits
 
 # org — CEO-aimp
-# docs/agentic-org/**  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
-# docs/supra/**  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
-# AGENTS.md  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
+/docs/agentic-org/** @arsi-aimp
+/docs/supra/** @arsi-aimp
+/AGENTS.md @arsi-aimp

@@ -72,7 +72,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "technology",
     lane: "CTO-mbshr",
-    account: null,
+    account: "mbshrashkh-art",
     sharedAccount: false,
     capabilities: ["suprareg", "supraset", "supravia", "supraflo", "supraque"],
     extraPaths: [".github/workflows/**", "config/ci/**"],
@@ -96,7 +96,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "business",
     lane: "CBO-mlops",
-    account: null,
+    account: "mlops4openaimp-star",
     sharedAccount: false,
     capabilities: ["suprasku", "suprasoc", "supramkt"],
     extraPaths: [],
@@ -104,7 +104,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "experience",
     lane: "CPO-dhmp",
-    account: null,
+    account: "dhmprstw",
     sharedAccount: false,
     capabilities: ["supraexp"],
     extraPaths: [],
@@ -112,7 +112,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "ai",
     lane: "CAIO-quns",
-    account: null,
+    account: "qunsultant-dotcom",
     sharedAccount: false,
     capabilities: ["suprasyn", "suprarsi"],
     extraPaths: [],
@@ -120,7 +120,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "governance",
     lane: "CLO-arsi",
-    account: null,
+    account: "agenticrsi-commits",
     sharedAccount: false,
     capabilities: ["suprapre", "supraaud", "supraivv"],
     extraPaths: [],
@@ -128,7 +128,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "org",
     lane: "CEO-aimp",
-    account: null,
+    account: "arsi-aimp",
     sharedAccount: false,
     capabilities: [],
     extraPaths: ["docs/agentic-org/**", "docs/supra/**", "AGENTS.md"],
