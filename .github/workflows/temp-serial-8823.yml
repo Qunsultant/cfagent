@@ -16,15 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect SupraSec door
+      - name: Inspect service token provisioning
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==resolveApiCaller=='; cat src/supra/suprasec/doors/resolveApiCaller.ts
-          echo '==auth.ts=='; cat src/supra/suprasec/auth.ts
-          echo '==main dev=='; sed -n '1,120p' src/client/main.tsx
+          echo '==service tokens grep=='; grep -RInE 'serviceToken|service_token|provision.*token|token.*provision|createServiceToken|tenantId' src scripts e2e --include='*.ts' --include='*.tsx' --include='*.mjs' | head -n 240
+          echo '==equityhub spec=='; cat e2e/journeys/equityhub.spec.ts
+          echo '==credits grep=='; grep -RInE 'billing/credits|credits.*balance|grant.*credit|initial.*credit' src e2e --include='*.ts' --include='*.tsx' | head -n 140
       - name: Publish summary
         if: always()
         run: |
