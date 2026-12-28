@@ -25,12 +25,7 @@ const check = process.argv.includes("--check");
 // Bundle under node_modules/.cache like generate-operation-contract-tests.mjs:
 // packages external resolve from the repo, and no transient bundle
 // lands in scripts/ where censuses walk.
-const bundle = path.join(
-  root,
-  "node_modules",
-  ".cache",
-  `codeowners-generator-${process.pid}.mjs`,
-);
+const bundle = path.join(root, "node_modules", ".cache", `codeowners-generator-${process.pid}.mjs`);
 mkdirSync(path.dirname(bundle), { recursive: true });
 try {
   await build({

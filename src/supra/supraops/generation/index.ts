@@ -21,10 +21,8 @@ export {
   GeneratorRegistry,
   defaultGeneratorRegistry,
   operationContractGenerator,
-  type GeneratedArtifact,
-  type GenerationContext,
-  type Generator,
 } from "./generator";
+export type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 export {
   OPERATION_CONTRACT_OPTIONS,
   operationContractArtifacts,

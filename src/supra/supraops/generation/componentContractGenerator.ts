@@ -13,46 +13,13 @@
  * refusal, never a silently weaker test.
  */
 import { GenerationError } from "./operationContractGenerator";
-import type { GeneratedArtifact, Generator } from "./generator";
+import type {
+  ComponentContractDefinition,
+  GeneratedArtifact,
+  Generator,
+} from "./generatorContract";
 
-export type ComponentContractStep =
-  | { kind: "fetchReturns"; value: "empty" | "fixture" | "revokedFixture" | "grants" }
-  | { kind: "fetchRejects"; message: string }
-  | { kind: "mintReturnsSecret" }
-  | { kind: "rotateReturnsSecret" }
-  | { kind: "render" }
-  | { kind: "setInput"; id: string; value: string }
-  | { kind: "click"; label: string }
-  | { kind: "expectText"; text: string }
-  | { kind: "expectNoSelector"; selector: string }
-  | { kind: "expectButtonsExclude"; labels: readonly string[] }
-  | {
-      kind: "expectCall";
-      operation: string;
-      args?: readonly unknown[];
-      objectContaining?: Readonly<Record<string, unknown>>;
-    }
-  | { kind: "expectNoCall"; operation: string };
-
-export interface ComponentContractDefinition {
-  readonly id: string;
-  readonly harness: "service-tokens" | "role-grants";
-  readonly artifactPath: string;
-  readonly describeTitle: string;
-  readonly component: { readonly name: string; readonly importFrom: string };
-  readonly operations: readonly {
-    readonly key: string;
-    readonly method: string;
-    readonly path?: string;
-    readonly pathSuffix?: string;
-  }[];
-  readonly fixture: unknown;
-  readonly secrets: Readonly<Record<string, string>>;
-  readonly scenarios: readonly {
-    readonly title: string;
-    readonly steps: readonly ComponentContractStep[];
-  }[];
-}
+export type { ComponentContractDefinition, ComponentContractStep } from "./generatorContract";
 
 const ARTIFACT_GRAMMAR =
   /^tests\/supra\/[^/]+\/(component|component-integration|system|system-integration|acceptance|static)\/[^/]+\.generated\.contract\.(small|medium|large)\.(i1|i2|i3)\.test\.tsx$/;
@@ -290,7 +257,11 @@ function emitServiceTokens(definition: ComponentContractDefinition): string {
     '  const target = buttons.find((b) => (b.textContent ?? "").trim() === label);',
     "  if (!target) {",
     "    throw new \u0045rror(",
-    '      `No button labelled "' + "$" + '{label}" (found: ' + "$" + '{buttons.map((b) => b.textContent).join(" | ")})`,',
+    '      `No button labelled "' +
+      "$" +
+      '{label}" (found: ' +
+      "$" +
+      '{buttons.map((b) => b.textContent).join(" | ")})`,',
     "    );",
     "  }",
     "  await act(async () => {",
@@ -299,7 +270,9 @@ function emitServiceTokens(definition: ComponentContractDefinition): string {
     "}",
     "",
     "function setInput(id: string, value: string) {",
-    "  const el = document.body.querySelector(`#" + "$" + "{id}`) as HTMLInputElement | HTMLSelectElement | null;",
+    "  const el = document.body.querySelector(`#" +
+      "$" +
+      "{id}`) as HTMLInputElement | HTMLSelectElement | null;",
     "  if (!el) throw new \u0045rror(`No input #" + "$" + "{id}`);",
     "  // React controlled inputs ignore plain .value assignment in jsdom;",
     "  // drive the native setter so React's onChange fires.",

@@ -12,9 +12,9 @@
  * their registries as definitions land (#8578 fields partial,
  * strict mode fails closed in the generator).
  */
-import { GenerationRunner, defaultGeneratorRegistry, type GeneratedArtifact } from "./generator";
+import { GenerationRunner, defaultGeneratorRegistry } from "./generator";
+import type { ComponentContractDefinition, GeneratedArtifact } from "./generatorContract";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
-import type { ComponentContractDefinition } from "./componentContractGenerator";
 
 export const OPERATION_CONTRACT_OPTIONS: GenerationOptions = {
   seed: 8612,

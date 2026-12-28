@@ -14,36 +14,12 @@ import {
   generatedOperationInvariants,
   generatePermissionCases,
   missingSecurityMetadata,
-  type GenerationOptions,
-  type OperationDefinition,
 } from "./operationContractGenerator";
-import {
-  componentContractGenerator,
-  type ComponentContractDefinition,
-} from "./componentContractGenerator";
-import { codeownersGenerator, type ReviewOwnerEntry } from "./codeownersGenerator";
+import { componentContractGenerator } from "./componentContractGenerator";
+import { codeownersGenerator } from "./codeownersGenerator";
+import type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 
-export interface GeneratedArtifact {
-  /** Repository-relative path of the generated file. */
-  path: string;
-  /** Exact generated content; never hand-edited. */
-  content: string;
-}
-
-export interface GenerationContext {
-  definitions: readonly OperationDefinition[];
-  /** Component-contract definitions (#9007), injected by consumers. */
-  componentContracts?: readonly ComponentContractDefinition[];
-  /** Review-owner registry definition (#9007), injected by consumers. */
-  reviewOwners?: readonly ReviewOwnerEntry[];
-  options: GenerationOptions;
-}
-
-/** One generation module. Deterministic: same context, same artifacts. */
-export interface Generator {
-  readonly id: string;
-  generate(context: GenerationContext): GeneratedArtifact[];
-}
+export type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 
 /** The one registry of generators. Duplicate ids fail closed. */
 export class GeneratorRegistry {

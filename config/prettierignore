@@ -331,3 +331,15 @@ tests/payment_trace_steps_2762.test.ts
 tests/payment_workflow_flow.test.ts
 tests/stockscr_runtime_invariants_7131.test.ts
 tests/tick_tenant_3179.test.ts
+
+# #9007: archive copy kept header+identical to the deleted original for
+# Policy Gate (i) rename pairing; whole-file reformat breaks it.
+archive/src/client/ETradeDynamicMenu.deprecated.tsx
+# #9007: generated review-owner registry; generator output is the format
+# authority (gen:check byte-compare), formatter excluded like other
+# generated artifacts (#8612).
+config/ci/owner-reviews.json
+# #9007: pre-existing unformatted barrel touched only for one
+# review-owner export line; whole-file reformat is churn outside the
+# change. Remove in the slice that reformats it.
+src/supra/suprareg/catalogue/index.ts

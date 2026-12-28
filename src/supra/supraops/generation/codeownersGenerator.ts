@@ -26,7 +26,7 @@
  * multi-owner review by design — every relevant owner approves.
  */
 import { GenerationError } from "./operationContractGenerator";
-import type { GeneratedArtifact, Generator } from "./generator";
+import type { GeneratedArtifact, Generator } from "./generatorContract";
 import type { ReviewOwnerEntry } from "@supra/reg";
 
 export type { ReviewOwnerEntry };
@@ -46,9 +46,7 @@ export function reviewOwnerEntryPaths(entry: ReviewOwnerEntry): string[] {
 }
 
 /** Refuse a registry that would emit a weaker review surface. */
-export function validateReviewOwners(
-  entries: readonly ReviewOwnerEntry[],
-): void {
+export function validateReviewOwners(entries: readonly ReviewOwnerEntry[]): void {
   if (entries.length === 0) {
     throw new GenerationError("review-owners: empty registry — refusing");
   }
@@ -82,16 +80,12 @@ export function validateReviewOwners(
     }
     const paths = reviewOwnerEntryPaths(entry);
     if (paths.length === 0) {
-      throw new GenerationError(
-        `review-owners: domain ${entry.domain} owns no paths`,
-      );
+      throw new GenerationError(`review-owners: domain ${entry.domain} owns no paths`);
     }
     const seen = new Set<string>();
     for (const path of paths) {
       if (seen.has(path)) {
-        throw new GenerationError(
-          `review-owners: domain ${entry.domain} duplicates path ${path}`,
-        );
+        throw new GenerationError(`review-owners: domain ${entry.domain} duplicates path ${path}`);
       }
       seen.add(path);
     }
@@ -141,12 +135,8 @@ function ownerReviewsContent(entries: readonly ReviewOwnerEntry[]): string {
   return `${JSON.stringify(record, null, 2)}\n`;
 }
 
-
-
 /** All artifacts from the one definition. */
-export function generateCodeowners(
-  entries: readonly ReviewOwnerEntry[],
-): GeneratedArtifact[] {
+export function generateCodeowners(entries: readonly ReviewOwnerEntry[]): GeneratedArtifact[] {
   validateReviewOwners(entries);
   return [
     { path: ".github/CODEOWNERS", content: codeownersContent(entries) },
