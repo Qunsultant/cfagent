@@ -14,6 +14,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
     branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed]
   merge_group:
 
 permissions:
@@ -44,6 +46,8 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           mkdir -p /tmp/trusted-policy-gate
           if git cat-file -e origin/main:scripts/supraops/verify/policy_gate/__main__.py 2>/dev/null; then
