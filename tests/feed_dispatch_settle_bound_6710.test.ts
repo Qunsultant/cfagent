@@ -21,7 +21,7 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { dispatchFeedJobWorkflow } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { boundedPipelineHostStartupLeg } from "../src/agents/scheduled-agent";
+import { boundedPipelineHostStartupLeg } from "@supra/tik";
 import type { Env } from "../src/types";
 
 const SMALL_BOUNDS = {
