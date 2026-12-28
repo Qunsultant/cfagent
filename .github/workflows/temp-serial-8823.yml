@@ -16,16 +16,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Inspect auth gate dev boot
+      - name: Inspect session core
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
           for n in 8970 8989; do gh pr view $n --json state,mergeable,autoMergeRequest,title; done
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==main dev boot=='; sed -n '1,140p' src/client/main.tsx
-          echo '==server core early=='; grep -n -B10 -A80 'core-early\|UNAUTHORIZED\|api/auth' src/server/server.ts | head -n 260
-          echo '==apiRefusals=='; find src -iname '*refusal*'; grep -RIn 'apiRefusal\|UNAUTHORIZED' src/server --include='*.ts' | head -n 120
-          echo '==auth config=='; grep -RInE 'betterAuth|trustedOrigins|emailAndPassword|disableSignUp' src --include='*.ts' | head -n 120
+          echo '==core.ts=='; grep -n -B5 -A60 'UNAUTHORIZED\|__USER__\|session\|cookie' src/server/routes/handlers/core.ts | head -n 300
+          echo '==dispatch auth=='; grep -n -B5 -A40 'auth\|session\|cookie\|UNAUTHORIZED' src/server/routes/workerApiDispatch.ts | head -n 240
+          echo '==session files=='; find src -iname '*session*' -o -iname '*auth*' | head -n 60
+          echo '==cookie set=='; grep -RIn 'Set-Cookie\|set-cookie\|session=' src/server --include='*.ts' | head -n 120
       - name: Publish summary
         if: always()
         run: |
