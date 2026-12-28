@@ -25,6 +25,7 @@ test.describe("equityhub journey (#8800)", () => {
     expect(cookie, "LIVE_PROOF_COOKIE session required — fail closed, never skip").toBeTruthy();
     const [name, ...rest] = (cookie as string).split("=");
     await context.addCookies([{ name, value: rest.join("="), url: base }]);
+    await context.addInitScript(() => { try { localStorage.setItem("cfagent:first-run-complete:local_analyst", "1"); } catch {} });
   });
 
   test("role menus + Ctrl+K all EquityHub subtypes reachable", async ({ page }) => {
