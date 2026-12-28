@@ -13,17 +13,17 @@
 /docs/agentic-org/ciso.md @bdhmrs73
 
 # data — CDO-mha7
-# src/supra/suprarec/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprarec.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# src/supra/supratap/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# docs/supra/supratap.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# src/supra/suprakno/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# docs/supra/suprakno.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# src/supra/supralin/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# docs/supra/supralin.md  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# src/data/**  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# src/data/drizzleSchema.ts  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
-# drizzle.config.ts  (unregistered: CDO-mha7 must register a GitHub account in reviewOwners.ts)
+/src/supra/suprarec/** @mha786sh-droid
+/docs/supra/suprarec.md @mha786sh-droid
+/src/supra/supratap/** @mha786sh-droid
+/docs/supra/supratap.md @mha786sh-droid
+/src/supra/suprakno/** @mha786sh-droid
+/docs/supra/suprakno.md @mha786sh-droid
+/src/supra/supralin/** @mha786sh-droid
+/docs/supra/supralin.md @mha786sh-droid
+/src/data/** @mha786sh-droid
+/src/data/drizzleSchema.ts @mha786sh-droid
+/drizzle.config.ts @mha786sh-droid
 
 # investment — CIO-prot
 /src/supra/suprares/** @bashree-sys
@@ -50,18 +50,18 @@
 # config/ci/**  (unregistered: CTO-mbshr must register a GitHub account in reviewOwners.ts)
 
 # operations — COO-spr9
-/src/supra/suprapub/** @OpenAIMP
-/docs/supra/suprapub.md @OpenAIMP
-/src/supra/supradoc/** @OpenAIMP
-/docs/supra/supradoc.md @OpenAIMP
-/src/supra/supratik/** @OpenAIMP
-/docs/supra/supratik.md @OpenAIMP
-/src/supra/supraexe/** @OpenAIMP
-/docs/supra/supraexe.md @OpenAIMP
-/src/supra/suprasrv/** @OpenAIMP
-/docs/supra/suprasrv.md @OpenAIMP
-/scripts/ci/** @OpenAIMP
-/scripts/supraops/** @OpenAIMP
+/src/supra/suprapub/** @coo-spr9
+/docs/supra/suprapub.md @coo-spr9
+/src/supra/supradoc/** @coo-spr9
+/docs/supra/supradoc.md @coo-spr9
+/src/supra/supratik/** @coo-spr9
+/docs/supra/supratik.md @coo-spr9
+/src/supra/supraexe/** @coo-spr9
+/docs/supra/supraexe.md @coo-spr9
+/src/supra/suprasrv/** @coo-spr9
+/docs/supra/suprasrv.md @coo-spr9
+/scripts/ci/** @coo-spr9
+/scripts/supraops/** @coo-spr9
 
 # finance — CFO-qunso
 # src/supra/suprapay/**  (unregistered: CFO-qunso must register a GitHub account in reviewOwners.ts)
@@ -98,6 +98,6 @@
 # docs/supra/supraivv.md  (unregistered: CLO-arsi must register a GitHub account in reviewOwners.ts)
 
 # org — CEO-aimp
-/docs/agentic-org/** @OpenAIMP
-/docs/supra/** @OpenAIMP
-/AGENTS.md @OpenAIMP
+# docs/agentic-org/**  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
+# docs/supra/**  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
+# AGENTS.md  (unregistered: CEO-aimp must register a GitHub account in reviewOwners.ts)
