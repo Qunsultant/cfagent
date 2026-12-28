@@ -362,7 +362,7 @@ import {
   applyBankedExtensions,
   grantTrialExtension,
   trialExtensionSummary,
-} from "../../../services/referralTrialExtensions";
+} from "../../../supra/suprasoc/core/referralTrialExtensions";
 import { createWorkflowPorts, type WorkflowEnv } from "../../../supra/supraflo/adapters/createWorkflowPorts";
 import { tryStartScreenerWorkflow } from "../../../workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../../../supra/supraflo/ports/workflowPorts";
