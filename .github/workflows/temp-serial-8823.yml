@@ -16,22 +16,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Docker Chrome proof v11
+      - name: Docker Chrome proof v12
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          grep -rn 'handleAutopilotRoutes' src --include='*.ts' >>/tmp/key.txt; grep -rn 'autopilot' src/api/v2/routes/*.ts src/server/routes/*.ts | head -40 >>/tmp/key.txt; sed -n '240,320p' src/api/v2/routes/domainBridge.ts >>/tmp/key.txt; grep -n 'ci.ivv\|"ivv"' config/quality-gates.json >>/tmp/key.txt; ls e2e/journeys/ >>/tmp/key.txt
-          python3 - <<'PY'
-          import pathlib
-          p=pathlib.Path('e2e/journeys/equityhub.spec.ts'); s=p.read_text()
-          if 'checkout email after run' not in s:
-              s=s.replace('await run.click();', 'await run.click(); // checkout email after run\n    const email2 = page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if (await email2.isVisible().catch(() => false)) { await email2.fill("local_analyst@assurance-test.local"); await run.click(); }', 1)
-              p.write_text(s); print('journey email-after-run patched')
-          PY
-          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add e2e/journeys/equityhub.spec.ts; git commit -m 'test(journey): checkout email after run then rerun (#8988)' >>/tmp/key.txt 2>&1 && git push origin "$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
-          gh issue comment 8800 --body 'COO re-ack requested before enroll (journeys successor): 11-file absorption under #8800, ci.ivv explicit in config/quality-gates.json (reusing ci.playwright, no workflow YAML edit), Docker evidence gate = scanned>0 or exact coded error JSON verbatim, credits consume, no bypass. Current Docker evidence: seeded local_analyst session 200 + creditsUSD 25 (run 52311035574), GET /api/autopilot exact JSON {code:AUTOPILOT_STATE_READ_FAILED}; scanned>0 pending checkout-email rerun. Not enrolling successor until COO re-ack.' >>/tmp/key.txt 2>&1; echo "coo_comment_rc=$?" >>/tmp/key.txt
+          sed -n '1,220p' src/server/routes/copilotSchedulesWorkerApi.ts >>/tmp/key.txt
+          sed -n '1,140p' src/server/routes/brokerOrdersWorkerApi.ts >>/tmp/key.txt
+          grep -rn 'payment_started\|pay-screener' src --include='*.ts' | head -40 >>/tmp/key.txt
           printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
           printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n    volumes:\n      - ./.dev.vars:/app/.dev.vars:ro\n' > docker-compose.override.yml
           ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt
@@ -39,8 +31,8 @@ jobs:
           cat > /tmp/probe.mjs <<'JS'
           import fs from 'node:fs';
           const base='http://localhost:8787'; const mode=process.argv[2]; let cookie='';
-          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,1200)); console.log('set_cookie_name',sc.split('=')[0]); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); } else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
-          for (const path of ['/api/autopilot','/api/payments/agentic/commercial/account?userId=local_analyst']) { const r=await fetch(base+path,{headers:{Cookie:cookie}}); console.log('api',mode,r.status,path,(await r.text()).slice(0,1200)); }
+          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,1200)); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); } else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
+          for (const path of ['/api/autopilot','/api/payments/agentic/commercial/account?userId=local_analyst','/api/v2/screener/runs']) { const r=await fetch(base+path,{headers:{Cookie:cookie}}); console.log('api',mode,r.status,path,(await r.text()).slice(0,2000)); }
           JS
           node /tmp/probe.mjs seed >>/tmp/key.txt 2>&1
           npm ci --ignore-scripts >/tmp/npmci.log 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
@@ -49,17 +41,16 @@ jobs:
           import fs from 'node:fs'; import { chromium } from '@playwright/test';
           const base='http://localhost:8787'; const cookie=fs.readFileSync('/tmp/cookie.txt','utf8'); const [name,...rest]=cookie.split('=');
           const browser=await chromium.launch(); const ctx=await browser.newContext(); await ctx.addCookies([{name,value:rest.join('='),url:base}]); await ctx.addInitScript(()=>{try{localStorage.setItem('cfagent:first-run-complete:local_analyst','1')}catch{}}); const page=await ctx.newPage();
-          page.on('response',async r=>{ if(/screen|checkout|payment/i.test(r.url())) console.log('net',r.status(),r.url().slice(0,160),(await r.text().catch(()=>'')) .slice(0,600)); });
+          let workflowId='';
+          page.on('response',async r=>{ if(/screener\/screens/.test(r.url())){ const b=await r.text().catch(()=> ''); console.log('net',r.status(),r.url(),b.slice(0,800)); try{workflowId=JSON.parse(b).workflowId||workflowId}catch{} } });
           await page.goto(base+'/?tab=stock-screener-v2'); await page.waitForTimeout(3000);
           const run=page.getByRole('button',{name:/^run screen$/i}).first(); await run.waitFor({timeout:60000}); await run.click(); await page.waitForTimeout(3000);
-          const email=page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); console.log('email_visible',await email.isVisible().catch(()=>false)); if(await email.isVisible().catch(()=>false)){ await email.fill('local_analyst@assurance-test.local'); await run.click(); }
-          try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,300)); }
-          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-2500).replace(/\n+/g,' | ')); await browser.close();
+          const email=page.getByLabel(/checkout email/i).or(page.getByPlaceholder(/email/i)).first(); if(await email.isVisible().catch(()=>false)){ await email.fill('local_analyst@assurance-test.local'); await run.click(); }
+          for(let i=0;i<24;i++){ await page.waitForTimeout(15000); const runs=await page.evaluate(async()=>{const r=await fetch('/api/v2/screener/runs'); return {status:r.status,body:(await r.text()).slice(0,3000)}}); console.log('poll_runs',i,runs.status,runs.body); const text=await page.locator('body').innerText(); const m=text.match(/\d[\d,]*\s+scanned/i); console.log('poll_scanned',i,m?m[0]:'none'); if(m) break; if(/FAILURE_|error/i.test(runs.body) && i>3) break; }
+          const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND','workflowId',workflowId); console.log('page_tail',text.slice(-2500).replace(/\n+/g,' | ')); await browser.close();
           JS
           node ./runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt; rm -f ./runscan.mjs
           node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
-          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list --timeout=240000 >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
-          node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
-          docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -40 >>/tmp/key.txt
+          docker compose logs suprahub 2>&1 | grep -iE 'pay-screener|payment|workflow|error|invalid_id|scanned' | tail -120 >>/tmp/key.txt
           docker compose down -v >/dev/null 2>&1
-          { echo '## proof v11 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## proof v12 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
