@@ -12,8 +12,7 @@
  * workflow dispatch's status reads cannot outlive its deadline.
  */
 import { describe, it, expect } from "vitest";
-import { MockSqlStorage } from "./mock-sql";
-import { seedProviderConfigs } from "../src/trading/dataProviders/providerConfigStore";
+import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
 import {
   handleDataProviderRoutes,
   type DataProviderRoutesDeps,
@@ -21,7 +20,7 @@ import {
 } from "../src/server/routes/handlers/dataProviders";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { dispatchFeedJobWorkflow } from "../src/supra/supraflo/core/scheduledTasksPipeline";
-import { boundedPipelineHostStartupLeg } from "../src/agents/scheduled-agent";
+import { boundedPipelineHostStartupLeg } from "../src/supra/supratik/config/host";
 import type { Env } from "../src/types";
 
 const SMALL_BOUNDS = {
@@ -36,12 +35,13 @@ function hangingDispatchDoor(): FeedPipelineDoorLike {
   } as unknown as FeedPipelineDoorLike;
 }
 
-function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesDeps {
-  const sql = new MockSqlStorage();
-  seedProviderConfigs(sql);
+async function makeCtx(door: FeedPipelineDoorLike): Promise<DataProviderRoutesDeps> {
+  const configPort = new InMemoryProviderConfigAdapter();
+  await configPort.seedProviderConfigs();
+  await configPort.seedCapabilityRoutes();
   return {
     env: { ...SMALL_BOUNDS } as unknown as Env,
-    sql,
+    configPort,
     userLogin: "octocat",
     recordAudit: async () => ({ id: "audit-1" }),
     feedDatasetStore: new InMemoryFeedDatasetStore(),
@@ -51,12 +51,20 @@ function makeCtx(door: FeedPipelineDoorLike): DataProviderRoutesDeps {
 
 function callFeedRun(ctx: DataProviderRoutesDeps): Promise<Response> {
   const url = new URL("https://agent.internal/data-providers/alpaca/feed-run");
-  return handleDataProviderRoutes(undefined, undefined, ctx, new Request(url, { method: "POST" }), url, url.pathname, "session-1") as Promise<Response>;
+  return handleDataProviderRoutes(
+    undefined,
+    undefined,
+    ctx,
+    new Request(url, { method: "POST" }),
+    url,
+    url.pathname,
+    "session-1",
+  ) as Promise<Response>;
 }
 
 describe("Feed dispatch settle bound (#6710)", () => {
   it("POST feed-run refuses FEED_DEADLINE_EXCEEDED when the door never settles", async () => {
-    const ctx = makeCtx(hangingDispatchDoor());
+    const ctx = await makeCtx(hangingDispatchDoor());
     const res = await Promise.race([
       callFeedRun(ctx),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 2_000)),
