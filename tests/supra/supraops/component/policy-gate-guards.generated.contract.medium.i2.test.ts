@@ -2183,7 +2183,7 @@ describe("rewritten wrapper", () => {
           PR_BODY:
             "Qunsultant/cfagent#8743\n#CFO-qunso\nProcess documentation impact: none — fixture body text\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: " +
             (opts.generation ?? "behavior — fixture body; no new manual pin/census") +
-            "\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture" +
+            "\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture\nOwning capability: thing supraops\nOwner consultation: #8743\nUse-case: fixture\nUser-journey: fixture\nValue and impact: fixture\nRCA: fixture\nShapes: fixture\nGate: fixture\nProof: fixture\nCensus: fixture\nGrandfather: none" +
             (opts.bodyExtra ?? ""),
           PR_LABELS: "lane:cfo-qunso",
         },
