@@ -534,6 +534,15 @@ describe("buildScorecardHtml", () => {
     expect(collected.deprecated[1]).toMatchObject({ docs: 1, src: 2, tests: 1 });
     expect(collected.doorArtifacts).toEqual({ files: 1, directories: 1 });
     expect(collected.nlqArtifacts.files).toBe(1);
+    expect(collected.nlqArtifacts.directories).toBe(1);
+    expect(collected.deprecated.find((d) => d.term === "merge window")).toMatchObject({
+      docs: 1,
+      src: 0,
+      tests: 0,
+    });
+    expect(collected.deprecated.find((d) => d.term === "grandfathered").pattern).toContain(
+      "grandfather",
+    );
     expect(collected.canonicalTerms).toBe(98);
     expect(collected.openPrsFleet).toBe(2);
     expect(collected.openPrsCloNumbers).toEqual([8027]);

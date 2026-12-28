@@ -73,7 +73,7 @@ export function inWindow(iso, startIso, endIso) {
 const DEPRECATED_TERMS = [
   ["door (retired surface concept)", /\bdoors?\b/gi],
   ["NLQ", /\bnlq\b/gi],
-  ["grandfathered", /\bgrandfathered\b/gi],
+  ["grandfathered", /\bgrandfather\w*/gi],
   ["manual pin", /\bmanual pins?\b/gi],
   ["defineDoor etc.", /\b(?:defineDoor|registerDoors|handDoor)\b/g],
   ["StockHub", /\bstockhub\b/gi],
@@ -105,11 +105,14 @@ function walkFiles(root, relative) {
 }
 function countMatches(root, files, pattern) {
   let count = 0;
+  let matchedFiles = 0;
   for (const file of files) {
     const text = fs.readFileSync(path.join(root, file), "utf8");
-    count += [...text.matchAll(pattern)].length;
+    const matches = [...text.matchAll(pattern)].length;
+    count += matches;
+    if (matches) matchedFiles += 1;
   }
-  return count;
+  return { occurrences: count, files: matchedFiles };
 }
 function parseCapabilities(root) {
   const file = path.join(root, "docs/supra/suprahub.md");
@@ -165,27 +168,64 @@ export function collectDashboard({ repoRoot = process.cwd(), openPrs = [], asOf 
   const srcFiles = walkFiles(root, "src");
   const testFiles = walkFiles(root, "tests");
   const deprecated = DEPRECATED_TERMS.map(([term, pattern]) => {
-    const row = {
+    const docs = countMatches(root, liveDocs, pattern);
+    const src = countMatches(root, srcFiles, pattern);
+    const tests = countMatches(root, testFiles, pattern);
+    return {
       term,
-      docs: countMatches(root, liveDocs, pattern),
-      src: countMatches(root, srcFiles, pattern),
-      tests: countMatches(root, testFiles, pattern),
+      pattern: pattern.source,
+      docs: docs.occurrences,
+      docsFiles: docs.files,
+      src: src.occurrences,
+      srcFiles: src.files,
+      tests: tests.occurrences,
+      testsFiles: tests.files,
     };
-    if (term === "merge window") {
-      row.src = null;
-      row.tests = null;
-    }
-    return row;
   });
-  const doorDirs = new Set(
-    srcFiles.filter((f) => f.includes("/doors/")).map((f) => f.slice(0, f.indexOf("/doors/") + 6)),
-  );
-  const doorFiles = srcFiles.filter((f) => f.includes("/doors/")).length;
+  const deprecatedAdditional = [
+    ["chatbot", /\bchatbots?\b/gi],
+    ["DevOps", /\bDevOps\b/gi],
+  ].map(([term, pattern]) => {
+    const docs = countMatches(root, liveDocs, pattern);
+    const src = countMatches(root, srcFiles, pattern);
+    const tests = countMatches(root, testFiles, pattern);
+    return {
+      term,
+      pattern: pattern.source,
+      docs: docs.occurrences,
+      docsFiles: docs.files,
+      src: src.occurrences,
+      srcFiles: src.files,
+      tests: tests.occurrences,
+      testsFiles: tests.files,
+    };
+  });
+  const doorFileList = srcFiles.filter((f) => /^src\/supra\/[^/]+\/doors\//.test(f));
+  const doorDirs = new Set(doorFileList.map((f) => f.split("/").slice(0, 4).join("/")));
+  const doorFiles = doorFileList.length;
   deprecated[0].note = `${doorDirs.size} directories · ${doorFiles} files in tree`;
-  const nlqFiles = srcFiles.filter((f) => /nlq/i.test(f));
-  const nlqDirs = new Set(nlqFiles.map((f) => path.posix.dirname(f)));
+  const nlqNamedSrc = srcFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
+  const nlqNamedTests = testFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
+  const nlqDirList = [
+    ...new Set(
+      srcFiles
+        .filter((f) => f.split("/").some((part) => /^nlq$/i.test(part)))
+        .map((f) => f.slice(0, f.toLowerCase().indexOf("/nlq/") + 4)),
+    ),
+  ];
+  const nlqFilesUnderDirs = srcFiles.filter((f) =>
+    nlqDirList.some((dir) => f.startsWith(`${dir}/`)),
+  );
+  const nlqUnionSrc = [...new Set([...nlqNamedSrc, ...nlqFilesUnderDirs])];
+  const vendorCounts = VENDOR_TERMS.map(([term, pattern]) => [
+    term,
+    countMatches(root, liveDocs, pattern),
+  ]);
   const vendorMentions = Object.fromEntries(
-    VENDOR_TERMS.map(([term, pattern]) => [term, countMatches(root, liveDocs, pattern)]),
+    vendorCounts.map(([term, count]) => [term, count.occurrences]),
+  );
+  const vendorMentionFiles = Object.fromEntries(
+    vendorCounts.map(([term, count]) => [term, count.files]),
   );
   const terminologyFile = path.join(root, "docs/architecture/foundations/terminology/README.md");
   let canonicalTerms = null;
@@ -199,12 +239,26 @@ export function collectDashboard({ repoRoot = process.cwd(), openPrs = [], asOf 
   );
   return {
     asOf,
-    estate: { docs: docsMd.length, srcFiles: srcFiles.length, testFiles: testFiles.length },
+    estate: {
+      docs: docsMd.length,
+      liveDocs: liveDocs.length,
+      srcFiles: srcFiles.length,
+      testFiles: testFiles.length,
+    },
     canonicalTerms,
     deprecated,
+    deprecatedAdditional,
     vendorMentions,
+    vendorMentionFiles,
     doorArtifacts: { files: doorFiles, directories: doorDirs.size },
-    nlqArtifacts: { files: nlqFiles.length, directories: nlqDirs.size },
+    nlqArtifacts: {
+      files: nlqUnionSrc.length,
+      directories: nlqDirList.length,
+      dirs: nlqDirList.length,
+      filesUnderDirs: nlqFilesUnderDirs.length,
+      namedFilesSrc: nlqNamedSrc.length,
+      namedFilesTests: nlqNamedTests.length,
+    },
     openPrsFleet: openPrs.length,
     openPrsClo: clo.length,
     openPrsCloNumbers: clo.map((pr) => pr.number).filter(Boolean),
