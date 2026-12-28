@@ -162,21 +162,32 @@ and compliance, and cost. Evidence-linked throughout.
 
 ### 6.6 Existing mechanism
 
-The COBIT balanced scorecard definition, its monthly workflow, and its
-collector script are the existing mechanism. OrgHub evolves that one
-mechanism: daily census, monthly scorecard, quarterly OKRs, annual
-assessment, capability and C-suite sections, and archived dated snapshots.
+The COBIT balanced scorecard definition, its workflow, and its modular
+collector/renderer are the one mechanism. Anyone regenerates the exact
+OrgHub Operational Excellence Dashboard format with
+`node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --repo Qunsultant/cfagent --html-dir org-dashboard-archive`
+(GitHub token required for scorecard/open-PR collection; local census and
+ownership are collected from the checkout). The workflow
+`.github/workflows/cobit-scorecard.yml` runs daily for the archive and
+monthly/manual for the scorecard comment, uploading
+`org-dashboard-archive` with immutable dated HTML, snapshot JSON, latest
+`org-dashboard.html`, and `index.html` for daily, monthly, quarterly, and
+annual comparison. The dashboard template lives in
+`scripts/metrics/scorecard/render.mjs`; collection parity lives in
+`scripts/metrics/scorecard/collect.mjs`; the generated contract test is
+produced by `scripts/metrics/scorecard/generate-dashboard-test.mjs`.
 No second dashboard, script, or workflow.
+
 ### 6.7 Model comparison
 
-| Model | Strength | Limit | Use here |
-|---|---|---|---|
-| Balanced Scorecard / COBIT 2019 | Four perspectives mapped to governance objectives; auditable measures | Lagging, governance-heavy | Executive scorecard: [COBIT balanced scorecard](../../operations/cobit-balanced-scorecard.md) |
-| McKinsey Organizational Health Index / 7S | Health practices, alignment of strategy, structure, systems, skills, style, staff, shared values | Survey-based, proprietary benchmarks | Annual organisational-health self-assessment |
-| BCG bionic organisation | Human plus technology, data/AI operating model, agility | Transformation framing, not a measures registry | Capability optimisation and AI/autopilot design review |
-| Deloitte organisation performance / human capital | Workforce, leadership, culture, operating-model diagnostics | Consulting diagnostic, not continuous telemetry | Quarterly C-suite and workforce review |
-| EFQM / Baldrige | Excellence criteria, results plus enablers, external assessment discipline | Periodic assessment burden | Annual excellence assessment |
-| OKR + SLI/SLO/error budget + DORA | Leading, operational, reliability and delivery flow measures | Narrow without governance layer | Daily/weekly operational excellence |
+| Model                                             | Strength                                                                                         | Limit                                           | Use here                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Balanced Scorecard / COBIT 2019                   | Four perspectives mapped to governance objectives; auditable measures                            | Lagging, governance-heavy                       | Executive scorecard: [COBIT balanced scorecard](../../operations/cobit-balanced-scorecard.md) |
+| McKinsey Organizational Health Index / 7S         | Health practices, alignment of strategy, structure, systems, skills, style, staff, shared values | Survey-based, proprietary benchmarks            | Annual organisational-health self-assessment                                                  |
+| BCG bionic organisation                           | Human plus technology, data/AI operating model, agility                                          | Transformation framing, not a measures registry | Capability optimisation and AI/autopilot design review                                        |
+| Deloitte organisation performance / human capital | Workforce, leadership, culture, operating-model diagnostics                                      | Consulting diagnostic, not continuous telemetry | Quarterly C-suite and workforce review                                                        |
+| EFQM / Baldrige                                   | Excellence criteria, results plus enablers, external assessment discipline                       | Periodic assessment burden                      | Annual excellence assessment                                                                  |
+| OKR + SLI/SLO/error budget + DORA                 | Leading, operational, reliability and delivery flow measures                                     | Narrow without governance layer                 | Daily/weekly operational excellence                                                           |
 
 Selection: one layered model, no parallel dashboards. COBIT/Balanced
 Scorecard is the executive frame; McKinsey, BCG, and Deloitte models
@@ -184,4 +195,3 @@ inform annual/quarterly assessment questions; OKR, SLI/SLO, and DORA
 supply leading operational measures. Every adopted measure enters the
 one registry in section 6.3 with owner, formula, source, baseline,
 target, threshold, and archived series.
-

@@ -38,7 +38,6 @@ capability-code PR shrinks the total strictly down until zero.
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
-
 SupraOps owns delivery automation: CI/CD machinery (#8758 slice 3,
 behavior-identical — Policy Gate one module per check (a-aa) under
 `scripts/supraops/verify/policy_gate/checks/` with `registry.py` preserving
@@ -104,6 +103,20 @@ The SupraOps QA generated-tests step executes generated suites
 (drift-checked); Policy Gate check (r) consumes the derived
 manual census and family pairing verdict in CI. One pipeline,
 one gate — no lane-local census, runner, or registry.
+
+## OrgHub dashboard generation and archive (#6195)
+
+SupraOps mechanism, OrgHub/CEO definition: the one modular scorecard
+mechanism (`scripts/metrics/scorecard/governance-scorecard.mjs`,
+`collect.mjs`, `render.mjs`, `core.mjs`) regenerates the exact OrgHub
+Operational Excellence Dashboard format with collected current readings.
+`.github/workflows/cobit-scorecard.yml` archives daily and posts the
+monthly COBIT scorecard, uploading `org-dashboard-archive` (dated
+HTML/JSON, latest `org-dashboard.html`, `index.html`) for daily,
+monthly, quarterly, and annual comparison. The dashboard contract suite
+is generated from the template by
+`scripts/metrics/scorecard/generate-dashboard-test.mjs` and retires the
+flat manual scorecard test; no second dashboard, script, or workflow.
 
 ## Docker workerd optional dependency (#8679)
 
