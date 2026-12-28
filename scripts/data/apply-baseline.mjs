@@ -260,7 +260,12 @@ export function recover(dbFile) {
       if (diffNames.length) { // declarative sync: declared schema wins, differing tables recreated from baseline, idempotent
         const db = open(dbFile);
         try {
-          for (const n of diffNames) db.exec(`DROP TABLE IF EXISTS "${n}"`);
+          db.exec("PRAGMA foreign_keys=OFF");
+          for (const n of diffNames) {
+            db.exec(`DROP VIEW IF EXISTS "${n}"`);
+            db.exec(`DROP INDEX IF EXISTS "${n}"`);
+            db.exec(`DROP TABLE IF EXISTS "${n}"`);
+          }
           for (const e of entries)
             db.exec(readFileSync(path.join(CONFIG.migrationsDir, `${e.tag}.sql`), "utf8"));
         } finally {
