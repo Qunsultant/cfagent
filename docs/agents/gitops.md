@@ -12,7 +12,8 @@ Use this document as a repository policy, for example `docs/engineering/github-a
 
 This policy supports parallel issue work on separate branches. Each PR follows its own checks, merge requirements, and post-merge verification. Explicit dependencies and production activations may require ordering; unrelated work does not wait for another PR’s merge or post-merge checks.
 
----
+***
+
 
 SupraOps phase sections in `docs/supra/supraops.md` are the sole home for phase rules; this file points there and keeps GitHub mechanics only (#8758 slice 5).
 
@@ -41,7 +42,7 @@ Use `main` as the integration branch unless the repository explicitly specifies 
 
 Repository policies cannot override higher-priority security requirements, tool authorization, or required human approvals.
 
----
+***
 
 ## 2. Non-negotiable operating rules
 
@@ -59,12 +60,12 @@ Repository policies cannot override higher-priority security requirements, tool 
 12. Never claim completion without links or recorded evidence.
 13. Never push directly to protected branches.
 14. Every issue and PR MUST include the author's agent hashtag (e.g. #muse, #mubasher, #copilot) for attribution.
-15. Never overwrite another contributor’s work.
-16. Never publish, deploy, merge, delete, or change repository settings without the required authorization.
-17. Every issue title MUST name its SupraHub capability, product, feature, and Build/Optimize/Retire verb in the title itself (§5).
-18. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication (§5).
-19. Every issue MUST name the SupraStack capabilities it uses at runtime, the capabilities it does not use, the workflows it changes, the SupraFlo residency it runs on (default R2 always), and its live-verification plan (non-cloud browser by default, performed autonomously) (§5).
-20. Every change MUST conform to `docs/supra/suprahub.md` (the platform definition): any PR touching a hub, a capability, or the composition names the owning hub and the capability with its Build/Optimize/Retire verb, and states that no existing implementation is duplicated (§5).
+14. Never overwrite another contributor’s work.
+15. Never publish, deploy, merge, delete, or change repository settings without the required authorization.
+16. Every issue title MUST name its SupraHub capability, product, feature, and Build/Optimize/Retire verb in the title itself (§5).
+17. All changes MUST be systematic, systemic, platform-wide, full-stack, and with no loose ends. Every change MUST be defined and implemented once and only once and reused without duplication (§5).
+18. Every issue MUST name the SupraStack capabilities it uses at runtime, the capabilities it does not use, the workflows it changes, the SupraFlo residency it runs on (default R2 always), and its live-verification plan (non-cloud browser by default, performed autonomously) (§5).
+19. Every change MUST conform to `docs/supra/suprahub.md` (the platform definition): any PR touching a hub, a capability, or the composition names the owning hub and the capability with its Build/Optimize/Retire verb, and states that no existing implementation is duplicated (§5).
 
 ### Required issue lifecycle
 
@@ -81,7 +82,7 @@ Ready
 
 “PR opened,” “tests passed locally,” and “merged” are not individually sufficient to declare the issue done.
 
----
+***
 
 ## 3. Authorization and external actions
 
@@ -137,11 +138,9 @@ Every issue MUST also state its SupraHub conformance: the owning hub, the capabi
 
 ```markdown
 ## Agent
-
 #<agent-hashtag>
 
 ## SupraHub title fields
-
 Issue title grammar: `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`
 SupraHub capability:
 Product: SupraHub
@@ -149,9 +148,7 @@ Feature:
 Verb:
 
 ## Type
-
 Type selection + label (check one; the selected type and label must match. The issue title uses the SupraHub grammar above, not a type prefix):
-
 - [ ] Enterprise Architecture + `ent-arch` (+ `architecture`): cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked)
 - [ ] Bug + `bug`: defect in shipped behavior
 - [ ] Enhancement + `enhancement`: new or improved capability
@@ -160,31 +157,24 @@ Type selection + label (check one; the selected type and label must match. The i
 - [ ] Task (`lane:<lane>` label still required)
 
 ## Size
-
 Estimate the work, not the importance. Pick one.
-
 - [ ] Small — one focused change, one PR, no migration, no cross-surface coordination
 - [ ] Medium — several files or one migration, one PR, coordination with one other surface or lane
 - [ ] Large — multi-slice work, migrations, or cross-lane coordination; split into smaller issues (each one-PR-sized) — a sub-issue's work never spans multiple PRs (gitops §5, issue #4072)
 
 ## Priority
-
 How urgent this is, not how big it is. Pick one.
-
 - [ ] Low — nice to have; no deadline, deferrable without user impact
 - [ ] Medium — needed for a planned milestone; short deferral acceptable
 - [ ] High — blocks users, a release, or another lane's work; needs prompt attention
 
 ## Problem
-
 What is wrong or missing?
 
 ## Outcome
-
 What observable result is required?
 
 ## User journey
-
 Use-case:
 User-journey:
 Journey (which user journey this change serves):
@@ -192,67 +182,58 @@ User (who the user is):
 How value surfaces in UX (what the user sees/does differently):
 
 Journey impact — REQUIRED before/after statement (an issue without it is incomplete):
-
 - Journey today (how it works now, before this change):
 - Journey after this change (how it works once this lands):
 - What the user sees/does differently (be specific; where the change touches navigation, name the nav/preset states — which items appear/disappear, which preset is active, what an empty selection shows):
 
 ### SupraStack capabilities for this use-case and user-journey
-
 List every SupraStack capability built/optimized/retired for this use-case and user-journey. Each capability carries its own verb.
 
-| Capability | Verb                      | Role in this use-case / user-journey |
-| ---------- | ------------------------- | ------------------------------------ |
-|            | Build / Optimize / Retire |                                      |
+| Capability | Verb | Role in this use-case / user-journey |
+|---|---|---|
+|  | Build / Optimize / Retire |  |
 
 ### SupraStack capabilities used at runtime (REQUIRED)
-
 List every SupraStack capability this change uses when it runs, each with its role in this use-case / user-journey. A capability the run does not exercise belongs in the not-used list below, not here.
 
 | Capability | Role in this use-case / user-journey |
-| ---------- | ------------------------------------ |
-|            |                                      |
+|---|---|
+|  |  |
 
 ### SupraStack capabilities NOT used at runtime (REQUIRED)
-
 List every SupraStack capability this change does NOT use when it runs, each with a reason. A capability listed here must not appear in the used list above.
 
 | Capability | Reason not used |
-| ---------- | --------------- |
-|            |                 |
+|---|---|
+|  |  |
 
 ### Workflows changed (REQUIRED)
-
 Name every workflow this change touches: job families / job specs, and the SupraFlo residency each runs on.
 
 | Workflow / job family | Job spec | Residency |
-| --------------------- | -------- | --------- |
-|                       |          |           |
+|---|---|---|
+|  |  |  |
 
 ### Residency (REQUIRED)
-
 Which SupraFlo residency does this change run on? Residency: R2 (default R2 always). Any other residency needs a named reason.
 
 Residency:
 
 ### Live-verification plan (REQUIRED)
-
 How this change will be verified live: the production surfaces, with expected-versus-actual counts where counts apply. Verification runs in the non-cloud browser by default, performed autonomously.
 
 | Surface | Expected | Actual (fill after the run) |
-| ------- | -------- | --------------------------- |
-|         |          |                             |
+|---|---|---|
+|  |  |  |
 
 ### SupraHub conformance (REQUIRED)
-
 Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning hub, the capability and its verb, and state that no existing implementation is duplicated.
 
-| Owning hub | Capability | Verb                      | No existing implementation duplicated (yes + evidence / no + reason) |
-| ---------- | ---------- | ------------------------- | -------------------------------------------------------------------- |
-|            |            | Build / Optimize / Retire |                                                                      |
+| Owning hub | Capability | Verb | No existing implementation duplicated (yes + evidence / no + reason) |
+|---|---|---|---|
+|  |  | Build / Optimize / Retire |  |
 
 ## Existing / similar issues (required — search BEFORE creating)
-
 - [ ] I searched existing issues (open and closed) for the same or similar work before creating this issue.
 - Same or similar issues found (reference each by number; state whether it already covers this work, only overlaps it, or is distinct):
   - #NNNN — <title> — <covers / overlaps / distinct because …>
@@ -261,7 +242,6 @@ Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning 
 - If an existing issue already covers this work, do NOT create a duplicate — comment on that issue instead. A new issue is justified only when no existing issue covers it, or when the difference is stated above. (Record confirmed relationships under Related issues below.)
 
 ## Reuse class (required — pick one; definitions: gitops §7 "Reuse before you build")
-
 - [ ] Reuse — this issue delivers its outcome using an existing mechanism as it stands (call it, route to it, expose its existing read path, remove a fallback branch). No behaviour change.
 - [ ] Enhancement — this issue delivers its outcome by extending or changing an existing mechanism's behaviour (new fields, branches, parameters, or a surface on something that already exists). State the §7 sub-kind: enhance / optimize / consolidate.
 - [ ] New — this issue builds a mechanism or behaviour with no existing counterpart (new store, workflow, endpoint, surface, or mode). Last option.
@@ -270,7 +250,6 @@ Work conforms to `docs/supra/suprahub.md` (gitops §2 rule 19). Name the owning 
 - Search confirming nothing exists (for New: terms + what was checked; or "n/a"):
 
 ## SupraOne identification (required — every issue, from 2026-12-23)
-
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
@@ -279,131 +258,125 @@ Evidence record: <deprecation-process §10 record, required for deprecate/archiv
 Model: `docs/supra/supraone.md` — Create on reuse proof, Survivor on evidence, Deprecate on proof better-or-equivalent, Archive on evidence.
 
 ## Related issues
-
 Parent epic:
 Blocks / Blocked by:
 Related:
 Supersedes:
 
 ## Scope
-
 Included:
 Excluded:
 Scope discipline: every item excluded from this issue gets its own sub-issue under this issue, created at the time it is identified and linked under Related issues — never left as a follow-up note, TODO, or 'future work' line. An excluded item with no sub-issue is a review finding. Title it `[Out-of-Scope] <thing>` (issue #4099): anything this work identifies as out of scope, or as not considered, gets its own sub-issue under the relevant parent with that title, a one-line reason it is out of scope, and a link to the work that surfaced it.
 
 ## Surface checklist (REQUIRED — every line answered)
-
 Mark every surface Touched with evidence or Not-applicable with a reason. An unanswered surface makes the issue incomplete.
 
-| Surface     | Touched / not-applicable | Evidence or reason |
-| ----------- | ------------------------ | ------------------ |
-| UX          |                          |                    |
-| API         |                          |                    |
-| MCP         |                          |                    |
-| Chat        |                          |                    |
-| Schedule    |                          |                    |
-| Residencies |                          |                    |
-| Doors       |                          |                    |
+| Surface | Touched / not-applicable | Evidence or reason |
+|---|---|---|
+| UX |  |  |
+| API |  |  |
+| MCP |  |  |
+| Chat |  |  |
+| Schedule |  |  |
+| Residencies |  |  |
+| Doors |  |  |
 
 ## Systemic check (REQUIRED)
-
 Existing machinery reused/enhanced:
 Census/pin (the census or pin that keeps this change converged, or the new pin added in this PR):
 
 ## Loose-ends register (REQUIRED)
-
 List every out-of-scope or not-considered item with its filed `[Out-of-Scope]` sub-issue link, or write None. §15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link.
 
 ## Full-stack coverage (architecture-first — REQUIRED)
 
 Architecture first: one row per architecture layer, then the 15-factors mapped to that layer, then the full-stack areas mapped to that layer, then the platforms that layer enables. Layer rows, factor mappings, and full-stack mappings are fixed — do not edit them. Fill the Platforms column from the Domain table below, starting from the owning platform shown, and fill Status per row. A trailing `+` means: add the domain platform(s) this change affects. An unanswered row makes the issue incomplete. Factor numbers follow `docs/architecture/enterprise/ADD.md` §10.1 (fifteen-factor formulation): 1 One codebase, 2 API first, 3 Dependency management, 4 Design/build/release/run, 5 Configuration/credentials/code, 6 Logs, 7 Disposability, 8 Backing services, 9 Environment parity, 10 Administrative processes, 11 Port binding, 12 Stateless processes, 13 Concurrency, 14 Telemetry, 15 Authentication/authorization.
 
-| Row  | Architecture layer   | 15-factor(s)                             | Full-stack area(s)     | Platform(s) enabled (fill from the Domain table; owning platform shown) | Status / evidence (Done + evidence, or N/A + reason) |
-| ---- | -------------------- | ---------------------------------------- | ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------- |
-| L-1  | UX                   | 2, 9                                     | FS-1                   | D-6 CPO Product and experience (owning) +                               |                                                      |
-| L-2  | Product architecture | 1, 2, 3, 7, 9, 12, 13                    | FS-1, FS-3             | D-6 CPO Product and experience; D-8 +                                   |                                                      |
-| L-3  | Application          | 1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15 | FS-2, FS-3, FS-4, FS-7 | D-8 CTO Technology and engineering (owning); D-10, D-16, D-18 +         |                                                      |
-| L-4  | Data/storage         | 5, 8, 12                                 | FS-6                   | D-9 CDO Data and knowledge (owning) +                                   |                                                      |
-| L-5  | Infrastructure       | 4, 5, 8, 9, 12, 14                       | FS-6, FS-8             | D-9 CDO Data and knowledge; D-7, D-8 +                                  |                                                      |
-| L-6  | Network              | 2, 11, 15                                | FS-4                   | D-8 CTO Technology and engineering (owning) +                           |                                                      |
-| L-7  | Integration          | 2, 7, 8, 10, 11, 13, 14, 15              | FS-4, FS-5, FS-7       | D-8 CTO Technology and engineering; D-10 +                              |                                                      |
-| L-8  | Security             | 5, 6, 14, 15                             | FS-2                   | D-16 CISO Security and trust; D-18, D-8                                 |                                                      |
-| L-9  | Observability        | 4, 5, 6, 9, 14, 15                       | FS-2, FS-8             | D-16 CISO Security and trust; D-18, D-8, D-7                            |                                                      |
-| L-10 | Error-reporting      | 5, 6, 14, 15                             | FS-2                   | D-16 CISO Security and trust; D-18, D-8                                 |                                                      |
-| L-11 | Agentic              | 2, 7, 8, 10, 13, 14, 15                  | FS-5, FS-7             | D-10 CAIO AI, agent, and improvement (owning); D-8 +                    |                                                      |
+| Row | Architecture layer | 15-factor(s) | Full-stack area(s) | Platform(s) enabled (fill from the Domain table; owning platform shown) | Status / evidence (Done + evidence, or N/A + reason) |
+|---|---|---|---|---|---|
+| L-1 | UX | 2, 9 | FS-1 | D-6 CPO Product and experience (owning) + | |
+| L-2 | Product architecture | 1, 2, 3, 7, 9, 12, 13 | FS-1, FS-3 | D-6 CPO Product and experience; D-8 + | |
+| L-3 | Application | 1, 2, 3, 5, 6, 7, 10, 11, 12, 13, 14, 15 | FS-2, FS-3, FS-4, FS-7 | D-8 CTO Technology and engineering (owning); D-10, D-16, D-18 + | |
+| L-4 | Data/storage | 5, 8, 12 | FS-6 | D-9 CDO Data and knowledge (owning) + | |
+| L-5 | Infrastructure | 4, 5, 8, 9, 12, 14 | FS-6, FS-8 | D-9 CDO Data and knowledge; D-7, D-8 + | |
+| L-6 | Network | 2, 11, 15 | FS-4 | D-8 CTO Technology and engineering (owning) + | |
+| L-7 | Integration | 2, 7, 8, 10, 11, 13, 14, 15 | FS-4, FS-5, FS-7 | D-8 CTO Technology and engineering; D-10 + | |
+| L-8 | Security | 5, 6, 14, 15 | FS-2 | D-16 CISO Security and trust; D-18, D-8 | |
+| L-9 | Observability | 4, 5, 6, 9, 14, 15 | FS-2, FS-8 | D-16 CISO Security and trust; D-18, D-8, D-7 | |
+| L-10 | Error-reporting | 5, 6, 14, 15 | FS-2 | D-16 CISO Security and trust; D-18, D-8 | |
+| L-11 | Agentic | 2, 7, 8, 10, 13, 14, 15 | FS-5, FS-7 | D-10 CAIO AI, agent, and improvement (owning); D-8 + | |
 
 ### Full-stack area sub-issues (one per area — REQUIRED)
 
 Title each sub-issue `[Full-stack] <area>`. The parent closes only when every area sub-issue is closed. FS-2's scope is the `docs/architecture/enterprise/ADD-guidelines.md` AOP definition (Exception Handling, Coded Messages, Logging, Externalized Configuration, Security, Transaction Management).
 
-| Area                                                                                                                    | Sub-issue | Status | Evidence |
-| ----------------------------------------------------------------------------------------------------------------------- | --------- | ------ | -------- |
-| FS-1 UX-URL (deployed page/route, UX-architecture conformance)                                                          |           |        |          |
-| FS-2 AOP compliance (transactions, security, exceptions, coded messages, logging, error reporting, externalized config) |           |        |          |
-| FS-3 Services (reused/created)                                                                                          |           |        |          |
-| FS-4 API endpoints                                                                                                      |           |        |          |
-| FS-5 MCP endpoints                                                                                                      |           |        |          |
-| FS-6 Data layer (D1/DO, Vectorize, R2, AI search)                                                                       |           |        |          |
-| FS-7 Agentic capabilities (channels, tools, schedules, workflows, copilots/autopilot)                                   |           |        |          |
-| FS-8 Release & operations (build/release/run, rollout/rollback)                                                         |           |        |          |
+| Area | Sub-issue | Status | Evidence |
+|---|---|---|---|
+| FS-1 UX-URL (deployed page/route, UX-architecture conformance) | | | |
+| FS-2 AOP compliance (transactions, security, exceptions, coded messages, logging, error reporting, externalized config) | | | |
+| FS-3 Services (reused/created) | | | |
+| FS-4 API endpoints | | | |
+| FS-5 MCP endpoints | | | |
+| FS-6 Data layer (D1/DO, Vectorize, R2, AI search) | | | |
+| FS-7 Agentic capabilities (channels, tools, schedules, workflows, copilots/autopilot) | | | |
+| FS-8 Release & operations (build/release/run, rollout/rollback) | | | |
 
 ### Domain declaration (REQUIRED — name every domain the change touches; platform names verbatim from `docs/supra/hubs/README.md` §1–§2)
 
-| ID   | Domain / platform                                     | Applies to this change? (yes + note / no) |
-| ---- | ----------------------------------------------------- | ----------------------------------------- |
-| D-1  | Research                                              |                                           |
-| D-2  | Trading                                               |                                           |
-| D-3  | Payment                                               |                                           |
-| D-4  | CEO — Organization and strategy platform              |                                           |
-| D-5  | CBO — Business architecture and commercial platform   |                                           |
-| D-6  | CPO — Product and experience platform                 |                                           |
-| D-7  | COO — Operations and service-delivery platform        |                                           |
-| D-8  | CTO — Technology and engineering platform             |                                           |
-| D-9  | CDO — Data and knowledge platform                     |                                           |
-| D-10 | CAIO — AI, agent, and improvement platform            |                                           |
-| D-11 | CFO — Finance and capital platform                    |                                           |
-| D-12 | CLO — Legal and obligation platform                   |                                           |
-| D-13 | CIO — Investment and portfolio platform               |                                           |
-| D-14 | Chief Research Officer — Research platform            |                                           |
-| D-15 | CRO — Enterprise, investment, and model-risk platform |                                           |
-| D-16 | CISO — Security and trust platform                    |                                           |
-| D-17 | CCO — Compliance and market-integrity platform        |                                           |
-| D-18 | CQO — Independent assurance platform                  |                                           |
-| D-19 | Workforce — Human–agent workforce platform            |                                           |
-| D-20 | Channels (name the channel)                           |                                           |
-| D-21 | Other platform capability (name it)                   |                                           |
+| ID | Domain / platform | Applies to this change? (yes + note / no) |
+|---|---|---|
+| D-1 | Research | |
+| D-2 | Trading | |
+| D-3 | Payment | |
+| D-4 | CEO — Organization and strategy platform | |
+| D-5 | CBO — Business architecture and commercial platform | |
+| D-6 | CPO — Product and experience platform | |
+| D-7 | COO — Operations and service-delivery platform | |
+| D-8 | CTO — Technology and engineering platform | |
+| D-9 | CDO — Data and knowledge platform | |
+| D-10 | CAIO — AI, agent, and improvement platform | |
+| D-11 | CFO — Finance and capital platform | |
+| D-12 | CLO — Legal and obligation platform | |
+| D-13 | CIO — Investment and portfolio platform | |
+| D-14 | Chief Research Officer — Research platform | |
+| D-15 | CRO — Enterprise, investment, and model-risk platform | |
+| D-16 | CISO — Security and trust platform | |
+| D-17 | CCO — Compliance and market-integrity platform | |
+| D-18 | CQO — Independent assurance platform | |
+| D-19 | Workforce — Human–agent workforce platform | |
+| D-20 | Channels (name the channel) | |
+| D-21 | Other platform capability (name it) | |
 
 ### Multi-dimensional enablement (REQUIRED — answer every line)
 
 For each dimension state Enabled (this change adds it), Preserved (the change keeps it working, with evidence), or N/A (reason). A change must not silently narrow the platform to one provider, one broker, one user, one tenant, or one transaction at a time — any narrowing is a stated, reviewed decision recorded on the dimension's line, never an accident of implementation.
 
-| ID   | Dimension                      | Answer |
-| ---- | ------------------------------ | ------ |
-| M-1  | Multi-data-provider            |        |
-| M-2  | Multi-broker                   |        |
-| M-3  | Multi-user                     |        |
-| M-4  | Multi-tenant                   |        |
-| M-5  | Multi-transaction              |        |
-| M-6  | Concurrency                    |        |
-| M-7  | Parallelism                    |        |
-| M-8  | Multi-asset-class              |        |
-| M-9  | Multi-channel                  |        |
-| M-10 | Multi-environment (paper/live) |        |
+| ID | Dimension | Answer |
+|---|---|---|
+| M-1 | Multi-data-provider | |
+| M-2 | Multi-broker | |
+| M-3 | Multi-user | |
+| M-4 | Multi-tenant | |
+| M-5 | Multi-transaction | |
+| M-6 | Concurrency | |
+| M-7 | Parallelism | |
+| M-8 | Multi-asset-class | |
+| M-9 | Multi-channel | |
+| M-10 | Multi-environment (paper/live) | |
 
 ### Coverage rules (fixed — do not edit)
 
-| ID  | Rule                                                                                                                                                                                                                                                                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R-1 | Full coverage is the default: every layer row is implemented, evidenced through its full-stack areas' sub-issues, or recorded N/A with a reason; every full-stack area is Done with evidence or N/A with a reason. Unanswered = incomplete.                                                                   |
-| R-2 | One sub-issue per full-stack area (see the ledger above). An N/A area's sub-issue closes with the N/A reason recorded.                                                                                                                                                                                        |
-| R-3 | Platforms column: fill per layer row from the Domain table. Implemented rows name at least one platform; an empty cell on an implemented row is incomplete.                                                                                                                                                   |
-| R-4 | Consistency: every platform named in the Domain declaration appears in at least one Platforms cell, and every platform in a Platforms cell is named in the Domain declaration or justified on the row.                                                                                                        |
-| R-5 | No forced mappings: a layer row maps only to factors, areas, and platforms that genuinely apply.                                                                                                                                                                                                              |
-| R-6 | Scope discipline (#4099): every excluded item gets its own sub-issue, created when identified — never a follow-up note, TODO, or 'future work' line.                                                                                                                                                          |
+| ID | Rule |
+|---|---|
+| R-1 | Full coverage is the default: every layer row is implemented, evidenced through its full-stack areas' sub-issues, or recorded N/A with a reason; every full-stack area is Done with evidence or N/A with a reason. Unanswered = incomplete. |
+| R-2 | One sub-issue per full-stack area (see the ledger above). An N/A area's sub-issue closes with the N/A reason recorded. |
+| R-3 | Platforms column: fill per layer row from the Domain table. Implemented rows name at least one platform; an empty cell on an implemented row is incomplete. |
+| R-4 | Consistency: every platform named in the Domain declaration appears in at least one Platforms cell, and every platform in a Platforms cell is named in the Domain declaration or justified on the row. |
+| R-5 | No forced mappings: a layer row maps only to factors, areas, and platforms that genuinely apply. |
+| R-6 | Scope discipline (#4099): every excluded item gets its own sub-issue, created when identified — never a follow-up note, TODO, or 'future work' line. |
 | R-7 | Scoped issues: an issue may be scoped to specific layer(s)/area(s) — state the scope in the Domain declaration and the table — but every out-of-scope full-stack area then gets its own `[Full-stack] <area>` sub-issue. N/A is reserved for areas that genuinely do not apply at all; scoped-out is not N/A. |
 
 ## Acceptance criteria
-
 - [ ] Observable, testable criterion
 - [ ] Failure/recovery criterion
 - [ ] Relevant regression criterion
@@ -411,25 +384,21 @@ For each dimension state Enabled (this change adds it), Preserved (the change ke
 ## Test plan
 
 ## Dependencies (for prioritization — the ordering record; Parallelism states whether this issue can start)
-
 Blocking — this issue cannot start (or cannot merge) until these land. Each entry states the dependency's state and what it unblocks. A blocked slice names its unblocker here and states what is blocked; never work around a dependency (no parallel re-implementation, no silent fallback). If a dependency's state changes, update this section in the same PR that discovers it. A cross-lane need is a blocking dependency on that lane's separately created and assigned issue — link it here, do not fold their work into this issue.
-
 - [ ] #NNNN — <title> — state: open / merged / blocked — unblocks: <what this issue needs from it>
 - (None — write "None" if there are no blocking dependencies.)
-  Related — linked work that is not blocking (parent, sub-issue, adjacent):
+Related — linked work that is not blocking (parent, sub-issue, adjacent):
 - #NNNN — <title> — <role>
-  Blocked by this issue — work waiting on this issue (reverse dependencies, if any):
+Blocked by this issue — work waiting on this issue (reverse dependencies, if any):
 - #NNNN — <title>
 - (None — write "None" if nothing waits on this issue.)
 
 ## Parallelism (issue #4070)
-
 Parallel or Serial:
 Depends on: see ## Dependencies (Blocking) — the list lives there, not here; do not duplicate it.
 Conflicts with (shared files/surfaces, or none):
 
 ## Change management (expected)
-
 Expected impact:
 Migration and data impact:
 Rollout plan:
@@ -437,7 +406,6 @@ Rollback plan:
 Communication:
 
 ## Conformance (no drift — docs/compliance)
-
 No UX drift, no architecture drift, no rework, no regression — reuse is mandatory.
 UX surfaces touched + primitives/tokens used (or none):
 Architecture surfaces touched + patterns/boundaries/ADRs followed (or none):
@@ -446,9 +414,7 @@ Rework justification (if rebuilding an existing capability, why — otherwise no
 Regression risk + pins preserving existing behavior:
 
 ### Per-doc conformance checklist (REQUIRED — answer every line; an unanswered line makes the issue incomplete)
-
 For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
-
 - [ ] `docs/supra/hubs/README.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/enterprise/ADD.md` — applies (evidence: ) / N/A (reason: )
 - [ ] `docs/architecture/standards/standards.md` — applies (evidence: ) / N/A (reason: )
@@ -458,7 +424,6 @@ For each doc, write `applies (evidence: …)` or `N/A (reason: …)`:
 - [ ] `docs/architecture/domains/UX/ux-architecture.md` — applies (evidence: ) / N/A (reason: )
 
 ## Agentic design (docs/agents)
-
 Allocation is a decision, not a default — do NOT turn every service into an agent.
 Capability allocation (agent judgment vs deterministic service/tool, and why the agent earns its cost):
 Coordinator / delegation path + evaluator (independent criteria):
@@ -467,9 +432,7 @@ Adaptive policies + budgets (explicit, recorded; never-list compliance):
 Deterministic rules kept in code (calculations, risk limits, authorization, accounting, schema validation — never in a model loop):
 
 ## Engineering standards
-
 All development on this issue must follow:
-
 - SOLID principles
 - GoF design patterns
 - GRASP patterns
@@ -477,7 +440,6 @@ All development on this issue must follow:
 - Design thinking — start from the user journey and UX: name the journey this change serves and how its value surfaces in UX
 
 ## Standing guardrails
-
 - TDD (gitops §7): every behavior change updates its pin tests in the same PR
 - No silent nulls, no lazy fallbacks — fix root causes
 - User-facing messages carry business errors, not technical errors; technical detail stays in logs
@@ -489,7 +451,6 @@ All development on this issue must follow:
 - Never place or cancel a trade/order without explicit confirmation
 
 ## Completion report (gitops §15 — fill on close; the single document for this issue)
-
 - Issue / Pull request / Integration (merged, target, resulting commit):
 - Implementation (key decisions, alternatives, scope exclusions):
 - Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
@@ -519,16 +480,15 @@ All development on this issue must follow:
 
 Every issue title MUST use the SupraHub grammar `[SupraHub: <SupraStack capability>][Product: <product>][Feature: <feature>] <Build|Optimize|Retire> …`. Capability, product, feature, and verb MUST all appear in the title itself. The body MUST mirror the same four fields as literal lines. Capability names are validated against `docs/supra/supralab.md`; product and feature names are validated against SupraReg. The product is SupraHub; cfagent is the repository name only and MUST never appear as the Product value — Policy Gate check (x) rejects it in PR title/body. The work type is selected in the body's Type section, and the matching label is applied at creation. Convention is enforced by review and by the template-conformance pin; Policy Gate check (x) rejects Product: cfagent in PR title/body; cfagent is the repository name only, the product is SupraHub.
 
-| Type selection          | Labels                     | Meaning                                                                                                 |
-| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Type selection | Labels | Meaning |
+|---|---|---|
 | Enterprise Architecture | `ent-arch`, `architecture` | Cross-cutting architecture decision, standard, pattern, or governance item (usually epic or ADR-linked) |
-| Bug                     | `bug`                      | Defect in shipped behavior                                                                              |
-| Enhancement             | `enhancement`              | New or improved capability                                                                              |
-| Fix                     | `fix`                      | Planned correction (non-urgent)                                                                         |
-| Hotfix                  | `hotfix`                   | Urgent production fix (emergency rules §18.2 still apply)                                               |
+| Bug | `bug` | Defect in shipped behavior |
+| Enhancement | `enhancement` | New or improved capability |
+| Fix | `fix` | Planned correction (non-urgent) |
+| Hotfix | `hotfix` | Urgent production fix (emergency rules §18.2 still apply) |
 
 Rules:
-
 - The selected type and the type label must match; a mismatch is a review finding, fixed before merge. The title's SupraHub capability, product, feature, and verb MUST match the body's literal mirror lines; a mismatch is also a review finding.
 - Every issue also carries its `lane:<lane>` label (see Required issue metadata) — the type label does not replace the lane label.
 - Related issues are recorded in the `## Related issues` body section with roles, not as a bare list: Parent epic, Blocks / Blocked by, Related, Supersedes. A related issue with no recorded role is invisible to sequencing (see Required issue metadata). Body recording is in addition to, never instead of, the required GitHub sub-issue relationship (see "Related work MUST be GitHub sub-issues" below): a body link alone does not satisfy the relationship requirement.
@@ -665,7 +625,7 @@ Splitting further is not free: each extra PR costs a full CI cycle, and
 — because every lane shares the same pinned counters — a fresh round of
 pin edits that collides with whatever the other lanes merged meanwhile.
 Making slices smaller is not a virtue when they are entangled; the
-small-slice rule below exists to cut _merge cycles_, never to inflate
+small-slice rule below exists to cut *merge cycles*, never to inflate
 them.
 
 Corollary for pins: a test that asserts a **size** (a catalog length, a
@@ -712,7 +672,7 @@ separate PRs.
    finalized; the epic still closes only when every sub-issue is closed,
    with a §15 report covering the whole outcome.
 
----
+***
 
 ### Architecture decision records (issue #1309)
 
@@ -794,7 +754,7 @@ Check for:
 - Unexpected workflow modifications.
 - Script paths: a script under `scripts/` resolves repository paths from its own location (`import.meta.url` / `__file__` / `$PSScriptRoot`), never from the caller's working directory; only explicit path arguments stay caller-relative (#8829).
 
----
+***
 
 ## 9. Pull-request requirements
 
@@ -808,11 +768,9 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ```markdown
 ## Agent
-
 #<agent-hashtag>
 
 ## SupraHub title fields
-
 SupraHub capability:
 Product: SupraHub
 Feature:
@@ -821,11 +779,9 @@ Use-case:
 User-journey:
 
 ## Summary
-
 What changed and why?
 
 ## Type
-
 - [ ] Bug fix (`bug`)
 - [ ] Enhancement (`enhancement`)
 - [ ] Fix (`fix`)
@@ -834,24 +790,20 @@ What changed and why?
 - [ ] Docs / Chore (no type label required)
 
 ## Linked issue
-
 OpenAIMP/cfagent#<number> (add a closing keyword only when this PR fully resolves the issue)
 
 ## Related issues
-
 Parent epic:
 Blocks / Blocked by:
 Related:
 Supersedes:
 
 ## Full report
-
 The full report for this PR — implementation, test evidence, change management, value and impact, risk, delivery, and release — lives in the linked issue's completion report (gitops §15). This PR body is a pointer, not a second record.
 
 This PR completes its linked issue in full (issue #4072: one sub-issue = one PR). If the issue's work does not fit this PR, split the issue first — do not split the work across PRs.
 
 ## Checklist
-
 - [ ] Required checks green on the current merge with `main`
 - [ ] Pins my change alters are updated in this PR (gitops §7)
 - [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
@@ -869,7 +821,6 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
-
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
 - [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
@@ -881,57 +832,44 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist
-
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
-
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
-
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
 
 ## Full-stack proof
-
 Full-stack proof: <verification evidence for every touched surface>
 
 ## Live verification
-
 Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
 
 ## Process documentation impact
-
 Process documentation impact: <none, or what process docs this PR changes>
 
 ## Relevant documents
-
 Owning capability: <supraX — one owner; doc-sync model docs/supra/supraops.md>
 Doc-sync no-change: <path|plan|way — reason, per owning doc not in diff>
 Relevant documents: <actually relevant docs updated in this PR, docs/…md paths | none beyond owning — reason>
 
 ## Out of scope
-
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
 ## Reuse class
-
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
 
 ## Generation
-
 Generation: <generated — derived from the one definition, evidence named | behavior — generation does not cover this surface, reason named | not-applicable — reason>; no new manual pin/census
 
 ## Decision documentation
-
 Decision documentation: <docs/…md updated in this PR recording the decision | none — reason no decision was made>
 
 ## Dependencies
-
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
 
 ## SupraOne identification (required — every issue, from 2026-12-23)
-
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
@@ -985,7 +923,7 @@ The unit of this rule is the ISSUE, not the epic (§2 rule 5: one PR per issue):
 - Stacked PRs (base on a non-main branch) register ZERO CI checks — workflows are main-scoped — and that is not a failure. A stacked PR MUST state its base, its merge order, and that its gate runs only after retargeting to main; the author retargets, re-gates, and only then is it mergeable.
 - A large-but-logical PR stays reviewable by organization, not by splitting the logical set: organize it as phase-grouped commits with a file-group map in the PR body (how the 88-file #1289 stays reviewable). §5's "reviewable in one pass" test is satisfied by commit grouping, not by breaking the set apart.
 
----
+***
 
 ## 10. CI/CD: stop-the-line policy
 
@@ -993,16 +931,16 @@ The unit of this rule is the ISSUE, not the epic (§2 rule 5: one PR per issue):
 
 Configure checks appropriate to the repository:
 
-| Area         | Examples                                             |
-| ------------ | ---------------------------------------------------- |
-| Code quality | Formatting, linting, type checking                   |
-| Behavior     | Unit, integration, end-to-end tests                  |
-| Build        | Production build and packaging                       |
-| Security     | Secret scanning, dependency and code analysis        |
-| Supply chain | Lockfile integrity, artifact provenance              |
-| Product      | Accessibility and contract checks                    |
-| AI           | Versioned evaluation suite                           |
-| Delivery     | Preview/staging smoke tests and migration validation |
+| Area | Examples |
+|---|---|
+| Code quality | Formatting, linting, type checking |
+| Behavior | Unit, integration, end-to-end tests |
+| Build | Production build and packaging |
+| Security | Secret scanning, dependency and code analysis |
+| Supply chain | Lockfile integrity, artifact provenance |
+| Product | Accessibility and contract checks |
+| AI | Versioned evaluation suite |
+| Delivery | Preview/staging smoke tests and migration validation |
 
 Required check names and triggering conditions must be stable and intentional.
 
@@ -1089,7 +1027,7 @@ If production promotion requires separate release approval, verify the pipeline 
 
 A failed required deployment remains blocking; an intentional, documented approval wait is a different state.
 
----
+***
 
 ## 11. Merge policy and parallel execution
 
@@ -1242,7 +1180,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
      as `obsolete-import` (any absent symbol trips the gate, incl.
      checkout/monetization/cfpay/paid/charge paths), the proposer must
      be authenticated by their own `Obsolete-Proposal: path=…
-equivalence=…` comment (free-text `proposed-by=` proves nothing),
+     equivalence=…` comment (free-text `proposed-by=` proves nothing),
      census keys are full parsed keys (tuple both elements, count
      assertions keyed by site+matcher, substring never matches),
      same-site anchors must be adjacent to the delta and unique, and
@@ -1323,7 +1261,7 @@ equivalence=…` comment (free-text `proposed-by=` proves nothing),
 
 Never force-merge a colliding duplicate, and never leave a PR open and unexplained once its change is on `main`. Conversely, never blindly close a PR with unmerged code. A dangling PR misstates the state of the work, but a lost delta discards engineering value.
 
----
+***
 
 ## 12. Release management
 
@@ -1456,7 +1394,7 @@ Hotfixes still require:
 
 Emergency exceptions require named human authorization and subsequent review. Agents must not declare their own emergency bypass.
 
----
+***
 
 ## 13. Workflow and supply-chain security
 
@@ -1482,7 +1420,7 @@ Agents MUST NOT:
 
 Workflow changes are security-sensitive and require appropriate review.
 
----
+***
 
 ## 14. Collaboration and exception handling
 
@@ -1501,7 +1439,6 @@ delivery mechanics.
 
 ```markdown
 ## Completion report (gitops §15 — fill on close; the single document for this issue)
-
 - Issue / Pull request / Integration (merged, target, resulting commit):
 - Implementation (key decisions, alternatives, scope exclusions):
 - Reuse class (as filed, or as changed with reason — reuse / enhancement / new + evidence):
@@ -1542,7 +1479,7 @@ The Risks and limitations section MUST state known test-coverage gaps for the ch
 
 Unposted-§15 ledger (issue #4077): a single ledger (a docs file) lists every unposted §15 with its draft location and the approval still needed, updated when a §15 is posted. An unposted §15 is a visible open item, not a forgotten draft. Posting still needs separate user approval — the ledger tracks, it does not post.
 
----
+***
 
 ## 16. Agent execution checklist
 
@@ -1670,7 +1607,6 @@ unrelated implementation does not wait for CI or post-merge verification.
   dangling-PR problem (§11).
 
 ### Merge-queue interaction (§19.5)
-
 ### Auto-merge and queue discipline (no-wait Phase 1, issue #1298)
 
 Once the merge queue is enabled (§19.5), the agent never waits for the
@@ -1690,6 +1626,7 @@ merge moment:
   in place, re-test on the updated head, confirm green checks).
 - Never enable auto-merge on a PR whose scope, acceptance, or rollback
   is not yet written up: auto-merge removes the waiting, not the review.
+
 
 - Where the merge queue is enabled, use it: it validates combinations
   (a PR against current `main` plus earlier queued PRs) instead of each
@@ -1776,7 +1713,7 @@ enforces the linked issue, lane label, agent hashtag, and changelog entry
 requirements below. Recheck the live ruleset after changing this policy;
 documentation alone does not enforce the gate.
 
----
+***
 
 ## 21. Lane labels (issue #1360)
 
@@ -1842,7 +1779,6 @@ implement.
   emergency exception), and the bypass is recorded in the ruleset
   audit log for review. A bypass list that silently includes the
   owner account is an enforcement hole, not an emergency path.
-
 - **Policy gate (required check).** `.github/workflows/policy-gate.yml`
   ("Policy Gate") fails any PR missing a linked issue, a §21 lane
   label, an agent hashtag, a CHANGELOG entry under
@@ -1878,33 +1814,33 @@ implement.
      once successor suites carry the coverage.
   4. `archive/` is the end state; deletion from `archive/` only via a
      Policy Gate amendment.
-     Policy Gate checks (i) and (j) enforce this mechanically: pure
-     renames pass (i) — including snapshot-published moves whose
-     delete-only commits pair with identical content at the mirrored
-     `archive/` path or with a live rename successor in the same PR —
-     and a deprecation marker without a superseding
-     `archive/` path or with a live rename successor in the same PR,
-     and deleting a byte-identical duplicate whose copy already lives
-     in its home folder removes no content, and deleting a live stub
-     whose path-mirrored archive copy already exists completes the
-     archive move — and a deprecation marker
-     without a superseding
-     reference fails (j). Deprecated files are frozen — no new features,
-     refactoring only to migrate consumers off them — and gain no new
-     consumers (no new imports of `*.deprecated.*` files). The earlier
-     in-place form (keep the file, mark it `@deprecated`, remove it from
-     exports/indexes) remains valid for marks already in the codebase
-     until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
-     verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
-     specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
-     directives, or comment-leading `Deprecated:` tags. Conversational prose and
-     comments casually mentioning the word "deprecated" (e.g. "fallback for
-     deprecated format") are not markers and are excluded. Genuine exceptions (removing an accidentally
-     committed secret, legal takedown) are owner emergency exceptions:
-     the gate stays red and only an owner admin bypass with an exception
-     record merges. Deletion itself needs zero consumers plus an owner
-     decision plus a gate amendment or exception, and is never part of a
-     program slice.
+  Policy Gate checks (i) and (j) enforce this mechanically: pure
+  renames pass (i) — including snapshot-published moves whose
+  delete-only commits pair with identical content at the mirrored
+  `archive/` path or with a live rename successor in the same PR —
+  and a deprecation marker without a superseding
+  `archive/` path or with a live rename successor in the same PR,
+  and deleting a byte-identical duplicate whose copy already lives
+  in its home folder removes no content, and deleting a live stub
+  whose path-mirrored archive copy already exists completes the
+  archive move — and a deprecation marker
+  without a superseding
+  reference fails (j). Deprecated files are frozen — no new features,
+  refactoring only to migrate consumers off them — and gain no new
+  consumers (no new imports of `*.deprecated.*` files). The earlier
+  in-place form (keep the file, mark it `@deprecated`, remove it from
+  exports/indexes) remains valid for marks already in the codebase
+  until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
+  verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
+  specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
+  directives, or comment-leading `Deprecated:` tags. Conversational prose and
+  comments casually mentioning the word "deprecated" (e.g. "fallback for
+  deprecated format") are not markers and are excluded. Genuine exceptions (removing an accidentally
+  committed secret, legal takedown) are owner emergency exceptions:
+  the gate stays red and only an owner admin bypass with an exception
+  record merges. Deletion itself needs zero consumers plus an owner
+  decision plus a gate amendment or exception, and is never part of a
+  program slice.
   - **Test-rename allowance (owner direction 2026-10-27, #1917).**
     A deleted TEST file passes check (i) when an added test file
     preserves every one of its test names — exact match, or fuzzy
@@ -2015,6 +1951,7 @@ then the pending capability and documentation slices.
 ## 24. Anti-work-loss policy: diff-before-close and single-lease claiming (#3437)
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
+
 
 CI optimization (#8168) implements the ruled sequence: related tests on pull
 requests, full suite sharded nightly, nightly release only after green
