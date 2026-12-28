@@ -51,7 +51,7 @@ jobs:
         run: node scripts/supraops/verify/archive-census.mjs
 
       - name: full verification
-        run: node scripts/ci/full-verification.mjs
+        run: node scripts/supraops/verify/full-verification.mjs
 
       - name: Run SupraOps QA
         run: npm run qa:supraops
