@@ -75,12 +75,12 @@ and runtime capabilities every consumer gets.
 
 ## 4. Gaps and prioritized plan
 
-| # | Gap | Close it | Enables |
-|---|-----|----------|---------|
-| 1 | #5828 build not landed | Inventory, then one-PR deprecation with held items | No code in the agent; thin shell over doors |
-| 2 | #7146 feed universe refresh fails (D1 variable cap) | Chunked bulk-insert mechanism, owner ruling A/B | Stock screen scans its universe again |
-| 3 | SupraWay census pins defined, not built | File-size/layout/capability-home pins ride code PRs (#7048 CPO programme) | Ways verified mechanically |
-| 4 | Live proofs + §15 owed on merged work | Owner signed-in proof, then §15 and close decisions | Completion records match landed truth |
+| #   | Gap                                                 | Close it                                                                  | Enables                                     |
+| --- | --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
+| 1   | #5828 build not landed                              | Inventory, then one-PR deprecation with held items                        | No code in the agent; thin shell over doors |
+| 2   | #7146 feed universe refresh fails (D1 variable cap) | Chunked bulk-insert mechanism, owner ruling A/B                           | Stock screen scans its universe again       |
+| 3   | SupraWay census pins defined, not built             | File-size/layout/capability-home pins ride code PRs (#7048 CPO programme) | Ways verified mechanically                  |
+| 4   | Live proofs + §15 owed on merged work               | Owner signed-in proof, then §15 and close decisions                       | Completion records match landed truth       |
 
 ## 5. Sub-issues under #7048 One-Way
 
