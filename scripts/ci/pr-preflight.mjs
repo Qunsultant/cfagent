@@ -2,7 +2,7 @@
 /**
  * PR preflight producer (#8823 mechanism slice).
  *
- * Anticipates Policy Gate (scripts/ci/policy_gate.py) constraints LOCALLY,
+ * Anticipates Policy Gate (scripts/supraops/verify/policy_gate/__main__.py) constraints LOCALLY,
  * before push, and outputs an exact fix plan instead of one failure per CI
  * round-trip. Born from the #8825 loop: body lines -> (r) pairing count ->
  * (i) rename-pairing (covering file rename-paired, not added) -> archive
@@ -10,7 +10,7 @@
  * step was predictable from the diff; this producer predicts all of them
  * at once, fail-closed.
  *
- * It does not replace the gate: policy_gate.py stays authoritative in CI.
+ * It does not replace the gate: the policy_gate package stays authoritative in CI.
  * This is the producer half — run before push, fix everything it names,
  * then push once.
  *
@@ -44,7 +44,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-// Definitions copied semantically from policy_gate.py (the authority):
+// Definitions copied semantically from the policy_gate package (the authority):
 // _is_test_file, _is_generated_test, _is_flat_manual_test, grammar.
 export const isTestFile = (p) =>
   p.startsWith("tests/") && /\.(test|spec)\.(ts|tsx|js|jsx)$/.test(p);

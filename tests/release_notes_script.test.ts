@@ -1,7 +1,7 @@
 /**
  * tests/release_notes_script.test.ts
  *
- * The Release body for a deploy is composed by scripts/ci/release-notes.mjs,
+ * The Release body for a deploy is composed by scripts/ci/reporting/release-notes.mjs,
  * which deploy.yml's tag-release job calls between "ask GitHub for the commit
  * list" and "gh release create". These tests pin the parts that decide what a
  * reader actually sees on the Releases page:
@@ -27,7 +27,7 @@ import {
   parseArgs,
   readFragmentDir,
   renderFragments,
-} from "../scripts/ci/release-notes.mjs";
+} from "../scripts/ci/reporting/release-notes.mjs";
 
 const CHANGELOG = [
   "# Changelog",
@@ -252,7 +252,7 @@ describe("release-notes — CLI arguments", () => {
         "OpenAIMP/cfagent",
         "--out",
         "notes.md",
-      ])
+      ]),
     ).toEqual({
       tag: "v0.1.4",
       changelog: "CHANGELOG.md",
@@ -289,9 +289,9 @@ describe("release-notes — changelog.d fragments (issue #1801)", () => {
   });
 
   it("throws on a fragment without a section header and drops header-only fragments", () => {
-    expect(() =>
-      renderFragments([{ name: "bad.md", content: "- no header\n" }])
-    ).toThrow(/no '### ' section header/);
+    expect(() => renderFragments([{ name: "bad.md", content: "- no header\n" }])).toThrow(
+      /no '### ' section header/,
+    );
     expect(renderFragments([{ name: "empty.md", content: "### Added\n" }])).toBe("");
   });
 
@@ -301,7 +301,9 @@ describe("release-notes — changelog.d fragments (issue #1801)", () => {
       tag: "v0.2.0",
       generated,
       repo: "OpenAIMP/cfagent",
-      fragments: [{ name: "9-frag.md", content: "### Added\n\n- **Fragment feature (#9):** new work\n" }],
+      fragments: [
+        { name: "9-frag.md", content: "### Added\n\n- **Fragment feature (#9):** new work\n" },
+      ],
     });
     const versionedAt = body.indexOf("Versioned feature (#2)");
     const fragmentAt = body.indexOf("Fragment feature (#9)");
@@ -317,7 +319,9 @@ describe("release-notes — changelog.d fragments (issue #1801)", () => {
       tag: "v0.9.9",
       generated,
       repo: "OpenAIMP/cfagent",
-      fragments: [{ name: "9-frag.md", content: "### Fixed\n\n- **Fragment fix (#9):** only content\n" }],
+      fragments: [
+        { name: "9-frag.md", content: "### Fixed\n\n- **Fragment fix (#9):** only content\n" },
+      ],
     });
     expect(fragmentBody).toContain("Fragment fix (#9)");
     expect(body.indexOf("Fragment fix (#9)")).toBeLessThan(body.indexOf("### Commits"));

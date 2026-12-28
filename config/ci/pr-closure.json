@@ -11,7 +11,8 @@
     "main-absorbed",
     "archived",
     "moved-evolved",
-    "obsolete-generated"
+    "obsolete-generated",
+    "generated-source-proof"
   ],
   "allowance": {
     "prefixes": ["changelog.d/", "docs/"],
@@ -58,5 +59,47 @@
     },
     "fail_closed": true,
     "label_bypasses": []
+  },
+  "generated": {
+    "prefixes": ["src/generated/"],
+    "contains": [".generated."],
+    "inputs": {
+      "src/generated/supraone-proof.generated.json": {
+        "sources": ["archive"],
+        "generator": "scripts/generate/generate-supraone-proof.mjs"
+      },
+      "src/generated/operation-contract-cases.generated.json": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/generate-operation-contract-tests.mjs"
+      },
+      "src/client/ctrlKIndex.generated.ts": {
+        "sources": ["src"],
+        "generator": "scripts/generate/generate-ctrlk-index.mjs"
+      },
+      "src/client/deepLinks.generated.ts": {
+        "sources": ["src"],
+        "generator": "scripts/generate/generate-deep-link-catalog.mjs"
+      },
+      "src/client/v2/operationClient.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/operations.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/catalogue/navSurfaces.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/seeding/seedIndex.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/generate-seed-index.mjs"
+      },
+      "tests/**.generated.*": {
+        "sources": [],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      }
+    }
   }
 }

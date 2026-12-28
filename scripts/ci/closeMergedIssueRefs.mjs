@@ -7,7 +7,7 @@
  * repository the PR lives in. This repository was renamed from
  * `OpenAIMP/cfagent` to `Qunsultant/cfagent`; the old slug redirects for
  * reading, and the Policy Gate accepts both forms as a valid linked-issue
- * reference (scripts/ci/policy_gate.py, check (a)) — but GitHub's auto-close
+ * reference (scripts/supraops/verify/policy_gate/__main__.py, check (a)) — but GitHub's auto-close
  * does not follow the rename, so a PR that wrote the form the policy shows
  * (`OpenAIMP/cfagent#N`) merged with its issue still open (PR #4560 / #4532,
  * 2026-11-15).
@@ -35,7 +35,17 @@ import { pathToFileURL } from "node:url";
 export const ACCEPTED_REPO_SLUGS = ["qunsultant/cfagent", "openaimp/cfagent"];
 
 /** The closing verbs GitHub honours; the Policy Gate's check (a) uses the same set. */
-export const CLOSING_VERBS = ["close", "closes", "closed", "fix", "fixes", "fixed", "resolve", "resolves", "resolved"];
+export const CLOSING_VERBS = [
+  "close",
+  "closes",
+  "closed",
+  "fix",
+  "fixes",
+  "fixed",
+  "resolve",
+  "resolves",
+  "resolved",
+];
 
 /**
  * Matches `<verb> [owner/repo]#N`, `<verb>: [owner/repo]#N`.
@@ -108,7 +118,10 @@ export function closingComment({ issueRef, prNumber, prTitle, mergeCommit, repo 
  *   comment(n, body) -> void
  *   close(n) -> void
  */
-export async function reconcileClosingRefs({ api, log = () => {} }, { repo, prNumber, dryRun = false }) {
+export async function reconcileClosingRefs(
+  { api, log = () => {} },
+  { repo, prNumber, dryRun = false },
+) {
   const pull = await api.getPull(prNumber);
   if (!pull || pull.merged !== true) {
     log(`PR #${prNumber} is not merged; nothing to reconcile.`);
@@ -140,7 +153,10 @@ export async function reconcileClosingRefs({ api, log = () => {} }, { repo, prNu
       closed.push({ issue, ref, dryRun: true });
       continue;
     }
-    await api.comment(issue, closingComment({ issueRef: ref, prNumber, prTitle: pull.title, mergeCommit, repo }));
+    await api.comment(
+      issue,
+      closingComment({ issueRef: ref, prNumber, prTitle: pull.title, mergeCommit, repo }),
+    );
     await api.close(issue);
     closed.push({ issue, ref });
     log(`closed #${issue} (closing ref \`${ref}\`) on merge of #${prNumber} as ${mergeCommit}.`);
@@ -163,7 +179,9 @@ export function githubApi({ repo, token, fetchImpl = fetch }) {
     });
     if (!res.ok && res.status !== 404) {
       const detail = await res.text().catch(() => "");
-      throw new Error(`GitHub ${init.method ?? "GET"} ${path} failed: ${res.status} ${detail.slice(0, 200)}`);
+      throw new Error(
+        `GitHub ${init.method ?? "GET"} ${path} failed: ${res.status} ${detail.slice(0, 200)}`,
+      );
     }
     if (res.status === 404) return null;
     return res.status === 204 ? null : res.json();
@@ -171,14 +189,23 @@ export function githubApi({ repo, token, fetchImpl = fetch }) {
   return {
     getPull: (n) => call(`/pulls/${n}`),
     getIssue: (n) => call(`/issues/${n}`),
-    comment: (n, body) => call(`/issues/${n}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
+    comment: (n, body) =>
+      call(`/issues/${n}/comments`, { method: "POST", body: JSON.stringify({ body }) }),
     close: (n) =>
-      call(`/issues/${n}`, { method: "PATCH", body: JSON.stringify({ state: "closed", state_reason: "completed" }) }),
+      call(`/issues/${n}`, {
+        method: "PATCH",
+        body: JSON.stringify({ state: "closed", state_reason: "completed" }),
+      }),
   };
 }
 
 function parseArgs(argv) {
-  const args = { pr: null, repo: process.env.REPO ?? "", dryRun: false, token: process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "" };
+  const args = {
+    pr: null,
+    repo: process.env.REPO ?? "",
+    dryRun: false,
+    token: process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "",
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const value = argv[i];
     if (value === "--pr") args.pr = Number.parseInt(argv[++i], 10);
@@ -191,7 +218,9 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.pr || !args.repo || !args.token) {
-    console.error("usage: closeMergedIssueRefs.mjs --pr <number> --repo <owner/name> (GH_TOKEN required)");
+    console.error(
+      "usage: closeMergedIssueRefs.mjs --pr <number> --repo <owner/name> (GH_TOKEN required)",
+    );
     process.exit(2);
   }
   const result = await reconcileClosingRefs(
