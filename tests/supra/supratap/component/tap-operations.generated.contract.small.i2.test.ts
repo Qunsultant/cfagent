@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUPRATAP_DOOR_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
 import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
 import { existsSync, readFileSync, existsSync as existsSync7827 } from "node:fs";
 import {
@@ -19,10 +19,6 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * SUPRATAP_OPERATIONS definitions (#7800) — uniform fields and
  * generated doors manifest parity.
  */
-import { describe, expect, it } from "vitest";
-import { SUPRATAP_OPERATIONS } from "../../../../src/supra/supratap/doors/indexListDoors";
-import { GENERATED_OPERATION_DOORS } from "../../../../src/supra/suprareg/operations.generated";
-
 describe("tap operations generated contract (#7800/#8621)", () => {
   it.each(SUPRATAP_OPERATIONS.map((op) => [op.operation, op] as const))(
     "%s carries uniform fields and a generated door",
@@ -82,8 +78,8 @@ describe("#8045 parameterized index-list job", () => {
   });
 
   it("one Zod door definition generates api_/mcp_ identical remainder", () => {
-    expect(SUPRATAP_DOOR_OPERATIONS).toHaveLength(1);
-    const op = SUPRATAP_DOOR_OPERATIONS[0];
+    expect(SUPRATAP_OPERATIONS).toHaveLength(1);
+    const op = SUPRATAP_OPERATIONS[0];
     expect(op.apiName).toBe("api_tap_index_list_refresh");
     expect(op.mcpName).toBe("mcp_tap_index_list_refresh");
     expect(indexListRefreshInputSchema.parse({ operation: "index.refresh_wikipedia" })).toEqual({
