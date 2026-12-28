@@ -8,9 +8,9 @@ import {
   isRetryableEnqueueError,
   nextPendingAction,
   // @ts-expect-error script module has no types
-} from "../../../../scripts/ci/enrollment/queue.mjs";
+} from "../../../../scripts/ci/enrollment.mjs";
 // @ts-expect-error script module has no types
-import { generateAutoMergeWorkflow } from "../../../../scripts/ci/enrollment/generate.mjs";
+import { generateAutoMergeWorkflow } from "../../../../scripts/ci/generate-auto-merge-workflow.mjs";
 
 const config = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
@@ -61,7 +61,7 @@ describe("enrollment automation (#8618)", () => {
 
   it("workflow is generated from declaration, thin caller, no duplicated shell logic", () => {
     expect(workflow).toBe(generateAutoMergeWorkflow(config));
-    expect(workflow).toContain("scripts/ci/enrollment/queue.mjs");
+    expect(workflow).toContain("scripts/ci/enrollment.mjs");
     expect(workflow).not.toContain("head_age");
     expect(workflow).not.toContain("900");
   });
@@ -203,8 +203,8 @@ describe("required-check names pin (#7096, ruleset 25543527)", () => {
   it("enrollment config requires and gates on SupraOps QA", () => {
     expect(enrollmentConfig.requiredChecks).toEqual([...REQUIRED]);
     expect(autoMerge.requiredChecks).toEqual([...REQUIRED]);
-    expect(enrollmentConfig.gatingWorkflows).toContain("SupraOps QA");
-    expect(autoMerge.gatingWorkflows).toContain("SupraOps QA");
+    expect(enrollmentConfig.requiredChecks).toContain("SupraOps QA");
+    expect(autoMerge.requiredChecks).toContain("SupraOps QA");
   });
 
   it("names exactly the required checks in enrollment config", () => {

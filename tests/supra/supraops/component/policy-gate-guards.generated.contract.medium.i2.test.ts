@@ -2002,7 +2002,7 @@ describe("rewritten wrapper", () => {
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("../supra/suprasec/index");
     expect(res.stdout).toContain("../supra/suprares/components/ScreenerCriteriaPanel");
-    expect(res.stdout).toContain("'@supra/sec'");
+    expect(res.stdout).toContain("@supra/<slug>/client");
   });
 
   // (y) No code imports from docs/ (#8550): same fixture shape as (p),
