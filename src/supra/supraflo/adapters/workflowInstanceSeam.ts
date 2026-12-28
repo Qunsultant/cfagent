@@ -53,6 +53,14 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** Minimal structural surface the seam needs from a binding (no provider types). */
+export function normalizeWorkflowInstanceId(raw: string): string {
+  if (/^[A-Za-z0-9_-]{1,100}$/.test(raw)) return raw;
+  let hash = 5381;
+  for (let i = 0; i < raw.length; i++) hash = ((hash << 5) + hash + raw.charCodeAt(i)) >>> 0;
+  const cleaned = raw.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'instance';
+  return `${cleaned}-${hash.toString(36)}`.slice(0, 100);
+}
+
 export interface ManagedWorkflowBindingInstance {
   /** Issue #3955 — the delivery half of the durable event wait; absent on shapes that cannot receive events. */
   sendEvent?: (event: { type: string; payload: unknown }) => Promise<void>;
@@ -124,13 +132,13 @@ export async function startManagedWorkflowInstance(
 ): Promise<ManagedWorkflowStart> {
   let firstError: unknown = null;
   try {
-    const instance = await binding.create({ id: options.id, params: options.params });
+    const instance = await binding.create({ id: normalizeWorkflowInstanceId(options.id), params: options.params });
     return { workflowId: instance.id, existing: false };
   } catch (err) {
     firstError = err;
   }
   try {
-    const instance = await binding.get(options.id);
+    const instance = await binding.get(normalizeWorkflowInstanceId(options.id));
     if (typeof instance.status !== "function") throw new Error("instance has no status");
     await instance.status();
     return { workflowId: options.id, existing: true };
@@ -140,11 +148,11 @@ export async function startManagedWorkflowInstance(
   if (!options.fallbackId) throw firstError;
   const fallbackId = await options.fallbackId();
   try {
-    const instance = await binding.create({ id: fallbackId, params: options.params });
+    const instance = await binding.create({ id: normalizeWorkflowInstanceId(fallbackId), params: options.params });
     structuredLog.warn("workflowInstanceSeam.start_used_fallback_instance", {
       message: `[workflows] start used fallback instance id ${fallbackId} after id ${options.id} failed: ${errorText(firstError)}`,
       fallbackId,
-      id: options.id,
+      id: normalizeWorkflowInstanceId(options.id),
       error: errorText(firstError),
     });
     return { workflowId: instance.id, existing: false, adoptedFallbackId: true };
