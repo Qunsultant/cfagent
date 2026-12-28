@@ -180,3 +180,6 @@ Referral seeding serial landing note (#8954): required checks are re-triggered o
 
 Main merged into this branch for serial landing; required checks re-triggered on the merged head (#8954).
 
+
+Generated contract duplicate imports deduped; required checks re-triggered on this head for serial landing (#8954).
+
