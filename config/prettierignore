@@ -306,3 +306,22 @@ archive/scripts/ci/select-affected-tests.deprecated.mjs
 archive/scripts/ci/select-playwright-routes.deprecated.mjs
 archive/scripts/ci/summarize-vitest.deprecated.mjs
 archive/tests/assemble_changelog.test.deprecated.ts
+# Pre-existing unformatted files touched by #8988 only for payment
+# instance-id derivation / import-path move; whole-file reformat
+# breaks rename detection and inflates the diff. Remove each entry
+# in the slice that reformats that file.
+src/agents/orchestrator/nlqPorts.ts
+src/server/routes/handlers/agenticPayments.ts
+src/server/routes/handlers/paidStockScreenSeam.ts
+src/server/routes/handlers/paymentAssuranceLive.ts
+src/services/paidScreenSubmission.ts
+src/services/scheduledTasks.ts
+src/supra/supraflo/adapters/paymentWorkflow.ts
+src/supra/supraflo/ports/paymentWorkflowSubmission.ts
+src/supra/supratik/core/schedulerCensus.ts
+tests/goal_tick_price_failclosed_2373.test.ts
+tests/mesh_g6_workflow_conformance_2409.test.ts
+tests/payment_trace_steps_2762.test.ts
+tests/payment_workflow_flow.test.ts
+tests/stockscr_runtime_invariants_7131.test.ts
+tests/tick_tenant_3179.test.ts
