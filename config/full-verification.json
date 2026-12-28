@@ -155,5 +155,64 @@
       "src/supra/suprares/adapters/**"
     ]
   },
+  "standards": {
+    "_comment": "Policy Gate check (ac) standards allow/block (owner direction 2026-12-27). Read from the trusted base tree (head only as bootstrap before this block lands), diff-scoped to added lines. Block wins: a blanket allow (no rule ids named) exempts nothing; an allow exempts only the rule ids + path globs it names, only until its expires date, and an expired or malformed allow (missing reason/expires/paths/rules) fails the gate. Changing a standard is a config edit here, not gate code.",
+    "allow": [
+      {
+        "id": "design-token-home-hex",
+        "rules": ["hex-client"],
+        "paths": ["src/client/designTokens.ts", "src/client/tokens.css"],
+        "reason": "Design-token home and its generated CSS are the one place raw hex values are defined; every other src/client surface consumes tokens.",
+        "expires": "2027-12-31"
+      },
+      {
+        "id": "structured-logger-sink-console",
+        "rules": ["unstructured-log"],
+        "paths": ["src/observability/**"],
+        "reason": "The one structured-logger/observability sink may call console.* as its output; callers log structured through it, never raw console.",
+        "expires": "2027-12-31"
+      }
+    ],
+    "block": [
+      {
+        "id": "stock-hub-naming",
+        "paths": ["src/**"],
+        "pattern": "(?i)\\bstock[- ]?hub\\b",
+        "message": "naming standard is Equity, not Stock: rename StockHub/stock-hub to EquityHub/equity-hub"
+      },
+      {
+        "id": "pii-telemetry",
+        "paths": ["src/**"],
+        "pattern": "(?i)\\b(telemetry|analytics|track\\w*|logger|log\\w*|console\\.\\w+)\\b[^\\n]*\\b(email|phone|ssn|password|passwd|dateOfBirth|fullName|firstName|lastName)\\b|\\b(email|phone|ssn|password|passwd|dateOfBirth|fullName|firstName|lastName)\\b[^\\n]*\\b(telemetry|analytics|track\\w*)\\b",
+        "message": "no PII in telemetry/logs: drop or hash/redact the personal field before it reaches telemetry, analytics, or a log call"
+      },
+      {
+        "id": "unstructured-log",
+        "paths": ["src/**"],
+        "pattern": "\\bconsole\\.(log|info|warn|error|debug)\\s*\\(",
+        "message": "unstructured log: log structured through the one structured logger, never raw console.* in src/**"
+      },
+      {
+        "id": "hex-client",
+        "paths": ["src/client/**"],
+        "pattern": "#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3}(?:[0-9a-fA-F]{2})?)?\\b",
+        "message": "raw hex color in src/client: consume a design token (src/client/designTokens.ts) instead of a hex literal"
+      }
+    ],
+    "requiredBodyFields": [
+      {
+        "field": "Use-case",
+        "message": "business PR field: name the use-case this change serves"
+      },
+      {
+        "field": "User-journey",
+        "message": "business PR field: name the user journey this change serves"
+      },
+      {
+        "field": "Value and impact",
+        "message": "business PR field: state value and impact (value created, capabilities enhanced, delivery channels)"
+      }
+    ]
+  },
   "output": { "maxBufferBytes": 67108864, "failureTailChars": 8000 }
 }
