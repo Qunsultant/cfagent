@@ -62,6 +62,8 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
 
+Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
+
 A SupraWay entry names:
 
 | Field | Meaning |

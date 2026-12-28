@@ -44,7 +44,7 @@ vi.mock("agents/x402", () => {
 });
 
 const investigateCalls = vi.hoisted(() => [] as Array<unknown>);
-vi.mock("../src/qa/investigate", () => {
+vi.mock("../src/supra/supraops/qa/investigate", () => {
   return {
     investigateQAFailure: async (_env: any, failure: unknown) => {
       investigateCalls.push(failure);
