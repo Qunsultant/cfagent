@@ -35,6 +35,42 @@ export interface OperationResult<Op extends keyof GeneratedOperations> {
   response: Response;
 }
 
+/** POST /api/v2/supradoc/generate — api_doc_generate_report_asset / mcp_doc_generate_report_asset. */
+export function apiDocGenerateReportAsset(
+  init: OperationCallInit<"api_doc_generate_report_asset"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/supradoc/generate", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_doc_generate_report_asset">>;
+}
+
+/** GET /api/v2/supradoc/assets/{key} — api_doc_get_report_asset / mcp_doc_get_report_asset. */
+export function apiDocGetReportAsset(
+  init: OperationCallInit<"api_doc_get_report_asset"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/supradoc/assets/{key}", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_doc_get_report_asset">>;
+}
+
+/** GET /api/v2/supradoc/assets — api_doc_list_report_assets / mcp_doc_list_report_assets. */
+export function apiDocListReportAssets(
+  init: OperationCallInit<"api_doc_list_report_assets"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/supradoc/assets", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_doc_list_report_assets">>;
+}
+
 /** GET /api/v2/options/screens — api_options_screen_read / mcp_options_screen_read. */
 export function apiOptionsScreenRead(
   init: OperationCallInit<"api_options_screen_read"> = {},
@@ -57,6 +93,282 @@ export function apiOptionsScreenRun(
     body: init.body,
     headers: init.headers,
   } as never) as Promise<OperationResult<"api_options_screen_run">>;
+}
+
+/** POST /api/v2/pay/api_pay_agentic_wallet_status — api_pay_agentic_wallet_status / mcp_pay_agentic_wallet_status. */
+export function apiPayAgenticWalletStatus(
+  init: OperationCallInit<"api_pay_agentic_wallet_status"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_agentic_wallet_status", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_agentic_wallet_status">>;
+}
+
+/** POST /api/v2/pay/api_pay_check_payment_budget — api_pay_check_payment_budget / mcp_pay_check_payment_budget. */
+export function apiPayCheckPaymentBudget(
+  init: OperationCallInit<"api_pay_check_payment_budget"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_check_payment_budget", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_check_payment_budget">>;
+}
+
+/** POST /api/v2/pay/api_pay_confirm_payment_draft — api_pay_confirm_payment_draft / mcp_pay_confirm_payment_draft. */
+export function apiPayConfirmPaymentDraft(
+  init: OperationCallInit<"api_pay_confirm_payment_draft"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_confirm_payment_draft", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_confirm_payment_draft">>;
+}
+
+/** POST /api/v2/pay/api_pay_draft_payment — api_pay_draft_payment / mcp_pay_draft_payment. */
+export function apiPayDraftPayment(
+  init: OperationCallInit<"api_pay_draft_payment"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_draft_payment", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_draft_payment">>;
+}
+
+/** GET /api/v2/pay/api_pay_get_payment_budget — api_pay_get_payment_budget / mcp_pay_get_payment_budget. */
+export function apiPayGetPaymentBudget(
+  init: OperationCallInit<"api_pay_get_payment_budget"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pay/api_pay_get_payment_budget", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_get_payment_budget">>;
+}
+
+/** GET /api/v2/pay/api_pay_get_payment_gateways — api_pay_get_payment_gateways / mcp_pay_get_payment_gateways. */
+export function apiPayGetPaymentGateways(
+  init: OperationCallInit<"api_pay_get_payment_gateways"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pay/api_pay_get_payment_gateways", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_get_payment_gateways">>;
+}
+
+/** GET /api/v2/pay/api_pay_get_payments_overview — api_pay_get_payments_overview / mcp_pay_get_payments_overview. */
+export function apiPayGetPaymentsOverview(
+  init: OperationCallInit<"api_pay_get_payments_overview"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pay/api_pay_get_payments_overview", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_get_payments_overview">>;
+}
+
+/** GET /api/v2/pay/api_pay_get_transactions — api_pay_get_transactions / mcp_pay_get_transactions. */
+export function apiPayGetTransactions(
+  init: OperationCallInit<"api_pay_get_transactions"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pay/api_pay_get_transactions", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_get_transactions">>;
+}
+
+/** POST /api/v2/pay/api_pay_paid_market_research — api_pay_paid_market_research / mcp_pay_paid_market_research. */
+export function apiPayPaidMarketResearch(
+  init: OperationCallInit<"api_pay_paid_market_research"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_paid_market_research", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_paid_market_research">>;
+}
+
+/** POST /api/v2/pay/api_pay_paid_options_screener — api_pay_paid_options_screener / mcp_pay_paid_options_screener. */
+export function apiPayPaidOptionsScreener(
+  init: OperationCallInit<"api_pay_paid_options_screener"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pay/api_pay_paid_options_screener", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pay_paid_options_screener">>;
+}
+
+/** GET /api/v2/pub/door — api_pub_door_catalogue / mcp_pub_door_catalogue. */
+export function apiPubDoorCatalogue(
+  init: OperationCallInit<"api_pub_door_catalogue"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/door", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_door_catalogue">>;
+}
+
+/** GET /api/v2/pub/email — api_pub_email_channel / mcp_pub_email_channel. */
+export function apiPubEmailChannel(
+  init: OperationCallInit<"api_pub_email_channel"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/email", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_email_channel">>;
+}
+
+/** POST /api/v2/pub/webhooks/managed — api_pub_managed_webhook_ingress / mcp_pub_managed_webhook_ingress. */
+export function apiPubManagedWebhookIngress(
+  init: OperationCallInit<"api_pub_managed_webhook_ingress"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/webhooks/managed", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_managed_webhook_ingress">>;
+}
+
+/** POST /api/v2/pub/webhooks/schedule-followup — api_pub_schedule_webhook_followup / mcp_pub_schedule_webhook_followup. */
+export function apiPubScheduleWebhookFollowup(
+  init: OperationCallInit<"api_pub_schedule_webhook_followup"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/webhooks/schedule-followup", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_schedule_webhook_followup">>;
+}
+
+/** POST /api/v2/pub/send — api_pub_send / mcp_pub_send. */
+export function apiPubSend(
+  init: OperationCallInit<"api_pub_send"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/send", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_send">>;
+}
+
+/** POST /api/v2/pub/slack-transaction-snaps — api_pub_slack_transaction_snap / mcp_pub_slack_transaction_snap. */
+export function apiPubSlackTransactionSnap(
+  init: OperationCallInit<"api_pub_slack_transaction_snap"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/slack-transaction-snaps", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_slack_transaction_snap">>;
+}
+
+/** POST /api/v2/pub/social-approvals — api_pub_social_approval_decide / mcp_pub_social_approval_decide. */
+export function apiPubSocialApprovalDecide(
+  init: OperationCallInit<"api_pub_social_approval_decide"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/social-approvals", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_approval_decide">>;
+}
+
+/** GET /api/v2/pub/social-approvals — api_pub_social_approvals / mcp_pub_social_approvals. */
+export function apiPubSocialApprovals(
+  init: OperationCallInit<"api_pub_social_approvals"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/social-approvals", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_approvals">>;
+}
+
+/** GET /api/v2/pub/social-briefs — api_pub_social_brief_read / mcp_pub_social_brief_read. */
+export function apiPubSocialBriefRead(
+  init: OperationCallInit<"api_pub_social_brief_read"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/social-briefs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_brief_read">>;
+}
+
+/** POST /api/v2/pub/social-briefs — api_pub_social_brief_write / mcp_pub_social_brief_write. */
+export function apiPubSocialBriefWrite(
+  init: OperationCallInit<"api_pub_social_brief_write"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/pub/social-briefs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_brief_write">>;
+}
+
+/** GET /api/v2/pub/social — api_pub_social_channel / mcp_pub_social_channel. */
+export function apiPubSocialChannel(
+  init: OperationCallInit<"api_pub_social_channel"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/social", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_channel">>;
+}
+
+/** GET /api/v2/pub/social-posts — api_pub_social_posts / mcp_pub_social_posts. */
+export function apiPubSocialPosts(
+  init: OperationCallInit<"api_pub_social_posts"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/social-posts", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_posts">>;
+}
+
+/** GET /api/v2/pub/social-tokens/health — api_pub_social_token_health / mcp_pub_social_token_health. */
+export function apiPubSocialTokenHealth(
+  init: OperationCallInit<"api_pub_social_token_health"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/pub/social-tokens/health", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_pub_social_token_health">>;
 }
 
 /** GET /api/v2/screener/runs — api_screener_history_list / mcp_screener_history_list. */
@@ -287,194 +599,578 @@ export function apiTapIndexListRefresh(
   } as never) as Promise<OperationResult<"api_tap_index_list_refresh">>;
 }
 
-/** POST /api/v2/supradoc/generate — generate_report_asset / generate_report_asset. */
-export function generateReportAsset(
-  init: OperationCallInit<"generate_report_asset"> = {},
+/** POST /api/v2/tik/api_tik_approval_approve — api_tik_approval_approve / mcp_tik_approval_approve. */
+export function apiTikApprovalApprove(
+  init: OperationCallInit<"api_tik_approval_approve"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/supradoc/generate", {
+  return client.POST("/api/v2/tik/api_tik_approval_approve", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"generate_report_asset">>;
+  } as never) as Promise<OperationResult<"api_tik_approval_approve">>;
 }
 
-/** GET /api/v2/supradoc/assets/{key} — get_report_asset / get_report_asset. */
-export function getReportAsset(
-  init: OperationCallInit<"get_report_asset"> = {},
+/** GET /api/v2/tik/api_tik_approval_get — api_tik_approval_get / mcp_tik_approval_get. */
+export function apiTikApprovalGet(
+  init: OperationCallInit<"api_tik_approval_get"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/supradoc/assets/{key}", {
+  return client.GET("/api/v2/tik/api_tik_approval_get", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"get_report_asset">>;
+  } as never) as Promise<OperationResult<"api_tik_approval_get">>;
 }
 
-/** GET /api/v2/supradoc/assets — list_report_assets / list_report_assets. */
-export function listReportAssets(
-  init: OperationCallInit<"list_report_assets"> = {},
+/** GET /api/v2/tik/api_tik_approval_list — api_tik_approval_list / mcp_tik_approval_list. */
+export function apiTikApprovalList(
+  init: OperationCallInit<"api_tik_approval_list"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/supradoc/assets", {
+  return client.GET("/api/v2/tik/api_tik_approval_list", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"list_report_assets">>;
+  } as never) as Promise<OperationResult<"api_tik_approval_list">>;
 }
 
-/** GET /api/v2/pub/door — pub_door_catalogue / pub_door_catalogue. */
-export function pubDoorCatalogue(
-  init: OperationCallInit<"pub_door_catalogue"> = {},
+/** POST /api/v2/tik/api_tik_approval_reject — api_tik_approval_reject / mcp_tik_approval_reject. */
+export function apiTikApprovalReject(
+  init: OperationCallInit<"api_tik_approval_reject"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/door", {
+  return client.POST("/api/v2/tik/api_tik_approval_reject", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_door_catalogue">>;
+  } as never) as Promise<OperationResult<"api_tik_approval_reject">>;
 }
 
-/** GET /api/v2/pub/email — pub_email_channel / pub_email_channel. */
-export function pubEmailChannel(
-  init: OperationCallInit<"pub_email_channel"> = {},
+/** GET /api/v2/tik/api_tik_callback_list — api_tik_callback_list / mcp_tik_callback_list. */
+export function apiTikCallbackList(
+  init: OperationCallInit<"api_tik_callback_list"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/email", {
+  return client.GET("/api/v2/tik/api_tik_callback_list", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_email_channel">>;
+  } as never) as Promise<OperationResult<"api_tik_callback_list">>;
 }
 
-/** POST /api/v2/pub/webhooks/managed — pub_managed_webhook_ingress / pub_managed_webhook_ingress. */
-export function pubManagedWebhookIngress(
-  init: OperationCallInit<"pub_managed_webhook_ingress"> = {},
+/** GET /api/v2/tik/api_tik_catalogue — api_tik_catalogue / mcp_tik_catalogue. */
+export function apiTikCatalogue(
+  init: OperationCallInit<"api_tik_catalogue"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/webhooks/managed", {
+  return client.GET("/api/v2/tik/api_tik_catalogue", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_managed_webhook_ingress">>;
+  } as never) as Promise<OperationResult<"api_tik_catalogue">>;
 }
 
-/** POST /api/v2/pub/webhooks/schedule-followup — pub_schedule_webhook_followup / pub_schedule_webhook_followup. */
-export function pubScheduleWebhookFollowup(
-  init: OperationCallInit<"pub_schedule_webhook_followup"> = {},
+/** GET /api/v2/tik/api_tik_goal_builtin_list — api_tik_goal_builtin_list / mcp_tik_goal_builtin_list. */
+export function apiTikGoalBuiltinList(
+  init: OperationCallInit<"api_tik_goal_builtin_list"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/webhooks/schedule-followup", {
+  return client.GET("/api/v2/tik/api_tik_goal_builtin_list", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_schedule_webhook_followup">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_builtin_list">>;
 }
 
-/** POST /api/v2/pub/send — pub_send / pub_send. */
-export function pubSend(
-  init: OperationCallInit<"pub_send"> = {},
+/** POST /api/v2/tik/api_tik_goal_create — api_tik_goal_create / mcp_tik_goal_create. */
+export function apiTikGoalCreate(
+  init: OperationCallInit<"api_tik_goal_create"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/send", {
+  return client.POST("/api/v2/tik/api_tik_goal_create", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_send">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_create">>;
 }
 
-/** POST /api/v2/pub/slack-transaction-snaps — pub_slack_transaction_snap / pub_slack_transaction_snap. */
-export function pubSlackTransactionSnap(
-  init: OperationCallInit<"pub_slack_transaction_snap"> = {},
+/** DELETE /api/v2/tik/api_tik_goal_delete — api_tik_goal_delete / mcp_tik_goal_delete. */
+export function apiTikGoalDelete(
+  init: OperationCallInit<"api_tik_goal_delete"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/slack-transaction-snaps", {
+  return client.DELETE("/api/v2/tik/api_tik_goal_delete", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_slack_transaction_snap">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_delete">>;
 }
 
-/** POST /api/v2/pub/social-approvals — pub_social_approval_decide / pub_social_approval_decide. */
-export function pubSocialApprovalDecide(
-  init: OperationCallInit<"pub_social_approval_decide"> = {},
+/** GET /api/v2/tik/api_tik_goal_get — api_tik_goal_get / mcp_tik_goal_get. */
+export function apiTikGoalGet(
+  init: OperationCallInit<"api_tik_goal_get"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/social-approvals", {
+  return client.GET("/api/v2/tik/api_tik_goal_get", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_approval_decide">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_get">>;
 }
 
-/** GET /api/v2/pub/social-approvals — pub_social_approvals / pub_social_approvals. */
-export function pubSocialApprovals(
-  init: OperationCallInit<"pub_social_approvals"> = {},
+/** GET /api/v2/tik/api_tik_goal_list — api_tik_goal_list / mcp_tik_goal_list. */
+export function apiTikGoalList(
+  init: OperationCallInit<"api_tik_goal_list"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/social-approvals", {
+  return client.GET("/api/v2/tik/api_tik_goal_list", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_approvals">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_list">>;
 }
 
-/** GET /api/v2/pub/social-briefs — pub_social_brief_read / pub_social_brief_read. */
-export function pubSocialBriefRead(
-  init: OperationCallInit<"pub_social_brief_read"> = {},
+/** POST /api/v2/tik/api_tik_goal_pause — api_tik_goal_pause / mcp_tik_goal_pause. */
+export function apiTikGoalPause(
+  init: OperationCallInit<"api_tik_goal_pause"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/social-briefs", {
+  return client.POST("/api/v2/tik/api_tik_goal_pause", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_brief_read">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_pause">>;
 }
 
-/** POST /api/v2/pub/social-briefs — pub_social_brief_write / pub_social_brief_write. */
-export function pubSocialBriefWrite(
-  init: OperationCallInit<"pub_social_brief_write"> = {},
+/** POST /api/v2/tik/api_tik_goal_resume — api_tik_goal_resume / mcp_tik_goal_resume. */
+export function apiTikGoalResume(
+  init: OperationCallInit<"api_tik_goal_resume"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.POST("/api/v2/pub/social-briefs", {
+  return client.POST("/api/v2/tik/api_tik_goal_resume", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_brief_write">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_resume">>;
 }
 
-/** GET /api/v2/pub/social — pub_social_channel / pub_social_channel. */
-export function pubSocialChannel(
-  init: OperationCallInit<"pub_social_channel"> = {},
+/** POST /api/v2/tik/api_tik_goal_run_now — api_tik_goal_run_now / mcp_tik_goal_run_now. */
+export function apiTikGoalRunNow(
+  init: OperationCallInit<"api_tik_goal_run_now"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/social", {
+  return client.POST("/api/v2/tik/api_tik_goal_run_now", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_channel">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_run_now">>;
 }
 
-/** GET /api/v2/pub/social-posts — pub_social_posts / pub_social_posts. */
-export function pubSocialPosts(
-  init: OperationCallInit<"pub_social_posts"> = {},
+/** PUT /api/v2/tik/api_tik_goal_update — api_tik_goal_update / mcp_tik_goal_update. */
+export function apiTikGoalUpdate(
+  init: OperationCallInit<"api_tik_goal_update"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/social-posts", {
+  return client.PUT("/api/v2/tik/api_tik_goal_update", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_posts">>;
+  } as never) as Promise<OperationResult<"api_tik_goal_update">>;
 }
 
-/** GET /api/v2/pub/social-tokens/health — pub_social_token_health / pub_social_token_health. */
-export function pubSocialTokenHealth(
-  init: OperationCallInit<"pub_social_token_health"> = {},
+/** GET /api/v2/tik/api_tik_health — api_tik_health / mcp_tik_health. */
+export function apiTikHealth(
+  init: OperationCallInit<"api_tik_health"> = {},
   client: OperationApiClient = platformApiClient,
 ) {
-  return client.GET("/api/v2/pub/social-tokens/health", {
+  return client.GET("/api/v2/tik/api_tik_health", {
     params: { path: init.params, query: init.query },
     body: init.body,
     headers: init.headers,
-  } as never) as Promise<OperationResult<"pub_social_token_health">>;
+  } as never) as Promise<OperationResult<"api_tik_health">>;
+}
+
+/** POST /api/v2/tik/api_tik_retire_async_job_alarms — api_tik_retire_async_job_alarms / mcp_tik_retire_async_job_alarms. */
+export function apiTikRetireAsyncJobAlarms(
+  init: OperationCallInit<"api_tik_retire_async_job_alarms"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_retire_async_job_alarms", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_retire_async_job_alarms">>;
+}
+
+/** GET /api/v2/tik/api_tik_run_artifacts — api_tik_run_artifacts / mcp_tik_run_artifacts. */
+export function apiTikRunArtifacts(
+  init: OperationCallInit<"api_tik_run_artifacts"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_run_artifacts", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_artifacts">>;
+}
+
+/** POST /api/v2/tik/api_tik_run_cancel — api_tik_run_cancel / mcp_tik_run_cancel. */
+export function apiTikRunCancel(
+  init: OperationCallInit<"api_tik_run_cancel"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_run_cancel", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_cancel">>;
+}
+
+/** GET /api/v2/tik/api_tik_run_get — api_tik_run_get / mcp_tik_run_get. */
+export function apiTikRunGet(
+  init: OperationCallInit<"api_tik_run_get"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_run_get", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_get">>;
+}
+
+/** GET /api/v2/tik/api_tik_run_list — api_tik_run_list / mcp_tik_run_list. */
+export function apiTikRunList(
+  init: OperationCallInit<"api_tik_run_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_run_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_list">>;
+}
+
+/** GET /api/v2/tik/api_tik_run_logs — api_tik_run_logs / mcp_tik_run_logs. */
+export function apiTikRunLogs(
+  init: OperationCallInit<"api_tik_run_logs"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_run_logs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_logs">>;
+}
+
+/** POST /api/v2/tik/api_tik_run_retry — api_tik_run_retry / mcp_tik_run_retry. */
+export function apiTikRunRetry(
+  init: OperationCallInit<"api_tik_run_retry"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_run_retry", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_run_retry">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_bulk_action — api_tik_schedule_bulk_action / mcp_tik_schedule_bulk_action. */
+export function apiTikScheduleBulkAction(
+  init: OperationCallInit<"api_tik_schedule_bulk_action"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_bulk_action", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_bulk_action">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_cancel — api_tik_schedule_cancel / mcp_tik_schedule_cancel. */
+export function apiTikScheduleCancel(
+  init: OperationCallInit<"api_tik_schedule_cancel"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_cancel", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_cancel">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_cancel_all — api_tik_schedule_cancel_all / mcp_tik_schedule_cancel_all. */
+export function apiTikScheduleCancelAll(
+  init: OperationCallInit<"api_tik_schedule_cancel_all"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_cancel_all", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_cancel_all">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_clone — api_tik_schedule_clone / mcp_tik_schedule_clone. */
+export function apiTikScheduleClone(
+  init: OperationCallInit<"api_tik_schedule_clone"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_clone", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_clone">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_controls_get — api_tik_schedule_controls_get / mcp_tik_schedule_controls_get. */
+export function apiTikScheduleControlsGet(
+  init: OperationCallInit<"api_tik_schedule_controls_get"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_controls_get", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_controls_get">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_controls_update — api_tik_schedule_controls_update / mcp_tik_schedule_controls_update. */
+export function apiTikScheduleControlsUpdate(
+  init: OperationCallInit<"api_tik_schedule_controls_update"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_controls_update", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_controls_update">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_create — api_tik_schedule_create / mcp_tik_schedule_create. */
+export function apiTikScheduleCreate(
+  init: OperationCallInit<"api_tik_schedule_create"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_create", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_create">>;
+}
+
+/** DELETE /api/v2/tik/api_tik_schedule_delete — api_tik_schedule_delete / mcp_tik_schedule_delete. */
+export function apiTikScheduleDelete(
+  init: OperationCallInit<"api_tik_schedule_delete"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.DELETE("/api/v2/tik/api_tik_schedule_delete", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_delete">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_flags_get — api_tik_schedule_flags_get / mcp_tik_schedule_flags_get. */
+export function apiTikScheduleFlagsGet(
+  init: OperationCallInit<"api_tik_schedule_flags_get"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_flags_get", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_flags_get">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_flags_update — api_tik_schedule_flags_update / mcp_tik_schedule_flags_update. */
+export function apiTikScheduleFlagsUpdate(
+  init: OperationCallInit<"api_tik_schedule_flags_update"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_flags_update", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_flags_update">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_get — api_tik_schedule_get / mcp_tik_schedule_get. */
+export function apiTikScheduleGet(
+  init: OperationCallInit<"api_tik_schedule_get"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_get", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_get">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_list — api_tik_schedule_list / mcp_tik_schedule_list. */
+export function apiTikScheduleList(
+  init: OperationCallInit<"api_tik_schedule_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_list">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_occurrences — api_tik_schedule_occurrences / mcp_tik_schedule_occurrences. */
+export function apiTikScheduleOccurrences(
+  init: OperationCallInit<"api_tik_schedule_occurrences"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_occurrences", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_occurrences">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_operation_list — api_tik_schedule_operation_list / mcp_tik_schedule_operation_list. */
+export function apiTikScheduleOperationList(
+  init: OperationCallInit<"api_tik_schedule_operation_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_operation_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_operation_list">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_pause — api_tik_schedule_pause / mcp_tik_schedule_pause. */
+export function apiTikSchedulePause(
+  init: OperationCallInit<"api_tik_schedule_pause"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_pause", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_pause">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_preview — api_tik_schedule_preview / mcp_tik_schedule_preview. */
+export function apiTikSchedulePreview(
+  init: OperationCallInit<"api_tik_schedule_preview"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_preview", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_preview">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_resume — api_tik_schedule_resume / mcp_tik_schedule_resume. */
+export function apiTikScheduleResume(
+  init: OperationCallInit<"api_tik_schedule_resume"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_resume", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_resume">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_run_now — api_tik_schedule_run_now / mcp_tik_schedule_run_now. */
+export function apiTikScheduleRunNow(
+  init: OperationCallInit<"api_tik_schedule_run_now"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_run_now", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_run_now">>;
+}
+
+/** GET /api/v2/tik/api_tik_schedule_tick_list — api_tik_schedule_tick_list / mcp_tik_schedule_tick_list. */
+export function apiTikScheduleTickList(
+  init: OperationCallInit<"api_tik_schedule_tick_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_schedule_tick_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_tick_list">>;
+}
+
+/** PUT /api/v2/tik/api_tik_schedule_update — api_tik_schedule_update / mcp_tik_schedule_update. */
+export function apiTikScheduleUpdate(
+  init: OperationCallInit<"api_tik_schedule_update"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.PUT("/api/v2/tik/api_tik_schedule_update", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_update">>;
+}
+
+/** POST /api/v2/tik/api_tik_schedule_validate_cron — api_tik_schedule_validate_cron / mcp_tik_schedule_validate_cron. */
+export function apiTikScheduleValidateCron(
+  init: OperationCallInit<"api_tik_schedule_validate_cron"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_schedule_validate_cron", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_schedule_validate_cron">>;
+}
+
+/** GET /api/v2/tik/api_tik_system_list — api_tik_system_list / mcp_tik_system_list. */
+export function apiTikSystemList(
+  init: OperationCallInit<"api_tik_system_list"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/tik/api_tik_system_list", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_system_list">>;
+}
+
+/** POST /api/v2/tik/api_tik_system_trigger — api_tik_system_trigger / mcp_tik_system_trigger. */
+export function apiTikSystemTrigger(
+  init: OperationCallInit<"api_tik_system_trigger"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_system_trigger", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_system_trigger">>;
+}
+
+/** POST /api/v2/tik/api_tik_tick_evaluate — api_tik_tick_evaluate / mcp_tik_tick_evaluate. */
+export function apiTikTickEvaluate(
+  init: OperationCallInit<"api_tik_tick_evaluate"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_tick_evaluate", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_tick_evaluate">>;
+}
+
+/** POST /api/v2/tik/api_tik_workflow_stage_create — api_tik_workflow_stage_create / mcp_tik_workflow_stage_create. */
+export function apiTikWorkflowStageCreate(
+  init: OperationCallInit<"api_tik_workflow_stage_create"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.POST("/api/v2/tik/api_tik_workflow_stage_create", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_tik_workflow_stage_create">>;
 }

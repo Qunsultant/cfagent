@@ -94,10 +94,7 @@ import {
   CHAT_SCREENING_SKILLS_SOURCE_ID,
   buildOrchestratorSkillSources,
 } from "../src/agents/orchestrator/skillPacks";
-import {
-  MESH_SKILLS_ASSESSMENT,
-  MESH_TOOL_FAMILIES,
-} from "../src/agents/registry";
+import { MESH_SKILLS_ASSESSMENT, MESH_TOOL_FAMILIES } from "../src/agents/registry";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8").replace(/\r\n/g, "\n");
@@ -141,7 +138,7 @@ describe("the chat-screening-doors pack (#2705)", () => {
       "## Refusal codes",
       "## The never-deflect rule",
       "mcp_screener_screen_run",
-      "run_options_strategy_screen",
+      "mcp_res_run_options_strategy_screen",
       "no_opportunities",
       "identity_required",
     ]) {
@@ -171,9 +168,7 @@ describe("the code-manifest source (#2705)", () => {
     expect(listing.ok).toBe(true);
     if (!listing.ok) throw new Error("source must list");
     expect(listing.value.invalid).toEqual([]);
-    expect(listing.value.skills.map((s) => s.skill.name)).toEqual([
-      CHAT_SCREENING_PACK_NAME,
-    ]);
+    expect(listing.value.skills.map((s) => s.skill.name)).toEqual([CHAT_SCREENING_PACK_NAME]);
   });
 
   it("(a) the source serves the bundled resource through the SkillSource contract", async () => {
@@ -195,9 +190,7 @@ describe("the code-manifest source (#2705)", () => {
     const listing = await sources[0].list();
     expect(listing.ok).toBe(true);
     if (!listing.ok) throw new Error("class source must list");
-    expect(listing.value.skills.map((s) => s.skill.name)).toEqual([
-      CHAT_SCREENING_PACK_NAME,
-    ]);
+    expect(listing.value.skills.map((s) => s.skill.name)).toEqual([CHAT_SCREENING_PACK_NAME]);
   });
 });
 
@@ -206,17 +199,13 @@ describe("conformance — the turn tool set at the SDK seam (#2705)", () => {
     const agent = Object.create(OrchestratorAgent.prototype) as OrchestratorAgent;
     const catalog = await loadSkillCatalog(await agent.getSkills());
     expect(catalog.diagnostics).toEqual([]);
-    expect(catalog.skills.map((s) => s.skill.name)).toEqual([
-      CHAT_SCREENING_PACK_NAME,
-    ]);
+    expect(catalog.skills.map((s) => s.skill.name)).toEqual([CHAT_SCREENING_PACK_NAME]);
     const prompt = catalog.prompt();
     expect(prompt).toContain(CHAT_SCREENING_PACK_NAME);
     expect(prompt).toContain("activate_skill");
 
     const tools = createSkillTools(catalog, { scriptRunner: null });
-    expect(Object.keys(tools).sort()).toEqual(
-      ["activate_skill", "read_skill_resource"].sort(),
-    );
+    expect(Object.keys(tools).sort()).toEqual(["activate_skill", "read_skill_resource"].sort());
     expect(tools).not.toHaveProperty("run_skill_script");
   });
 
@@ -225,10 +214,10 @@ describe("conformance — the turn tool set at the SDK seam (#2705)", () => {
     const tools = createSkillTools(catalog, { scriptRunner: null });
     const execute = tools["activate_skill"]?.execute;
     expect(typeof execute).toBe("function");
-    const result = await execute!(
-      { name: CHAT_SCREENING_PACK_NAME },
-      { toolCallId: "skills-s1-activation", messages: [] } as never,
-    );
+    const result = await execute!({ name: CHAT_SCREENING_PACK_NAME }, {
+      toolCallId: "skills-s1-activation",
+      messages: [],
+    } as never);
     const text = typeof result === "string" ? result : JSON.stringify(result);
     expect(text).toContain(`<skill_content name="${CHAT_SCREENING_PACK_NAME}">`);
     expect(text).toContain("The never-deflect rule");
@@ -240,10 +229,10 @@ describe("conformance — the turn tool set at the SDK seam (#2705)", () => {
     const tools = createSkillTools(catalog, { scriptRunner: null });
     const execute = tools["read_skill_resource"]?.execute;
     expect(typeof execute).toBe("function");
-    const result = await execute!(
-      { name: CHAT_SCREENING_PACK_NAME, path: "examples.md" },
-      { toolCallId: "skills-s1-resource", messages: [] } as never,
-    );
+    const result = await execute!({ name: CHAT_SCREENING_PACK_NAME, path: "examples.md" }, {
+      toolCallId: "skills-s1-resource",
+      messages: [],
+    } as never);
     const text = typeof result === "string" ? result : JSON.stringify(result);
     expect(text).toContain("Worked examples");
     expect(text).toContain("bull put credit spreads");

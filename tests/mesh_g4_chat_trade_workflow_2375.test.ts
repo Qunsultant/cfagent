@@ -89,10 +89,24 @@ import {
 import { MeshDoorError } from "@supra/via/door-identity";
 import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
 const tradingOp = (name: string) => TRADING_OPERATIONS.find((o) => o.name === name)!;
-const ProposeStockTradeCommand = class { name = tradingOp("propose_stock_trade").name; execute = (i: any, c: any) => tradingOp("propose_stock_trade").execute(i, c); };
-const StartTradeApprovalCommand = class { name = tradingOp("start_trade_approval").name; zodSchema = tradingOp("start_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("start_trade_approval").execute(i, c); };
-const DecideTradeApprovalCommand = class { name = tradingOp("decide_trade_approval").name; zodSchema = tradingOp("decide_trade_approval").inputSchema; execute = (i: any, c: any) => tradingOp("decide_trade_approval").execute(i, c); };
-const GetTradeApprovalStatusCommand = class { name = tradingOp("get_trade_approval_status").name; execute = (i: any, c: any) => tradingOp("get_trade_approval_status").execute(i, c); };
+const ProposeStockTradeCommand = class {
+  name = tradingOp("mcp_exe_propose_stock_trade").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_propose_stock_trade").execute(i, c);
+};
+const StartTradeApprovalCommand = class {
+  name = tradingOp("mcp_exe_start_trade_approval").name;
+  zodSchema = tradingOp("mcp_exe_start_trade_approval").inputSchema;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_start_trade_approval").execute(i, c);
+};
+const DecideTradeApprovalCommand = class {
+  name = tradingOp("mcp_exe_decide_trade_approval").name;
+  zodSchema = tradingOp("mcp_exe_decide_trade_approval").inputSchema;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_decide_trade_approval").execute(i, c);
+};
+const GetTradeApprovalStatusCommand = class {
+  name = tradingOp("mcp_exe_get_trade_approval_status").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_get_trade_approval_status").execute(i, c);
+};
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -160,15 +174,25 @@ TradingPlatformRegistry.register("fakeg4" as any, (_env: unknown, orm: unknown) 
     executeOrder: (orderId: string, authorizerDid: string, decision: string) => {
       const rec = ledger.get(orderId);
       if (!rec) {
-        throw new Error(`Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`);
+        throw new Error(
+          `Order draft '${orderId}' not found. All orders must be previewed and drafted before execution.`,
+        );
       }
       if (rec.status !== "previewed") {
-        throw new Error(`Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`);
+        throw new Error(
+          `Order draft '${orderId}' cannot be executed. Current status is '${rec.status}'.`,
+        );
       }
       if (decision === "approved") {
         executions.push({ orderId, authorizerDid, decision });
         rec.status = "executed";
-        return { success: true, status: "executed", orderId, executionId: `exec-${orderId}`, authorizerDid };
+        return {
+          success: true,
+          status: "executed",
+          orderId,
+          executionId: `exec-${orderId}`,
+          authorizerDid,
+        };
       }
       rec.status = "rejected";
       return { success: false, status: "rejected", orderId, executionId: "", authorizerDid };
@@ -215,15 +239,25 @@ function makeChatHarness() {
       runWorkflowCalls.push({ binding: "TRADE_WORKFLOW", params });
       const workflowId = id ?? `wf-g4-${++wfSeq}`;
       let deliver: (payload: unknown) => void = () => {};
-      const eventPromise = new Promise<unknown>((resolve) => { deliver = resolve; });
+      const eventPromise = new Promise<unknown>((resolve) => {
+        deliver = resolve;
+      });
       const step = {
         waitForEvent: async () => ({ payload: await eventPromise }),
         do: async (_name: string, fn: () => Promise<unknown>) => fn(),
       };
       const run: RuntimeRun = { params, state: "awaiting", done: Promise.resolve() };
       run.done = runTradeApprovalFlow(env as Env, params, step as any).then(
-        (outcome) => { run.state = "complete"; run.output = outcome; return outcome; },
-        (err) => { run.state = "errored"; run.error = err instanceof Error ? err.message : String(err); throw err; },
+        (outcome) => {
+          run.state = "complete";
+          run.output = outcome;
+          return outcome;
+        },
+        (err) => {
+          run.state = "errored";
+          run.error = err instanceof Error ? err.message : String(err);
+          throw err;
+        },
       );
       run.done.catch(() => {});
       (run as any).deliver = deliver;
@@ -241,7 +275,8 @@ function makeChatHarness() {
         const run = runs.get(id);
         if (!run) throw new Error(`workflow instance ${id} not found`);
         if (run.state === "complete") return { status: "complete", output: run.output };
-        if (run.state === "errored") return { status: "errored", error: { name: "Error", message: run.error } };
+        if (run.state === "errored")
+          return { status: "errored", error: { name: "Error", message: run.error } };
         return { status: "running" };
       },
     }),
@@ -377,7 +412,9 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     expect(err1.code).toBe("identity_required");
 
     for (const bad of [undefined, "", "   ", "default"]) {
-      const err: any = await startTradeApprovalViaDoor(env, bad as any, { orderId }).catch((e) => e);
+      const err: any = await startTradeApprovalViaDoor(env, bad as any, { orderId }).catch(
+        (e) => e,
+      );
       expect(err).toBeInstanceOf(MeshDoorError);
       expect(err.code).toBe("identity_required");
     }
@@ -408,12 +445,15 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
   });
 
   it("the three commands are registered in the factory, each declaring exactly one scope (#1744)", () => {
-    expect(McpToolFactory.getTool("start_trade_approval")).toBeUndefined(); expect(tradingOp("start_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("decide_trade_approval")).toBeUndefined(); expect(tradingOp("decide_trade_approval")).toBeDefined();
-    expect(McpToolFactory.getTool("get_trade_approval_status")).toBeUndefined(); expect(tradingOp("get_trade_approval_status")).toBeDefined();
-    expect(MCP_TOOL_SCOPES["start_trade_approval"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["decide_trade_approval"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["get_trade_approval_status"]).toBe("mcp:read");
+    expect(McpToolFactory.getTool("mcp_exe_start_trade_approval")).toBeUndefined();
+    expect(tradingOp("mcp_exe_start_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("mcp_exe_decide_trade_approval")).toBeUndefined();
+    expect(tradingOp("mcp_exe_decide_trade_approval")).toBeDefined();
+    expect(McpToolFactory.getTool("mcp_exe_get_trade_approval_status")).toBeUndefined();
+    expect(tradingOp("mcp_exe_get_trade_approval_status")).toBeDefined();
+    expect(MCP_TOOL_SCOPES["mcp_exe_start_trade_approval"]).toBe("mcp:trade");
+    expect(MCP_TOOL_SCOPES["mcp_exe_decide_trade_approval"]).toBe("mcp:trade");
+    expect(MCP_TOOL_SCOPES["mcp_exe_get_trade_approval_status"]).toBe("mcp:read");
   });
 
   it("status reads fail honestly when the workflow binding is not configured", async () => {
@@ -445,58 +485,68 @@ describe("mesh G4 enabling fix: the approval door settles from the agent's own s
     // broker seam is stubbed with a broker-confirmed result. The
     // subject under test — the approval door settling a draft from
     // the agent's own store through the real platform — is unchanged.
-    const placeSpy = vi.spyOn(ETradeRestClient.prototype, "placeOrder").mockImplementation(async (params: any) => ({
-      success: true,
-      orderId: params.orderId,
-      executionId: "et_order_g4",
-      brokerOrderRef: "et_order_g4",
-      authorizerDid: params.userLogin,
-      status: "executed",
-      symbol: params.symbol,
-      action: params.action,
-      quantity: params.quantity,
-      executionPrice: 130,
-      totalSettled: 1300,
-      didAttestation: {
-        proposerDid: "did:agent:openaimp:trading",
-        authorizerDid: params.userLogin,
-        signature: ["sig", "0xbrokerg4"].join("_"),
-      },
-      message: "E*TRADE Execution Confirmed: Broker Order ID et_order_g4",
-      timestamp: new Date().toISOString(),
-    }) as any);
+    const placeSpy = vi.spyOn(ETradeRestClient.prototype, "placeOrder").mockImplementation(
+      async (params: any) =>
+        ({
+          success: true,
+          orderId: params.orderId,
+          executionId: "et_order_g4",
+          brokerOrderRef: "et_order_g4",
+          authorizerDid: params.userLogin,
+          status: "executed",
+          symbol: params.symbol,
+          action: params.action,
+          quantity: params.quantity,
+          executionPrice: 130,
+          totalSettled: 1300,
+          didAttestation: {
+            proposerDid: "did:agent:openaimp:trading",
+            authorizerDid: params.userLogin,
+            signature: ["sig", "0xbrokerg4"].join("_"),
+          },
+          message: "E*TRADE Execution Confirmed: Broker Order ID et_order_g4",
+          timestamp: new Date().toISOString(),
+        }) as any,
+    );
     try {
-    const sql = new FakeD1Database();
-    const seedOrm = new DatabaseORM(sql as never);
-    await seedOrm.trades.create({ proposerDid: "did:agent:openaimp:trading", proofSignature: "test-proof",
-      id: "ord-real-1",
-      sessionId: "seed-session",
-      symbol: "NVDA",
-      action: "BUY",
-      orderType: "LIMIT",
-      quantity: 10,
-      price: 130,
-      totalValue: 1300,
-      status: "previewed",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+      const sql = new FakeD1Database();
+      const seedOrm = new DatabaseORM(sql as never);
+      await seedOrm.trades.create({
+        proposerDid: "did:agent:openaimp:trading",
+        proofSignature: "test-proof",
+        id: "ord-real-1",
+        sessionId: "seed-session",
+        symbol: "NVDA",
+        action: "BUY",
+        orderType: "LIMIT",
+        quantity: 10,
+        price: 130,
+        totalValue: 1300,
+        status: "previewed",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
 
-    const result: any = await executeApprovedOrder({
-      SERVICE_USER_LOGIN: "svc-background",
-      ETRADE_ENVIRONMENT: "sandbox",
-      TRADING_AGENT_PROVIDERS: "etrade",
-      TRADING_AGENT_DEFAULT_PROVIDER: "etrade",
-      AGENT_DB: sql,
-    } as unknown as Env, {
-      userLogin: "alice",
-      orderId: "ord-real-1",
-      authorizerDid: "did:user:github:alice",
-      decision: "approved",
-    });
-    expect(result.status).toBe("executed");
-    expect((await seedOrm.trades.findById("ord-real-1"))?.status).toBe("executed");
-    expect((await seedOrm.trades.findById("ord-real-1"))?.authorizerDid).toBe("did:user:github:alice");
+      const result: any = await executeApprovedOrder(
+        {
+          SERVICE_USER_LOGIN: "svc-background",
+          ETRADE_ENVIRONMENT: "sandbox",
+          TRADING_AGENT_PROVIDERS: "etrade",
+          TRADING_AGENT_DEFAULT_PROVIDER: "etrade",
+          AGENT_DB: sql,
+        } as unknown as Env,
+        {
+          userLogin: "alice",
+          orderId: "ord-real-1",
+          authorizerDid: "did:user:github:alice",
+          decision: "approved",
+        },
+      );
+      expect(result.status).toBe("executed");
+      expect((await seedOrm.trades.findById("ord-real-1"))?.status).toBe("executed");
+      expect((await seedOrm.trades.findById("ord-real-1"))?.authorizerDid).toBe(
+        "did:user:github:alice",
+      );
     } finally {
       placeSpy.mockRestore();
     }

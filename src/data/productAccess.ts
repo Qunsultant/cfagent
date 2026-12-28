@@ -101,7 +101,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
       "chat runs the universe screen (JobPipelineWorkflow); the API serves anomaly signals — different operations under one family label",
   },
   options: {
-    command: "paid_options_screener",
+    command: "mcp_pay_paid_options_screener",
     doorService:
       "agenticPaymentCommands (x402 OPTIONS_SCREENER gate, rest mode returns the REST envelope)",
     servingAgent: "trading",
@@ -113,7 +113,7 @@ export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
     apiOperationAgrees: true,
     operationNote: "chat paid command returns exactly the REST options-scan envelope",
     freeForm: {
-      command: "run_options_strategy_screen",
+      command: "mcp_res_run_options_strategy_screen",
       doorService:
         "runOptionsStrategyScreenViaDoor (src/supra/suprares/doors/optionsStrategyDoor.ts, #2581)",
       durable: false,

@@ -5,6 +5,7 @@
  * title-preserved on generated equivalence.
  */
 import { describe, expect, it } from "vitest";
+import { SUPRAPAY_OPERATIONS, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
 import { existsSync as existsSync7827 } from "node:fs";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
 import {
@@ -226,5 +227,40 @@ describe("suprapay seeding conformance (#7827)", () => {
     const entries = SEED_INDEX_7827.filter((e) => e.owner === "suprapay");
     expect(entries).toHaveLength(1);
     expect(existsSync7827(entries[0].path)).toBe(true);
+  });
+});
+
+// SupraPay one-definition operations contract (#8030 successor, gateway #8769).
+const EXPECTED = [
+  "draft_payment",
+  "confirm_payment_draft",
+  "get_payment_gateways",
+  "get_transactions",
+  "paid_options_screener",
+  "paid_market_research",
+  "agentic_wallet_status",
+  "check_payment_budget",
+  "get_payment_budget",
+  "get_payments_overview",
+];
+
+describe("suprapay gateway operations (#8030 successor)", () => {
+  it("carries exactly the ten payment operations", () => {
+    expect(SUPRAPAY_OPERATIONS.map((op) => op.operation)).toEqual(EXPECTED);
+    for (const op of SUPRAPAY_OPERATIONS) {
+      expect(op.apiName).toBe(`api_pay_${op.operation}`);
+      expect(op.mcpName).toBe(`mcp_pay_${op.operation}`);
+      expect(op.path).toBe(`/api/v2/pay/api_pay_${op.operation}`);
+      expect(op.permission.scope).toBe("mcp:payments");
+      expect(Object.isFrozen(op)).toBe(true);
+    }
+  });
+
+  it("preserves HITL confirm and generated metadata parity", () => {
+    const confirm = SUPRAPAY_OPERATIONS.find((op) => op.operation === "confirm_payment_draft")!;
+    expect(confirm.hitl).toBe("confirm");
+    expect(SUPRAPAY_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(
+      EXPECTED.map((operation) => `mcp_pay_${operation}`),
+    );
   });
 });

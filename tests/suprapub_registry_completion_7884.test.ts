@@ -13,15 +13,47 @@ import {
 import { createTekhubApp } from "../src/platforms/tekhub/worker";
 
 const EXPECTED_OPS: Record<string, { method: string; path: string; scope: string }> = {
-  pub_social_brief_read: { method: "get", path: "/api/v2/pub/social-briefs", scope: "mcp:read" },
-  pub_social_brief_write: { method: "post", path: "/api/v2/pub/social-briefs", scope: "mcp:write" },
-  pub_social_approval_decide: { method: "post", path: "/api/v2/pub/social-approvals", scope: "mcp:write" },
-  pub_social_approvals: { method: "get", path: "/api/v2/pub/social-approvals", scope: "mcp:read" },
-  pub_social_posts: { method: "get", path: "/api/v2/pub/social-posts", scope: "mcp:read" },
-  pub_social_token_health: { method: "get", path: "/api/v2/pub/social-tokens/health", scope: "mcp:read" },
-  pub_slack_transaction_snap: { method: "post", path: "/api/v2/pub/slack-transaction-snaps", scope: "mcp:write" },
-  pub_managed_webhook_ingress: { method: "post", path: "/api/v2/pub/webhooks/managed", scope: "mcp:write" },
-  pub_schedule_webhook_followup: { method: "post", path: "/api/v2/pub/webhooks/schedule-followup", scope: "mcp:write" },
+  mcp_pub_social_brief_read: {
+    method: "get",
+    path: "/api/v2/pub/social-briefs",
+    scope: "mcp:read",
+  },
+  mcp_pub_social_brief_write: {
+    method: "post",
+    path: "/api/v2/pub/social-briefs",
+    scope: "mcp:write",
+  },
+  mcp_pub_social_approval_decide: {
+    method: "post",
+    path: "/api/v2/pub/social-approvals",
+    scope: "mcp:write",
+  },
+  mcp_pub_social_approvals: {
+    method: "get",
+    path: "/api/v2/pub/social-approvals",
+    scope: "mcp:read",
+  },
+  mcp_pub_social_posts: { method: "get", path: "/api/v2/pub/social-posts", scope: "mcp:read" },
+  mcp_pub_social_token_health: {
+    method: "get",
+    path: "/api/v2/pub/social-tokens/health",
+    scope: "mcp:read",
+  },
+  mcp_pub_slack_transaction_snap: {
+    method: "post",
+    path: "/api/v2/pub/slack-transaction-snaps",
+    scope: "mcp:write",
+  },
+  mcp_pub_managed_webhook_ingress: {
+    method: "post",
+    path: "/api/v2/pub/webhooks/managed",
+    scope: "mcp:write",
+  },
+  mcp_pub_schedule_webhook_followup: {
+    method: "post",
+    path: "/api/v2/pub/webhooks/schedule-followup",
+    scope: "mcp:write",
+  },
 };
 
 describe("suprapub registry completion (#7884)", () => {
@@ -32,28 +64,24 @@ describe("suprapub registry completion (#7884)", () => {
       expect(op?.method, name).toBe(expected.method);
       expect(op?.path, name).toBe(expected.path);
       expect(op?.scope, name).toBe(expected.scope);
-      expect(
-        SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === name)?.scope,
-        name,
-      ).toBe(expected.scope);
+      expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === name)?.scope, name).toBe(
+        expected.scope,
+      );
       // Strict input + output schemas.
       expect(() => op?.inputSchema.parse({ unexpected: true }), name).toThrow();
       expect(() => op?.outputSchema.parse({ unexpected: true }), name).toThrow();
     }
     // Social doors carry no feature gate (panel reads while
     // posting is disabled; the posting switch gates publish).
-    for (const name of Object.keys(EXPECTED_OPS).filter((n) =>
-      n.startsWith("pub_social_"),
-    )) {
+    for (const name of Object.keys(EXPECTED_OPS).filter((n) => n.startsWith("pub_social_"))) {
       expect(
         SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name)?.featureFlag,
         name,
       ).toBeUndefined();
     }
     expect(
-      SUPRAPUB_DOOR_OPERATIONS.find(
-        (o) => o.name === "pub_schedule_webhook_followup",
-      )?.featureFlag,
+      SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "mcp_pub_schedule_webhook_followup")
+        ?.featureFlag,
     ).toBe("schedules");
   });
 
@@ -81,19 +109,17 @@ describe("suprapub registry completion (#7884)", () => {
         });
       }
     }
-    expect(
-      catalogue.doors.filter((d) => d.surface === "edge").map((d) => d.path),
-    ).toEqual(["/api/webhooks/:endpointId", "/api/schedules/webhook/followup"]);
+    expect(catalogue.doors.filter((d) => d.surface === "edge").map((d) => d.path)).toEqual([
+      "/api/webhooks/:endpointId",
+      "/api/schedules/webhook/followup",
+    ]);
   });
 
   it("legacy social routes and Slack commands are absent", () => {
     const messaging = readFileSync("src/server/routes/messaging.ts", "utf8");
     expect(messaging).not.toContain("handleMessagingSocialRoutes");
     expect(messaging).not.toMatch(/path === "\/api\/social\//);
-    const wrapper = readFileSync(
-      "src/api/v2/routes/messagingSocialRoutes.ts",
-      "utf8",
-    );
+    const wrapper = readFileSync("src/api/v2/routes/messagingSocialRoutes.ts", "utf8");
     expect(wrapper).not.toMatch(/path: "\/api\/social\//);
     const domainSchemas = readFileSync("src/api/v2/domainSchemas.ts", "utf8");
     expect(domainSchemas).not.toContain("SocialBriefResponseSchema");
@@ -103,7 +129,7 @@ describe("suprapub registry completion (#7884)", () => {
     const mesh = readFileSync("src/mcps/openaimp/meshDoorCommands.ts", "utf8");
     expect(mesh).not.toContain("SlackSendPreTradeApprovalCommand");
     expect(mesh).not.toContain("SlackDispatchTransactionSnapCommand");
-    expect(mesh).not.toContain('"slack_send_pre_trade_approval"');
+    expect(mesh).not.toContain('"mcp_exe_slack_send_pre_trade_approval"');
     expect(mesh).not.toContain('"slack_dispatch_transaction_snap"');
     const client = readFileSync("src/supra/suprapub/client/socialPostingApi.ts", "utf8");
     expect(client).not.toMatch(/fetch\(.*\/api\/social\//);
@@ -112,13 +138,10 @@ describe("suprapub registry completion (#7884)", () => {
   });
 
   it("webhook ingress adapter delegates to the registry handler", () => {
-    const adapter = readFileSync(
-      "src/supra/suprapub/doors/webhookDoors.ts",
-      "utf8",
-    );
+    const adapter = readFileSync("src/supra/suprapub/doors/webhookDoors.ts", "utf8");
     expect(adapter).toContain("SUPRAPUB_DOOR_OPERATIONS");
-    expect(adapter).toContain("pub_managed_webhook_ingress");
-    expect(adapter).toContain("pub_schedule_webhook_followup");
+    expect(adapter).toContain("mcp_pub_managed_webhook_ingress");
+    expect(adapter).toContain("mcp_pub_schedule_webhook_followup");
     // No separate schema/dispatch logic at the edge.
     expect(adapter).not.toContain("verifyHmac");
     expect(adapter).not.toContain("handleManagedWebhookIngress");
@@ -133,8 +156,8 @@ describe("suprapub registry completion (#7884)", () => {
     const body = (await res.json()) as {
       doors: Array<{ name: string; surface: string }>;
     };
-    expect(body.doors.some((d) => d.name === "pub_social_brief_read")).toBe(true);
-    expect(body.doors.some((d) => d.name === "pub_slack_transaction_snap")).toBe(true);
+    expect(body.doors.some((d) => d.name === "mcp_pub_social_brief_read")).toBe(true);
+    expect(body.doors.some((d) => d.name === "mcp_pub_slack_transaction_snap")).toBe(true);
     // #8388: approval ticket moved to SupraExe, not SupraPub.
     expect(body.doors.some((d) => d.name === "pub_slack_pre_trade_approval")).toBe(false);
     // Catalogue only: other operations are not widened on tekhub.
@@ -148,13 +171,13 @@ describe("suprapub registry completion (#7884)", () => {
 
   it("social and Slack handlers refuse without a caller", async () => {
     for (const name of [
-      "pub_social_brief_read",
-      "pub_social_token_health",
-      "pub_slack_transaction_snap",
+      "mcp_pub_social_brief_read",
+      "mcp_pub_social_token_health",
+      "mcp_pub_slack_transaction_snap",
     ]) {
       const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name);
       const input =
-        name === "pub_slack_transaction_snap"
+        name === "mcp_pub_slack_transaction_snap"
           ? {
               transaction: {
                 transactionId: "t1",

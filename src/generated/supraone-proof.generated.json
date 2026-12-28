@@ -11,9 +11,9 @@
     "archiveEqualsLive": 0
   },
   "deltaVsPrior": {
-    "successorLess": 2,
+    "successorLess": 0,
     "unmarked": 0,
-    "missingSuccessor": 2,
+    "missingSuccessor": 0,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
@@ -21,8 +21,6 @@
   "failures": [
     "successor-less archive entries: 520 (unnamed survivor fails the proof)",
     "deprecated successors: 21",
-    "duplicate archive copies: 1 extra",
-    "gap count rose vs prior artifact: successorLess +2",
-    "gap count rose vs prior artifact: missingSuccessor +2"
+    "duplicate archive copies: 1 extra"
   ]
 }

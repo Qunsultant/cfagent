@@ -32,7 +32,7 @@ import {
 import {
   canonicalApiNameFor,
   canonicalMcpNameFor,
-  defineOperation,
+  projectOperation,
 } from "../src/supra/suprareg/catalogue/operations";
 
 const SRC = join(process.cwd(), "src", "supra");
@@ -147,8 +147,8 @@ describe("#7793 SupraReg operation catalogue census", () => {
     expect(operationEntry("mcp_nope_nope")).toBeNull();
   });
 
-  it("defineOperation derives canonical names and rejects malformed declarations", () => {
-    const op = defineOperation({
+  it("projectOperation derives canonical names and rejects malformed declarations", () => {
+    const op = projectOperation({
       capability: "supraexample",
       slug: "ex",
       operation: "thing_list",
@@ -161,10 +161,10 @@ describe("#7793 SupraReg operation catalogue census", () => {
     expect(op.apiName).toBe("api_ex_thing_list");
     expect(op.mcpName).toBe("mcp_ex_thing_list");
     const base = { ...op, source: op.source };
-    expect(() => defineOperation({ ...base, slug: "Bad Slug" })).toThrow(/bad slug/);
-    expect(() => defineOperation({ ...base, operation: "Thing-List" })).toThrow(/bad operation/);
-    expect(() => defineOperation({ ...base, path: "/things" })).toThrow(/supravia-SW-10/);
-    expect(() => defineOperation({ ...base, description: " " })).toThrow(/empty description/);
+    expect(() => projectOperation({ ...base, slug: "Bad Slug" })).toThrow(/bad slug/);
+    expect(() => projectOperation({ ...base, operation: "Thing-List" })).toThrow(/bad operation/);
+    expect(() => projectOperation({ ...base, path: "/things" })).toThrow(/supravia-SW-10/);
+    expect(() => projectOperation({ ...base, description: " " })).toThrow(/empty description/);
   });
 
   it("aggregator stays out of the client-safe catalogue barrel", () => {

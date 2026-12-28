@@ -109,7 +109,15 @@ try {
       );
     if (!SLUG.test(def.slug ?? "")) bad("slug");
     if (!OPERATION.test(def.operation ?? "")) bad("operation");
-    if (!def.apiName || !def.mcpName) bad("apiName/mcpName");
+    // Names are generated, never authored: derive canonical when
+    // absent (object-form definitions), reject non-canonical authored.
+    def.apiName ??= `api_${def.slug}_${def.operation}`;
+    def.mcpName ??= `mcp_${def.slug}_${def.operation}`;
+    if (
+      def.apiName !== `api_${def.slug}_${def.operation}` ||
+      def.mcpName !== `mcp_${def.slug}_${def.operation}`
+    )
+      bad("apiName/mcpName");
     // Served scope semantics are preserved end-to-end: a definition
     // may declare the served mcp:-prefixed scope (SupraPub
     // mcp:read|mcp:write|mcp:trade); normalize the prefix only —
@@ -135,6 +143,14 @@ try {
   for (const def of definitions) {
     const operation = doc.paths?.[def.path]?.[def.method];
     if (operation && !operation.operationId) operation.operationId = def.apiName;
+    if (operation && !operation.description) operation.description = def.description;
+    if (operation && !operation.tags?.length) operation.tags = [def.capability ?? def.slug];
+    doc.tags ??= [];
+    if (operation && !doc.tags.some((t) => t.name === (def.capability ?? def.slug)))
+      doc.tags.push({
+        name: def.capability ?? def.slug,
+        description: `${def.capability ?? def.slug} operations`,
+      });
   }
   const apiServed = new Map();
   for (const [routePath, pathItem] of Object.entries(doc.paths ?? {})) {

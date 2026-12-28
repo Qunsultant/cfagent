@@ -112,11 +112,8 @@ describe("suprapub email channel (#7642)", () => {
 
   it("door catalogue lists pub_email_channel on api + mcp (slug standard)", () => {
     const doors = supraPubDoorCatalogue().doors.filter(
-      (door) => door.name === "pub_email_channel",
+      (door) => door.name === "mcp_pub_email_channel",
     );
-    expect(doors.map((door) => door.path).sort()).toEqual([
-      "/api/v2/pub/email",
-      "/mcp/v2",
-    ]);
+    expect(doors.map((door) => door.path).sort()).toEqual(["/api/v2/pub/email", "/mcp/v2"]);
   });
 });

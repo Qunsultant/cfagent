@@ -1,7 +1,7 @@
 /**
  * Issue #4066 — per-stage chat control of options stages.
  *
- * The Options Copilot turn (NLQ + the `run_options_strategy_screen`
+ * The Options Copilot turn (NLQ + the `mcp_res_run_options_strategy_screen`
  * mesh door) dispatches an options screen through the engine-routed
  * workflow, and the engine records the run durably in shared D1
  * (definitions + instance + artifacts) when AGENT_DB is bound.

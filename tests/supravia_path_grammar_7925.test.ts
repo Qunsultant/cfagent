@@ -22,7 +22,7 @@ import {
   checkPathGrammar,
   CUSTOM_METHOD_ALLOWLIST,
   GRAMMAR_CENSUS_MOUNTS,
-} from "../src/supra/supravia/doors/pathGrammar";
+} from "../src/supra/supravia/gateway/pathGrammar";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 
