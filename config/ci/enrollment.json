@@ -22,7 +22,7 @@
     "Auto-merge trusted PRs"
   ],
   "allowedMergeMethods": ["SQUASH", "REBASE"],
-  "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
+  "_requiredChecks_comment": "Enrollment/ready verdict is required-checks-by-name (#8168): only these ruleset check names decide; every other check (Playwright rendered-page shards, coverage, auto-merge's own checks) is advisory and excluded, failing/pending/cancelled advisory never blocks. A required name missing from the rollup fails closed (MISSING, never enroll). SupraOps QA is required (owner direction 2026-12-27): enrollment blocks on it by name here, and the owner adds the same name to ruleset protectmain. Keep in sync with ruleset protectmain; renaming a required job requires updating this list and the ruleset together.",
   "requiredChecks": [
     "Load Active Environment",
     "Test & Build (Node 22) [PROD]",

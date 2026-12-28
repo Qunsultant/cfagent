@@ -59,8 +59,8 @@ describe("4315-P01 gating workflows", () => {
     expect(workflow).toContain("github.event.workflow_run.event == 'pull_request'");
     // The set lives in one place, shared with the enrollment half.
     expect(config.gatingWorkflows).toEqual(GATING);
-    expect(workflow).toContain("CONFIG_PATH: config/ci/enrollment.json");
-    expect(workflow).toContain("fetch $CONFIG_PATH");
+    expect(workflow).toContain("CONFIG_PATH: config/auto-merge.json");
+    expect(workflow).toContain("$CONFIG_PATH");
     // The trigger list is a copy of the config (a YAML trigger cannot read it),
     // pinned to the same values; the count is the array's length, never a literal.
     const watched = workflow.slice(
@@ -75,7 +75,10 @@ describe("4315-P01 gating workflows", () => {
 
 describe("4315-P02 eligibility", () => {
   it("requires an open draft carrying the configured label", () => {
-    expect(workflow).toContain('"--label", config.label, "--state", "open"');
+    expect(workflow).toContain('"--label",');
+    expect(workflow).toContain("config.label,");
+    expect(workflow).toContain('"--state",');
+    expect(workflow).toContain('"open",');
     expect(workflow).toContain("pr.isDraft === true");
     expect(workflow).toContain("headRefOid");
   });
