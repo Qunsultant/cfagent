@@ -174,3 +174,6 @@ command classes and the domain-tool entry are removed;
 Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).
 
 Gateway #8769: the five biz/tenant operations are defineOperation definitions; registerApiOperations/registerMcpOperations generate REST+MCP, no doors.
+
+Referral seeding serial landing note (#8954): required checks are re-triggered on this head so auto-merge can complete in serial order before #8989.
+
