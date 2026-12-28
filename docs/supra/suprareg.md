@@ -460,7 +460,7 @@ Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra
 ## Review-owner registry (#9007)
 
 SupraReg owns the one review-owner definition,
-`src/supra/suprareg/catalogue/reviewOwners.ts`: each executive
+`src/supra/suprareg/catalogue/definition/reviewOwners.ts`: each executive
 domain with its lane, its registered GitHub account (or `null`
 while unregistered), whether that account is shared between
 lanes, its capability list, and any extra owned paths outside

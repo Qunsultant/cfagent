@@ -1713,7 +1713,7 @@ Review comes from ALL relevant owners (owner correction
 2026-12-28). The registered `codeowners` generator in the one
 generation pipeline derives two artifacts from the one
 review-owner definition owned by SupraReg
-(`src/supra/suprareg/catalogue/reviewOwners.ts`):
+(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`):
 `.github/CODEOWNERS` for GitHub-native review requests
 (registered accounts only; unregistered lanes appear as
 comments) and `config/ci/owner-reviews.json`, the full registry
