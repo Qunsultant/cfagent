@@ -65,10 +65,7 @@ vi.mock("../src/data/createSubscriptionPorts", () => ({
 }));
 
 vi.mock("../src/supra/supraflo/adapters/paymentWorkflowSubmission", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("../src/supra/supraflo/adapters/paymentWorkflowSubmission")
-    >();
+  const actual = await importOriginal<typeof import("../src/supra/supraflo/adapters/paymentWorkflowSubmission")>();
   return {
     ...actual,
     startPaymentWorkflowViaBinding: vi.fn(async () => ({ workflowId: "wf-test-1" })),

@@ -58,13 +58,7 @@ vi.mock("../src/data/createPriceCataloguePorts", () => ({
       return family === "stock" ? 0.02 : family === "goal" ? 0.1 : null;
     },
     getApprovedPrice: async (family: string) =>
-      priceState.mode === "approved"
-        ? family === "stock"
-          ? 0.02
-          : family === "goal"
-            ? 0.1
-            : null
-        : null,
+      priceState.mode === "approved" ? (family === "stock" ? 0.02 : family === "goal" ? 0.1 : null) : null,
     getEntry: async () => null,
   }),
   ensurePriceCatalogueSchema: async () => {},
@@ -81,10 +75,7 @@ vi.mock("../src/data/createSubscriptionPorts", () => ({
 }));
 
 vi.mock("../src/supra/supraflo/adapters/paymentWorkflowSubmission", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("../src/supra/supraflo/adapters/paymentWorkflowSubmission")
-    >();
+  const actual = await importOriginal<typeof import("../src/supra/supraflo/adapters/paymentWorkflowSubmission")>();
   return {
     ...actual,
     startPaymentWorkflowViaBinding: vi.fn(async () => ({ workflowId: "wf-test-1" })),
@@ -242,9 +233,7 @@ const delegateSeamFake = (runScreen: (req: any) => Promise<any>) => async (input
 };
 
 function stockService(opts: { envTenant?: string | null; user?: string }) {
-  const env = (
-    opts.envTenant === null ? {} : { IAAA_TENANT_ID: opts.envTenant ?? DEPLOY_DEFAULT }
-  ) as any;
+  const env = (opts.envTenant === null ? {} : { IAAA_TENANT_ID: opts.envTenant ?? DEPLOY_DEFAULT }) as any;
   const service = new ScheduledTasksService(
     env,
     undefined,
@@ -426,9 +415,7 @@ describe("scheduled stock tick tenant (#3179)", () => {
 /* ------------------------------------------------------------------ */
 
 function goalService(opts: { envTenant?: string | null; user?: string }) {
-  const env = (
-    opts.envTenant === null ? {} : { IAAA_TENANT_ID: opts.envTenant ?? DEPLOY_DEFAULT }
-  ) as any;
+  const env = (opts.envTenant === null ? {} : { IAAA_TENANT_ID: opts.envTenant ?? DEPLOY_DEFAULT }) as any;
   const orm = new DatabaseORM(new MockSqlStorage() as any);
   const service = new ScheduledTasksService(env, orm, opts.user ?? ALICE);
   const audit = vi.fn(() => {});

@@ -114,9 +114,7 @@ describe("stockscr runtime invariants (#7131)", () => {
     const dispatch = read("src/workflows/screenDispatch.ts");
     expect(dispatch).toContain("createJobPipelineWorkflowDeps");
     expect(dispatch).toContain("runJobPipelineWorkflowFlow");
-    expect(read("src/supra/supraflo/adapters/paymentWorkflowSubmission.ts")).toContain(
-      "JobPipelineWorkflow",
-    );
+    expect(read("src/supra/supraflo/adapters/paymentWorkflowSubmission.ts")).toContain("JobPipelineWorkflow");
   });
 
   it("full deps, no `as never`: the Worker dispatchers pass typed deps for the screener + reports routes", () => {

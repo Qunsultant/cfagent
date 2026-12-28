@@ -104,6 +104,7 @@ describe("snap extraction corrected homes (#8388)", () => {
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
 
+
 describe("suprarsi gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {
     expect(SUPRARSI_BROWSER_DOORS.length).toBeGreaterThan(0);
