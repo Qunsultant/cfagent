@@ -80,6 +80,7 @@ describe("supradoc seeding conformance (#7827)", () => {
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
 
+
 describe("supradoc gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {
     expect(SUPRADOC_DOORS.length).toBeGreaterThan(0);

@@ -4169,13 +4169,11 @@ export interface paths {
               ephemeralReason?: string;
               jobState?: string;
               engineRunId?: string | null;
-              stage?:
-                | ({
-                    status?: string;
-                  } & {
-                    [key: string]: unknown;
-                  })
-                | null;
+              stage?: ({
+                status?: string;
+              } & {
+                [key: string]: unknown;
+              }) | null;
             } & {
               [key: string]: unknown;
             };
@@ -8934,26 +8932,24 @@ export interface paths {
       };
       requestBody?: {
         content: {
-          "application/json":
-            | {
-                periodDays: number;
-                includedRuns: number;
-                priceUSD: number;
-                trialDays?: number;
-                segment?: string;
-                effectiveFromMs?: number;
-                effectiveToMs?: number;
-                billingPeriod?: string;
-                features?: unknown;
-                stripePriceId?: string;
-              }
-            | {
-                runs: number;
-                priceUSD: number;
-                segment?: string;
-                effectiveFromMs?: number;
-                effectiveToMs?: number;
-              };
+          "application/json": {
+            periodDays: number;
+            includedRuns: number;
+            priceUSD: number;
+            trialDays?: number;
+            segment?: string;
+            effectiveFromMs?: number;
+            effectiveToMs?: number;
+            billingPeriod?: string;
+            features?: unknown;
+            stripePriceId?: string;
+          } | {
+            runs: number;
+            priceUSD: number;
+            segment?: string;
+            effectiveFromMs?: number;
+            effectiveToMs?: number;
+          };
         };
       };
       responses: {
@@ -9456,15 +9452,13 @@ export interface paths {
                 unlistedReasons: string[];
                 parityVerdict: string | null;
                 parityNotes: string[];
-                purchasePath:
-                  | ({
-                      label: string;
-                      route: string;
-                      note: string;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                purchasePath: ({
+                  label: string;
+                  route: string;
+                  note: string;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
                 purchasePathReason: string | null;
                 realVsSimulated: string | null;
               }[];
@@ -17033,18 +17027,16 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            "application/json":
-              | {
-                  family: string;
-                  capRuns: number;
-                  code: string;
-                  message: string;
-                }
-              | {
-                  settings?: unknown;
-                  code: string;
-                  message: string;
-                };
+            "application/json": {
+              family: string;
+              capRuns: number;
+              code: string;
+              message: string;
+            } | {
+              settings?: unknown;
+              code: string;
+              message: string;
+            };
           };
         };
         /** @description Validation or request error */
@@ -19076,15 +19068,13 @@ export interface paths {
                 createdAt: string;
                 updatedAt: string;
                 declaredCapabilities: string[];
-                verification:
-                  | ({
-                      verifiedAt: string;
-                      summary: string;
-                      verifiedBy: string;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                verification: ({
+                  verifiedAt: string;
+                  summary: string;
+                  verifiedBy: string;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
                 serving: boolean;
                 health: {
                   /** @enum {string} */
@@ -19125,91 +19115,81 @@ export interface paths {
                   label: string;
                   family?: string;
                   consumers?: string[];
-                  feed:
-                    | ({
-                        jobId: string;
-                        sourceId: string;
-                        dataset: string;
-                        elements: string[];
-                        universeLabel: string;
-                        cadenceMinutes: number;
-                        staleAfterMinutes: number;
-                        /** @enum {string} */
-                        state: "never-run" | "ready" | "not-configured";
-                        lastRun:
-                          | ({
-                              runId: string;
-                              trigger: string;
-                              kind?: string | null;
-                              /** @enum {string} */
-                              status: "completed" | "partial" | "failed";
-                              requested: number;
-                              received: number;
-                              failed: number;
-                              missingSymbols: string[];
-                              codedError: string | null;
-                              errorMessage: string | null;
-                              startedAt: string;
-                              finishedAt: string;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                        history: ({
-                          runId: string;
-                          trigger: string;
-                          kind?: string | null;
-                          /** @enum {string} */
-                          status: "completed" | "partial" | "failed";
-                          requested: number;
-                          received: number;
-                          failed: number;
-                          missingSymbols: string[];
-                          codedError: string | null;
-                          errorMessage: string | null;
-                          startedAt: string;
-                          finishedAt: string;
-                        } & {
-                          [key: string]: unknown;
-                        })[];
-                        snapshot:
-                          | ({
-                              artifactId: string;
-                              asOf: string;
-                              ageSeconds: number;
-                              rowsPersisted: number;
-                              stale: boolean;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastError?: string | null;
-                        runStartedAt?: string | null;
-                        stuck?: boolean;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                  feed: ({
+                    jobId: string;
+                    sourceId: string;
+                    dataset: string;
+                    elements: string[];
+                    universeLabel: string;
+                    cadenceMinutes: number;
+                    staleAfterMinutes: number;
+                    /** @enum {string} */
+                    state: "never-run" | "ready" | "not-configured";
+                    lastRun: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      missingSymbols: string[];
+                      codedError: string | null;
+                      errorMessage: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                    history: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      missingSymbols: string[];
+                      codedError: string | null;
+                      errorMessage: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                    } & {
+                      [key: string]: unknown;
+                    })[];
+                    snapshot: ({
+                      artifactId: string;
+                      asOf: string;
+                      ageSeconds: number;
+                      rowsPersisted: number;
+                      stale: boolean;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastError?: string | null;
+                    runStartedAt?: string | null;
+                    stuck?: boolean;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
-                  schedule?:
-                    | ({
-                        enabled: boolean;
-                        interval: string | null;
-                        cron: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                  schedule?: ({
+                    enabled: boolean;
+                    interval: string | null;
+                    cron: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                 } & {
                   [key: string]: unknown;
                 })[];
@@ -19219,88 +19199,80 @@ export interface paths {
                   sourceId: string;
                   dataset: string;
                   label: string;
-                  enrich:
-                    | ({
-                        jobId: string;
-                        feedJobId: string;
-                        sourceId: string;
-                        dataset: string;
-                        elements: string[];
-                        universeLabel: string;
-                        cadenceMinutes: number;
-                        staleAfterMinutes: number;
-                        /** @enum {string} */
-                        state: "never-run" | "ready";
-                        lastRun:
-                          | ({
-                              runId: string;
-                              trigger: string;
-                              kind?: string | null;
-                              /** @enum {string} */
-                              status: "completed" | "partial" | "failed";
-                              requested: number;
-                              received: number;
-                              failed: number;
-                              missingSymbols: string[];
-                              codedError: string | null;
-                              errorMessage: string | null;
-                              startedAt: string;
-                              finishedAt: string;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                        history: ({
-                          runId: string;
-                          trigger: string;
-                          kind?: string | null;
-                          /** @enum {string} */
-                          status: "completed" | "partial" | "failed";
-                          requested: number;
-                          received: number;
-                          failed: number;
-                          missingSymbols: string[];
-                          codedError: string | null;
-                          errorMessage: string | null;
-                          startedAt: string;
-                          finishedAt: string;
-                        } & {
-                          [key: string]: unknown;
-                        })[];
-                        snapshot:
-                          | ({
-                              artifactId: string;
-                              asOf: string;
-                              ageSeconds: number;
-                              stale: boolean;
-                              rowsPersisted: number;
-                              inputArtifactId: string;
-                              inputRunId: string;
-                              inputAsOf: string;
-                              elements: string[];
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastError?: string | null;
-                        runStartedAt?: string | null;
-                        stuck?: boolean;
-                        lastRunTrigger?: string | null;
-                        lastRunKind?: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                  enrich: ({
+                    jobId: string;
+                    feedJobId: string;
+                    sourceId: string;
+                    dataset: string;
+                    elements: string[];
+                    universeLabel: string;
+                    cadenceMinutes: number;
+                    staleAfterMinutes: number;
+                    /** @enum {string} */
+                    state: "never-run" | "ready";
+                    lastRun: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      missingSymbols: string[];
+                      codedError: string | null;
+                      errorMessage: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                    history: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      missingSymbols: string[];
+                      codedError: string | null;
+                      errorMessage: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                    } & {
+                      [key: string]: unknown;
+                    })[];
+                    snapshot: ({
+                      artifactId: string;
+                      asOf: string;
+                      ageSeconds: number;
+                      stale: boolean;
+                      rowsPersisted: number;
+                      inputArtifactId: string;
+                      inputRunId: string;
+                      inputAsOf: string;
+                      elements: string[];
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastError?: string | null;
+                    runStartedAt?: string | null;
+                    stuck?: boolean;
+                    lastRunTrigger?: string | null;
+                    lastRunKind?: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
                 } & {
                   [key: string]: unknown;
@@ -19312,105 +19284,97 @@ export interface paths {
                   sourceId: string;
                   dataset: string;
                   label: string;
-                  analyze:
-                    | ({
-                        jobId: string;
-                        enrichJobId: string;
-                        feedJobId: string;
-                        sourceId: string;
-                        dataset: string;
-                        ruleSets: string[];
-                        universeLabel: string;
-                        cadenceMinutes: number;
-                        staleAfterMinutes: number;
-                        /** @enum {string} */
-                        state: "never-run" | "ready";
-                        lastRun:
-                          | ({
-                              runId: string;
-                              trigger: string;
-                              kind?: string | null;
-                              startedAt: string;
-                              finishedAt: string;
-                              /** @enum {string} */
-                              status: "completed" | "partial" | "failed";
-                              requested: number;
-                              received: number;
-                              failed: number;
-                              codedError: string | null;
-                              errorMessage: string | null;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                        history: ({
-                          runId: string;
-                          trigger: string;
-                          kind?: string | null;
-                          startedAt: string;
-                          finishedAt: string;
-                          /** @enum {string} */
-                          status: "completed" | "partial" | "failed";
-                          requested: number;
-                          received: number;
-                          failed: number;
-                          codedError: string | null;
-                          errorMessage: string | null;
-                        } & {
-                          [key: string]: unknown;
-                        })[];
-                        snapshot:
-                          | ({
-                              artifactId: string;
-                              asOf: string;
-                              ageSeconds: number;
-                              stale: boolean;
-                              rowsPersisted: number;
-                              inputArtifactId: string;
-                              inputRunId: string;
-                              inputAsOf: string;
-                              ruleSets: string[];
-                              summary: {
-                                symbols: number;
-                                advancers: number;
-                                decliners: number;
-                                flat: number;
-                                meanMomentum: number | null;
-                                meanCompositeScore: number | null;
-                                topByComposite: {
-                                  symbol: string;
-                                  score: number;
-                                }[];
-                                bottomByComposite: {
-                                  symbol: string;
-                                  score: number;
-                                }[];
-                              } & {
-                                [key: string]: unknown;
-                              };
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
+                  analyze: ({
+                    jobId: string;
+                    enrichJobId: string;
+                    feedJobId: string;
+                    sourceId: string;
+                    dataset: string;
+                    ruleSets: string[];
+                    universeLabel: string;
+                    cadenceMinutes: number;
+                    staleAfterMinutes: number;
+                    /** @enum {string} */
+                    state: "never-run" | "ready";
+                    lastRun: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                    history: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    })[];
+                    snapshot: ({
+                      artifactId: string;
+                      asOf: string;
+                      ageSeconds: number;
+                      stale: boolean;
+                      rowsPersisted: number;
+                      inputArtifactId: string;
+                      inputRunId: string;
+                      inputAsOf: string;
+                      ruleSets: string[];
+                      summary: {
+                        symbols: number;
+                        advancers: number;
+                        decliners: number;
+                        flat: number;
+                        meanMomentum: number | null;
+                        meanCompositeScore: number | null;
+                        topByComposite: {
+                          symbol: string;
+                          score: number;
+                        }[];
+                        bottomByComposite: {
+                          symbol: string;
+                          score: number;
+                        }[];
                       } & {
                         [key: string]: unknown;
-                      })
-                    | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastError?: string | null;
-                        runStartedAt?: string | null;
-                        stuck?: boolean;
-                        lastRunTrigger?: string | null;
-                        lastRunKind?: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                      };
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastError?: string | null;
+                    runStartedAt?: string | null;
+                    stuck?: boolean;
+                    lastRunTrigger?: string | null;
+                    lastRunKind?: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
                 } & {
                   [key: string]: unknown;
@@ -19423,100 +19387,92 @@ export interface paths {
                   sourceId: string;
                   dataset: string;
                   label: string;
-                  generate:
-                    | ({
-                        jobId: string;
-                        analyzeJobId: string;
-                        enrichJobId: string;
-                        feedJobId: string;
-                        sourceId: string;
-                        dataset: string;
-                        reports: string[];
-                        formats: string[];
-                        universeLabel: string;
-                        cadenceMinutes: number;
-                        staleAfterMinutes: number;
+                  generate: ({
+                    jobId: string;
+                    analyzeJobId: string;
+                    enrichJobId: string;
+                    feedJobId: string;
+                    sourceId: string;
+                    dataset: string;
+                    reports: string[];
+                    formats: string[];
+                    universeLabel: string;
+                    cadenceMinutes: number;
+                    staleAfterMinutes: number;
+                    /** @enum {string} */
+                    state: "never-run" | "ready";
+                    lastRun: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                    history: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    })[];
+                    snapshot: ({
+                      artifactId: string;
+                      asOf: string;
+                      ageSeconds: number;
+                      stale: boolean;
+                      reportsPersisted: number;
+                      formatsPersisted: number;
+                      inputArtifactId: string;
+                      inputRunId: string;
+                      inputAsOf: string;
+                      reports: ({
+                        kind: string;
+                        title: string;
+                        formatsGenerated: string[];
+                        formatsFailed: string[];
                         /** @enum {string} */
-                        state: "never-run" | "ready";
-                        lastRun:
-                          | ({
-                              runId: string;
-                              trigger: string;
-                              kind?: string | null;
-                              startedAt: string;
-                              finishedAt: string;
-                              /** @enum {string} */
-                              status: "completed" | "partial" | "failed";
-                              requested: number;
-                              received: number;
-                              failed: number;
-                              codedError: string | null;
-                              errorMessage: string | null;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                        history: ({
-                          runId: string;
-                          trigger: string;
-                          kind?: string | null;
-                          startedAt: string;
-                          finishedAt: string;
-                          /** @enum {string} */
-                          status: "completed" | "partial" | "failed";
-                          requested: number;
-                          received: number;
-                          failed: number;
-                          codedError: string | null;
-                          errorMessage: string | null;
-                        } & {
-                          [key: string]: unknown;
-                        })[];
-                        snapshot:
-                          | ({
-                              artifactId: string;
-                              asOf: string;
-                              ageSeconds: number;
-                              stale: boolean;
-                              reportsPersisted: number;
-                              formatsPersisted: number;
-                              inputArtifactId: string;
-                              inputRunId: string;
-                              inputAsOf: string;
-                              reports: ({
-                                kind: string;
-                                title: string;
-                                formatsGenerated: string[];
-                                formatsFailed: string[];
-                                /** @enum {string} */
-                                canonicalStatus: "stored" | "deduped" | "not_wired" | "failed";
-                                canonicalReportId: string | null;
-                              } & {
-                                [key: string]: unknown;
-                              })[];
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
+                        canonicalStatus: "stored" | "deduped" | "not_wired" | "failed";
+                        canonicalReportId: string | null;
                       } & {
                         [key: string]: unknown;
-                      })
-                    | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastError?: string | null;
-                        runStartedAt?: string | null;
-                        stuck?: boolean;
-                        lastRunTrigger?: string | null;
-                        lastRunKind?: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                      })[];
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastError?: string | null;
+                    runStartedAt?: string | null;
+                    stuck?: boolean;
+                    lastRunTrigger?: string | null;
+                    lastRunKind?: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
                 } & {
                   [key: string]: unknown;
@@ -19530,104 +19486,95 @@ export interface paths {
                   sourceId: string;
                   dataset: string;
                   label: string;
-                  deliver:
-                    | ({
-                        jobId: string;
-                        generateJobId: string;
-                        analyzeJobId: string;
-                        enrichJobId: string;
-                        feedJobId: string;
-                        sourceId: string;
-                        dataset: string;
-                        channels: string[];
-                        universeLabel: string;
-                        cadenceMinutes: number;
-                        staleAfterMinutes: number;
-                        /** @enum {string} */
-                        state: "never-run" | "ready";
-                        lastRun:
-                          | ({
-                              runId: string;
-                              trigger: string;
-                              kind?: string | null;
-                              startedAt: string;
-                              finishedAt: string;
-                              /** @enum {string} */
-                              status: "completed" | "partial" | "failed";
-                              requested: number;
-                              received: number;
-                              failed: number;
-                              codedError: string | null;
-                              errorMessage: string | null;
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
-                        history: ({
-                          runId: string;
-                          trigger: string;
-                          kind?: string | null;
-                          startedAt: string;
-                          finishedAt: string;
+                  deliver: ({
+                    jobId: string;
+                    generateJobId: string;
+                    analyzeJobId: string;
+                    enrichJobId: string;
+                    feedJobId: string;
+                    sourceId: string;
+                    dataset: string;
+                    channels: string[];
+                    universeLabel: string;
+                    cadenceMinutes: number;
+                    staleAfterMinutes: number;
+                    /** @enum {string} */
+                    state: "never-run" | "ready";
+                    lastRun: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                    history: ({
+                      runId: string;
+                      trigger: string;
+                      kind?: string | null;
+                      startedAt: string;
+                      finishedAt: string;
+                      /** @enum {string} */
+                      status: "completed" | "partial" | "failed";
+                      requested: number;
+                      received: number;
+                      failed: number;
+                      codedError: string | null;
+                      errorMessage: string | null;
+                    } & {
+                      [key: string]: unknown;
+                    })[];
+                    snapshot: ({
+                      artifactId: string;
+                      asOf: string;
+                      ageSeconds: number;
+                      stale: boolean;
+                      pairsDelivered: number;
+                      channelsDelivered: string[];
+                      inputArtifactId: string;
+                      inputRunId: string;
+                      inputAsOf: string;
+                      reports: ({
+                        kind: string;
+                        title: string;
+                        channels: ({
+                          channel: string;
                           /** @enum {string} */
-                          status: "completed" | "partial" | "failed";
-                          requested: number;
-                          received: number;
-                          failed: number;
-                          codedError: string | null;
-                          errorMessage: string | null;
+                          status: "delivered" | "failed" | "not_configured" | "already_delivered";
+                          target: string | null;
                         } & {
                           [key: string]: unknown;
                         })[];
-                        snapshot:
-                          | ({
-                              artifactId: string;
-                              asOf: string;
-                              ageSeconds: number;
-                              stale: boolean;
-                              pairsDelivered: number;
-                              channelsDelivered: string[];
-                              inputArtifactId: string;
-                              inputRunId: string;
-                              inputAsOf: string;
-                              reports: ({
-                                kind: string;
-                                title: string;
-                                channels: ({
-                                  channel: string;
-                                  /** @enum {string} */
-                                  status:
-                                    "delivered" | "failed" | "not_configured" | "already_delivered";
-                                  target: string | null;
-                                } & {
-                                  [key: string]: unknown;
-                                })[];
-                              } & {
-                                [key: string]: unknown;
-                              })[];
-                            } & {
-                              [key: string]: unknown;
-                            })
-                          | null;
                       } & {
                         [key: string]: unknown;
-                      })
-                    | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastError?: string | null;
-                        runStartedAt?: string | null;
-                        stuck?: boolean;
-                        lastRunTrigger?: string | null;
-                        lastRunKind?: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                      })[];
+                    } & {
+                      [key: string]: unknown;
+                    }) | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastError?: string | null;
+                    runStartedAt?: string | null;
+                    stuck?: boolean;
+                    lastRunTrigger?: string | null;
+                    lastRunKind?: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
                 } & {
                   [key: string]: unknown;
@@ -19648,14 +19595,7 @@ export interface paths {
                     jobId: string;
                     nodePath: string;
                     /** @enum {string} */
-                    status:
-                      | "completed"
-                      | "running"
-                      | "failed"
-                      | "stopped"
-                      | "cancelled"
-                      | "pending"
-                      | "not-run";
+                    status: "completed" | "running" | "failed" | "stopped" | "cancelled" | "pending" | "not-run";
                     units: number;
                     completedUnits: number;
                     error: string | null;
@@ -19667,19 +19607,17 @@ export interface paths {
                   })[];
                   /** @enum {string|null} */
                   frontier: "feed" | "enrich" | "analyze" | "generate" | "deliver" | null;
-                  pipeline:
-                    | ({
-                        state: string;
-                        currentRunId: string | null;
-                        lastRunStatus: string | null;
-                        lastRunAt: string | null;
-                        lastRunTrigger: string | null;
-                        lastRunKind: string | null;
-                        lastError: string | null;
-                      } & {
-                        [key: string]: unknown;
-                      })
-                    | null;
+                  pipeline: ({
+                    state: string;
+                    currentRunId: string | null;
+                    lastRunStatus: string | null;
+                    lastRunAt: string | null;
+                    lastRunTrigger: string | null;
+                    lastRunKind: string | null;
+                    lastError: string | null;
+                  } & {
+                    [key: string]: unknown;
+                  }) | null;
                   nextScheduledRun: string | null;
                 } & {
                   [key: string]: unknown;
@@ -20017,25 +19955,23 @@ export interface paths {
                 staleAfterMinutes: number;
                 /** @enum {string} */
                 state: "never-run" | "ready" | "not-configured";
-                lastRun:
-                  | ({
-                      runId: string;
-                      trigger: string;
-                      kind?: string | null;
-                      /** @enum {string} */
-                      status: "completed" | "partial" | "failed";
-                      requested: number;
-                      received: number;
-                      failed: number;
-                      missingSymbols: string[];
-                      codedError: string | null;
-                      errorMessage: string | null;
-                      startedAt: string;
-                      finishedAt: string;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                lastRun: ({
+                  runId: string;
+                  trigger: string;
+                  kind?: string | null;
+                  /** @enum {string} */
+                  status: "completed" | "partial" | "failed";
+                  requested: number;
+                  received: number;
+                  failed: number;
+                  missingSymbols: string[];
+                  codedError: string | null;
+                  errorMessage: string | null;
+                  startedAt: string;
+                  finishedAt: string;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
                 history: ({
                   runId: string;
                   trigger: string;
@@ -20053,17 +19989,15 @@ export interface paths {
                 } & {
                   [key: string]: unknown;
                 })[];
-                snapshot:
-                  | ({
-                      artifactId: string;
-                      asOf: string;
-                      ageSeconds: number;
-                      rowsPersisted: number;
-                      stale: boolean;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                snapshot: ({
+                  artifactId: string;
+                  asOf: string;
+                  ageSeconds: number;
+                  rowsPersisted: number;
+                  stale: boolean;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
               } & {
                 [key: string]: unknown;
               };
@@ -20179,25 +20113,23 @@ export interface paths {
                 staleAfterMinutes: number;
                 /** @enum {string} */
                 state: "never-run" | "ready" | "not-configured";
-                lastRun:
-                  | ({
-                      runId: string;
-                      trigger: string;
-                      kind?: string | null;
-                      /** @enum {string} */
-                      status: "completed" | "partial" | "failed";
-                      requested: number;
-                      received: number;
-                      failed: number;
-                      missingSymbols: string[];
-                      codedError: string | null;
-                      errorMessage: string | null;
-                      startedAt: string;
-                      finishedAt: string;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                lastRun: ({
+                  runId: string;
+                  trigger: string;
+                  kind?: string | null;
+                  /** @enum {string} */
+                  status: "completed" | "partial" | "failed";
+                  requested: number;
+                  received: number;
+                  failed: number;
+                  missingSymbols: string[];
+                  codedError: string | null;
+                  errorMessage: string | null;
+                  startedAt: string;
+                  finishedAt: string;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
                 history: ({
                   runId: string;
                   trigger: string;
@@ -20215,17 +20147,15 @@ export interface paths {
                 } & {
                   [key: string]: unknown;
                 })[];
-                snapshot:
-                  | ({
-                      artifactId: string;
-                      asOf: string;
-                      ageSeconds: number;
-                      rowsPersisted: number;
-                      stale: boolean;
-                    } & {
-                      [key: string]: unknown;
-                    })
-                  | null;
+                snapshot: ({
+                  artifactId: string;
+                  asOf: string;
+                  ageSeconds: number;
+                  rowsPersisted: number;
+                  stale: boolean;
+                } & {
+                  [key: string]: unknown;
+                }) | null;
               } & {
                 [key: string]: unknown;
               };
@@ -20310,29 +20240,27 @@ export interface paths {
               dataset: string;
               artifactId: string;
               asOf: string;
-              universe:
-                | ({
-                    /** @enum {string} */
-                    kind: "index";
-                    index: string;
-                    label: string;
-                    snapshotDate: string | null;
-                    sourceLabel: string | null;
-                    size: number;
-                  } & {
-                    [key: string]: unknown;
-                  })
-                | ({
-                    /** @enum {string} */
-                    kind: "symbols";
-                    symbols: string[];
-                    label: string;
-                    snapshotDate: null;
-                    sourceLabel: null;
-                    size: number;
-                  } & {
-                    [key: string]: unknown;
-                  });
+              universe: ({
+                /** @enum {string} */
+                kind: "index";
+                index: string;
+                label: string;
+                snapshotDate: string | null;
+                sourceLabel: string | null;
+                size: number;
+              } & {
+                [key: string]: unknown;
+              }) | ({
+                /** @enum {string} */
+                kind: "symbols";
+                symbols: string[];
+                label: string;
+                snapshotDate: null;
+                sourceLabel: null;
+                size: number;
+              } & {
+                [key: string]: unknown;
+              });
               run: {
                 runId: string;
                 trigger: string;
@@ -20436,8 +20364,7 @@ export interface paths {
               /** @enum {string} */
               jobId: "supraflo-seeding";
               /** @enum {string} */
-              state:
-                "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
+              state: "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled";
               descriptor: string | null;
             };
           };
@@ -22767,16 +22694,7 @@ export interface paths {
             "application/json": {
               success: boolean;
               /** @enum {string} */
-              actionType:
-                | "quote"
-                | "screener"
-                | "preview"
-                | "approval"
-                | "rejection"
-                | "portfolio"
-                | "general"
-                | "error"
-                | "refusal";
+              actionType: "quote" | "screener" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "error" | "refusal";
               from: string;
               to: string;
               responseSubject: string;
@@ -22947,20 +22865,7 @@ export interface paths {
             "application/json": {
               handled: boolean;
               /** @enum {string} */
-              actionType:
-                | "quote"
-                | "screener"
-                | "options_research"
-                | "preview"
-                | "approval"
-                | "rejection"
-                | "portfolio"
-                | "general"
-                | "challenge"
-                | "ignored"
-                | "snap"
-                | "refusal"
-                | "link";
+              actionType: "quote" | "screener" | "options_research" | "preview" | "approval" | "rejection" | "portfolio" | "general" | "challenge" | "ignored" | "snap" | "refusal" | "link";
               response?: {
                 [key: string]: unknown;
               };
@@ -23150,21 +23055,7 @@ export interface paths {
               spokenText: string;
               displayMarkdown: string;
               /** @enum {string} */
-              actionType:
-                | "quote"
-                | "screener"
-                | "options_screener"
-                | "options_research"
-                | "watchlist"
-                | "preview"
-                | "approval"
-                | "rejection"
-                | "portfolio"
-                | "schedule"
-                | "agentic_payment"
-                | "capabilities"
-                | "general"
-                | "error";
+              actionType: "quote" | "screener" | "options_screener" | "options_research" | "watchlist" | "preview" | "approval" | "rejection" | "portfolio" | "schedule" | "agentic_payment" | "capabilities" | "general" | "error";
               orderId?: string;
               orderDraft?: {
                 [key: string]: unknown;
@@ -23284,21 +23175,7 @@ export interface paths {
               spokenText: string;
               displayMarkdown: string;
               /** @enum {string} */
-              actionType:
-                | "quote"
-                | "screener"
-                | "options_screener"
-                | "options_research"
-                | "watchlist"
-                | "preview"
-                | "approval"
-                | "rejection"
-                | "portfolio"
-                | "schedule"
-                | "agentic_payment"
-                | "capabilities"
-                | "general"
-                | "error";
+              actionType: "quote" | "screener" | "options_screener" | "options_research" | "watchlist" | "preview" | "approval" | "rejection" | "portfolio" | "schedule" | "agentic_payment" | "capabilities" | "general" | "error";
               orderId?: string;
               orderDraft?: {
                 [key: string]: unknown;
@@ -29918,49 +29795,47 @@ export interface paths {
                   attribution: string;
                   notes?: string;
                 } | null;
-                capabilities:
-                  | ({
-                      className: string;
-                      bindings: string[];
-                      channels: {
-                        [key: string]: {
-                          state: string;
-                          note: string;
-                          prerequisite?: string;
-                          unavailableReason?: string;
-                          disabledBy?: string;
-                        } & {
-                          [key: string]: unknown;
-                        };
-                      };
-                      capabilities: {
-                        [key: string]: {
-                          state: string;
-                          note: string;
-                          prerequisite?: string;
-                          unavailableReason?: string;
-                          disabledBy?: string;
-                        } & {
-                          [key: string]: unknown;
-                        };
-                      };
-                      tools: {
-                        [key: string]: {
-                          state: string;
-                          note: string;
-                          prerequisite?: string;
-                          unavailableReason?: string;
-                          disabledBy?: string;
-                        } & {
-                          [key: string]: unknown;
-                        };
-                      };
-                      configIssues: string[];
-                      refusals: string[];
+                capabilities: ({
+                  className: string;
+                  bindings: string[];
+                  channels: {
+                    [key: string]: {
+                      state: string;
+                      note: string;
+                      prerequisite?: string;
+                      unavailableReason?: string;
+                      disabledBy?: string;
                     } & {
                       [key: string]: unknown;
-                    })
-                  | null;
+                    };
+                  };
+                  capabilities: {
+                    [key: string]: {
+                      state: string;
+                      note: string;
+                      prerequisite?: string;
+                      unavailableReason?: string;
+                      disabledBy?: string;
+                    } & {
+                      [key: string]: unknown;
+                    };
+                  };
+                  tools: {
+                    [key: string]: {
+                      state: string;
+                      note: string;
+                      prerequisite?: string;
+                      unavailableReason?: string;
+                      disabledBy?: string;
+                    } & {
+                      [key: string]: unknown;
+                    };
+                  };
+                  configIssues: string[];
+                  refusals: string[];
+                } & {
+                  [key: string]: unknown;
+                }) | null;
               } & {
                 [key: string]: unknown;
               })[];
@@ -30030,14 +29905,7 @@ export interface paths {
               })[];
               channels: {
                 /** @enum {string} */
-                id:
-                  | "web-chat"
-                  | "slack"
-                  | "email"
-                  | "voice"
-                  | "webhook"
-                  | "nlq-webhook"
-                  | "schedule-webhook";
+                id: "web-chat" | "slack" | "email" | "voice" | "webhook" | "nlq-webhook" | "schedule-webhook";
                 name: string;
                 ingress: string;
                 terminatesAt: string;
@@ -30423,15 +30291,13 @@ export interface paths {
               scanRunId?: string;
               discoveryRunId?: string;
               persisted?: boolean;
-              profileRef?:
-                | ({
-                    id?: string;
-                    name?: string;
-                    version?: number;
-                  } & {
-                    [key: string]: unknown;
-                  })
-                | null;
+              profileRef?: ({
+                id?: string;
+                name?: string;
+                version?: number;
+              } & {
+                [key: string]: unknown;
+              }) | null;
               scanLedger?: {
                 [key: string]: unknown;
               };
@@ -30696,8 +30562,7 @@ export interface paths {
                 snippet: string;
                 score?: number;
                 /** @enum {string} */
-                category?:
-                  "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
+                category?: "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
                 bucketKey?: string;
                 servedFileLink?: string;
                 /** @enum {string} */
@@ -30708,12 +30573,7 @@ export interface paths {
               provider: "cloudflare_ai_search" | "vectorize";
               timestamp: string;
               /** @enum {string} */
-              degraded?:
-                | "endpoint_not_configured"
-                | "upstream_unreachable"
-                | "upstream_http_error"
-                | "upstream_invalid_response"
-                | "invalid_query";
+              degraded?: "endpoint_not_configured" | "upstream_unreachable" | "upstream_http_error" | "upstream_invalid_response" | "invalid_query";
             } & {
               [key: string]: unknown;
             };
@@ -30906,8 +30766,7 @@ export interface paths {
                 source?: string;
                 score?: number;
                 /** @enum {string} */
-                category?:
-                  "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
+                category?: "sec_filing" | "broker_rules" | "options_disclosure" | "market_education";
                 bucketKey?: string;
                 servedFileLink?: string;
                 /** @enum {string} */
@@ -35016,15 +34875,7 @@ export interface paths {
               keys: ({
                 key: string;
                 /** @enum {string} */
-                kind:
-                  | "boolean"
-                  | "exporter"
-                  | "level"
-                  | "sampling"
-                  | "positiveInt"
-                  | "nonNegativeInt"
-                  | "ratio"
-                  | "severity";
+                kind: "boolean" | "exporter" | "level" | "sampling" | "positiveInt" | "nonNegativeInt" | "ratio" | "severity";
                 description: string;
                 envName?: string;
               } & {
@@ -38927,18 +38778,7 @@ export interface paths {
         header?: never;
         path: {
           login: string;
-          key:
-            | "stock_copilot:cadence"
-            | "stock_copilot:execution_mode"
-            | "stock_copilot:chat_execution_mode"
-            | "stock_copilot:rsi_mode"
-            | "stock_copilot:sessions"
-            | "stock_copilot:strategies"
-            | "stock_copilot:universe"
-            | "stock_copilot:pause_until"
-            | "stock_copilot:around_the_clock"
-            | "stock_copilot:invocation_mode"
-            | "etrade:environment";
+          key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
         };
         cookie?: never;
       };
@@ -38952,18 +38792,7 @@ export interface paths {
           content: {
             "application/json": {
               /** @enum {string} */
-              key:
-                | "stock_copilot:cadence"
-                | "stock_copilot:execution_mode"
-                | "stock_copilot:chat_execution_mode"
-                | "stock_copilot:rsi_mode"
-                | "stock_copilot:sessions"
-                | "stock_copilot:strategies"
-                | "stock_copilot:universe"
-                | "stock_copilot:pause_until"
-                | "stock_copilot:around_the_clock"
-                | "stock_copilot:invocation_mode"
-                | "etrade:environment";
+              key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
               value: string | null;
               login: string;
               defaulted: boolean;
@@ -39030,18 +38859,7 @@ export interface paths {
         content: {
           "application/json": {
             /** @enum {string} */
-            key:
-              | "stock_copilot:cadence"
-              | "stock_copilot:execution_mode"
-              | "stock_copilot:chat_execution_mode"
-              | "stock_copilot:rsi_mode"
-              | "stock_copilot:sessions"
-              | "stock_copilot:strategies"
-              | "stock_copilot:universe"
-              | "stock_copilot:pause_until"
-              | "stock_copilot:around_the_clock"
-              | "stock_copilot:invocation_mode"
-              | "etrade:environment";
+            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
             value: string;
           };
         };
@@ -39055,18 +38873,7 @@ export interface paths {
           content: {
             "application/json": {
               /** @enum {string} */
-              key:
-                | "stock_copilot:cadence"
-                | "stock_copilot:execution_mode"
-                | "stock_copilot:chat_execution_mode"
-                | "stock_copilot:rsi_mode"
-                | "stock_copilot:sessions"
-                | "stock_copilot:strategies"
-                | "stock_copilot:universe"
-                | "stock_copilot:pause_until"
-                | "stock_copilot:around_the_clock"
-                | "stock_copilot:invocation_mode"
-                | "etrade:environment";
+              key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
               value: string | null;
               login: string;
               defaulted: boolean;
@@ -40792,11 +40599,9 @@ export interface components {
     };
     FactorGrades: {
       /** @enum {string|null} */
-      value:
-        "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+      value: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
       /** @enum {string|null} */
-      momentum:
-        "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+      momentum: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
       growth: null;
       profitability: null;
       revisions: null;
@@ -40931,110 +40736,108 @@ export interface components {
     PresetsListResponse: {
       presets: components["schemas"]["ScreenerPreset"][];
     };
-    ScreenerPreset:
-      | {
-          id: string;
-          name: string;
-          /** Format: date-time */
-          createdAt: string;
-          /** Format: date-time */
-          updatedAt: string;
-          /** @enum {string} */
-          scope: "system" | "user";
-          clonedFrom: string | null;
-          /** @enum {string} */
-          assetClass: "stocks";
-          /** @description Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary. */
-          criteria: {
-            sector?: string;
-            minPrice?: number;
-            maxPrice?: number;
-            /** @enum {string} */
-            exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
-            minMarketCap?: number;
-            maxPeRatio?: number;
-            maxRsi?: number;
-            minRsi?: number;
-            maxPercentB?: number;
-            minPercentB?: number;
-            requireSqueezeGate?: boolean;
-            requireAboveAnchoredVwap?: boolean;
-            minAtrPct?: number;
-            maxAtrPct?: number;
-            /** @enum {string} */
-            regimeFilter?: "UP" | "DN" | "RNG";
-            minCompositeBiasScore?: number;
-            requireNoRecentDeathCross?: boolean;
-            requireOrbBreakout?: boolean;
-            minAbsGapPct?: number;
-            requirePreMarketMomentumGap?: boolean;
-            gainersOnly?: boolean;
-            losersOnly?: boolean;
-            /** @enum {string} */
-            rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
-            /** @enum {string} */
-            momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
-            /** @enum {string} */
-            gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
-            minVolume?: number;
-            search?: string;
-            limit?: number;
-            /** @enum {string} */
-            universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
-          };
-        }
-      | {
-          id: string;
-          name: string;
-          /** Format: date-time */
-          createdAt: string;
-          /** Format: date-time */
-          updatedAt: string;
-          /** @enum {string} */
-          scope: "system" | "user";
-          clonedFrom: string | null;
-          /** @enum {string} */
-          assetClass: "options";
-          /** @description Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary. */
-          criteria: {
-            underlyingSymbols?: string[];
-            maxUnderlyings?: number;
-            sector?: string;
-            /** @enum {string} */
-            contractType?: "CALL" | "PUT" | "BOTH";
-            minVolume?: number;
-            minOpenInterest?: number;
-            maxSpreadPct?: number;
-            maxQuoteAgeSeconds?: number;
-            minDelta?: number;
-            maxDelta?: number;
-            minGamma?: number;
-            maxGamma?: number;
-            minTheta?: number;
-            maxTheta?: number;
-            minVega?: number;
-            maxVega?: number;
-            minRho?: number;
-            maxRho?: number;
-            minPrice?: number;
-            maxPrice?: number;
-            minImpliedVolatility?: number;
-            maxImpliedVolatility?: number;
-            minDte?: number;
-            maxDte?: number;
-            expirationDteBands?: {
-              minDte: number;
-              maxDte: number;
-              maxExpirations?: number;
-            }[];
-            /** @enum {string} */
-            moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
-            maxStrikeDistancePct?: number;
-            limit?: number;
-            /** @enum {string} */
-            sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
-          };
-        };
+    ScreenerPreset: {
+      id: string;
+      name: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @enum {string} */
+      scope: "system" | "user";
+      clonedFrom: string | null;
+      /** @enum {string} */
+      assetClass: "stocks";
+      /** @description Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary. */
+      criteria: {
+        sector?: string;
+        minPrice?: number;
+        maxPrice?: number;
+        /** @enum {string} */
+        exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+        minMarketCap?: number;
+        maxPeRatio?: number;
+        maxRsi?: number;
+        minRsi?: number;
+        maxPercentB?: number;
+        minPercentB?: number;
+        requireSqueezeGate?: boolean;
+        requireAboveAnchoredVwap?: boolean;
+        minAtrPct?: number;
+        maxAtrPct?: number;
+        /** @enum {string} */
+        regimeFilter?: "UP" | "DN" | "RNG";
+        minCompositeBiasScore?: number;
+        requireNoRecentDeathCross?: boolean;
+        requireOrbBreakout?: boolean;
+        minAbsGapPct?: number;
+        requirePreMarketMomentumGap?: boolean;
+        gainersOnly?: boolean;
+        losersOnly?: boolean;
+        /** @enum {string} */
+        rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+        /** @enum {string} */
+        momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+        /** @enum {string} */
+        gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+        minVolume?: number;
+        search?: string;
+        limit?: number;
+        /** @enum {string} */
+        universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+      };
+    } | {
+      id: string;
+      name: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @enum {string} */
+      scope: "system" | "user";
+      clonedFrom: string | null;
+      /** @enum {string} */
+      assetClass: "options";
+      /** @description Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary. */
+      criteria: {
+        underlyingSymbols?: string[];
+        maxUnderlyings?: number;
+        sector?: string;
+        /** @enum {string} */
+        contractType?: "CALL" | "PUT" | "BOTH";
+        minVolume?: number;
+        minOpenInterest?: number;
+        maxSpreadPct?: number;
+        maxQuoteAgeSeconds?: number;
+        minDelta?: number;
+        maxDelta?: number;
+        minGamma?: number;
+        maxGamma?: number;
+        minTheta?: number;
+        maxTheta?: number;
+        minVega?: number;
+        maxVega?: number;
+        minRho?: number;
+        maxRho?: number;
+        minPrice?: number;
+        maxPrice?: number;
+        minImpliedVolatility?: number;
+        maxImpliedVolatility?: number;
+        minDte?: number;
+        maxDte?: number;
+        expirationDteBands?: {
+          minDte: number;
+          maxDte: number;
+          maxExpirations?: number;
+        }[];
+        /** @enum {string} */
+        moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+        maxStrikeDistancePct?: number;
+        limit?: number;
+        /** @enum {string} */
+        sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
+      };
+    };
     PresetCreateResponse: {
       preset: components["schemas"]["ScreenerPreset"];
     };
@@ -41076,9 +40879,7 @@ export interface components {
       reportUrl?: string;
     };
     ReplayResponse: {
-      replay:
-        | components["schemas"]["StockReplayEnvelope"]
-        | components["schemas"]["ResearchReplayEnvelope"];
+      replay: components["schemas"]["StockReplayEnvelope"] | components["schemas"]["ResearchReplayEnvelope"];
     };
     StockReplayEnvelope: {
       /** @enum {string} */
@@ -41219,14 +41020,7 @@ export interface components {
     };
     RoleBinding: {
       /** @enum {string} */
-      role:
-        | "platform-admin"
-        | "tenant-admin"
-        | "store-operator"
-        | "workspace-admin"
-        | "member"
-        | "approver"
-        | "auditor";
+      role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
       /** @enum {string} */
       scope: "platform" | "tenant" | "workspace" | "resource";
       workspaceId?: string;
@@ -41725,83 +41519,80 @@ export interface operations {
           name?: string;
           /** @enum {string} */
           assetClass?: "stocks" | "options";
-          criteria?:
-            | {
-                sector?: string;
-                minPrice?: number;
-                maxPrice?: number;
-                /** @enum {string} */
-                exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
-                minMarketCap?: number;
-                maxPeRatio?: number;
-                maxRsi?: number;
-                minRsi?: number;
-                maxPercentB?: number;
-                minPercentB?: number;
-                requireSqueezeGate?: boolean;
-                requireAboveAnchoredVwap?: boolean;
-                minAtrPct?: number;
-                maxAtrPct?: number;
-                /** @enum {string} */
-                regimeFilter?: "UP" | "DN" | "RNG";
-                minCompositeBiasScore?: number;
-                requireNoRecentDeathCross?: boolean;
-                requireOrbBreakout?: boolean;
-                minAbsGapPct?: number;
-                requirePreMarketMomentumGap?: boolean;
-                gainersOnly?: boolean;
-                losersOnly?: boolean;
-                /** @enum {string} */
-                rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
-                /** @enum {string} */
-                momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
-                /** @enum {string} */
-                gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
-                minVolume?: number;
-                search?: string;
-                limit?: number;
-                /** @enum {string} */
-                universe?:
-                  "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
-              }
-            | {
-                underlyingSymbols?: string[];
-                maxUnderlyings?: number;
-                sector?: string;
-                /** @enum {string} */
-                contractType?: "CALL" | "PUT" | "BOTH";
-                minVolume?: number;
-                minOpenInterest?: number;
-                maxSpreadPct?: number;
-                maxQuoteAgeSeconds?: number;
-                minDelta?: number;
-                maxDelta?: number;
-                minGamma?: number;
-                maxGamma?: number;
-                minTheta?: number;
-                maxTheta?: number;
-                minVega?: number;
-                maxVega?: number;
-                minRho?: number;
-                maxRho?: number;
-                minPrice?: number;
-                maxPrice?: number;
-                minImpliedVolatility?: number;
-                maxImpliedVolatility?: number;
-                minDte?: number;
-                maxDte?: number;
-                expirationDteBands?: {
-                  minDte: number;
-                  maxDte: number;
-                  maxExpirations?: number;
-                }[];
-                /** @enum {string} */
-                moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
-                maxStrikeDistancePct?: number;
-                limit?: number;
-                /** @enum {string} */
-                sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
-              };
+          criteria?: {
+            sector?: string;
+            minPrice?: number;
+            maxPrice?: number;
+            /** @enum {string} */
+            exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+            minMarketCap?: number;
+            maxPeRatio?: number;
+            maxRsi?: number;
+            minRsi?: number;
+            maxPercentB?: number;
+            minPercentB?: number;
+            requireSqueezeGate?: boolean;
+            requireAboveAnchoredVwap?: boolean;
+            minAtrPct?: number;
+            maxAtrPct?: number;
+            /** @enum {string} */
+            regimeFilter?: "UP" | "DN" | "RNG";
+            minCompositeBiasScore?: number;
+            requireNoRecentDeathCross?: boolean;
+            requireOrbBreakout?: boolean;
+            minAbsGapPct?: number;
+            requirePreMarketMomentumGap?: boolean;
+            gainersOnly?: boolean;
+            losersOnly?: boolean;
+            /** @enum {string} */
+            rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+            /** @enum {string} */
+            momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+            /** @enum {string} */
+            gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+            minVolume?: number;
+            search?: string;
+            limit?: number;
+            /** @enum {string} */
+            universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+          } | {
+            underlyingSymbols?: string[];
+            maxUnderlyings?: number;
+            sector?: string;
+            /** @enum {string} */
+            contractType?: "CALL" | "PUT" | "BOTH";
+            minVolume?: number;
+            minOpenInterest?: number;
+            maxSpreadPct?: number;
+            maxQuoteAgeSeconds?: number;
+            minDelta?: number;
+            maxDelta?: number;
+            minGamma?: number;
+            maxGamma?: number;
+            minTheta?: number;
+            maxTheta?: number;
+            minVega?: number;
+            maxVega?: number;
+            minRho?: number;
+            maxRho?: number;
+            minPrice?: number;
+            maxPrice?: number;
+            minImpliedVolatility?: number;
+            maxImpliedVolatility?: number;
+            minDte?: number;
+            maxDte?: number;
+            expirationDteBands?: {
+              minDte: number;
+              maxDte: number;
+              maxExpirations?: number;
+            }[];
+            /** @enum {string} */
+            moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+            maxStrikeDistancePct?: number;
+            limit?: number;
+            /** @enum {string} */
+            sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
+          };
         };
       };
     };
@@ -42435,150 +42226,66 @@ export interface operations {
                   rsi14: number | null;
                   source: string;
                 }[];
-                pareto?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
+                pareto?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
                 discoveryMessage?: string;
                 filterSummary?: string;
                 criteria?: {
-                  [key: string]:
-                    | string
-                    | number
-                    | boolean
-                    | null
-                    | (string | number | boolean | null)[]
-                    | {
-                        [key: string]:
-                          | string
-                          | number
-                          | boolean
-                          | null
-                          | (string | number | boolean | null)[]
-                          | {
-                              [key: string]: string | number | boolean | null;
-                            }[]
-                          | {
-                              [key: string]: string | number | boolean | null;
-                            };
-                      }[]
-                    | {
-                        [key: string]:
-                          | string
-                          | number
-                          | boolean
-                          | null
-                          | (string | number | boolean | null)[]
-                          | {
-                              [key: string]: string | number | boolean | null;
-                            }[]
-                          | {
-                              [key: string]: string | number | boolean | null;
-                            };
-                      };
-                };
-                partial?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                      [key: string]: string | number | boolean | null;
+                    }[] | {
+                      [key: string]: string | number | boolean | null;
                     };
+                  }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                      [key: string]: string | number | boolean | null;
+                    }[] | {
+                      [key: string]: string | number | boolean | null;
+                    };
+                  };
+                };
+                partial?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
                 rejections?: {
                   symbol: string;
                   reason: string;
                 }[];
-                portfolioContext?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
+                portfolioContext?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
                 pdfKey?: string;
                 reportUrl?: string;
                 pdfStatus?: string;
@@ -42589,108 +42296,45 @@ export interface operations {
                 csvKey?: string;
                 csvStatus?: string;
                 csvError?: string;
-                technicalsCoverage?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
-                sentimentCoverage?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
-                quoteTrace?:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
+                technicalsCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
+                sentimentCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
+                quoteTrace?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
                 error?: string;
                 skippedDuplicate?: boolean;
                 taskId?: string;
@@ -42829,150 +42473,66 @@ export interface operations {
                 rsi14: number | null;
                 source: string;
               }[];
-              pareto?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  };
+              pareto?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
               discoveryMessage?: string;
               filterSummary?: string;
               criteria?: {
-                [key: string]:
-                  | string
-                  | number
-                  | boolean
-                  | null
-                  | (string | number | boolean | null)[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    }[]
-                  | {
-                      [key: string]:
-                        | string
-                        | number
-                        | boolean
-                        | null
-                        | (string | number | boolean | null)[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          }[]
-                        | {
-                            [key: string]: string | number | boolean | null;
-                          };
-                    };
-              };
-              partial?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
                   };
+                }[] | {
+                  [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null;
+                  }[] | {
+                    [key: string]: string | number | boolean | null;
+                  };
+                };
+              };
+              partial?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
               rejections?: {
                 symbol: string;
                 reason: string;
               }[];
-              portfolioContext?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  };
+              portfolioContext?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
               pdfKey?: string;
               reportUrl?: string;
               pdfStatus?: string;
@@ -42983,108 +42543,45 @@ export interface operations {
               csvKey?: string;
               csvStatus?: string;
               csvError?: string;
-              technicalsCoverage?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  };
-              sentimentCoverage?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  };
-              quoteTrace?:
-                | string
-                | number
-                | boolean
-                | null
-                | (string | number | boolean | null)[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  }[]
-                | {
-                    [key: string]:
-                      | string
-                      | number
-                      | boolean
-                      | null
-                      | (string | number | boolean | null)[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        }[]
-                      | {
-                          [key: string]: string | number | boolean | null;
-                        };
-                  };
+              technicalsCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
+              sentimentCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
+              quoteTrace?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              }[] | {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                  [key: string]: string | number | boolean | null;
+                }[] | {
+                  [key: string]: string | number | boolean | null;
+                };
+              };
               error?: string;
               skippedDuplicate?: boolean;
               taskId?: string;
@@ -43947,14 +43444,7 @@ export interface operations {
               workspaceId?: string;
               roleBindings: {
                 /** @enum {string} */
-                role:
-                  | "platform-admin"
-                  | "tenant-admin"
-                  | "store-operator"
-                  | "workspace-admin"
-                  | "member"
-                  | "approver"
-                  | "auditor";
+                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
                 /** @enum {string} */
                 scope: "platform" | "tenant" | "workspace" | "resource";
                 workspaceId?: string;
@@ -44057,14 +43547,7 @@ export interface operations {
               workspaceId?: string;
               roleBindings: {
                 /** @enum {string} */
-                role:
-                  | "platform-admin"
-                  | "tenant-admin"
-                  | "store-operator"
-                  | "workspace-admin"
-                  | "member"
-                  | "approver"
-                  | "auditor";
+                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
                 /** @enum {string} */
                 scope: "platform" | "tenant" | "workspace" | "resource";
                 workspaceId?: string;
@@ -44272,14 +43755,7 @@ export interface operations {
               workspaceId?: string;
               roleBindings: {
                 /** @enum {string} */
-                role:
-                  | "platform-admin"
-                  | "tenant-admin"
-                  | "store-operator"
-                  | "workspace-admin"
-                  | "member"
-                  | "approver"
-                  | "auditor";
+                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
                 /** @enum {string} */
                 scope: "platform" | "tenant" | "workspace" | "resource";
                 workspaceId?: string;
@@ -44540,14 +44016,7 @@ export interface operations {
               tenantId: string;
               roleBindings: {
                 /** @enum {string} */
-                role:
-                  | "platform-admin"
-                  | "tenant-admin"
-                  | "store-operator"
-                  | "workspace-admin"
-                  | "member"
-                  | "approver"
-                  | "auditor";
+                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
                 /** @enum {string} */
                 scope: "platform" | "tenant" | "workspace" | "resource";
                 workspaceId?: string;
@@ -46205,24 +45674,12 @@ export interface operations {
               };
               items: ({
                 /** @enum {string} */
-                kind:
-                  | "stale-alias-row"
-                  | "stale-reverse-index"
-                  | "revoked-membership-retained"
-                  | "active-grant-under-retired-id"
-                  | "orphan-alias-row"
-                  | "orphan-reverse-index"
-                  | "corrupt-alias-row"
-                  | "corrupt-reverse-index";
+                kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
                 key: string;
                 internalUserId: string | null;
                 detail: string;
                 /** @enum {string} */
-                disposition:
-                  | "deleted"
-                  | "retained-audit-history"
-                  | "retained-forward-pointer"
-                  | "reported-only";
+                disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
               } & {
                 [key: string]: unknown;
               })[];
@@ -46314,24 +45771,12 @@ export interface operations {
               };
               items: ({
                 /** @enum {string} */
-                kind:
-                  | "stale-alias-row"
-                  | "stale-reverse-index"
-                  | "revoked-membership-retained"
-                  | "active-grant-under-retired-id"
-                  | "orphan-alias-row"
-                  | "orphan-reverse-index"
-                  | "corrupt-alias-row"
-                  | "corrupt-reverse-index";
+                kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
                 key: string;
                 internalUserId: string | null;
                 detail: string;
                 /** @enum {string} */
-                disposition:
-                  | "deleted"
-                  | "retained-audit-history"
-                  | "retained-forward-pointer"
-                  | "reported-only";
+                disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
               } & {
                 [key: string]: unknown;
               })[];
@@ -46553,26 +45998,24 @@ export interface operations {
         content: {
           "application/json": {
             ok?: boolean;
-            profile?:
-              | ({
-                  userLogin: string;
-                  displayName?: string | null;
-                  phone?: string | null;
-                  email?: string | null;
-                  updatedAtMs?: number | null;
-                  tenantId?: string | null;
-                  idpDisplayName?: string | null;
-                  idpPhone?: string | null;
-                  idpEmail?: string | null;
-                  diverged?: string[];
-                  provenance?: {
-                    [key: string]: unknown;
-                  };
-                  internalUserId?: string;
-                } & {
-                  [key: string]: unknown;
-                })
-              | null;
+            profile?: ({
+              userLogin: string;
+              displayName?: string | null;
+              phone?: string | null;
+              email?: string | null;
+              updatedAtMs?: number | null;
+              tenantId?: string | null;
+              idpDisplayName?: string | null;
+              idpPhone?: string | null;
+              idpEmail?: string | null;
+              diverged?: string[];
+              provenance?: {
+                [key: string]: unknown;
+              };
+              internalUserId?: string;
+            } & {
+              [key: string]: unknown;
+            }) | null;
           } & {
             [key: string]: unknown;
           };
@@ -47139,14 +46582,7 @@ export interface operations {
                 workspaceId?: string;
                 roleBindings: {
                   /** @enum {string} */
-                  role:
-                    | "platform-admin"
-                    | "tenant-admin"
-                    | "store-operator"
-                    | "workspace-admin"
-                    | "member"
-                    | "approver"
-                    | "auditor";
+                  role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
                   /** @enum {string} */
                   scope: "platform" | "tenant" | "workspace" | "resource";
                   workspaceId?: string;
@@ -47477,14 +46913,12 @@ export interface operations {
             ok?: boolean;
             serviceUser?: string;
             serviceInternalUserId?: string;
-            platform?:
-              | ({
-                  membershipId: string;
-                  roles: string[];
-                } & {
-                  [key: string]: unknown;
-                })
-              | null;
+            platform?: ({
+              membershipId: string;
+              roles: string[];
+            } & {
+              [key: string]: unknown;
+            }) | null;
             tenants?: string[];
             provisioning?: {
               complete: boolean;
@@ -52732,8 +52166,7 @@ export interface operations {
       content: {
         "application/json": {
           /** @enum {string} */
-          operation:
-            "index.refresh_wikipedia" | "index.refresh_holdings" | "index.refresh_listings";
+          operation: "index.refresh_wikipedia" | "index.refresh_holdings" | "index.refresh_listings";
           indices?: string[];
           /** @enum {string} */
           adapterKind?: "wikipedia" | "ishares-holdings" | "nasdaq-listings";
@@ -53744,13 +53177,7 @@ export interface operations {
            * @description Tenant administration operation (the six BizCopilot tenant activities)
            * @enum {string}
            */
-          action:
-            | "list"
-            | "create"
-            | "detail"
-            | "settings-read"
-            | "settings-update"
-            | "membership-write-refused";
+          action: "list" | "create" | "detail" | "settings-read" | "settings-update" | "membership-write-refused";
           /** @description Tenant id — required for every action except list. When it is missing, ask the user for it instead of calling without it. */
           tenantId?: string;
           /** @description User id for membership-write-refused (the member the write names). */
@@ -53834,258 +53261,252 @@ export interface operations {
          *       }
          *     }
          */
-        "application/json":
-          | {
-              /** @enum {string} */
-              type: "screener";
-              data: {
-                title?: string;
-                summary?: string;
-                runId?: string;
-                reportId?: string;
-                opportunities?: {
-                  [key: string]: unknown;
-                }[];
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
-            }
-          | {
-              /** @enum {string} */
-              type: "options";
-              data: {
-                title?: string;
-                summary?: string;
-                runId?: string;
-                reportId?: string;
-                scannedAt?: string;
-                generatedAt?: string;
-                contracts?: {
-                  [key: string]: unknown;
-                }[];
-                opportunities?: {
-                  [key: string]: unknown;
-                }[];
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
-            }
-          | {
-              /** @enum {string} */
-              type: "research";
-              data: {
-                title?: string;
-                summary?: string;
-                runId: string;
-                reportId?: string;
-                ideas: {
-                  [key: string]: unknown;
-                }[];
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
-            }
-          | {
-              /** @enum {string} */
-              type: "opportunity-hunt";
-              data: {
-                title?: string;
-                summary?: string;
-                runId?: string;
-                reportId?: string;
-                setups: {
-                  [key: string]: unknown;
-                }[];
-                asOf: string;
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
-            }
-          | {
-              /** @enum {string} */
-              type: "goal-screen";
-              data: {
-                title?: string;
-                summary?: string;
-                runId?: string;
-                reportId?: string;
-                goalKind: string;
-                hits: {
-                  [key: string]: unknown;
-                }[];
-                counts: {
-                  [key: string]: unknown;
-                };
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
-            }
-          | {
-              /** @enum {string} */
-              type: "discovery";
-              data: {
-                title?: string;
-                summary?: string;
-                runId?: string;
-                reportId?: string;
-                symbols: string[];
-                outcomes: {
-                  [key: string]: unknown;
-                }[];
-              } & {
-                [key: string]: unknown;
-              };
-              formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-              config?: {
-                title?: string;
-                summary?: string;
-              };
-              schedule?: {
-                cron: string;
-                timezone?: string;
-              };
-              publish?: {
-                channels: ("slack" | "email" | "webhook" | "chat")[];
-                destination?: string;
-              };
-              payment?: {
-                /** @enum {string} */
-                mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                receiptId?: string;
-              };
-              queue?: {
-                /** @enum {string} */
-                priority?: "low" | "normal" | "high";
-                idempotencyKey?: string;
-              };
-              key?: string;
-              fileName?: string;
+        "application/json": {
+          /** @enum {string} */
+          type: "screener";
+          data: {
+            title?: string;
+            summary?: string;
+            runId?: string;
+            reportId?: string;
+            opportunities?: {
+              [key: string]: unknown;
+            }[];
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        } | {
+          /** @enum {string} */
+          type: "options";
+          data: {
+            title?: string;
+            summary?: string;
+            runId?: string;
+            reportId?: string;
+            scannedAt?: string;
+            generatedAt?: string;
+            contracts?: {
+              [key: string]: unknown;
+            }[];
+            opportunities?: {
+              [key: string]: unknown;
+            }[];
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        } | {
+          /** @enum {string} */
+          type: "research";
+          data: {
+            title?: string;
+            summary?: string;
+            runId: string;
+            reportId?: string;
+            ideas: {
+              [key: string]: unknown;
+            }[];
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        } | {
+          /** @enum {string} */
+          type: "opportunity-hunt";
+          data: {
+            title?: string;
+            summary?: string;
+            runId?: string;
+            reportId?: string;
+            setups: {
+              [key: string]: unknown;
+            }[];
+            asOf: string;
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        } | {
+          /** @enum {string} */
+          type: "goal-screen";
+          data: {
+            title?: string;
+            summary?: string;
+            runId?: string;
+            reportId?: string;
+            goalKind: string;
+            hits: {
+              [key: string]: unknown;
+            }[];
+            counts: {
+              [key: string]: unknown;
             };
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        } | {
+          /** @enum {string} */
+          type: "discovery";
+          data: {
+            title?: string;
+            summary?: string;
+            runId?: string;
+            reportId?: string;
+            symbols: string[];
+            outcomes: {
+              [key: string]: unknown;
+            }[];
+          } & {
+            [key: string]: unknown;
+          };
+          formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+          config?: {
+            title?: string;
+            summary?: string;
+          };
+          schedule?: {
+            cron: string;
+            timezone?: string;
+          };
+          publish?: {
+            channels: ("slack" | "email" | "webhook" | "chat")[];
+            destination?: string;
+          };
+          payment?: {
+            /** @enum {string} */
+            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+            receiptId?: string;
+          };
+          queue?: {
+            /** @enum {string} */
+            priority?: "low" | "normal" | "high";
+            idempotencyKey?: string;
+          };
+          key?: string;
+          fileName?: string;
+        };
       };
     };
     responses: {
@@ -54095,37 +53516,35 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json":
-            | ({
-                /** @enum {boolean} */
-                ok: true;
-                key: string;
-                fileName: string;
-                outcomes?: {
-                  format: string;
-                  status: string;
-                  key?: string;
-                  fileName?: string;
-                  error?: string;
-                }[];
-              } & {
-                [key: string]: unknown;
-              })
-            | ({
-                /** @enum {boolean} */
-                ok: false;
-                code: string;
-                error: string;
-                outcomes?: {
-                  format: string;
-                  status: string;
-                  key?: string;
-                  fileName?: string;
-                  error?: string;
-                }[];
-              } & {
-                [key: string]: unknown;
-              });
+          "application/json": ({
+            /** @enum {boolean} */
+            ok: true;
+            key: string;
+            fileName: string;
+            outcomes?: {
+              format: string;
+              status: string;
+              key?: string;
+              fileName?: string;
+              error?: string;
+            }[];
+          } & {
+            [key: string]: unknown;
+          }) | ({
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+            outcomes?: {
+              format: string;
+              status: string;
+              key?: string;
+              fileName?: string;
+              error?: string;
+            }[];
+          } & {
+            [key: string]: unknown;
+          });
         };
       };
       /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
@@ -54283,33 +53702,31 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json":
-            | {
-                /** @enum {boolean} */
-                ok: true;
-                assets: ({
-                  key: string;
-                  fileName: string;
-                  storedAt: string;
-                } & {
-                  [key: string]: unknown;
-                })[];
-              }
-            | ({
-                /** @enum {boolean} */
-                ok: false;
-                code: string;
-                error: string;
-                outcomes?: {
-                  format: string;
-                  status: string;
-                  key?: string;
-                  fileName?: string;
-                  error?: string;
-                }[];
-              } & {
-                [key: string]: unknown;
-              });
+          "application/json": {
+            /** @enum {boolean} */
+            ok: true;
+            assets: ({
+              key: string;
+              fileName: string;
+              storedAt: string;
+            } & {
+              [key: string]: unknown;
+            })[];
+          } | ({
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+            outcomes?: {
+              format: string;
+              status: string;
+              key?: string;
+              fileName?: string;
+              error?: string;
+            }[];
+          } & {
+            [key: string]: unknown;
+          });
         };
       };
       /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
@@ -54469,29 +53886,27 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json":
-            | {
-                /** @enum {boolean} */
-                ok: true;
-                fileName: string;
-                byteLength: number;
-                base64: string;
-              }
-            | ({
-                /** @enum {boolean} */
-                ok: false;
-                code: string;
-                error: string;
-                outcomes?: {
-                  format: string;
-                  status: string;
-                  key?: string;
-                  fileName?: string;
-                  error?: string;
-                }[];
-              } & {
-                [key: string]: unknown;
-              });
+          "application/json": {
+            /** @enum {boolean} */
+            ok: true;
+            fileName: string;
+            byteLength: number;
+            base64: string;
+          } | ({
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+            outcomes?: {
+              format: string;
+              status: string;
+              key?: string;
+              fileName?: string;
+              error?: string;
+            }[];
+          } & {
+            [key: string]: unknown;
+          });
         };
       };
       /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */

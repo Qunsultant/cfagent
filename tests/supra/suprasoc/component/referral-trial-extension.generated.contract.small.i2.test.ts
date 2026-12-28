@@ -27,7 +27,10 @@ import {
   trialExtensionId,
   validateReferralRules,
 } from "../../../../src/data/lifecyclePorts";
-import { MS_PER_DAY, type SubscriptionPlanRecord } from "../../../../src/data/subscriptionPorts";
+import {
+  MS_PER_DAY,
+  type SubscriptionPlanRecord,
+} from "../../../../src/data/subscriptionPorts";
 import { activateTrialSubscription } from "../../../../src/services/trialSubscriptionActivation";
 import {
   applyBankedExtensions,
@@ -271,7 +274,9 @@ describe("6141 grant: banking when no trial is active", () => {
     });
     expect(isExtensionExpired(granted.extension, nowMs + 89 * MS_PER_DAY)).toBe(false);
     expect(isExtensionExpired(granted.extension, nowMs + 90 * MS_PER_DAY)).toBe(true);
-    expect(bankedExtensionDaysFor([granted.extension], nowMs + 90 * MS_PER_DAY)).toBe(0);
+    expect(
+      bankedExtensionDaysFor([granted.extension], nowMs + 90 * MS_PER_DAY),
+    ).toBe(0);
     expect(bankedExtensionDaysFor([granted.extension], nowMs)).toBe(7);
   });
 
@@ -302,10 +307,7 @@ describe("6141 grant: banking when no trial is active", () => {
     expect(applied.consumedIds).toHaveLength(2);
     const rows = await adapters.subs.listSubscriptions(REFERRER);
     expect(rows[0].periodEndMs).toBe(originalEnd + 14 * MS_PER_DAY);
-    const summary = await trialExtensionSummary(adapters, {
-      userId: REFERRER,
-      nowMs: nowMs + 3000,
-    });
+    const summary = await trialExtensionSummary(adapters, { userId: REFERRER, nowMs: nowMs + 3000 });
     expect(summary.bankedDays).toBe(0);
     expect(summary.appliedDays).toBe(14);
   });
@@ -425,20 +427,9 @@ describe("6141 summary + share message", () => {
       nowMs: nowMs + 1000,
     });
     // Record earnings so the referred count reads from the ledger rail.
-    await adapters.lifecycle.recordEarning({
-      referrerUserId: REFERRER,
-      referredUserId: "bob",
-      tenantId: TENANT,
-    });
-    await adapters.lifecycle.recordEarning({
-      referrerUserId: REFERRER,
-      referredUserId: "carol",
-      tenantId: TENANT,
-    });
-    const summary = await trialExtensionSummary(adapters, {
-      userId: REFERRER,
-      nowMs: nowMs + 2000,
-    });
+    await adapters.lifecycle.recordEarning({ referrerUserId: REFERRER, referredUserId: "bob", tenantId: TENANT });
+    await adapters.lifecycle.recordEarning({ referrerUserId: REFERRER, referredUserId: "carol", tenantId: TENANT });
+    const summary = await trialExtensionSummary(adapters, { userId: REFERRER, nowMs: nowMs + 2000 });
     expect(summary.referredCount).toBe(2);
     expect(summary.totalExtensionDays).toBe(7);
     expect(summary.appliedDays).toBe(7);

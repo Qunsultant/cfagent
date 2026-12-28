@@ -222,6 +222,8 @@ describe("E*TRADE SupraTap move-in (#8044)", () => {
 describe("supratap barrel cycle", () => {
   it("Tastytrade data platform initializes before SupraExe extends it", () => {
     expect(typeof TastytradeDataPlatform).toBe("function");
-    expect(Object.getPrototypeOf(TastytradeTradingPlatform)).toBe(TastytradeDataPlatform);
+    expect(Object.getPrototypeOf(TastytradeTradingPlatform)).toBe(
+      TastytradeDataPlatform,
+    );
   });
 });
