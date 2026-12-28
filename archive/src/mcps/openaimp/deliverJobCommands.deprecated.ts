@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #3539 (Pipeline J6) — the deliver-job copilot commands:
  * the General Copilot tools (and, through the one catalog, the
@@ -33,15 +42,13 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The deliver job's source or name: a qualified source + universe (\"yahoo nasdaq100 deliver\", \"sp100 deliver\"), \"deliver\" plus a single-job source (\"deliver alpaca\", \"deliver etrade\", \"deliver public\"), or an exact deliver job id (e.g. yahoo-quotes-enrich-analyze-generate-deliver).",
+    'The deliver job\'s source or name: a qualified source + universe ("yahoo nasdaq100 deliver", "sp100 deliver"), "deliver" plus a single-job source ("deliver alpaca", "deliver etrade", "deliver public"), or an exact deliver job id (e.g. yahoo-quotes-enrich-analyze-generate-deliver).',
 } as const;
 
-export class RunDeliverJobCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class RunDeliverJobCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "run_deliver_job";
   readonly description =
-    "Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source \"yahoo nasdaq100 deliver\" delivers the Yahoo Nasdaq-100 generated copy; \"sp100 deliver\", \"deliver alpaca\", \"deliver etrade\", \"deliver public\" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity.";
+    'Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host\'s control plane) and return its settled outcome plus its status. The run reads the generate job\'s persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source "yahoo nasdaq100 deliver" delivers the Yahoo Nasdaq-100 generated copy; "sp100 deliver", "deliver alpaca", "deliver etrade", "deliver public" run those copies\' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn\'s acting identity.';
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
   });
@@ -59,9 +66,7 @@ export class RunDeliverJobCommand
   }
 }
 
-export class GetDeliverJobStatusCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class GetDeliverJobStatusCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "get_deliver_job_status";
   readonly description =
     "Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
@@ -98,17 +103,16 @@ export class ListDeliverJobsCommand implements IMcpToolCommand<{}> {
   }
 }
 
-export class ManageDeliverJobCommand
-  implements IMcpToolCommand<{ source: string; action: DeliverJobManagementAction }>
-{
+export class ManageDeliverJobCommand implements IMcpToolCommand<{
+  source: string;
+  action: DeliverJobManagementAction;
+}> {
   readonly name = "manage_deliver_job";
   readonly description =
     "Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
-    action: z
-      .enum(["pause", "resume", "cancel", "retry"])
-      .describe("The management operation"),
+    action: z.enum(["pause", "resume", "cancel", "retry"]).describe("The management operation"),
   });
 
   async execute(

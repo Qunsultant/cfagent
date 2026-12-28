@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #3540 (Pipeline J7) — the feedsrc-chain copilot
  * commands: the General Copilot tools (and, through the one
@@ -37,7 +46,7 @@ import { createRunBridgePorts } from "../../supra/supraflo/adapters/runBridge";
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The feedsrc chain's source or name: a qualified source + universe (\"yahoo nasdaq100 pipeline\", \"sp100 pipeline\"), \"pipeline\" plus a single-job source (\"alpaca pipeline\", \"etrade pipeline\", \"public pipeline\"), or an exact feedsrc chain job id (e.g. pipe:yahoo-quotes).",
+    'The feedsrc chain\'s source or name: a qualified source + universe ("yahoo nasdaq100 pipeline", "sp100 pipeline"), "pipeline" plus a single-job source ("alpaca pipeline", "etrade pipeline", "public pipeline"), or an exact feedsrc chain job id (e.g. pipe:yahoo-quotes).',
 } as const;
 
 const STAGE_PROPERTY = {
@@ -47,12 +56,10 @@ const STAGE_PROPERTY = {
     "The stage inside the chain the stage_* actions address: feed, enrich, analyze, generate, or deliver.",
 } as const;
 
-export class RunPipelineChainCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class RunPipelineChainCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "run_pipeline_chain";
   readonly description =
-    "Run a feedsrc chain now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage's five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source \"yahoo nasdaq100 pipeline\" runs the Yahoo Nasdaq-100 chain end-to-end; \"sp100 pipeline\", \"alpaca pipeline\", \"etrade pipeline\", \"public pipeline\" run those chains. Requires the chat turn's acting identity.";
+    'Run a feedsrc chain now through the job pipeline (the ScheduledAgent host\'s control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage\'s five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source "yahoo nasdaq100 pipeline" runs the Yahoo Nasdaq-100 chain end-to-end; "sp100 pipeline", "alpaca pipeline", "etrade pipeline", "public pipeline" run those chains. Requires the chat turn\'s acting identity.';
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("feedsrc chain source or name"),
   });
@@ -98,9 +105,7 @@ export function chainRunBridgeFromContext(
   }
 }
 
-export class GetPipelineChainStatusCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class GetPipelineChainStatusCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "get_pipeline_chain_status";
   readonly description =
     "Report one feedsrc chain's end-to-end status — the answer to \"where is the feedsrc chain?\": the chain's run state and last run outcome, EVERY stage's state in the chain's current/last run (feed, enrich, analyze, generate, deliver, with unit counts and errors), the FRONTIER (the stage the chain stopped advancing at — the failed, stopped, or in-flight stage; null when the last chain run completed), each stage job's own latest run state (the stage jobs also advance independently through their own schedules), and the next scheduled chain run. A chain that has never run reports the honest never-run state with frontier \"feed\". This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
@@ -138,29 +143,18 @@ export class ListPipelineChainsCommand implements IMcpToolCommand<{}> {
   }
 }
 
-export class ManagePipelineChainCommand
-  implements
-    IMcpToolCommand<{
-      source: string;
-      action: PipelineChainManagementAction;
-      stage?: string;
-    }>
-{
+export class ManagePipelineChainCommand implements IMcpToolCommand<{
+  source: string;
+  action: PipelineChainManagementAction;
+  stage?: string;
+}> {
   readonly name = "manage_pipeline_chain";
   readonly description =
     "Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("feedsrc chain source or name"),
     action: z
-      .enum([
-        "pause",
-        "resume",
-        "cancel",
-        "retry",
-        "stage_pause",
-        "stage_resume",
-        "stage_cancel",
-      ])
+      .enum(["pause", "resume", "cancel", "retry", "stage_pause", "stage_resume", "stage_cancel"])
       .describe("The management operation"),
     stage: z
       .enum(["feed", "enrich", "analyze", "generate", "deliver"])

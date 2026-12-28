@@ -1,3 +1,4 @@
+// @generated Generation: generated mirrored suite; retired equivalent manual test tests/tool_attribution_audit_1763.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
 /**
  * Issue #1763 — tool-attribution audit pin. The audit doc
  * (docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md) must
@@ -11,16 +12,17 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
-import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+import { McpToolFactory } from "../../../../src/mcps/openaimp/commands";
+import { SCREENER_MCP_TOOL_METADATA } from "../../../../src/supra/suprares/doors/screenerRoutes";
+import { SUPRASOC_MCP_TOOL_METADATA } from "../../../../src/supra/suprasoc/doors/bizCopilotMcpTools";
 import { SUPRASOC_BIZ_MCP_TOOL_METADATA } from "@supra/soc";
-import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
-import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
-import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
+import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../../../../src/supra/suprares/doors/optionsCopilotMcpTools";
+import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../../../../src/supra/suprares/doors/stockCopilotMcpTools";
+import { TRADING_MCP_TOOL_METADATA } from "../../../../src/supra/supraexe/doors/tradingMcpTools";
 import { SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
+import { SUPRAFLO_MCP_TOOL_METADATA } from "@supra/flo/operations";
 import { SUPRADOC_MCP_TOOL_METADATA } from "@supra/doc";
-import { SUPRARSI_BROWSER_MCP_TOOL_METADATA } from "../src/supra/suprarsi/doors/browserToolMcpTools";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA } from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -53,6 +55,8 @@ describe("Tool-attribution audit coverage (#1763)", () => {
       // operations; SupraDoc report + SupraRSI browser tools are
       // Declared Doors (pre-existing omissions, fixed here).
       ...SUPRAPAY_MCP_TOOL_METADATA.map((t) => t.name),
+      // #7793: 36 SupraFlo JOB operations, one-definition gateway.
+      ...SUPRAFLO_MCP_TOOL_METADATA.map((t) => t.name),
       ...SUPRADOC_MCP_TOOL_METADATA.map((t) => t.name),
       ...SUPRARSI_BROWSER_MCP_TOOL_METADATA.map((t) => t.name),
     ];
@@ -63,7 +67,7 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     const doc = readFileSync(
       join(
         __dirname,
-        "../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
+        "../../../../docs/architecture/domains/security/todo/records/tool-attribution-audit-1763.md",
       ),
       "utf8",
     );

@@ -33,7 +33,7 @@ import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createD1UnifiedSchedulePortsFromEnv } from "@supra/tik/data-ports";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolveUniversalContext } from "../../../config/environment";
 import {
   buildLedgerLinkage,
@@ -138,7 +138,7 @@ import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supr
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "../adapters/gateway";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -1525,7 +1525,8 @@ export async function getAsyncJob(
   void universal;
   deps.ensureTables();
   const row = (await ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey())) as
-    Record<string, unknown> | undefined;
+    | Record<string, unknown>
+    | undefined;
   if (!row) return undefined;
   // Issue #3784: a stale running job is failed on READ (the
   // requester path cannot wait for the 15-minute sweep; the

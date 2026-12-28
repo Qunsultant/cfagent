@@ -38258,6 +38258,726 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/flo/api_flo_get_async_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get status and completed result for an asynchronous platform job by its job ID.
+     * @description Get status and completed result for an asynchronous platform job by its job ID.
+     */
+    get: operations["api_flo_get_async_job"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_resolve_id": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.
+     * @description Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.
+     */
+    get: operations["api_flo_resolve_id"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_async_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List recent asynchronous jobs and their status for this session.
+     * @description List recent asynchronous jobs and their status for this session.
+     */
+    get: operations["api_flo_list_async_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs.
+     * @description Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs.
+     */
+    get: operations["api_flo_get_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_job_stage_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units.
+     * @description Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units.
+     */
+    get: operations["api_flo_get_job_stage_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_stock_copilot_stage_control": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Drive one stage of one stock (workflow-engine) run from chat: run, re-run, stop, resume or cancel a stage by (jobId, stage). The stage is addressed by its stage id (job:root), its kind (feed, enrich, analyze, store, serve, deliver) or its node path. An unknown job or stage refuses with the stages that exist; a terminal stage refuses with its current state. Requires the chat turn's acting identity. Research and delivery only — places no orders.
+     * @description Drive one stage of one stock (workflow-engine) run from chat: run, re-run, stop, resume or cancel a stage by (jobId, stage). The stage is addressed by its stage id (job:root), its kind (feed, enrich, analyze, store, serve, deliver) or its node path. An unknown job or stage refuses with the stages that exist; a terminal stage refuses with its current state. Requires the chat turn's acting identity. Research and delivery only — places no orders.
+     */
+    post: operations["api_flo_stock_copilot_stage_control"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_stock_copilot_job_control": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Control one WHOLE stock (workflow-engine) job from chat: start, pause, resume, cancel or retry it by jobId. Meanings are the engine's pinned ones: start dispatches a run now; pause is cooperative (honored at the next step boundary, the run stays resumable and is never failed); resume continues from the persisted checkpoint; cancel is terminal (downstream stages never proceed); retry runs the last run again as a new run. Use stock_copilot_stage_control for a single stage of a run. An unknown job refuses by name, and a refused transition reports the engine's reason rather than a silent no-op. Requires the chat turn's acting identity. Research and delivery only — places no orders.
+     * @description Control one WHOLE stock (workflow-engine) job from chat: start, pause, resume, cancel or retry it by jobId. Meanings are the engine's pinned ones: start dispatches a run now; pause is cooperative (honored at the next step boundary, the run stays resumable and is never failed); resume continues from the persisted checkpoint; cancel is terminal (downstream stages never proceed); retry runs the last run again as a new run. Use stock_copilot_stage_control for a single stage of a run. An unknown job refuses by name, and a refused transition reports the engine's reason rather than a silent no-op. Requires the chat turn's acting identity. Research and delivery only — places no orders.
+     */
+    post: operations["api_flo_stock_copilot_job_control"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_set_job_execution_mode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity.
+     * @description Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity.
+     */
+    post: operations["api_flo_set_job_execution_mode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_scheduled_goals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.
+     * @description List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.
+     */
+    get: operations["api_flo_list_scheduled_goals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_trigger_scheduled_goal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.
+     * @description Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_trigger_scheduled_goal"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_feed_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a data-provider feed job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run pulls the source's dataset through the provider port and persists it as the platform's local copy. Examples: source "yahoo" runs the Yahoo Nasdaq-100 quotes job; "alpaca", "etrade", "public" run those providers' quotes jobs; "nasdaq100" refreshes the stored Nasdaq-100 universe; "sp100" runs Yahoo quotes over the S&P 100; "fundamentals" runs the Yahoo fundamentals job; "technicals" runs the Yahoo technicals job (persisted daily bars for enrich RSI/MACD/ATR and the screener UX); "sentiment" runs the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX). Optional run inputs (#6682): universe (the stored list a parameterized job pulls), symbols (explicit tickers — the fetch set is exactly these), dataset. Requires the chat turn's acting identity.
+     * @description Run a data-provider feed job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run pulls the source's dataset through the provider port and persists it as the platform's local copy. Examples: source "yahoo" runs the Yahoo Nasdaq-100 quotes job; "alpaca", "etrade", "public" run those providers' quotes jobs; "nasdaq100" refreshes the stored Nasdaq-100 universe; "sp100" runs Yahoo quotes over the S&P 100; "fundamentals" runs the Yahoo fundamentals job; "technicals" runs the Yahoo technicals job (persisted daily bars for enrich RSI/MACD/ATR and the screener UX); "sentiment" runs the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX). Optional run inputs (#6682): universe (the stored list a parameterized job pulls), symbols (explicit tickers — the fetch set is exactly these), dataset. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_feed_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_feed_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one feed job's status: the pipeline state (idle/running/paused/completed/failed), the last run's outcome, rows persisted in the local copy, data freshness (age + stale label), recent run history, and the next scheduled run. A source that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one feed job's status: the pipeline state (idle/running/paused/completed/failed), the last run's outcome, rows persisted in the local copy, data freshness (age + stale label), recent run history, and the next scheduled run. A source that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_feed_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_feed_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity.
+     * @description List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_feed_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_feed_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to a feed job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to a feed job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_feed_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_feed_job_schedule": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one feed job's STORED schedule — whether it is enabled, its cadence (an interval like "every 60 minutes" or a cron expression), and the next scheduled run when known — from the same surface view the Data Providers UX renders. A job with no stored definition reports schedule as null: an honest unknown, never a cadence fabricated from the registry default. Requires the chat turn's acting identity.
+     * @description Report one feed job's STORED schedule — whether it is enabled, its cadence (an interval like "every 60 minutes" or a cron expression), and the next scheduled run when known — from the same surface view the Data Providers UX renders. A job with no stored definition reports schedule as null: an honest unknown, never a cadence fabricated from the registry default. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_feed_job_schedule"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_set_feed_job_schedule": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity.
+     * @description Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_set_feed_job_schedule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_enrich_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source "yahoo nasdaq100 enrich" enriches the Yahoo Nasdaq-100 quotes copy; "sp100 enrich", "enrich alpaca", "enrich etrade", "enrich public" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity.
+     * @description Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source "yahoo nasdaq100 enrich" enriches the Yahoo Nasdaq-100 quotes copy; "sp100 enrich", "enrich alpaca", "enrich etrade", "enrich public" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_enrich_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_enrich_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_enrich_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_enrich_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.
+     * @description List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_enrich_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_enrich_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_enrich_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_analyze_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the enrich job's persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source "yahoo nasdaq100 analyze" analyzes the Yahoo Nasdaq-100 enriched copy; "sp100 analyze", "analyze alpaca", "analyze etrade", "analyze public" run those copies' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn's acting identity.
+     * @description Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the enrich job's persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source "yahoo nasdaq100 analyze" analyzes the Yahoo Nasdaq-100 enriched copy; "sp100 analyze", "analyze alpaca", "analyze etrade", "analyze public" run those copies' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_analyze_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_analyze_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one analyze job's status: the pipeline state, the last run's outcome, rows persisted in the analyzed copy, data freshness (age + stale label), the lineage of the analyzed copy (which enrich run it derives from), the analyzed copy's universe summary, recent run history, and the next scheduled run. An analyze job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one analyze job's status: the pipeline state, the last run's outcome, rows persisted in the analyzed copy, data freshness (age + stale label), the lineage of the analyzed copy (which enrich run it derives from), the analyzed copy's universe summary, recent run history, and the next scheduled run. An analyze job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_analyze_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_analyze_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every analyze job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the analyzed copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.
+     * @description List every analyze job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the analyzed copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_analyze_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_analyze_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to an analyze job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to an analyze job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_analyze_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_generate_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source "yahoo nasdaq100 generate" generates from the Yahoo Nasdaq-100 analyzed copy; "sp100 generate", "generate alpaca", "generate etrade", "generate public" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity.
+     * @description Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source "yahoo nasdaq100 generate" generates from the Yahoo Nasdaq-100 analyzed copy; "sp100 generate", "generate alpaca", "generate etrade", "generate public" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_generate_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_generate_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_generate_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_generate_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity.
+     * @description List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_generate_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_generate_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_generate_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_deliver_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source "yahoo nasdaq100 deliver" delivers the Yahoo Nasdaq-100 generated copy; "sp100 deliver", "deliver alpaca", "deliver etrade", "deliver public" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity.
+     * @description Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source "yahoo nasdaq100 deliver" delivers the Yahoo Nasdaq-100 generated copy; "sp100 deliver", "deliver alpaca", "deliver etrade", "deliver public" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_deliver_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_deliver_job_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_deliver_job_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_deliver_jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity.
+     * @description List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_deliver_jobs"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_deliver_job": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_deliver_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_run_pipeline_chain": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run a feedsrc chain now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage's five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source "yahoo nasdaq100 pipeline" runs the Yahoo Nasdaq-100 chain end-to-end; "sp100 pipeline", "alpaca pipeline", "etrade pipeline", "public pipeline" run those chains. Requires the chat turn's acting identity.
+     * @description Run a feedsrc chain now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage's five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source "yahoo nasdaq100 pipeline" runs the Yahoo Nasdaq-100 chain end-to-end; "sp100 pipeline", "alpaca pipeline", "etrade pipeline", "public pipeline" run those chains. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_run_pipeline_chain"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_get_pipeline_chain_status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Report one feedsrc chain's end-to-end status — the answer to "where is the feedsrc chain?": the chain's run state and last run outcome, EVERY stage's state in the chain's current/last run (feed, enrich, analyze, generate, deliver, with unit counts and errors), the FRONTIER (the stage the chain stopped advancing at — the failed, stopped, or in-flight stage; null when the last chain run completed), each stage job's own latest run state (the stage jobs also advance independently through their own schedules), and the next scheduled chain run. A chain that has never run reports the honest never-run state with frontier "feed". This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     * @description Report one feedsrc chain's end-to-end status — the answer to "where is the feedsrc chain?": the chain's run state and last run outcome, EVERY stage's state in the chain's current/last run (feed, enrich, analyze, generate, deliver, with unit counts and errors), the FRONTIER (the stage the chain stopped advancing at — the failed, stopped, or in-flight stage; null when the last chain run completed), each stage job's own latest run state (the stage jobs also advance independently through their own schedules), and the next scheduled chain run. A chain that has never run reports the honest never-run state with frontier "feed". This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_get_pipeline_chain_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_list_pipeline_chains": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List every feedsrc chain (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its end-to-end status: chain run state, per-stage states, the current frontier, each stage job's own latest run state, and the next scheduled chain run. Requires the chat turn's acting identity.
+     * @description List every feedsrc chain (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its end-to-end status: chain run state, per-stage states, the current frontier, each stage job's own latest run state, and the next scheduled chain run. Requires the chat turn's acting identity.
+     */
+    get: operations["api_flo_list_pipeline_chains"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/flo/api_flo_manage_pipeline_chain": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity.
+     * @description Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity.
+     */
+    post: operations["api_flo_manage_pipeline_chain"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/soc/api_soc_manage_categories": {
     parameters: {
       query?: never;
@@ -52821,6 +53541,2067 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_async_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get status and completed result for an asynchronous platform job by its job ID. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_resolve_id: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_async_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List recent asynchronous jobs and their status for this session. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_job_stage_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_stock_copilot_stage_control: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description The stock run's engine job id */
+          jobId: string;
+          /** @description The stage address: stage id (job:root), stage kind (feed), or node path */
+          stage: string;
+          /**
+           * @description The stage operation, with the pinned engine meanings
+           * @enum {string}
+           */
+          operation: "run" | "rerun" | "stop" | "resume" | "cancel";
+        };
+      };
+    };
+    responses: {
+      /** @description Drive one stage of one stock (workflow-engine) run from chat: run, re-run, stop, resume or cancel a stage by (jobId, stage). The stage is addressed by its stage id (job:root), its kind (feed, enrich, analyze, store, serve, deliver) or its node path. An unknown job or stage refuses with the stages that exist; a terminal stage refuses with its current state. Requires the chat turn's acting identity. Research and delivery only — places no orders. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_stock_copilot_job_control: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description The engine job id to control */
+          jobId: string;
+          /**
+           * @description start | pause | resume | cancel | retry
+           * @enum {string}
+           */
+          operation: "start" | "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Control one WHOLE stock (workflow-engine) job from chat: start, pause, resume, cancel or retry it by jobId. Meanings are the engine's pinned ones: start dispatches a run now; pause is cooperative (honored at the next step boundary, the run stays resumable and is never failed); resume continues from the persisted checkpoint; cancel is terminal (downstream stages never proceed); retry runs the last run again as a new run. Use stock_copilot_stage_control for a single stage of a run. An unknown job refuses by name, and a refused transition reports the engine's reason rather than a silent no-op. Requires the chat turn's acting identity. Research and delivery only — places no orders. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_set_job_execution_mode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description The workflow job id */
+          jobId: string;
+          /** @description The axes to set; omitted axes keep the family default */
+          executionMode: {
+            /** @enum {string} */
+            concurrency?: "sequential" | "parallel";
+            /** @enum {string} */
+            pacing?: "batch" | "online";
+            /** @enum {string} */
+            delivery?: "sync" | "async";
+            /** @enum {string} */
+            shape?: "monolith" | "sharded";
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_scheduled_goals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_trigger_scheduled_goal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description The scheduled goal id */
+          goalId: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_feed_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Feed job source or name */
+          source: string;
+          /** @description Run input: the stored universe list a parameterized feed job pulls (e.g. nasdaq100, sp100). */
+          universe?: string;
+          /** @description Run input: explicit tickers; the pull fetches exactly these symbols. */
+          symbols?: string[];
+          /** @description Run input: the dataset to pull (quotes, fundamentals, historicalBars, news, optionsChains, screenUniverse). */
+          dataset?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a data-provider feed job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run pulls the source's dataset through the provider port and persists it as the platform's local copy. Examples: source "yahoo" runs the Yahoo Nasdaq-100 quotes job; "alpaca", "etrade", "public" run those providers' quotes jobs; "nasdaq100" refreshes the stored Nasdaq-100 universe; "sp100" runs Yahoo quotes over the S&P 100; "fundamentals" runs the Yahoo fundamentals job; "technicals" runs the Yahoo technicals job (persisted daily bars for enrich RSI/MACD/ATR and the screener UX); "sentiment" runs the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX). Optional run inputs (#6682): universe (the stored list a parameterized job pulls), symbols (explicit tickers — the fetch set is exactly these), dataset. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_feed_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one feed job's status: the pipeline state (idle/running/paused/completed/failed), the last run's outcome, rows persisted in the local copy, data freshness (age + stale label), recent run history, and the next scheduled run. A source that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_feed_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_feed_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Feed job source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to a feed job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_feed_job_schedule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one feed job's STORED schedule — whether it is enabled, its cadence (an interval like "every 60 minutes" or a cron expression), and the next scheduled run when known — from the same surface view the Data Providers UX renders. A job with no stored definition reports schedule as null: an honest unknown, never a cadence fabricated from the registry default. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_set_feed_job_schedule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Feed job source or name */
+          source: string;
+          /** @description Enable or disable the schedule */
+          enabled?: boolean;
+          /** @description The cadence in whole minutes */
+          intervalMinutes?: number;
+          /** @description A cron expression */
+          cron?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_enrich_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Enrich job source or name */
+          source: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source "yahoo nasdaq100 enrich" enriches the Yahoo Nasdaq-100 quotes copy; "sp100 enrich", "enrich alpaca", "enrich etrade", "enrich public" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_enrich_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_enrich_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_enrich_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Enrich job source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_analyze_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Analyze job source or name */
+          source: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the enrich job's persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source "yahoo nasdaq100 analyze" analyzes the Yahoo Nasdaq-100 enriched copy; "sp100 analyze", "analyze alpaca", "analyze etrade", "analyze public" run those copies' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_analyze_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one analyze job's status: the pipeline state, the last run's outcome, rows persisted in the analyzed copy, data freshness (age + stale label), the lineage of the analyzed copy (which enrich run it derives from), the analyzed copy's universe summary, recent run history, and the next scheduled run. An analyze job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_analyze_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every analyze job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the analyzed copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_analyze_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Analyze job source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to an analyze job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_generate_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Generate job source or name */
+          source: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source "yahoo nasdaq100 generate" generates from the Yahoo Nasdaq-100 analyzed copy; "sp100 generate", "generate alpaca", "generate etrade", "generate public" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_generate_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_generate_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_generate_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Generate job source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_deliver_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Deliver job source or name */
+          source: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source "yahoo nasdaq100 deliver" delivers the Yahoo Nasdaq-100 generated copy; "sp100 deliver", "deliver alpaca", "deliver etrade", "deliver public" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_deliver_job_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_deliver_jobs: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_deliver_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Deliver job source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_run_pipeline_chain: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description feedsrc chain source or name */
+          source: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Run a feedsrc chain now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage's five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source "yahoo nasdaq100 pipeline" runs the Yahoo Nasdaq-100 chain end-to-end; "sp100 pipeline", "alpaca pipeline", "etrade pipeline", "public pipeline" run those chains. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_get_pipeline_chain_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Report one feedsrc chain's end-to-end status — the answer to "where is the feedsrc chain?": the chain's run state and last run outcome, EVERY stage's state in the chain's current/last run (feed, enrich, analyze, generate, deliver, with unit counts and errors), the FRONTIER (the stage the chain stopped advancing at — the failed, stopped, or in-flight stage; null when the last chain run completed), each stage job's own latest run state (the stage jobs also advance independently through their own schedules), and the next scheduled chain run. A chain that has never run reports the honest never-run state with frontier "feed". This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_list_pipeline_chains: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description List every feedsrc chain (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its end-to-end status: chain run state, per-stage states, the current frontier, each stage job's own latest run state, and the next scheduled chain run. Requires the chat turn's acting identity. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            operation: string;
+            apiName: string;
+            mcpName: string;
+            data?: unknown;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Authentication required */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["V2Error"];
+        };
+      };
+    };
+  };
+  api_flo_manage_pipeline_chain: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description feedsrc chain source or name */
+          source: string;
+          /**
+           * @description The management operation
+           * @enum {string}
+           */
+          action: "pause" | "resume" | "cancel" | "retry" | "stage_pause" | "stage_resume" | "stage_cancel";
+          /**
+           * @description The stage the stage_* actions address
+           * @enum {string}
+           */
+          stage?: "feed" | "enrich" | "analyze" | "generate" | "deliver";
+        };
+      };
+    };
+    responses: {
+      /** @description Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity. */
       200: {
         headers: {
           [name: string]: unknown;

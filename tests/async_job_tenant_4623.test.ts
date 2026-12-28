@@ -19,11 +19,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
-import {
-  getAsyncJob,
-  submitAsyncJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { getAsyncJob, submitAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { MockD1Database } from "./mock-sql";
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
@@ -63,7 +59,9 @@ function makeHarness(options: { env?: Record<string, unknown>; session?: string 
     agentCtx: { storage: { sql } },
     ensureTables: () => {
       sql.exec(BASE_DDL);
-      void createAsyncJobPorts({ AGENT_DB: new MockD1Database(sql as never) }).queue.ensureGateIndexes();
+      void createAsyncJobPorts({
+        AGENT_DB: new MockD1Database(sql as never),
+      }).queue.ensureGateIndexes();
       return sql;
     },
     sessionKey: () => options.session ?? "sess-4623",
@@ -94,9 +92,11 @@ function makeHarness(options: { env?: Record<string, unknown>; session?: string 
 }
 
 function columns(db: DatabaseSync): string[] {
-  return (db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{ name: string }>).map(
-    (c) => c.name,
-  );
+  return (
+    db.prepare("PRAGMA table_info(mas_async_jobs)").all() as Array<{
+      name: string;
+    }>
+  ).map((c) => c.name);
 }
 
 function tenantOf(db: DatabaseSync, jobId: string): string | null {
@@ -124,12 +124,14 @@ describe("the queue has a tenant column (#4623)", () => {
     const { db, ctx } = makeHarness();
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
-      payload: { toolName: "run_pipeline_chain", arguments: {} },
+      payload: { toolName: "mcp_flo_run_pipeline_chain", arguments: {} },
       tenantId: "tenant-a",
     } as AsyncJobSubmission);
 
     expect(tenantOf(db, submitted.jobId)).toBe("tenant-a");
-    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe("tenant-a");
+    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe(
+      "tenant-a",
+    );
   });
 
   it("carries the tenant for every submission kind", async () => {
@@ -147,7 +149,12 @@ describe("the queue has a tenant column (#4623)", () => {
       } as unknown as AsyncJobSubmission,
       {
         capability: "http.request",
-        payload: { pathAndQuery: "/api/x", method: "POST", headers: {}, body: "{}" },
+        payload: {
+          pathAndQuery: "/api/x",
+          method: "POST",
+          headers: {},
+          body: "{}",
+        },
         tenantId: "tenant-a",
       } as unknown as AsyncJobSubmission,
       {
@@ -188,7 +195,9 @@ describe("the queue has a tenant column (#4623)", () => {
     } as AsyncJobSubmission);
 
     expect(tenantOf(db, submitted.jobId)).toBe("primary");
-    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe("primary");
+    expect((await getAsyncJob(undefined, undefined, ctx, submitted.jobId))?.tenantId).toBe(
+      "primary",
+    );
     expect(audits.some((a) => a.type === "async_job.tenant_unresolved")).toBe(false);
   });
 
@@ -203,7 +212,11 @@ describe("the queue has a tenant column (#4623)", () => {
       } as AsyncJobSubmission),
     ).rejects.toThrow(/AGENT_DB/);
 
-    const count = (db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as { n: number }).n;
+    const count = (
+      db.prepare("SELECT COUNT(*) AS n FROM mas_async_jobs").get() as {
+        n: number;
+      }
+    ).n;
     expect(count).toBe(0);
   });
 });

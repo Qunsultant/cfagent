@@ -10,16 +10,16 @@
  * here is cycle-safe (feed/ imports nothing from this file) and
  * changes no binding. The two server-only entries keep their
  * aliases for the proven browser-build reason in the feed barrel
- * header: @supra/tap/commands and @supra/tap/registry pull the
+ * header: @supra/tap/registry pulls the
  * Workers-only door graph; @supra/tap/seeds likewise, with cycle
  * evidence in supratik/core/feedSchedules.ts (the barrel graph
  * cycles through the schedule services; seed files are leaves).
- * Index-list door (#8045) is server-only (@supra/tap/doors, MCP SDK graph), same reason as commands/registry. Remainder, named: as #7553 folds
+ * Index-list door (#8045) is server-only (@supra/tap/doors, MCP SDK graph), same reason as registry. Remainder, named: as #7553 folds
  * feed/ into core/ + ports/ + adapters/ + doors/ and moves the
  * contract, membership, datasets, and providers in, their public
  * surface is exported HERE and the feed barrel retires — consumers
  * never change. No new subpath aliases without cycle/build
- * evidence of the commands/registry kind.
+ * evidence of the registry kind.
  */
 /** Cycle-safe: SupraExe extends this class; initialize before feed graph reaches trading -> SupraExe -> @supra/tap. */
 export { TastytradeDataPlatform } from "./adapters/brokers/tastytrade/platform";

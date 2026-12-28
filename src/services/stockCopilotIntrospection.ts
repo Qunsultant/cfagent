@@ -442,7 +442,10 @@ export async function introspectStockCopilot(
   const strategies = await resolveCopilotStrategies({ readSettingRaw, env });
   // #5056: the gate lives in stockCopilotRsiMode; every surface reads its state
   // so a specified-only `self` is never reported as the mode in effect.
-  const rsiModeState = await resolveStockCopilotRsiModeState({ readSettingRaw, env });
+  const rsiModeState = await resolveStockCopilotRsiModeState({
+    readSettingRaw,
+    env,
+  });
   const rsiMode = rsiModeState.effective;
 
   const control = await controlPort.getControl(userLogin);
@@ -689,21 +692,21 @@ export async function remediatePlatformGaps(params: {
       pipelineStatus = chainResult.state;
       if (chainResult.state === "completed") {
         actions.push({
-          action: "run_pipeline_chain",
+          action: "mcp_flo_run_pipeline_chain",
           target: pipelineSource,
           status: "success",
           details: `Triggered 5-stage pipeline chain (jobId: ${chainResult.jobId}, runId: ${chainResult.runId}, state: ${chainResult.state}). Stages (Feed -> Enrich -> Analyze -> Generate -> Deliver) actively processing.`,
         });
       } else if (chainResult.state === "failed") {
         actions.push({
-          action: "run_pipeline_chain",
+          action: "mcp_flo_run_pipeline_chain",
           target: pipelineSource,
           status: "failed",
           details: `Pipeline chain "${pipelineSource}" run ${chainResult.runId} failed (state: ${chainResult.state}${chainResult.error ? `: ${chainResult.error}` : ""}).`,
         });
       } else {
         actions.push({
-          action: "run_pipeline_chain",
+          action: "mcp_flo_run_pipeline_chain",
           target: pipelineSource,
           status: "success",
           details: `Triggered 5-stage pipeline chain (jobId: ${chainResult.jobId}, runId: ${chainResult.runId}, state: ${chainResult.state}). The run was dispatched and is ${chainResult.state}; its outcome is tracked on the chain's own status surface.`,
@@ -711,7 +714,7 @@ export async function remediatePlatformGaps(params: {
       }
     } else {
       actions.push({
-        action: "run_pipeline_chain",
+        action: "mcp_flo_run_pipeline_chain",
         target: pipelineSource,
         status: "skipped",
         details: `Pipeline chain "${pipelineSource}" was not run: no AGENT_DB binding is available in this context, so no chain was started and nothing was validated.`,
@@ -720,7 +723,7 @@ export async function remediatePlatformGaps(params: {
   } catch (err) {
     pipelineStatus = "unknown";
     actions.push({
-      action: "run_pipeline_chain",
+      action: "mcp_flo_run_pipeline_chain",
       target: pipelineSource,
       status: "skipped",
       details: `Pipeline run attempted (${err instanceof Error ? err.message : String(err)}).`,

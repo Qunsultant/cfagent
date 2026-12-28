@@ -38,10 +38,7 @@ import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
-import {
-  recoverStaleRunningAsyncJobs,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { recoverStaleRunningAsyncJobs, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #2358/#2567). */
 function makeSql(db: DatabaseSync) {
@@ -144,7 +141,7 @@ const feedRunPayload = (provider = "yahoo") =>
   });
 
 const runFeedJobPayload = (source: string) =>
-  JSON.stringify({ toolName: "run_feed_job", arguments: { source } });
+  JSON.stringify({ toolName: "mcp_flo_run_feed_job", arguments: { source } });
 
 /** A fake dispatcher (PIPELINE_DISPATCHER_SEAMS override) whose
  *  getFeedJobSurfaceStatus returns one canned surface view. */

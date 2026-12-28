@@ -1,3 +1,4 @@
+// @generated Generation: generated mirrored suite; retired equivalent manual test tests/mcp_registry_completeness_5041.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
 /**
  * Pinning & completeness tests for #5041 — MCP registry completeness:
  *  - H-9: Sync-set completeness (every registered MCP tool is explicitly
@@ -10,15 +11,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   isSynchronousMcpTool,
   SYNCHRONOUS_MCP_TOOLS,
-} from "../src/supra/supraflo/core/asyncJobModes";
+} from "../../../../src/supra/supraflo/core/asyncJobModes";
 import {
   ALLOWED_QUERY_TABLES,
   getPlatformMcpTool,
   PLATFORM_MCP_TOOLS,
   QueryTableDataCommand,
-} from "../src/mcps/openaimp/commands";
+} from "../../../../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
+import { McpAgentToolAdapter } from "../../../../src/agents/mcpAdapter";
 
 /**
  * Explicit set of registered MCP tools intentionally routed to async job
@@ -105,8 +106,8 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "goal.compile",
   "goal.schedule",
   "chain.run",
-  "list_scheduled_goals",
-  "trigger_scheduled_goal",
+  "mcp_flo_list_scheduled_goals",
+  "mcp_flo_trigger_scheduled_goal",
   "mcp_exe_get_trading_accounts",
   "mcp_exe_get_trading_positions",
   "mcp_exe_get_trading_quote",

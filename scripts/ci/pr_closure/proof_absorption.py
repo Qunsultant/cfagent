@@ -110,7 +110,7 @@ def judge_absorption(
             problem = "moved absorption must name a different successor merge-tree path (moved_to)"
         elif kind in ("identical", "moved", "deleted") and not evidence:
             problem = f"{kind} absorption must name its evidence"
-        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved"):
+        elif kind in ("successor-evolved", "obsolete-import", "import-rewire", "census-evolved", "main-absorbed", "archived", "moved-evolved", "generated-evolved"):
             hunks_total = int(entry.get("hunks_total") or 0)  # type: ignore[arg-type]
             hunks_covered = int(entry.get("hunks_covered") or 0)  # type: ignore[arg-type]
             lines_total = int(entry.get("delta_lines_total") or 0)  # type: ignore[arg-type]
@@ -140,6 +140,16 @@ def judge_absorption(
                 problem = (
                     "successor-evolved absorption must name the "
                     "contributing successor PR(s)"
+                )
+            elif kind == "generated-evolved" and (
+                not evidence
+                or "generator" not in evidence.lower()
+                or "hunk" not in evidence.lower()
+            ):
+                problem = (
+                    "generated-evolved absorption must name its "
+                    "generator and old-delta hunk evidence; proof "
+                    "compares source/generator, never the artifact"
                 )
             elif not evidence or "hunk" not in evidence.lower():
                 problem = (
