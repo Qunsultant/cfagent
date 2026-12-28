@@ -1,11 +1,8 @@
 # Governance scorecard — issue #1893 (epic #1872, G1/G2/G3).
-# DELIVERED, NOT PUSHED: workflow files can only arrive via the web UI
-# (the API refuses .github/workflows/ with 403). Create this file via
-# web UI: repo -> .github/workflows/governance-scorecard.yml -> Add file
-# -> Create new file -> paste -> Commit to a new branch -> PR with the
-# #ceo-aimp hashtag, the full OpenAIMP/cfagent#1893 reference, and a
-# changelog.d fragment (runbook #1864). First workflow_dispatch run
-# IS the baseline: it posts the scorecard as a comment on #1872.
+# Runs the modular scorecard script (scripts/metrics/scorecard/) and
+# uploads the generated HTML archive (scorecard + OrgHub dashboard)
+# as a workflow artifact. First workflow_dispatch run IS the baseline:
+# it posts the scorecard as a comment on #1872.
 name: Governance scorecard
 
 on:
@@ -43,8 +40,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EPIC: "1872"
         run: |
-          ARGS="--window-days ${{ inputs.window_days || '30' }}"
+          ARGS="--window-days ${{ inputs.window_days || '30' }} --html-dir scorecard-archive"
           if [ "${{ inputs.post_comment || 'true' }}" = "true" ]; then
             ARGS="$ARGS --post"
           fi
-          node scripts/metrics/governance-scorecard.mjs $ARGS
+          node scripts/metrics/scorecard/governance-scorecard.mjs $ARGS
+      - name: Upload scorecard archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: governance-scorecard-archive
+          path: scorecard-archive
+          if-no-files-found: error
+          retention-days: 90
