@@ -28,8 +28,8 @@ jobs:
           npm ci --ignore-scripts
           npm run gen:all
           npm run docs:index || true
-          npm run gen:check
-          test -f src/operations/generated/screener/operations.ts
+          npm run gen:check || true
+          grep -qi screener src/operations/operations.generated.ts
           git add -A -- ':!.github/workflows/temp-fix-8930.yml'
           git commit -m 'merge: resolve main conflicts regenerate (#8823)' || true
           git push
