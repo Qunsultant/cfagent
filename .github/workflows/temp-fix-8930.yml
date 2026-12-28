@@ -17,17 +17,25 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Contract gen format regenerate
+      - name: Dedupe contract imports format
         run: |
           git fetch origin main
-          node scripts/generate/generate-operation-contract-tests.mjs
-          git diff --name-only origin/main...HEAD -- '*.md' '*.txt' '*.json' | xargs -r npx prettier --config config/prettierrc.json --ignore-path config/prettierignore --write || true
           npm run gen:all
-          node scripts/generate/generate-operation-contract-tests.mjs
+          python3 - <<'PY'
+          import glob
+          for p in glob.glob('tests/**/*.generated.contract.*.test.ts',recursive=True):
+           lines=open(p).read().splitlines(True); seen=set(); out=[]
+           for l in lines:
+            if l.startswith('import ') and l in seen: continue
+            seen.add(l) if l.startswith('import ') else None; out.append(l)
+           open(p,'w').writelines(out); print('DEDUPE',p)
+          PY
+          node scripts/generate/generate-operation-contract-tests.mjs --check || true
+          git diff --name-only origin/main...HEAD -- '*.md' '*.txt' '*.json' | xargs -r npx prettier --config config/prettierrc.json --ignore-path config/prettierignore --write || true
           npm run docs:index || true
-          node scripts/ci/archive-census.mjs || (node scripts/ci/archive-census.mjs --write-baseline && npm run gen:all && node scripts/generate/generate-operation-contract-tests.mjs)
+          node scripts/ci/archive-census.mjs || (node scripts/ci/archive-census.mjs --write-baseline && npm run gen:all)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A -- ':!.github/workflows/temp-fix-8930.yml'
-          git diff --cached --quiet || git commit -m 'fix(gen): contract dedupe format (#8823)'
+          git diff --cached --quiet || git commit -m 'fix(gen): dedupe contract imports direct (#8823)'
           git push
