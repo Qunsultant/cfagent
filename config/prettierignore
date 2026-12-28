@@ -305,3 +305,9 @@ archive/scripts/ci/select-affected-tests.deprecated.mjs
 archive/scripts/ci/select-playwright-routes.deprecated.mjs
 archive/scripts/ci/summarize-vitest.deprecated.mjs
 archive/tests/assemble_changelog.test.deprecated.ts
+
+# Pre-existing unformatted file touched by #8954 only for referral
+# failure logging; whole-file Prettier reformat (9656 -> 12228 lines)
+# buries the defect fix and re-adds legacy lines as added lines for
+# trusted Policy Gate checks. Remove in the slice that reformats it.
+src/server/routes/handlers/agenticPayments.ts
