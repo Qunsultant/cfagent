@@ -1,0 +1,42 @@
+name: temp-gen-8027
+on:
+  push:
+    branches: [feat/supraflo-direct-mcp-7793]
+    paths: [.github/workflows/temp-gen-8027.yml]
+permissions:
+  contents: write
+jobs:
+  gen:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/supraflo-direct-mcp-7793
+          fetch-depth: 2
+      - name: Regenerate all surfaces and amend
+        run: |
+          set -euo pipefail
+          test -f .github/workflows/temp-gen-8027.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/temp-gen-8027.yml
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/operations/generate-operations.mjs
+          node scripts/operations/generate-rest-catalog.mjs
+          node scripts/operations/generate-deep-link-catalog.mjs
+          node scripts/operations/generate-seed-index.mjs
+          node scripts/operations/generate-ctrlk-index.mjs
+          node scripts/operations/generate-operation-contract-tests.mjs
+          node scripts/docs/generate-document-index.mjs
+          node scripts/design/gen-design-tokens.mjs
+          node scripts/survey/generate-survey-mapping.mjs
+          node scripts/strategy/generate-strategy-pages.mjs
+          node scripts/urls/unique-url-census.mjs
+          node scripts/supraone/generate-supraone-proof.mjs
+          npm run gen:check
+          rm -rf node_modules
+          git add -A
+          git commit --amend --no-edit
+          git push --force origin HEAD:feat/supraflo-direct-mcp-7793
