@@ -15,14 +15,28 @@ jobs:
         with:
           ref: feat/supraflo-direct-mcp-7793
           fetch-depth: 2
-      - name: Format 5 source files and commit
+      - name: Format, retire analyze test, delete temp, commit
         run: |
           set -euo pipefail
-          test -f .github/workflows/temp-format5-8027.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm .github/workflows/temp-format5-8027.yml
-          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore src/components/JobDashboard.tsx src/components/ops/OperationsWorkbench.tsx src/pages/flo/JobsFloPage.tsx src/lib/operations/definitions/job.ts tests/unit/mcp-api-operations-drift.test.ts
+          python3 - <<'PY'
+          import pathlib, re
+          src = pathlib.Path('tests/analyze_job_tools_3537.test.ts')
+          dst = pathlib.Path('tests/supra/supraops/component/pr-closure-successor-proof.generated.contract.small.i2.test.ts')
+          text = src.read_text()
+          print('analyze imports:', re.findall(r'^import.*$', text, re.M))
+          print('dirname uses:', text.count('__dirname'))
+          text = re.sub(r'import\s*\{[^}]*\}\s*from\s*["\']vitest["\'];?\n', '', text)
+          text = text.replace('"../', '"../../../../').replace("'../", "'../../../../")
+          text = text.replace('"./', '"../../../').replace("'./", "'../../../")
+          header = '\n// Retired flat manual tests/analyze_job_tools_3537.test.ts into this generated contract suite; assertions preserved.\nimport { vi } from "vitest";\n'
+          dst.write_text(dst.read_text().rstrip() + '\n' + header + text)
+          src.unlink()
+          PY
+          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore src/supra/supraflo/core/asyncJobs.ts src/supra/supraflo/core/mcpPermissionPorts.ts tests/async_job_heartbeat_reap_deadline_3907.test.ts tests/jobs_live_region.test.tsx tests/jobs_panel_reachability.test.tsx tests/supra/supraops/component/pr-closure-successor-proof.generated.contract.small.i2.test.ts
           git add -A
-          git commit -m "style: format JOB operations source files (#8027)"
+          git status --short
+          git commit -m "style: format JOB files and retire analyze test (#8027)"
           git push origin HEAD:feat/supraflo-direct-mcp-7793
