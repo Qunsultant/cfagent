@@ -775,7 +775,13 @@ Object.assign(COMMERCIAL_SCHEMAS, {
     ),
   },
   referralCodeRules: {
-    GET: entry(z.object({ productId: z.string() }), referralRulesResponse),
+    // Handler GET returns { productId, rules: [...] }; POST returns
+    // { rule }. Declaring referralRulesResponse here stripped
+    // productId on GET and projected POST to {} (#8569 class).
+    GET: entry(
+      z.object({ productId: z.string() }),
+      z.object({ productId: z.string(), rules: unknownArray }),
+    ),
     POST: entry(
       z.object({
         productId: z.string(),
@@ -789,7 +795,7 @@ Object.assign(COMMERCIAL_SCHEMAS, {
         globalCap: z.number().optional(),
         active: z.boolean().optional(),
       }),
-      referralRulesResponse,
+      z.object({ rule: unknown }),
     ),
   },
   referralCodeIssue: {
