@@ -2,7 +2,7 @@ name: PR Closed
 
 # Thin trigger only (#8758 slice 1): trigger, permissions, concurrency,
 # env wiring, one entrypoint call per job. Decision logic lives in
-# scripts/ci/pr_closure/ (policy: config/ci/pr-closure.json); scripts
+# scripts/supraops/deliver/pr_closure/ (policy: config/ci/pr-closure.json); scripts
 # come from the BASE branch (pull_request_target), never the PR head.
 #   close-merged     merged -> close named issues (#4565)
 #   closure-watchdog closed unmerged -> proof/disposition/diff, alert+reopen
@@ -44,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-        run: node scripts/ci/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
+        run: node scripts/supraops/deliver/closeMergedIssueRefs.mjs --pr "$PR_NUMBER" --repo "$REPO"
 
   closure-watchdog:
     name: Check for unmerged work on closed PR
@@ -77,7 +77,7 @@ jobs:
       - name: Verify unmerged diff and remediate
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
-          PYTHONPATH: scripts/ci
+          PYTHONPATH: scripts/supraops/deliver:scripts/supraops
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -113,7 +113,7 @@ jobs:
       - name: Label declared superseded PRs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
-          PYTHONPATH: scripts/ci
+          PYTHONPATH: scripts/supraops/deliver:scripts/supraops
           PR_BODY: ${{ github.event.pull_request.body }}
           SUCCESSOR_PR: ${{ github.event.pull_request.number }}
         run: python3 -m pr_closure label-superseded
@@ -145,6 +145,6 @@ jobs:
       - name: Verify successor proof and auto-close superseded PRs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
-          PYTHONPATH: scripts/ci
+          PYTHONPATH: scripts/supraops/deliver:scripts/supraops
           SUCCESSOR_PR: ${{ github.event.pull_request.number || inputs.pr }}
         run: python3 -m pr_closure close-superseded
