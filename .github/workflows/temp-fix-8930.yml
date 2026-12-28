@@ -12,12 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
       - name: Diagnose archive census
         run: |
-          node scripts/ci/archive-census.mjs --json > /tmp/c.json || true
-          python3 -c "import json; d=json.load(open('/tmp/c.json')); print([e for e in d.get('entries',[]) if e.get('successorLess') or e.get('missingSuccessor')])"
+          grep -rn "superseded-by" archive | head -n 100 || true
+          ls archive
           git fetch origin main
           git diff --name-status origin/main...HEAD | head -n 200
