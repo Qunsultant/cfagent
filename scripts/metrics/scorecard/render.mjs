@@ -201,7 +201,7 @@ export function buildScorecardHtml(input) {
       )
       .join("\n");
   const sections = [];
-  sections.push(`    <h2>Financial — value for governance effort (EDM02, EDM04, APO)</h2>
+  sections.push(`    <h2 id="financial">Financial — value for governance effort (EDM02, EDM04, APO)</h2>
     <ul>
 ${li([
   `Delivery volume: ${d.prs.length} merged PRs in window.`,
@@ -213,7 +213,7 @@ ${li([
   "Paid-service costs: not recorded (costs live outside the repo).",
 ])}
     </ul>`);
-  sections.push(`    <h2>Customer — delivery serving users (DSS, EDM05)</h2>
+  sections.push(`    <h2 id="customer">Customer — delivery serving users (DSS, EDM05)</h2>
     <ul>
 ${li([
   "Merged value: see Financial delivery volume.",
@@ -234,7 +234,7 @@ ${li([
       ? "Time-to-merge: not collected."
       : `Time-to-merge: median ${d.timeToMergeMedianHours} hours (issue open to merge).`,
   ];
-  let internalHtml = `    <h2>Internal process — how well the machine runs (BAI, MEA01)</h2>
+  let internalHtml = `    <h2 id="internal">Internal process — how well the machine runs (BAI, MEA01)</h2>
     <ul>
 ${li(internal)}
     </ul>`;
@@ -261,7 +261,7 @@ ${linkList(d.noLedger)}
     <p>…and ${d.noLedgerExtra} more.</p>`;
   }
   sections.push(internalHtml);
-  sections.push(`    <h2>Learning &amp; growth — is the system improving (MEA, BAI08, EDM01)</h2>
+  sections.push(`    <h2 id="learning">Learning &amp; growth — is the system improving (MEA, BAI08, EDM01)</h2>
     <ul>
 ${li([
   d.adrCommits === null
@@ -279,19 +279,45 @@ ${li([
   ];
   if (d.truncated.length)
     limits.push(`Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`);
+  const chartMax = Math.max(1, d.pass, d.fail, d.unknown, d.openIssues.length);
+  const bar = (label, value, y) => `<text x="0" y="${y + 14}">${label}</text><rect x="150" y="${y}" width="${Math.round((value / chartMax) * 300)}" height="18" fill="#2563eb"></rect><text x="${158 + Math.round((value / chartMax) * 300)}" y="${y + 14}">${value}</text>`;
+  const chart = `<svg role="img" aria-label="First-pass and backlog chart" width="560" height="110" viewBox="0 0 560 110">${bar("First-pass pass", d.pass, 5)}${bar("First-pass fail", d.fail, 30)}${bar("First-pass unknown", d.unknown, 55)}${bar("Open backlog", d.openIssues.length, 80)}</svg>`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Governance scorecard ${escapeHtml(d.windowStart)} to ${escapeHtml(d.windowEnd)}</title>
+<title>Org dashboard ${escapeHtml(d.windowStart)} to ${escapeHtml(d.windowEnd)}</title>
 <style>body{font-family:system-ui,sans-serif;max-width:72ch;margin:2rem auto;padding:0 1rem;line-height:1.5}h1{font-size:1.5rem}h2{font-size:1.2rem;margin-top:2rem}code{background:#f0f0f0;padding:0 .2rem}</style>
 </head>
 <body>
-<h1>Governance scorecard (COBIT balanced scorecard)</h1>
+<nav aria-label="Org dashboard"><a href="index.html">Home / archive</a> | <a href="#financial">Financial</a> | <a href="#customer">Customer</a> | <a href="#internal">Internal process</a> | <a href="#learning">Learning &amp; growth</a> | <a href="#limits">Limits</a></nav>
+<h1 id="home">Org dashboard (COBIT balanced scorecard)</h1>
 <p>Window: ${escapeHtml(d.windowStart)} to ${escapeHtml(d.windowEnd)} (merged/closed in window, base main).<br>
 Mapping: docs/operations/cobit-balanced-scorecard.md. Every number traces to a link; gaps are stated, not filled.</p>
+${chart}
+<section id="executive-summary"><h2>Executive summary</h2><p id="executive-summary-text">Org dashboard ${escapeHtml(d.windowStart)} to ${escapeHtml(d.windowEnd)}: ${d.prs.length} merged PRs, first-pass pass ${d.pass}, fail ${d.fail}, unknown ${d.unknown}; open backlog ${d.openIssues.length}; closed issues ${d.issues.length}.</p><button type="button" id="copy-executive-summary">Copy executive summary</button> <span id="copy-feedback" role="status" aria-live="polite"></span></section>
+<script>
+document.getElementById("copy-executive-summary").addEventListener("click", async () => {
+  const text = document.getElementById("executive-summary-text").innerText;
+  const feedback = document.getElementById("copy-feedback");
+  try {
+    if (!navigator.clipboard || !window.isSecureContext) throw new Error("clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = "Copied.";
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text; area.setAttribute("readonly", ""); area.style.position = "fixed"; area.style.opacity = "0";
+    document.body.appendChild(area); area.focus(); area.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
+    if (ok) { area.remove(); feedback.textContent = "Copied."; }
+    else { area.style.position = "static"; area.style.opacity = "1"; feedback.textContent = "Copy failed — summary selected below, press Ctrl/Cmd+C."; }
+  }
+});
+</script>
 ${sections.join("\n")}
-<h2>Limits</h2>
+<p><a href="#home">Back to top</a> | <a href="index.html">Archive home</a></p>
+<h2 id="limits">Limits</h2>
 <ul>
 ${li(limits)}
 </ul>
@@ -300,30 +326,31 @@ ${li(limits)}
 `;
 }
 
-// History index for the gh-pages branch: filenames are
-// scorecard-YYYY-MM-DD.html (lexicographic order is chronological).
-// The latest run is always scorecard.html.
+// Org dashboard archive index: filenames are
+// org-dashboard-YYYY-MM-DD.html (lexicographic order is chronological).
+// The latest run is always org-dashboard.html; dated reports are immutable.
 export function buildScorecardIndex(filenames) {
   const dated = [...new Set(filenames || [])]
-    .filter((f) => /^scorecard-\d{4}-\d{2}-\d{2}\.html$/.test(f))
+    .filter((f) => /^org-dashboard-\d{4}-\d{2}-\d{2}.*\.html$/.test(f))
     .sort()
     .reverse();
   const items = dated
     .map(
       (f) =>
-        `      <li><a href="${escapeHtml(f)}">${escapeHtml(f.replace(/^scorecard-/, "").replace(/\.html$/, ""))}</a></li>`,
+        `      <li><a href="${escapeHtml(f)}">${escapeHtml(f.replace(/^org-dashboard-/, "").replace(/\.html$/, ""))}</a></li>`,
     )
     .join("\n");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Governance scorecard history</title>
+<title>Org dashboard archive</title>
 <style>body{font-family:system-ui,sans-serif;max-width:72ch;margin:2rem auto;padding:0 1rem;line-height:1.5}</style>
 </head>
 <body>
-<h1>Governance scorecard history</h1>
-<p><a href="scorecard.html">Latest scorecard</a> — monthly COBIT balanced scorecard (see docs/operations/cobit-balanced-scorecard.md for the mapping).</p>
+<nav aria-label="Org dashboard archive"><a href="org-dashboard.html">Latest dashboard</a></nav>
+<h1>Org dashboard archive</h1>
+<p><a href="org-dashboard.html">Latest dashboard</a> — monthly COBIT balanced scorecard; previous reports below, newest first (see docs/operations/cobit-balanced-scorecard.md for the mapping).</p>
 <ul>
 ${items}
 </ul>

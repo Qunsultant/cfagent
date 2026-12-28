@@ -233,13 +233,17 @@ export async function main() {
   // successful post, when --post is set), so a failed run writes nothing.
   if (args.htmlDir) {
     fs.mkdirSync(args.htmlDir, { recursive: true });
-    const dated = `scorecard-${windowEnd}.html`;
-    fs.writeFileSync(path.join(args.htmlDir, dated), html);
-    fs.writeFileSync(path.join(args.htmlDir, "scorecard.html"), html);
+    let dated = `org-dashboard-${windowEnd}.html`;
+    if (fs.existsSync(path.join(args.htmlDir, dated))) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      dated = `org-dashboard-${windowEnd}-${stamp}.html`;
+    }
+    fs.writeFileSync(path.join(args.htmlDir, dated), html, { flag: "wx" });
+    fs.writeFileSync(path.join(args.htmlDir, "org-dashboard.html"), html);
     const existing = fs
       .readdirSync(args.htmlDir)
-      .filter((f) => /^scorecard-\d{4}-\d{2}-\d{2}\.html$/.test(f));
+      .filter((f) => /^org-dashboard-\d{4}-\d{2}-\d{2}.*\.html$/.test(f));
     fs.writeFileSync(path.join(args.htmlDir, "index.html"), buildScorecardIndex(existing));
-    console.error(`Wrote HTML history to ${args.htmlDir} (${dated}, scorecard.html, index.html).`);
+    console.error(`Wrote org dashboard archive to ${args.htmlDir} (${dated}, org-dashboard.html, index.html).`);
   }
 }

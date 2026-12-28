@@ -260,18 +260,27 @@ describe("buildScorecardHtml", () => {
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("https://example.test/1");
     expect(html).not.toContain("<script src");
+    expect(html).toContain('href="index.html"');
+    expect(html).toContain('href="#financial"');
+    expect(html).toContain("<svg");
+    expect(html).toContain("First-pass fail");
+    expect(html).toContain('id="copy-executive-summary"');
+    expect(html).toContain("navigator.clipboard.writeText");
+    expect(html).toContain('document.execCommand("copy")');
+    expect(html).toContain('id="copy-feedback"');
   });
 });
 
 describe("buildScorecardIndex", () => {
   it("lists dated scorecards newest-first and links the latest", () => {
     const html = buildScorecardIndex([
-      "scorecard-2026-09-01.html",
-      "scorecard.html",
-      "scorecard-2026-10-01.html",
+      "org-dashboard-2026-09-01.html",
+      "org-dashboard.html",
+      "org-dashboard-2026-10-01.html",
       "notes.txt",
     ]);
-    expect(html).toContain('<a href="scorecard.html">Latest scorecard</a>');
+    expect(html).toContain('<a href="org-dashboard.html">Latest dashboard</a>');
+    expect(html).toContain('Org dashboard archive');
     expect(html.indexOf("2026-10-01")).toBeLessThan(html.indexOf("2026-09-01"));
     expect(html).not.toContain("notes.txt");
   });
