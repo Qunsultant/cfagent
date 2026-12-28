@@ -496,10 +496,7 @@ conforming declaration. Check (q) requires named evidence for
 bracket forms. Check (w) derives the residency census outside
 `src/supra/<capability>/` per family (allowlist
 `config/residency.json`, trusted-base read): never up, strictly
-down on capability-code PRs until zero. Static `.html` assets and
-the entry shell (`src/client/index.html`, `src/client/public/**`)
-are framework/entry surface, not capability code, and are not
-counted (#8960).
+down on capability-code PRs until zero.
 
 Archive convergence (owner 2026-12-27, SupraOne #8287): Policy
 Gate check (z) makes archive/deprecate proof mechanical in the
@@ -641,3 +638,5 @@ Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
 
 - Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).
+
+Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.

@@ -13,6 +13,13 @@
  * the reference, adopt the tool-generated journal rows; else fail
  * DB_EVOLUTION_SCHEMA_DIVERGED naming differing objects. Backup
  * (VACUUM INTO) precedes every migrate; restore is rollback.
+ *
+ * Legacy intruders (#9035, owner ruling 2026-12-28): no data
+ * migration, canonical seed only, history restarts. When every
+ * differing object is a `*_legacy` table, drop those tables
+ * (populated rows dropped, never transformed), require the
+ * fingerprint to then equal the reference, and adopt the journal.
+ * Any non-legacy divergence throws, naming the objects.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -245,17 +252,35 @@ export function recover(dbFile) {
     return { code: C.ok, action: `resume-${journalRows.length}` };
   const ref = referenceDb();
   try {
-    const live = fingerprint(dbFile);
+    let live = fingerprint(dbFile);
     const want = fingerprint(ref.dbFile);
     if (live.hash !== want.hash) {
       const diff = [
-        ...live.objects.filter((o) => !want.objects.includes(o)),
-        ...want.objects.filter((o) => !live.objects.includes(o)),
-      ].map((o) => o.split("|")[1]);
-      throw new DbEvolutionError(
-        C.schemaDiverged,
-        `journal=${journalRows.length}/${entries.length} tables=${userTables.length} differingObjects=${[...new Set(diff)].join(",")}`,
-      );
+        ...new Set(
+          [
+            ...live.objects.filter((o) => !want.objects.includes(o)),
+            ...want.objects.filter((o) => !live.objects.includes(o)),
+          ].map((o) => o.split("|")[1]),
+        ),
+      ];
+      const legacyTables = userTables.filter((t) => t.endsWith("_legacy"));
+      if (diff.length > 0 && diff.every((o) => o.endsWith("_legacy")) && legacyTables.length > 0) {
+        const db = open(dbFile);
+        try {
+          db.exec("PRAGMA foreign_keys=OFF");
+          for (const t of legacyTables) db.exec(`DROP TABLE IF EXISTS "${t}"`);
+          db.exec("PRAGMA foreign_keys=ON");
+        } finally {
+          db.close();
+        }
+        live = fingerprint(dbFile);
+      }
+      if (live.hash !== want.hash) {
+        throw new DbEvolutionError(
+          C.schemaDiverged,
+          `journal=${journalRows.length}/${entries.length} tables=${userTables.length} differingObjects=${diff.join(",")}`,
+        );
+      }
     }
     const db = open(dbFile);
     try {
@@ -446,6 +471,45 @@ export function proof() {
     pdb.close();
     const rec = evolve(partial, { backupDir: dir });
     out.push(`partial-empty-journal ${rec.code} recovered=${rec.recovered}`);
+
+    // Owner Docker shape (#9035): journal=2/1, tables=248+10 legacy
+    // populated, differingObjects all *_legacy -> drop, adopt 1=1,
+    // canonical untouched, legacy rows dropped (no transform).
+    const legacyDb = path.join(dir, "legacy.sqlite");
+    copyFileSync(clean, legacyDb);
+    const ldb = open(legacyDb);
+    const legacyNames = [
+      "agent_bulk_moves_6118_legacy",
+      "agent_calibration_decisions_6118_legacy",
+      "agent_price_catalogue_6117_legacy",
+      "agent_product_bundles_6118_legacy",
+      "job_delivery_datasets_6117_legacy",
+      "job_pipeline_artifacts_6117_legacy",
+      "job_pipeline_definition_versions_6117_legacy",
+      "job_pipeline_instances_6117_legacy",
+      "job_stage_events_6117_legacy",
+      "mas_delivery_claims_6117_legacy",
+    ];
+    for (const t of legacyNames) {
+      ldb.exec(`CREATE TABLE "${t}" (id TEXT PRIMARY KEY, payload TEXT)`);
+      ldb.exec(`INSERT INTO "${t}" VALUES ('row-1', 'history')`);
+    }
+    ldb.exec(`DELETE FROM ${CONFIG.journalTable}`);
+    const lins = ldb.prepare(
+      `INSERT INTO ${CONFIG.journalTable} (id, hash, created_at) VALUES (?, ?, ?)`,
+    );
+    lins.run(1, "pre-legacy-1", 1);
+    lins.run(2, "pre-legacy-2", 2);
+    ldb.close();
+    const legacyResult = evolve(legacyDb, { backupDir: dir });
+    const legacyAfter = inspect(legacyDb);
+    const legacyLeft = legacyAfter.tables.filter((t) => t.endsWith("_legacy")).length;
+    const fkDb = open(legacyDb, true);
+    const fkViolations = fkDb.prepare("PRAGMA foreign_key_check").all().length;
+    fkDb.close();
+    out.push(
+      `legacy-existing-volume ${legacyResult.code} recovered=${legacyResult.recovered} legacy=${legacyLeft} tables=${legacyAfter.tables.filter((t) => !CONFIG.bookkeepingTables.includes(t)).length} journal=${legacyAfter.journalRows.length}/${journalEntries().length} fk=${fkViolations} fingerprintEqual=${fingerprint(legacyDb).hash === fingerprint(clean).hash}`,
+    );
 
     const diverged = path.join(dir, "diverged.sqlite");
     copyFileSync(clean, diverged);

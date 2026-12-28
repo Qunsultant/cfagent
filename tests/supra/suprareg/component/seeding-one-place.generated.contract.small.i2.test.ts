@@ -10,34 +10,33 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { runSeedAreas, SeedVerificationError } from "../src/supra/suprareg/core/seedMechanism";
+import { runSeedAreas, SeedVerificationError } from "../../../../src/supra/suprareg/core/seedMechanism";
 import { DEFAULT_CAPABILITY_ROUTES } from "@supra/reg";
 import {
   withVerificationAspect,
   VerificationError,
-} from "../src/supra/supraflo/core/verificationAspect";
+} from "../../../../src/supra/supraflo/core/verificationAspect";
 import {
   LOGICAL_JOB_SEQUENCE,
   sortByLogicalSequence,
-} from "../src/supra/supraflo/core/jobSequence";
-import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../src/supra/supratap/seeds/feedJobs";
-import { universeValues } from "../src/supra/supraflo/seeds/vocabulary";
-import { universeOptions } from "../src/client/vocabularyOptions";
-import { runSeedingJob } from "../src/supra/supraflo/core/seeding/seedingJob";
-import { InMemoryProviderConfigAdapter } from "../src/data/inMemoryProviderConfigAdapter";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
+} from "../../../../src/supra/supraflo/core/jobSequence";
+import { FEED_JOB_SEEDS, RETIRED_FEED_JOB_ALIASES } from "../../../../src/supra/supratap/seeds/feedJobs";
+import { universeValues } from "../../../../src/supra/supraflo/seeds/vocabulary";
+import { universeOptions } from "../../../../src/client/vocabularyOptions";
+import { runSeedingJob } from "../../../../src/supra/supraflo/core/seeding/seedingJob";
+import { InMemoryProviderConfigAdapter } from "../../../../src/data/inMemoryProviderConfigAdapter";
+import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { dedupeWorkflowRuns, type WorkflowRun } from "../src/supra/supraflo/core/workflowRuns";
+import { dedupeWorkflowRuns, type WorkflowRun } from "../../../../src/supra/supraflo/core/workflowRuns";
 
 describe("#7654 migration DDL-only", () => {
   it("no INSERT/UPDATE/DELETE in any migration", () => {
     const dir = "src/data/migrations";
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
       const sql = readFileSync(`${dir}/${file}`, "utf8").replace(/--.*$/gm, "");
-      // DDL-only: no seed DML. Structural INSERT..SELECT legacy
-      // rebuild copies (#6118) and kind UPDATE (#7558) are schema
-      // transforms, not seeding; INSERT..VALUES seeds refuse.
-      expect(sql, file).not.toMatch(/^\s*INSERT\b[^;]*\bVALUES\b/im);
+      // No data migration (#9035): no INSERT..SELECT, no legacy.
+      expect(sql, file).not.toMatch(/^\s*INSERT\b[^;]*\bSELECT\b/im);
+      expect(sql, file).not.toContain("_legacy");
       expect(sql, file).not.toMatch(/^\s*(DELETE|REPLACE)\b/im);
     }
   });
@@ -220,9 +219,9 @@ describe("#7654 ledger dedupe", () => {
 describe("#7654 all jobs + Yahoo all stages proof counts", () => {
   it("catalogue carries every family; Yahoo chain ids present; stage kinds complete", async () => {
     const { buildJobDefinitionSeedRows } =
-      await import("../src/supra/supraflo/seeds/catalogueDefinitions");
+      await import("../../../../src/supra/supraflo/seeds/catalogueDefinitions");
     const { listJobDefinitionSpecs, addressableStages } =
-      await import("../src/supra/supraflo/seeds/jobDefinitionSpecs");
+      await import("../../../../src/supra/supraflo/seeds/jobDefinitionSpecs");
     const ids = buildJobDefinitionSeedRows().map((r) => r.jobId);
     // Yahoo all stages: feed -> enrich -> analyze -> generate ->
     // deliver + chain; evaluate/store/serve ride spec stages.

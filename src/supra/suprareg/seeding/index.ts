@@ -28,5 +28,4 @@ export * from "./fileDefinitions";
 export * from "./seedingJobDefinition";
 export * from "./seedIndex";
 export { SEED_INDEX } from "./seedIndex.generated";
-export * from "./legacyTransforms";
 export * from "./seedHandlers";
