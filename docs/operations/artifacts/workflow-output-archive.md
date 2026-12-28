@@ -24,3 +24,4 @@ operations documentation.
 - Add a row to this registry whenever a workflow starts archiving output
   with `actions/upload-artifact`, recording the workflow file, artifact
   name, archived path, and how the archive is triggered and verified.
+- Verification dispatch: `cobit-scorecard` on `main`.
