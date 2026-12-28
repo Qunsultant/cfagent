@@ -1404,3 +1404,10 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 
 EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
+
+**Addition 2026-12-28:** OrgHub dashboard contract proof is generated from
+the one dashboard template in `scripts/metrics/scorecard/render.mjs` by
+`scripts/metrics/scorecard/generate-dashboard-test.mjs`; the generated
+mirrored suite replaces the retired flat manual scorecard test, and
+regeneration is byte-stable. Dashboard readings are collected, never
+hand-copied into the template.
