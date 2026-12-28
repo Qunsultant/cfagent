@@ -183,3 +183,4 @@ Main merged into this branch for serial landing; required checks re-triggered on
 
 Generated contract duplicate imports deduped; required checks re-triggered on this head for serial landing (#8954).
 
+Redeclared generated imports dropped and PR body fields completed; checks re-triggered (#8954).
