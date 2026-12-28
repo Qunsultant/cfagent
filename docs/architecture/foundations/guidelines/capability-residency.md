@@ -76,5 +76,3 @@ here instead of restating it.
 ---
 
 #CISO-bhdm — Issue #8121
-
-- Residency (#8157): screener delivery config moved into `src/supra/supraexp/config/equityScreenerDelivery.ts` and the retired hand client is archived path-mirrored under the EquityHub fluent tree; no screener client code lives outside SupraExp residency.

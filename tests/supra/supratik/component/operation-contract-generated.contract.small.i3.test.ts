@@ -47,6 +47,7 @@ import {
   missingSecurityMetadata,
   type OperationDefinition,
 } from "../../../../src/supra/supraops/generation";
+
 import {
   SUPRATIK_CATALOGUE,
   SUPRATIK_OPERATIONS,

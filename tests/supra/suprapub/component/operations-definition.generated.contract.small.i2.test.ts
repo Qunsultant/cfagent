@@ -40,7 +40,8 @@ describe("suprapub one definition (#8741)", () => {
       expect(Object.isFrozen(definition)).toBe(true);
       expect(definition.capability).toBe("suprapub");
       expect(definition.slug).toBe("pub");
-      expect(definition.operationId).toBe(definition.mcpName);
+      expect(definition.operationId).toBe(`api_pub_${definition.operation}`);
+      expect(definition.mcpName).toBe(`mcp_pub_${definition.operation}`);
       expect(definition.schema.input).toBeDefined();
       expect(definition.schema.output).toBeDefined();
       expect(definition.permission).toMatchObject({
@@ -120,7 +121,7 @@ describe("suprapub one definition (#8741)", () => {
         path: "/mcp/v2",
         description: op.description,
       });
-      expect(op.name).toMatch(/^pub_[a-z_]+$/);
+      expect(op.name).toMatch(/^mcp_pub_[a-z_]+$/);
       expect(op.path).toMatch(/^\/api\/v2\/pub\//);
     }
     expect(SUPRAPUB_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(
@@ -148,7 +149,7 @@ describe("suprapub one definition (#8741)", () => {
   });
 
   it("send operation is in the registry as a write POST door (#7858)", async () => {
-    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_send");
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "mcp_pub_send");
     expect(op?.path).toBe("/api/v2/pub/send");
     expect(op?.method).toBe("post");
     expect(op?.scope).toBe("mcp:write");
@@ -158,11 +159,11 @@ describe("suprapub one definition (#8741)", () => {
     expect(output.ok).toBe(false);
     expect(output.status).toBe("failed");
     expect(output.error).toMatch(/unauthenticated/);
-    expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "pub_send")?.scope).toBe("mcp:write");
+    expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "mcp_pub_send")?.scope).toBe("mcp:write");
   });
 
   it("social operation is in the registry with descriptor handler", async () => {
-    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_social_channel");
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "mcp_pub_social_channel");
     expect(op?.path).toBe("/api/v2/pub/social");
     const output = op?.outputSchema.parse(await op.handler({}, {})) as {
       channel: string;

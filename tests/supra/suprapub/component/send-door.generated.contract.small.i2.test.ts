@@ -1,10 +1,18 @@
 /**
+ * Mirrored generated contract suite (#8831): retired flat
+ * tests/suprapub_send_door_7858.test.ts, titles preserved.
  * #7858 (#7579 slice 6) — SupraPub send door: pub_send delivers
  * for real through deliverOnce (claim before send), requires an
  * authenticated caller, and refuses webhook/social explicitly
  * as not_configured instead of faking a delivery.
  */
 import { describe, expect, it, vi } from "vitest";
+import { SUPRAPUB_CHANNELS } from "../../../../src/supra/suprapub/core/channels";
+import { SUPRAPUB_SEND_CHANNEL_STRATEGIES } from "../../../../src/supra/suprapub/doors/sendDoors";
+import {
+  createSendChannelDispatch,
+  resolveSendChannelStrategy,
+} from "../../../../src/supra/suprapub/ports/sendChannelStrategy";
 import {
   SupraPubSendInputSchema,
   SupraPubSendOutputSchema,
@@ -226,5 +234,24 @@ describe("suprapub send door (#7858)", () => {
       text: "hello <world>",
       html: "<p>hello &lt;world&gt;</p>",
     });
+  });
+  it("channel dispatch is one strategy per channel, no hand if/else (#8831)", () => {
+    expect(SUPRAPUB_SEND_CHANNEL_STRATEGIES.map((s) => s.channel).sort()).toEqual(
+      [...SUPRAPUB_CHANNELS].sort(),
+    );
+    const dispatch = createSendChannelDispatch(SUPRAPUB_SEND_CHANNEL_STRATEGIES);
+    for (const channel of SUPRAPUB_CHANNELS) {
+      expect(resolveSendChannelStrategy(dispatch, channel).channel).toBe(channel);
+    }
+    // Duplicate or missing channel fails closed by name at load.
+    expect(() =>
+      createSendChannelDispatch([
+        ...SUPRAPUB_SEND_CHANNEL_STRATEGIES,
+        SUPRAPUB_SEND_CHANNEL_STRATEGIES[0],
+      ]),
+    ).toThrow(/duplicate strategy for channel "slack"/);
+    expect(() =>
+      createSendChannelDispatch(SUPRAPUB_SEND_CHANNEL_STRATEGIES.slice(1)),
+    ).toThrow(/no strategy registered for channel "slack"/);
   });
 });

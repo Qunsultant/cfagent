@@ -7,12 +7,16 @@
  * composition-root value, not a thrown exception and never an
  * artifact faking persistence.
  *
- * PORTABILITY RULE (the foundation's rule): never construct
- * an adapter by hand above src/data/; import this factory.
- * The residency wiring lives here, attached to the family.
+ * Residency (#8831): moved into the SupraPub home from
+ * src/data/ — delivery composition lives with the delivery
+ * capability, consumed through the @supra/pub barrel only;
+ * never construct an adapter by hand outside the home.
  */
-import type { DeliveryDatasetStore, DeliveryDatasetStoreOptions } from "./deliveryDatasetPorts";
-import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "@supra/pub";
+import type {
+  DeliveryDatasetStore,
+  DeliveryDatasetStoreOptions,
+} from "../../../data/deliveryDatasetPorts";
+import { D1DeliveryDatasetStore, createD1DeliveryDatasetDb } from "./d1DeliveryDatasetAdapter";
 
 /** The env slice the delivery-dataset port family reads. */
 export interface DeliveryDatasetPortEnv {
@@ -32,8 +36,9 @@ export function createDeliveryDatasetPorts(
   options?: DeliveryDatasetStoreOptions,
 ): DeliveryDatasetStore | null {
   void node;
-  if (env.AGENT_DB) {
-    return new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(env.AGENT_DB), options);
+  const { AGENT_DB } = env;
+  if (AGENT_DB) {
+    return new D1DeliveryDatasetStore(createD1DeliveryDatasetDb(AGENT_DB), options);
   }
   return null;
 }

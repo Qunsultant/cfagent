@@ -23,6 +23,11 @@ export function discreteJobWorkflowBinding(env: unknown): unknown {
   return binding(env, "DISCRETE_JOB_WORKFLOW");
 }
 
+/** Job-pipeline workflow binding (SupraFlo), or undefined. */
+export function jobPipelineWorkflowBinding(env: unknown): unknown {
+  return binding(env, "JOB_PIPELINE_WORKFLOW");
+}
+
 /** Agent D1 database binding, or undefined when unbound. */
 export function agentDbBinding(env: unknown): D1Database | undefined {
   return binding(env, "AGENT_DB") as D1Database | undefined;
