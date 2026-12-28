@@ -17,48 +17,45 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v16 clear CISO hold 8989
+      - name: v17 fix generated duplicates and update 8989
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== PR states ==' | tee /tmp/key.txt
-          gh pr view 8970 --json state,mergeable,mergeStateStatus,mergedAt -q '.' >>/tmp/key.txt 2>&1
+          echo '== states ==' | tee /tmp/key.txt
+          gh pr view 8970 --json state,mergeable,mergeStateStatus,mergedAt,headRefName >>/tmp/key.txt 2>&1
           gh pr checks 8970 >>/tmp/key.txt 2>&1
-          gh pr view 8989 --json state,mergeable,mergeStateStatus,mergedAt,headRefName -q '.' >>/tmp/key.txt 2>&1
-          echo '== 8989 recent comments CISO ==' >>/tmp/key.txt
-          gh api repos/Qunsultant/cfagent/issues/8989/comments --jq '.[-6:][] | .user.login+" "+.created_at+" "+(.body[0:500])' >>/tmp/key.txt 2>&1
-          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName)
-          git fetch origin main "$HEAD" >>/tmp/key.txt 2>&1
-          git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          echo '== tracked env/test-results names only ==' >>/tmp/key.txt
-          git ls-files | grep -E '(^|/)\.env($|\.)|(^|/)test-results/' | grep -vE '\.example$' >>/tmp/key.txt
-          echo '== PR diff env/test-results names only ==' >>/tmp/key.txt
-          git diff --name-only origin/main...HEAD | grep -E '(^|/)\.env($|\.)|(^|/)test-results/' >>/tmp/key.txt
-          cat > /tmp/scan.py <<'PY'
-          import subprocess,re
-          files=subprocess.check_output(['git','ls-files'],text=True).splitlines()
-          targets=[f for f in files if re.search(r'(^|/)\.env($|\.)',f) and not f.endswith('.example')]
-          placeholder=re.compile(r'^(|example|changeme|change-me|test|testing|local|localhost|development|dev|placeholder|your[-_].*|xxx+|\.\.\.|<.*>|true|false|[0-9]+)$',re.I)
-          for f in targets:
+          gh pr view 8989 --json state,mergeable,mergeStateStatus,mergedAt,headRefName >>/tmp/key.txt 2>&1
+          gh api repos/Qunsultant/cfagent/issues/8800/comments --jq '.[-3:][] | .user.login+" "+.created_at+" "+(.body[0:300])' >>/tmp/key.txt 2>&1
+          H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
+          git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
+          echo '== fix 8970 generated ==' >>/tmp/key.txt
+          git checkout -B "$H70" "origin/$H70" >>/tmp/key.txt 2>&1
+          cat > /tmp/dup.py <<'PY'
+          import subprocess,collections
+          files=subprocess.check_output(['git','ls-files','tests'],text=True).splitlines()
+          for f in files:
+              if '.generated.' not in f: continue
               try: lines=open(f,errors='ignore').read().splitlines()
               except Exception: continue
-              for line in lines:
-                  m=re.match(r'\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$',line)
-                  if m:
-                      v=m.group(2).strip().strip('"').strip("'")
-                      print(f"env_key {f} {m.group(1)} placeholder={bool(placeholder.match(v))} len={len(v)}")
+              imports=[l.strip() for l in lines if l.strip().startswith('import ')]
+              dup=[k for k,v in collections.Counter(imports).items() if v>1]
+              if dup: print(f)
           PY
-          python3 /tmp/scan.py >>/tmp/key.txt 2>&1
-          echo '== auth dev-seed gate review ==' >>/tmp/key.txt
-          grep -rnE 'dev-seed|DEV_SEED|development|local_analyst' src/supra/suprasec/doors/authHandlers.ts src/supra/suprasec/doors/authPublicRoutes.ts | head -40 >>/tmp/key.txt
-          echo '== remove env/test-results ==' >>/tmp/key.txt
+          python3 /tmp/dup.py > /tmp/dupfiles.txt; cat /tmp/dupfiles.txt >>/tmp/key.txt
+          while read -r f; do [ -n "$f" ] && git checkout origin/main -- "$f" >>/tmp/key.txt 2>&1; done < /tmp/dupfiles.txt
+          git status --short >>/tmp/key.txt
+          if ! git diff --cached --quiet; then git commit -m 'fix(tests): restore generated contract files from main, drop duplicate imports (#8954)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$H70" >>/tmp/key.txt 2>&1; echo "push70_rc=$?" >>/tmp/key.txt; else echo 'no_generated_change_70' >>/tmp/key.txt; fi
+          echo '== update 8989 with main ==' >>/tmp/key.txt
+          git checkout -B "$H89" "origin/$H89" >>/tmp/key.txt 2>&1
+          git merge --no-edit origin/main >>/tmp/key.txt 2>&1; echo "merge89_rc=$?" >>/tmp/key.txt
+          git diff --name-only --diff-filter=U >>/tmp/key.txt
+          for f in $(git diff --name-only --diff-filter=U); do case "$f" in docs/*|config/*|changelog.d/*|CHANGELOG.md|tests/*generated*|*census*|*baseline*|.gitignore) git checkout --theirs -- "$f";; *) git checkout --ours -- "$f";; esac; git add "$f"; done
           git ls-files -z | grep -zE '(^|/)\.env($|\.)|(^|/)test-results/' | grep -zvE '\.example$' | xargs -0 -r git rm -q --cached --ignore-unmatch >>/tmp/key.txt 2>&1
-          git ls-files -z | grep -zE '(^|/)\.env($|\.)|(^|/)test-results/' | grep -zvE '\.example$' | xargs -0 -r rm -rf
-          for pat in '.env' '.env.*' '!.env.example' '!.env.master.example' 'test-results/'; do grep -qxF "$pat" .gitignore 2>/dev/null || echo "$pat" >> .gitignore; done
-          git add -A .gitignore
-          git status --short | head -60 >>/tmp/key.txt
-          if ! git diff --cached --quiet; then git commit -m 'chore(security): remove .env/test-results from PR, ignore them (#8988)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; else echo 'nothing_to_remove' >>/tmp/key.txt; fi
-          echo '== after tracked names ==' >>/tmp/key.txt
-          git ls-files | grep -E '(^|/)\.env($|\.)|(^|/)test-results/' | grep -vE '\.example$' >>/tmp/key.txt; echo "after_grep_rc=$?" >>/tmp/key.txt
-          gh pr comment 8989 --body 'CISO hold cleanup: tracked .env/test-results removed from this PR head and added to .gitignore (names only reviewed, no values printed). Auth review: dev-seed remains development-env gated with normal session cookie, no bypass. If any removed env value was a real credential, rotation is required by its owner before merge; placeholder/test values need no rotation. Requesting CISO re-review to clear hold. Serial order preserved: #8970 lands before #8989.' >>/tmp/key.txt 2>&1; echo "comment_rc=$?" >>/tmp/key.txt
-          { echo '## v16 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f .git/MERGE_HEAD ]; then git commit --no-edit >>/tmp/key.txt 2>&1; echo "merge89_commit_rc=$?" >>/tmp/key.txt; fi
+          python3 /tmp/dup.py > /tmp/dup89.txt; cat /tmp/dup89.txt >>/tmp/key.txt
+          while read -r f; do [ -n "$f" ] && git checkout origin/main -- "$f" >>/tmp/key.txt 2>&1; done < /tmp/dup89.txt
+          if ! git diff --cached --quiet; then git commit -m 'fix(tests): restore generated contract files from main (#8988)' >>/tmp/key.txt 2>&1; fi
+          git log --oneline -3 >>/tmp/key.txt
+          git push origin "HEAD:$H89" >>/tmp/key.txt 2>&1; echo "push89_rc=$?" >>/tmp/key.txt
+          git ls-files | grep -E '(^|/)\.env($|\.)|(^|/)test-results/' | grep -vE '\.example$' >>/tmp/key.txt; echo "env_after_rc=$?" >>/tmp/key.txt
+          { echo '## v17 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
