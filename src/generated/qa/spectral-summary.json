@@ -4,7 +4,7 @@
   "retentionDays": 7,
   "totals": {
     "errors": 0,
-    "warnings": 1368
+    "warnings": 1259
   },
   "byRule": {
     "info-contact": {
@@ -23,21 +23,17 @@
       "errors": 0,
       "warnings": 269
     },
-    "openapi-tags": {
-      "errors": 0,
-      "warnings": 1
-    },
     "operation-description": {
       "errors": 0,
-      "warnings": 105
+      "warnings": 35
     },
     "operation-operationId": {
       "errors": 0,
-      "warnings": 442
+      "warnings": 394
     },
     "operation-tag-defined": {
       "errors": 0,
-      "warnings": 548
+      "warnings": 558
     }
   }
 }

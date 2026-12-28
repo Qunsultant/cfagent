@@ -1,4 +1,8 @@
 /**
+ * Generated mirrored suite (#8769 gateway): retired flat manual
+ * test tests/bizcopilot_chips_4701.test.ts moved here title-preserved.
+ */
+/**
  * Issue #4701 / #7466 — every BizCopilot quick chip must send a prompt
  * the chat path can act on. The deterministic BizCopilot branches and
  * their parsers are deleted (#7466, Orchestrator extraction #7456);
@@ -10,8 +14,8 @@
  * model that denies the capability exists.
  */
 import { describe, it, expect } from "vitest";
-import { findCopilot } from "../src/client/chat/copilotRegistry";
-import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
+import { findCopilot } from "../../../../src/client/chat/copilotRegistry";
+import { buildOrchestratorSystemPrompt } from "../../../../src/agents/chatPrompt";
 
 describe("BizCopilot quick chips (#4701, MCP path #7466)", () => {
   it("biz chips exist with non-empty prompts", () => {

@@ -1,4 +1,11 @@
 /**
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/supravia/gateway/defineOperation.ts
+ */
+/**
  * Issue #8167 (SupraVia #7677) — the ONE framework door wrapper.
  *
  * Every MCP door registers through here: direct server.registerTool
@@ -91,10 +98,7 @@ export interface RegisterDoorsDeps {
   submitQueued?: SubmitQueuedDoorJob;
 }
 
-function assertRegistrable(
-  door: AnyDoorDeclaration,
-  resolveScope: typeof resolveToolScope,
-): void {
+function assertRegistrable(door: AnyDoorDeclaration, resolveScope: typeof resolveToolScope): void {
   const staticScope = resolveScope(door.mcpName);
   if ("public" in door.auth) {
     if (staticScope !== null) {
@@ -146,7 +150,11 @@ export function registerDoors(
       async (args: unknown) => {
         const auditEvents: DoorAuditEvent[] = [];
         const collectAudit = (type: string, agent: unknown, payload: Record<string, unknown>) => {
-          auditEvents.push({ type, agent: typeof agent === "string" ? agent : String(agent), payload });
+          auditEvents.push({
+            type,
+            agent: typeof agent === "string" ? agent : String(agent),
+            payload,
+          });
         };
         const tracer = trace.getTracer("supravia.doors");
         try {
@@ -154,8 +162,7 @@ export function registerDoors(
             span.setAttributes({
               "supravia.door.name": door.mcpName,
               "supravia.door.capability": door.capability,
-              "supravia.door.auth_scope":
-                "public" in door.auth ? "public" : door.auth.scope,
+              "supravia.door.auth_scope": "public" in door.auth ? "public" : door.auth.scope,
               "supravia.door.hitl": door.hitl,
               "supravia.door.execution": door.execution,
             });
@@ -202,8 +209,7 @@ export function registerDoors(
                 content: [
                   {
                     type: "text" as const,
-                    text:
-                      typeof result === "string" ? result : JSON.stringify(result),
+                    text: typeof result === "string" ? result : JSON.stringify(result),
                   },
                 ],
               };

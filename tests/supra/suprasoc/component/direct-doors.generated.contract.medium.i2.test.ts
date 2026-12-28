@@ -637,3 +637,12 @@ describe("steering (#4741)", () => {
     expect(prompt).toContain("the tenant id is required");
   });
 });
+
+describe("gateway absorption (#8769)", () => {
+  it("five biz operations are gateway definitions, frozen, canonical names", () => {
+    for (const op of SUPRASOC_DOOR_OPERATIONS) {
+      expect(Object.isFrozen(op)).toBe(true);
+      expect(op.source).toContain("SUPRASOC_DOOR_OPERATIONS");
+    }
+  });
+});

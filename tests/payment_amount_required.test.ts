@@ -25,6 +25,19 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
+
 // src/supra/supravia/adapters/orchestratorWorkerHost.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/payment_webhook_default_deny.test.ts).
@@ -74,12 +87,8 @@ vi.mock("agents/x402", () => {
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import { DatabaseORM } from "../src/orm";
-import { DraftPaymentCommand } from "../src/mcps/openaimp/commands";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 
@@ -112,7 +121,10 @@ function stubGatewayFetch() {
           ok: true,
           status: 200,
           statusText: "OK",
-          json: async () => ({ id: "cs_test_524", url: "https://checkout.stripe.com/c/pay/cs_test_524" }),
+          json: async () => ({
+            id: "cs_test_524",
+            url: "https://checkout.stripe.com/c/pay/cs_test_524",
+          }),
         } as any;
       }
       if (url.includes("/v1/oauth2/token")) {
@@ -124,7 +136,12 @@ function stubGatewayFetch() {
           status: 200,
           json: async () => ({
             id: "PP-ORDER-524",
-            links: [{ rel: "approve", href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-ORDER-524" }],
+            links: [
+              {
+                rel: "approve",
+                href: "https://www.sandbox.paypal.com/checkoutnow?token=PP-ORDER-524",
+              },
+            ],
           }),
         } as any;
       }
@@ -138,7 +155,7 @@ function stubGatewayFetch() {
         } as any;
       }
       throw new Error(`Unexpected fetch in test: ${url}`);
-    })
+    }),
   );
 }
 
@@ -157,9 +174,7 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
     };
     const agent = new OrchestratorAgent(ctx as any, env);
     // #6102: read audit rows from the same mock bound as AGENT_DB.
-    const d1Store = new D1AuditEventStore(
-      createD1AuditEventDb((env as any).AGENT_DB as never),
-    );
+    const d1Store = new D1AuditEventStore(createD1AuditEventDb((env as any).AGENT_DB as never));
     return { agent, sql, d1Store };
   };
 
@@ -169,7 +184,7 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      })
+      }),
     );
 
   const allTx = (sql: FakeD1Database) =>
@@ -242,7 +257,9 @@ describe("POST /payments/create — amount is required, never defaulted (#524)",
     const rows = newTx(sql, base);
     expect(rows).toHaveLength(1);
     expect(rows[0].amount).toBe(25);
-    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(base.audits + 1);
+    expect(await pollAuditEvents(d1Store, "payment.awaiting_confirmation")).toHaveLength(
+      base.audits + 1,
+    );
   });
 });
 
@@ -263,17 +280,19 @@ describe("MCP draft_payment — amount is required, never defaulted (#524)", () 
 
   it("amount missing (customer present): throws the contract error and creates no transaction", async () => {
     const before = allTx().length;
-    const cmd = new DraftPaymentCommand();
-    await expect(cmd.execute({ customer: "Acme Corp" } as any, context)).rejects.toThrow(AMOUNT_ERROR);
+    const cmd = payOp("mcp_pay_draft_payment");
+    await expect(cmd.execute({ customer: "Acme Corp" } as any, context)).rejects.toThrow(
+      AMOUNT_ERROR,
+    );
     expect(allTx()).toHaveLength(before);
     expect(auditMock.mock.calls.some((c) => c[0] === "payment.awaiting_confirmation")).toBe(false);
   });
 
   it("amount unparseable ('x'): throws the contract error and creates no transaction", async () => {
     const before = allTx().length;
-    const cmd = new DraftPaymentCommand();
+    const cmd = payOp("mcp_pay_draft_payment");
     await expect(
-      cmd.execute({ customer: "Acme Corp", amount: "x" } as any, context)
+      cmd.execute({ customer: "Acme Corp", amount: "x" } as any, context),
     ).rejects.toThrow(AMOUNT_ERROR);
     expect(allTx()).toHaveLength(before);
     expect(auditMock.mock.calls.some((c) => c[0] === "payment.awaiting_confirmation")).toBe(false);
@@ -281,10 +300,10 @@ describe("MCP draft_payment — amount is required, never defaulted (#524)", () 
 
   it("control — a valid amount drafts exactly as before (awaiting_confirmation, one row)", async () => {
     const before = allTx().length;
-    const cmd = new DraftPaymentCommand();
+    const cmd = payOp("mcp_pay_draft_payment");
     const result = await cmd.execute(
       { amount: 25, customer: "Acme Corp", gateway: "stripe" },
-      context
+      context,
     );
     expect(result.status).toBe("awaiting_confirmation");
     expect(result.requiresConfirmation).toBe(true);

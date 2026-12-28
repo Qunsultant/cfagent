@@ -2,18 +2,18 @@
  * SupraSoc operations — the ONE definition (#7793 BIZ/TENANT
  * slice, #8008 reconformed on current main).
  *
- * Each of the five operations is declared ONCE with defineDoor:
+ * Each of the five operations is declared ONCE with defineOperation (gateway #8769):
  * schema (one field-level Zod per direction, from the SupraSoc
  * core), permission (SupraSec scope preserved exactly from the
  * legacy tools: write x3, admin x2), named service, execution,
  * audit. Everything else is a derived projection, never a
  * second declaration: SUPRASOC_DOOR_OPERATIONS (uniform fields
  * for the single existing generator + gateway registrar),
- * SUPRASOC_BIZ_MCP_TOOL_METADATA (doorMcpToolMetadata).
+ * SUPRASOC_BIZ_MCP_TOOL_METADATA (operationMcpToolMetadata).
  *
- * REST registers through registerGatewayOperations in this
+ * REST registers through registerApiOperations in this
  * capability home, MCP through
- * registerDoors — SupraSec gate, audit-once, OTEL owned once
+ * registerMcpOperations — SupraSec gate, audit-once, OTEL owned once
  * by SupraVia; no hand registerTool, no hand route loop.
  * Copilot reaches mcp_soc_* only as MCP client -> MCP server
  * over MCP protocol, never in-process, no NLQ/direct service
@@ -27,16 +27,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
-  defineDoor,
-  doorMcpToolMetadata,
-  projectDoorOperations,
-  readDoorInput,
-  registerDoors,
-  registerGatewayOperations,
-  type AnyDoorDeclaration,
-  type DoorDeclaration,
-  type ProjectedDoorOperation,
-} from "@supra/via/doors";
+  defineOperation,
+  operationMcpToolMetadata,
+  readGatewayInput,
+  registerApiOperations,
+  registerMcpOperations,
+  type AnyOperationDeclaration,
+} from "@supra/via/gateway";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { V2HonoEnv } from "@supra/sec";
 import type { McpScope } from "@supra/sec/authz/mcpPermissionPorts";
@@ -68,7 +65,7 @@ export const socOutputSchema = z.object({
 export type SocOutput = z.infer<typeof socOutputSchema>;
 
 /**
- * Invocation context the surfaces supply. MCP (registerDoors)
+ * Invocation context the surfaces supply. MCP (registerMcpOperations)
  * carries env + sessionId/actingLogin/audit; REST (gateway
  * registrar) carries env + verified caller and the projection
  * builds the audit sink once. Identity only, never credential.
@@ -109,8 +106,8 @@ function defineSupraSocOperation(args: {
   input: z.ZodTypeAny;
   serviceName: string;
   run: (input: any, deps: SocDoorDeps) => Promise<unknown>;
-}): DoorDeclaration<unknown, SocOutput, SupraSocDoorContext> {
-  return defineDoor({
+}): AnyOperationDeclaration {
+  return defineOperation({
     capability: "suprasoc",
     slug: "soc",
     operation: args.operation,
@@ -123,7 +120,7 @@ function defineSupraSocOperation(args: {
       name: args.serviceName,
       execute: async (input, context) => {
         const parsed = args.input.parse(input ?? {});
-        const data = await args.run(parsed, await socDeps(context));
+        const data = await args.run(parsed, await socDeps(context as SupraSocDoorContext));
         return socOutputSchema.parse({
           operation: args.operation,
           apiName: socApiNameFor(args.operation),
@@ -135,15 +132,11 @@ function defineSupraSocOperation(args: {
     execution: "sync",
     audit: { event: socMcpNameFor(args.operation) },
     source: SOURCE,
-  }) as DoorDeclaration<unknown, SocOutput, SupraSocDoorContext>;
+  }) as AnyOperationDeclaration;
 }
 
 /** The five SupraSoc operations, each defined ONCE (#7793). */
-export const SUPRASOC_DOOR_DEFINITIONS: readonly DoorDeclaration<
-  unknown,
-  SocOutput,
-  SupraSocDoorContext
->[] = [
+export const SUPRASOC_DOOR_DEFINITIONS: readonly AnyOperationDeclaration[] = [
   defineSupraSocOperation({
     operation: "manage_categories",
     description:
@@ -196,13 +189,14 @@ export const SUPRASOC_DOOR_DEFINITIONS: readonly DoorDeclaration<
  * gateway registrar — computed from the definitions by the
  * SupraVia definition home, never declared here.
  */
-export type SocDoorOperation = ProjectedDoorOperation<Env, SupraSocDoorContext, SocOutput>;
+export type SocDoorOperation = AnyOperationDeclaration & { permissionScope: McpScope };
 
-export const SUPRASOC_DOOR_OPERATIONS: readonly SocDoorOperation[] = projectDoorOperations<
-  Env,
-  SupraSocDoorContext,
-  SocOutput
->(SUPRASOC_DOOR_DEFINITIONS, (env, caller) => ({ env, caller }), socOutputSchema);
+export const SUPRASOC_DOOR_OPERATIONS: readonly SocDoorOperation[] = SUPRASOC_DOOR_DEFINITIONS.map(
+  (op) => ({
+    ...op,
+    permissionScope: (op.permission as { scope: McpScope }).scope,
+  }),
+);
 
 /**
  * REST surface registration in the capability home (#8716
@@ -214,17 +208,15 @@ export function registerV2SupraSocRoutes(
   app: OpenAPIHono<V2HonoEnv>,
   errorSchema: z.ZodTypeAny,
 ): void {
-  registerGatewayOperations(app, SUPRASOC_DOOR_OPERATIONS, {
+  registerApiOperations(app, SUPRASOC_DOOR_OPERATIONS, {
     tags: ["SupraSoc"],
     errorSchema,
-    readInput: readDoorInput,
+    readInput: readGatewayInput,
   });
 }
 
 /** MCP metadata derived from the definitions (v2 scope axis). */
-export const SUPRASOC_BIZ_MCP_TOOL_METADATA = doorMcpToolMetadata(
-  SUPRASOC_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
-);
+export const SUPRASOC_BIZ_MCP_TOOL_METADATA = operationMcpToolMetadata(SUPRASOC_DOOR_DEFINITIONS);
 
 export interface SocMcpCaller {
   userLogin: string;
@@ -233,7 +225,7 @@ export interface SocMcpCaller {
 
 /**
  * Register every SupraSoc MCP tool through the one framework
- * wrapper (registerDoors): SupraSec gate against static
+ * wrapper (registerMcpOperations): SupraSec gate against static
  * scopes, audit-once, OTEL — owned once by SupraVia.
  */
 export function registerSupraSocBizMcpTools(
@@ -241,11 +233,11 @@ export function registerSupraSocBizMcpTools(
   env: Env,
   caller: SocMcpCaller,
 ): void {
-  registerDoors(
+  registerMcpOperations(
     server,
     env,
     { userLogin: caller.userLogin, principalKind: caller.principalKind },
-    SUPRASOC_DOOR_DEFINITIONS as readonly AnyDoorDeclaration[],
+    SUPRASOC_DOOR_DEFINITIONS,
   );
 }
 
@@ -268,6 +260,6 @@ export async function executeSupraSocBizTool(
 ): Promise<unknown> {
   const op = SUPRASOC_DOOR_DEFINITIONS.find((o) => o.mcpName === name);
   if (!op) return `Error: unknown SupraSoc tool: ${name}`;
-  const output = await op.service.execute(input ?? {}, context);
+  const output = (await op.service.execute((input ?? {}) as never, context as never)) as SocOutput;
   return output.data;
 }

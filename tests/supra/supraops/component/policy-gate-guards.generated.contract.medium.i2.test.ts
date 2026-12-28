@@ -2265,6 +2265,12 @@ describe("rewritten wrapper", () => {
     );
     expect(retired.status).toBe(1);
     expect(retired.stdout).toContain("retired spelling");
+    const authoredName = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "export const ops = [defineOperation({ capability: 'thing', slug: 'thing', operation: 'read', mcpName: 'read', method: 'get', path: '/api/v2/thing/read', description: 'read', source: 'thing/operations.ts:ops' })];\n",
+    );
+    expect(authoredName.status).toBe(1);
+    expect(authoredName.stdout).toContain("no grandfathered names");
   });
 
   it("(u) rejects retired entry, push expansion and fake projection beside a conforming door (#8716)", () => {

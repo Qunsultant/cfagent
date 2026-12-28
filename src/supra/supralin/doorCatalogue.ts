@@ -16,7 +16,7 @@ import {
   SupraLinShardReconcileWriteSchema,
   SupraLinUsageReconcileWriteSchema,
 } from "./config/reconcileSchemas";
-import { defineOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
+import { projectOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
 
 export interface SupraLinDoorOperation {
   /** MCP tool name (lin_*). */
@@ -130,7 +130,7 @@ export function supraLinDoorCatalogue(): SupraLinDoorCatalogue {
  */
 export const SUPRALIN_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
   SUPRALIN_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "supralin",
       slug: "lin",
       operation: op.name.replace(/^lin_/, ""),
