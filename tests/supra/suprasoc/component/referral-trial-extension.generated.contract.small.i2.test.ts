@@ -13,9 +13,9 @@
  * (the earning event), one extension per referred user, ever.
  */
 import { describe, expect, it } from "vitest";
-import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemoryCommercialAdapter } from "../../../../src/data/inMemoryCommercialAdapter";
+import { InMemoryLifecycleAdapter } from "../../../../src/data/inMemoryLifecycleAdapter";
+import { InMemorySubscriptionAdapter } from "../../../../src/data/inMemorySubscriptionAdapter";
 import {
   DEFAULT_MAX_EXTENSIONS_PER_DAY,
   DEFAULT_MAX_EXTENSIONS_PER_MONTH,
@@ -26,19 +26,19 @@ import {
   isExtensionExpired,
   trialExtensionId,
   validateReferralRules,
-} from "../src/data/lifecyclePorts";
+} from "../../../../src/data/lifecyclePorts";
 import {
   MS_PER_DAY,
   type SubscriptionPlanRecord,
-} from "../src/data/subscriptionPorts";
-import { activateTrialSubscription } from "../src/services/trialSubscriptionActivation";
+} from "../../../../src/data/subscriptionPorts";
+import { activateTrialSubscription } from "../../../../src/services/trialSubscriptionActivation";
 import {
   applyBankedExtensions,
   extendTrialSubscription,
   grantTrialExtension,
   renderShareMessage,
   trialExtensionSummary,
-} from "../src/services/referralTrialExtensions";
+} from "@supra/soc";
 
 const REFERRER = "alice";
 const TENANT = "tenant-alice";

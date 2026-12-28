@@ -18,6 +18,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TastytradeDataPlatform } from "@supra/tap";
+import { TastytradeTradingPlatform } from "@supra/exe";
 
 const root = join(__dirname, "../../../..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -214,5 +216,14 @@ describe("E*TRADE SupraTap move-in (#8044)", () => {
   it("no orders/agent/DO code in the data home", () => {
     const src = read("src/supra/supratap/adapters/brokers/etrade/etradeDataProvider.ts");
     expect(src).not.toMatch(/placeOrder|executeOrder|DurableObject|src\/agents/);
+  });
+});
+
+describe("supratap barrel cycle", () => {
+  it("Tastytrade data platform initializes before SupraExe extends it", () => {
+    expect(typeof TastytradeDataPlatform).toBe("function");
+    expect(Object.getPrototypeOf(TastytradeTradingPlatform)).toBe(
+      TastytradeDataPlatform,
+    );
   });
 });
