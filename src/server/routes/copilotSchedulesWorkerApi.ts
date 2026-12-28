@@ -13,7 +13,7 @@ import { handleKnowledgeCorpusRoutes } from "./handlers/knowledgeCorpus";
 import { handleStockCopilotRoutes } from "./handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "./handlers/copilotChannels";
 import { handleAutopilotRoutes } from "./handlers/autopilot";
-import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../../services/autopilotPolicy";
+import { AUTOPILOT_STATE_KEY, getAutopilotState, writeAutopilotState } from "../../services/autopilotPolicy";
 import { handleMcpChatNlqRoutes } from "./handlers/mcpChatNlq";
 import { createWorkerChatContext } from "./handlers/workerChatContext";
 import { handleSearchHubRoutes } from "./handlers/searchHub";
@@ -164,6 +164,7 @@ export async function handleCopilotSchedulesWorkerRoutes(
         env,
         audit: auditFn,
         getAutopilotState: () => getAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY),
+        writeAutopilotState: (patch: Record<string, unknown>) => writeAutopilotState(undefined, undefined, { env, audit: auditFn }, AUTOPILOT_STATE_KEY, patch),
       } as never, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (res) return res;
   }
