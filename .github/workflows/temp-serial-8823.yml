@@ -16,41 +16,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Docker Chrome proof v5
+      - name: Docker Chrome proof v6
         run: |
           set +e
           HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD" | tee /tmp/key.txt
           git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD" >>/tmp/key.txt 2>&1
-          sed -n '352,430p' wrangler.jsonc >>/tmp/key.txt; grep -n 'containerDev' -A 30 src/config/environment.config.json >>/tmp/key.txt; grep -rn 'APP_ENV\|ENVIRONMENT' src/config/environment.ts | head -40 >>/tmp/key.txt
+          grep -n 'dev-seed' -A 8 src/supra/suprasec/doors/authHandlers.ts >>/tmp/key.txt
+          sed -n '352,400p' wrangler.jsonc >>/tmp/key.txt; sed -n '520,570p' src/config/environment.config.json >>/tmp/key.txt; grep -nE 'ENVIRONMENT|APP_ENV|env-file|dev\.vars|allowlist|ALLOW' scripts/docker/docker-entrypoint.mjs src/config/environment.ts >>/tmp/key.txt
           python3 - <<'PY'
           import pathlib
           p=pathlib.Path('src/supra/suprasec/doors/authHandlers.ts'); s=p.read_text()
-          old='const appEnv = String(env.APP_ENV ?? env.ENVIRONMENT ?? "").toLowerCase();'
-          new='const appEnv = [env.APP_ENV, env.ENVIRONMENT, (env as any).NODE_ENV].map((v) => String(v ?? "").toLowerCase()).find((v) => ["development", "dev", "local", "test"].includes(v)) ?? "";'
-          if old in s:
-              p.write_text(s.replace(old,new)); print('gate patched')
-          else:
-              print('gate already patched or not found')
+          old='return Response.json({ code: "DEV_SEED_NOT_AVAILABLE", error: "Seeded test account is only available in local development.", message: "Seeded test account is only available in local development." }, { status: 404 });'
+          new='return Response.json({ code: "DEV_SEED_NOT_AVAILABLE", error: "Seeded test account is only available in local development.", message: "Seeded test account is only available in local development.", host, appEnv: env.APP_ENV ?? null, environment: env.ENVIRONMENT ?? null, nodeEnv: (env as any).NODE_ENV ?? null }, { status: 404 });'
+          print('diag patched' if old in s else 'diag already')
+          p.write_text(s.replace(old,new))
           PY
-          git diff >>/tmp/key.txt
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add src/supra/suprasec/doors/authHandlers.ts; git commit -m 'fix(auth): dev seed gate accepts any dev env signal (#8988)' >>/tmp/key.txt 2>&1 && git push origin "$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
+          git add src/supra/suprasec/doors/authHandlers.ts; git commit -m 'fix(auth): dev seed coded error names host and env (#8988)' >>/tmp/key.txt 2>&1 && git push origin "$HEAD" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt
           printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
           printf 'services:\n  suprahub:\n    environment:\n      - ENVIRONMENT=development\n      - APP_ENV=development\n      - NODE_ENV=development\n    volumes:\n      - ./.dev.vars:/app/.dev.vars:ro\n' > docker-compose.override.yml
-          ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt; tail -5 /tmp/docker.log >>/tmp/key.txt
-          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" = 200 ] && break; sleep 5; done; echo "health_code=$code tries=$i" >>/tmp/key.txt
+          ENVIRONMENT=development APP_ENV=development NODE_ENV=development docker compose up -d --build suprahub >/tmp/docker.log 2>&1; echo "compose_rc=$?" >>/tmp/key.txt
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" = 200 ] && break; sleep 5; done; echo "health_code=$code" >>/tmp/key.txt
           cat > /tmp/probe.mjs <<'JS'
           import fs from 'node:fs';
           const base='http://localhost:8787'; const mode=process.argv[2]; let cookie='';
-          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,2000)); console.log('set_cookie_name',sc.split('=')[0]); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); } else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
+          if(mode==='seed'){ const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'}); const sc=seed.headers.get('set-cookie')||''; console.log('dev_seed_status',seed.status); fs.writeFileSync('/tmp/seed_status.txt',String(seed.status)); console.log('dev_seed_body',(await seed.text()).slice(0,2000)); console.log('set_cookie_name',sc.split('=')[0]); cookie=sc.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie); } else cookie=fs.readFileSync('/tmp/cookie.txt','utf8');
           for (const path of ['/api/autopilot','/api/payments/agentic/commercial/account?userId=local_analyst','/api/payments/agentic/commercial/usage-billing']) { const r=await fetch(base+path,{headers:{Cookie:cookie}}); console.log('api',mode,r.status,path,(await r.text()).slice(0,1500)); }
           JS
-          node /tmp/probe.mjs seed >>/tmp/key.txt 2>&1; echo "probe_seed_rc=$?" >>/tmp/key.txt
-          npm ci --ignore-scripts >/tmp/npmci.log 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
-          npx playwright install --with-deps chromium >/tmp/pw.log 2>&1; echo "pw_install_rc=$?" >>/tmp/key.txt
-          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
-          node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
-          cat > ./runscan.mjs <<'JS'
+          node /tmp/probe.mjs seed >>/tmp/key.txt 2>&1
+          if [ "$(cat /tmp/seed_status.txt)" = 200 ]; then
+            npm ci --ignore-scripts >/tmp/npmci.log 2>&1; echo "npmci_rc=$?" >>/tmp/key.txt
+            npx playwright install --with-deps chromium >/tmp/pw.log 2>&1; echo "pw_install_rc=$?" >>/tmp/key.txt
+            LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list >/tmp/journey.log 2>&1; echo "journey_rc=$?" >>/tmp/key.txt; cat /tmp/journey.log >>/tmp/key.txt
+            node /tmp/probe.mjs after >>/tmp/key.txt 2>&1
+            cat > ./runscan.mjs <<'JS'
           import fs from 'node:fs'; import { chromium } from '@playwright/test';
           const base='http://localhost:8787'; const cookie=fs.readFileSync('/tmp/cookie.txt','utf8'); const [name,...rest]=cookie.split('=');
           const browser=await chromium.launch(); const ctx=await browser.newContext(); await ctx.addCookies([{name,value:rest.join('='),url:base}]); const page=await ctx.newPage();
@@ -58,10 +57,9 @@ jobs:
           try{ await page.getByText(/\d[\d,]*\s+scanned/i).first().waitFor({timeout:180000}); }catch(e){ console.log('scan_wait_error',String(e).slice(0,300)); }
           const text=await page.locator('body').innerText(); const m=text.match(/.{0,120}\d[\d,]*\s+scanned.{0,200}/i); console.log('scanned_outcome',m?m[0].replace(/\n/g,' '):'NOT_FOUND'); console.log('page_tail',text.slice(-1500).replace(/\n+/g,' | ')); await browser.close();
           JS
-          node ./runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt; rm -f ./runscan.mjs
-          node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
-          docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -40 >>/tmp/key.txt
+            node ./runscan.mjs >>/tmp/key.txt 2>&1; echo "runscan_rc=$?" >>/tmp/key.txt; rm -f ./runscan.mjs
+            node /tmp/probe.mjs final >>/tmp/key.txt 2>&1
+          else echo 'seed_not_200_skip_journey' >>/tmp/key.txt; docker compose exec -T suprahub sh -c 'cat .dev.vars; ls -la .wrangler 2>/dev/null | head' >>/tmp/key.txt 2>&1; fi
+          docker compose logs suprahub 2>&1 | grep 'wrangler:info' | tail -30 >>/tmp/key.txt
           docker compose down -v >/dev/null 2>&1
-          gh pr view 8970 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8970 >>/tmp/key.txt 2>&1
-          gh pr view 8989 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt; gh pr checks 8989 >>/tmp/key.txt 2>&1
-          { echo '## proof v5 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## proof v6 summary'; echo '```'; head -c 25000 /tmp/key.txt; echo; echo '...TAIL...'; tail -c 25000 /tmp/key.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
