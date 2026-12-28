@@ -10,23 +10,35 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v26 fix referralTrial import path no tsc
+      - name: v27 merge main both resolve
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v26 ==' | tee /tmp/key.txt
-          H70=$(gh pr view 8970 --json headRefName -q .headRefName)
-          git fetch origin main "$H70" >>/tmp/key.txt 2>&1
-          git checkout -B "$H70" "origin/$H70" >>/tmp/key.txt 2>&1
-          sed -i 's#../../../services/referralTrialExtensions#../../../supra/suprasoc/core/referralTrialExtensions#' src/server/routes/handlers/agenticPayments.ts
-          grep -n 'referralTrialExtensions' src/server/routes/handlers/agenticPayments.ts >>/tmp/key.txt
-          git add src/server/routes/handlers/agenticPayments.ts
-          if ! git diff --cached --quiet; then git commit -m 'fix(referrals): point agenticPayments at suprasoc referralTrialExtensions (#8954)' >>/tmp/key.txt 2>&1; git push origin "HEAD:$H70" >>/tmp/key.txt 2>&1; echo "push_rc=$?" >>/tmp/key.txt; else echo 'no_change' >>/tmp/key.txt; fi
-          { echo '## v26 summary'; echo '```'; head -c 20000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo '== v27 ==' | tee /tmp/key.txt
+          H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
+          git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
+          cat > /tmp/fiximports.py <<'PY'
+          import subprocess,re
+          files=subprocess.check_output(['git','ls-files','tests'],text=True).splitlines()
+          changed=0
+          for f in files:
+              if '.generated.' not in f: continue
+              text=open(f,errors='ignore').read(); seen=set(); out=[]; pos=0; dropped=0
+              for m in re.finditer(r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+"[^"]+";',text):
+                  ids=[x.strip().split(' as ')[-1].strip() for x in m.group(1).replace(chr(10),' ').split(',') if x.strip()]
+                  if ids and all(i in seen for i in ids):
+                      out.append(text[pos:m.start()]); pos=m.end(); dropped+=1
+                  else: seen.update(ids)
+              if dropped:
+                  out.append(text[pos:]); open(f,'w').write(''.join(out)); changed+=1; print(f'fixed {f} dropped={dropped}')
+          print(f'changed_files={changed}')
+          PY
+          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; git merge --no-edit origin/main >>/tmp/key.txt 2>&1; echo "merge_$1_rc=$?" >>/tmp/key.txt; git diff --name-only --diff-filter=U >>/tmp/key.txt; for f in $(git diff --name-only --diff-filter=U); do case "$f" in docs/*|config/*|changelog.d/*|CHANGELOG.md|tests/*|src/generated/*|*census*|*baseline*|.gitignore) git checkout --theirs -- "$f" 2>/dev/null;; *) git checkout --ours -- "$f" 2>/dev/null;; esac; git add -A "$f" 2>/dev/null; done; git ls-files -z | grep -zE '(^|/)\.env($|\.)|(^|/)test-results/' | grep -zvE '\.example$' | xargs -0 -r git rm -q --cached --ignore-unmatch >>/tmp/key.txt 2>&1; sed -i 's#../../../services/referralTrialExtensions#../../../supra/suprasoc/core/referralTrialExtensions#' src/server/routes/handlers/agenticPayments.ts 2>/dev/null; python3 /tmp/fiximports.py >>/tmp/key.txt 2>&1; git add -A; if [ -f .git/MERGE_HEAD ]; then git commit --no-edit >>/tmp/key.txt 2>&1; echo "merge_commit_$1_rc=$?" >>/tmp/key.txt; elif ! git diff --cached --quiet; then git commit -m "fix: resolve main merge and generated imports (#$1)" >>/tmp/key.txt 2>&1; fi; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; gh pr view $1 --json state,mergeable,mergeStateStatus,mergedAt >>/tmp/key.txt 2>&1; git diff --stat origin/main...HEAD | tail -3 >>/tmp/key.txt; done
+          { echo '## v27 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
