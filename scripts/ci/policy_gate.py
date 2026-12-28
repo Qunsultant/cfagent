@@ -410,6 +410,11 @@ def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> L
         return _duplicate_stamp_failures(base, head, touched, registry)
     touched_set = set(touched)
     failures: List[str] = []
+    try:
+        from policy_gate.body import failures as _body_failures
+        failures.extend(_body_failures(body))
+    except Exception:
+        pass
     mapped_hits: List[str] = []
 
     _pattern_regex = _doc_pattern_regex
