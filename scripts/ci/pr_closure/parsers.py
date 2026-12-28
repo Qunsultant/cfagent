@@ -120,6 +120,17 @@ def is_allowance_file(path: str) -> bool:
 
 
 
+def is_generated_file(path: str) -> bool:
+    g = _POLICY.get("generated") or {}
+    return any(path.startswith(x) for x in g.get("prefixes",[])) or any(x in path for x in g.get("contains",[]))
+
+def generated_inputs(path: str):
+    import fnmatch
+    for pat, spec in (_POLICY.get("generated") or {}).get("inputs",{}).items():
+        if pat == path or fnmatch.fnmatch(path, pat):
+            return spec
+    return None
+
 # Security/money paths: discard exceptions fail closed (zero approval,
 # #8818); pattern/kinds/closure policy are externalized config.
 SENSITIVE_PATH_RE = re.compile(_POLICY["sensitive_path_pattern"], re.IGNORECASE)
@@ -129,6 +140,27 @@ CLOSURE_POLICY = dict(_POLICY.get("closure") or {})
 
 def is_sensitive_path(path: str) -> bool:
     return bool(SENSITIVE_PATH_RE.search(path))
+
+HARVEST_REF_RE = re.compile(
+    r"(?im)^\s*(?:harvested|residue)\s*:\s*(?:issue\s*)?#(\d+)\b"
+)
+
+
+def parse_harvest_refs(text: str) -> List[int]:
+    """Follow-up issue numbers a closure harvested its delta into.
+
+    Structured `Harvested: #8831` / `Residue: #8831` lines only;
+    bare mentions do not count. Owner 2026-12-26: successor creator
+    self-closes superseded PRs, genuine residue harvested to an
+    issue, no collaborator verifier.
+    """
+    seen: List[int] = []
+    for match in HARVEST_REF_RE.finditer(text or ""):
+        value = int(match.group(1))
+        if value not in seen:
+            seen.append(value)
+    return seen
+
 
 def comments_text(comments: object) -> str:
     if isinstance(comments, str):

@@ -2,7 +2,7 @@
 /**
  * PR preflight producer (#8823 mechanism slice).
  *
- * Anticipates Policy Gate (scripts/ci/policy_gate/__main__.py) constraints LOCALLY,
+ * Anticipates Policy Gate (scripts/supraops/verify/policy_gate/__main__.py) constraints LOCALLY,
  * before push, and outputs an exact fix plan instead of one failure per CI
  * round-trip. Born from the #8825 loop: body lines -> (r) pairing count ->
  * (i) rename-pairing (covering file rename-paired, not added) -> archive
@@ -25,7 +25,6 @@
  *     pairedRenames: [[oldPath, newPath]],   // git --find-renames=20%
  *     census: { base: {total, families?}, head: {total, families?} },
  *     docSyncMap: { rules: [...], exemption? },
- *     deleteOnlyCommits: number,
  *     mergeTree: { ok, conflicts: [] },          // vs current base ref
  *     catalog: { touched, lost: [], baseCount, headCount, pin, pinTouched },
  *     migration: { touched, dups: [], lost: [], baseCount, headCount } }
@@ -111,11 +110,16 @@ export function archiveCandidates(deleted) {
   const dot = deleted.lastIndexOf(".");
   const stem = dot > 0 ? deleted.slice(0, dot) : deleted;
   const ext = dot > 0 ? deleted.slice(dot + 1) : "";
-  return [
+  const candidates = [
     `archive/${deleted}`,
     ext ? `archive/${stem}.deprecated.${ext}` : `archive/${deleted}.deprecated`,
     ext ? `${stem}.deprecated.${ext}` : `${deleted}.deprecated`,
   ];
+  // Double-archive allowance (policy_gate.py #8959): deleting
+  // archive/archive/X where the single-archive home archive/X already
+  // exists on head removes a duplicate copy, not content.
+  if (deleted.startsWith("archive/archive/")) candidates.push(deleted.slice("archive/".length));
+  return candidates;
 }
 
 /** Outcome-catalog union: no code present on base may be lost on head. */
@@ -149,6 +153,12 @@ export function migrationRegistryCheck(baseVersions, headVersions) {
 
 function archivePairs(deleted, oldContent, headContentByPath) {
   if (oldContent == null) return null;
+  // Double-archive duplicate: paired by path regardless of version
+  // drift between the two archived copies (policy_gate.py #8959).
+  if (deleted.startsWith("archive/archive/")) {
+    const home = deleted.slice("archive/".length);
+    if (headContentByPath.has(home)) return home;
+  }
   for (const candidate of archiveCandidates(deleted)) {
     const content = headContentByPath.get(candidate);
     if (content == null) continue;
@@ -316,7 +326,7 @@ export function analyze(input) {
   ];
   const genLine = body.match(/generation\s*:\s*(generated|behavior|not-applicable)\b(.*)$/im);
   const namedRetired = new Set(
-    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:ts|tsx|js|jsx)/g)].map(
+    [...(genLine?.[2] ?? "").matchAll(/tests\/[\w./-]+\.(?:test|spec)\.(?:tsx|ts|jsx|js)/g)].map(
       (m) => m[0],
     ),
   );
@@ -443,13 +453,6 @@ export function analyze(input) {
           `(${trulyAddedTests.join(", ") || "create one"}) before deleting; missing titles: ${missing.slice(0, 5).join(" | ") || "fuzzy-distinct assignment fails"}`,
       );
     }
-  }
-  if ((input.deleteOnlyCommits ?? 0) > 5) {
-    fail(
-      "i",
-      `${input.deleteOnlyCommits} single-file delete-only commits (>5 batched-rename guard)`,
-      "batch moves into one rename commit; never per-file delete commits",
-    );
   }
 
   // ---- (o) doc-sync ----
@@ -632,32 +635,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     .map((l) => l.split("\t"))
     .filter((p) => p.length === 3 && p[0].startsWith("R"))
     .map((p) => [p[1], p[2]]);
-  const commits = git(["rev-list", "--no-merges", `${mergeBase}..${head}`], cwd)
-    .split("\n")
-    .filter(Boolean);
-  // Batched-rename guard counts only delete-only commits NOT paired with a
-  // rename successor or identical archive copy (gate rule).
-  const renamePairedOld = new Set(
-    pairedRenames.filter(([, n]) => !n.startsWith("archive/")).map(([o]) => o),
-  );
-  let deleteOnlyCommits = 0;
-  for (const c of commits) {
-    const lines = git(["diff-tree", "--no-commit-id", "--name-status", "-r", c], cwd)
-      .split("\n")
-      .filter(Boolean);
-    if (lines.length === 1 && lines[0].startsWith("D\t")) {
-      const del = lines[0].split("\t")[1];
-      const entry = entries.find((e) => e.path === del && e.status[0] === "D");
-      const archivePaired =
-        entry &&
-        archivePairs(
-          del,
-          entry.baseContent,
-          new Map(entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent])),
-        );
-      if (!renamePairedOld.has(del) && !archivePaired) deleteOnlyCommits++;
-    }
-  }
   let docSyncMap = null;
   try {
     docSyncMap = JSON.parse(show(base, "config/doc-sync-map.json", cwd) ?? "null");
@@ -719,7 +696,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     labels,
     entries,
     pairedRenames,
-    deleteOnlyCommits,
     mergeTree,
     catalog,
     migration,

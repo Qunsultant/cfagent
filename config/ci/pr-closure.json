@@ -11,22 +11,14 @@
     "main-absorbed",
     "archived",
     "moved-evolved",
-    "obsolete-generated"
+    "obsolete-generated",
+    "generated-source-proof"
   ],
   "allowance": {
-    "prefixes": [
-      "changelog.d/",
-      "docs/"
-    ],
-    "suffixes": [
-      ".md"
-    ]
+    "prefixes": ["changelog.d/", "docs/"],
+    "suffixes": [".md"]
   },
-  "gh_retry_delays_seconds": [
-    2,
-    5,
-    15
-  ],
+  "gh_retry_delays_seconds": [2, 5, 15],
   "labels": {
     "superseded": {
       "color": "ededed",
@@ -50,5 +42,64 @@
     "exceptions": "fail-closed-harvest-or-proven-absorbed",
     "self_close_on_pass": true,
     "bundle": "audit-record-only"
+  },
+  "enforcement": {
+    "modes": ["door", "watchdog", "sweep"],
+    "proof_marker": "closure-proof-bound",
+    "alert_marker": "closure-enforcement",
+    "blocked_label": "unmerged-work-detected",
+    "sweep": {
+      "window_days": 14,
+      "max_prs": 500,
+      "page_size": 100
+    },
+    "alert": {
+      "max_files_listed": 50,
+      "max_reasons_listed": 20
+    },
+    "fail_closed": true,
+    "label_bypasses": []
+  },
+  "generated": {
+    "prefixes": ["src/generated/"],
+    "contains": [".generated."],
+    "inputs": {
+      "src/generated/supraone-proof.generated.json": {
+        "sources": ["archive"],
+        "generator": "scripts/generate/generate-supraone-proof.mjs"
+      },
+      "src/generated/operation-contract-cases.generated.json": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/generate-operation-contract-tests.mjs"
+      },
+      "src/client/ctrlKIndex.generated.ts": {
+        "sources": ["src"],
+        "generator": "scripts/generate/generate-ctrlk-index.mjs"
+      },
+      "src/client/deepLinks.generated.ts": {
+        "sources": ["src"],
+        "generator": "scripts/generate/generate-deep-link-catalog.mjs"
+      },
+      "src/client/v2/operationClient.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/operations.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/catalogue/navSurfaces.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      },
+      "src/supra/suprareg/seeding/seedIndex.generated.ts": {
+        "sources": ["src/supra"],
+        "generator": "scripts/generate/generate-seed-index.mjs"
+      },
+      "tests/**.generated.*": {
+        "sources": [],
+        "generator": "scripts/generate/operations/generate-operations.mjs"
+      }
+    }
   }
 }

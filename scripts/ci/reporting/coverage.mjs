@@ -37,7 +37,11 @@ export function summarizeCoverage(files) {
     branches: { covered: 0, total: 0 },
   };
   for (const file of files.values()) {
-    for (const [key, values] of Object.entries({ statements: file.s, functions: file.f, branches: file.b })) {
+    for (const [key, values] of Object.entries({
+      statements: file.s,
+      functions: file.f,
+      branches: file.b,
+    })) {
       const counters = [...values.values()].flat();
       totals[key].total += counters.length;
       totals[key].covered += counters.filter((count) => count > 0).length;
@@ -64,9 +68,7 @@ export function evaluateCoverageThresholds(actual, currentConfig, baseConfig = {
 
   const baseThreshold = baseConfig.minimumStatementCoveragePercent;
   if (baseThreshold !== undefined && threshold < baseThreshold) {
-    errors.push(
-      `Coverage threshold cannot decrease from ${baseThreshold}% to ${threshold}%`,
-    );
+    errors.push(`Coverage threshold cannot decrease from ${baseThreshold}% to ${threshold}%`);
   }
   if (actual.statements.pct < threshold) {
     errors.push(
@@ -80,7 +82,7 @@ async function findCoverageFiles(directory) {
   const matches = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) matches.push(...await findCoverageFiles(path));
+    if (entry.isDirectory()) matches.push(...(await findCoverageFiles(path)));
     else if (entry.name === "coverage-final.json") matches.push(path);
   }
   return matches;
@@ -98,13 +100,17 @@ async function main() {
 
   try {
     const coveragePaths = await findCoverageFiles(coverageDirectory);
-    if (coveragePaths.length === 0) throw new Error("No shard coverage-final.json reports were downloaded");
+    if (coveragePaths.length === 0)
+      throw new Error("No shard coverage-final.json reports were downloaded");
     const reports = await Promise.all(
       coveragePaths.map(async (path) => JSON.parse(await readFile(path, "utf8"))),
     );
     const currentConfig = JSON.parse(await readFile(currentConfigPath, "utf8"));
     const baseConfig = JSON.parse(await readFile(baseConfigPath, "utf8"));
-    if (!Number.isInteger(currentConfig.coverageShardCount) || currentConfig.coverageShardCount < 1) {
+    if (
+      !Number.isInteger(currentConfig.coverageShardCount) ||
+      currentConfig.coverageShardCount < 1
+    ) {
       throw new Error("coverageShardCount must be a positive integer");
     }
     if (coveragePaths.length !== currentConfig.coverageShardCount) {

@@ -1,4 +1,4 @@
-"""Replay tests for scripts/ci/policy_gate/ (#8758 slice 3).
+"""Replay tests for scripts/supraops/verify/policy_gate/ (#8758 slice 3).
 
 Run: python3 -m unittest tests.ci.policy_gate.policy_gate_replay_test
 or directly: python3 tests/ci/policy_gate/policy_gate_replay_test.py
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from scripts.ci.policy_gate.registry import evaluate_policy  # noqa: E402
+from scripts.supraops.verify.policy_gate.registry import evaluate_policy  # noqa: E402
 
 FIXTURES = json.loads(
     (Path(__file__).parent / "fixtures" / "scenarios.json").read_text(encoding="utf-8")

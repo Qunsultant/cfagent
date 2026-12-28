@@ -58,7 +58,7 @@
       "triggers": [
         ".github/workflows",
         "config/ci/enrollment.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "docs/architecture/domains/cicd/machinery-reference.md"
       ]
     },
@@ -174,7 +174,7 @@
       "kind": "pin",
       "triggers": [
         "config/doc-sync-map.json",
-        "scripts/ci/policy_gate/",
+        "scripts/supraops/verify/policy_gate/",
         "src/supra/",
         ".github/workflows/"
       ]
@@ -673,7 +673,7 @@
         "config/social-rewards.json",
         "src/supra/supratik/config/system-schedules.json",
         "config/vocabulary.json",
-        "config/watchdogs.json",
+        "config/ci/watchdog.json",
         "config/webhook-endpoints.json",
         "src/actors/actorPorts.ts",
         "src/agentic/chainExecutor.ts",

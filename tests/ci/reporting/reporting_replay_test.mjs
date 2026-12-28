@@ -1,7 +1,12 @@
 // Replay tests for scripts/ci/reporting/ (#8758 slice 3).
 // Run: node tests/ci/reporting/reporting_replay_test.mjs
 import assert from "node:assert/strict";
-import { buildReleaseNotes, extractSection, normalizeVersion, renderFragments } from "../../../scripts/ci/reporting/release-notes.mjs";
+import {
+  buildReleaseNotes,
+  extractSection,
+  normalizeVersion,
+  renderFragments,
+} from "../../../scripts/ci/reporting/release-notes.mjs";
 import { formatVitestSummary } from "../../../scripts/ci/reporting/vitest-summary.mjs";
 
 assert.equal(normalizeVersion("v0.1.4"), "0.1.4");

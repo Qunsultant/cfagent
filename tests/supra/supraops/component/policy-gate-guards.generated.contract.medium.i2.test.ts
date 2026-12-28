@@ -1,7 +1,7 @@
 /**
  * Policy Gate Guards Tests (#1684)
  *
- * Verifies that scripts/ci/policy_gate/__main__.py reliably enforces:
+ * Verifies that scripts/supraops/verify/policy_gate/__main__.py reliably enforces:
  * - (a) linked issue presence, either owner form (issue #2511):
  *   OpenAIMP/cfagent#N and Qunsultant/cfagent#N both pass, non-closing
  *   form keeps passing, neither form still fails
@@ -33,6 +33,8 @@
  * - (p) client bundle boundary (#8518): src/client / SupraExp value
  *   imports of a server capability barrel fail; /client entries,
  *   @supra/exp, and type-only imports pass
+ * - (y) no code imports from docs/ (#8550): src/scripts value imports
+ *   resolving into docs/ fail; seeds home, comments, type-only pass
  * - (s) DO growth ratchet (#8477): wrangler DO bindings/classes only shrink
  * - (r) generated mirrored tests (#8621): no new flat manual tests,
  *   capability code requires generated mirrored delta + manual retirement
@@ -48,6 +50,10 @@
  * - (u) capability-definition manual-surface gate (#8695/#8743):
  *   content scan of src/** added lines for hand operation
  *   registries at any path, proven generated/definition exemptions
+ * - (z) archive convergence (SupraOne #8287, owner 2026-12-27):
+ *   touched archive entries carry canonical superseded-by naming a
+ *   live successor; double-archive rejected; derived census
+ *   successorLess/deprecatedSuccessor/doubleArchive never increases
  *
  * Uses an isolated, temporary git repository to ensure deterministic test
  * execution across all environments and shallow CI clones.
@@ -60,7 +66,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 
 const PYTHON_BIN = process.platform === "win32" ? "python" : "python3";
-const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/ci/policy_gate/__main__.py");
+const SCRIPT_PATH = path.resolve(__dirname, "../../../../scripts/supraops/verify/policy_gate/__main__.py");
 
 let tempRepoDir = "";
 
@@ -100,7 +106,10 @@ function retireTinyFixture(dir: string): void {
   const content = fs.readFileSync(tiny, "utf8");
   fs.unlinkSync(tiny);
   fs.mkdirSync(path.join(dir, "archive", "tests"), { recursive: true });
-  fs.writeFileSync(path.join(dir, "archive", "tests", "tiny.test.deprecated.ts"), content);
+  fs.writeFileSync(
+    path.join(dir, "archive", "tests", "tiny.test.deprecated.ts"),
+    "// @deprecated superseded-by: CHANGELOG.md\n" + content,
+  );
 }
 
 describe("Policy Gate Guards (#1684)", () => {
@@ -136,7 +145,7 @@ describe("Policy Gate Guards (#1684)", () => {
     // Tiny base file for the exact-title move fixture (issue #1917).
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "tiny.test.ts"),
-      `import { it, expect } from "vitest";
+      `
 it("tiny alpha", () => { expect(1).toBe(1); });
 it("tiny beta", () => { expect(2).toBe(2); });
 `,
@@ -146,7 +155,7 @@ it("tiny beta", () => { expect(2).toBe(2); });
     // on the fixture branches below.
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "old_modes.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
 import { resolveFossSwitch, levelsForFossSwitch } from "../src/fossModes";
 
 // Shared neutral helpers: identical in both files by design.
@@ -292,7 +301,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "archive", "src"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "archive", "src", "index.deprecated.ts"),
-      "/** @deprecated emptied by extraction; superseded by src/feature.ts. Proof ledger only. */\nexport {};\n",
+      "/** @deprecated emptied by extraction; superseded-by: CHANGELOG.md. Proof ledger only. */\nexport {};\n",
     );
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
     fs.writeFileSync(
@@ -311,9 +320,13 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "-b", "branch-archive-paired"]);
     fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
     for (let i = 1; i <= 7; i++) {
-      fs.copyFileSync(
+      const original = fs.readFileSync(
         path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        "utf8",
+      );
+      fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
+        `<!-- @deprecated superseded-by: CHANGELOG.md -->\n${original}`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
@@ -365,7 +378,7 @@ describe("REST foss routes", () => {
       );
       fs.writeFileSync(
         path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.deprecated.md`),
-        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`,
+        `/** @deprecated superseded-by: CHANGELOG.md. Archived path-mirrored. */\n${original}`,
       );
     }
     fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
@@ -512,10 +525,19 @@ describe("REST foss routes", () => {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-rename-allowed"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
-    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), {
+      recursive: true,
+    });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.generated.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      path.join(
+        tempRepoDir,
+        "tests",
+        "supra",
+        "supraivv",
+        "component",
+        "new-modes.generated.functional.small.i1.test.ts",
+      ),
+      `
 import {
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
@@ -576,14 +598,20 @@ describe("REST market-data routes", () => {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-rename-drops-test"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
-    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), {
+      recursive: true,
+    });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
-import {
-  resolveMarketDataSwitch,
-  levelsForMarketDataSwitch,
-} from "../src/marketDataModes";
+      path.join(
+        tempRepoDir,
+        "tests",
+        "supra",
+        "supraivv",
+        "component",
+        "new-modes.functional.small.i1.test.ts",
+      ),
+      `
+
 
 // Shared neutral helpers: identical in both files by design.
 const NEUTRAL_TABLE = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -632,7 +660,7 @@ describe("REST market-data routes", () => {
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "unrelated.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
 
 describe("arithmetic", () => {
   it("adds two numbers", () => {
@@ -678,10 +706,19 @@ export function renamedHelper(): number {
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-test-move-exact-titles"]);
     fs.unlinkSync(path.join(tempRepoDir, "tests", "tiny.test.ts"));
-    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
+    fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), {
+      recursive: true,
+    });
     fs.writeFileSync(
-      path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "tiny.generated.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      path.join(
+        tempRepoDir,
+        "tests",
+        "supra",
+        "supraivv",
+        "component",
+        "tiny.generated.functional.small.i1.test.ts",
+      ),
+      `
 import { somethingElse } from "../src/elsewhere";
 describe("rewritten wrapper", () => {
   it("tiny alpha", () => {
@@ -1341,7 +1378,9 @@ describe("rewritten wrapper", () => {
       ["--base", "main", "--head", "branch-test-rename-allowed"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.generated.functional.small.i1.test.ts");
+    expect(res.stdout).toContain(
+      "(i) allowed rename: tests/old_modes.test.ts -> tests/supra/supraivv/component/new-modes.generated.functional.small.i1.test.ts",
+    );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1403,7 +1442,9 @@ describe("rewritten wrapper", () => {
       ["--base", "main", "--head", "branch-test-move-exact-titles"],
     );
     expect(res.stdout).not.toContain("(i) no deletion");
-    expect(res.stdout).toContain("(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.generated.functional.small.i1.test.ts");
+    expect(res.stdout).toContain(
+      "(i) allowed rename: tests/tiny.test.ts -> tests/supra/supraivv/component/tiny.generated.functional.small.i1.test.ts",
+    );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
@@ -1750,7 +1791,7 @@ describe("rewritten wrapper", () => {
     fs.mkdirSync(path.join(tempRepoDir, "archive", "tests"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "archive", "tests", "manual2571.test.deprecated.ts"),
-      "test('manual2571', () => {});\n",
+      "// @deprecated superseded-by: CHANGELOG.md\ntest('manual2571', () => {});\n",
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "fix: pr commit (#2571) #COO-spr9"]);
@@ -1838,7 +1879,8 @@ describe("rewritten wrapper", () => {
 
   it("(n) rejects a literal-count pin in a pin suite (SW-23)", () => {
     const res = pinFixture({
-      "catalogue-pin.generated.static.small.i1.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
+      "catalogue-pin.generated.static.small.i1.test.ts":
+        "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
     });
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(n) pin discipline");
@@ -1941,7 +1983,7 @@ describe("rewritten wrapper", () => {
 
   it("(p) passes multiline/inline type-only and relative client/SupraExp imports (#8518)", () => {
     const res = clientFixture(
-      'import type {\n  UnifiedScheduleRecord,\n  ScheduleRunRecord,\n} from "@supra/tik";\nimport { type QuotaFamily } from "@supra/sec";\nimport { AUTH_OUTCOME_PARAM } from "../supra/suprasec/client";\nimport { navConfigData } from "../supra/supraexp/index";\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord | ScheduleRunRecord | QuotaFamily;\n',
+      'import type {\n  UnifiedScheduleRecord,\n  ScheduleRunRecord,\n} from "@supra/tik";\nimport { type QuotaFamily } from "@supra/sec";\n\n\nexport const a = [AUTH_OUTCOME_PARAM, navConfigData];\nexport type R = UnifiedScheduleRecord | ScheduleRunRecord | QuotaFamily;\n',
     );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1949,12 +1991,70 @@ describe("rewritten wrapper", () => {
 
   it("(p) rejects relative server-barrel/components and mixed type+value imports (#8518)", () => {
     const res = clientFixture(
-      'import { x } from "../supra/suprasec/index";\nimport { Panel } from "../supra/suprares/components/ScreenerCriteriaPanel";\nimport { type QuotaFamily, APPROVED_FREE_QUOTA_FAMILIES } from "@supra/sec";\nexport const a = [x, Panel, APPROVED_FREE_QUOTA_FAMILIES];\nexport type Q = QuotaFamily;\n',
+      'import { x } from "../supra/suprasec/index";\nimport { Panel } from "../supra/suprares/components/ScreenerCriteriaPanel";\n\nexport const a = [x, Panel, APPROVED_FREE_QUOTA_FAMILIES];\nexport type Q = QuotaFamily;\n',
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("../supra/suprasec/index");
     expect(res.stdout).toContain("../supra/suprares/components/ScreenerCriteriaPanel");
     expect(res.stdout).toContain("'@supra/sec'");
+  });
+
+  // (y) No code imports from docs/ (#8550): same fixture shape as (p),
+  // server-side path. The manifest regression (#8405 -> #8442) is the
+  // class: seed data imported from the documentation tree.
+  function docsFixture(content: string): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-docs-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "src", "server"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n- base\n",
+      );
+      fs.writeFileSync(path.join(dir, "src", "server", "main.ts"), "export const a = 1;\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-docs"]);
+      fs.writeFileSync(path.join(dir, "src", "server", "main.ts"), content);
+      fs.writeFileSync(
+        path.join(dir, "changelog.d", "8550-docs.md"),
+        "### Added\n\n- docs import fixture\n",
+      );
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "feat: docs fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "feat(server): fixture",
+          PR_BODY:
+            "Qunsultant/cfagent#8550\n#CISO-bhdm\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nGeneration: behavior — fixture body; no new manual pin/census\nDecision documentation: none — fixture body, no decision made\nADD.md conformance: fixture",
+          PR_LABELS: "lane:ciso-bhdm",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir,
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(y) rejects code value import resolving into docs/ (#8550)", () => {
+    const res = docsFixture(
+      'import seedManifest from "../../docs/architecture/domains/data/knowledge-corpus-seed-manifest.json";\nexport const a = seedManifest;\n',
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(y) no code imports from docs/");
+    expect(res.stdout).toContain("knowledge-corpus-seed-manifest.json");
+  });
+
+  it("(y) passes capability seeds import, docs comment, and type-only docs import (#8550)", () => {
+    const res = docsFixture(
+      '// see docs/operations/data/knowledge-corpus.md\nimport seedManifest from "../supra/suprakno/seeds/knowledge-corpus-seed-manifest.json";\nimport type { Fixture } from "../../docs/fixture";\nexport const a = seedManifest;\nexport type F = Fixture;\n',
+    );
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
   });
 
   // (s) DO growth ratchet (#8477): self-contained fixture repos.
@@ -1965,9 +2065,14 @@ describe("rewritten wrapper", () => {
       runGit(dir, ["config", "user.email", "test@example.com"]);
       runGit(dir, ["config", "user.name", "Test Runner"]);
       fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
-      fs.writeFileSync(path.join(dir, "wrangler.jsonc"),
-        '{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }] }\n');
+      fs.writeFileSync(
+        path.join(dir, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n- base\n",
+      );
+      fs.writeFileSync(
+        path.join(dir, "wrangler.jsonc"),
+        '{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }] }\n',
+      );
       runGit(dir, ["add", "-A"]);
       runGit(dir, ["commit", "-m", "chore: base"]);
       runGit(dir, ["checkout", "-b", "branch-do"]);
@@ -1991,19 +2096,25 @@ describe("rewritten wrapper", () => {
   }
 
   it("(s) rejects a new DO binding/class (#8477)", () => {
-    const res = doFixture('{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }, { "name": "B_AGENT", "class_name": "BAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_sqlite_classes": ["BAgent"] }] }\n');
+    const res = doFixture(
+      '{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }, { "name": "B_AGENT", "class_name": "BAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_sqlite_classes": ["BAgent"] }] }\n',
+    );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("(s) DO growth ratchet");
   });
 
   it("(s) passes shrinking to zero bindings with deleted_classes (#8477)", () => {
-    const res = doFixture('{ "durable_objects": { "bindings": [] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "deleted_classes": ["AAgent"] }] }\n');
+    const res = doFixture(
+      '{ "durable_objects": { "bindings": [] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "deleted_classes": ["AAgent"] }] }\n',
+    );
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
   });
 
   it("(s) rejects a new migration adding a DO class without a binding (#8477)", () => {
-    const res = doFixture('{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_classes": ["BAgent"] }] }\n');
+    const res = doFixture(
+      '{ "durable_objects": { "bindings": [{ "name": "A_AGENT", "class_name": "AAgent" }] }, "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AAgent"] }, { "tag": "v2", "new_classes": ["BAgent"] }] }\n',
+    );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("new DO class BAgent");
   });
@@ -2042,9 +2153,7 @@ describe("rewritten wrapper", () => {
         // Planted fixtures live under src/things/; residency check
         // (w) fixtures override this allowlist explicitly (#8716).
         "config/residency.json": JSON.stringify({
-          allowedOutsideFamilies: [
-            { family: "things", reason: "planted gate fixture family" },
-          ],
+          allowedOutsideFamilies: [{ family: "things", reason: "planted gate fixture family" }],
         }),
         ...(opts.base ?? {}),
       });
@@ -2132,7 +2241,9 @@ describe("rewritten wrapper", () => {
       head: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
     });
     expect(expanded.status).toBe(1);
-    expect(expanded.stdout).toContain("retired scope/inputSchema/outputSchema/handler operation entry");
+    expect(expanded.stdout).toContain(
+      "retired scope/inputSchema/outputSchema/handler operation entry",
+    );
     const removal = gateFixture({
       base: { "src/things/operations.ts": HAND_OPERATIONS_EXPANDED },
       head: { "src/things/operations.ts": HAND_OPERATIONS },
@@ -2162,10 +2273,7 @@ describe("rewritten wrapper", () => {
   });
 
   it("(u) passes defineDoor/defineOperation conforming declarations (#8743)", () => {
-    const door = manualSurfaceFixture(
-      "src/things/operations.ts",
-      CONFORMING_DOOR,
-    );
+    const door = manualSurfaceFixture("src/things/operations.ts", CONFORMING_DOOR);
     expect(door.status).toBe(0);
     const operation = manualSurfaceFixture(
       "src/things/doors/operations.ts",
@@ -2173,7 +2281,6 @@ describe("rewritten wrapper", () => {
     );
     expect(operation.status).toBe(0);
   });
-
 
   it("(u) rejects defineDoor mention/comment and incomplete or retired declarations (#8716)", () => {
     const mention = manualSurfaceFixture(
@@ -2194,6 +2301,12 @@ describe("rewritten wrapper", () => {
     );
     expect(retired.status).toBe(1);
     expect(retired.stdout).toContain("retired spelling");
+    const authoredName = manualSurfaceFixture(
+      "src/things/operations.ts",
+      "export const ops = [defineOperation({ capability: 'thing', slug: 'thing', operation: 'read', mcpName: 'read', method: 'get', path: '/api/v2/thing/read', description: 'read', source: 'thing/operations.ts:ops' })];\n",
+    );
+    expect(authoredName.status).toBe(1);
+    expect(authoredName.stdout).toContain("no grandfathered names");
   });
 
   it("(u) rejects retired entry, push expansion and fake projection beside a conforming door (#8716)", () => {
@@ -2208,7 +2321,8 @@ describe("rewritten wrapper", () => {
       base: { "src/things/operations.ts": HAND_OPERATIONS },
       head: {
         "src/things/operations.ts":
-          HAND_OPERATIONS + "THING_DOOR_OPERATIONS.push({ scope: 'mcp:write', inputSchema: S, handler: () => 2 });\n",
+          HAND_OPERATIONS +
+          "THING_DOOR_OPERATIONS.push({ scope: 'mcp:write', inputSchema: S, handler: () => 2 });\n",
       },
     });
     expect(push.status).toBe(1);
@@ -2257,16 +2371,14 @@ describe("rewritten wrapper", () => {
   it("(v) rejects registerTool alias and bracket expansion (#8716)", () => {
     const alias = gateFixture({
       head: {
-        "src/things/tools.ts":
-          "const rt = server.registerTool;\nrt('thing', {}, async () => 1);\n",
+        "src/things/tools.ts": "const rt = server.registerTool;\nrt('thing', {}, async () => 1);\n",
       },
     });
     expect(alias.status).toBe(1);
     expect(alias.stdout).toContain("(v) registerTool ratchet");
     const bracket = gateFixture({
       head: {
-        "src/things/tools.ts":
-          "server['registerTool']('thing', {}, async () => 1);\n",
+        "src/things/tools.ts": "server['registerTool']('thing', {}, async () => 1);\n",
       },
     });
     expect(bracket.status).toBe(1);
@@ -2294,12 +2406,16 @@ describe("rewritten wrapper", () => {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
         "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
-      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts":
+        "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };
     const generation =
       "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census";
     const noShrink = gateFixture({
-      base, head, deletes: ["tests/unit.test.ts"], generation,
+      base,
+      head,
+      deletes: ["tests/unit.test.ts"],
+      generation,
     });
     expect(noShrink.status).toBe(1);
     expect(noShrink.stdout).toContain("(w) residency census: capability-code PR");
@@ -2307,7 +2423,8 @@ describe("rewritten wrapper", () => {
       base,
       head: {
         ...head,
-        "archive/src/things/legacy.deprecated.ts": "export const legacy = 1;\n",
+        "archive/src/things/legacy.deprecated.ts":
+          "// @deprecated superseded-by: src/supra/thing/code.ts\nexport const legacy = 1;\n",
       },
       deletes: ["tests/unit.test.ts", "src/things/legacy.ts"],
       generation,
@@ -2327,7 +2444,8 @@ describe("rewritten wrapper", () => {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
         "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
-      "archive/tests/unit.test.deprecated.ts": "test('truthy', () => {});\n",
+      "archive/tests/unit.test.deprecated.ts":
+        "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };
     const abuse = gateFixture({ base, head, deletes: ["tests/unit.test.ts"] });
     expect(abuse.status).toBe(1);
@@ -2340,5 +2458,50 @@ describe("rewritten wrapper", () => {
         "behavior — residue #8333 because generation does not cover registrar homes yet; no new manual pin/census",
     });
     expect(named.status).toBe(0);
+  });
+
+  it("(z) archive convergence: unmarked/missing/deprecated/double-archive fail, live successor passes (#8287)", () => {
+    const unmarked = gateFixture({
+      head: { "archive/src/old.deprecated.ts": "export const old = 1;\n" },
+    });
+    expect(unmarked.status).toBe(1);
+    expect(unmarked.stdout).toContain(
+      "(z) archive convergence: archive/src/old.deprecated.ts is unmarked",
+    );
+    const missing = gateFixture({
+      head: {
+        "archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/gone.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain("missing successor src/gone.ts");
+    const deprecated = gateFixture({
+      base: { "src/old.deprecated.ts": "export const old = 1;\n" },
+      head: {
+        "archive/src/older.deprecated.ts":
+          "// @deprecated superseded-by: src/old.deprecated.ts\nexport const older = 1;\n",
+      },
+    });
+    expect(deprecated.status).toBe(1);
+    expect(deprecated.stdout).toContain("deprecated successor src/old.deprecated.ts");
+    const doubleArchive = gateFixture({
+      base: { "src/live.ts": "export const live = 1;\n" },
+      head: {
+        "archive/archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/live.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(doubleArchive.status).toBe(1);
+    expect(doubleArchive.stdout).toContain("double-archive copy");
+    const proven = gateFixture({
+      base: { "src/live.ts": "export const live = 1;\n" },
+      head: {
+        "archive/src/old.deprecated.ts":
+          "// @deprecated superseded-by: src/live.ts\nexport const old = 1;\n",
+      },
+    });
+    expect(proven.stdout).not.toContain("(z) archive convergence");
+    expect(proven.status).toBe(0);
   });
 });

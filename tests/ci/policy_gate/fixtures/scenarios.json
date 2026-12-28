@@ -32,13 +32,8 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(w)",
-        "(w)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(w)", "(w)"]
     },
     {
       "name": "no-changelog",
@@ -46,29 +41,16 @@
         "src/x.ts": "export const y = 2;\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(d)",
-        "(w)",
-        "(w)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(d)", "(w)", "(w)"]
     },
     {
       "name": "deletion",
       "files": {},
-      "delete": [
-        "keep.ts"
-      ],
+      "delete": ["keep.ts"],
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(d)",
-        "(i)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(d)", "(i)"]
     },
     {
       "name": "pure-docs",
@@ -86,15 +68,9 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
+      "labels": ["lane:cio-aimp"],
       "title": "docs: update",
-      "expected_prefixes": [
-        "(e)",
-        "(w)",
-        "(w)"
-      ]
+      "expected_prefixes": ["(e)", "(w)", "(w)"]
     },
     {
       "name": "root-file",
@@ -103,12 +79,8 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(t)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(t)"]
     },
     {
       "name": "product-name",
@@ -117,15 +89,9 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
+      "labels": ["lane:cio-aimp"],
       "title": "[Product: cfagent] feat: x",
-      "expected_prefixes": [
-        "(x)",
-        "(w)",
-        "(w)"
-      ]
+      "expected_prefixes": ["(x)", "(w)", "(w)"]
     }
   ]
 }

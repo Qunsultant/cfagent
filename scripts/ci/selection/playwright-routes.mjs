@@ -20,7 +20,10 @@ const event = eventIdx >= 0 ? process.argv[eventIdx + 1] : "pull_request";
 let input = "";
 process.stdin.setEncoding("utf8");
 for await (const chunk of process.stdin) input += chunk;
-const changedPaths = input.split("\n").map((s) => s.trim()).filter(Boolean);
+const changedPaths = input
+  .split("\n")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 const cfg = loadPlaywrightConfig();
 const universe = routeUniverse(undefined, cfg);

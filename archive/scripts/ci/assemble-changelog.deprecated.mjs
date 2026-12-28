@@ -1,5 +1,5 @@
-// @deprecated superseded-by: scripts/ci/reporting/changelog.mjs (#8758 slice 3)
 #!/usr/bin/env node
+// @deprecated superseded-by: scripts/ci/reporting/changelog.mjs (#8758 slice 3)
 /**
  * Fold changelog.d fragments into CHANGELOG.md at release time (issue #1801).
  *

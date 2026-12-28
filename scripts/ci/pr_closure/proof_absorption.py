@@ -6,6 +6,7 @@ anything else is unabsorbed and fails closed.
 """
 from typing import Dict, List, Set, Tuple
 
+from pr_closure.parsers import is_generated_file, generated_inputs
 from pr_closure.parsers import (
     ABSORPTION_KINDS,
     is_allowance_file,
@@ -52,6 +53,7 @@ def judge_absorption(
                 # sensitive gate below; dropping them here made the
                 # #8475 absent_symbols check dead code (the entry it
                 # read never carried the field).
+                "inputs": entry.get("inputs") or [], "generator": entry.get("generator") or "",
                 "absent_symbols": [
                     str(v) for v in entry.get("absent_symbols") or []
                 ],
@@ -164,6 +166,14 @@ def judge_absorption(
                     "successor-evolved counts disagree with the bundle "
                     f"old-delta for this path ({delta})"
                 )
+        elif kind == "generated-source-proof":
+            ins = entry.get("inputs") or []
+            if not is_generated_file(path) or not generated_inputs(path) or not ins or not entry.get("generator"):
+                problem = "generated-source-proof requires mapped generated path, generator and inputs"
+            elif not all((i.get("old_blob") and i.get("old_blob")==i.get("absorbed_blob")) or i.get("via")=="untouched-by-old" for i in ins):
+                problem = "generated-source-proof input hashes unproven; fails closed"
+            elif "hunk" not in evidence.lower():
+                problem = "generated-source-proof must name hunk evidence"
         elif kind in ("obsolete-generated", "obsolete"):
             problem = (
                 "discard exception fails closed (zero approval, #8818): "

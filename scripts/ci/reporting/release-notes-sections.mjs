@@ -115,10 +115,12 @@ export function tidy(body) {
 export function renderFragments(fragments) {
   const groups = new Map();
   const ordered = [...(fragments ?? [])].sort((a, b) =>
-    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
   for (const fragment of ordered) {
-    const lines = String(fragment.content ?? "").replace(/\r\n?/g, "\n").split("\n");
+    const lines = String(fragment.content ?? "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n");
     let current = null;
     for (const raw of lines) {
       const line = raw.replace(/[ \t]+$/, "");
@@ -129,9 +131,7 @@ export function renderFragments(fragments) {
         continue;
       }
       if (!current) {
-        throw new Error(
-          `changelog fragment ${fragment.name} has no '### ' section header`
-        );
+        throw new Error(`changelog fragment ${fragment.name} has no '### ' section header`);
       }
       groups.get(current).push(line);
     }
@@ -155,7 +155,9 @@ export function renderFragments(fragments) {
 export function readFragmentDir(dir) {
   let names;
   try {
-    names = readdirSync(dir, "utf-8").filter((name) => name.endsWith(".md")).sort();
+    names = readdirSync(dir, "utf-8")
+      .filter((name) => name.endsWith(".md"))
+      .sort();
   } catch {
     return { fragments: [], skipped: [] };
   }

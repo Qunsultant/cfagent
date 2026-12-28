@@ -1,5 +1,5 @@
-// @deprecated superseded-by: scripts/ci/selection/affected-tests.mjs (#8758 slice 3)
 #!/usr/bin/env node
+// @deprecated superseded-by: scripts/ci/selection/affected-tests.mjs (#8758 slice 3)
 // Affected-test selection for CI (#8168, Venus 2026-12-22).
 //
 // Affected-only per PR. ALL full-suite fallbacks COMMENTED OUT below

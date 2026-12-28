@@ -1,0 +1,160 @@
+{
+  "checks": [
+    {
+      "id": "linked_issue",
+      "family": "body",
+      "module": "body.linked_issue",
+      "severity": "fail"
+    },
+    {
+      "id": "lane_label",
+      "family": "body",
+      "module": "body.lane_label",
+      "severity": "fail"
+    },
+    {
+      "id": "hashtag",
+      "family": "body",
+      "module": "body.hashtag",
+      "severity": "fail"
+    },
+    {
+      "id": "process_doc",
+      "family": "body",
+      "module": "body.process_doc",
+      "severity": "fail"
+    },
+    {
+      "id": "out_of_scope",
+      "family": "body",
+      "module": "body.out_of_scope",
+      "severity": "fail"
+    },
+    {
+      "id": "reuse_dependencies",
+      "family": "body",
+      "module": "body.reuse_dependencies",
+      "severity": "fail"
+    },
+    {
+      "id": "changelog",
+      "family": "changelog",
+      "module": "changelog.changelog",
+      "severity": "fail"
+    },
+    {
+      "id": "docs_scope",
+      "family": "scope",
+      "module": "scope.docs_scope",
+      "severity": "fail"
+    },
+    {
+      "id": "stale_base",
+      "family": "scope",
+      "module": "scope.stale_base",
+      "severity": "fail"
+    },
+    {
+      "id": "no_deletion",
+      "family": "scope",
+      "module": "scope.no_deletion",
+      "severity": "fail"
+    },
+    {
+      "id": "deprecation",
+      "family": "scope",
+      "module": "scope.deprecation",
+      "severity": "fail"
+    },
+    {
+      "id": "doc_sync",
+      "family": "doc_sync",
+      "module": "doc_sync.doc_sync",
+      "severity": "fail"
+    },
+    {
+      "id": "mirrored_tests",
+      "family": "census",
+      "module": "census.mirrored_tests",
+      "severity": "fail"
+    },
+    {
+      "id": "do_growth",
+      "family": "census",
+      "module": "census.do_growth",
+      "severity": "fail"
+    },
+    {
+      "id": "root_ratchet",
+      "family": "census",
+      "module": "census.root_ratchet",
+      "severity": "fail"
+    },
+    {
+      "id": "register_tool",
+      "family": "census",
+      "module": "census.register_tool",
+      "severity": "fail"
+    },
+    {
+      "id": "residency",
+      "family": "census",
+      "module": "census.residency",
+      "severity": "fail"
+    },
+    {
+      "id": "archive_convergence",
+      "family": "census",
+      "module": "census.archive_convergence",
+      "severity": "fail"
+    },
+    {
+      "id": "generation_declaration",
+      "family": "generation",
+      "module": "generation.generation_declaration",
+      "severity": "fail"
+    },
+    {
+      "id": "manual_surface",
+      "family": "generation",
+      "module": "generation.manual_surface",
+      "severity": "fail"
+    },
+    {
+      "id": "bundle_boundary",
+      "family": "boundary",
+      "module": "boundary.bundle_boundary",
+      "severity": "fail"
+    },
+    {
+      "id": "docs_imports",
+      "family": "boundary",
+      "module": "boundary.docs_imports",
+      "severity": "fail"
+    },
+    {
+      "id": "pin_discipline",
+      "family": "pin",
+      "module": "pin.pin_discipline",
+      "severity": "fail"
+    },
+    {
+      "id": "regenerate_baseline",
+      "family": "baseline",
+      "module": "baseline.regenerate_baseline",
+      "severity": "fail"
+    },
+    {
+      "id": "body-fields",
+      "family": "body",
+      "module": "body.body_fields",
+      "fields": ["RCA:", "Shapes:", "Gate:", "Proof:", "Census:"]
+    },
+    {
+      "id": "grandfather",
+      "family": "body",
+      "module": "body.body_fields",
+      "fields": ["Grandfather:"]
+    }
+  ]
+}

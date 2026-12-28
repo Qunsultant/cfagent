@@ -1,5 +1,5 @@
-// @deprecated superseded-by: scripts/ci/selection/playwright-routes.mjs (#8758 slice 3)
 #!/usr/bin/env node
+// @deprecated superseded-by: scripts/ci/selection/playwright-routes.mjs (#8758 slice 3)
 // CI selector for Playwright rendered-page tracking (#8168).
 // stdin: changed paths, one per line. --event <github event name>.
 // stdout: JSON {needed, mode, routes, related, smoke, shards,

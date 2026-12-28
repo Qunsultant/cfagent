@@ -162,13 +162,22 @@ async function main() {
       // #7793: generation is automated, never manual — stale generated
       // operation doors/client/seed/OpenAPI fail preflight by name.
       () => npm(["run", "gen:check"]),
+      // AI-DLC: validator folds into check (u), census into (r)/(i) — no parallel producer.
+      () => nodeScript("scripts/ci/validate-definitions.mjs"),
+      () => nodeScript("scripts/ci/archive-census.mjs"),
       () => npm(["run", "typecheck"]),
       () => nodeScript("scripts/ci/selection/lint-changed.mjs", ["--base", baseSha]),
       () =>
         run(
           "GitOps Policy Gate",
           process.platform === "win32" ? "python" : "python3",
-          [resolve(ROOT, "scripts/ci/policy_gate/__main__.py"), "--base", baseSha, "--head", "HEAD"],
+          [
+            resolve(ROOT, "scripts/supraops/verify/policy_gate/__main__.py"),
+            "--base",
+            baseSha,
+            "--head",
+            "HEAD",
+          ],
           {
             env: {
               ...process.env,
@@ -181,6 +190,12 @@ async function main() {
       () => npm(["run", "test:pins"]),
       () => nodeScript("scripts/ci/validate-quarantine.mjs"),
       () => npm(["run", "build"]),
+      // #8109 QA stack unmasked: preflight green means spectral (generated
+      // OpenAPI), size-limit (built dist) and mutation (scoped dry-run)
+      // actually ran; exact coded failures, no || true anywhere.
+      () => npm(["run", "qa:spectral"]),
+      () => npm(["run", "qa:size"]),
+      () => npm(["run", "qa:mutation"]),
       // #7198: the deploy dry run and the startup measurement are NOT run
       // here. CI's fast-gates job already proves the deployable Worker bundle
       // and enforces the startup size budget (baseline + 5%) on the same PR
