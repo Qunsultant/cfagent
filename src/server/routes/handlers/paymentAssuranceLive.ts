@@ -63,7 +63,7 @@ import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
   type PaymentWorkflowHost,
-} from "../../../services/paymentWorkflowSubmission";
+} from "../../../supra/supraflo/ports/paymentWorkflowSubmission";
 
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
