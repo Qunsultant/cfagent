@@ -7,13 +7,22 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
-import { handleOpenaimpMcpHttpRequest, type OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";
-import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/server/routes/handlers/workspace";
+import {
+  handleOpenaimpMcpHttpRequest,
+  type OpenaimpMcpHandlerContext,
+} from "../src/mcps/openaimp/handler";
+import {
+  handleWorkspaceRoutes,
+  resolveCanonicalWorkspacePath,
+} from "../src/server/routes/handlers/workspace";
 import { PortThink, createThinkActorPort } from "../src/actors/thinkAdapter";
 import { createActorPorts } from "../src/actors/createActorPorts";
 import { thinkWorkspaceEndpointFromPath } from "../src/actors/thinkPortMapping";
 import { formatOrderNotificationPayload, notifyOrderExecution } from "@supra/pub/delivery";
-import { STOCK_COPILOT_MCP_STEERING, buildStockCopilotSystemPrompt } from "../src/agents/prompts/stockCopilotPrompt";
+import {
+  STOCK_COPILOT_MCP_STEERING,
+  buildStockCopilotSystemPrompt,
+} from "../src/agents/prompts/stockCopilotPrompt";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 
@@ -26,16 +35,16 @@ describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP
     const syncTools = [
       "browser_inspect_page",
       "browser_screenshot",
-      "browser_scrape_tables",
-      "browser_capture_page",
-      "browser_snap_transaction",
+      "mcp_rsi_browser_scrape_tables",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_snap_transaction",
       "web_fetch",
       "web_search",
       "run_sandbox_command",
       "run_quant_backtest",
       "think_trade_validation",
       "dispatch_trading_webhook",
-      "pub_slack_transaction_snap",
+      "mcp_pub_slack_transaction_snap",
       "pub_slack_pre_trade_approval",
     ];
     for (const toolName of syncTools) {
@@ -117,7 +126,10 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
   it("lists, views raw, and downloads files from the OrchestratorAgent hostWorkspace and SQLite store", async () => {
     const sql = new MockSqlStorage();
     const hostFiles = new Map<string, string>([
-      ["/workspace/stock-copilot-enhancement-issues.md", "# Stock Copilot Enhancement Issues\n\n1. Enable browser tools\n2. Order notifications\n"],
+      [
+        "/workspace/stock-copilot-enhancement-issues.md",
+        "# Stock Copilot Enhancement Issues\n\n1. Enable browser tools\n2. Order notifications\n",
+      ],
     ]);
 
     const ctx = {
@@ -149,7 +161,15 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
 
     // 1. List files
     const listUrl = new URL("https://agent.internal/api/workspace/files");
-    const listRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(listUrl.toString(), { method: "GET" }), listUrl, listUrl.pathname, "sess-1");
+    const listRes = await handleWorkspaceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(listUrl.toString(), { method: "GET" }),
+      listUrl,
+      listUrl.pathname,
+      "sess-1",
+    );
     expect(listRes?.status).toBe(200);
     const listJson = (await listRes!.json()) as any;
     expect(listJson.ok).toBe(true);
@@ -157,7 +177,8 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     expect(listJson.files[0]).toMatchObject({
       name: "stock-copilot-enhancement-issues.md",
       path: "/workspace/stock-copilot-enhancement-issues.md",
-      downloadUrl: "/api/workspace/file?path=%2Fworkspace%2Fstock-copilot-enhancement-issues.md&download=1",
+      downloadUrl:
+        "/api/workspace/file?path=%2Fworkspace%2Fstock-copilot-enhancement-issues.md&download=1",
       viewUrl: "/api/workspace/file?path=%2Fworkspace%2Fstock-copilot-enhancement-issues.md&raw=1",
     });
 
@@ -165,7 +186,15 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     const dlUrl = new URL(
       "https://agent.internal/api/workspace/file?path=/workspace/stock-copilot-enhancement-issues.md&download=1",
     );
-    const dlRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(dlUrl.toString(), { method: "GET" }), dlUrl, dlUrl.pathname, "sess-1");
+    const dlRes = await handleWorkspaceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(dlUrl.toString(), { method: "GET" }),
+      dlUrl,
+      dlUrl.pathname,
+      "sess-1",
+    );
     expect(dlRes?.status).toBe(200);
     expect(dlRes?.headers.get("Content-Disposition")).toContain(
       'attachment; filename="stock-copilot-enhancement-issues.md"',
@@ -177,21 +206,37 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
     const rawUrl = new URL(
       "https://agent.internal/api/workspace/file?path=stock-copilot-enhancement-issues.md&raw=1",
     );
-    const rawRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(rawUrl.toString(), { method: "GET" }), rawUrl, rawUrl.pathname, "sess-1");
+    const rawRes = await handleWorkspaceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(rawUrl.toString(), { method: "GET" }),
+      rawUrl,
+      rawUrl.pathname,
+      "sess-1",
+    );
     expect(rawRes?.status).toBe(200);
     expect(rawRes?.headers.get("Content-Type")).toContain("text/plain");
     expect(await rawRes!.text()).toContain("1. Enable browser tools");
 
     // 4. Write new file via POST /api/workspace/file
     const postUrl = new URL("https://agent.internal/api/workspace/file");
-    const postRes = await handleWorkspaceRoutes(undefined, undefined, ctx, new Request(postUrl.toString(), {
+    const postRes = await handleWorkspaceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(postUrl.toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           path: "/workspace/strategies/alpha.ts",
           content: "export const alpha = 1;",
         }),
-      }), postUrl, postUrl.pathname, "sess-1");
+      }),
+      postUrl,
+      postUrl.pathname,
+      "sess-1",
+    );
     expect(postRes?.status).toBe(200);
     const postJson = (await postRes!.json()) as any;
     expect(postJson.ok).toBe(true);
@@ -200,7 +245,9 @@ describe("Issue #3896 — Authenticated Workspace File Routes (/api/workspace/fi
   });
 
   it("steers Stock Copilot to provide clickable /api/workspace/file download links instead of local cat commands", () => {
-    expect(STOCK_COPILOT_MCP_STEERING).toContain("/api/workspace/file?path=/workspace/<filename>&download=1");
+    expect(STOCK_COPILOT_MCP_STEERING).toContain(
+      "/api/workspace/file?path=/workspace/<filename>&download=1",
+    );
     expect(STOCK_COPILOT_MCP_STEERING).toContain("/api/workspace/files");
     const prompt = buildStockCopilotSystemPrompt({
       route: { agent: "search", confidence: 0.95, reason: "test" },
@@ -313,8 +360,12 @@ describe("PortThink Workspace Port & Channel Inheritance (#3491 / #3896)", () =>
   }
 
   it("matches reserved /workspace/files and /workspace/file tails under any agent prefix", () => {
-    expect(thinkWorkspaceEndpointFromPath("/agents/research-agent/inst-1/workspace/files")).toBe("files");
-    expect(thinkWorkspaceEndpointFromPath("/agents/trading-agent/inst-1/workspace/file")).toBe("file");
+    expect(thinkWorkspaceEndpointFromPath("/agents/research-agent/inst-1/workspace/files")).toBe(
+      "files",
+    );
+    expect(thinkWorkspaceEndpointFromPath("/agents/trading-agent/inst-1/workspace/file")).toBe(
+      "file",
+    );
     expect(thinkWorkspaceEndpointFromPath("/api/workspace/files")).toBe("files");
     expect(thinkWorkspaceEndpointFromPath("/api/stock-copilot/workspace/file")).toBe("file");
     expect(thinkWorkspaceEndpointFromPath("/agents/x/y/other")).toBeNull();

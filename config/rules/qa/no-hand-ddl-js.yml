@@ -5,8 +5,10 @@ message: Hand DDL string in scripts rejected (#8399) - schema only via drizzle-k
 files:
   - scripts/**/*.mjs
 ignores:
-  - scripts/ci/db-evolution.mjs
+  - scripts/data/apply-baseline.mjs
+  - scripts/data/regenerate-baseline.mjs
   - scripts/ci/baseline-idempotent.mjs
+  - scripts/ci/db-evolution.mjs
 rule:
   any:
     - kind: string

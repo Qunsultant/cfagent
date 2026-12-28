@@ -19,14 +19,7 @@ import {
   type SocialDraft,
 } from "@supra/pub";
 
-const OLD_MODULES = [
-  "publisher",
-  "liveTransport",
-  "config",
-  "delivery",
-  "tokenHealth",
-  "draft",
-];
+const OLD_MODULES = ["publisher", "liveTransport", "config", "delivery", "tokenHealth", "draft"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -135,15 +128,15 @@ describe("suprapub social channel (#7647)", () => {
     expect(descriptor.platforms).toHaveLength(5);
     // File default (environment.config.json defaults.social):
     // autonomous = threads only; x falls to approval (neither list).
-    expect(
-      descriptor.platforms.find((p) => p.platform === "threads"),
-    ).toMatchObject({ disposition: "autonomous", tokenConfigured: false });
-    expect(
-      descriptor.platforms.find((p) => p.platform === "x"),
-    ).toMatchObject({ disposition: "approval", tokenConfigured: true });
-    expect(
-      descriptor.platforms.find((p) => p.platform === "linkedin"),
-    ).toMatchObject({
+    expect(descriptor.platforms.find((p) => p.platform === "threads")).toMatchObject({
+      disposition: "autonomous",
+      tokenConfigured: false,
+    });
+    expect(descriptor.platforms.find((p) => p.platform === "x")).toMatchObject({
+      disposition: "approval",
+      tokenConfigured: true,
+    });
+    expect(descriptor.platforms.find((p) => p.platform === "linkedin")).toMatchObject({
       disposition: "approval",
       tokenConfigured: false,
       accountConfigured: false,
@@ -154,12 +147,9 @@ describe("suprapub social channel (#7647)", () => {
 
   it("door catalogue lists pub_social_channel on api + mcp (slug standard)", () => {
     const doors = supraPubDoorCatalogue().doors.filter(
-      (door) => door.name === "pub_social_channel",
+      (door) => door.name === "mcp_pub_social_channel",
     );
-    expect(doors.map((door) => door.path).sort()).toEqual([
-      "/api/v2/pub/social",
-      "/mcp/v2",
-    ]);
+    expect(doors.map((door) => door.path).sort()).toEqual(["/api/v2/pub/social", "/mcp/v2"]);
     expect(supraPubDoorCatalogue().channels).toContain("social");
   });
 });

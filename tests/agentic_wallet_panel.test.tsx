@@ -2,7 +2,7 @@
 /**
  * Issue #139: Agentic Wallet panel — the agentic wallet's first UI
  * surface (Payments tab). Before this, AgenticWalletStatus was reachable
- * only via NLQ chat, the MCP `agentic_wallet_status` tool, or a raw API
+ * only via NLQ chat, the MCP `mcp_pay_agentic_wallet_status` tool, or a raw API
  * call.
  *
  * Harness follows the established panel tests (scanner_panel.test.ts):
@@ -121,12 +121,18 @@ function installFetch(state: StubState) {
         status: "completed",
         statusUrl: "/api/jobs/job-wallet",
         responseStatus: 200,
-        result: { body: JSON.stringify(state.wallet), headers: { "content-type": "application/json" } },
+        result: {
+          body: JSON.stringify(state.wallet),
+          headers: { "content-type": "application/json" },
+        },
       });
     }
     if (url.endsWith("/api/payments/agentic/wallet")) {
       if (state.walletViaJob) {
-        return Response.json({ jobId: "job-wallet", status: "queued", statusUrl: "/api/jobs/job-wallet" }, { status: 202 });
+        return Response.json(
+          { jobId: "job-wallet", status: "queued", statusUrl: "/api/jobs/job-wallet" },
+          { status: 202 },
+        );
       }
       return Response.json(state.wallet, { status: state.walletStatus ?? 200 });
     }
@@ -145,7 +151,11 @@ function installFetch(state: StubState) {
 }
 
 function ledgerPayload(transactions: unknown[]) {
-  return { count: transactions.length, transactions, summary: { totalVolume: 0, completedCount: 0, pendingCount: 0, verifiedDidCount: 0 } };
+  return {
+    count: transactions.length,
+    transactions,
+    summary: { totalVolume: 0, completedCount: 0, pendingCount: 0, verifiedDidCount: 0 },
+  };
 }
 
 // DOM helpers ----------------------------------------------------------------
@@ -165,7 +175,9 @@ async function waitForText(text: string, timeoutMs = 6000) {
     if (container.textContent?.includes(text)) return;
     await flush(50);
   }
-  throw new Error(`Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 600)}`);
+  throw new Error(
+    `Timed out waiting for "${text}". Panel text: ${container.textContent?.slice(0, 600)}`,
+  );
 }
 
 async function renderPanel() {
@@ -227,7 +239,9 @@ describe("agenticWalletApi vs the async-job transport (issue #71 contract)", () 
 describe("wallet disclosure helpers (issue #139)", () => {
   it("walletSimulated discloses for the real payload and for missing markers, and only an explicit false opts out", () => {
     expect(walletSimulated(WALLET)).toBe(true);
-    expect(walletSimulated({ simulated: undefined as never, source: undefined as never })).toBe(true);
+    expect(walletSimulated({ simulated: undefined as never, source: undefined as never })).toBe(
+      true,
+    );
     expect(walletSimulated({ simulated: false, source: "on-chain" as never })).toBe(false);
     // A local-ledger source is simulated by definition, even against a stray false.
     expect(walletSimulated({ simulated: false, source: "local-ledger" })).toBe(true);
@@ -246,7 +260,10 @@ describe("wallet disclosure helpers (issue #139)", () => {
 
 describe("AgenticWalletPanel (issue #139)", () => {
   it("renders the full status with the Simulated disclosure attached to the balance", async () => {
-    installFetch({ wallet: WALLET, transactions: ledgerPayload([SIMULATED_ENTRY, COMPLETED_ENTRY]) });
+    installFetch({
+      wallet: WALLET,
+      transactions: ledgerPayload([SIMULATED_ENTRY, COMPLETED_ENTRY]),
+    });
     await renderPanel();
     await waitForText("$47.50");
 
@@ -268,7 +285,10 @@ describe("AgenticWalletPanel (issue #139)", () => {
   });
 
   it("renders ledger entries with per-entry statuses, counterparties and notes", async () => {
-    installFetch({ wallet: WALLET, transactions: ledgerPayload([SIMULATED_ENTRY, STRIPE_ENTRY, COMPLETED_ENTRY]) });
+    installFetch({
+      wallet: WALLET,
+      transactions: ledgerPayload([SIMULATED_ENTRY, STRIPE_ENTRY, COMPLETED_ENTRY]),
+    });
     await renderPanel();
     await waitForText("Payment ledger");
 
@@ -292,7 +312,11 @@ describe("AgenticWalletPanel (issue #139)", () => {
   });
 
   it("renders the error state — and no balance — when the wallet fetch fails", async () => {
-    installFetch({ wallet: { error: "wallet store unavailable" }, walletStatus: 500, transactions: ledgerPayload([]) });
+    installFetch({
+      wallet: { error: "wallet store unavailable" },
+      walletStatus: 500,
+      transactions: ledgerPayload([]),
+    });
     await renderPanel();
     await waitForText("Agentic wallet unavailable");
 
@@ -435,7 +459,11 @@ describe("Paid-call receipts (issue #2543)", () => {
   });
 
   it("renders the honest empty state when no receipts exist", async () => {
-    installFetch({ wallet: WALLET, transactions: ledgerPayload([]), receipts: receiptsPayload([]) });
+    installFetch({
+      wallet: WALLET,
+      transactions: ledgerPayload([]),
+      receipts: receiptsPayload([]),
+    });
     await renderPanel();
     await waitForText("No receipts recorded yet");
     expect(container.textContent).toContain("$47.50");

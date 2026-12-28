@@ -1,6 +1,6 @@
 /**
  * SupraPub failed-send retry (#7890 slice C, refs #7859,
- * parent #7579): a failed `pub_send` publishes a claim-check
+ * parent #7579): a failed `mcp_pub_send` publishes a claim-check
  * envelope through the existing MessageProducer port; the
  * consumer reads the retry payload from the SupraRec outcome
  * record the envelope references and re-invokes the send
@@ -139,9 +139,7 @@ export async function consumeDeliveryRetry(
     return "drop";
   }
   const channel =
-    payload.channel === "slack" || payload.channel === "email"
-      ? payload.channel
-      : null;
+    payload.channel === "slack" || payload.channel === "email" ? payload.channel : null;
   if (!channel) {
     deps.onDeadLetter?.(
       `delivery-retry channel "${payload.channel}" is not retryable through the send door; ` +

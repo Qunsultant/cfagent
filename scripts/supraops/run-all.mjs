@@ -9,10 +9,9 @@ for (const s of [
   "archive-census",
   "gen-check",
   "validate-definitions",
-  "db-evolution",
-  "baseline-idempotent",
+  
 ])
-  execSync(`node scripts/ci/${s}.mjs${s === "db-evolution" ? " --proof" : ""}`, {
+  execSync(`node scripts/ci/${s}.mjs`, {
     cwd: REPO_ROOT,
     stdio: "inherit",
   });
@@ -25,3 +24,6 @@ execSync(
 );
 execSync("npx syncpack lint --config config/syncpackrc.json", { cwd: REPO_ROOT, stdio: "inherit" });
 execSync("npm run qa:spectral", { cwd: REPO_ROOT, stdio: "inherit" });
+
+execSync("node scripts/data/apply-baseline.mjs --proof",{cwd:REPO_ROOT,stdio:"inherit"});
+execSync("node scripts/data/regenerate-baseline.mjs --check --base origin/main",{cwd:REPO_ROOT,stdio:"inherit"});

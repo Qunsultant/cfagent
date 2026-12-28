@@ -23,7 +23,7 @@ import {
 import { ResearchConfigPatchSchema } from "./config/researchSchemas";
 import { SettingsChangeNotificationSchema } from "./config/notificationSchemas";
 import { SupraSetSettingsFamilySchema } from "./core/settingsContract";
-import { defineOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
+import { projectOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
 
 export interface SupraSetDoorOperation {
   /** MCP tool name (set_*). */
@@ -240,7 +240,7 @@ export function supraSetDoorCatalogue(): SupraSetDoorCatalogue {
  */
 export const SUPRASET_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
   SUPRASET_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+    projectOperation({
       capability: "supraset",
       slug: "set",
       operation: op.name.replace(/^set_/, ""),

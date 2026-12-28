@@ -456,7 +456,7 @@ export async function handleWorkerScannerMcpRequest(
         payload: scanInput,
         executionWaiter,
         runner: () =>
-          executePlatformMcpTool("run_options_strategy_screen", scanInput, {
+          executePlatformMcpTool("mcp_res_run_options_strategy_screen", scanInput, {
             env,
             orm: undefined,
             sessionId: verifiedPayer,
