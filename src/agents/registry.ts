@@ -1341,7 +1341,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
     binding: "PAYMENT_WORKFLOW",
     sourceFile: "src/supra/supraflo/adapters/paymentWorkflow.ts",
     starters: [
-      "src/services/paymentWorkflowSubmission.ts seam (paid screen submissions from routes; scheduled runs via src/services/scheduledTasks.ts)",
+      "src/supra/supraflo/ports/paymentWorkflowSubmission.ts seam (paid screen submissions from routes; scheduled runs via src/services/scheduledTasks.ts)",
     ],
     role: "Per-run-request payment gate for paid screens: testnet, feature-flagged, default OFF; one charge per run-request; automatic failure compensation is a replacement-run credit; cash refunds are operator-initiated only (#2549).",
   },

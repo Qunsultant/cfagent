@@ -62,6 +62,8 @@ This doc is the one home for the ways of working: the catalogue (§§1–5), the
 
 Generation way: the proof declaration generates artifact and contract suite through the one pipeline; drift fails gen:check (#8719).
 
+Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
+
 Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27).
 
 - **Duplicate originals removal (#8758/#8887):** the enrollment generate substitute (`scripts/ci/enrollment/generate.mjs`) is the sole auto-merge workflow generator; the deleted `scripts/ci/generate-auto-merge-workflow.mjs` original and the other duplicate originals beside archive copies are removed, and client token contrast is checked with `scripts/qa/tokens/token-contrast.mjs` — one live implementation per mechanism, archive markers name successors.
@@ -1404,3 +1406,10 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 
 EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).
+
+**Addition 2026-12-28:** OrgHub dashboard contract proof is generated from
+the one dashboard template in `scripts/metrics/scorecard/render.mjs` by
+`scripts/metrics/scorecard/generate-dashboard-test.mjs`; the generated
+mirrored suite replaces the retired flat manual scorecard test, and
+regeneration is byte-stable. Dashboard readings are collected, never
+hand-copied into the template.
