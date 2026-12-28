@@ -205,7 +205,7 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
   });
 
   it("CI mode without a body file named-skips pr-preflight, never false-fails", () => {
-    const steps = loadSteps(new URL("../../../..", import.meta.url).pathname);
+    const steps = loadSteps(new URL("../../../..", 
     const ran: string[] = [];
     const result = runSteps(steps, {
       only: ["pr-preflight"],

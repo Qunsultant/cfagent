@@ -528,7 +528,7 @@ describe("REST foss routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.generated.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
 import {
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
@@ -592,7 +592,7 @@ describe("REST market-data routes", () => {
     fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "new-modes.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
 } from "../src/marketDataModes";
@@ -644,7 +644,7 @@ describe("REST market-data routes", () => {
     fs.unlinkSync(path.join(tempRepoDir, "tests", "old_modes.test.ts"));
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "unrelated.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
 
 describe("arithmetic", () => {
   it("adds two numbers", () => {
@@ -693,7 +693,7 @@ export function renamedHelper(): number {
     fs.mkdirSync(path.join(tempRepoDir, "tests", "supra", "supraivv", "component"), { recursive: true });
     fs.writeFileSync(
       path.join(tempRepoDir, "tests", "supra", "supraivv", "component", "tiny.generated.functional.small.i1.test.ts"),
-      `import { describe, it, expect } from "vitest";
+      `
 import { somethingElse } from "../src/elsewhere";
 describe("rewritten wrapper", () => {
   it("tiny alpha", () => {
@@ -1860,7 +1860,7 @@ describe("rewritten wrapper", () => {
   it("(n) passes derived invariant pins: 0/1 and source-derived size (SW-23)", () => {
     const res = pinFixture({
       "catalogue-pin.generated.static.small.i1.test.ts":
-        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
+        "import { readdirSync } from 'node:fs';\n\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
     });
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
@@ -1869,13 +1869,13 @@ describe("rewritten wrapper", () => {
   it("(n) rejects a hand-maintained expected list, passes named pin-source (SW-23)", () => {
     const bad = pinFixture({
       "things-census.generated.static.small.i1.test.ts":
-        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
+        "\n\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
     });
     expect(bad.status).toBe(1);
     expect(bad.stdout).toContain("hand-maintained");
     const good = pinFixture({
       "things-census.generated.static.small.i1.test.ts":
-        "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
+        "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\n\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
     });
     expect(good.status).toBe(0);
   });
@@ -1883,7 +1883,7 @@ describe("rewritten wrapper", () => {
   it("(n) rejects a new census suite with no derivation (SW-23)", () => {
     const res = pinFixture({
       "things-census.generated.static.small.i1.test.ts":
-        "import { expect, it } from 'vitest';\nit('census', () => { expect('a').toBe('a'); });\n",
+        "\nit('census', () => { expect('a').toBe('a'); });\n",
     });
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("no derivation");
@@ -2369,7 +2369,7 @@ describe("rewritten wrapper", () => {
     const head = {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
-        "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
+        "\nit('truthy', () => {});\nit('more', () => {});\n",
       "archive/tests/unit.test.deprecated.ts":
         "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };
@@ -2398,13 +2398,13 @@ describe("rewritten wrapper", () => {
       "config/residency.json": JSON.stringify({ allowedOutsideFamilies: [] }),
       "tests/unit.test.ts": "test('truthy', () => {});\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
-        "import { it } from 'vitest';\nit('truthy', () => {});\n",
+        "\nit('truthy', () => {});\n",
       "src/supra/thing/code.ts": "export const a = 1;\n",
     };
     const head = {
       "src/supra/thing/code.ts": "export const a = 2;\n",
       "tests/supra/thing/component/thing.generated.contract.small.i2.test.ts":
-        "import { it } from 'vitest';\nit('truthy', () => {});\nit('more', () => {});\n",
+        "\nit('truthy', () => {});\nit('more', () => {});\n",
       "archive/tests/unit.test.deprecated.ts":
         "// @deprecated superseded-by: tests/supra/thing/component/thing.generated.contract.small.i2.test.ts\ntest('truthy', () => {});\n",
     };

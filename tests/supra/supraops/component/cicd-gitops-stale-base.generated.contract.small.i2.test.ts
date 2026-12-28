@@ -364,7 +364,7 @@ describe("pr_closure stale-base + added-lines (#8878)", () => {
       successorFiles: [file],
       contents: {
         [`${file}@oldbase`]: "const retained = 1;\n",
-        [`${file}@oldhead`]: "import { Gone } from './gone';\n",
+        [`${file}@oldhead`]: "\n",
         [`${file}@mergesha`]: "const retained = 1;\nconst successorOnly = 1;\n",
         [`${file}@main`]: "const mainOnly = 3;\n",
       },

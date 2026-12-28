@@ -319,7 +319,7 @@ describe("options run history (#223)", () => {
     // itself must still call the shared history writer and log a
     // storage failure instead of swallowing it.
     expect(body).toContain("recordOptionsOrchestratorRun(");
-    const helper = readFileSync(new URL("../../../../src/services/optionsServeRecord.ts", import.meta.url), "utf-8");
+    const helper = readFileSync(new URL("../../../../src/services/optionsServeRecord.ts", 
     expect(helper).toContain("recordOptionsRun(deps.storage");
     expect(helper).toContain("Could not persist options run");
     // The route lives in the options route module.
