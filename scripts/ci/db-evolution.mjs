@@ -88,9 +88,15 @@ export function fingerprint(dbFile) {
       (r) =>
         `${r.type}|${r.name}|${r.tbl_name}|${String(r.sql ?? "")
           .replace(/\s+/g, " ")
+          .replace(/\bIF NOT EXISTS\b/gi, "")
+          .replace(/\s+/g, " ")
+          .replace(/[`"]/g, "")
           .trim()}`,
     );
-    return { hash: createHash("sha256").update(norm.join("\n")).digest("hex"), objects: norm };
+    return {
+      hash: createHash("sha256").update(norm.join("\n")).digest("hex"),
+      objects: norm,
+    };
   } finally {
     db.close();
   }
@@ -197,7 +203,11 @@ export function referenceDb(k = Infinity) {
     configPath = path.join(dir, "drizzle.config.json");
     writeFileSync(
       configPath,
-      JSON.stringify({ dialect: "sqlite", out: migDir, dbCredentials: { url: `file:${dbFile}` } }),
+      JSON.stringify({
+        dialect: "sqlite",
+        out: migDir,
+        dbCredentials: { url: `file:${dbFile}` },
+      }),
     );
   }
   migrate(dbFile, { configPath });
@@ -215,12 +225,21 @@ export function recover(dbFile) {
   const bookkeeping = CONFIG.bookkeepingTables ?? [CONFIG.journalTable];
   const userTables = tables.filter((t) => !bookkeeping.includes(t));
   if (userTables.length === 0) return { code: C.ok, action: "clean" };
-  if (journalRows.length === entries.length) {
+  if (
+    journalRows.length === entries.length &&
+    journalRows.every((r, i) => r.hash === entries[i].hash)
+  ) {
     verify(dbFile);
     return { code: C.ok, action: "current" };
   }
+  // Baseline regenerated (same tag, new hash): fall through to fingerprint
+  // adoption below — equal fingerprint adopts, differing fails closed.
   // Valid prefix journal = upgrade/partial-apply resume: tool migrate continues.
-  if (journalRows.length > 0 && journalRows.every((r, i) => r.hash === entries[i].hash))
+  if (
+    journalRows.length > 0 &&
+    journalRows.length <= entries.length &&
+    journalRows.every((r, i) => r.hash === entries[i].hash)
+  )
     return { code: C.ok, action: `resume-${journalRows.length}` };
   const ref = referenceDb();
   try {
@@ -318,6 +337,105 @@ export function proof() {
     out.push(
       `upgrade-squash ${up.code} recovered=${up.recovered} from=35 seedTable=${t} fingerprintEqual=${fingerprint(upgrade).hash === fingerprint(clean).hash}`,
     );
+
+    // Baseline regenerated under same tag: journal length equal, hash stale,
+    // schema fingerprint equal -> adopt new journal, seeded data preserved.
+    const regen = path.join(dir, "regen.sqlite");
+    copyFileSync(clean, regen);
+    const seedTable = inspect(regen).tables.find((x) => !CONFIG.bookkeepingTables.includes(x));
+    const rdb = open(regen);
+    const seedCols = rdb
+      .prepare(`PRAGMA table_info(${seedTable})`)
+      .all()
+      .filter((c) => c.notnull && c.dflt_value === null && !c.pk);
+    rdb.exec(`UPDATE ${CONFIG.journalTable} SET hash = 'stale-baseline-hash'`);
+    rdb.close();
+    const rg = evolve(regen, { backupDir: dir });
+    const after = open(regen, true);
+    const journalHash = after
+      .prepare(`SELECT hash FROM ${CONFIG.journalTable} ORDER BY id`)
+      .all()
+      .map((r) => r.hash)
+      .join(",");
+    after.close();
+    out.push(
+      `baseline-regenerated ${rg.code} recovered=${rg.recovered} fingerprintEqual=${fingerprint(regen).hash === fingerprint(clean).hash} journalAdopted=${
+        journalHash ===
+        journalEntries()
+          .map((e) => e.hash)
+          .join(",")
+      } seedTable=${seedTable} seedCols=${seedCols.length}`,
+    );
+
+    // Data preserved across adoption: seed a row in a nullable/defaulted
+    // table via a scratch table-free path — use journal-adjacent user data
+    // table created pre-adoption is divergence, so seed into an existing
+    // table with all-default columns if present; else count rows before/after.
+    const dataDb = path.join(dir, "regen-data.sqlite");
+    copyFileSync(clean, dataDb);
+    const ddb2 = open(dataDb);
+    const rowCountsBefore = inspect(dataDb)
+      .tables.filter((x) => !CONFIG.bookkeepingTables.includes(x))
+      .map((x) => `${x}:${ddb2.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`)
+      .join(",");
+    // Seed one real user row (first table; typed values for NOT NULL cols).
+    const seedT = inspect(dataDb).tables.find((x) => !CONFIG.bookkeepingTables.includes(x));
+    const cols = ddb2.prepare(`PRAGMA table_info("${seedT}")`).all();
+    const names = cols.map((c) => `"${c.name}"`).join(",");
+    const vals = cols
+      .map((c) => (/INT|REAL|NUM/i.test(c.type) ? "424242" : "'seed-8399'"))
+      .join(",");
+    ddb2.exec(`INSERT OR IGNORE INTO "${seedT}" (${names}) VALUES (${vals})`);
+    const seeded = ddb2.prepare(`SELECT COUNT(*) AS n FROM "${seedT}"`).get().n;
+    ddb2.exec(`UPDATE ${CONFIG.journalTable} SET hash = 'stale-baseline-hash'`);
+    ddb2.close();
+    const rd = evolve(dataDb, { backupDir: dir });
+    const ddb3 = open(dataDb, true);
+    const rowCountsAfter = inspect(dataDb)
+      .tables.filter((x) => !CONFIG.bookkeepingTables.includes(x))
+      .map((x) => `${x}:${ddb3.prepare(`SELECT COUNT(*) AS n FROM "${x}"`).get().n}`)
+      .join(",");
+    const seededAfter = ddb3.prepare(`SELECT COUNT(*) AS n FROM "${seedT}"`).get().n;
+    ddb3.close();
+    out.push(
+      `baseline-regenerated-data-preserved ${rd.code} recovered=${rd.recovered} rowsPreserved=${seededAfter === seeded && seeded > 0} seededTable=${seedT} seededRows=${seeded} tables=${rowCountsBefore.split(",").length}`,
+    );
+
+    // Plain vs idempotent baseline: same baseline SQL with IF NOT EXISTS
+    // stripped (plain CREATE, pre-#8920 form) vs as shipped (idempotent)
+    // must fingerprint identically — adoption equivalence, not string equality.
+    const baselineSql = readFileSync(
+      path.join(CONFIG.migrationsDir, `${journalEntries()[0].tag}.sql`),
+      "utf8",
+    );
+    const plain = path.join(dir, "plain.sqlite");
+    const idem = path.join(dir, "idem.sqlite");
+    const pdb2 = open(plain);
+    pdb2.exec(baselineSql.replace(/\bIF NOT EXISTS\b/gi, ""));
+    pdb2.close();
+    const idb = open(idem);
+    idb.exec(baselineSql);
+    idb.exec(baselineSql); // idempotent: second apply is a no-op success
+    idb.close();
+    out.push(
+      `plain-vs-idempotent fingerprintEqual=${fingerprint(plain).hash === fingerprint(idem).hash} objects=${fingerprint(idem).objects.length}`,
+    );
+
+    // Stale hash + diverged schema -> exact coded error, no adoption.
+    const staleDiv = path.join(dir, "stale-diverged.sqlite");
+    copyFileSync(clean, staleDiv);
+    const sdb = open(staleDiv);
+    sdb.exec(`UPDATE ${CONFIG.journalTable} SET hash = 'stale-baseline-hash'`);
+    sdb.exec("CREATE TABLE planted_stale_divergence (id INTEGER)");
+    sdb.close();
+    try {
+      evolve(staleDiv, { backupDir: dir });
+      out.push("stale-diverged UNEXPECTED_PASS");
+    } catch (e) {
+      out.push(
+        `stale-diverged ${e.code} namesObject=${e.message.includes("planted_stale_divergence")}`,
+      );
+    }
 
     const partial = path.join(dir, "partial.sqlite");
     copyFileSync(clean, partial);

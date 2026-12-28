@@ -30,3 +30,9 @@ export {
   operationContractArtifacts,
   operationContractDefinitions,
 } from "./operationContractDefinitions";
+export {
+  deriveSupraOneProof,
+  supraOneProofRatchetFailures,
+  type SupraOneCensus,
+  type SupraOneProof,
+} from "./supraOneProof";

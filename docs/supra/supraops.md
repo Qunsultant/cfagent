@@ -7,6 +7,21 @@ Design: [`docs/architecture/solution/supraops-solution.md`](../architecture/solu
 
 ## Capability-definition gate (#8695)
 
+## Daily generated SupraOne proof (#8719 / #8290)
+
+The daily SupraOne proof is mechanically generated in the one
+generation pipeline (#8163): `scripts/generate/generate-supraone-proof.mjs`
+(in `gen:all`/`gen:check`) consumes the existing archive census
+(`scripts/ci/archive-census.mjs`, the #8290 census layer — no
+parallel census) through the one proof component
+(`src/supra/supraops/generation/supraOneProof.ts`) and writes
+`src/generated/supraone-proof.generated.json` (ratchet counts,
+verdict, failures, delta vs prior artifact). `--json` prints every
+named gap: successor-less entries, deprecated successors, duplicate
+groups, archive-equals-live, evidence-record gaps. An unnamed
+survivor fails the proof verdict; any gap count rising vs the
+prior artifact fails `gen:check` named. No hand list, no hand pin.
+
 SupraOps CI enforces the capability definition in the one SupraHub solution baseline
 (`docs/architecture/solution/suprahub-solution.md`)
 through Policy Gate check (u): added or expanded manual
@@ -22,7 +37,6 @@ trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
-
 
 SupraOps owns delivery automation: CI/CD machinery, the
 SupraOps QA runner (`scripts/supraops/`, `qa:supraops`), and
@@ -258,13 +272,16 @@ parallel enqueue.
 5. Finish existing PRs before new work (PR-zero, owner
    directive 2026-12-25/26): every lane merges or closes its
    PRs to zero before new work. Fixes push to the same PR
-   branch; no successor PR (owner, 2026-12-26). Once that PR
+   branch — same PR by default; a successor only when same-PR
+   is genuinely impossible, named as such (§11; owner
+   correction 2026-12-26). Once that PR
    is merged, the owning lane closes its own superseded PRs individually,
    without relying on any collaborator, approver, or other lane,
    verifies no genuine loss, and verifies each stays closed.
    Superseded PRs close only on successor proof PASS.
 
 <!-- consolidated verbatim from docs/agents/supraops/README.md (archived path-mirrored) -->
+
 ## SupraOps — build, verify, deliver, release, operate, automate
 
 SupraOps is the delivery-automation capability (owner direction
@@ -288,6 +305,7 @@ docs/architecture/domains/cicd/. Plan: docs/plans/supraops-automation.md.
 Process index references this folder once. #CDO-mha7
 
 <!-- consolidated verbatim from docs/agents/supraops/build.md (archived path-mirrored) -->
+
 ## SupraOps — build
 
 Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
@@ -302,16 +320,16 @@ Moved to [`engineering-process.md`](engineering-process.md) under #7724 — proc
 
 Configure checks appropriate to the repository:
 
-| Area | Examples |
-|---|---|
-| Code quality | Formatting, linting, type checking |
-| Behavior | Unit, integration, end-to-end tests |
-| Build | Production build and packaging |
-| Security | Secret scanning, dependency and code analysis |
-| Supply chain | Lockfile integrity, artifact provenance |
-| Product | Accessibility and contract checks |
-| AI | Versioned evaluation suite |
-| Delivery | Preview/staging smoke tests and migration validation |
+| Area         | Examples                                             |
+| ------------ | ---------------------------------------------------- |
+| Code quality | Formatting, linting, type checking                   |
+| Behavior     | Unit, integration, end-to-end tests                  |
+| Build        | Production build and packaging                       |
+| Security     | Secret scanning, dependency and code analysis        |
+| Supply chain | Lockfile integrity, artifact provenance              |
+| Product      | Accessibility and contract checks                    |
+| AI           | Versioned evaluation suite                           |
+| Delivery     | Preview/staging smoke tests and migration validation |
 
 Required check names and triggering conditions must be stable and intentional.
 
@@ -386,9 +404,10 @@ If production promotion requires separate release approval, verify the pipeline 
 
 A failed required deployment remains blocking; an intentional, documented approval wait is a different state.
 
-***
+---
 
 <!-- consolidated verbatim from docs/agents/supraops/verify.md (archived path-mirrored) -->
+
 ## SupraOps — verify
 
 Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
@@ -412,9 +431,25 @@ implement.
 
 - **Ruleset (owner-side setting, §19.4).** `main` must be protected
   by a ruleset that blocks direct pushes, force pushes, and
-  deletions, requires a pull request, and requires five status checks:
+  deletions, requires a pull request, and requires seven status checks:
   Load Active Environment, Gitleaks secret scan, Test & Build (Node 22)
-  [PROD], Policy Gate, and Analyze (javascript-typescript).
+  [PROD], Policy Gate, Analyze (javascript-typescript), SupraOps QA
+  (owner 2026-12-26), and Fast gates (typecheck + build) (owner
+  2026-12-27). Bypass list empty — nobody skips. SupraOps QA executes
+  gen:check (every generator, drift fails), definition validator,
+  the one generated census baseline (archive + handDoor/duplicateHome/
+  nonResident/manualTest, rise fails, target zero), full verification,
+  Docker journeys (health + screener scanned>0), and qa:supraops.
+
+  | Required check                                    | Workflow                            |
+  | ------------------------------------------------- | ----------------------------------- |
+  | Load Active Environment                           | `.github/workflows/ci.yml`          |
+  | Test & Build (Node 22) [PROD]                     | `.github/workflows/ci.yml`          |
+  | Policy Gate                                       | `.github/workflows/policy-gate.yml` |
+  | Gitleaks secret scan                              | `.github/workflows/gitleaks.yml`    |
+  | Analyze (javascript-typescript)                   | `.github/workflows/codeql.yml`      |
+  | SupraOps QA (owner decision 2026-12-26)           | `.github/workflows/supraops-qa.yml` |
+  | Fast gates (typecheck + build) (owner 2026-12-27) | `.github/workflows/ci.yml`          |
 
   **Verified against the live ruleset 2026-11-09 (#3917).** Ruleset
   `protectmain` (id 25543527) is active with `deletion`,
@@ -429,12 +464,19 @@ implement.
   be up to date with `main` before merging — the queue rebuilds the
   merge group when `main` moves. Earlier text in this bullet claimed
   strict was false; that is superseded. Re-verify with
-  `gh api repos/<owner>/<repo>/rulesets` before relying on this. The bypass list must be empty, except for
+  `gh api repos/<owner>/<repo>/rulesets` before relying on this.
+  **Bypass final state (verified live 2026-12-26 22:58 EST):**
+  bypass list is empty — Organization admin always-allow was removed
+  by owner decision (nobody skips), SupraOps QA is the sixth required
+  check, enforcement Active; no bypass drift remains. Consequence:
+  no direct-to-main commits, workflow YAML edits via PR only. The
+  bypass list must stay empty, except for
   a documented owner emergency path: an owner bypass is permitted
   only when it files a restore issue in the same action (§18.1
   emergency exception), and the bypass is recorded in the ruleset
   audit log for review. A bypass list that silently includes the
   owner account is an enforcement hole, not an emergency path.
+
 - **Policy gate (required check).** `.github/workflows/policy-gate.yml`
   ("Policy Gate") fails any PR missing a linked issue, a §21 lane
   label, an agent hashtag, a CHANGELOG entry under
@@ -443,6 +485,30 @@ implement.
   ruleset's required checks. Treat the gate as active only after
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
+- **Required checks reality (verified live 2026-12-26).** Until
+  2026-12-26 the `protectmain` ruleset required exactly the five
+  §19.4 checks above; SupraOps QA and Fast gates (typecheck + build)
+  were NOT required and the merge queue merged with them red (proven
+  #8890, #8922, #8938). SupraOps QA was never in the §19.4 spec
+  (verified 2026-11-09, #3917) — not removed by anyone; who/when
+  questions do not arise, and the audit log is Enterprise-gated with
+  no repo trace either way. The `supraops-qa.yml` workflow comment
+  claiming the check is required for the merge queue contradicted
+  the ruleset until the decision below. SupraOps QA's value:
+  `gen:check` generated-artifact drift, definition validator,
+  archive census (successorLess), full verification, and the
+  `qa:supraops` run-all steps (architecture, format, generated
+  tests, knip). **Owner decision made 2026-12-26 22:53 EST: make
+  SupraOps QA required in `protectmain`** (sixth check, §19.4 table
+  above). Consequence, accepted with the decision: merges block
+  while any SupraOps QA step is red — no bypassing the red check
+  to land PRs meanwhile, and the empty bypass list means nobody
+  can skip it. The archive census ratchet baseline had been raised
+  519 -> 575 in #8941 when 56 `superseded-by` markers were stripped
+  from archive files; this PR restores all 56 markers and
+  regenerates the baseline at successorLess 519 (unmarked 504), so
+  the census step passes on the restored count, not a raised
+  baseline. Fast gates remains not required.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
 - **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
@@ -469,26 +535,26 @@ implement.
      once successor suites carry the coverage.
   4. `archive/` is the end state; deletion from `archive/` only via a
      Policy Gate amendment.
-  Policy Gate checks (i) and (j) enforce this mechanically: pure
-  renames pass (i) — including snapshot-published archive moves whose
-  delete-only commits pair with identical content at the mirrored
-  `archive/` path — and a deprecation marker without a superseding
-  reference fails (j). Deprecated files are frozen — no new features,
-  refactoring only to migrate consumers off them — and gain no new
-  consumers (no new imports of `*.deprecated.*` files). The earlier
-  in-place form (keep the file, mark it `@deprecated`, remove it from
-  exports/indexes) remains valid for marks already in the codebase
-  until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
-  verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
-  specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
-  directives, or comment-leading `Deprecated:` tags. Conversational prose and
-  comments casually mentioning the word "deprecated" (e.g. "fallback for
-  deprecated format") are not markers and are excluded. Genuine exceptions (removing an accidentally
-  committed secret, legal takedown) are owner emergency exceptions:
-  the gate stays red and only an owner admin bypass with an exception
-  record merges. Deletion itself needs zero consumers plus an owner
-  decision plus a gate amendment or exception, and is never part of a
-  program slice.
+     Policy Gate checks (i) and (j) enforce this mechanically: pure
+     renames pass (i) — including snapshot-published archive moves whose
+     delete-only commits pair with identical content at the mirrored
+     `archive/` path — and a deprecation marker without a superseding
+     reference fails (j). Deprecated files are frozen — no new features,
+     refactoring only to migrate consumers off them — and gain no new
+     consumers (no new imports of `*.deprecated.*` files). The earlier
+     in-place form (keep the file, mark it `@deprecated`, remove it from
+     exports/indexes) remains valid for marks already in the codebase
+     until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
+     verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
+     specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
+     directives, or comment-leading `Deprecated:` tags. Conversational prose and
+     comments casually mentioning the word "deprecated" (e.g. "fallback for
+     deprecated format") are not markers and are excluded. Genuine exceptions (removing an accidentally
+     committed secret, legal takedown) are owner emergency exceptions:
+     the gate stays red and only an owner admin bypass with an exception
+     record merges. Deletion itself needs zero consumers plus an owner
+     decision plus a gate amendment or exception, and is never part of a
+     program slice.
   - **Test-rename allowance (owner direction 2026-10-27, #1917).**
     A deleted TEST file passes check (i) when an added test file
     preserves every one of its test names — exact match, or fuzzy
@@ -551,7 +617,8 @@ implement.
   before waiting for queue admission, confirm that the checks required
   by ruleset 25543527 (`protectmain`) — Load Active Environment,
   Test & Build (Node 22) [PROD], Policy Gate, Gitleaks secret scan,
-  and Analyze (javascript-typescript) — are present and running on
+  Analyze (javascript-typescript), SupraOps QA, and Fast gates
+  (typecheck + build) — are present and running on
   the PR branch head; a head where they never register is usually a
   stale base or a merge conflict, not slow CI.
 - **Detection backstop — RETIRED (#7096).** `.github/workflows/main-audit.yml` ("Main Audit", daily + workflow_dispatch) used to check every new main commit for an associated merged PR and file an `[audit] Direct push to main detected` issue on a direct-push commit. It is DEPRECATED by rename (`.github/workflows/main-audit.yml.deprecated`, gitops §22 — never deleted): the renamed file no longer ends in `.yml`, so GitHub Actions ignores it and the workflow never runs. It was red on 27 of 27 runs since 2026-10-26 (root cause: `gh api -f` sends POST to GET-only endpoints; issue #6096), so it detected nothing — a detector that never runs is dead weight, not a safety net. The backstop is redundant anyway: the ruleset (§19.4, ruleset 25543527) blocks direct pushes to `main` at the API level (`pull_request` required, `deletion`/`non_fast_forward` blocked), so a direct push cannot land for the audit to find. The §23 process-documentation-drift detection that the second Main Audit job carried is retired with the workflow; the Policy Gate (§22) remains the enforcement — it fails any PR whose body lacks the §9 process-documentation checklist line. Deletion of the deprecated file needs the gate amendment (see the deprecation ledger).
@@ -577,6 +644,7 @@ implement.
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
 <!-- consolidated verbatim from docs/agents/supraops/deliver.md (archived path-mirrored) -->
+
 ## SupraOps — deliver
 
 Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
@@ -645,8 +713,9 @@ git fetch origin --prune
 **No routine rebase (owner, 2026-12-26).** Push fixes to the
 same PR branch. Update the branch only when a conflict, stale
 checks, or the merge queue requires it — and then merge main
-into the same branch, never rebase/force-push and never open
-a successor PR:
+into the same branch, never rebase/force-push. Same PR by
+default; a successor only when same-PR is genuinely
+impossible, named as such (§11):
 
 ```bash
 git merge origin/main
@@ -672,12 +741,14 @@ Most merge conflicts in this repository are not real disagreements. Automate the
 
 - **Fragments-first.** Policy Gate check (d) already accepts a `changelog.d/<issue>-<slug>.md` fragment as an alternative to a CHANGELOG.md entry. Prefer the fragment: no two PRs write the same file, so the CHANGELOG race disappears. A direct CHANGELOG.md entry still passes the gate, but append it at the END of Unreleased, never the top (the #1718 prepend race).
 - **Union driver, one file only.** `.gitattributes` gives CHANGELOG.md `merge=union` (both sides' added lines kept). That is correct for an append-only list and forbidden for code: never apply union, ours, or theirs to source, config, workflow, or test files, where a silent side-choice can drop a fix or weaken a gate.
-- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no successor/fresh-branch rescue. The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
+- **Resolve a PR conflict on the same PR by merging main into its branch** (owner, 2026-12-26; supersedes the rebase/fresh-branch rule from #1748). Squash is the queue default, so a resolution merge commit on the branch does not land on main. No rebase, no force-push, no frivolous successor/fresh-branch
+  rescue — same PR by default, successor only when same-PR is
+  genuinely impossible, named as such (§11). The updater bot's own update call fails on a conflicted branch rather than resolving anything; that failure is the safe behavior, not a gap to automate away.
 - **rerere, with its limit stated.** `git config rerere.enabled true` reuses a resolution you already made when the same conflict recurs across updates of a long-lived branch. The cache lives in the local clone/worktree, so it helps persistent checkouts and does almost nothing for ephemeral agent worktrees. A reused resolution is still reviewed, never blindly trusted.
 - **Agent proposes, human approves.** An agent may resolve a conflict in a commit and run the gate; the merge decision stays human. Files on the never-list (permissions, approvals, spend, evaluation criteria, production config, deploys, unauthorized financial actions) are human-only, always.
 - **Detection is automated, resolution is not.** The conflict-label workflow labels open PRs whose mergeable state turns dirty when main moves. It changes no PR content. No auto-resolution of code conflicts is authorized: no ours/theirs strategies on code, no third-party auto-resolve bots, no rebase bot.
 
-***
+---
 
 ### 9. Pull-request requirements
 
@@ -691,9 +762,11 @@ Template variants (issue #4091): the docs-only / chore shape lives in `.github/P
 
 ```markdown
 ## Agent
+
 #<agent-hashtag>
 
 ## SupraHub title fields
+
 SupraHub capability:
 Product: SupraHub
 Feature:
@@ -702,9 +775,11 @@ Use-case:
 User-journey:
 
 ## Summary
+
 What changed and why?
 
 ## Type
+
 - [ ] Bug fix (`bug`)
 - [ ] Enhancement (`enhancement`)
 - [ ] Fix (`fix`)
@@ -713,20 +788,24 @@ What changed and why?
 - [ ] Docs / Chore (no type label required)
 
 ## Linked issue
+
 OpenAIMP/cfagent#<number> (add a closing keyword only when this PR fully resolves the issue)
 
 ## Related issues
+
 Parent epic:
 Blocks / Blocked by:
 Related:
 Supersedes:
 
 ## Full report
+
 The full report for this PR — implementation, test evidence, change management, value and impact, risk, delivery, and release — lives in the linked issue's completion report (gitops §15). This PR body is a pointer, not a second record.
 
 This PR completes its linked issue in full (issue #4072: one sub-issue = one PR). If the issue's work does not fit this PR, split the issue first — do not split the work across PRs.
 
 ## Checklist
+
 - [ ] Required checks green on the current merge with `main`
 - [ ] Pins my change alters are updated in this PR (gitops §7)
 - [ ] UX changes use ui/ primitives and tokens only (docs/architecture/domains/UX/ux-architecture.md §20)
@@ -744,6 +823,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Live verification recorded through the non-cloud browser where a live surface exists, with expected-versus-actual counts where counts apply
 
 ## Pre-merge checklist — first-attempt merge
+
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
 - [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
@@ -755,30 +835,39 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Latest run per check name governs — a Cancelled run with a later Success is not a failure
 
 ## Surface checklist
+
 Surface checklist: <UX, API, MCP, chat, schedule, residencies, doors — touched with evidence or not-applicable with reason>
 
 ## Systemic check
+
 Systemic check: <existing machinery reused/enhanced; census/pin named>
 
 ## Loose-ends register
+
 Loose-ends register: <every out-of-scope item with its filed sub-issue link, or none>
 
 ## Full-stack proof
+
 Full-stack proof: <verification evidence for every touched surface>
 
 ## Live verification
+
 Live verification: <non-cloud browser production-surface evidence with expected-versus-actual counts where counts apply, or the named reason no live surface exists>
 
 ## Process documentation impact
+
 Process documentation impact: <none, or what process docs this PR changes>
 
 ## Out of scope
+
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
 ## Reuse class
+
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
 
 ## Dependencies
+
 Dependencies: <blocking #NNN (state) — what it unblocks; or none>
 ```
 
@@ -826,7 +915,7 @@ The unit of this rule is the ISSUE, not the epic (§2 rule 5: one PR per issue):
 - Stacked PRs (base on a non-main branch) register ZERO CI checks — workflows are main-scoped — and that is not a failure. A stacked PR MUST state its base, its merge order, and that its gate runs only after retargeting to main; the author retargets, re-gates, and only then is it mergeable.
 - A large-but-logical PR stays reviewable by organization, not by splitting the logical set: organize it as phase-grouped commits with a file-group map in the PR body (how the 88-file #1289 stays reviewable). §5's "reviewable in one pass" test is satisfied by commit grouping, not by breaking the set apart.
 
-***
+---
 
 ### 11. Merge policy and parallel execution
 
@@ -876,7 +965,7 @@ Queue grouping (issue #4088): the queue groups at most 5 entries per group with 
 
 **`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
-**No routine rebase (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No successor PR.
+**No routine rebase; same PR by default (owner, 2026-12-26; supersedes linear-history-by-rebase, #3816; successor wording corrected by owner 2026-12-26 22:48 EST — the 21:35 directive was over-interpreted as an absolute ban).** Push fixes to the same PR branch. Update only when a conflict, stale checks, or the merge queue requires it, by merging main into the same branch. Behind main alone is not blocked — the queue handles it. No frivolous successor PRs after PRs: a successor is allowed only when same-PR is genuinely impossible — the PR is merged/closed, branch protection blocks the commit, or the branch is contaminated beyond clean removal — and the PR body names that impossibility. Snapshot stacking or a dirty branch that can be cleaned in place is not impossibility.
 
 #### Staleness is the queue's job, not a rebase habit (#3917)
 
@@ -929,8 +1018,8 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    - Carve out the unique changes into a distinct follow-up issue and branch before closing.
 3. Only close your PR as superseded once `verify_pr_closure.py` confirms zero unmerged functional diff, carrying that verification evidence and linking the landed PR in the closure comment.
 4. Reconcile the issue from the landed PR (completion report, checklist state).
-5. **Make the retirement automatic — closing keyword *and* label, both.** GitHub
-   closes a *referenced pull request* only through a closing keyword: the
+5. **Make the retirement automatic — closing keyword _and_ label, both.** GitHub
+   closes a _referenced pull request_ only through a closing keyword: the
    superseding PR's description carries `Closes #<old PR>` (the keywords are
    `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`,
    `resolve` / `resolves` / `resolved`; `Supersedes #<old PR>` is prose and
@@ -956,7 +1045,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
 
 Never force-merge a colliding duplicate, and never leave a PR open and unexplained once its change is on `main`. Conversely, never blindly close a PR with unmerged code. A dangling PR misstates the state of the work, but a lost delta discards engineering value.
 
-***
+---
 
 ### 20. Parallel delivery
 
@@ -1029,6 +1118,7 @@ unrelated implementation does not wait for CI or post-merge verification.
   dangling-PR problem (§11).
 
 #### Merge-queue interaction (§19.5)
+
 #### Auto-merge and queue discipline (no-wait Phase 1, issue #1298)
 
 Once the merge queue is enabled (§19.5), the agent never waits for the
@@ -1048,7 +1138,6 @@ merge moment:
   in place, re-test on the updated head, confirm green checks).
 - Never enable auto-merge on a PR whose scope, acceptance, or rollback
   is not yet written up: auto-merge removes the waiting, not the review.
-
 
 - Where the merge queue is enabled, use it: it validates combinations
   (a PR against current `main` plus earlier queued PRs) instead of each
@@ -1135,9 +1224,10 @@ enforces the linked issue, lane label, agent hashtag, and changelog entry
 requirements below. Recheck the live ruleset after changing this policy;
 documentation alone does not enforce the gate.
 
-***
+---
 
 <!-- consolidated verbatim from docs/agents/supraops/release.md (archived path-mirrored) -->
+
 ## SupraOps — release
 
 Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
@@ -1273,7 +1363,7 @@ Hotfixes still require:
 
 Emergency exceptions require named human authorization and subsequent review. Agents must not declare their own emergency bypass.
 
-***
+---
 
 ### 17. Post-merge verification discipline
 
@@ -1319,6 +1409,7 @@ If CI PR events are not firing (e.g. API-created PRs), the agent MAY merge after
 The 2026-10-22 incident is the reason this is mandatory: API merges on stale local trees landed on top of an already-red `main`, and the red state was only discovered when a human shared the CI run links. "Post-merge verification is more important" without a required check step did not prevent it.
 
 <!-- consolidated verbatim from docs/agents/supraops/operate.md (archived path-mirrored) -->
+
 ## SupraOps — operate
 
 Moved from docs/agents/gitops.md (owner direction 2026-12-21). Capability: README.md in this folder. #CDO-mha7
@@ -1347,7 +1438,7 @@ Agents MUST NOT:
 
 Workflow changes are security-sensitive and require appropriate review.
 
-***
+---
 
 ### 14. Collaboration and exception handling
 
@@ -1400,6 +1491,7 @@ not just visible in prose.
 Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
 <!-- consolidated verbatim from docs/agents/supraops/automate.md (archived path-mirrored) -->
+
 ## SupraOps — automate
 
 Section document. Existing content moves from docs/agents/gitops.md
@@ -1411,6 +1503,7 @@ shrink-pin baselines from current tree (consumer files, live DO
 adapters) — one command instead of manual census. #CDO-mha7
 
 <!-- consolidated verbatim from docs/plans/supraops-automation.md (archived path-mirrored) -->
+
 ## SupraOps automation plan — full automation of GitOps and CI/CD
 
 Owner direction 2026-12-21. Capability: SupraOps
@@ -1512,12 +1605,12 @@ idempotent marker comment naming missing files/reasons; verifier
 or API error fails closed to reopen/block. The standalone
 `scripts/ci/closed_pr_sweep.py` is retired into the package
 (script census -1, no new standalone script).
-     The `superseded` label (name externalized in
-     `config/ci/pr-closure.json` labels) is predecessor-only,
-     applied by the close door after successor merge + proof PASS;
-     a successor/survivor declaring `Supersedes #<old>` must not
-     carry it — the open/edit guard and hourly sweep remove and
-     report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
+The `superseded` label (name externalized in
+`config/ci/pr-closure.json` labels) is predecessor-only,
+applied by the close door after successor merge + proof PASS;
+a successor/survivor declaring `Supersedes #<old>` must not
+carry it — the open/edit guard and hourly sweep remove and
+report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
 Doc-sync one owning capability (owner 2026-12-26): PR declares
 one `Owning capability: supraX`; owning capability+plan+solution
 docs in diff with distinct content, way only if rule changed, or
@@ -1540,7 +1633,7 @@ SupraOps enforces vendor/cloud/technology-agnostic, cloud/API/AI/MCP/service/obs
 
 Persistent DB, evolving forever, never recreated, never journal-mismatch fatal.
 Schema changes only via `drizzle-kit generate` (expand-contract: add nullable/backfill in seeding/contract later; merged migrations immutable, hash-verified). Apply only via `drizzle-kit migrate`. No hand SQL, no custom migration engine, no comment-only migrations (drizzle-kit exits 1 on zero statements — RCA of the Dec 26 Docker fatal, 0012).
-Mechanism `scripts/ci/db-evolution.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
+Mechanism `scripts/data/apply-baseline.mjs` + `config/db-evolution.json`: backup (VACUUM INTO + integrity_check) before migrate, restore = rollback on any failure; empty/short journal with existing tables recovers by schema-fingerprint equality against a tool-built reference DB and adopts the tool journal, else `DB_EVOLUTION_SCHEMA_DIVERGED` naming differing objects; valid prefix journal resumes upgrade. Exact coded errors: DB_EVOLUTION_MIGRATE_FAILED / _SCHEMA_DIVERGED / _JOURNAL_MISMATCH / _MIGRATION_IMMUTABLE_VIOLATION / _BACKUP_FAILED / _RESTORE_FAILED.
 CI proof every PR (`qa:db-evolution` in SupraOps QA): clean install, upgrade from old journal, partial-failure empty-journal recovery, planted divergence fails coded, backup/restore fingerprint equal.
 Baseline squash (#8399): 24 pre-baseline migrations folded mechanically in journal order into one baseline `20261226214246_baseline_8399.sql`, zero old migration/snapshot files; journal+snapshot drizzle-kit generated (schema-only generated baseline dropped 10 tables, 259 vs 249, rejected). Clean fingerprint equals pre-squash; existing DB upgrade adopts baseline journal by fingerprint equality, data preserved; future `drizzle-kit generate` reports no schema changes.
 Architectural enforcement (#8399): ast-grep rules `config/rules/qa/no-comment-only-migration.yml` (anchored full-text regex; ast-grep has no SQL grammar, `.sql` mapped in `config/sgconfig.yml` only as root container), `no-hand-ddl{,-js}`, `no-migration-sql-import`, `no-drizzle-kit-import{,-js}` — planted violations fail, real tree passes; one named legacy exception (#8485 lift) shrink-on-retirement. dependency-cruiser `only-db-evolution-drizzle-kit` + `no-hand-migration-imports` (only generated `migrations/index.ts` imports migration SQL/journal). fast-check property test `db-evolution-migrations.property` proves every journal prefix non-empty/sequential/unique and journal exactly covers SQL files. Full CFO QA stack proof: spectral, syncpack, size-limit, stryker, knip, jscpd, prettier, fast-check, ast-grep, dependency-cruiser.
@@ -1557,9 +1650,10 @@ Historical-lines absorption (#8900): after stale-base, `bundle_mechanical` also 
 
 Baseline is
 final-schema idempotent DDL, regenerated each PR
-(`scripts/ci/baseline-idempotent.mjs --regenerate`); CI gate
+(`scripts/data/regenerate-baseline.mjs --regenerate`); CI gate
 `qa:baseline-idempotent` fails `BASELINE_NOT_IDEMPOTENT`,
 `BASELINE_ACCUMULATED_MIGRATIONS`, `BASELINE_REGEN_REQUIRED`.
+
 ## QA stack unmasked (#8109)
 
 No QA command masks failure (`|| true` is banned in `qa:*` scripts).

@@ -666,7 +666,11 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
           entry.baseContent,
           new Map(entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent])),
         );
-      if (!renamePairedOld.has(del) && !archivePaired) deleteOnlyCommits++;
+      // Path already absent at PR base (main deleted it too): the
+      // branch delete commit removes nothing from the PR diff, so it
+      // is not an unpaired batched-rename delete (#8947).
+      const absentAtBase = show(base, del, cwd) == null;
+      if (!renamePairedOld.has(del) && !archivePaired && !absentAtBase) deleteOnlyCommits++;
     }
   }
   let docSyncMap = null;

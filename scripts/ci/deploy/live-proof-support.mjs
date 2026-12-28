@@ -7,18 +7,71 @@
  * a base URL or network; zero journeys or an unknown suite fails
  * closed named. --suite is an alias of --suites.
  */
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const LIVE_PROOF_SUITES = ["api", "mcp", "ux"];
-export const DRY_RUN_SUITES = [...LIVE_PROOF_SUITES, "journeys"];
+export const LIVE_PROOF_SUITES = ["docker", "api", "mcp", "ux", "journeys"];
+export const DRY_RUN_SUITES = LIVE_PROOF_SUITES;
+export const LIVE_PROOF_CODES = {
+  selection: "LIVE_PROOF_SUITE_SELECTION_INVALID",
+  journeyDiscovery: "LIVE_PROOF_JOURNEY_DISCOVERY_FAILED",
+  journeyRunner: "LIVE_PROOF_JOURNEY_RUNNER_MISSING",
+  journeyFailed: "LIVE_PROOF_JOURNEY_FAILED",
+  dockerHealth: "LIVE_PROOF_DOCKER_HEALTH_FAILED",
+};
 
-/** Journey specs discovered from the repo (derived, never a hand list). */
-export function discoverJourneys(root = process.cwd()) {
-  return readdirSync(join(root, "e2e"), { withFileTypes: true })
+/**
+ * Journey specs discovered from e2e/journeys (derived, never a hand
+ * registry, #8800). Each spec declares journeyMeta {id,surface,
+ * classification i1|i2|i3}; filename stem must equal id. Duplicate,
+ * missing meta, unclassified, empty/missing dir fail closed coded.
+ */
+export function discoverJourneys(root = process.cwd(), journeyDir = "e2e/journeys") {
+  let entries;
+  try {
+    entries = readdirSync(join(root, journeyDir), { withFileTypes: true });
+  } catch {
+    return {
+      journeys: [],
+      failures: [`${LIVE_PROOF_CODES.journeyDiscovery}: journey directory missing: ${journeyDir}`],
+    };
+  }
+  const files = entries
     .filter((e) => e.isFile() && e.name.endsWith(".spec.ts"))
-    .map((e) => `e2e/${e.name}`)
+    .map((e) => e.name)
     .sort();
+  const journeys = [];
+  const failures = [];
+  const seen = new Map();
+  if (files.length === 0)
+    failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: no journeys discovered in ${journeyDir}`);
+  for (const file of files) {
+    const text = readFileSync(join(root, journeyDir, file), "utf8");
+    const meta = text.match(
+      /export const journeyMeta\s*=\s*\{[^}]*id:\s*"([^"]+)"[^}]*surface:\s*"([^"]+)"[^}]*classification:\s*"(i[123])"/s,
+    );
+    if (!meta) {
+      failures.push(
+        `${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: missing/unclassified journeyMeta`,
+      );
+      continue;
+    }
+    const [, id, surface, classification] = meta;
+    if (file !== `${id}.spec.ts`)
+      failures.push(
+        `${LIVE_PROOF_CODES.journeyDiscovery}: ${file}: filename stem != journey id ${id}`,
+      );
+    if (seen.has(id))
+      failures.push(`${LIVE_PROOF_CODES.journeyDiscovery}: duplicate journey id ${id}`);
+    seen.set(id, file);
+    journeys.push({
+      id,
+      surface,
+      classification,
+      file: `${journeyDir}/${file}`,
+    });
+  }
+  return { journeys, failures };
 }
 
 /** Dry-run plan: selection validation + journey discovery, no network. */
@@ -38,17 +91,14 @@ export function dryRunPlan({ suites = [], root = process.cwd() } = {}) {
   }
   let journeys = [];
   if (selected.includes("journeys")) {
-    try {
-      journeys = discoverJourneys(root);
-    } catch {
-      journeys = [];
-    }
-    if (journeys.length === 0) {
+    const found = discoverJourneys(root);
+    journeys = found.journeys.map((j) => j.file);
+    if (found.failures.length > 0 || journeys.length === 0) {
       return {
         ok: false,
         suites: selected,
         journeys,
-        detail: "no journey specs discovered under e2e/*.spec.ts",
+        detail: found.failures.join("; ") || "no journeys",
       };
     }
   }
@@ -70,7 +120,6 @@ export function parseArgs(argv) {
   return args;
 }
 
-
 export function formatFailureIssue(evidence) {
   const failed = evidence.checks.filter((c) => !c.pass);
   const lines = [
@@ -84,4 +133,3 @@ export function formatFailureIssue(evidence) {
   ];
   return lines.join("\n");
 }
-
