@@ -169,8 +169,7 @@ failure files the deduped issue and fails the job).
 - **Enrollment verdict is required-by-name (#8168).** Enrollment and the draft ready-flip judge only `config/ci/enrollment.json` `requiredChecks` on the head rollup, via the one mechanism `scripts/ci/enrollment/verdict.mjs` (config + script read from the default branch, never PR code). Advisory checks — Playwright rendered-page shards, coverage, auto-merge's own checks — are excluded: failing, pending or cancelled advisory never blocks a PR whose required checks are green (the #8335 regression after the #8277 advisory aggregator, when the whole-rollup verdict still vetoed enrollment). A required name missing from the rollup, or an empty `requiredChecks`, fails closed (MISSING, never enroll); duplicate runs of a required name keep the #4501 rule (SUCCESS wins, cancelled never decides alone). Proof: `tests/enrollment_required_by_name_8168.test.ts`.
 - **Required checks in the queue.** Each gate workflow handles
   `merge_group`, so the exact tree that lands is the tree CI proved.
-- **Bypass.** Organization admin is on the protectmain bypass list
-  (emergency path). A bypass merge uses the ruleset's allowed method.
+- **Bypass.** Bypass list empty (owner 2026-12-26) — nobody skips, Organization admin included.
 - **Flip executed (REBASE → SQUASH default, REBASE allowed), 2026-12-15 (#7712).** Ruleset allowed methods Rebase+Squash, queue Squash (verified merging PR #7752); config `mergeMethod: "SQUASH"`, `allowedMergeMethods: [SQUASH, REBASE]`, `branchUpdateMode: "queue"`. Observe enrollment rate, `merge_group` CI, squash bodies carrying §9 lines + `Fixes #N`.
 - **Rollback** is the same window in reverse: settings back, config values
   back (`mergeMethod: "REBASE"`, `branchUpdateMode: "rebase-required"`).
@@ -178,7 +177,7 @@ failure files the deduped issue and fails the job).
 
 ## Required checks vs ruleset protectmain
 
-Ruleset `protectmain` requires five checks. Required-check identity is
+Ruleset `protectmain` requires seven checks (SupraOps QA added owner 2026-12-26; Fast gates (typecheck + build) added owner 2026-12-27). Required-check identity is
 (workflow, job name): renaming a gate job breaks the ruleset match, which
 is why the four gates stay four workflows and #7712 renames no job.
 
@@ -189,9 +188,11 @@ is why the four gates stay four workflows and #7712 renames no job.
 | Policy Gate                     | `policy-gate.yml`  | `policy-gate`      |
 | Gitleaks secret scan            | `gitleaks.yml`     | `gitleaks`         |
 | Analyze (javascript-typescript) | `codeql.yml`       | `analyze`          |
+| SupraOps QA                     | `supraops-qa.yml`  | `supraops-qa`      |
+| Fast gates (typecheck + build)  | `ci.yml`           | `fast-gates`       |
 
 The census pin parses the job `name:` fields of the four gate workflows and
-asserts these five names match, so a job rename fails CI in the PR that
+asserts these names match, so a job rename fails CI in the PR that
 causes it instead of silently un-gating merges. Any future gate
 consolidation must edit the ruleset's required-checks list in the same
 drained-queue window.
@@ -611,11 +612,16 @@ Historical-lines absorption (#8900): `bundle_mechanical` proves `main-absorbed` 
 
 PR closure watchdog harvest self-close (#8866): `scripts/ci/pr_closure/workflow_watchdog.py` `_harvest` verifies merged successor + open `Harvested:`/`Residue:` issue; structured refs parse via `--parse-harvest-refs`.
 
+Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equity not Stock); Policy Gate capability-definition pointers cite `docs/architecture/solution/suprahub-solution.md`, AIS archived #8812.
+
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
 - Generator machinery (#8157): the operation generator scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
-  Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equity not Stock); Policy Gate capability-definition pointers cite `docs/architecture/solution/suprahub-solution.md`, AIS archived #8812.
+
+SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
 DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated under same tag (journal length equal, hash stale) adopts journal on schema fingerprint equality (normalized quoting/`IF NOT EXISTS`), backup first, data preserved; differing fingerprint fails closed naming objects. Proof cases: baseline-regenerated, baseline-regenerated-data-preserved, plain-vs-idempotent, stale-diverged.
+
+- Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).

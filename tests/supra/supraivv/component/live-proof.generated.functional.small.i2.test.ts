@@ -9,15 +9,22 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs harness, no type declarations
-import { formatFailureIssue, runLiveProof } from "../../../../scripts/ci/deploy/live-proof.mjs";
+import {
+  formatFailureIssue,
+  runLiveProof,
+} from "../../../../scripts/ci/deploy/live-proof.mjs";
 
 function fakeFetch(catalogTools: string[], callableTools: string[]) {
   return async (url: string, init: { method?: string; body?: string } = {}) => {
     const path = new URL(url).pathname;
     const json = (body: unknown, status = 200) =>
-      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
     if (path === "/") return new Response("<html>app</html>", { status: 200 });
-    if (path === "/api/v2/docs") return new Response("<html>scalar</html>", { status: 200 });
+    if (path === "/api/v2/docs")
+      return new Response("<html>scalar</html>", { status: 200 });
     if (path === "/api/v2/openapi.json") {
       return json({
         paths: { "/api/v2/mcp/catalog": { get: {} } },
@@ -33,9 +40,14 @@ function fakeFetch(catalogTools: string[], callableTools: string[]) {
     }
     if (path === "/mcp/v2") {
       const method = JSON.parse(init.body ?? "{}").method;
-      if (method === "tools/list") return json({ result: { tools: callableTools.map((name) => ({ name })) } });
-      if (method === "resources/list") return json({ result: { resources: [{ uri: "supra://one" }] } });
-      if (method === "prompts/list") return json({ result: { prompts: [{ name: "prompt-one" }] } });
+      if (method === "tools/list")
+        return json({
+          result: { tools: callableTools.map((name) => ({ name })) },
+        });
+      if (method === "resources/list")
+        return json({ result: { resources: [{ uri: "supra://one" }] } });
+      if (method === "prompts/list")
+        return json({ result: { prompts: [{ name: "prompt-one" }] } });
     }
     return json({ error: "not found" }, 404);
   };
@@ -47,9 +59,15 @@ describe("IVV live proof harness (#8614)", () => {
       baseUrl: "http://localhost:8787",
       fetchImpl: fakeFetch(["a", "b"], ["b", "a"]),
       token: "test-token",
+      suites: ["api", "mcp", "ux"],
     });
     expect(evidence.verdict).toBe("pass");
-    expect(evidence.counts).toMatchObject({ tools: 2, callableTools: 2, resources: 1, prompts: 1 });
+    expect(evidence.counts).toMatchObject({
+      tools: 2,
+      callableTools: 2,
+      resources: 1,
+      prompts: 1,
+    });
     expect(evidence.checks.every((c: { pass: boolean }) => c.pass)).toBe(true);
   });
 
@@ -58,6 +76,7 @@ describe("IVV live proof harness (#8614)", () => {
       baseUrl: "http://localhost:8787",
       fetchImpl: fakeFetch(["a", "ghost"], ["a"]),
       token: "test-token",
+      suites: ["api", "mcp", "ux"],
     });
     expect(evidence.verdict).toBe("fail");
     const issue = formatFailureIssue(evidence);
@@ -75,11 +94,13 @@ describe("IVV live proof harness (#8614)", () => {
     expect(evidence.verdict).toBe("pass");
     expect(evidence.suites).toEqual(["mcp"]);
     expect(evidence.checks.length).toBeGreaterThan(0);
-    expect(evidence.checks.every((c: { suite: string }) => c.suite === "mcp")).toBe(true);
+    expect(
+      evidence.checks.every((c: { suite: string }) => c.suite === "mcp"),
+    ).toBe(true);
   });
 
   it("fails closed on unknown or empty suite selection (#8744)", async () => {
-    for (const suites of [["journeys"], []]) {
+    for (const suites of [["nope"], []]) {
       const evidence = await runLiveProof({
         baseUrl: "http://localhost:8787",
         fetchImpl: fakeFetch(["a"], ["a"]),
@@ -88,7 +109,10 @@ describe("IVV live proof harness (#8614)", () => {
       });
       expect(evidence.verdict).toBe("fail");
       expect(evidence.checks).toHaveLength(1);
-      expect(evidence.checks[0]).toMatchObject({ suite: "selection", pass: false });
+      expect(evidence.checks[0]).toMatchObject({
+        suite: "selection",
+        pass: false,
+      });
     }
   });
 
@@ -96,9 +120,13 @@ describe("IVV live proof harness (#8614)", () => {
     const evidence = await runLiveProof({
       baseUrl: "http://localhost:8787",
       fetchImpl: fakeFetch(["a"], ["a"]),
+      suites: ["api", "mcp", "ux"],
     });
     expect(evidence.verdict).toBe("fail");
-    expect(evidence.checks.at(-1)).toMatchObject({ pass: false, actual: "no credential supplied" });
+    expect(evidence.checks.at(-1)).toMatchObject({
+      pass: false,
+      actual: "no credential supplied",
+    });
   });
 });
 
@@ -155,17 +183,17 @@ describe("gitops SupraHub title governance (#7017)", () => {
     expect(gitops).toContain("Use-case:");
     expect(gitops).toContain("User-journey:");
     expect(gitops).toContain(
-      "SupraStack capabilities for this use-case and user-journey"
+      "SupraStack capabilities for this use-case and user-journey",
     );
     expect(gitops).toContain("built/optimized/retired");
   });
 
   it("requires systematic, systemic, platform-wide, full-stack delivery with no loose ends", () => {
     expect(gitops).toContain(
-      "systematic, systemic, platform-wide, full-stack, and with no loose ends"
+      "systematic, systemic, platform-wide, full-stack, and with no loose ends",
     );
     expect(gitops).toContain(
-      "defined and implemented once and only once and reused without duplication"
+      "defined and implemented once and only once and reused without duplication",
     );
     expect(gitops).toContain("Surface checklist");
     expect(gitops).toContain("Systemic check");
@@ -175,11 +203,9 @@ describe("gitops SupraHub title governance (#7017)", () => {
 
   it("blocks §15 PASS while loose ends lack filed sub-issues", () => {
     expect(gitops).toContain(
-      "§15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link"
+      "§15 cannot be posted as PASS while any out-of-scope item lacks a filed sub-issue link",
     );
-    expect(gitops).toContain(
-      "Use-case and user-journey capability actuals"
-    );
+    expect(gitops).toContain("Use-case and user-journey capability actuals");
     expect(gitops).toContain("Loose-ends register actuals");
   });
 
@@ -187,7 +213,7 @@ describe("gitops SupraHub title governance (#7017)", () => {
     expect(gitops).toContain("non-cloud browser");
     expect(gitops).toContain("expected-versus-actual counts");
     expect(gitops).toContain(
-      "cloud-browser or unit-only verification does not satisfy"
+      "cloud-browser or unit-only verification does not satisfy",
     );
   });
 
@@ -201,13 +227,13 @@ describe("gitops SupraHub title governance (#7017)", () => {
       expect(template).toContain("Use-case:");
       expect(template).toContain("User-journey:");
       expect(template).toContain(
-        "SupraStack capabilities for this use-case and user-journey"
+        "SupraStack capabilities for this use-case and user-journey",
       );
       expect(template).toContain("Surface checklist");
       expect(template).toContain("Systemic check");
       expect(template).toContain("Loose-ends register");
       expect(template).toContain(
-        "Use-case and user-journey capability actuals"
+        "Use-case and user-journey capability actuals",
       );
     }
   });
@@ -248,7 +274,7 @@ describe("gitops SupraHub title governance (#7017)", () => {
     expect(gitops).toContain("docs/supra/suprahub.md");
     expect(gitops).toContain("SupraHub conformance");
     expect(gitops).toContain(
-      "Every change MUST conform to `docs/supra/suprahub.md`"
+      "Every change MUST conform to `docs/supra/suprahub.md`",
     );
     expect(gitops).toContain("no existing implementation is duplicated");
     expect(gitops).toContain("tests/suprahub_conformance_7111.test.ts");
@@ -269,7 +295,10 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain .mjs CI script, no types
-import { staleBaseVerdict, formatPinImpact } from "../../../../scripts/ci/preflight.mjs";
+import {
+  staleBaseVerdict,
+  formatPinImpact,
+} from "../../../../scripts/ci/preflight.mjs";
 // @ts-expect-error plain .mjs CI script, no types
 import { pinImpact } from "../../../../scripts/ci/select-affected-tests.mjs";
 
@@ -285,16 +314,28 @@ describe("stale-base check", () => {
 describe("pin impact preview", () => {
   const root = mkdtempSync(join(tmpdir(), "preflight-7748-"));
   mkdirSync(join(root, "config"), { recursive: true });
-  writeFileSync(join(root, "config/pin-registry.json"), JSON.stringify({
-    entries: [
-      { test: "tests/a_pin.test.ts", triggers: ["src/security", "docs/supra/supraway.md"] },
-      { test: "tests/b_census.test.ts", triggers: ["src/client"] },
-    ],
-  }));
+  writeFileSync(
+    join(root, "config/pin-registry.json"),
+    JSON.stringify({
+      entries: [
+        {
+          test: "tests/a_pin.test.ts",
+          triggers: ["src/security", "docs/supra/supraway.md"],
+        },
+        { test: "tests/b_census.test.ts", triggers: ["src/client"] },
+      ],
+    }),
+  );
   it("maps changed paths to triggered pin suites with matched triggers", () => {
-    const hits = pinImpact(["src/security/auth.ts", "docs/supra/supraway.md"], root);
+    const hits = pinImpact(
+      ["src/security/auth.ts", "docs/supra/supraway.md"],
+      root,
+    );
     expect(hits).toEqual([
-      { test: "tests/a_pin.test.ts", triggers: ["src/security", "docs/supra/supraway.md"] },
+      {
+        test: "tests/a_pin.test.ts",
+        triggers: ["src/security", "docs/supra/supraway.md"],
+      },
     ]);
     expect(formatPinImpact(hits)).toContain("tests/a_pin.test.ts");
   });

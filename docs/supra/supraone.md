@@ -1068,3 +1068,7 @@ Agents cannot approve their own exceptions.
 
 
 #CAIO-quns — #8297
+
+## Daily generated SupraOne proof (#8719 / #8290)
+
+Operating model: the unnamed-survivor verdict is generated daily; a deprecated label alone never satisfies the proof (#8719).

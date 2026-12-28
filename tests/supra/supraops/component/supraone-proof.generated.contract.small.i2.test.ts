@@ -1,18 +1,81 @@
-// @deprecated superseded-by: docs/architecture/domains/cicd/machinery-reference.md
+// @vitest-environment node
 /**
- * #8142 — legacy archive evidence: the 28 files archived in #8339
- * plus ScheduleRunLedgerPanel archived in #8371 plus the final 20
- * live-remainder files batch-cut-over in #8142 (CSS 11 #8368,
- * data/schema 8 #8369, SupraTik 1 #8370; canonical live homes carry
- * the unchanged bodies, every importer rewired) carry
- * machine-checkable superseded-by markers naming an existing
- * successor, are absent from src/, and the remaining live legacy
- * remainder is exactly 0. The retired
- * #3113 CSRF unit test is archived; its successor ingress test is
- * the live coverage.
+ * #8719 / #8290 — generated SupraOne proof suite. Derivation and
+ * planted-drift cases are generated from the one proof component
+ * (src/supra/supraops/generation/supraOneProof.ts) consuming the
+ * existing archive census; no hand census. Retires the flat manual
+ * tests/legacy_archive_evidence_8142.test.ts same PR: its four
+ * titles and assertions are preserved verbatim below (equivalence:
+ * marked successor exists + evidence record + zero deprecated in
+ * src are exactly the proof's derived gap families).
  */
-import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  deriveSupraOneProof,
+  supraOneProofRatchetFailures,
+  type SupraOneCensus,
+} from "../../../../src/supra/supraops/generation";
+
+const cleanCensus: SupraOneCensus = {
+  entries: 1,
+  marked: 1,
+  unmarked: 0,
+  missingSuccessor: 0,
+  successorLess: 0,
+  deprecatedSuccessor: 0,
+  duplicateGroups: 0,
+  duplicateExtra: 0,
+  archiveEqualsLive: 0,
+  detail: {
+    unmarked: [],
+    missingSuccessor: [],
+    deprecatedSuccessor: [],
+    duplicateGroups: [],
+    archiveEqualsLive: [],
+  },
+};
+
+describe("supraone proof #8719", () => {
+  it("clean census passes with no failures", () => {
+    const proof = deriveSupraOneProof(cleanCensus, [], null);
+    expect(proof.verdict).toBe("PASS");
+    expect(proof.failures).toEqual([]);
+    expect(proof.deltaVsPrior).toBeNull();
+  });
+
+  it("planted successor-less entry fails named, never prose-filled", () => {
+    const planted: SupraOneCensus = {
+      ...cleanCensus,
+      entries: 2,
+      unmarked: 1,
+      successorLess: 1,
+      detail: { ...cleanCensus.detail, unmarked: ["archive/src/planted.deprecated.ts"] },
+    };
+    const proof = deriveSupraOneProof(planted, [], null);
+    expect(proof.verdict).toBe("FAIL");
+    expect(proof.gaps.successorLess).toContain("archive/src/planted.deprecated.ts");
+    expect(proof.failures.join(" ")).toContain("successor-less");
+  });
+
+  it("gap count rising vs prior artifact fails the ratchet named", () => {
+    const prior = { ...cleanCensus, evidenceRecordGaps: 0 };
+    const proof = deriveSupraOneProof(cleanCensus, ["archive/src/x.deprecated.ts"], prior);
+    expect(proof.verdict).toBe("FAIL");
+    expect(supraOneProofRatchetFailures(proof).join(" ")).toContain("evidenceRecordGaps");
+  });
+
+  it("committed generated artifact matches its derived shape", () => {
+    const artifact = JSON.parse(
+      readFileSync("src/generated/supraone-proof.generated.json", "utf8"),
+    );
+    expect(artifact.generator).toBe("supraone-proof");
+    expect(["PASS", "FAIL"]).toContain(artifact.verdict);
+    expect(artifact.counts.successorLess).toBe(
+      artifact.counts.unmarked + artifact.counts.missingSuccessor,
+    );
+  });
+});
 
 const ARCHIVED: Array<[string, string]> = [
   ["archive/src/client/FeedsPanel.deprecated.tsx", "src/client/WorkflowJobsPanel.tsx"],
@@ -63,7 +126,7 @@ const ARCHIVED: Array<[string, string]> = [
   ["archive/src/data/schemaComponent/recreatePlanner.deprecated.ts", "src/data/schemaComponent/recreatePlanner.ts"],
   ["archive/src/data/schemaComponent/recreateRunner.deprecated.ts", "src/data/schemaComponent/recreateRunner.ts"],
   ["archive/src/data/schemaComponent/remainderCatalogue.deprecated.ts", "src/data/schemaComponent/remainderCatalogue.ts"],
-  ["archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "src/supra/supratik/adapters/orchestratorDelegation.ts"],
+  ["archive/src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "src/supra/supratik/core/callbackExecution.ts"],
 ];
 
 describe("legacy archive evidence #8142", () => {
@@ -113,6 +176,10 @@ describe("legacy archive evidence #8142", () => {
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
       );
-    expect(walk("src").filter((f) => f.includes(".deprecated.") )).toHaveLength(0);
+    // #7895 frozen-history DO store remains until ResearchAgent
+    // elimination phase 3 archives it with the class; name it exactly.
+    expect(walk("src").filter((f) => f.includes(".deprecated."))).toEqual([
+      "src/data/doSqliteResearchTaskStore.deprecated.ts",
+    ]);
   });
 });

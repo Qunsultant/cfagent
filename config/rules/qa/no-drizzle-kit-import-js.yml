@@ -6,7 +6,7 @@ files:
   - scripts/**/*.mjs
 ignores:
   - scripts/docker/docker-entrypoint.mjs
-  - scripts/ci/db-evolution.mjs
+  - scripts/data/apply-baseline.mjs
 rule:
   pattern: import $$$ from "$SPEC"
 constraints:

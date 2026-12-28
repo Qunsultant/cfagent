@@ -1,3 +1,100 @@
+// @vitest-environment node
+/**
+ * Generated contract (#8800): journey discovery fail-closed coded,
+ * docker health coded, ci.ivv selection — derived from config +
+ * nav-config, no hand pin/census.
+ */
+import { describe, it, expect } from "vitest";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+// @ts-expect-error plain .mjs harness, no type declarations
+import {
+  discoverJourneys,
+  runLiveProof,
+  LIVE_PROOF_SUITES,
+  LIVE_PROOF_CODES,
+} from "../../../../scripts/ci/deploy/live-proof.mjs";
+
+const ROOT = join(__dirname, "../../../..");
+
+describe("journeys + docker proof (#8800)", () => {
+  it("discovers equityhub + all-surfaces classified i3, filename=id", () => {
+    const { journeys, failures } = discoverJourneys(ROOT);
+    expect(failures).toEqual([]);
+    expect(journeys.map((j: { id: string }) => j.id)).toEqual([
+      "all-surfaces",
+      "equityhub",
+    ]);
+  });
+  it("duplicate/missing/unclassified fail closed coded", () => {
+    const dir = mkdtempSync(join(tmpdir(), "journeys-"));
+    writeFileSync(
+      join(dir, "a.spec.ts"),
+      'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };',
+    );
+    writeFileSync(
+      join(dir, "b.spec.ts"),
+      'export const journeyMeta = { id: "a", surface: "ux", classification: "i2" };',
+    );
+    writeFileSync(join(dir, "c.spec.ts"), "export const x = 1;");
+    const { failures } = discoverJourneys(dir, ".");
+    expect(failures.join(" ")).toContain(LIVE_PROOF_CODES.journeyDiscovery);
+    expect(failures.join(" ")).toMatch(/duplicate journey id a/);
+  });
+  it("journeys without runner fails closed coded, never discovery-only pass", async () => {
+    const evidence = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["journeys"],
+      root: ROOT,
+    });
+    expect(evidence.verdict).toBe("fail");
+    expect(evidence.checks.at(-1).actual).toContain(
+      LIVE_PROOF_CODES.journeyRunner,
+    );
+  });
+  it("journeys pass with runner evidence; ci.ivv selects all suites", async () => {
+    const evidence = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["journeys"],
+      root: ROOT,
+      journeyRunner: async () => ({ pass: true, detail: "scanned>0" }),
+    });
+    expect(evidence.verdict).toBe("pass");
+    const gates = JSON.parse(
+      readFileSync(join(ROOT, "config/quality-gates.json"), "utf8"),
+    );
+    expect(gates.ci.ivv.suites).toEqual(LIVE_PROOF_SUITES);
+    expect(gates.ci.ivv.required).toBe(true);
+    expect(gates.ci.ivv.smokeJourneyIds).toContain("equityhub");
+  });
+  it("docker health passes on 200, fails coded on refusal", async () => {
+    const okFetch = async () => new Response("ok", { status: 200 });
+    const ok = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["docker"],
+      fetchImpl: okFetch,
+    });
+    expect(ok.verdict).toBe("pass");
+    const badFetch = async () => {
+      throw new Error("ECONNREFUSED");
+    };
+    const bad = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      suites: ["docker"],
+      fetchImpl: badFetch,
+      healthTimeoutMs: 1,
+      healthPollMs: 1,
+      sleep: async () => {},
+    });
+    expect(bad.verdict).toBe("fail");
+    expect(bad.checks.at(-1).actual).toContain(LIVE_PROOF_CODES.dockerHealth);
+  });
+});
+
+// Generated-equivalence successor (#8800 check (r)): manual
+// tests/playwright_route_universe_8168.test.ts retired into this
+// mirrored generated suite, titles preserved.
 /**
  * Playwright route universe behaviour (#8168).
  *
@@ -9,9 +106,6 @@
  * related+smoke on a PR, nightly drops a configured route, or the
  * worst-case shard duration escapes the job timeout.
  */
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 // @ts-expect-error plain-JS shared CI module, no type declarations
@@ -23,12 +117,14 @@ import {
   shardPlan,
   partition,
   durationBudget,
-} from "../scripts/ci/playwright-route-universe.mjs";
+} from "../../../../scripts/ci/playwright-route-universe.mjs";
 
-const ROOT = join(__dirname, "..");
-const cfg = loadPlaywrightConfig(ROOT);
-const universe = routeUniverse(ROOT, cfg);
-const catalogue = JSON.parse(readFileSync(join(ROOT, cfg.routeSource), "utf8"))[cfg.routeSourceKey];
+const ROUTE_ROOT = join(__dirname, "../../../..");
+const cfg = loadPlaywrightConfig(ROUTE_ROOT);
+const universe = routeUniverse(ROUTE_ROOT, cfg);
+const catalogue = JSON.parse(
+  readFileSync(join(ROUTE_ROOT, cfg.routeSource), "utf8"),
+)[cfg.routeSourceKey];
 
 describe("playwright route universe (#8168)", () => {
   it("generates every catalogue route, each dispositioned with reason and owner", () => {
@@ -49,12 +145,19 @@ describe("playwright route universe (#8168)", () => {
     }
     // Every configured state is actually represented in the universe.
     for (const state of cfg.states) {
-      expect(universe.some((r: { state: string }) => r.state === state)).toBe(true);
+      expect(universe.some((r: { state: string }) => r.state === state)).toBe(
+        true,
+      );
     }
   });
 
   it("nightly selects all configured routes; explicit exclusions only", () => {
-    const sel = selectRoutes({ event: "schedule", changedPaths: [], universe, cfg });
+    const sel = selectRoutes({
+      event: "schedule",
+      changedPaths: [],
+      universe,
+      cfg,
+    });
     expect(sel.needed).toBe(true);
     expect(sel.routes).toEqual(universe.map((r: { id: string }) => r.id));
     const excluded = universe.filter((r: { excluded: boolean }) => r.excluded);
@@ -76,7 +179,9 @@ describe("playwright route universe (#8168)", () => {
     });
     expect(sel.needed).toBe(true);
     expect(sel.related).toContain(withFile.id);
-    expect(sel.routes).toEqual([...new Set([...sel.related, ...cfg.smokeRouteIds])].sort());
+    expect(sel.routes).toEqual(
+      [...new Set([...sel.related, ...cfg.smokeRouteIds])].sort(),
+    );
     expect(sel.routes.length).toBeLessThan(universe.length);
   });
 
@@ -104,7 +209,9 @@ describe("playwright route universe (#8168)", () => {
   it("shard partition covers the selection exactly once", () => {
     const ids = universe.map((r: { id: string }) => r.id);
     const { count } = shardPlan(ids.length, cfg);
-    const parts = Array.from({ length: count }, (_, i) => partition(ids, i + 1, count));
+    const parts = Array.from({ length: count }, (_, i) =>
+      partition(ids, i + 1, count),
+    );
     expect(parts.flat().sort()).toEqual([...ids].sort());
     expect(new Set(parts.flat()).size).toBe(ids.length);
   });
@@ -113,7 +220,7 @@ describe("playwright route universe (#8168)", () => {
     const budget = durationBudget({
       selectedCount: universe.length,
       cfg,
-      jobTimeoutMinutes: loadCiConfig(ROOT).ci.timeoutsMinutes.playwright,
+      jobTimeoutMinutes: loadCiConfig(ROUTE_ROOT).ci.timeoutsMinutes.playwright,
     });
     expect(budget.withinBudget).toBe(true);
     expect(budget.worstCaseJobMs).toBeLessThan(budget.jobBudgetMs);
@@ -125,8 +232,12 @@ describe("playwright route universe (#8168)", () => {
       JSON.parse(
         spawnSync(
           "node",
-          [join(ROOT, "scripts/ci/select-playwright-routes.mjs"), "--event", event],
-          { input: stdin, encoding: "utf8", cwd: ROOT },
+          [
+            join(ROUTE_ROOT, "scripts/ci/select-playwright-routes.mjs"),
+            "--event",
+            event,
+          ],
+          { input: stdin, encoding: "utf8", cwd: ROUTE_ROOT },
         ).stdout,
       );
     const nightly = run("schedule", "");
@@ -142,9 +253,14 @@ describe("playwright route universe (#8168)", () => {
     // budget while the configured waits alone summed to it, so a
     // cold-compile route died by test timeout — which no in-spec
     // capture-failed recording can catch — instead of being tracked.
-    const waits = Object.values(cfg.waitsMs as Record<string, number>).reduce((a, b) => a + b, 0);
+    const waits = Object.values(cfg.waitsMs as Record<string, number>).reduce(
+      (a, b) => a + b,
+      0,
+    );
     expect(cfg.timeoutsMs.test).toBeGreaterThan(waits + cfg.timeoutsMs.expect);
-    expect(cfg.durationBudget.routeBudgetMs).toBeGreaterThanOrEqual(cfg.timeoutsMs.test);
+    expect(cfg.durationBudget.routeBudgetMs).toBeGreaterThanOrEqual(
+      cfg.timeoutsMs.test,
+    );
   });
 
   it("loads through require() the way Playwright's CJS-transpiled spec loads it", () => {
@@ -152,17 +268,22 @@ describe("playwright route universe (#8168)", () => {
     // import.meta, which is a SyntaxError when Playwright transpiles
     // the spec to CommonJS and require()s this .mjs — the shard died
     // at load with "No tests found" before capturing any route.
-    const cjs = createRequire(join(ROOT, "e2e", "rendered-conformance.spec.ts"));
+    const cjs = createRequire(
+      join(ROUTE_ROOT, "e2e", "rendered-conformance.spec.ts"),
+    );
     const mod = cjs("../scripts/ci/playwright-route-universe.mjs");
     expect(typeof mod.routeUniverse).toBe("function");
-    expect(mod.routeUniverse(ROOT, cfg).map((r: { id: string }) => r.id)).toEqual(
-      universe.map((r: { id: string }) => r.id),
-    );
+    expect(
+      mod.routeUniverse(ROUTE_ROOT, cfg).map((r: { id: string }) => r.id),
+    ).toEqual(universe.map((r: { id: string }) => r.id));
   });
 
   it("waits/workers/timeouts are externalized, not hardcoded in config or spec", () => {
-    for (const file of ["config/playwright.config.ts", "e2e/rendered-conformance.spec.ts"]) {
-      const text = readFileSync(join(ROOT, file), "utf8");
+    for (const file of [
+      "config/playwright.config.ts",
+      "e2e/rendered-conformance.spec.ts",
+    ]) {
+      const text = readFileSync(join(ROUTE_ROOT, file), "utf8");
       expect(text).not.toMatch(/timeout:\s*\d/);
       expect(text).not.toMatch(/workers:\s*\d/);
       expect(text).not.toMatch(/maxDiffPixelRatio:\s*[\d.]/);

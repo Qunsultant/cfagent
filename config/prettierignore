@@ -10,7 +10,7 @@ scripts/metrics/measure-startup.config.json
 # each entry in the slice that reformats that file.
 config/infra/pulumi/package.json
 config/infra/pulumi/tsconfig.json
-scripts/generate/generate-openapi-types.mjs
+archive/scripts/generate/generate-openapi-types.deprecated.mjs
 scripts/generate/operations/generate-operations.mjs
 scripts/supraops/run-all.mjs
 src/client/v2/apiClient.ts
@@ -289,3 +289,4 @@ archive/src/supra/supravia/doors/operations.deprecated.ts
 archive/src/workflows/jobPipelineWorkflow.deprecated.ts
 archive/tests/suprapub_door_registry_7647.test.deprecated.ts
 archive/tests/supratik_door_parity_7853.test.deprecated.ts
+archive/src/client/authOutcome.deprecated.ts
