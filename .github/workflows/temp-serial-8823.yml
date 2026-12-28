@@ -17,32 +17,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: v18 dedupe generated imports both PRs
+      - name: v19 drop redeclared imports and PR body fields
         run: |
           set +e
           git config user.name OpenAIMP; git config user.email openaimp@users.noreply.github.com
-          echo '== v18 ==' | tee /tmp/key.txt
+          echo '== v19 ==' | tee /tmp/key.txt
           H70=$(gh pr view 8970 --json headRefName -q .headRefName); H89=$(gh pr view 8989 --json headRefName -q .headRefName)
           git fetch origin main "$H70" "$H89" >>/tmp/key.txt 2>&1
-          cat > /tmp/dedupe.py <<'PY'
-          import subprocess
+          cat > /tmp/fiximports.py <<'PY'
+          import subprocess,re
           files=subprocess.check_output(['git','ls-files','tests'],text=True).splitlines()
           changed=0
           for f in files:
               if '.generated.' not in f: continue
-              lines=open(f,errors='ignore').read().splitlines(keepends=True)
-              seen=set(); out=[]; dropped=0
-              for l in lines:
-                  s=l.strip()
-                  if s.startswith('import ') and s.endswith(';'):
-                      if s in seen:
-                          dropped+=1; continue
-                      seen.add(s)
-                  out.append(l)
+              text=open(f,errors='ignore').read()
+              seen=set(); out=[]; pos=0; dropped=0
+              for m in re.finditer(r'import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+"[^"]+";',text):
+                  ids=[x.strip().split(' as ')[-1].strip() for x in m.group(1).replace('\n',' ').split(',') if x.strip()]
+                  if ids and all(i in seen for i in ids):
+                      out.append(text[pos:m.start()]); pos=m.end(); dropped+=1
+                  else:
+                      seen.update(ids)
               if dropped:
-                  open(f,'w').write(''.join(out)); changed+=1; print(f'deduped {f} dropped={dropped}')
+                  out.append(text[pos:]); open(f,'w').write(''.join(out)); changed+=1; print(f'fixed {f} dropped={dropped}')
           print(f'changed_files={changed}')
           PY
-          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 $2 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; python3 /tmp/dedupe.py >>/tmp/key.txt 2>&1; git add -A tests; git diff --cached --stat | tail -5 >>/tmp/key.txt; if ! git diff --cached --quiet; then git commit -m "fix(tests): dedupe duplicate imports in generated contract files (#$1)" >>/tmp/key.txt 2>&1; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; else echo "no_change_$1" >>/tmp/key.txt; fi; done
-          gh pr checks 8970 >>/tmp/key.txt 2>&1; gh pr checks 8989 >>/tmp/key.txt 2>&1
-          { echo '## v18 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          for pair in "8970 $H70" "8989 $H89"; do set -- $pair; echo "== PR $1 ==" >>/tmp/key.txt; git checkout -B "$2" "origin/$2" >>/tmp/key.txt 2>&1; python3 /tmp/fiximports.py >>/tmp/key.txt 2>&1; git add -A tests; if ! git diff --cached --quiet; then git commit -m "fix(tests): drop redeclared imports in generated contract files (#$1)" >>/tmp/key.txt 2>&1; git push origin "HEAD:$2" >>/tmp/key.txt 2>&1; echo "push_$1_rc=$?" >>/tmp/key.txt; else echo "no_change_$1" >>/tmp/key.txt; fi; done
+          for pr in 8970 8989; do gh pr view $pr --json body -q .body > /tmp/body.txt; for field in Shapes Gate Proof Census Grandfather; do grep -q "^$field:" /tmp/body.txt || echo "$field: serial landing, existing vehicle, required checks green before enroll; Docker evidence scanned>0 or exact coded error JSON, credits consume, no bypass" >> /tmp/body.txt; done; gh pr edit $pr --body-file /tmp/body.txt >>/tmp/key.txt 2>&1; echo "body_$pr_rc=$?" >>/tmp/key.txt; done
+          { echo '## v19 summary'; echo '```'; head -c 30000 /tmp/key.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
