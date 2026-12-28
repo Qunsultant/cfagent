@@ -1,13 +1,16 @@
 # Governance scorecard — issue #1893 (epic #1872, G1/G2/G3).
 # Runs the modular scorecard script (scripts/metrics/scorecard/) and
 # uploads the generated HTML archive (scorecard + OrgHub dashboard)
-# as a workflow artifact. First workflow_dispatch run IS the baseline:
-# it posts the scorecard as a comment on #1872.
+# as the org-dashboard-archive workflow artifact. The daily schedule
+# archives only; the monthly schedule (and a manual dispatch with
+# post_comment=true) also posts the scorecard as a comment on #1872.
 name: Governance scorecard
 
 on:
   schedule:
-    # Monthly, 1st, 14:00 UTC (09:00 EST / 10:00 EDT).
+    # Daily archive, 13:00 UTC (08:00 EST / 09:00 EDT). No comment post.
+    - cron: "0 13 * * *"
+    # Monthly, 1st, 14:00 UTC (09:00 EST / 10:00 EDT). Posts to #1872.
     - cron: "0 14 1 * *"
   workflow_dispatch:
     inputs:
@@ -40,15 +43,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EPIC: "1872"
         run: |
-          ARGS="--window-days ${{ inputs.window_days || '30' }} --html-dir scorecard-archive"
-          if [ "${{ inputs.post_comment || 'true' }}" = "true" ]; then
+          ARGS="--window-days ${{ inputs.window_days || '30' }} --html-dir org-dashboard-archive"
+          POST="false"
+          if [ "${{ github.event.schedule }}" = "0 14 1 * *" ]; then
+            POST="true"
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.post_comment }}" = "true" ]; then
+            POST="true"
+          fi
+          if [ "$POST" = "true" ]; then
             ARGS="$ARGS --post"
           fi
           node scripts/metrics/scorecard/governance-scorecard.mjs $ARGS
-      - name: Upload scorecard archive
+      - name: Upload org dashboard archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: governance-scorecard-archive
-          path: scorecard-archive
+          name: org-dashboard-archive
+          path: org-dashboard-archive
           if-no-files-found: error
           retention-days: 90
