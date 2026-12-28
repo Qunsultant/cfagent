@@ -289,7 +289,7 @@ export async function submitPaidStockScreenOrNull(
         return paidCommandHolder.current;
       },
       paymentBinding: paymentWorkflowBinding(args.env) as
-        import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
+        import("../../../supra/supraflo/ports/paymentWorkflowSubmission").PaymentWorkflowBinding | undefined,
       awaitOutcome: { kind: "none" },
     });
     if (outcome.kind === "refused") {

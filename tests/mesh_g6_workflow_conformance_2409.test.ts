@@ -149,7 +149,7 @@ import {
 import {
   startPaymentWorkflowViaBinding,
   type PaymentWorkflowBinding,
-} from "../src/services/paymentWorkflowSubmission";
+} from "../src/supra/supraflo/ports/paymentWorkflowSubmission";
 import type { PaymentWorkflowEventParams } from "../src/supra/supraflo/adapters/paymentWorkflow";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import {
