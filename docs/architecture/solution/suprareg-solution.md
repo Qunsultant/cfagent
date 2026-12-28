@@ -22,6 +22,7 @@ through TRADING_OPERATIONS. No per-operation catalogue list edit.
 ## SupraPub uniform fields (#8446)
 
 Design: aggregator reads uniform fields from SUPRAPUB_DOOR_OPERATIONS entries; scope read stays read, write/trade map write. CLO #8394 generator reads same fields.
+
 ## #8436 Clean+reseed chain design (2026-12-24)
 
 Problem: no schedulable/UI-runnable full clean+reseed job
@@ -87,6 +88,7 @@ direction); parallel migrate implementation in SupraReg
 caller-supplied role param (forgeable — role is door-stamped
 only); hardcoded expected table count (config zero-in-code,
 drifts with migrations — pre-clean census + journal instead).
+
 ## Screener old-naming/door removal (#7949)
 
 Capability document: [docs/supra/suprareg.md](../../supra/suprareg.md). The operation catalogue derives the 13 screener entries through OPERATION_CATALOGUE / operationEntries() from the one SupraRes definition (#7949 old-naming/door removal); screener door names are never hand-carried in the catalogue. SupraReg is information-only; generation is build-time from the one schema (CISO #8116, CTO consumes via #8157).

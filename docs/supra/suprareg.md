@@ -30,8 +30,8 @@ refuse by name.
 
 ## Ownership (owner decision 2026-12-22)
 
-| Owns | Does not own |
-|---|---|
+| Owns                                                         | Does not own                                 |
+| ------------------------------------------------------------ | -------------------------------------------- |
 | Catalogue definitions and provider/broker selection metadata | Adapters, data, execution of registered work |
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
@@ -250,9 +250,9 @@ section is the first binding, landed by #7215, pinned by
 `tests/supratik_barrel_7215.test.ts` (barrel + alias + this entry
 must agree).
 
-| Logical name | Barrel (only importable entry) | Capability |
-| --- | --- | --- |
-| `@supra/tik` | `src/supra/supratik/index.ts` | SupraTik (scheduling) |
+| Logical name | Barrel (only importable entry) | Capability            |
+| ------------ | ------------------------------ | --------------------- |
+| `@supra/tik` | `src/supra/supratik/index.ts`  | SupraTik (scheduling) |
 
 ## 3. Boundaries
 
@@ -306,16 +306,16 @@ on main is listed below. Finite code/registry lists are enumerated in full. Regi
 data rows remain single-sourced in their code/config reader and are enumerated by
 that reader's validation, not copied into this document as a second list.
 
-| Product | Complete features | Evidence |
-|---|---|---|
-| Job catalogue | One externalized schedulable-job list; stable unique job id; kind; operation/callback address; default cadence where applicable; broker/mode/account requirements; uniqueness/address validation on read; planner/picker/system-job/schedule-kind readers | `config/job-catalogue.json`, `src/supra/supraflo/core/jobCatalogue.ts`, #5880 open |
-| Job definition specs | Versioned `JobDefinitionSpec`; stages; steps; parameters; execution mode; axes; schedule defaults; id+version addressing; load-time refusal for unknown stage/step/mode and undeclared parameter | `src/supra/supraflo/core/jobDefinitionCatalog.ts` |
-| Parameter registry | Named enum sources; named derivations; unknown `enumSource`/`derivation` refusal at load/validation | `src/supra/supraflo/core/jobDefinitionParamRegistry.ts` |
-| Vocabulary/picker registry | Axes `provider`, `dataset`, `universe`, `sector`, `exchange`, `broker`, `asset`, `mode`; ids/aliases; defaults; conflations; provider×dataset matrix; wrong-axis refusal; picker returns canonical ids | `config/vocabulary.json`, `src/config/vocabulary.ts`, #6448/#6683 open |
-| Capability registry | `CapabilityEntry` id, stage, capability statement, source, inputs, outputs, provenance, owner, status, verification test; `shipped` requires passing verification; contract-only stays planned | `src/agentic/capabilityRegistry.ts` |
-| Step registry | One composed `JobStepRegistry`; generic feed/enrich/analyze/generate/store/deliver steps; registered family steps; unregistered step refusal; bespoke screener family still registered until #5828 | `src/services/jobPipelineSteps.ts`, `createPipelineStepRegistry` |
-| Workflow catalogue | Families `stock`, `options`, `trading`, `payment`, `saga`, `goal`, `strategy`; stage declarations with label, persists, publishes, consumesStageMessage, runtime ids, retry bucket, checkpoint claims; catalogue assertion | `src/workflows/workflowCatalog.ts` |
-| Stage-family registry | Families `stock`, `options`, `trading`, `payment`, `saga`, `strategy`, `goal`, `jobs`; stage ids validated against family runtime ids | `src/workflows/stageMessage.ts` |
+| Product                    | Complete features                                                                                                                                                                                                                                         | Evidence                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Job catalogue              | One externalized schedulable-job list; stable unique job id; kind; operation/callback address; default cadence where applicable; broker/mode/account requirements; uniqueness/address validation on read; planner/picker/system-job/schedule-kind readers | `config/job-catalogue.json`, `src/supra/supraflo/core/jobCatalogue.ts`, #5880 open |
+| Job definition specs       | Versioned `JobDefinitionSpec`; stages; steps; parameters; execution mode; axes; schedule defaults; id+version addressing; load-time refusal for unknown stage/step/mode and undeclared parameter                                                          | `src/supra/supraflo/core/jobDefinitionCatalog.ts`                                  |
+| Parameter registry         | Named enum sources; named derivations; unknown `enumSource`/`derivation` refusal at load/validation                                                                                                                                                       | `src/supra/supraflo/core/jobDefinitionParamRegistry.ts`                            |
+| Vocabulary/picker registry | Axes `provider`, `dataset`, `universe`, `sector`, `exchange`, `broker`, `asset`, `mode`; ids/aliases; defaults; conflations; provider×dataset matrix; wrong-axis refusal; picker returns canonical ids                                                    | `config/vocabulary.json`, `src/config/vocabulary.ts`, #6448/#6683 open             |
+| Capability registry        | `CapabilityEntry` id, stage, capability statement, source, inputs, outputs, provenance, owner, status, verification test; `shipped` requires passing verification; contract-only stays planned                                                            | `src/agentic/capabilityRegistry.ts`                                                |
+| Step registry              | One composed `JobStepRegistry`; generic feed/enrich/analyze/generate/store/deliver steps; registered family steps; unregistered step refusal; bespoke screener family still registered until #5828                                                        | `src/services/jobPipelineSteps.ts`, `createPipelineStepRegistry`                   |
+| Workflow catalogue         | Families `stock`, `options`, `trading`, `payment`, `saga`, `goal`, `strategy`; stage declarations with label, persists, publishes, consumesStageMessage, runtime ids, retry bucket, checkpoint claims; catalogue assertion                                | `src/workflows/workflowCatalog.ts`                                                 |
+| Stage-family registry      | Families `stock`, `options`, `trading`, `payment`, `saga`, `strategy`, `goal`, `jobs`; stage ids validated against family runtime ids                                                                                                                     | `src/workflows/stageMessage.ts`                                                    |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
@@ -360,6 +360,7 @@ four reads/status. Discovery only: names, scopes, HITL on start/decide,
 and execution modes are unchanged.
 
 **Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener door names are never hand-carried in the catalogue.
+
 ## Default screener presets (#8015)
 
 The default preset set is declared once in the catalogue
@@ -378,6 +379,7 @@ TRADING_OPERATIONS. No per-operation catalogue list edit.
 ## SupraPub uniform fields (#8446)
 
 SupraPub declares uniform fields in-place on its 13 door operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.
+
 ## #8436 Clean+reseed chain job (2026-12-24)
 
 `suprareg-clean-reseed` is the one full clean+reseed job on
@@ -401,7 +403,7 @@ no row carried over, recreate schema via CDO `cleanDatabase`
 (#8489, Drizzle Kit migration SQL in journal order, FK check
 zero) — consumed by the clean port, no parallel drop code;
 seeding is the existing `seed.run` mechanism unchanged. Verify compares
-expected-vs-actual: tables (pre-clean census), 
+expected-vs-actual: tables (pre-clean census),
 `__drizzle_migrations` vs journal, providers 5, routes 5,
 definitions as generated (53), foreign_key_check 0; mismatch
 fails `CLEAN_RESEED_VERIFY_COUNT_MISMATCH` naming each field.
@@ -454,4 +456,3 @@ Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateC
 The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
-
