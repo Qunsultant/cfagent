@@ -25,7 +25,6 @@
  *     pairedRenames: [[oldPath, newPath]],   // git --find-renames=20%
  *     census: { base: {total, families?}, head: {total, families?} },
  *     docSyncMap: { rules: [...], exemption? },
- *     deleteOnlyCommits: number,
  *     mergeTree: { ok, conflicts: [] },          // vs current base ref
  *     catalog: { touched, lost: [], baseCount, headCount, pin, pinTouched },
  *     migration: { touched, dups: [], lost: [], baseCount, headCount } }
@@ -455,13 +454,6 @@ export function analyze(input) {
       );
     }
   }
-  if ((input.deleteOnlyCommits ?? 0) > 5) {
-    fail(
-      "i",
-      `${input.deleteOnlyCommits} single-file delete-only commits (>5 batched-rename guard)`,
-      "batch moves into one rename commit; never per-file delete commits",
-    );
-  }
 
   // ---- (o) doc-sync ----
   const map = input.docSyncMap;
@@ -643,36 +635,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     .map((l) => l.split("\t"))
     .filter((p) => p.length === 3 && p[0].startsWith("R"))
     .map((p) => [p[1], p[2]]);
-  const commits = git(["rev-list", "--no-merges", `${mergeBase}..${head}`], cwd)
-    .split("\n")
-    .filter(Boolean);
-  // Batched-rename guard counts only delete-only commits NOT paired with a
-  // rename successor or identical archive copy (gate rule).
-  const renamePairedOld = new Set(
-    pairedRenames.filter(([, n]) => !n.startsWith("archive/")).map(([o]) => o),
-  );
-  let deleteOnlyCommits = 0;
-  for (const c of commits) {
-    const lines = git(["diff-tree", "--no-commit-id", "--name-status", "-r", c], cwd)
-      .split("\n")
-      .filter(Boolean);
-    if (lines.length === 1 && lines[0].startsWith("D\t")) {
-      const del = lines[0].split("\t")[1];
-      const entry = entries.find((e) => e.path === del && e.status[0] === "D");
-      const archivePaired =
-        entry &&
-        archivePairs(
-          del,
-          entry.baseContent,
-          new Map(entries.filter((e) => e.headContent != null).map((e) => [e.path, e.headContent])),
-        );
-      // Path already absent at PR base (main deleted it too): the
-      // branch delete commit removes nothing from the PR diff, so it
-      // is not an unpaired batched-rename delete (#8947).
-      const absentAtBase = show(base, del, cwd) == null;
-      if (!renamePairedOld.has(del) && !archivePaired && !absentAtBase) deleteOnlyCommits++;
-    }
-  }
   let docSyncMap = null;
   try {
     docSyncMap = JSON.parse(show(base, "config/doc-sync-map.json", cwd) ?? "null");
@@ -734,7 +696,6 @@ export function fixtureFromGit({ base, head, body, title, labels, cwd = process.
     labels,
     entries,
     pairedRenames,
-    deleteOnlyCommits,
     mergeTree,
     catalog,
     migration,

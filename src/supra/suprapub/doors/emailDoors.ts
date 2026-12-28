@@ -3,7 +3,7 @@
  * per-field Zod schema shared by REST + MCP (supravia-SW-2) —
  * MCP inputSchema and OpenAPI generated from it, never
  * hand-written. Short capability slug standard (owner ruling
- * 2026-12-12): REST `/api/v2/pub/email`, MCP `pub_email_channel`.
+ * 2026-12-12): REST `/api/v2/pub/email`, MCP `mcp_pub_email_channel`.
  * Registry binding in SupraReg capabilityBindings
  * (SUPRAPUB_REGISTRY_ENTRY, #7829).
  *
@@ -16,7 +16,7 @@ import { z } from "zod";
 
 /** The one door definition; registry, catalogue and descriptor derive from it. */
 export const SUPRAPUB_EMAIL_DOOR = {
-  name: "pub_email_channel",
+  name: "mcp_pub_email_channel",
   path: "/api/v2/pub/email",
   description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
 } as const;

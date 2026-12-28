@@ -41,7 +41,10 @@ import {
   scrapePageTablesViaDoor,
   type TransactionSnapDoorInput,
 } from "../src/supra/suprarsi/doors/browserToolDoor";
-import { executeSupraRsiBrowserTool, SUPRARSI_BROWSER_OPERATIONS } from "../src/supra/suprarsi/doors/browserToolMcpTools";
+import {
+  executeSupraRsiBrowserTool,
+  SUPRARSI_BROWSER_OPERATIONS,
+} from "../src/supra/suprarsi/doors/browserToolMcpTools";
 import { dispatchTransactionSnapViaDoor } from "../src/supra/suprapub/doors/snapDoor";
 import {
   sendPreTradeApprovalTicketViaDoor,
@@ -58,11 +61,7 @@ import { MeshDoorError } from "@supra/via/door-identity";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
-import {
-  submitAsyncJob,
-  executeAsyncJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -116,7 +115,10 @@ const SCRAPE_PLACEHOLDER_RESULT = {
   success: true,
   url: "https://example.com/quote/AAPL",
   title: "AAPL quote",
-  tables: [["Symbol", "Last"], ["AAPL", "231.50"]],
+  tables: [
+    ["Symbol", "Last"],
+    ["AAPL", "231.50"],
+  ],
   screenshotBase64: "iVBORw0KGgoAAAANSUhEUg==",
   screenshotKind: "placeholder" as const,
   timestamp: "2026-10-29T12:00:03.000Z",
@@ -200,7 +202,10 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
       caption: "AAPL fill",
     });
     expect(browser.calls).toHaveLength(1);
-    const [tx, options] = browser.calls[0].args as [Record<string, unknown>, Record<string, unknown>];
+    const [tx, options] = browser.calls[0].args as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
     expect(tx).toEqual(TX);
     expect(options).toEqual({ channel: "C123", caption: "AAPL fill" });
     expect(result).toEqual(SNAP_RESULT);
@@ -234,7 +239,6 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
     expect(result).toEqual(SNAP_NOT_DELIVERED_RESULT);
     expect(result.success).toBe(false);
   });
-
 });
 
 // ---------------------------------------------------------------------------
@@ -249,7 +253,10 @@ describe("mesh doors: SlackAgent door (#2351)", () => {
       channel: "C123",
       threadTs: "1729700000.000100",
     });
-    const [draft, options] = slack.calls[0].args as [Record<string, unknown>, Record<string, unknown>];
+    const [draft, options] = slack.calls[0].args as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
     expect(draft).toEqual({ ...DRAFT, proposerDid: "did:user:github:alice" });
     expect(options).toEqual({ channel: "C123", threadTs: "1729700000.000100" });
     // The ticket is the service's own result — posting the HITL gate
@@ -267,7 +274,6 @@ describe("mesh doors: SlackAgent door (#2351)", () => {
     expect(slack.calls[0].args[1]).toEqual({ caption: "fill receipt" });
     expect(result).toEqual(SNAP_RESULT);
   });
-
 });
 
 // ---------------------------------------------------------------------------
@@ -283,9 +289,18 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
       channel: "C123",
       webhookUrl: evil,
     } as any);
-    await capturePageSnapshotViaDoor(env, "alice", { url: "https://example.com", webhookUrl: evil } as any);
-    await sendPreTradeApprovalTicketViaDoor(env, "alice", { draft: DRAFT, webhookUrl: evil } as any);
-    await dispatchTransactionSnapViaDoor(env, "alice", { transaction: TX, webhookUrl: evil } as any);
+    await capturePageSnapshotViaDoor(env, "alice", {
+      url: "https://example.com",
+      webhookUrl: evil,
+    } as any);
+    await sendPreTradeApprovalTicketViaDoor(env, "alice", {
+      draft: DRAFT,
+      webhookUrl: evil,
+    } as any);
+    await dispatchTransactionSnapViaDoor(env, "alice", {
+      transaction: TX,
+      webhookUrl: evil,
+    } as any);
     for (const call of [...browser.calls, ...slack.calls]) {
       const options = call.args[call.args.length - 1] as Record<string, unknown>;
       expect(options, call.method).not.toHaveProperty("webhookUrl");
@@ -296,7 +311,10 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
   it("the door stub option types declare no webhookUrl field", () => {
     const homes: Array<[string, string[]]> = [
       ["../src/supra/suprapub/doors/snapDoor.ts", ["interface SlackSnapDoorStub"]],
-      ["../src/supra/supraexe/doors/approvalTicketDoor.ts", ["interface SlackApprovalTicketDoorStub"]],
+      [
+        "../src/supra/supraexe/doors/approvalTicketDoor.ts",
+        ["interface SlackApprovalTicketDoorStub"],
+      ],
       ["../src/supra/suprarsi/doors/browserToolDoor.ts", ["interface BrowserAgentDoorStub"]],
     ];
     for (const [file, ifaces] of homes) {
@@ -312,12 +330,16 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
 
   it("no batch-C door schema declares webhookUrl/humanApproved/proposerDid", () => {
     {
-      const op = pubSlackOp("pub_slack_transaction_snap");
+      const op = pubSlackOp("mcp_pub_slack_transaction_snap");
       const json = JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any));
       expect(json, op.name).not.toContain("webhookUrl");
       expect(json, op.name).not.toContain("humanApproved");
-      expect(() => op.inputSchema.parse({ webhookUrl: "https://hooks.example.invalid/x" })).toThrow();
-      expect(SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_pre_trade_approval")).toBeUndefined();
+      expect(() =>
+        op.inputSchema.parse({ webhookUrl: "https://hooks.example.invalid/x" }),
+      ).toThrow();
+      expect(
+        SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_pre_trade_approval"),
+      ).toBeUndefined();
     }
     for (const op of SUPRARSI_BROWSER_OPERATIONS) {
       const json = JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any));
@@ -373,15 +395,15 @@ describe("mesh door commands batch C (#2351)", () => {
   it("browser_snap_transaction dispatches through the door with the turn's acting identity and audits attribution", async () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    const result = await executeSupraRsiBrowserTool(
-      "browser_snap_transaction",
+    const result = (await executeSupraRsiBrowserTool(
+      "mcp_rsi_browser_snap_transaction",
       { transaction: TX, channel: "C123" },
       ctx,
-    ) as typeof SNAP_RESULT;
+    )) as typeof SNAP_RESULT;
     expect(result).toEqual(SNAP_RESULT);
     expect(browser.calls.map((c) => c.method)).toEqual(["sendTransactionSnapToSlack"]);
     expect(ctx.audit).toHaveBeenCalledWith(
-      "browser_snap_transaction",
+      "mcp_rsi_browser_snap_transaction",
       "mcp",
       expect.objectContaining({ actingLogin: "alice", transactionId: "tx-9001", success: true }),
     );
@@ -391,11 +413,11 @@ describe("mesh door commands batch C (#2351)", () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
     await executeSupraRsiBrowserTool(
-      "browser_capture_page",
+      "mcp_rsi_browser_capture_page",
       { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" },
       ctx,
     );
-    await pubSlackOp("pub_slack_transaction_snap").handler(
+    await pubSlackOp("mcp_pub_slack_transaction_snap").handler(
       env,
       { transaction: TX },
       { userLogin: "alice", principalKind: "session" },
@@ -409,7 +431,7 @@ describe("mesh door commands batch C (#2351)", () => {
     const { env, browser } = makeDoorEnv();
     const ctx = makeCommandContext(env);
     const err = await executeSupraRsiBrowserTool(
-      "browser_scrape_tables",
+      "mcp_rsi_browser_scrape_tables",
       { url: "https://example.com" },
       ctx,
     ).catch((e) => e);
@@ -421,7 +443,11 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a command whose turn identity is the retired 'default' literal refuses", async () => {
     const { env, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
-    const err = await executeTradingTool("slack_send_pre_trade_approval", { draft: DRAFT }, ctx).catch((e) => e);
+    const err = await executeTradingTool(
+      "mcp_exe_slack_send_pre_trade_approval",
+      { draft: DRAFT },
+      ctx,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("identity_required");
     expect(slack.calls).toEqual([]);
@@ -430,30 +456,51 @@ describe("mesh door commands batch C (#2351)", () => {
   it("all five operations reach their door operations", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
-    await executeSupraRsiBrowserTool("browser_snap_transaction", { transaction: TX }, ctx);
-    await executeSupraRsiBrowserTool("browser_capture_page", { url: "https://example.com/quote/AAPL" }, ctx);
-    const scrape = await executeSupraRsiBrowserTool("browser_scrape_tables", { url: "https://example.com/quote/AAPL" }, ctx) as any;
+    await executeSupraRsiBrowserTool("mcp_rsi_browser_snap_transaction", { transaction: TX }, ctx);
+    await executeSupraRsiBrowserTool(
+      "mcp_rsi_browser_capture_page",
+      { url: "https://example.com/quote/AAPL" },
+      ctx,
+    );
+    const scrape = (await executeSupraRsiBrowserTool(
+      "mcp_rsi_browser_scrape_tables",
+      { url: "https://example.com/quote/AAPL" },
+      ctx,
+    )) as any;
     expect(scrape.screenshotKind).toBe("placeholder");
-    await executeTradingTool("slack_send_pre_trade_approval", { draft: DRAFT }, ctx);
-    await pubSlackOp("pub_slack_transaction_snap").handler(env, { transaction: TX }, { userLogin: "alice", principalKind: "session" });
+    await executeTradingTool("mcp_exe_slack_send_pre_trade_approval", { draft: DRAFT }, ctx);
+    await pubSlackOp("mcp_pub_slack_transaction_snap").handler(
+      env,
+      { transaction: TX },
+      { userLogin: "alice", principalKind: "session" },
+    );
     expect(browser.calls.map((c) => c.method)).toEqual([
       "sendTransactionSnapToSlack",
       "capturePageSnapshot",
       "scrapeTables",
     ]);
-    expect(slack.calls.map((c) => c.method)).toEqual(["sendPreTradeApprovalTicket", "dispatchTransactionSnap"]);
+    expect(slack.calls.map((c) => c.method)).toEqual([
+      "sendPreTradeApprovalTicket",
+      "dispatchTransactionSnap",
+    ]);
   });
 
   it("all five are capability doors, none factory-registered, each one declared scope", () => {
     const expected: Record<string, string> = {
-      browser_snap_transaction: "mcp:write",
-      browser_capture_page: "mcp:write",
-      browser_scrape_tables: "mcp:read",
+      mcp_rsi_browser_snap_transaction: "mcp:write",
+      mcp_rsi_browser_capture_page: "mcp:write",
+      mcp_rsi_browser_scrape_tables: "mcp:read",
     };
     for (const [name, scope] of Object.entries(expected)) {
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
-    for (const name of ["browser_snap_transaction", "browser_capture_page", "browser_scrape_tables", "slack_send_pre_trade_approval", "pub_slack_transaction_snap"]) {
+    for (const name of [
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
+      "mcp_exe_slack_send_pre_trade_approval",
+      "mcp_pub_slack_transaction_snap",
+    ]) {
       expect(McpToolFactory.getTool(name), name).toBeUndefined();
     }
   });
@@ -476,19 +523,27 @@ describe("mesh door identity carriage for batch C (#2351)", () => {
       principal: { kind: "agent-turn" as const, login: null },
       submitJob,
     } as McpToolContext;
-    const scrapeOp = SUPRARSI_BROWSER_OPERATIONS.find((o) => o.name === "browser_scrape_tables")!;
-    const tool = McpAgentToolAdapter.adapt({
-      name: scrapeOp.name,
-      description: scrapeOp.description,
-      zodSchema: scrapeOp.inputSchema as any,
-      inputSchema: { type: "object", properties: { url: { type: "string" } } },
-      execute: (input: any, c: any) => scrapeOp.execute(input, c),
-    } as any, ctx);
-    await (tool as any).execute({ url: "https://example.com/quote/AAPL" }, { toolCallId: "t-1", messages: [] });
+    const scrapeOp = SUPRARSI_BROWSER_OPERATIONS.find(
+      (o) => o.name === "mcp_rsi_browser_scrape_tables",
+    )!;
+    const tool = McpAgentToolAdapter.adapt(
+      {
+        name: scrapeOp.name,
+        description: scrapeOp.description,
+        zodSchema: scrapeOp.inputSchema as any,
+        inputSchema: { type: "object", properties: { url: { type: "string" } } },
+        execute: (input: any, c: any) => scrapeOp.execute(input, c),
+      } as any,
+      ctx,
+    );
+    await (tool as any).execute(
+      { url: "https://example.com/quote/AAPL" },
+      { toolCallId: "t-1", messages: [] },
+    );
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];
     expect(job.capability).toBe("mcp.tool");
-    expect(job.payload.toolName).toBe("browser_scrape_tables");
+    expect(job.payload.toolName).toBe("mcp_rsi_browser_scrape_tables");
     expect(job.payload.actingLogin).toBe("alice");
   });
 });
@@ -502,20 +557,36 @@ class FakeJobSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>> = [], rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
       this.columns = [
-        "job_id", "session_id", "capability", "display_name", "status",
-        "payload_json", "result_json", "response_status", "error",
-        "created_at", "updated_at", "started_at", "completed_at",
+        "job_id",
+        "session_id",
+        "capability",
+        "display_name",
+        "status",
+        "payload_json",
+        "result_json",
+        "response_status",
+        "error",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
       ];
       return done();
     }
     if (/^PRAGMA table_info/i.test(q)) {
-      return Object.assign(this.columns.map((name) => ({ name })), { rowsWritten: 0 });
+      return Object.assign(
+        this.columns.map((name) => ({ name })),
+        { rowsWritten: 0 },
+      );
     }
     const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
     if (alter) {
@@ -525,8 +596,14 @@ class FakeJobSql {
     if (/^CREATE INDEX/i.test(q)) return done();
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return done([], 0);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valuesPart = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const valuesPart = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
@@ -610,7 +687,7 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
-        toolName: "browser_scrape_tables",
+        toolName: "mcp_rsi_browser_scrape_tables",
         arguments: { url: "https://example.com/quote/AAPL" },
         actingLogin: "alice",
       },
@@ -630,7 +707,7 @@ describe("mesh doors batch C: queued turn call executes through the door (#2351)
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
-        toolName: "browser_scrape_tables",
+        toolName: "mcp_rsi_browser_scrape_tables",
         arguments: { url: "https://example.com/quote/AAPL" },
       },
     } as any);

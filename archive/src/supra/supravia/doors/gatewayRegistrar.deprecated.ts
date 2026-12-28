@@ -1,4 +1,11 @@
 /**
+ * @deprecated Superseded by the one Hono middleware gateway
+ * (src/supra/supravia/gateway/, #8769): defineOperation +
+ * registerApiOperations/registerMcpOperations. Archived
+ * path-mirrored with content preserved (gitops §22).
+ * superseded-by: src/supra/supravia/gateway/defineOperation.ts
+ */
+/**
  * Issue #8575 (SupraVia #7677) — the ONE generated Hono gateway
  * registrar, the REST/OpenAPI sibling of registerDoors.
  *

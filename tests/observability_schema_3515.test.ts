@@ -22,10 +22,7 @@ import {
   type ObservabilityEvent,
   type ObservabilitySink,
 } from "../src/observability/observabilityPorts";
-import {
-  withObservability,
-  withRequestObservability,
-} from "../src/observability/aspects";
+import { withObservability, withRequestObservability } from "../src/observability/aspects";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
 import { eventToDataPoint } from "../src/observability/cfAnalyticsEngineAdapter";
 import { toObservabilityEvent } from "../src/telemetry/resourceUsagePorts";
@@ -40,9 +37,7 @@ import {
 } from "@supra/sec/authz/mcpPermissionPorts";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 
-function envelope(
-  over: Partial<MessageEnvelope> & { type: string },
-): MessageEnvelope {
+function envelope(over: Partial<MessageEnvelope> & { type: string }): MessageEnvelope {
   return {
     specversion: "1.0",
     id: "evt-1",
@@ -291,10 +286,10 @@ describe("observability schema — 7 mandatory attributes on every event", () =>
 
   it("the HTTP boundary event carries all 7 with component http", async () => {
     const adapter = new InMemoryObservabilityAdapter();
-    const wrapped = withRequestObservability(
-      async () => new Response("ok", { status: 200 }),
-      { sinkFor: () => adapter, nowMs: () => 1_791_158_400_000 },
-    );
+    const wrapped = withRequestObservability(async () => new Response("ok", { status: 200 }), {
+      sinkFor: () => adapter,
+      nowMs: () => 1_791_158_400_000,
+    });
     const res = await wrapped(new Request("https://agent.internal/api/x"), {});
     expect(res.status).toBe(200);
     expect(adapter.events).toHaveLength(1);
@@ -397,9 +392,7 @@ describe("observability schema — 7 mandatory attributes on every event", () =>
 
   it("MCP denial events carry all 7 with component mcp-permissions", async () => {
     const port = createInMemoryMcpPermissionPort({
-      overrides: new Map<string, readonly McpScope[]>([
-        ["api-key:reader", ["mcp:read"]],
-      ]),
+      overrides: new Map<string, readonly McpScope[]>([["api-key:reader", ["mcp:read"]]]),
     });
     const principal: McpPrincipal = { kind: "api-key", login: "reader" };
     const events: ObservabilityEvent[] = [];
@@ -412,7 +405,7 @@ describe("observability schema — 7 mandatory attributes on every event", () =>
       },
     };
     await expect(
-      authorizeMcpToolCall(port, principal, "draft_payment", {
+      authorizeMcpToolCall(port, principal, "mcp_pay_draft_payment", {
         sessionId: "session_1",
         audit: vi.fn(),
         decisionSink: sink,

@@ -26,12 +26,24 @@
  *        (grep-verifiable acceptance criterion of #982).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
 vi.mock("../src/services/providerConnections", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/providerConnections")>();
+  const actual = await importOriginal<typeof import("../src/services/providerConnections")>();
   return {
     ...actual,
     readTenantBrokerSelection: async () => ({
@@ -49,8 +61,7 @@ import { MockSqlStorage } from "./mock-sql";
 // the catalogue resolves from the approved in-memory fixture —
 // the real port semantics, with the binding stubbed, never the price.
 vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
+  const actual = await importOriginal<typeof import("../src/data/createPriceCataloguePorts")>();
   const { approvedPremiumCatalogue } = await import("./premiumPriceCatalogueFixture");
   return {
     ...actual,
@@ -67,7 +78,6 @@ import { listScheduledReports } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
 import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
-import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { resolveScheduleUpdate } from "../src/services/unifiedScheduleManagement";
 import type { Env } from "../src/types";
 
@@ -165,7 +175,9 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     expect(res.count).toBeGreaterThan(0);
 
     // Execution went through UnifiedOptionsService with a screen action.
-    const screenCalls = executeSpy.mock.calls.filter((c) => (c[0] as { action?: string })?.action === "screen");
+    const screenCalls = executeSpy.mock.calls.filter(
+      (c) => (c[0] as { action?: string })?.action === "screen",
+    );
     expect(screenCalls.length).toBeGreaterThanOrEqual(1);
 
     // The canonical run is in mas_reports and retrievable via the
@@ -189,9 +201,30 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       filterSummary: "minPrice >= 10",
       discoveryMessage: "",
       allStocks: [
-        { symbol: "ACME", companyName: "Acme Corp", sector: "Technology", lastPrice: 50, changePercent: 2.5, source: "E*TRADE" },
-        { symbol: "BETA", companyName: "Beta Inc", sector: "Finance", lastPrice: 20, changePercent: -1, source: "E*TRADE" },
-        { symbol: "GAMM", companyName: "Gamma LLC", sector: "Health", lastPrice: 5, changePercent: 0.5, source: "E*TRADE" },
+        {
+          symbol: "ACME",
+          companyName: "Acme Corp",
+          sector: "Technology",
+          lastPrice: 50,
+          changePercent: 2.5,
+          source: "E*TRADE",
+        },
+        {
+          symbol: "BETA",
+          companyName: "Beta Inc",
+          sector: "Finance",
+          lastPrice: 20,
+          changePercent: -1,
+          source: "E*TRADE",
+        },
+        {
+          symbol: "GAMM",
+          companyName: "Gamma LLC",
+          sector: "Health",
+          lastPrice: 5,
+          changePercent: 0.5,
+          source: "E*TRADE",
+        },
       ],
       opportunities: [{ symbol: "ACME" }],
     };
@@ -204,7 +237,15 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       tradingData: { action: "screen", filters: { minPrice: 10 } },
     } as unknown as NLQPlan;
 
-    const res = await executeNLQQueryAsync(orm, "trader_user", plan, env, "trader_user", undefined, { stockScreenPort: port });
+    const res = await executeNLQQueryAsync(
+      orm,
+      "trader_user",
+      plan,
+      env,
+      "trader_user",
+      undefined,
+      { stockScreenPort: port },
+    );
 
     // The port (ScreenerAgent service seam) received the validated
     // filters and the caller's login.
@@ -249,7 +290,15 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       tradingData: { action: "watchlist_save", watchlistName: "Port Picks", symbols: [] },
     } as unknown as NLQPlan;
 
-    const res = await executeNLQQueryAsync(orm, "trader_user", plan, env, "trader_user", undefined, { stockScreenPort: port });
+    const res = await executeNLQQueryAsync(
+      orm,
+      "trader_user",
+      plan,
+      env,
+      "trader_user",
+      undefined,
+      { stockScreenPort: port },
+    );
     expect(runScreen).toHaveBeenCalledTimes(1);
     expect(res.targetTable).toBe("mas_watchlists");
     expect(res.rows[0].status).toBe("SAVED");
@@ -262,17 +311,33 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     // Drive the gated endpoint straight to fulfillment (payment
     // gating itself is pinned by the agentic-payments suites).
     vi.spyOn(ETradeAgenticPaymentService.prototype, "handleGatedEndpoint").mockImplementation(
-      async (_req: unknown, _resource: unknown, _price: unknown, _desc: unknown, fulfill: unknown) => {
+      async (
+        _req: unknown,
+        _resource: unknown,
+        _price: unknown,
+        _desc: unknown,
+        fulfill: unknown,
+      ) => {
         const out = await (fulfill as (receipt: unknown) => Promise<unknown>)({
           payer: "0xSYNTHETIC_PAYER",
           receiptId: "synthetic-receipt",
         });
         return Response.json(out as Record<string, unknown>);
-      }
+      },
     );
     const ctx: PremiumRouteDeps = { env, getOrm: () => orm };
-    const request = new Request("https://agent.internal/api/premium/options-scan?symbol=NVDA", { method: "GET" });
-    const response = await handlePremiumRoutes(undefined, undefined, ctx, request, new URL(request.url), "/api/premium/options-scan", "session-1");
+    const request = new Request("https://agent.internal/api/premium/options-scan?symbol=NVDA", {
+      method: "GET",
+    });
+    const response = await handlePremiumRoutes(
+      undefined,
+      undefined,
+      ctx,
+      request,
+      new URL(request.url),
+      "/api/premium/options-scan",
+      "session-1",
+    );
     expect(response).not.toBeNull();
     const body = (await response!.json()) as Record<string, unknown>;
 
@@ -302,10 +367,10 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       valid: true,
       receipt: { receiptId: "synthetic-receipt", txHash: "0xsynthetic" },
     } as never);
-    const cmd = new PaidOptionsScreenerCommand();
+    const cmd = payOp("mcp_pay_paid_options_screener");
     const out = (await cmd.execute(
       { underlying: "NVDA", contractType: "CALL", paymentSignature: "synthetic-signature" },
-      { env, orm, sessionId: "mcp-session", audit: vi.fn() } as never
+      { env, orm, sessionId: "mcp-session", audit: vi.fn() } as never,
     )) as Record<string, unknown>;
 
     expect(executeSpy).toHaveBeenCalledTimes(1);
@@ -325,7 +390,11 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     };
 
     // Invalid: maxItems of the wrong type -> the S1 field-named error.
-    const badMax = resolveScheduleUpdate(current, { payload: { universe: "NASDAQ100", maxItems: "ten" } }, Date.now());
+    const badMax = resolveScheduleUpdate(
+      current,
+      { payload: { universe: "NASDAQ100", maxItems: "ten" } },
+      Date.now(),
+    );
     expect(badMax.ok).toBe(false);
     if (!badMax.ok) expect(badMax.error).toContain("maxItems");
 
@@ -333,7 +402,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     const badFilter = resolveScheduleUpdate(
       current,
       { payload: { universe: "NASDAQ100", filters: { minPeRatio: "high" } } },
-      Date.now()
+      Date.now(),
     );
     expect(badFilter.ok).toBe(false);
     if (!badFilter.ok) expect(badFilter.error).toContain("minPeRatio");
@@ -343,7 +412,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     const good = resolveScheduleUpdate(
       current,
       { payload: { universe: "SP500", maxItems: 25, userLogin: "someone-else" } },
-      Date.now()
+      Date.now(),
     );
     expect(good.ok).toBe(true);
     if (good.ok) {
@@ -358,15 +427,24 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
     // (legacy payloads stay updatable). Issue #4235 — a 3600s
     // interval is sub-daily, so the update carries the explicit
     // per-schedule opt-in.
-    const timingOnly = resolveScheduleUpdate(current, { intervalSeconds: 3600, subDailyOptIn: true }, Date.now());
+    const timingOnly = resolveScheduleUpdate(
+      current,
+      { intervalSeconds: 3600, subDailyOptIn: true },
+      Date.now(),
+    );
     expect(timingOnly.ok).toBe(true);
     if (timingOnly.ok) expect(timingOnly.payload).toEqual(current.payload);
 
     // Non-screening callbacks: payload passes through unvalidated.
     const other = resolveScheduleUpdate(
-      { type: "cron" as const, cron: "0 9 * * 1", callback: "expireStaleOrderDraft", payload: { anything: true } },
+      {
+        type: "cron" as const,
+        cron: "0 9 * * 1",
+        callback: "expireStaleOrderDraft",
+        payload: { anything: true },
+      },
       { payload: { maxItems: "not-a-screening-field" } },
-      Date.now()
+      Date.now(),
     );
     expect(other.ok).toBe(true);
     if (other.ok) expect(other.payload).toEqual({ maxItems: "not-a-screening-field" });
@@ -378,13 +456,20 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       "src/agents/nlq/execution.ts",
       "src/agents/nlqOptionsStrategy.ts",
       "src/server/routes/handlers/premium.ts",
-      "src/mcps/openaimp/agenticPaymentCommands.ts",
+      "src/supra/suprapay/core/paymentOperations.ts",
     ]) {
       const text = readFileSync(rel, "utf8");
-      expect(engineConstruction.test(text), `${rel} must not construct an options engine directly`).toBe(false);
+      expect(
+        engineConstruction.test(text),
+        `${rel} must not construct an options engine directly`,
+      ).toBe(false);
     }
     // The execution layer routes through the unified service.
-    expect(readFileSync("src/agents/nlq/execution.ts", "utf8")).toContain("new UnifiedOptionsService(");
-    expect(readFileSync("src/server/routes/handlers/premium.ts", "utf8")).toContain("new UnifiedOptionsService(");
+    expect(readFileSync("src/agents/nlq/execution.ts", "utf8")).toContain(
+      "new UnifiedOptionsService(",
+    );
+    expect(readFileSync("src/server/routes/handlers/premium.ts", "utf8")).toContain(
+      "new UnifiedOptionsService(",
+    );
   });
 });

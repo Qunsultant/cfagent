@@ -26,40 +26,51 @@
  *   into the tool context — the full queue -> executor -> door path.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
 import {
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../../../../src/agents/orchestrator/meshDoors";
 import {
   listScheduledGoalsViaDoor,
   triggerScheduledGoalViaDoor,
-} from "../src/supra/supratik/doors/scheduledGoalsDoor";
+} from "../../../../src/supra/supratik/doors/scheduledGoalsDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
-  CheckPaymentBudgetCommand,
-  GetPaymentsOverviewCommand,
   registerMeshDoorCommands,
-} from "../src/mcps/openaimp/meshDoorCommands";
+} from "../../../../src/mcps/openaimp/meshDoorCommands";
 import {
   executePlatformMcpTool,
   getPlatformMcpTool,
   registerPlatformMcpTools,
-} from "../src/mcps/openaimp/commands";
+} from "../../../../src/mcps/openaimp/commands";
 
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
-import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
-import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../src/payments/ledger";
-import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
-import { asyncJobTestDb } from "./async-job-test-db";
-import { MockD1Database } from "./mock-d1";
-import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
-import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
-import type { McpToolContext } from "../src/patterns/interfaces";
+import { McpAgentToolAdapter } from "../../../../src/agents/mcpAdapter";
+import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../../../../src/supra/supraflo/index";
+import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../../../src/payments/ledger";
+import { DatabaseORM } from "../../../../src/orm";
+import { MockSqlStorage } from "../../../mock-sql";
+import { asyncJobTestDb } from "../../../async-job-test-db";
+import { MockD1Database } from "../../../mock-d1";
+import { createD1UnifiedSchedulePorts } from "../../../../src/supra/supratik/adapters/createUnifiedSchedulePorts";
+import { goalToRecord } from "../../../../src/services/unifiedScheduleManagement";
+import type { ScheduledGoal, ScheduleTick } from "../../../../src/schedule";
+import type { McpToolContext } from "../../../../src/patterns/interfaces";
 
 // Composition root for this suite: mesh-door commands register
 // into the platform estate here, as the production roots do.
@@ -394,7 +405,7 @@ describe("mesh door commands (#2341)", () => {
   it("a command whose turn identity is the retired 'default' literal refuses", async () => {
     const { env, payments } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
-    const err = await new CheckPaymentBudgetCommand()
+    const err = await payOp("check_payment_budget")
       .execute({ operation: "search.query", amountCents: 100 }, ctx)
       .catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -408,12 +419,12 @@ describe("mesh door commands (#2341)", () => {
     const tick = await new TriggerScheduledGoalCommand().execute({ goalId: "no-such-goal" }, ctx);
     expect(tick.tick.jobsSkipped).toBe(1);
     expect(tick.tick.errors[0]).toMatch(/Goal not found/);
-    const verdict = await new CheckPaymentBudgetCommand().execute(
+    const verdict = await payOp("check_payment_budget").execute(
       { operation: "search.query", amountCents: 250 },
       ctx,
     );
     expect(verdict.allowed).toBe(true);
-    const overview = await new GetPaymentsOverviewCommand().execute({}, ctx);
+    const overview = await payOp("get_payments_overview").execute({}, ctx);
     expect(overview.todaySpentCents).toBe(4321);
     expect(overview.recentPayments).toHaveLength(1);
   });

@@ -45,6 +45,19 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
+// #8030 successor: payment tools are SupraPay one-definitions, not
+// command classes; drive the core handler through the definition.
+import { payOperationByServedName, SUPRAPAY_HANDLERS } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return {
+    name: op.mcpName,
+    description: op.description,
+    zodSchema: op.inputSchema,
+    execute: (input: any, context: any) => SUPRAPAY_HANDLERS[name](input, context),
+  };
+};
+
 // src/supra/supravia/adapters/orchestratorWorkerHost.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/payment_webhook_default_deny.test.ts).
@@ -93,16 +106,12 @@ vi.mock("agents/x402", () => {
 
 import { OrchestratorWorkerHost as OrchestratorAgent } from "../src/supra/supravia/adapters/orchestratorWorkerHost";
 import { createMAS } from "../src/agents/mas";
-import { DraftPaymentCommand } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { registerDraftOwner, resolveDraftOwner } from "../src/payments/draftOwners";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { FakeD1Database } from "./helpers/fakeD1";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 import type { Env } from "../src/types";
 
 const STRIPE_WH_SECRET = "whsec_unit_test_932";
@@ -195,11 +204,14 @@ function stubGatewayFetch() {
           ok: true,
           status: 200,
           statusText: "OK",
-          json: async () => ({ id: "cs_test_932", url: "https://checkout.stripe.com/c/pay/cs_test_932" }),
+          json: async () => ({
+            id: "cs_test_932",
+            url: "https://checkout.stripe.com/c/pay/cs_test_932",
+          }),
         } as any;
       }
       throw new Error(`Unexpected fetch in test: ${url}`);
-    })
+    }),
   );
 }
 
@@ -216,9 +228,7 @@ const txRow = (sql: FakeD1Database, draftId: string) =>
 // — filter by the writing instance's sessionId. The orchestrator's
 // audit() is sync fire-and-forget, so poll briefly until the row lands.
 const auditsOf = async (world: World, identity: string, type: string) =>
-  (await world.d1Store.findMany({ where: { type } })).filter(
-    (r) => r.sessionId === identity,
-  );
+  (await world.d1Store.findMany({ where: { type } })).filter((r) => r.sessionId === identity);
 async function pollAuditsOf(world: World, identity: string, type: string) {
   let rows = await auditsOf(world, identity, type);
   for (let i = 0; i < 50 && rows.length === 0; i++) {
@@ -242,7 +252,7 @@ async function createDraftViaRoute(world: World, identity: string): Promise<stri
         gateway: "stripe",
         description: "webhook settlement test draft",
       }),
-    })
+    }),
   );
   expect(res.status).toBe(200);
   const json = (await res.json()) as any;
@@ -250,7 +260,10 @@ async function createDraftViaRoute(world: World, identity: string): Promise<stri
   const draftId = json.transaction.id as string;
   // Model time passing between creation and the gateway webhook so the
   // settle UPDATE's updated_at is distinguishable (the #148 sentinel).
-  world.agents.get(identity)!.sql.sqlite.prepare("UPDATE mas_transactions SET updated_at = ? WHERE id = ?").run(SENTINEL_TS, draftId);
+  world.agents
+    .get(identity)!
+    .sql.sqlite.prepare("UPDATE mas_transactions SET updated_at = ? WHERE id = ?")
+    .run(SENTINEL_TS, draftId);
   return draftId;
 }
 
@@ -259,7 +272,7 @@ async function postStripeWebhook(
   world: World,
   identity: string,
   draftId: string,
-  extraHeaders: Record<string, string> = {}
+  extraHeaders: Record<string, string> = {},
 ): Promise<Response> {
   const body = JSON.stringify({
     type: "checkout.session.completed",
@@ -275,7 +288,7 @@ async function postStripeWebhook(
         ...extraHeaders,
       },
       body,
-    })
+    }),
   );
 }
 
@@ -361,7 +374,9 @@ describe("gateway webhook settlement routes to the draft-owning instance (#932)"
         // Non-JSON console.info lines are not structured events.
       }
     }
-    const unmatchedEvent = events.find((e) => e.operation === "payments.webhook_settlement_unmatched");
+    const unmatchedEvent = events.find(
+      (e) => e.operation === "payments.webhook_settlement_unmatched",
+    );
     expect(unmatchedEvent).toBeDefined();
     expect(unmatchedEvent?.level).toBe("error");
     expect(unmatchedEvent?.fields.draftId).toBe("pay_no_such_draft");
@@ -458,7 +473,7 @@ describe("every draft create path records the owning instance (#932)", () => {
   it("the MCP draft_payment command registers its draft's owner", async () => {
     const sql = new FakeD1Database();
     const orm = new DatabaseORM(sql as never);
-    const cmd = new DraftPaymentCommand();
+    const cmd = payOp("mcp_pay_draft_payment");
     const out = (await cmd.execute(
       { amount: 10, currency: "USD", customer: "Acme Corp", gateway: "stripe" },
       {
@@ -467,7 +482,7 @@ describe("every draft create path records the owning instance (#932)", () => {
         sessionId: "sess-mcp",
         requestId: "req-932",
         audit: () => {},
-      } as any
+      } as any,
     )) as any;
     expect(out.draftId).toBeTruthy();
     expect(await registeredOwner(world, out.draftId)).toBe("sess-mcp");

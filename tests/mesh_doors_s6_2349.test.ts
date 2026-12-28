@@ -43,15 +43,37 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
-const reportCtx = (env: any, login: any) => ({ env, actingLogin: () => login, audit: () => {} }) as any;
+const reportCtx = (env: any, login: any) =>
+  ({ env, actingLogin: () => login, audit: () => {} }) as any;
 const listReportAssetsViaDoor = async (env: any, login: any, limit?: number) => {
-  const r: any = await executeSupraDocTool("list_report_assets", limit ? { limit } : {}, reportCtx(env, login));
-  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_IDENTITY_REQUIRED" ? "identity_required" : r.code, name: "MeshDoorError" });
+  const r: any = await executeSupraDocTool(
+    "mcp_doc_list_report_assets",
+    limit ? { limit } : {},
+    reportCtx(env, login),
+  );
+  if (!r.ok)
+    throw Object.assign(new Error(r.error), {
+      code: r.code === "SUPRADOC_IDENTITY_REQUIRED" ? "identity_required" : r.code,
+      name: "MeshDoorError",
+    });
   return r;
 };
 const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
-  const r: any = await executeSupraDocTool("get_report_asset", { key }, reportCtx(env, login));
-  if (!r.ok) throw Object.assign(new Error(r.error), { code: r.code === "SUPRADOC_ASSET_NOT_FOUND" ? "asset_not_found" : r.code === "SUPRADOC_IDENTITY_REQUIRED" ? "identity_required" : r.code, name: "MeshDoorError" });
+  const r: any = await executeSupraDocTool(
+    "mcp_doc_get_report_asset",
+    { key },
+    reportCtx(env, login),
+  );
+  if (!r.ok)
+    throw Object.assign(new Error(r.error), {
+      code:
+        r.code === "SUPRADOC_ASSET_NOT_FOUND"
+          ? "asset_not_found"
+          : r.code === "SUPRADOC_IDENTITY_REQUIRED"
+            ? "identity_required"
+            : r.code,
+      name: "MeshDoorError",
+    });
   return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
 };
 import {
@@ -64,11 +86,26 @@ import {
 import { MeshDoorError } from "@supra/via/door-identity";
 import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
 const tradingOp = (name: string) => TRADING_OPERATIONS.find((o) => o.name === name)!;
-const ProposeStockTradeCommand = class { name = tradingOp("propose_stock_trade").name; execute = (i: any, c: any) => tradingOp("propose_stock_trade").execute(i, c); };
-const ProposeOptionsTradeCommand = class { name = tradingOp("propose_options_trade").name; execute = (i: any, c: any) => tradingOp("propose_options_trade").execute(i, c); };
-const GetTradingAccountsCommand = class { name = tradingOp("get_trading_accounts").name; execute = (i: any, c: any) => tradingOp("get_trading_accounts").execute(i, c); };
-const GetTradingPositionsCommand = class { name = tradingOp("get_trading_positions").name; execute = (i: any, c: any) => tradingOp("get_trading_positions").execute(i, c); };
-const GetTradingQuoteCommand = class { name = tradingOp("get_trading_quote").name; execute = (i: any, c: any) => tradingOp("get_trading_quote").execute(i, c); };
+const ProposeStockTradeCommand = class {
+  name = tradingOp("mcp_exe_propose_stock_trade").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_propose_stock_trade").execute(i, c);
+};
+const ProposeOptionsTradeCommand = class {
+  name = tradingOp("mcp_exe_propose_options_trade").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_propose_options_trade").execute(i, c);
+};
+const GetTradingAccountsCommand = class {
+  name = tradingOp("mcp_exe_get_trading_accounts").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_get_trading_accounts").execute(i, c);
+};
+const GetTradingPositionsCommand = class {
+  name = tradingOp("mcp_exe_get_trading_positions").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_get_trading_positions").execute(i, c);
+};
+const GetTradingQuoteCommand = class {
+  name = tradingOp("mcp_exe_get_trading_quote").name;
+  execute = (i: any, c: any) => tradingOp("mcp_exe_get_trading_quote").execute(i, c);
+};
 import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
 import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 const RunOptionsStrategyScreenCommand = class {
@@ -77,16 +114,18 @@ const RunOptionsStrategyScreenCommand = class {
   zodSchema = OPTIONS_COPILOT_OPERATIONS[0].inputSchema;
   execute = (i: any, c: any) => OPTIONS_COPILOT_OPERATIONS[0].execute(i, c);
 };
-const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
-const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
+const ListReportAssetsCommand = class {
+  name = "mcp_doc_list_report_assets";
+  execute = (i: any, c: any) => supraDocMcpTools[0].execute(i, c);
+};
+const GetReportAssetCommand = class {
+  name = "mcp_doc_get_report_asset";
+  execute = (i: any, c: any) => supraDocMcpTools[1].execute(i, c);
+};
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
-import {
-  submitAsyncJob,
-  executeAsyncJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -146,7 +185,10 @@ const OPTIONS_PROPOSAL_RESULT = {
 };
 
 const ACCOUNTS = [{ accountIdKey: "acc-1", accountDesc: "Individual" }];
-const POSITIONS = { account: { accountIdKey: "acc-1" }, positions: [{ symbol: "AAPL", quantity: 10 }] };
+const POSITIONS = {
+  account: { accountIdKey: "acc-1" },
+  positions: [{ symbol: "AAPL", quantity: 10 }],
+};
 const QUOTE = { symbol: "AAPL", lastPrice: 231.5 };
 
 // #8470: TradingAgent DO retired — the door executes in the Worker
@@ -164,21 +206,55 @@ TradingPlatformRegistry.register("fake2349" as any, (_env: any, _orm: any, userL
     name: "Fake Provider (test)",
     getStatus: async () => ({}),
     async previewOrder(input: any) {
-      tradingRecorder.calls.push({ method: "executeService", args: [{ serviceId: input.assetClass === "options" ? "options_trading" : "stock_trading", userLogin, input }] });
+      tradingRecorder.calls.push({
+        method: "executeService",
+        args: [
+          {
+            serviceId: input.assetClass === "options" ? "options_trading" : "stock_trading",
+            userLogin,
+            input,
+          },
+        ],
+      });
       if (tradingRecorder.failPreview) throw tradingRecorder.failPreview;
-      return JSON.parse(JSON.stringify(input.assetClass === "options" ? OPTIONS_PROPOSAL_RESULT.proposal : STOCK_PROPOSAL_RESULT.proposal));
+      return JSON.parse(
+        JSON.stringify(
+          input.assetClass === "options"
+            ? OPTIONS_PROPOSAL_RESULT.proposal
+            : STOCK_PROPOSAL_RESULT.proposal,
+        ),
+      );
     },
-    async getAccounts() { tradingRecorder.calls.push({ method: "getAccounts", args: [] }); return ACCOUNTS; },
-    async getPositions(accountKey?: string) { tradingRecorder.calls.push({ method: "getPositions", args: [accountKey] }); return POSITIONS; },
-    async getQuote(symbol: string) { tradingRecorder.calls.push({ method: "getQuote", args: [symbol] }); return QUOTE; },
+    async getAccounts() {
+      tradingRecorder.calls.push({ method: "getAccounts", args: [] });
+      return ACCOUNTS;
+    },
+    async getPositions(accountKey?: string) {
+      tradingRecorder.calls.push({ method: "getPositions", args: [accountKey] });
+      return POSITIONS;
+    },
+    async getQuote(symbol: string) {
+      tradingRecorder.calls.push({ method: "getQuote", args: [symbol] });
+      return QUOTE;
+    },
     executeOrder: () => ({}),
   } as any;
 });
-function makeTradingStub() { return tradingRecorder; }
+function makeTradingStub() {
+  return tradingRecorder;
+}
 
 const ASSET_METAS = [
-  { key: "report:pdf:screener:bbb", fileName: "screener-report.pdf", storedAt: "2026-10-29T10:00:00.000Z" },
-  { key: "report:pdf:research:aaa", fileName: "research-report.pdf", storedAt: "2026-10-28T09:00:00.000Z" },
+  {
+    key: "report:pdf:screener:bbb",
+    fileName: "screener-report.pdf",
+    storedAt: "2026-10-29T10:00:00.000Z",
+  },
+  {
+    key: "report:pdf:research:aaa",
+    fileName: "research-report.pdf",
+    storedAt: "2026-10-28T09:00:00.000Z",
+  },
 ];
 const KNOWN_ASSET_KEY = "report:pdf:research:aaa";
 const ASSET_BYTES = new Uint8Array([37, 80, 68, 70, 45]); // "%PDF-"
@@ -313,7 +389,13 @@ function makeDoorEnv() {
     REPORT_ASSET_AGENT: fakeNamespace(reports, reportSeen),
     SERVICE_USER_LOGIN: "svc-background",
   } as any;
-  return { env, trading: tradingRecorder, reports, tradingSeen: tradingRecorder.logins, reportSeen };
+  return {
+    env,
+    trading: tradingRecorder,
+    reports,
+    tradingSeen: tradingRecorder.logins,
+    reportSeen,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -379,7 +461,9 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
   it("reads accounts, positions, and a quote through the door, verbatim", async () => {
     const { env, trading } = makeDoorEnv();
     await expect(getTradingAccountsViaDoor(env, "alice")).resolves.toEqual(ACCOUNTS);
-    await expect(getTradingPositionsViaDoor(env, "alice", { accountKey: "acc-1" })).resolves.toEqual(POSITIONS);
+    await expect(
+      getTradingPositionsViaDoor(env, "alice", { accountKey: "acc-1" }),
+    ).resolves.toEqual(POSITIONS);
     await expect(getTradingQuoteViaDoor(env, "alice", { symbol: "AAPL" })).resolves.toEqual(QUOTE);
     expect(trading.calls.map((c) => c.method)).toEqual(["getAccounts", "getPositions", "getQuote"]);
     expect(trading.calls[1].args).toEqual(["acc-1"]);
@@ -393,7 +477,10 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
   });
 
   it("propagates the agent's own typed errors unchanged (never converted to success)", async () => {
-    const thrown = new TradingServiceError("provider_unsupported", "Provider \"fake2349\" does not support order preview.");
+    const thrown = new TradingServiceError(
+      "provider_unsupported",
+      'Provider "fake2349" does not support order preview.',
+    );
     const { env } = makeDoorEnv();
     tradingRecorder.failPreview = thrown;
     const err = await proposeStockTradeViaDoor(env, "alice", {
@@ -407,9 +494,14 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
   });
 
   it("an unconfigured provider fails honestly, never a fabricated result (#8470)", async () => {
-    const err = await getTradingAccountsViaDoor({ SERVICE_USER_LOGIN: "svc-background", TRADING_AGENT_PROVIDERS: "ghost2349", TRADING_AGENT_DEFAULT_PROVIDER: "ghost2349" } as any, "alice").catch(
-      (e) => e,
-    );
+    const err = await getTradingAccountsViaDoor(
+      {
+        SERVICE_USER_LOGIN: "svc-background",
+        TRADING_AGENT_PROVIDERS: "ghost2349",
+        TRADING_AGENT_DEFAULT_PROVIDER: "ghost2349",
+      } as any,
+      "alice",
+    ).catch((e) => e);
     expect(err.code).toBe("provider_not_registered");
   });
 });
@@ -448,14 +540,17 @@ describe("mesh doors: ReportAssetAgent door (#2349)", () => {
 
   it("another owner's key reads as asset_not_found (no existence oracle)", async () => {
     const { env } = await makeReportAssetEnv();
-    const err = await getReportAssetViaDoor(env, "alice", "report:pdf:screener:svc-1").catch((e) => e);
+    const err = await getReportAssetViaDoor(env, "alice", "report:pdf:screener:svc-1").catch(
+      (e) => e,
+    );
     expect(err.code).toBe("asset_not_found");
   });
 
   it("an unbound store fails honestly (door_unavailable)", async () => {
-    const err = await listReportAssetsViaDoor({ SERVICE_USER_LOGIN: "svc-background" } as any, "alice").catch(
-      (e) => e,
-    );
+    const err = await listReportAssetsViaDoor(
+      { SERVICE_USER_LOGIN: "svc-background" } as any,
+      "alice",
+    ).catch((e) => e);
     expect(err.name).toBe("SupraDocReportAssetUnavailableError");
   });
 });
@@ -477,7 +572,9 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
             symbol: "AAPL",
             action: "BUY",
             quantity: 1,
-            optionLegs: [{ underlyingSymbol: "AAPL", securityType: "OPTN", side: "BUY", quantity: 1 }],
+            optionLegs: [
+              { underlyingSymbol: "AAPL", securityType: "OPTN", side: "BUY", quantity: 1 },
+            ],
           }),
         () => getTradingAccountsViaDoor(env, bad),
         () => getTradingPositionsViaDoor(env, bad, {}),
@@ -503,19 +600,28 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
 
 describe("mesh doors batch B: the approval-door boundary, as re-scoped by S9 (#2349, #2375)", () => {
   it("no door module source calls the synchronous settle — the workflow's step is its only caller", () => {
-    for (const file of ["src/supra/supraexe/doors/tradingDoor.ts", "src/supra/supraexe/doors/tradingMcpTools.ts"]) {
+    for (const file of [
+      "src/supra/supraexe/doors/tradingDoor.ts",
+      "src/supra/supraexe/doors/tradingMcpTools.ts",
+    ]) {
       const text = readFileSync(join(__dirname, "..", file), "utf8");
       expect(text, file).not.toMatch(/executeApprovedOrder\s*\(/);
     }
     // #2375: start/decide ARE door-called by design now — the door
     // crosses the approval boundary through the door itself.
-    const doors = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
+    const doors = readFileSync(
+      join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"),
+      "utf8",
+    );
     expect(doors).toMatch(/startTradeApproval\s*\(/);
     expect(doors).toMatch(/decideTradeApproval\s*\(/);
   });
 
   it("the trading door has no DO stub surface (#8470)", () => {
-    const text = readFileSync(join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"), "utf8");
+    const text = readFileSync(
+      join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"),
+      "utf8",
+    );
     expect(text).not.toContain("TradingAgentDoorStub");
     expect(text).not.toContain("getTradingAgentDoor");
     expect(text).not.toMatch(/executeApprovedOrder\s*\(/);
@@ -566,9 +672,13 @@ describe("mesh door commands batch B (#2349)", () => {
     const call = trading.calls[0].args[0] as { userLogin?: string };
     expect(call.userLogin).toBe("alice");
     expect(ctx.audit).toHaveBeenCalledWith(
-      "propose_stock_trade",
+      "mcp_exe_propose_stock_trade",
       "mcp",
-      expect.objectContaining({ actingLogin: "alice", orderId: "ord-1001", status: "pending_approval" }),
+      expect.objectContaining({
+        actingLogin: "alice",
+        orderId: "ord-1001",
+        status: "pending_approval",
+      }),
     );
   });
 
@@ -600,7 +710,10 @@ describe("mesh door commands batch B (#2349)", () => {
     const { env: reportEnv } = await makeReportAssetEnv();
     const ctx = makeCommandContext(env, () => "alice");
     const reportCtx = makeCommandContext(reportEnv, () => "alice");
-    await new ProposeStockTradeCommand().execute({ symbol: "AAPL", action: "BUY", quantity: 10 }, ctx);
+    await new ProposeStockTradeCommand().execute(
+      { symbol: "AAPL", action: "BUY", quantity: 10 },
+      ctx,
+    );
     await new ProposeOptionsTradeCommand().execute(
       {
         symbol: "AAPL",
@@ -628,13 +741,13 @@ describe("mesh door commands batch B (#2349)", () => {
 
   it("all seven commands are factory-registered, each with exactly one declared scope", () => {
     const expected: Record<string, string> = {
-      propose_stock_trade: "mcp:trade",
-      propose_options_trade: "mcp:trade",
-      get_trading_accounts: "mcp:read",
-      get_trading_positions: "mcp:read",
-      get_trading_quote: "mcp:read",
-      list_report_assets: "mcp:read",
-      get_report_asset: "mcp:read",
+      mcp_exe_propose_stock_trade: "mcp:trade",
+      mcp_exe_propose_options_trade: "mcp:trade",
+      mcp_exe_get_trading_accounts: "mcp:read",
+      mcp_exe_get_trading_positions: "mcp:read",
+      mcp_exe_get_trading_quote: "mcp:read",
+      mcp_doc_list_report_assets: "mcp:read",
+      mcp_doc_get_report_asset: "mcp:read",
     };
     for (const [name, scope] of Object.entries(expected)) {
       // Trading tools are Declared Doors, never factory commands.
@@ -670,14 +783,11 @@ describe("mesh door identity carriage for batch B (#2349)", () => {
     // (#7838: the stock screen itself is the generated door, queued
     // by the handler — pinned in mesh_mcp_client_2496).
     const tool = McpAgentToolAdapter.adapt(new RunOptionsStrategyScreenCommand(), ctx);
-    await (tool as any).execute(
-      { universe: "SP500" },
-      { toolCallId: "t-1", messages: [] },
-    );
+    await (tool as any).execute({ universe: "SP500" }, { toolCallId: "t-1", messages: [] });
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];
     expect(job.capability).toBe("mcp.tool");
-    expect(job.payload.toolName).toBe("run_options_strategy_screen");
+    expect(job.payload.toolName).toBe("mcp_res_run_options_strategy_screen");
     expect(job.payload.actingLogin).toBe("alice");
   });
 });
@@ -691,20 +801,36 @@ class FakeJobSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>> = [], rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
       this.columns = [
-        "job_id", "session_id", "capability", "display_name", "status",
-        "payload_json", "result_json", "response_status", "error",
-        "created_at", "updated_at", "started_at", "completed_at",
+        "job_id",
+        "session_id",
+        "capability",
+        "display_name",
+        "status",
+        "payload_json",
+        "result_json",
+        "response_status",
+        "error",
+        "created_at",
+        "updated_at",
+        "started_at",
+        "completed_at",
       ];
       return done();
     }
     if (/^PRAGMA table_info/i.test(q)) {
-      return Object.assign(this.columns.map((name) => ({ name })), { rowsWritten: 0 });
+      return Object.assign(
+        this.columns.map((name) => ({ name })),
+        { rowsWritten: 0 },
+      );
     }
     const alter = q.match(/^ALTER TABLE mas_async_jobs ADD COLUMN (\w+)/i);
     if (alter) {
@@ -714,8 +840,14 @@ class FakeJobSql {
     if (/^CREATE INDEX/i.test(q)) return done();
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return done([], 0);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valuesPart = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const valuesPart = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
@@ -799,7 +931,7 @@ describe("mesh doors batch B: queued turn call executes through the door (#2349)
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
-        toolName: "propose_stock_trade",
+        toolName: "mcp_exe_propose_stock_trade",
         arguments: { symbol: "AAPL", action: "BUY", quantity: 10 },
         actingLogin: "alice",
       },
@@ -822,7 +954,7 @@ describe("mesh doors batch B: queued turn call executes through the door (#2349)
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "mcp.tool",
       payload: {
-        toolName: "propose_stock_trade",
+        toolName: "mcp_exe_propose_stock_trade",
         arguments: { symbol: "AAPL", action: "BUY", quantity: 10 },
       },
     } as any);

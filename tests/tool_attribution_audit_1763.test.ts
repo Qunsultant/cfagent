@@ -18,6 +18,9 @@ import { SUPRASOC_BIZ_MCP_TOOL_METADATA } from "@supra/soc";
 import { OPTIONS_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { STOCK_COPILOT_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/stockCopilotMcpTools";
 import { TRADING_MCP_TOOL_METADATA } from "../src/supra/supraexe/doors/tradingMcpTools";
+import { SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
+import { SUPRADOC_MCP_TOOL_METADATA } from "@supra/doc";
+import { SUPRARSI_BROWSER_MCP_TOOL_METADATA } from "../src/supra/suprarsi/doors/browserToolMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -46,6 +49,12 @@ describe("Tool-attribution audit coverage (#1763)", () => {
       ...STOCK_COPILOT_MCP_TOOL_METADATA.map((t) => t.name),
       // #8340: trading tools are SupraExe Declared Doors.
       ...TRADING_MCP_TOOL_METADATA.map((t) => t.name),
+      // #8030 successor: SupraPay tools are one-definition gateway
+      // operations; SupraDoc report + SupraRSI browser tools are
+      // Declared Doors (pre-existing omissions, fixed here).
+      ...SUPRAPAY_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRADOC_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRARSI_BROWSER_MCP_TOOL_METADATA.map((t) => t.name),
     ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
