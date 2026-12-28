@@ -15,6 +15,7 @@
 import { GenerationError } from "./operationContractGenerator";
 import type {
   ComponentContractDefinition,
+  ComponentContractStep,
   GeneratedArtifact,
   Generator,
 } from "./generatorContract";
@@ -162,7 +163,7 @@ function emitStep(definition: ComponentContractDefinition, step: ComponentContra
         '    const buttons = Array.from(container.querySelectorAll("button")).map((b) =>',
         '      (b.textContent ?? "").trim(),',
         "    );",
-        ...step.labels.map((label) => `    expect(buttons).not.toContain(${q(label)});`),
+        ...step.labels.map((label: string) => `    expect(buttons).not.toContain(${q(label)});`),
       ];
     case "expectCall": {
       const mock = `mocked${step.operation[0].toUpperCase()}${step.operation.slice(1)}`;
@@ -174,7 +175,7 @@ function emitStep(definition: ComponentContractDefinition, step: ComponentContra
         ];
       }
       const args = (step.args ?? [])
-        .map((arg) => (arg === "$anyNumber" ? "expect.any(Number)" : q(arg)))
+        .map((arg: string) => (arg === "$anyNumber" ? "expect.any(Number)" : q(arg)))
         .join(", ");
       return [`    expect(${mock}).toHaveBeenCalledWith(${args});`];
     }
