@@ -11,9 +11,9 @@
     "archiveEqualsLive": 0
   },
   "deltaVsPrior": {
-    "successorLess": -2,
+    "successorLess": 0,
     "unmarked": 0,
-    "missingSuccessor": -2,
+    "missingSuccessor": 0,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
