@@ -7,28 +7,91 @@ permissions:
   pull-requests: write
   issues: write
 jobs:
-  diag:
+  proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Diagnose routing account seed
+      - name: Implement dev seed and Docker Chrome proof
         run: |
           set +e
           exec > >(tee /tmp/out.txt) 2>&1
-          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); git fetch origin "$HEAD"; git checkout -B "$HEAD" "origin/$HEAD"
-          echo '==platformApp=='; sed -n '1,180p' src/api/v2/platformApp.ts
-          echo '==core grep=='; grep -n 'authPublic\|resolveApiCaller\|unauthorizedJson\|handleAuthLoginRoutes\|platformApp' src/server/routes/core.ts src/server/routes/workerApiDispatch.ts src/*.ts 2>/dev/null | head -80
-          echo '==authenticate=='; grep -n 'export\|getSession\|requireAuth\|githubLogin\|internalUserId' src/supra/suprasec/doors/auth.ts | head -80
-          echo '==paymentAssurance=='; sed -n '1,340p' src/server/routes/handlers/paymentAssuranceLive.ts
-          echo '==commercial store factory=='; grep -rn 'createCommercial\|commercialStore\|getAccount(' src/data src/services src/server/routes/handlers/agenticPayments.ts --include='*.ts' | head -80
-          echo '==account route=='; sed -n '1260,1600p' src/server/routes/handlers/agenticPayments.ts
-          echo '==trial activation=='; grep -rn 'trialSubscription\|activateTrial\|TrialSubscription' src --include='*.ts' | grep -v test | head -60
-          echo '==price catalogue defaults=='; grep -rn 'getPrice\|DEFAULT.*PRICE\|price.*family\|screener.*price' src/data src/services src/supra --include='*.ts' | head -80
+          HEAD=$(gh pr view 8989 --json headRefName -q .headRefName); echo "head=$HEAD"
+          git fetch origin "$HEAD" main; git checkout -B "$HEAD" "origin/$HEAD"
+          grep -rn 'ensureCommercialSchema' src --include='*.ts' | head -20
+          grep -n 'upsertAccount' -A 12 src/data/commercialPorts.ts | head -40
+          python3 - <<'PY'
+          import pathlib, re
+          p=pathlib.Path('src/supra/suprasec/doors/authHandlers.ts'); s=p.read_text()
+          if 'dev-seed' not in s:
+              s=s.replace('import { clearSessionCookie } from "../core/sessions/session";', 'import { clearSessionCookie, createSession, setSessionCookie } from "../core/sessions/session";')
+              handler='''    if (path === "/api/auth/dev-seed" && request.method === "POST") {
+            const appEnv = String(env.APP_ENV ?? env.ENVIRONMENT ?? "").toLowerCase();
+            const host = url.hostname.toLowerCase();
+            const localHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
+            if (!localHost || !["development", "dev", "local", "test"].includes(appEnv)) {
+              return Response.json({ code: "DEV_SEED_NOT_AVAILABLE", error: "Seeded test account is only available in local development.", message: "Seeded test account is only available in local development." }, { status: 404 });
+            }
+            try {
+              const nowMs = Date.now();
+              const login = "local_analyst";
+              let account: unknown = null;
+              try {
+                const ports = (await import("../../../data/createCommercialPorts")) as any;
+                const store = ports.createCommercialAdapter(env as { AGENT_DB?: unknown });
+                if (store) {
+                  if (ports.ensureCommercialSchema) { try { await ports.ensureCommercialSchema(store); } catch { try { await ports.ensureCommercialSchema((env as any).AGENT_DB); } catch { /* store ensures schema */ } } }
+                  account = await store.getAccount(login);
+                  if (!account) account = await store.upsertAccount({ userId: login, email: "local_analyst@assurance-test.local", tenantId: resolveIaaaTenant(env), tier: "PayPerUse", creditsUSD: 25, includedRuns: 0 });
+                }
+              } catch { account = null; }
+              const sessionId = await createSession(env, { githubLogin: login, githubAvatar: "https://avatars.githubusercontent.com/u/82253453?v=4", githubName: "Institutional Analyst", createdAt: nowMs, firstCreatedAt: nowMs, internalUserId: login, providerIssuer: "dev-seed", providerSubject: login, authTimeMs: nowMs, lastActivityMs: nowMs, sessionVersion: 1 });
+              return Response.json({ ok: true, seeded: true, user: { login, name: "Institutional Analyst" }, account }, { headers: { "Set-Cookie": setSessionCookie(sessionId), "Cache-Control": "no-store" } });
+            } catch (err) {
+              return Response.json({ code: "DEV_SEED_FAILED", error: err instanceof Error ? err.message : String(err), message: "Seeded test account creation failed." }, { status: 500 });
+            }
+          }
+          '''
+              s2,n=re.subn(r'(export async function handleAuthLoginRoutes\([^)]*\)[^\{]*\{\n)', r'\1'+handler, s, count=1)
+              assert n==1, 'handler insert failed'
+              p.write_text(s2); print('patched authHandlers')
+          p=pathlib.Path('src/supra/suprasec/doors/authPublicRoutes.ts'); s=p.read_text()
+          if 'dev-seed' not in s:
+              s=s.replace('{ method: "get", path: "/login"', '{ method: "post", path: "/api/auth/dev-seed", summary: "Seed local development test account session", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },\n    { method: "get", path: "/login"', 1)
+              p.write_text(s); print('patched authPublicRoutes')
+          PY
+          git diff --stat; git diff -- src/supra/suprasec/doors/authPublicRoutes.ts | head -40
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/supra/suprasec/doors/authHandlers.ts src/supra/suprasec/doors/authPublicRoutes.ts
+          git commit -m 'feat(auth): seeded local test account normal session path (#8988)' && git push origin "$HEAD"; echo "push_rc=$?"
+          printf 'ENVIRONMENT=development\nAPP_ENV=development\nNODE_ENV=development\n' > .dev.vars
+          docker compose up -d --build suprahub; echo "compose_rc=$?"
+          for i in $(seq 1 60); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); echo "health_try=$i code=$code"; [ "$code" = 200 ] && break; sleep 5; done
+          cat > /tmp/probe.mjs <<'JS'
+          import fs from 'node:fs';
+          const base='http://localhost:8787';
+          const seed=await fetch(base+'/api/auth/dev-seed',{method:'POST'});
+          const setCookie=seed.headers.get('set-cookie')||'';
+          console.log('dev_seed_status',seed.status); console.log('dev_seed_body',(await seed.text()).slice(0,2000)); console.log('set_cookie_name',setCookie.split('=')[0]);
+          const cookie=setCookie.split(';')[0]; fs.writeFileSync('/tmp/cookie.txt',cookie);
+          for (const path of ['/api/autopilot','/api/payments/agentic/commercial/account?userId=local_analyst','/api/payments/agentic/commercial/usage-billing','/payments/agentic/commercial/account?userId=local_analyst']) {
+            const r=await fetch(base+path,{headers:{Cookie:cookie}}); console.log('api',r.status,path,(await r.text()).slice(0,1500));
+          }
+          JS
+          node /tmp/probe.mjs; echo "probe_rc=$?"
+          npm ci --ignore-scripts >/tmp/npmci.log 2>&1; echo "npmci_rc=$?"; tail -5 /tmp/npmci.log
+          npx playwright install --with-deps chromium >/tmp/pw.log 2>&1; echo "pw_install_rc=$?"; tail -5 /tmp/pw.log
+          LIVE_PROOF_BASE_URL=http://localhost:8787 LIVE_PROOF_COOKIE="$(cat /tmp/cookie.txt)" npx playwright test e2e/journeys/equityhub.spec.ts --reporter=list 2>&1 | tee /tmp/journey.log; echo "journey_rc=${PIPESTATUS[0]}"
+          grep -iE 'scanned|credits|passed|failed' /tmp/journey.log | tail -30
+          node /tmp/probe.mjs; echo "probe_after_rc=$?"
+          docker compose logs --tail=120 suprahub
+          docker compose down -v
+          gh pr view 8970 --json state,mergeable,mergeStateStatus,autoMergeRequest,mergedAt
+          gh pr view 8989 --json state,mergeable,mergeStateStatus,autoMergeRequest,mergedAt
           {
-            echo '## diag4 summary'; echo '```'; head -c 55000 /tmp/out.txt; echo '```';
+            echo '## dev seed proof summary'; echo '```'; grep -vE '^#[0-9]+ |Reading state|Get:|Hit:|Selecting|Preparing|Unpacking|Setting up|Processing triggers' /tmp/out.txt | tail -c 50000; echo '```';
           } >> "$GITHUB_STEP_SUMMARY"
