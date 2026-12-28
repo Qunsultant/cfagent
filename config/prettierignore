@@ -61,6 +61,11 @@ scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs
 scripts/generate/generate-survey-mapping.mjs
 scripts/qa/parity.mjs
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#8758 slice 2); reformat breaks it.
+archive/config/watchdogs.deprecated.json
+archive/tests/cicd_optimizations_6941.deprecated.ts
+archive/tests/workflow_race_mitigation_6578.deprecated.ts
 
 # Archive absorption copies kept exact to #8070 old head for successor
 # proof line coverage (#7827); whole-file reformat breaks absorption.

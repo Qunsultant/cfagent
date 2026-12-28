@@ -8,7 +8,7 @@ enforcement.label_bypasses is empty): a `work-harvested` label is a
 claim, the disposition/successor/zero-diff verdict decides.
 Parameters (window/max/page) come from config/ci/pr-closure.json
 enforcement.sweep, overridable per run; cadence is
-config/watchdogs.json closed-pr-sweep.cadenceMinutes.
+config/ci/watchdog.json closed-pr-sweep.cadenceMinutes.
 """
 from __future__ import annotations
 
