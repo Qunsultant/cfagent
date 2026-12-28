@@ -23,7 +23,7 @@ for (const file of walk(schemaDir).sort()) {
   while ((m = re.exec(src))) starts.push({ name: m[1], at: m.index });
   starts.forEach((t, i) => {
     const body = src.slice(t.at, starts[i + 1]?.at ?? src.length);
-    const fks = [...body.matchAll(/(\w+):[^,{}]*?\.references\(\(\) => (\w+)\.(\w+)\)/gs)]
+    const fks = [...body.matchAll(/^\s+([A-Za-z_]\w*):[^,{}]*?\.references\(\(\) => (\w+)\.(\w+)\)/gms)]
       .map((f) => ({ field: f[1], target: f[2], targetField: f[3] }));
     tables.push({ name: t.name, file, fks });
   });

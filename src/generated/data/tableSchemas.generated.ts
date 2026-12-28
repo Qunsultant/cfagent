@@ -174,7 +174,7 @@ export const agentConformanceCellsSelectSchema = createSelectSchema(agentConform
 export const agentConformanceCellsInsertSchema = createInsertSchema(agentConformanceCells);
 export const agentConformanceCellsUpdateSchema = createUpdateSchema(agentConformanceCells);
 export const agentCreditClaimsRelations = relations(agentCreditClaims, ({ one }) => ({
-  3289Ref: one(agentProducts, { fields: [agentCreditClaims.3289], references: [agentProducts.id] }),
+  productIdRef: one(agentProducts, { fields: [agentCreditClaims.productId], references: [agentProducts.id] }),
   versionIdRef: one(productVersions, { fields: [agentCreditClaims.versionId], references: [productVersions.id] }),
 }));
 export const agentCreditClaimsSelectSchema = createSelectSchema(agentCreditClaims);
@@ -252,7 +252,7 @@ export const agentJournalAccountsInsertSchema = createInsertSchema(agentJournalA
 export const agentJournalAccountsUpdateSchema = createUpdateSchema(agentJournalAccounts);
 export const agentJournalEntriesRelations = relations(agentJournalEntries, ({ one }) => ({
   accountCodeRef: one(agentJournalAccounts, { fields: [agentJournalEntries.accountCode], references: [agentJournalAccounts.code] }),
-  3289Ref: one(agentProducts, { fields: [agentJournalEntries.3289], references: [agentProducts.id] }),
+  productIdRef: one(agentProducts, { fields: [agentJournalEntries.productId], references: [agentProducts.id] }),
   versionIdRef: one(productVersions, { fields: [agentJournalEntries.versionId], references: [productVersions.id] }),
 }));
 export const agentJournalEntriesSelectSchema = createSelectSchema(agentJournalEntries);
@@ -283,7 +283,7 @@ export const agentMeshTraceHopsSelectSchema = createSelectSchema(agentMeshTraceH
 export const agentMeshTraceHopsInsertSchema = createInsertSchema(agentMeshTraceHops);
 export const agentMeshTraceHopsUpdateSchema = createUpdateSchema(agentMeshTraceHops);
 export const agentNativeLedgerRowsRelations = relations(agentNativeLedgerRows, ({ one }) => ({
-  3289Ref: one(agentProducts, { fields: [agentNativeLedgerRows.3289], references: [agentProducts.id] }),
+  productIdRef: one(agentProducts, { fields: [agentNativeLedgerRows.productId], references: [agentProducts.id] }),
   versionIdRef: one(productVersions, { fields: [agentNativeLedgerRows.versionId], references: [productVersions.id] }),
 }));
 export const agentNativeLedgerRowsSelectSchema = createSelectSchema(agentNativeLedgerRows);
