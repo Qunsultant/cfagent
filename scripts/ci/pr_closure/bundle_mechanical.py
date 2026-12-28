@@ -416,6 +416,36 @@ def mechanical_evidence(
             ) or _historical_lines_entry(
                 ctx, path, old_blob, main_tree, hunks, lines_total
             ) or generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_tree)
+        if not outcome_entry and hunks and not any(
+            line for hunk in hunks for line in hunk["added"]
+        ):
+            # Deletion-only old delta (#8936/#8951): the old PR only
+            # removed this path, and a merged successor (or current
+            # main) also has it absent -- the deletion itself is the
+            # absorbed delta. Previously no clause judged this, so
+            # double-archive deletions a successor also performed
+            # fell through to the obsolete-generated discard record
+            # and blocked closure forever. Sensitive paths keep
+            # failing closed in proof_absorption (deleted kind).
+            absent_successors = [
+                pr for pr, _, tree in successor_trees if path not in tree
+            ]
+            touched = [
+                s.pr for s in ctx.successors if path in s.files
+            ]
+            if absent_successors and (touched or path not in main_tree):
+                outcome_entry = {
+                    "path": path, "kind": "deleted",
+                    "successor_prs": touched or absent_successors,
+                    "evidence": (
+                        "deleted: old delta is deletion-only and "
+                        f"{path} is absent in successor merge "
+                        f"tree(s) {absent_successors} and current "
+                        f"main {ctx.main_sha}; successor deletion "
+                        "absorbs the old deletion, no unique old "
+                        "content discarded"
+                    ),
+                }
         if outcome_entry:
             absorption.append(outcome_entry)
             absorbed_paths.add(path)
