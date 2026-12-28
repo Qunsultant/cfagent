@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - name: Implement dev seed proof land
+      - name: Dev seed public route proof land
         run: |
           set +e
           exec > >(tee /tmp/proof.txt) 2>&1
@@ -29,15 +29,11 @@ jobs:
           git merge --no-edit origin/main; echo merge_main=$?
           for f in $(git diff --name-only --diff-filter=U); do case "$f" in *census*|*baseline*|docs/*|changelog.d/*) git checkout --theirs "$f";; *) git checkout --ours "$f";; esac; git add "$f"; done
           if [ -f .git/MERGE_HEAD ]; then git commit -s --no-edit; fi
-          ls src/supra/suprasec/doors; cat src/supra/suprasec/doors/auth.ts
-          grep -RIn 'createSession\|SessionData\|setSessionCookie' src/supra/suprasec --include='*.ts' | head -n 100
-          sed -n '860,940p' src/supra/suprasec/iaaa/iaaaLogin.ts
+          cat src/supra/suprasec/authPublicRoutes.ts; echo '==authHandlers=='; cat src/supra/suprasec/authHandlers.ts; echo '==session types=='; grep -RIn 'interface SessionData\|type SessionData\|createSession\|setSessionCookie' src/supra/suprasec --include='*.ts' | head -n 100
           python3 - <<'PY'
           import pathlib
-          fp=pathlib.Path('src/supra/suprasec/doors/auth.ts')
-          s=fp.read_text()
-          print('auth door len',len(s),'dev-seed', 'dev-seed' in s)
-          # Implementation inserted by next iteration after structure printed if needed
+          for fp in [pathlib.Path('src/supra/suprasec/authPublicRoutes.ts'), pathlib.Path('src/supra/suprasec/authHandlers.ts')]:
+              if fp.exists(): print(fp, fp.read_text()[:4000])
           PY
           printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .dev.vars; printf 'ENVIRONMENT=development\nNODE_ENV=development\n' > .env
           cat > docker-compose.override.yml <<'YAML'
@@ -50,7 +46,6 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund; npx playwright install --with-deps chromium
           timeout 1200 docker compose up -d --build suprahub; echo compose_rc=$?
           for i in $(seq 1 40); do code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/); [ "$code" != 000 ] && break; sleep 5; done; echo health=$code
-          curl -s -i -X POST http://localhost:8787/api/auth/dev-seed | head -n 30
           cat > ./cookie.mjs <<'JS'
           import { chromium } from '@playwright/test';
           import fs from 'node:fs';
@@ -77,4 +72,4 @@ jobs:
       - name: Publish summary
         if: always()
         run: |
-          { echo '```'; head -n 260 /tmp/proof.txt; echo '---key---'; grep -inE 'dev_seed|api |cookies|/api/auth|/api/autopilot|credits_|scanned|journey_rc|commit_rc|push8989|automerge|state|passed|failed' /tmp/proof.txt | tail -n 200; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; head -n 320 /tmp/proof.txt; echo '---key---'; grep -inE 'dev_seed|api |cookies|/api/auth|/api/autopilot|credits_|scanned|journey_rc|commit_rc|push8989|automerge|state|passed|failed' /tmp/proof.txt | tail -n 200; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
