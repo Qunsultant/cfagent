@@ -779,7 +779,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/platform-workers.json", // #7631 platform-worker registry
   "config/profile-limits.json",
   "config/public-data.json",
-  "config/quality-gates.json",
+  "config/ci/quality-gates.json",
   "config/session-limits.json",
   "config/genesis.json", // #7385: sessionstore.json deleted with the agent
   "config/hub-image.json", // #7879 per-hub Docker image budgets

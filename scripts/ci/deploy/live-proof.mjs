@@ -362,7 +362,7 @@ async function main() {
   const { readFileSync } = await import("node:fs");
   let ivv = {};
   try {
-    ivv = JSON.parse(readFileSync("config/quality-gates.json", "utf8")).ci?.ivv ?? {};
+    ivv = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci?.ivv ?? {};
   } catch {
     ivv = {};
   }
