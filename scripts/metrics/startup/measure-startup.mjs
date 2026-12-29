@@ -68,6 +68,7 @@ import {
   measureParseMs,
   measureImportMs,
   measureWranglerBytes,
+  currentHead,
 } from "./measure.mjs";
 export {
   median,

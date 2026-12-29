@@ -36,10 +36,7 @@ export function parseRowPayload(row: Record<string, unknown>): Record<string, un
  *  never be re-executed. */
 export function isFeedDispatchShape(capability: string, payload: Record<string, unknown>): boolean {
   if (capability === "http.request") {
-    if (
-      payload.method !== "POST" ||
-      typeof payload.pathAndQuery !== "string"
-    ) {
+    if (payload.method !== "POST" || typeof payload.pathAndQuery !== "string") {
       return false;
     }
     // The provider-level feed-run route.
@@ -53,7 +50,7 @@ export function isFeedDispatchShape(capability: string, payload: Record<string, 
     );
   }
   if (capability === "mcp.tool") {
-    return payload.toolName === "run_feed_job";
+    return payload.toolName === "mcp_flo_run_feed_job";
   }
   return false;
 }
@@ -63,7 +60,7 @@ export function isFeedDispatchShape(capability: string, payload: Record<string, 
  *  audits must carry, because the dispatch itself records no job
  *  id anywhere. HTTP: the provider in the feed-run path -> the
  *  registry's forSource (the same rule the route uses, so the id
- *  is the one the run actually executed). MCP: the run_feed_job
+ *  is the one the run actually executed). MCP: the mcp_flo_run_feed_job
  *  source argument -> resolveFeedJob (exact id / alias), falling
  *  back to forSource. Pure, no I/O. Null when nothing resolves
  *  — never invented. */
@@ -84,8 +81,9 @@ export function resolveFeedDispatchJobId(
     // containing fallbacks are for copilot queries, not path
     // segments: a near-miss id must never silently resolve to
     // another job (#2144 no-silent-substitution).
-    const feedJobsMatch =
-      /^\/data-providers\/[^/]+\/feed-jobs\/([^/]+)\/(run|retry|resume)$/.exec(path);
+    const feedJobsMatch = /^\/data-providers\/[^/]+\/feed-jobs\/([^/]+)\/(run|retry|resume)$/.exec(
+      path,
+    );
     if (feedJobsMatch) {
       return FEED_PIPELINE_CATALOG.find((e) => e.jobId === feedJobsMatch[1])?.jobId ?? null;
     }
@@ -99,14 +97,10 @@ export function resolveFeedDispatchJobId(
   if (capability === "mcp.tool") {
     const args = payload.arguments;
     const source =
-      args && typeof args === "object"
-        ? (args as Record<string, unknown>).source
-        : undefined;
+      args && typeof args === "object" ? (args as Record<string, unknown>).source : undefined;
     if (typeof source !== "string" || !source.trim()) return null;
     return (
-      resolveFeedJob(source)?.jobId ??
-      registry.forSource(source as DataProviderId)?.id ??
-      null
+      resolveFeedJob(source)?.jobId ?? registry.forSource(source as DataProviderId)?.id ?? null
     );
   }
   return null;

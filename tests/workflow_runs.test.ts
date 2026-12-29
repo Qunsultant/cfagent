@@ -43,7 +43,11 @@ const stockChain: WorkflowRunJobRow[] = [
       pathAndQuery: "/etrade/screen?universe=NASDAQ100",
       body: { trigger: "scheduled", universe: "NASDAQ100" },
     }),
-    result_json: JSON.stringify({ success: true, matchedCount: 12, totalScanned: 100 }),
+    result_json: JSON.stringify({
+      success: true,
+      matchedCount: 12,
+      totalScanned: 100,
+    }),
     created_at: "2026-10-27T13:00:00.000Z",
     completed_at: "2026-10-27T13:01:00.000Z",
   }),
@@ -58,7 +62,10 @@ const stockChain: WorkflowRunJobRow[] = [
     payload_json: JSON.stringify({
       outcome: { kind: "stock", trigger: "scheduled", universe: "NASDAQ100" },
     }),
-    result_json: JSON.stringify({ status: "completed", pdfKey: "stocks/report.pdf" }),
+    result_json: JSON.stringify({
+      status: "completed",
+      pdfKey: "stocks/report.pdf",
+    }),
     created_at: "2026-10-27T13:01:00.000Z",
     completed_at: "2026-10-27T13:01:20.000Z",
   }),
@@ -73,7 +80,10 @@ const stockChain: WorkflowRunJobRow[] = [
     display_name: "Deliver by Slack — stock screen",
     status: "failed",
     error: "[SLACK_002] channel not configured",
-    payload_json: JSON.stringify({ channel: "slack", outcome: { trigger: "scheduled" } }),
+    payload_json: JSON.stringify({
+      channel: "slack",
+      outcome: { trigger: "scheduled" },
+    }),
     created_at: "2026-10-27T13:01:20.000Z",
     completed_at: "2026-10-27T13:01:25.000Z",
   }),
@@ -95,7 +105,11 @@ const stockOutcome: WorkflowRunOutcomeRow = {
 
 describe("workflow run grouping", () => {
   it("groups a chain's jobs into one run with ordered stages", () => {
-    const runs = buildWorkflowRuns({ jobs: stockChain, outcomes: [], transitions: [] });
+    const runs = buildWorkflowRuns({
+      jobs: stockChain,
+      outcomes: [],
+      transitions: [],
+    });
     expect(runs).toHaveLength(1);
     const run = runs[0];
     expect(run.id).toBe("chain-1");
@@ -113,7 +127,9 @@ describe("workflow run grouping", () => {
   it("groups a job with no chain under its parent, or itself", () => {
     expect(runGroupKey(job({ job_id: "a", parent_job_id: "root" }))).toBe("root");
     expect(runGroupKey(job({ job_id: "a" }))).toBe("a");
-    expect(runGroupKey(job({ job_id: "a", chain_id: "chain", parent_job_id: "root" }))).toBe("chain");
+    expect(runGroupKey(job({ job_id: "a", chain_id: "chain", parent_job_id: "root" }))).toBe(
+      "chain",
+    );
   });
 
   it("attaches a matching outcome by job id and by workflow:<jobId>: shard id", () => {
@@ -124,9 +140,16 @@ describe("workflow run grouping", () => {
     });
     expect(byJobId).toHaveLength(1);
     expect(byJobId[0].artifacts.map((a) => a.kind)).toEqual(["pdf", "xlsx"]);
-    expect(byJobId[0].deliveryStates).toEqual({ slack: "failed", email: "sent" });
+    expect(byJobId[0].deliveryStates).toEqual({
+      slack: "failed",
+      email: "sent",
+    });
 
-    const byDeliveryId = buildWorkflowRuns({ jobs: stockChain, outcomes: [stockOutcome], transitions: [] });
+    const byDeliveryId = buildWorkflowRuns({
+      jobs: stockChain,
+      outcomes: [stockOutcome],
+      transitions: [],
+    });
     expect(byDeliveryId).toHaveLength(1);
     expect(byDeliveryId[0].source).toBe("job-chain");
   });
@@ -155,7 +178,11 @@ describe("workflow run grouping", () => {
     expect(run.stageCount).toBe(0);
     expect(run.trigger).toBe("scheduled");
     expect(run.triggerDetail).toContain("autonomous producer");
-    expect(run.outputs).toMatchObject({ status: "completed", scanned: 40, matched: 6 });
+    expect(run.outputs).toMatchObject({
+      status: "completed",
+      scanned: 40,
+      matched: 6,
+    });
   });
 
   it("attaches stage transitions to the job stage they describe", () => {
@@ -172,7 +199,9 @@ describe("workflow run grouping", () => {
       },
     ];
     const runs = buildWorkflowRuns({
-      jobs: stockChain.map((j) => (j.job_id === "job-deliver" ? { ...j, status: "completed", error: null } : j)),
+      jobs: stockChain.map((j) =>
+        j.job_id === "job-deliver" ? { ...j, status: "completed", error: null } : j,
+      ),
       outcomes: [],
       transitions,
     });
@@ -206,16 +235,37 @@ describe("workflow run grouping", () => {
   });
 
   it("orders runs newest first and clamps the limit", () => {
-    const older = job({ job_id: "older", chain_id: "chain-old", created_at: "2026-10-26T10:00:00.000Z", status: "completed" });
-    const newer = job({ job_id: "newer", chain_id: "chain-new", created_at: "2026-10-27T10:00:00.000Z", status: "completed" });
-    const runs = buildWorkflowRuns({ jobs: [older, newer], outcomes: [], transitions: [], limit: 1 });
+    const older = job({
+      job_id: "older",
+      chain_id: "chain-old",
+      created_at: "2026-10-26T10:00:00.000Z",
+      status: "completed",
+    });
+    const newer = job({
+      job_id: "newer",
+      chain_id: "chain-new",
+      created_at: "2026-10-27T10:00:00.000Z",
+      status: "completed",
+    });
+    const runs = buildWorkflowRuns({
+      jobs: [older, newer],
+      outcomes: [],
+      transitions: [],
+      limit: 1,
+    });
     expect(runs).toHaveLength(1);
     expect(runs[0].id).toBe("chain-new");
   });
 
   it("leaves trigger unknown when no store recorded one", () => {
     const runs = buildWorkflowRuns({
-      jobs: [job({ job_id: "plain", status: "completed", payload_json: JSON.stringify({ method: "POST" }) })],
+      jobs: [
+        job({
+          job_id: "plain",
+          status: "completed",
+          payload_json: JSON.stringify({ method: "POST" }),
+        }),
+      ],
       outcomes: [],
       transitions: [],
     });
@@ -229,7 +279,10 @@ describe("workflow run grouping", () => {
       jobs: [
         job({
           job_id: "goal-job",
-          payload_json: JSON.stringify({ goalId: "goal-42", capability: "nlq" }),
+          payload_json: JSON.stringify({
+            goalId: "goal-42",
+            capability: "nlq",
+          }),
         }),
       ],
       outcomes: [],
@@ -286,7 +339,10 @@ describe("workflow run summaries", () => {
           payload_json: JSON.stringify({
             method: "POST",
             pathAndQuery: "/etrade/screen",
-            body: JSON.stringify({ trigger: "scheduled", universe: "NASDAQ100" }),
+            body: JSON.stringify({
+              trigger: "scheduled",
+              universe: "NASDAQ100",
+            }),
           }),
         }),
       ],
@@ -294,7 +350,9 @@ describe("workflow run summaries", () => {
       transitions: [],
     });
     expect(runs[0].trigger).toBe("scheduled");
-    expect(runs[0].inputs).toMatchObject({ body: { trigger: "scheduled", universe: "NASDAQ100" } });
+    expect(runs[0].inputs).toMatchObject({
+      body: { trigger: "scheduled", universe: "NASDAQ100" },
+    });
   });
 
   it("returns null for a job with no result rather than an empty success", () => {
@@ -308,8 +366,17 @@ describe("workflow run summaries", () => {
   it("counts statuses and triggers for the header", () => {
     const runs = buildWorkflowRuns({
       jobs: [
-        job({ job_id: "a", status: "completed", payload_json: JSON.stringify({ trigger: "manual" }) }),
-        job({ job_id: "b", status: "failed", error: "boom", payload_json: JSON.stringify({ trigger: "scheduled" }) }),
+        job({
+          job_id: "a",
+          status: "completed",
+          payload_json: JSON.stringify({ trigger: "manual" }),
+        }),
+        job({
+          job_id: "b",
+          status: "failed",
+          error: "boom",
+          payload_json: JSON.stringify({ trigger: "scheduled" }),
+        }),
       ],
       outcomes: [],
       transitions: [],
@@ -386,11 +453,11 @@ describe("stuck runs (#3784)", () => {
         job({
           job_id: "job-mcp",
           capability: "mcp.tool",
-          display_name: "MCP: get_pipeline_chain_status",
+          display_name: "MCP: mcp_flo_get_pipeline_chain_status",
           status: "running",
           started_at: "2026-11-08T21:14:31.000Z",
           payload_json: JSON.stringify({
-            toolName: "get_pipeline_chain_status",
+            toolName: "mcp_flo_get_pipeline_chain_status",
             actingLogin: "test-trader",
             arguments: { source: "nasdaq100 pipeline" },
           }),

@@ -27,8 +27,8 @@
 # label are never touched.
 #
 # SAFETY: the required checks must be green by name on the head SHA
-# (config/auto-merge.json `requiredChecks`, one mechanism
-# scripts/ci/enrollment-verdict.mjs fetched from the default branch,
+# (config/ci/enrollment.json `requiredChecks`, one mechanism
+# scripts/ci/enrollment/verdict.mjs fetched from the default branch,
 # #8168): advisory checks (Playwright shards, coverage) are excluded and
 # never block the flip; a required name missing from the rollup fails
 # closed, never green. Marking ready merges
@@ -43,7 +43,7 @@
 # CONCURRENCY: grouped per head branch, so a main-branch completion cannot
 # supersede and cancel a PR's pending evaluation.
 #
-# CONFIG: `config/auto-merge.json` is the single source for the label, the
+# CONFIG: `config/ci/enrollment.json` is the single source for the label, the
 # gating workflow set and the sweep limit, shared with `auto-merge-trusted.yml`
 # and read from the default branch (the run that introduces it reads its own
 # ref and logs a warning).
@@ -84,8 +84,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CONFIG_PATH: config/auto-merge.json
-  VERDICT_SCRIPT_PATH: scripts/ci/enrollment-verdict.mjs
+  CONFIG_PATH: config/ci/enrollment.json
+  VERDICT_SCRIPT_PATH: scripts/ci/enrollment/verdict.mjs
   # Used only while the config has not reached the default branch (bootstrap).
   FALLBACK_REF: ${{ github.event.pull_request.head.sha || github.sha }}
 
@@ -108,145 +108,16 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Read the automation config
-        id: config
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          # Default branch first: a pull request must not be able to change the
-          # rules it is judged by. Bootstrap exception: until this file has
-          # merged, the default branch does not carry it, so the run's own ref is
-          # read with a loud warning. After the merge the fallback never fires.
-          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
-          if [ -z "$config" ]; then
-            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $FALLBACK_REF (bootstrap only)."
-            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$FALLBACK_REF" --jq '.content' | base64 -d)
-          fi
-          jq -e '.label and .sweepLimit and (.gatingWorkflows | length > 0) and (.requiredChecks | length > 0)' <<<"$config" >/dev/null \
-            || { echo "::error::$CONFIG_PATH is missing label, sweepLimit or gatingWorkflows"; exit 1; }
-          {
-            echo "label=$(jq -r '.label' <<<"$config")"
-            echo "limit=$(jq -r '.sweepLimit' <<<"$config")"
-            echo "gating=$(jq -c '.gatingWorkflows' <<<"$config")"
-            echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")"
-            echo "required=$(jq -c '.requiredChecks' <<<"$config")"
-          } >> "$GITHUB_OUTPUT"
-
       - name: Mark eligible drafts ready when all checks are green
         env:
-          # The flip is FORBIDDEN to the workflow token (#4498 / #4320); the App
-          # token is the only credential that can call the mutation.
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           APP_TOKEN_READY: ${{ steps.app-token.outputs.token != '' }}
-          LABEL: ${{ steps.config.outputs.label }}
-          SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
-          GATING: ${{ steps.config.outputs.gating }}
-          EXCLUDED: ${{ steps.config.outputs.excluded }}
-          REQUIRED_CHECKS: ${{ steps.config.outputs.required }}
         run: |
           set -euo pipefail
-          if [ "$APP_TOKEN_READY" != "true" ]; then
-            echo "::error::No App token was minted, and markPullRequestReadyForReview is FORBIDDEN to the workflow token (#4498). Check AUTO_UPDATE_APP_CLIENT_ID / AUTO_UPDATE_APP_PRIVATE_KEY."
-            exit 1
-          fi
-          FAILED=0
-          # One verdict mechanism from the default branch (never PR code);
-          # unfetchable script fails closed below (#8168).
-          VERDICT_SCRIPT=$(mktemp)
-          gh api "repos/$GITHUB_REPOSITORY/contents/$VERDICT_SCRIPT_PATH" --jq '.content' 2>/dev/null | base64 -d > "$VERDICT_SCRIPT" || true
-
-          # Eligible drafts: open + draft + the configured label, with the node
-          # id (for the GraphQL flip) and the head SHA each one is judged on.
-          PRS=$(gh pr list --repo "$GITHUB_REPOSITORY" --label "$LABEL" --state open \
-            --limit "$SWEEP_LIMIT" --json number,id,isDraft,headRefOid,author)
-          # Excluded authors (Dependabot) are never flipped ready — owner rule,
-          # 2026-11-14; the list lives in config/auto-merge.json.
-          DRAFTS=$(printf '%s' "$PRS" | jq -r --argjson ex "$EXCLUDED" '
-            .[] | select(.isDraft == true)
-            | select(([(.author.login // ""), (.author.name // "")] | any(. as $a | ($ex | index($a)) != null)) | not)
-            | "\(.number)\t\(.id)\t\(.headRefOid)"')
-          if [ -z "$DRAFTS" ]; then
-            echo "No eligible draft PRs."
-            exit 0
-          fi
-
-          while IFS=$'\t' read -r PR PR_ID HEAD_SHA; do
-            [ -n "$PR" ] || continue
-
-            # Required checks green by name on this head? (#8168: only
-            # config requiredChecks decide; advisory Playwright shards /
-            # coverage excluded; missing required fails closed. The old
-            # workflow-run verdict read the CI workflow conclusion, which
-            # a failing advisory shard turns red even when every required
-            # check is green.)
-            STATE=$(gh api graphql -F id="$PR_ID" -f query='
-              query($id: ID!) {
-                node(id: $id) {
-                  ... on PullRequest {
-                    commits(last: 1) {
-                      nodes {
-                        commit {
-                          statusCheckRollup {
-                            contexts(first: 100) {
-                              nodes {
-                                __typename
-                                ... on CheckRun { name status conclusion }
-                                ... on StatusContext { context state }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            ' 2>&1 || true)
-            VERDICT_JSON=$(printf '%s' "$STATE" | REQUIRED_CHECKS="$REQUIRED_CHECKS" node "$VERDICT_SCRIPT" 2>/dev/null || echo '{"verdict":"MISSING","pending":false}')
-            VERDICT=$(echo "$VERDICT_JSON" | jq -r '.verdict // "MISSING"' 2>/dev/null || echo MISSING)
-            echo "PR #$PR verdict detail: $VERDICT_JSON"
-            if [ "$VERDICT" != "SUCCESS" ]; then
-              echo "PR #$PR: required checks not green by name on $HEAD_SHA yet (verdict $VERDICT) — leaving it as-is."
-              continue
-            fi
-
-            # Re-check the draft flag immediately before the flip: a human may
-            # have flipped it meanwhile, in which case there is nothing to do.
-            STILL_DRAFT=$(gh api graphql -F id="$PR_ID" -f query='
-              query($id: ID!) { node(id: $id) { ... on PullRequest { isDraft } } }
-            ' --jq '.data.node.isDraft')
-            if [ "$STILL_DRAFT" != "true" ]; then
-              echo "PR #$PR is no longer a draft — skipping."
-              continue
-            fi
-            # GraphQL, not REST: POST /pulls/{n}/ready_for_review answers 404 on
-            # this repository, even for an owner token (#4495). A failure is
-            # loud unless the PR is already ready — the old "probably already
-            # ready — continuing" is what let the draft stay draft behind a
-            # green run (#4317 class, #4321, #4325).
-            if OUT=$(gh api graphql -F id="$PR_ID" -f query='
-              mutation($id: ID!) {
-                markPullRequestReadyForReview(input: { pullRequestId: $id }) {
-                  pullRequest { isDraft }
-                }
-              }
-            ' 2>&1); then
-              echo "Marked PR #$PR ready for review; the enrollment workflow queues it."
-            else
-              AFTER=$(gh api graphql -F id="$PR_ID" -f query='
-                query($id: ID!) { node(id: $id) { ... on PullRequest { isDraft } } }
-              ' --jq '.data.node.isDraft' 2>/dev/null || echo unknown)
-              if [ "$AFTER" = "false" ]; then
-                echo "PR #$PR is already ready — nothing to do."
-              else
-                echo "::error::Could not mark PR #$PR ready (draft=$AFTER): $OUT"
-                FAILED=1
-              fi
-            fi
-          done <<< "$DRAFTS"
-
-          if [ "$FAILED" != "0" ]; then
-            echo "::error::At least one draft could not be flipped — see the errors above."
-            exit 1
-          fi
+          fetch() { gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1"; }
+          export AUTO_MERGE_CONFIG="$(fetch $CONFIG_PATH)"
+          mkdir -p /tmp/enroll/enrollment /tmp/enroll/shared
+          fetch scripts/ci/shared/gh.mjs > /tmp/enroll/shared/gh.mjs
+          fetch $VERDICT_SCRIPT_PATH > /tmp/enroll/enrollment/verdict.mjs
+          fetch scripts/ci/enrollment/auto-ready.mjs > /tmp/enroll/enrollment/auto-ready.mjs
+          node /tmp/enroll/enrollment/auto-ready.mjs

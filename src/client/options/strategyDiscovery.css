@@ -457,6 +457,11 @@
   outline: none;
 }
 
+.strat-symbol-input-wrap:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--shadow-focus-ring);
+}
+
 .strat-price-display {
   color: var(--color-text-primary);
   font-size: var(--font-size-title);
@@ -739,6 +744,10 @@
   font-size: var(--font-size-body-sm, 0.8125rem);
   cursor: pointer;
   outline: none;
+}
+
+.strat-rr-select:focus-visible {
+  box-shadow: var(--shadow-focus-ring);
 }
 
 .strat-rr-select option {
@@ -3397,7 +3406,11 @@
   transition: all 0.15s ease;
 }
 
-.strat-autorefresh-select:hover,
+.strat-autorefresh-select:hover {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-focus-ring);
+}
+
 .strat-autorefresh-select:focus {
   border-color: var(--color-accent);
   box-shadow: var(--shadow-focus-ring);

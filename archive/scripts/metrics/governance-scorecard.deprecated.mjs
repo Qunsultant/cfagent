@@ -217,19 +217,13 @@ export function buildScorecard(input) {
   lines.push("# Governance scorecard (COBIT balanced scorecard)");
   lines.push("");
   lines.push(`Window: ${d.windowStart} to ${d.windowEnd} (merged/closed in window, base main).`);
-  lines.push(
-    "Mapping: docs/operations/cobit-balanced-scorecard.md. Every number traces to a link; gaps are stated, not filled.",
-  );
+  lines.push("Mapping: docs/operations/cobit-balanced-scorecard.md. Every number traces to a link; gaps are stated, not filled.");
   lines.push("");
   lines.push("## Financial — value for governance effort (EDM02, EDM04, APO)");
   lines.push("");
   lines.push(`- Delivery volume: ${d.prs.length} merged PRs in window.`);
-  lines.push(
-    `- Closed in window: ${TYPE_LABELS.map((l) => `${l} ${d.closedCounts[l]}`).join(", ")}.`,
-  );
-  lines.push(
-    `- Open backlog: ${TYPE_LABELS.map((l) => `${l} ${d.openCounts[l]}`).join(", ")} (open issues: ${d.openIssues.length}).`,
-  );
+  lines.push(`- Closed in window: ${TYPE_LABELS.map((l) => `${l} ${d.closedCounts[l]}`).join(", ")}.`);
+  lines.push(`- Open backlog: ${TYPE_LABELS.map((l) => `${l} ${d.openCounts[l]}`).join(", ")} (open issues: ${d.openIssues.length}).`);
   lines.push(
     d.ciMinutes === null
       ? "- CI minutes in window: not collected."
@@ -248,15 +242,9 @@ export function buildScorecard(input) {
   lines.push("");
   lines.push("## Internal process — how well the machine runs (BAI, MEA01)");
   lines.push("");
-  lines.push(
-    `- Merged PRs: ${d.prs.length} (first-pass pass ${d.pass}, fail ${d.fail}, unknown ${d.unknown}).`,
-  );
-  lines.push(
-    `- First-pass rate: ${pct(d.pass, d.prs.length)} of all PRs; ${pct(d.pass, d.decisive)} of decisive PRs (pass + fail).`,
-  );
-  lines.push(
-    "- Classification: a cancelled-only or incomplete first head is skipped, never counted as a failure; unknown PRs are listed below, not hidden in either rate.",
-  );
+  lines.push(`- Merged PRs: ${d.prs.length} (first-pass pass ${d.pass}, fail ${d.fail}, unknown ${d.unknown}).`);
+  lines.push(`- First-pass rate: ${pct(d.pass, d.prs.length)} of all PRs; ${pct(d.pass, d.decisive)} of decisive PRs (pass + fail).`);
+  lines.push("- Classification: a cancelled-only or incomplete first head is skipped, never counted as a failure; unknown PRs are listed below, not hidden in either rate.");
   if (d.failedPrs.length) {
     lines.push("- First-pass failures:");
     for (const p of d.failedPrs) lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
@@ -265,9 +253,7 @@ export function buildScorecard(input) {
     lines.push("- First-pass unknown (no decisive head found within the examined commits):");
     for (const p of d.unknownPrs) lines.push(`  - [#${p.number}](${p.url}) ${p.title}`);
   }
-  lines.push(
-    `- Closed issues in window: ${d.issues.length}; with a Follow-ups ledger: ${d.ledgerCount} (${pct(d.ledgerCount, d.issues.length)}).`,
-  );
+  lines.push(`- Closed issues in window: ${d.issues.length}; with a Follow-ups ledger: ${d.ledgerCount} (${pct(d.ledgerCount, d.issues.length)}).`);
   if (d.noLedger.length) {
     lines.push("- Closed without a ledger:");
     for (const i of d.noLedger) lines.push(`  - [#${i.number}](${i.url}) ${i.title}`);
@@ -296,15 +282,11 @@ export function buildScorecard(input) {
       ? "- Template adoption: not collected."
       : `- Template adoption: ${d.templateAdoption.adopted} of ${d.templateAdoption.total} merged PRs use the v2 template shape (${pct(d.templateAdoption.adopted, d.templateAdoption.total)}).`,
   );
-  lines.push(
-    "- Audit closure: ledger compliance above; backfill count reported when the manual audit runs (not estimated).",
-  );
+  lines.push("- Audit closure: ledger compliance above; backfill count reported when the manual audit runs (not estimated).");
   lines.push("");
   lines.push("## Limits");
   lines.push("");
-  lines.push(
-    "- Metrics do not prove causation; PR mix is not classified here, so read the failed/unknown lists alongside the rates.",
-  );
+  lines.push("- Metrics do not prove causation; PR mix is not classified here, so read the failed/unknown lists alongside the rates.");
   lines.push("- Numbers are small; counts always accompany percentages.");
   if (d.truncated.length) {
     lines.push(`- Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`);
@@ -319,12 +301,7 @@ export function buildScorecardHtml(input) {
   const d = buildScorecardData(input);
   const li = (items) => items.map((x) => `      <li>${x}</li>`).join("\n");
   const linkList = (items) =>
-    items
-      .map(
-        (i) =>
-          `      <li><a href="${escapeHtml(i.url)}">#${i.number}</a> ${escapeHtml(i.title)}</li>`,
-      )
-      .join("\n");
+    items.map((i) => `      <li><a href="${escapeHtml(i.url)}">#${i.number}</a> ${escapeHtml(i.title)}</li>`).join("\n");
   const sections = [];
   sections.push(`    <h2>Financial — value for governance effort (EDM02, EDM04, APO)</h2>
     <ul>
@@ -363,14 +340,12 @@ ${li([
     <ul>
 ${li(internal)}
     </ul>`;
-  if (d.failedPrs.length)
-    internalHtml += `
+  if (d.failedPrs.length) internalHtml += `
     <h3>First-pass failures</h3>
     <ul>
 ${linkList(d.failedPrs)}
     </ul>`;
-  if (d.unknownPrs.length)
-    internalHtml += `
+  if (d.unknownPrs.length) internalHtml += `
     <h3>First-pass unknown</h3>
     <ul>
 ${linkList(d.unknownPrs)}
@@ -381,8 +356,7 @@ ${linkList(d.unknownPrs)}
     <ul>
 ${linkList(d.noLedger)}
     </ul>`;
-    if (d.noLedgerExtra > 0)
-      internalHtml += `
+    if (d.noLedgerExtra > 0) internalHtml += `
     <p>…and ${d.noLedgerExtra} more.</p>`;
   }
   sections.push(internalHtml);
@@ -402,8 +376,7 @@ ${li([
     "Metrics do not prove causation; PR mix is not classified here, so read the failed/unknown lists alongside the rates.",
     "Numbers are small; counts always accompany percentages.",
   ];
-  if (d.truncated.length)
-    limits.push(`Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`);
+  if (d.truncated.length) limits.push(`Truncated collections (counts are lower bounds): ${d.truncated.join(", ")}.`);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -433,12 +406,7 @@ export function buildScorecardIndex(filenames) {
     .filter((f) => /^scorecard-\d{4}-\d{2}-\d{2}\.html$/.test(f))
     .sort()
     .reverse();
-  const items = dated
-    .map(
-      (f) =>
-        `      <li><a href="${escapeHtml(f)}">${escapeHtml(f.replace(/^scorecard-/, "").replace(/\.html$/, ""))}</a></li>`,
-    )
-    .join("\n");
+  const items = dated.map((f) => `      <li><a href="${escapeHtml(f)}">${escapeHtml(f.replace(/^scorecard-/, "").replace(/\.html$/, ""))}</a></li>`).join("\n");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -513,34 +481,22 @@ async function collect({ repo, token, windowDays }) {
   const windowEnd = endIso.slice(0, 10);
   const truncated = [];
 
-  const prList = await listAll(
-    `/repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
-    token,
-  );
+  const prList = await listAll(`/repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, token);
   if (prList.truncated) truncated.push("merged PR list");
   const mergedPrs = prList.items.filter(
-    (pr) =>
-      pr.merged_at && inWindow(pr.merged_at, startIso, endIso) && pr.base && pr.base.ref === "main",
+    (pr) => pr.merged_at && inWindow(pr.merged_at, startIso, endIso) && pr.base && pr.base.ref === "main",
   );
   const prsCapped = mergedPrs.length > MAX_PRS;
   if (prsCapped) truncated.push(`merged PRs (capped at ${MAX_PRS})`);
   const prs = [];
   for (const pr of mergedPrs.slice(0, MAX_PRS)) {
-    const commitList = await listAll(
-      `/repos/${repo}/pulls/${pr.number}/commits?per_page=100`,
-      token,
-    );
+    const commitList = await listAll(`/repos/${repo}/pulls/${pr.number}/commits?per_page=100`, token);
     const commitRuns = [];
     for (const commit of commitList.items.slice(0, MAX_COMMITS_PER_PR)) {
-      const { data } = await api(
-        `/repos/${repo}/commits/${commit.sha}/check-runs?per_page=100`,
-        token,
-      );
+      const { data } = await api(`/repos/${repo}/commits/${commit.sha}/check-runs?per_page=100`, token);
       commitRuns.push({ sha: commit.sha, runs: data.check_runs || [] });
-      if (
-        classifyCheckRuns(commitRuns[commitRuns.length - 1].runs) === "pass" ||
-        classifyCheckRuns(commitRuns[commitRuns.length - 1].runs) === "fail"
-      ) {
+      if (classifyCheckRuns(commitRuns[commitRuns.length - 1].runs) === "pass" ||
+          classifyCheckRuns(commitRuns[commitRuns.length - 1].runs) === "fail") {
         break;
       }
     }
@@ -600,10 +556,7 @@ async function collect({ repo, token, windowDays }) {
   let mainPass = 0;
   let mainFail = 0;
   for (const commit of mainList.items.slice(0, MAX_MAIN_COMMITS)) {
-    const { data } = await api(
-      `/repos/${repo}/commits/${commit.sha}/check-runs?per_page=100`,
-      token,
-    );
+    const { data } = await api(`/repos/${repo}/commits/${commit.sha}/check-runs?per_page=100`, token);
     const verdict = classifyCheckRuns(data.check_runs || []);
     if (verdict === "pass") mainPass += 1;
     else if (verdict === "fail") mainFail += 1;

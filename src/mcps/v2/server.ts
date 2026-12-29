@@ -36,6 +36,7 @@ import {
 import { registerSupraSetMcpTools, SUPRASET_MCP_TOOL_METADATA } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
 import { registerSupraPayMcpTools, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
+import { registerSupraFloMcpTools, SUPRAFLO_MCP_TOOL_METADATA } from "@supra/flo/operations";
 import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/doors";
 import { SUPRASEC_MCP_TOOL_METADATA, registerSupraSecMcpTools } from "@supra/sec";
 import { registerSupraLinMcpTools, SUPRALIN_MCP_TOOL_METADATA } from "@supra/lin";
@@ -90,6 +91,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...SUPRASEC_MCP_TOOL_METADATA,
   ...SUPRATIK_MCP_TOOL_METADATA,
   ...SUPRAPAY_MCP_TOOL_METADATA,
+  // SupraFlo mcp_flo_* JOB metadata derived from its one definitions (#7793).
+  ...SUPRAFLO_MCP_TOOL_METADATA,
   ...SUPRATAP_MCP_TOOL_METADATA,
   ...SCREENER_MCP_TOOL_METADATA,
   ...OPTIONS_MCP_TOOL_METADATA,
@@ -203,6 +206,9 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraTikMcpTools(server, env, caller);
   // SupraPay payment tools generated from the one definitions (#8030 successor).
   registerSupraPayMcpTools(server, env, caller);
+  // SupraFlo mcp_flo_* JOB tools generated from the one definitions (#7793) —
+  // direct handler execution, never the command registry or job wrapper.
+  registerSupraFloMcpTools(server, env, caller);
   // SupraTap mcp_tap_* tools generated from the one Zod door definition (#8045).
   registerSupraTapMcpTools(server, env, caller);
 
@@ -263,7 +269,11 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
         });
       } catch (err) {
         if (err instanceof SupraSetDoorRefusal) {
-          return jsonToolResult({ ok: false, code: err.code, error: err.message });
+          return jsonToolResult({
+            ok: false,
+            code: err.code,
+            error: err.message,
+          });
         }
         throw err;
       }
@@ -316,7 +326,11 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       }),
     },
     async (args) => {
-      const out = await listSupraFloJobs({ env, jobId: args.jobId, limit: args.limit });
+      const out = await listSupraFloJobs({
+        env,
+        jobId: args.jobId,
+        limit: args.limit,
+      });
       return jsonToolResult({ ok: true, ...out });
     },
   );
@@ -446,7 +460,10 @@ export async function registerLegacyMcpToolsOnV2Server(
       resource.uri,
       { description: resource.description, mimeType: resource.mimeType },
       async (uri) => {
-        const read = await readMCPResource(uri.href, { env, sessionId: caller.userLogin });
+        const read = await readMCPResource(uri.href, {
+          env,
+          sessionId: caller.userLogin,
+        });
         return {
           contents: [
             {
@@ -551,7 +568,10 @@ export async function registerLegacyMcpToolsOnV2Server(
     } catch {
       server.registerTool(
         cmd.name,
-        { description: cmd.description, inputSchema: z.object({}).passthrough() },
+        {
+          description: cmd.description,
+          inputSchema: z.object({}).passthrough(),
+        },
         handler as never,
       );
     }
@@ -589,7 +609,10 @@ export async function buildUnifiedV2McpCatalog(env?: Env, caller?: V2CallerState
     import("@modelcontextprotocol/sdk/inMemory.js"),
   ]);
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "cfagent-catalog", version: cfg.mcpServerVersion });
+  const client = new Client({
+    name: "cfagent-catalog",
+    version: cfg.mcpServerVersion,
+  });
   await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
   try {
     const [toolsResult, resourcesResult, promptsResult] = await Promise.all([
@@ -683,9 +706,18 @@ export async function handleV2McpHonoRequest(c: Context<V2HonoEnv>): Promise<Res
     // advertising uncallable legacy tools (#8534).
     console.error("mcp/v2 legacy registration failed", err);
   }
-  const response = await serveMcpOnHonoContext(server, c, { enableJsonResponse: true });
+  const response = await serveMcpOnHonoContext(server, c, {
+    enableJsonResponse: true,
+  });
   return (
     response ??
-    c.json({ ok: false as const, code: "mcp_unhandled", error: "Unhandled MCP request." }, 405)
+    c.json(
+      {
+        ok: false as const,
+        code: "mcp_unhandled",
+        error: "Unhandled MCP request.",
+      },
+      405,
+    )
   );
 }

@@ -40,7 +40,11 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
 
     it("steers activated Stock Copilot turns with the grounding invariant", () => {
       const prompt = buildOrchestratorSystemPrompt({
-        route: { agent: "trading", confidence: 1, reason: "Stock Copilot turn" },
+        route: {
+          agent: "trading",
+          confidence: 1,
+          reason: "Stock Copilot turn",
+        },
         memoryContext: "",
         vectorContext: "",
         optionsResearchContext: "",
@@ -115,7 +119,7 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       expect(result.pipelineChainStatus).toBe("not_run");
 
       // 1. Pipeline chain action: skipped, not run.
-      const pipelineAction = result.actions.find((a) => a.action === "run_pipeline_chain");
+      const pipelineAction = result.actions.find((a) => a.action === "mcp_flo_run_pipeline_chain");
       expect(pipelineAction).toBeDefined();
       expect(pipelineAction?.status).toBe("skipped");
       expect(pipelineAction?.details).toContain("not run");

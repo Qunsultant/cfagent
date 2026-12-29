@@ -116,7 +116,7 @@ No document sits loose at the `docs/` root (only this index) or at the
 | Threat model                                                  | [architecture/security/threat-model.md](architecture/security/threat-model.md)                                                         |
 | Asynchronous capability execution                             | [architecture/platform/async-capabilities.md](architecture/platform/async-capabilities.md)                                             |
 | Autopilot policy enforcement                                  | [architecture/agentic/autopilot-policy-enforcement.md](architecture/agentic/autopilot-policy-enforcement.md)                           |
-| Knowledge-corpus seed manifest                                | [../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json](../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json)                         |
+| Knowledge-corpus seed manifest                                | [../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json](../src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json)     |
 | Selective testing strategy                                    | [architecture/cicd/selective-testing-strategy.md](architecture/cicd/selective-testing-strategy.md)                                     |
 | Feed-run residency and scheduled silence                      | [architecture/solution/supratik-solution.md](architecture/solution/supratik-solution.md)                                               |
 | One-Way Register                                              | [architecture/enterprise/one-way-register.md](architecture/enterprise/one-way-register.md)                                             |
@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 124. Documents listed in folder indexes: 835.
+Folders: 125. Documents listed in folder indexes: 837.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -248,7 +248,7 @@ Folders: 124. Documents listed in folder indexes: 835.
 | docs/architecture/adr/business/ | 3 | [architecture/adr/business/index.md](architecture/adr/business/index.md) |
 | docs/architecture/adr/cicd/ | 4 | [architecture/adr/cicd/index.md](architecture/adr/cicd/index.md) |
 | docs/architecture/adr/data/ | 15 | [architecture/adr/data/index.md](architecture/adr/data/index.md) |
-| docs/architecture/adr/deprecations/ | 7 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
+| docs/architecture/adr/deprecations/ | 8 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
 | docs/architecture/adr/integration/ | 4 | [architecture/adr/integration/index.md](architecture/adr/integration/index.md) |
 | docs/architecture/adr/observability/ | 4 | [architecture/adr/observability/index.md](architecture/adr/observability/index.md) |
 | docs/architecture/adr/platform/ | 5 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
@@ -337,6 +337,7 @@ Folders: 124. Documents listed in folder indexes: 835.
 | docs/documentation/templates/ | 7 | [documentation/templates/index.md](documentation/templates/index.md) |
 | docs/operations/ | 8 | [operations/index.md](operations/index.md) |
 | docs/operations/artifacts/ | 1 | [operations/artifacts/index.md](operations/artifacts/index.md) |
+| docs/operations/artifacts/workflow-output-archive/ | 1 | [operations/artifacts/workflow-output-archive/index.md](operations/artifacts/workflow-output-archive/index.md) |
 | docs/operations/data/ | 6 | [operations/data/index.md](operations/data/index.md) |
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |

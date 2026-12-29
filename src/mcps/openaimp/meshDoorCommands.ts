@@ -5,10 +5,9 @@
  * Four thin commands, registered in McpToolFactory alongside (never
  * instead of) the existing catalog, each declaring exactly one
  * scope in MCP_TOOL_SCOPES (#1744):
- *   - `list_scheduled_goals`  (mcp:read)     — list/inspect the
- *     scheduled-goal catalogue through the ScheduledAgent door.
- *   - `trigger_scheduled_goal` (mcp:write)   — trigger one goal;
- *     the returned tick is the agent's real outcome.
+ *   - Scheduled-goal tools are RETIRED as commands (#7793):
+ *     mcp_flo_list_scheduled_goals / mcp_flo_trigger_scheduled_goal
+ *     are generated SupraFlo JOB operations.
  *   - `mcp_pay_check_payment_budget`  (mcp:payments) — PaymentsAgent budget
  *     verdict for a proposed spend, against the orchestrator bucket.
  *   - `mcp_pay_get_payments_overview` (mcp:payments) — today's spend +
@@ -96,18 +95,6 @@ import {
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
 } from "../../agents/orchestrator/meshDoors";
-// #8306 slice D: scheduled-goal doors live in SupraTik, consumed
-// through the @supra/tik barrel (capability-barrel-only). The
-// former direct-door import closed the scheduled-goal cycle:
-// the door runtime executes platform tools, so registration
-// roots compose these commands instead of commands.ts importing
-// them at module evaluation.
-import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
-  type ScheduledGoalsDoorResult,
-  type ScheduledGoalTriggerDoorResult,
-} from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings
@@ -147,69 +134,11 @@ async function recordDoorHop(
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* list_scheduled_goals                                                */
-/* ------------------------------------------------------------------ */
-
-export class ListScheduledGoalsCommand implements IMcpToolCommand<{
-  goalId?: string;
-}> {
-  readonly name = "list_scheduled_goals";
-  readonly description =
-    "List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
-  readonly zodSchema = z.object({
-    goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
-  });
-
-  async execute(
-    input: { goalId?: string },
-    context: McpToolContext,
-  ): Promise<ScheduledGoalsDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    // Issue #6935 slice 5 — the hop target is the D1 goal service,
-    // not the ScheduledAgent door anymore (the list backend moved).
-    await recordDoorHop(context, this.name, "D1GoalService");
-    const result = await listScheduledGoalsViaDoor(context.env, actingLogin, input.goalId);
-    context.audit("list_scheduled_goals", "mcp", {
-      actingLogin: actingLogin ?? null,
-      goalId: input.goalId ?? null,
-      count: result.goals.length,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* trigger_scheduled_goal                                              */
-/* ------------------------------------------------------------------ */
-
-export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
-  goalId: string;
-}> {
-  readonly name = "trigger_scheduled_goal";
-  readonly description =
-    "Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    goalId: z.string().min(1).describe("The scheduled goal id"),
-  });
-
-  async execute(
-    input: { goalId: string },
-    context: McpToolContext,
-  ): Promise<ScheduledGoalTriggerDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScheduledAgent");
-    const result = await triggerScheduledGoalViaDoor(context.env, actingLogin, input.goalId);
-    context.audit("trigger_scheduled_goal", "mcp", {
-      actingLogin: actingLogin ?? null,
-      goalId: input.goalId,
-      jobsCreated: result.tick.jobsCreated,
-      jobsSkipped: result.tick.jobsSkipped,
-      errors: result.tick.errors.length,
-    });
-    return result;
-  }
-}
+/* #7793: list_scheduled_goals / trigger_scheduled_goal command
+   classes retired — mcp_flo_list_scheduled_goals /
+   mcp_flo_trigger_scheduled_goal are generated SupraFlo JOB
+   operations (src/supra/supraflo/operations.ts), no platform
+   command. */
 
 /* ------------------------------------------------------------------ */
 /* check_payment_budget                                                */
@@ -297,6 +226,5 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{
 export function registerMeshDoorCommands(
   register: (tools: readonly IMcpToolCommand[], afterToolName?: string) => void,
 ): void {
-  register([new ListScheduledGoalsCommand(), new TriggerScheduledGoalCommand()], "web_search");
-  register([new StockCopilotRemediateGapsCommand()], "manage_pipeline_chain");
+  register([new StockCopilotRemediateGapsCommand()], "web_search");
 }

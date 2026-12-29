@@ -150,6 +150,42 @@ CLOSURE_POLICY = dict(_POLICY.get("closure") or {})
 def is_sensitive_path(path: str) -> bool:
     return bool(SENSITIVE_PATH_RE.search(path))
 
+
+_GENERATED = _POLICY.get("generated") or {}
+_GENERATED_PATH_RES = tuple(
+    re.compile(p) for p in _GENERATED.get("path_patterns") or []
+)
+_GENERATED_MARKERS = tuple(_GENERATED.get("header_markers") or [])
+_GENERATED_HEADER_LINES = int(_GENERATED.get("header_lines") or 0)
+_GENERATOR_PATH_RE = re.compile(
+    _GENERATED.get("generator_path_pattern") or r"(?!x)x"
+)
+
+
+def is_generated_path(path: str) -> bool:
+    """Generated/evolving artifact by path (config patterns)."""
+    return any(r.search(path) for r in _GENERATED_PATH_RES)
+
+
+def generated_generator_refs(text: str) -> List[str]:
+    """Generator script paths named in a generated file's header.
+
+    Proof compares source/generator, not the generated artifact
+    (owner 2026-12-27): the header must name its generator, and
+    the bundle proves that generator present in a successor merge
+    tree or current main. No header marker or no named generator
+    means no generated absorption — fail closed.
+    """
+    head = "\n".join((text or "").splitlines()[:_GENERATED_HEADER_LINES])
+    if not any(marker in head for marker in _GENERATED_MARKERS):
+        return []
+    refs: List[str] = []
+    for match in _GENERATOR_PATH_RE.finditer(head):
+        ref = match.group(1)
+        if ref not in refs:
+            refs.append(ref)
+    return refs
+
 HARVEST_REF_RE = re.compile(
     r"(?im)^\s*(?:harvested|residue)\s*:\s*(?:issue\s*)?#(\d+)\b"
 )

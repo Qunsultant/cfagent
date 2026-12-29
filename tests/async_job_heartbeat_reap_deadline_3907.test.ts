@@ -166,7 +166,10 @@ describe("isHeartbeatStale (#3907)", () => {
     const nowMs = Date.now();
     expect(
       isHeartbeatStale(
-        { last_activity_at: new Date(nowMs - MIN).toISOString(), started_at: isoAgo(3 * HOUR) },
+        {
+          last_activity_at: new Date(nowMs - MIN).toISOString(),
+          started_at: isoAgo(3 * HOUR),
+        },
         nowMs,
       ),
     ).toBe(false);
@@ -295,7 +298,11 @@ describe("heartbeat-aware sweep (#3907)", () => {
   it("a pre-heartbeat row past 2h still reaps (the #3784 backstop is preserved)", async () => {
     const h = makeHarness();
     const startedAt = isoAgo(3 * HOUR);
-    await seedRow(h.db, { jobId: "job-legacy", startedAt, lastActivityAt: null });
+    await seedRow(h.db, {
+      jobId: "job-legacy",
+      startedAt,
+      lastActivityAt: null,
+    });
 
     const result = await sweepStaleAsyncJobs(undefined, undefined, h.ctx);
     expect(result).toEqual({ examined: 1, alerted: 0, reaped: 1 });
@@ -341,9 +348,11 @@ describe("execution deadline (#3907)", () => {
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "120" })).toBe(120 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "0" })).toBe(0);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "-5" })).toBe(0);
-    expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "not-a-number" })).toBe(
-      90 * MIN,
-    );
+    expect(
+      resolveAsyncJobMaxRuntimeMs({
+        ASYNC_JOB_MAX_RUNTIME_MINUTES: "not-a-number",
+      }),
+    ).toBe(90 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: "" })).toBe(90 * MIN);
     expect(resolveAsyncJobMaxRuntimeMs({ ASYNC_JOB_MAX_RUNTIME_MINUTES: " 45 " })).toBe(45 * MIN);
   });
@@ -474,7 +483,10 @@ describe("paid-job retry guard (#3907)", () => {
       lastActivityAt: isoAgo(30 * MIN),
       status: "failed",
       capability: "mcp.tool",
-      payloadJson: JSON.stringify({ toolName: "get_async_job", arguments: {} }),
+      payloadJson: JSON.stringify({
+        toolName: "mcp_flo_get_async_job",
+        arguments: {},
+      }),
     });
 
     const submitted = await retryAsyncJob(undefined, undefined, h.ctx, "job-free");
@@ -497,7 +509,11 @@ describe("Queues-page status helpers (#3907)", () => {
     expect(asyncJobsStatusLabel({ active: 0, failed: 1, error: null })).toBe("1 failed");
     expect(asyncJobsStatusLabel({ active: 1, failed: 3, error: null })).toBe("1 task running");
     expect(
-      asyncJobsStatusLabel({ active: 0, failed: 0, error: "Could not load async jobs." }),
+      asyncJobsStatusLabel({
+        active: 0,
+        failed: 0,
+        error: "Could not load async jobs.",
+      }),
     ).toBe("Could not load");
   });
 

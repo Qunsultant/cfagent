@@ -94,7 +94,7 @@
     },
     {
       "id": "enrollment-sim",
-      "command": ["node", "scripts/ci/enrollment-verdict.mjs", "--simulate"],
+      "command": ["node", "scripts/ci/enrollment/verdict.mjs", "--simulate"],
       "required": true,
       "fix": "Wait pending, fail red, enroll green"
     }
