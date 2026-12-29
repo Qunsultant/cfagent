@@ -9,8 +9,10 @@ import {
   type OperationDefinition,
 } from "../../../../src/supra/supraops/generation";
 import {
+  SUPRATIK_CATALOGUE,
   SUPRATIK_DOOR_CATALOGUE,
   SUPRATIK_DOOR_OPERATIONS,
+  SUPRATIK_OPERATIONS,
 } from "../../../../src/supra/supratik/doors/operations";
 import { existsSync as existsSync7827 } from "node:fs";
 import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/seeding/seedIndex.generated";
@@ -39,20 +41,6 @@ import { SEED_INDEX as SEED_INDEX_7827 } from "../../../../src/supra/suprareg/se
  * fails closed until they land. No HITL/audit assertion is
  * claimed for this family until those fields exist.
  */
-import {
-  catalogueParityViolations,
-  generateOperationContractCases,
-  generatePermissionCases,
-  generatedOperationInvariants,
-  missingSecurityMetadata,
-  type OperationDefinition,
-} from "../../../../src/supra/supraops/generation";
-
-import {
-  SUPRATIK_CATALOGUE,
-  SUPRATIK_OPERATIONS,
-} from "../../../../src/supra/supratik/doors/operations";
-
 const definitions: OperationDefinition[] = SUPRATIK_OPERATIONS.map((op) => ({
   method: op.method,
   path: op.path,

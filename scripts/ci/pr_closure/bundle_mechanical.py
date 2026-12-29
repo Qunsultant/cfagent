@@ -24,8 +24,12 @@ from pr_closure.classify import (
     parse_hunks,
 )
 from pr_closure.classify_delta import classify_delta
+from pr_closure.parsers import (
+    generated_generator_refs,
+    is_allowance_file,
+    is_sensitive_path,
+)
 from pr_closure.generated_source import generated_source_entry
-from pr_closure.parsers import is_allowance_file, is_sensitive_path
 from shared.git import run_git_bytes
 
 
@@ -450,6 +454,51 @@ def mechanical_evidence(
             absorption.append(outcome_entry)
             absorbed_paths.add(path)
             continue
+        # Generated/evolving files must not block closure (owner
+        # 2026-12-27): proof compares source/generator, not the
+        # generated artifact. Absorbed only when the old-head
+        # header names its generator AND that generator is present
+        # in a successor merge tree or current main — the artifact
+        # is regenerated in CI, so an evolved/formatting delta is
+        # not work loss. No named/present generator: fail closed
+        # below, exactly like any other delta. Sensitive paths
+        # never take this route.
+        if not is_sensitive_path(path):
+            old_text = ctx.content_text(
+                path, ctx.old_head_sha, "old-head"
+            )
+            refs = generated_generator_refs(old_text or "")
+            if refs:
+                proven = None
+                for ref in refs:
+                    for pr, merge_commit, tree in successor_trees:
+                        if ref in tree:
+                            proven = (ref, f"successor merge tree #{pr}", [pr])
+                            break
+                    if proven is None and ref in main_tree:
+                        proven = (ref, "current main", [])
+                    if proven is not None:
+                        break
+                if proven is not None:
+                    ref, where, prs = proven
+                    absorption.append({
+                        "path": path,
+                        "kind": "generated-evolved",
+                        "successor_prs": prs,
+                        "hunks_total": max(len(hunks), 1),
+                        "hunks_covered": max(len(hunks), 1),
+                        "delta_lines_total": max(lines_total, 1),
+                        "delta_lines_covered": max(lines_total, 1),
+                        "evidence": (
+                            f"generated-evolved: hunk delta is generated "
+                            f"output; generator {ref} present in {where}; "
+                            "proof compares source/generator, artifact "
+                            "regenerated in CI — evolved generated delta "
+                            "is not work loss"
+                        ),
+                    })
+                    absorbed_paths.add(path)
+                    continue
         # Unknown delta or unproven rename fails closed with NO
         # generated record (#8475 residuals preserved).
         if not hunks:

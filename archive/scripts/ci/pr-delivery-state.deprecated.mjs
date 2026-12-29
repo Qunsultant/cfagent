@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/ci/enrollment/delivery-state-cli.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/ci/enrollment/delivery-state-cli.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * Issue #5569 / #5570 — print one pull request's delivery state, from the two
  * signals `mergeStateStatus` cannot give you.
@@ -46,8 +46,7 @@ import {
  */
 function loadMergeConfig() {
   const fromEnv = process.env.MERGE_METHOD;
-  if (typeof fromEnv === "string" && fromEnv.length > 0)
-    return { expectedMethod: fromEnv, allowedMethods: [fromEnv] };
+  if (typeof fromEnv === "string" && fromEnv.length > 0) return { expectedMethod: fromEnv, allowedMethods: [fromEnv] };
   try {
     const configPath = join(
       dirname(fileURLToPath(import.meta.url)),
@@ -58,12 +57,7 @@ function loadMergeConfig() {
     );
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     if (typeof config?.mergeMethod === "string" && config.mergeMethod.length > 0) {
-      return {
-        expectedMethod: config.mergeMethod,
-        allowedMethods: Array.isArray(config.allowedMergeMethods)
-          ? config.allowedMergeMethods
-          : [config.mergeMethod],
-      };
+      return { expectedMethod: config.mergeMethod, allowedMethods: Array.isArray(config.allowedMergeMethods) ? config.allowedMergeMethods : [config.mergeMethod] };
     }
   } catch {
     // Tolerate a missing/unreadable config: the default below applies.
@@ -94,8 +88,9 @@ function normalize(raw) {
   };
 }
 
-const input =
-  process.argv[2] && process.argv[2] !== "-" ? readFileSync(process.argv[2], "utf8") : readStdin();
+const input = process.argv[2] && process.argv[2] !== "-"
+  ? readFileSync(process.argv[2], "utf8")
+  : readStdin();
 
 const parsed = parseDeliveryPayload(input);
 if (!parsed) {
@@ -113,7 +108,5 @@ if (!pr) {
 
 const mergeConfig = loadMergeConfig();
 const state = classifyDeliveryState(pr, mergeConfig);
-console.log(
-  `${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number, mergeConfig)}`,
-);
+console.log(`${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number, mergeConfig)}`);
 process.exit(deliveryExitCode(state));

@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/metrics/startup/measure-startup.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/metrics/startup/measure-startup.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * scripts/metrics/measure-startup.mjs — worker startup measurement harness (#6281).
  *

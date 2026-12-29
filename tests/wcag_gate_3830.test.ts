@@ -20,16 +20,23 @@ import { describe, expect, it } from "vitest";
  * is extracted from the script and any divergence fails here loudly.
  *
  * Contrast (token pairs) is NOT re-audited here: it is owned by
- * tests/ux_token_contrast_drift.test.ts. This gate cross-checks that
+ * tests/supra/supraops/component/ux-token-contrast-drift.generated.contract.small.i2.test.ts. This gate cross-checks that
  * the drift test still exists and still asserts the recorded 75 pairs,
  * so the WCAG baseline cannot silently drift from its enforcer.
  */
 
 const ROOT = join(__dirname, "..");
 const CLIENT = join(ROOT, "src", "client");
-const AUDIT_SCRIPT = join(ROOT, "scripts", "wcag-audit.mjs");
+const AUDIT_SCRIPT = join(ROOT, "scripts", "qa", "wcag", "wcag-audit.mjs");
 const BASELINE_PATH = join(ROOT, "tests", "wcag_baseline_3830.json");
-const DRIFT_TEST = join(ROOT, "tests", "ux_token_contrast_drift.test.ts");
+const DRIFT_TEST = join(
+  ROOT,
+  "tests",
+  "supra",
+  "supraops",
+  "component",
+  "ux-token-contrast-drift.generated.contract.small.i2.test.ts",
+);
 const DEPRECATED_SUFFIX = ".deprecated.css";
 
 interface Baseline {

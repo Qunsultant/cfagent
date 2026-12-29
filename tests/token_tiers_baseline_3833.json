@@ -346,27 +346,27 @@
     "brandUsesOutsidePrimitives": [
       {
         "file": "src/client/styles.css",
-        "line": 2385,
+        "line": 2390,
         "token": "--brand-google-yellow"
       },
       {
         "file": "src/client/styles.css",
-        "line": 2386,
+        "line": 2391,
         "token": "--brand-google-text"
       },
       {
         "file": "src/client/styles.css",
-        "line": 2474,
+        "line": 2479,
         "token": "--brand-google-gradient"
       },
       {
         "file": "src/client/styles.css",
-        "line": 2488,
+        "line": 2493,
         "token": "--brand-google-gradient-hover"
       },
       {
         "file": "src/client/styles.css",
-        "line": 12581,
+        "line": 12601,
         "token": "--brand-slack-gradient"
       }
     ],

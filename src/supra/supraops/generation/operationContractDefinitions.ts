@@ -12,7 +12,8 @@
  * their registries as definitions land (#8578 fields partial,
  * strict mode fails closed in the generator).
  */
-import { GenerationRunner, defaultGeneratorRegistry, type GeneratedArtifact } from "./generator";
+import { GenerationRunner, defaultGeneratorRegistry } from "./generator";
+import type { ComponentContractDefinition, GeneratedArtifact } from "./generatorContract";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
 
 export const OPERATION_CONTRACT_OPTIONS: GenerationOptions = {
@@ -41,9 +42,11 @@ export function operationContractDefinitions(
 /** Every artifact the registered generators emit for a registry. */
 export function operationContractArtifacts(
   operations: readonly OperationDefinition[],
+  componentContracts: readonly ComponentContractDefinition[] = [],
 ): GeneratedArtifact[] {
   return new GenerationRunner(defaultGeneratorRegistry()).runAll({
     definitions: operationContractDefinitions(operations),
+    componentContracts,
     options: OPERATION_CONTRACT_OPTIONS,
   });
 }

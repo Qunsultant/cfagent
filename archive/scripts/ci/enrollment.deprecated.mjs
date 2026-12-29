@@ -73,24 +73,19 @@ export async function enrollOne(pr, config, repo) {
   for (;;) {
     const state = graphql(STATE_QUERY, { id: pr.id }).data.node;
     if (state.isInMergeQueue) return "already-queued";
-    const contexts = state.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+    const contexts =
+      state.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
     const decision = enrollDecision(contexts, config);
-    console.log(
-      `PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`,
-    );
+    console.log(`PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`);
     if (decision.action === "wait-pending") {
       pendingPolls++;
       const next = nextPendingAction(pendingPolls, pendingWait);
       if (next.action === "poll-again") {
-        console.log(
-          `PR #${pr.number} pending (${decision.verdict}); poll ${pendingPolls}/${pendingWait.attempts}, waiting ${next.sleepSeconds}s in-job`,
-        );
+        console.log(`PR #${pr.number} pending (${decision.verdict}); poll ${pendingPolls}/${pendingWait.attempts}, waiting ${next.sleepSeconds}s in-job`);
         await sleep(next.sleepSeconds);
         continue;
       }
-      console.log(
-        `PR #${pr.number} still pending after ${pendingPolls} polls; exiting neutral wait-pending, gate-completion retrigger/sweep will enroll`,
-      );
+      console.log(`PR #${pr.number} still pending after ${pendingPolls} polls; exiting neutral wait-pending, gate-completion retrigger/sweep will enroll`);
       return "wait-pending";
     }
     if (decision.action !== "enroll") return decision.action;
@@ -98,42 +93,20 @@ export async function enrollOne(pr, config, repo) {
     const method = state.autoMergeRequest?.mergeMethod;
     if (method && !(config.allowedMergeMethods ?? [config.mergeMethod]).includes(method)) {
       if (config.deadMethodHandling === "disable-and-enroll") {
-        graphql(
-          `
-            mutation ($id: ID!) {
-              disablePullRequestAutoMerge(input: { pullRequestId: $id }) {
-                pullRequest {
-                  id
-                }
-              }
-            }
-          `,
-          { id: pr.id },
-        );
+        graphql(`mutation($id: ID!) { disablePullRequestAutoMerge(input:{pullRequestId:$id}) { pullRequest { id } } }`, { id: pr.id });
       }
     }
     enqueueAttempt++;
     try {
       const res = graphql(
-        `
-          mutation ($id: ID!) {
-            enqueuePullRequest(input: { pullRequestId: $id }) {
-              mergeQueueEntry {
-                position
-                state
-              }
-            }
-          }
-        `,
+        `mutation($id: ID!) { enqueuePullRequest(input:{pullRequestId:$id}) { mergeQueueEntry { position state } } }`,
         { id: pr.id },
       );
       console.log(`PR #${pr.number} enqueue: ${JSON.stringify(res.data.enqueuePullRequest)}`);
     } catch (e) {
       const text = `${e.stdout ?? ""}${e.stderr ?? ""}${e.message}`;
       if (isRetryableEnqueueError(text) && enqueueAttempt < retry.attempts) {
-        console.log(
-          `PR #${pr.number} enqueue raced in-progress check; retry ${enqueueAttempt}/${retry.attempts}`,
-        );
+        console.log(`PR #${pr.number} enqueue raced in-progress check; retry ${enqueueAttempt}/${retry.attempts}`);
         await sleep(retry.backoffSeconds);
         continue;
       }
@@ -147,25 +120,10 @@ export async function enrollOne(pr, config, repo) {
 }
 
 function prByNumber(repo, number) {
-  return JSON.parse(
-    gh(["pr", "view", String(number), "--repo", repo, "--json", "number,id,isDraft,labels,author"]),
-  );
+  return JSON.parse(gh(["pr", "view", String(number), "--repo", repo, "--json", "number,id,isDraft,labels,author"]));
 }
 function prByBranch(repo, branch) {
-  const list = JSON.parse(
-    gh([
-      "pr",
-      "list",
-      "--repo",
-      repo,
-      "--head",
-      branch,
-      "--state",
-      "open",
-      "--json",
-      "number,id,isDraft,labels,author",
-    ]),
-  );
+  const list = JSON.parse(gh(["pr", "list", "--repo", repo, "--head", branch, "--state", "open", "--json", "number,id,isDraft,labels,author"]));
   return list[0];
 }
 
@@ -181,20 +139,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     const section = body.split(/^## /m).find((s) => /^agent\s*$/im.test(s.split("\n")[0])) ?? "";
     const tag = section.match(/#([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+)/)?.[1]?.toLowerCase();
     if (tag) {
-      try {
-        gh([
-          "label",
-          "create",
-          `lane:${tag}`,
-          "--repo",
-          repo,
-          "--color",
-          "ededed",
-          "--description",
-          "Agent ownership lane",
-          "--force",
-        ]);
-      } catch {}
+      try { gh(["label", "create", `lane:${tag}`, "--repo", repo, "--color", "ededed", "--description", "Agent ownership lane", "--force"]); } catch {}
       gh(["pr", "edit", String(arg), "--repo", repo, "--add-label", `lane:${tag}`]);
     }
     return;
@@ -202,37 +147,15 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   if (mode === "pr") return enrollOne(prByNumber(repo, arg), config, repo);
   if (mode === "branch") {
     const pr = prByBranch(repo, arg);
-    if (!pr) {
-      console.log(`No open PR for branch ${arg}`);
-      return;
-    }
+    if (!pr) { console.log(`No open PR for branch ${arg}`); return; }
     return enrollOne(pr, config, repo);
   }
   if (mode === "sweep") {
-    const prs = JSON.parse(
-      gh([
-        "pr",
-        "list",
-        "--repo",
-        repo,
-        "--label",
-        config.label,
-        "--state",
-        "open",
-        "--limit",
-        String(config.sweepLimit),
-        "--json",
-        "number,id,isDraft,labels,author",
-      ]),
-    );
+    const prs = JSON.parse(gh(["pr", "list", "--repo", repo, "--label", config.label, "--state", "open", "--limit", String(config.sweepLimit), "--json", "number,id,isDraft,labels,author"]));
     let failed = 0;
     for (const pr of prs) {
-      try {
-        console.log(`PR #${pr.number}: ${await enrollOne(pr, config, repo)}`);
-      } catch (e) {
-        failed++;
-        console.error(e.message);
-      }
+      try { console.log(`PR #${pr.number}: ${await enrollOne(pr, config, repo)}`); }
+      catch (e) { failed++; console.error(e.message); }
     }
     if (failed) throw new Error(`${failed} enrollment(s) failed`);
     return;
@@ -241,8 +164,5 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((e) => {
-    console.error(`::error::${e.message}`);
-    process.exit(1);
-  });
+  main().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
 }

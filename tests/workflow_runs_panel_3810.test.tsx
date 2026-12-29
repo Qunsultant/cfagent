@@ -26,7 +26,7 @@ function run(over: Partial<WorkflowRun> = {}): WorkflowRun {
     runId: "chain-1",
     workflow: "Tool run",
     family: "tool",
-    title: "MCP: run_pipeline_chain",
+    title: "MCP: mcp_flo_run_pipeline_chain",
     source: "job-chain",
     trigger: "agent",
     triggerDetail: "Agent — recorded by spr9s",
@@ -43,24 +43,24 @@ function run(over: Partial<WorkflowRun> = {}): WorkflowRun {
       {
         key: "mcp-1",
         order: 1,
-        stage: "run_pipeline_chain",
-        label: "MCP: run_pipeline_chain",
+        stage: "mcp_flo_run_pipeline_chain",
+        label: "MCP: mcp_flo_run_pipeline_chain",
         status: "running",
         recordedBy: "job",
         startedAt: "2026-11-08T21:14:18.000Z",
         finishedAt: null,
         durationMs: null,
-        detail: "MCP: run_pipeline_chain",
+        detail: "MCP: mcp_flo_run_pipeline_chain",
         reason: null,
         error: null,
         capability: "mcp.tool",
         jobKind: "main",
         channel: null,
-        input: { toolName: "run_pipeline_chain" },
+        input: { toolName: "mcp_flo_run_pipeline_chain" },
         output: null,
       },
     ],
-    inputs: { toolName: "run_pipeline_chain" },
+    inputs: { toolName: "mcp_flo_run_pipeline_chain" },
     outputs: {},
     artifacts: [],
     deliveryStates: {},
@@ -130,7 +130,13 @@ describe("WorkflowRunsPanel provenance (#3810)", () => {
   it("shows Not recorded for an unknown-trigger run with no schedule", async () => {
     payload = {
       count: 1,
-      runs: [run({ trigger: "unknown", triggerDetail: "Not recorded by the source", schedule: null })],
+      runs: [
+        run({
+          trigger: "unknown",
+          triggerDetail: "Not recorded by the source",
+          schedule: null,
+        }),
+      ],
     };
     await renderPanel();
     const text = container.textContent ?? "";
@@ -144,7 +150,13 @@ describe("WorkflowRunsPanel provenance (#3810)", () => {
         run({
           trigger: "scheduled",
           triggerDetail: "Scheduled — recorded on the run's job tree",
-          schedule: { mechanism: "agent-scheduler", identity: "goal-7", reason: null, nextFiringAt: null, delaySeconds: null },
+          schedule: {
+            mechanism: "agent-scheduler",
+            identity: "goal-7",
+            reason: null,
+            nextFiringAt: null,
+            delaySeconds: null,
+          },
         }),
       ],
     };
@@ -195,7 +207,12 @@ describe("chain bulk retry affordance (#4416)", () => {
       const url = String(input);
       calls.push({ url, method: init?.method });
       if (url.includes("/api/job-chains/chain-1/retry")) {
-        return Response.json({ success: true, retried: ["a", "b"], untouched: 3, failures: [] });
+        return Response.json({
+          success: true,
+          retried: ["a", "b"],
+          untouched: 3,
+          failures: [],
+        });
       }
       return Response.json(payload);
     });
@@ -212,9 +229,11 @@ describe("chain bulk retry affordance (#4416)", () => {
       retry!.click();
     });
     await flush();
-    expect(calls.some((call) => call.url.includes("/api/job-chains/chain-1/retry") && call.method === "POST")).toBe(
-      true,
-    );
+    expect(
+      calls.some(
+        (call) => call.url.includes("/api/job-chains/chain-1/retry") && call.method === "POST",
+      ),
+    ).toBe(true);
     expect(container.textContent ?? "").toContain("Retried 2 failed shards");
   });
 });
@@ -247,7 +266,12 @@ describe("single-job retry affordance (#5242)", () => {
       const url = String(input);
       calls.push({ url, method: init?.method });
       if (url.includes("/api/jobs/job-1/retry")) {
-        return Response.json({ success: true, jobId: "job-2", status: "queued", statusUrl: "/api/jobs/job-2" });
+        return Response.json({
+          success: true,
+          jobId: "job-2",
+          status: "queued",
+          statusUrl: "/api/jobs/job-2",
+        });
       }
       return Response.json(payload);
     });
@@ -256,7 +280,9 @@ describe("single-job retry affordance (#5242)", () => {
       root.render(<RunDetail run={singleJobRun()} />);
     });
     await flush();
-    const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent ?? "");
+    const buttons = [...container.querySelectorAll("button")].map(
+      (button) => button.textContent ?? "",
+    );
     expect(buttons.some((text) => text.includes("Retry job"))).toBe(true);
     expect(buttons.some((text) => text.includes("Retry failed shards"))).toBe(false);
     const retry = [...container.querySelectorAll("button")].find((button) =>
@@ -266,7 +292,9 @@ describe("single-job retry affordance (#5242)", () => {
       retry!.click();
     });
     await flush();
-    expect(calls.some((call) => call.url.includes("/api/jobs/job-1/retry") && call.method === "POST")).toBe(true);
+    expect(
+      calls.some((call) => call.url.includes("/api/jobs/job-1/retry") && call.method === "POST"),
+    ).toBe(true);
     expect(container.textContent ?? "").toContain("job-2");
   });
 
@@ -276,7 +304,9 @@ describe("single-job retry affordance (#5242)", () => {
       root.render(<RunDetail run={run({ status: "failed" })} />);
     });
     await flush();
-    const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent ?? "");
+    const buttons = [...container.querySelectorAll("button")].map(
+      (button) => button.textContent ?? "",
+    );
     expect(buttons.some((text) => text.includes("Retry failed shards"))).toBe(true);
     expect(buttons.some((text) => text.includes("Retry job"))).toBe(false);
   });
@@ -287,7 +317,9 @@ describe("single-job retry affordance (#5242)", () => {
       root.render(<RunDetail run={singleJobRun({ status: "running" })} />);
     });
     await flush();
-    const buttons = [...container.querySelectorAll("button")].map((button) => button.textContent ?? "");
+    const buttons = [...container.querySelectorAll("button")].map(
+      (button) => button.textContent ?? "",
+    );
     expect(buttons.some((text) => text.includes("Retry job"))).toBe(false);
   });
 });
@@ -306,7 +338,10 @@ describe("per-stage last activity (#4418)", () => {
   it("renders the preserved last activity for a stage", async () => {
     root = createRoot(container);
     const base = run({ status: "failed" });
-    const stage = { ...base.stages[0], lastActivityAt: "2026-11-08T21:20:00.000Z" };
+    const stage = {
+      ...base.stages[0],
+      lastActivityAt: "2026-11-08T21:20:00.000Z",
+    };
     await act(async () => {
       root.render(<RunDetail run={{ ...base, stages: [stage] }} />);
     });
@@ -340,7 +375,11 @@ describe("retry lineage surface (#4421)", () => {
   it("renders the job id and a retry link to the original row", async () => {
     root = createRoot(container);
     const base = run({ status: "queued" });
-    const retryRow = { ...base.stages[0], jobId: "shard-retry-1", retryOf: "shard-original-1" };
+    const retryRow = {
+      ...base.stages[0],
+      jobId: "shard-retry-1",
+      retryOf: "shard-original-1",
+    };
     await act(async () => {
       root.render(<RunDetail run={{ ...base, stages: [retryRow] }} />);
     });
@@ -355,7 +394,11 @@ describe("retry lineage surface (#4421)", () => {
   it("renders no retry marker on an original shard", async () => {
     root = createRoot(container);
     const base = run({ status: "completed" });
-    const originalRow = { ...base.stages[0], jobId: "shard-original-1", retryOf: null };
+    const originalRow = {
+      ...base.stages[0],
+      jobId: "shard-original-1",
+      retryOf: null,
+    };
     await act(async () => {
       root.render(<RunDetail run={{ ...base, stages: [originalRow] }} />);
     });

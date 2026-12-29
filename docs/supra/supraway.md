@@ -66,6 +66,8 @@ Operation contract generation way: generated invalid cases must be cases the sch
 
 Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27).
 
+- **Duplicate originals removal (#8758/#8887):** the enrollment generate substitute (`scripts/ci/enrollment/generate.mjs`) is the sole auto-merge workflow generator; the deleted `scripts/ci/generate-auto-merge-workflow.mjs` original and the other duplicate originals beside archive copies are removed, and client token contrast is checked with `scripts/qa/tokens/token-contrast.mjs` — one live implementation per mechanism, archive markers name successors.
+
 A SupraWay entry names:
 
 | Field       | Meaning                                                                                                                                          |
@@ -1400,7 +1402,7 @@ Plan: `docs/plans/supraops/fully-generative-ai-sdlc-plan.md`. Solution:
 `docs/architecture/solution/supraops-solution.md`. Capability:
 `docs/supra/supraops.md`. Listed only from `docs/index.md`.
 
-**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).
+**Addition 2026-12-26:** tool-based DB evolution baseline for issue #8399: deep-link generation derives unique URLs from the registry (no hand-patched links), and the DB residency baseline is enforced by the vendor gate in `config/ci/quality-gates.json` (`archiveCensus`, `prPreflight`, `fullSuite`, `dockerProd`).
 
 EquityHub definition residency: `src/supra/supraexp/hubs/equityhub/equityhubDefinition.ts` (#8399).
 Operations generator also emits `src/generated/openapi/platformV2.json` (generated OpenAPI, drift-checked, Spectral-linted unmasked, #8109).

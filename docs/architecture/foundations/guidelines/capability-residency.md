@@ -76,3 +76,12 @@ here instead of restating it.
 ---
 
 #CISO-bhdm — Issue #8121
+
+- Residency (#8157): screener delivery config moved into `src/supra/supraexp/config/equityScreenerDelivery.ts` and the retired hand client is archived path-mirrored under the EquityHub fluent tree; no screener client code lives outside SupraExp residency.
+
+- Residency (#8027): the 36 SupraFlo JOB operations are defined once in
+  `src/supra/supraflo/operations.ts` with schemas and service run
+  functions in `src/supra/supraflo/core/jobOperations/`; the generated
+  operation client and catalogue entries derive from that definition,
+  and the nine retired command files are archived path-mirrored with
+  zero live callers.

@@ -59,7 +59,12 @@ const SERVE_DELIVER_IDS = ["serve-options-latest", "serve-report-pdf", "deliver-
 function ctx(env: Partial<Env> = {}) {
   const orm = new DatabaseORM(new FakeD1Database() as never);
   return {
-    env: { AI: {} as any, ORCHESTRATOR_AGENT: {} as any, AGENT_SESSIONS: {} as any, ...env } as Env,
+    env: {
+      AI: {} as any,
+      ORCHESTRATOR_AGENT: {} as any,
+      AGENT_SESSIONS: {} as any,
+      ...env,
+    } as Env,
     orm,
     sessionId: "session_1",
     audit: () => {},
@@ -69,7 +74,12 @@ function ctx(env: Partial<Env> = {}) {
 /** tools/call through the real JSON-RPC handler (no submitJob, as in tests/mcp.test.ts). */
 async function callTool(name: string, args: Record<string, unknown>, env: Partial<Env> = {}) {
   const resp = await handleMCPRequest(
-    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
     ctx(env),
   );
   expect(resp.error).toBeUndefined();
@@ -79,7 +89,12 @@ async function callTool(name: string, args: Record<string, unknown>, env: Partia
 
 async function callToolError(name: string, args: Record<string, unknown>) {
   const resp = await handleMCPRequest(
-    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    },
     ctx(),
   );
   expect(resp.error).toBeDefined();
@@ -141,8 +156,8 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
     for (const tool of [
       "knowledge_search",
       "execute_nlq",
-      "get_async_job",
-      "list_async_jobs",
+      "mcp_flo_get_async_job",
+      "mcp_flo_list_async_jobs",
       "list_database_tables",
     ]) {
       expect(names).toContain(tool);
@@ -157,7 +172,10 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
 
 describe("goal.compile (#1466) — worked examples", () => {
   it("NASDAQ100 screen → Slack returns the full Slack-only budget-capped chain", async () => {
-    const out = await callTool("goal.compile", { goal: NASDAQ_GOAL, ...BUDGET });
+    const out = await callTool("goal.compile", {
+      goal: NASDAQ_GOAL,
+      ...BUDGET,
+    });
     expect(out.recognized).toBe(true);
     expect(out.chain).not.toBeNull();
     expect(out.chain.steps.map((s: any) => s.capabilityId)).toEqual(FULL_CHAIN_IDS);
@@ -252,7 +270,10 @@ describe("goal.schedule (#1466) — pending only, never live", () => {
   });
 
   it("a one-shot chain synthesizes to pending with no cron", async () => {
-    const compiled = await callTool("goal.compile", { goal: EMAIL_GOAL, ...BUDGET });
+    const compiled = await callTool("goal.compile", {
+      goal: EMAIL_GOAL,
+      ...BUDGET,
+    });
     const out = await callTool("goal.schedule", { chain: compiled.chain });
     expect(out.record.status).toBe("pending");
     expect(out.record.kind).toBe("one-shot");
@@ -262,7 +283,10 @@ describe("goal.schedule (#1466) — pending only, never live", () => {
   });
 
   it("a recurring goal without a cron is refused — no record is created", async () => {
-    const err = await callToolError("goal.schedule", { goal: NASDAQ_GOAL, ...BUDGET });
+    const err = await callToolError("goal.schedule", {
+      goal: NASDAQ_GOAL,
+      ...BUDGET,
+    });
     expect(err.message).toMatch(/cron/);
   });
 
@@ -277,7 +301,10 @@ describe("goal.schedule (#1466) — pending only, never live", () => {
 
 describe("chain.run (#1466) — validate first, report honestly", () => {
   it("a compiled chain reports every leg as unimplemented from the MCP command, creating nothing", async () => {
-    const compiled = await callTool("goal.compile", { goal: NASDAQ_GOAL, ...BUDGET });
+    const compiled = await callTool("goal.compile", {
+      goal: NASDAQ_GOAL,
+      ...BUDGET,
+    });
     const out = await callTool("chain.run", { chain: compiled.chain });
     expect(out.validated).toBe(true);
     expect(out.goal).toBe(NASDAQ_GOAL);
@@ -356,7 +383,10 @@ describe("chain.run (#1466) — validate first, report honestly", () => {
 
 describe("chain.run + goal.schedule boundaries (#1466)", () => {
   it("running a chain never yields a pending schedule record either", async () => {
-    const compiled = await callTool("goal.compile", { goal: EMAIL_GOAL, ...BUDGET });
+    const compiled = await callTool("goal.compile", {
+      goal: EMAIL_GOAL,
+      ...BUDGET,
+    });
     const out = await callTool("chain.run", { chain: compiled.chain });
     expect(out.record).toBeUndefined();
     // And scheduling the same chain is a separate, pending-only act.

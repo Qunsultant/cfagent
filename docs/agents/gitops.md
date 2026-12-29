@@ -485,7 +485,7 @@ All development on this issue must follow:
 - Incremental changes only — never silently remove a capability
 - Verify against live production before calling it done — merged is not working
 - Pre-merge: no routine rebase (docs/supra/supraops.md §11); run scripts/ci/verify-before-merge.sh; post-merge Deploy verification is mandatory
-- Branch-as-lock when collaborating: check live fix/<issue>-* branches and open PRs before claiming
+- Branch-as-lock when collaborating: check live fix/<issue>-\* branches and open PRs before claiming
 - Never place or cancel a trade/order without explicit confirmation
 
 ## Completion report (gitops §15 — fill on close; the single document for this issue)
@@ -1321,6 +1321,13 @@ equivalence=…` comment (free-text `proposed-by=` proves nothing),
      successor PR number; the replay runs the same verification and
      closure. `Closes #<old PR>` in a successor body is no longer the
      mechanism and must not be used for superseded PRs.
+   - Generated artifacts in successor proof (#8027): a generated file
+     in an old PR's delta is absorbed as `generated-evolved` only when
+     the proof evidence names its generator and the old-delta hunk
+     evidence — proof compares source/generator, never the generated
+     artifact itself. Generated proof/output files are gitignored and
+     regenerated in CI; committing them as closure evidence is not a
+     proof path. Unabsorbed functional delta still fails closed.
 6. **Branches take care of themselves.** `delete_branch_on_merge` is ON for this
    repository, so GitHub deletes a merged PR's head branch — never delete it by
    hand. A superseded PR's branch is deleted by the `close-superseded` job
@@ -1953,7 +1960,7 @@ implement.
   Repo AGENTS.md points here without restating the rules (#3816: this
   document is their single home). The gate remains the enforcement
   for agents that read neither (including external agents).
-- **CODEOWNERS retired; lane-mapped return deferred to #4078.** `.github/CODEOWNERS` is retired by rename to `archive/.github/CODEOWNERS` (#7725, owner decision 2026-12-13): every lane authors through the single OpenAIMP account, so code-owner review would be self-review and cannot gate merges; the Policy Gate is the enforcement and cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate covering the shared surfaces (routers, ports, the recorder, the canonical report store) with the owning lane for each; the owner mapping for each surface is a decision for the #4078 slice, not assumed here.
+- **CODEOWNERS generated; review from ALL relevant owners (owner correction 2026-12-28, PR #9007, superseding the #7725 retirement).** `.github/CODEOWNERS` is generated from the one review-owner definition `src/supra/suprareg/catalogue/definition/reviewOwners.ts` (registered accounts only; unregistered lanes as comments), and Policy Gate check (ab) requires a current-head APPROVED review from every touched domain's mapped account — fail-closed for unregistered lanes and for shared accounts without the lane hashtag. The retired file stays at `archive/.github/CODEOWNERS` as the historical record. Mechanism: `docs/supra/supraops.md` / `docs/supra/suprareg.md`.
 - **Zero-touch documentation merges (#2555; moved from repo
   AGENTS.md, #3816).** A PR whose touched files are strictly confined
   to `docs/` or markdown files — and which touches nothing under

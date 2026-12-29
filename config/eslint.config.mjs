@@ -58,7 +58,7 @@ const SCRIPT_ONLY_RULES = {
  * (src/data/d1*.ts) — the Drizzle query-builder sites — because the
  * plugin cannot tell a Drizzle `.delete()` from an in-memory
  * `Map.delete()` / `Set.delete()`, and the engine's live-unit
- * bookkeeping (`src/services/jobPipelineEngine.ts`) deletes from
+ * bookkeeping (`src/supra/supraflo/core/jobPipelineEngine.ts`) deletes from
  * Maps, not tables.
  */
 const DRIZZLE_RULES = {
@@ -152,14 +152,12 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
   "src/server/routes/platform.ts",
   "src/server/routes/trading.ts",
   "src/server/routes/privacy.ts",
-  "src/server/routes/auth.ts",
   "src/server/routes/queue.ts",
   "src/server/routes/brokerOrdersWorkerApi.ts",
   "src/server/routes/enrichmentWorkerApi.ts",
   "src/server/routes/messaging.ts",
   "src/server/routes/core.ts",
   "src/server/routes/handlers/payments.ts",
-  "src/server/routes/handlers/schedules.ts",
 ];
 
 /**

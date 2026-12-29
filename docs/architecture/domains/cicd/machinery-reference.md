@@ -174,6 +174,8 @@ failure files the deduped issue and fails the job).
   so a tree conflict between grouped PRs ejects the group. Coordinated
   merge windows set max group size 1 (owner setting) to remove cross-PR
   coupling where it matters.
+Duplicate originals removed (#8887): enrollment, deploy, metrics, QA, and generate substitutes are the sole live implementations; archive markers name existing successors.
+
 - **Enrollment verdict is required-by-name (#8168).** Enrollment and the draft ready-flip judge only `config/ci/enrollment.json` `requiredChecks` on the head rollup, via the one mechanism `scripts/ci/enrollment/verdict.mjs` (config + script read from the default branch, never PR code). Advisory checks — Playwright rendered-page shards, coverage, auto-merge's own checks — are excluded: failing, pending or cancelled advisory never blocks a PR whose required checks are green (the #8335 regression after the #8277 advisory aggregator, when the whole-rollup verdict still vetoed enrollment). A required name missing from the rollup, or an empty `requiredChecks`, fails closed (MISSING, never enroll); duplicate runs of a required name keep the #4501 rule (SUCCESS wins, cancelled never decides alone). Proof: `tests/enrollment_required_by_name_8168.test.ts`.
 - **Required checks in the queue.** Each gate workflow handles
   `merge_group`, so the exact tree that lands is the tree CI proved.
@@ -250,20 +252,19 @@ coordination — not per-path review.
 | `config/deployment-rollout.json`                                                                        | TekHub (CTO)                                              | CI gates                                                                                                                                                                                                             |
 | `tests/*pin*.test.ts`                                                                                   | Owning lane of the pinned surface                         | The pins themselves run in CI                                                                                                                                                                                        |
 
-**CODEOWNERS retired (#7725, owner decision 2026-12-13).**
-`.github/CODEOWNERS` declared the paths above, every one owned by
-`@OpenAIMP`. Its classic purpose — merge-blocking review from distinct
-human owners per path — could not operate here: every lane authors
-through the single OpenAIMP account, so a code-owner review would be
-self-review, which GitHub does not count; "Require review from Code
-Owners" could not be enabled without blocking all merges. The file
-recorded itself as "a review-routing signal, not a gate." It is retired
-by rename to `archive/.github/CODEOWNERS` (gitops §22; deprecation
-ledger entry 2026-12-20), replaced by this ownership table; the Policy
-Gate is the enforcement. No workflow read CODEOWNERS and no ruleset
-rule depended on it. If per-lane GitHub identities ever exist,
-CODEOWNERS returns as a real gate under #4078 (gitops defers
-lane-mapped CODEOWNERS there).
+**CODEOWNERS generated; review from ALL relevant owners (owner
+correction 2026-12-28, PR #9007, superseding the #7725 retirement
+above).** Per-lane GitHub identities now exist for some lanes, so
+`.github/CODEOWNERS` returns as a generated artifact of the one
+review-owner definition
+(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`): registered
+accounts only, unregistered lanes as comments. Enforcement is
+Policy Gate check (ab) over the generated
+`config/ci/owner-reviews.json` read from the trusted tree — every
+touched domain needs a current-head approval from its mapped
+account, fail-closed for unregistered lanes and shared accounts
+without the lane hashtag. The retired file stays at
+`archive/.github/CODEOWNERS` as the historical record.
 
 ## CI and release operating model (owner ruling 2026-12-23)
 

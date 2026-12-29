@@ -51,8 +51,10 @@ function loadMergeConfig() {
       dirname(fileURLToPath(import.meta.url)),
       "..",
       "..",
+      "..",
       "config",
-      "auto-merge.json",
+      "ci",
+      "enrollment.json",
     );
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     if (typeof config?.mergeMethod === "string" && config.mergeMethod.length > 0) {

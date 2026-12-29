@@ -1,4 +1,5 @@
 // WCAG JSX scan helpers (#3830, #8758 slice 5).
+import { lineOf } from "./css.mjs";
 export function stripComments(src) {
   return src
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, (m) => m.replace(/[^\n]/g, " "))
