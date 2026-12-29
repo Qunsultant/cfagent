@@ -8,6 +8,8 @@ is deprecated/archived, no duplicate. Slice 1 (pr_closure package
 + thin pr-closed.yml + machinery-reference move) lands first;
 slices 2-5 follow the delivery split below.
 
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../../../supra/supraops/verify.md). This document does not restate it.
+
 ## Principles
 - Modularized: one responsibility per module, ≤300 lines target, hard review above 400.
 - Externalized: policy/thresholds/paths in `config/ci/*.json`, never literals in code/YAML.
