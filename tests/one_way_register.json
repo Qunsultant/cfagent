@@ -105,10 +105,7 @@
       },
       "doc": "docs/supra/supratik.md",
       "doors": {
-        "v2Api": [
-          "src/api/v2/routes/jobsRoutes.ts",
-          "src/api/v2/routes/supratikRoutes.ts"
-        ],
+        "v2Api": ["src/api/v2/routes/jobsRoutes.ts", "src/api/v2/routes/supratikRoutes.ts"],
         "mcp": [],
         "service": [
           "src/supra/supratik/adapters/d1.ts",
@@ -350,10 +347,7 @@
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
       "doors": {
         "v2Api": ["src/api/v2/routes/agentsChatRoutes.ts"],
-        "mcp": [
-          "src/mcps/client/mcpClient.ts",
-          "src/mcps/openaimp/cloudflareAgentCommands.ts"
-        ],
+        "mcp": ["src/mcps/client/mcpClient.ts", "src/mcps/openaimp/cloudflareAgentCommands.ts"],
         "service": [],
         "missing": ["service"]
       },
@@ -454,10 +448,7 @@
       "doc": "docs/supra/suprarec.md",
       "doors": {
         "v2Api": [],
-        "mcp": [
-          "src/mcps/openaimp/agentDbReadCommands.ts",
-          "src/mcps/openaimp/executionStore.ts"
-        ],
+        "mcp": ["src/mcps/openaimp/agentDbReadCommands.ts", "src/mcps/openaimp/executionStore.ts"],
         "service": ["src/supra/suprarec/core/seedingRunRecord.ts"],
         "missing": ["v2Api"]
       }
@@ -699,10 +690,7 @@
       },
       "doc": "docs/supra/supralin.md",
       "doors": {
-        "v2Api": [
-          "src/api/v2/routes/opsRoutes.ts",
-          "src/api/v2/routes/supralinRoutes.ts"
-        ],
+        "v2Api": ["src/api/v2/routes/opsRoutes.ts", "src/api/v2/routes/supralinRoutes.ts"],
         "mcp": [],
         "service": [],
         "missing": ["mcp", "service"]
