@@ -9,10 +9,10 @@ import {
   deriveTurn,
   isStockCopilotIntent,
   type ChatTurnHelpersDeps,
-} from "../src/agents/orchestrator/chatTurnHelpers";
+} from "../src/supra/supravia/core/chatTurnHelpers";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
@@ -140,14 +140,14 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       const { ctx } = makeDoorCtx();
 
       // Initial status: autopilot off, hitl mode
-      const initial = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
+      const initial = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader1");
       expect(initial.copilotExecutionMode).toBe("hitl");
       expect(initial.autopilot.running).toBe(false);
       expect(initial.autopilot.killSwitch).toBe(false);
       expect(initial.autopilot.mode).toBe("hitl");
 
       // Enable 24/7 autopilot, set custom risk limits, and switch chat to autonomous execution mode
-      const updated = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const updated = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         autopilotRunning: true,
         copilotExecutionMode: "autonomous",
         sessions: ["pre_market", "regular", "after_hours", "exto"],
@@ -169,7 +169,7 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       expect(updated.enabledSessions).toEqual(["pre_market", "regular", "after_hours", "exto"]);
 
       // Engage emergency kill-switch via chat control
-      const killed = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const killed = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         killSwitch: true,
         killSwitchReason: "Volatility spike halt requested in chat",
       });

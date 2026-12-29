@@ -32,7 +32,7 @@ vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as
   deliverGatedSlack: async () => ({ ok: true }),
 }));
 
-import { autoRenewETradeTokens } from "../src/agents/orchestrator/scheduledCallbacks";
+import { autoRenewETradeTokens } from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

@@ -20,9 +20,9 @@
  * - getOrm: DatabaseORM over the D1 AGENT_DB binding
  *   (resolveAgentDbBinding) — the Slack slice's slackWorkerOrm shape.
  * - Channel ports: nlqSchedulingPort (@supra/tik barrel, #7406) /
- *   nlqStockScreenPort (src/agents/orchestrator/nlqPorts.ts) — the
+ *   copilotStockScreenPort (src/supra/supravia/core/copilotPorts.ts) — the
  *   voice/options handlers' existing port contract — over
- *   NlqPortsDeps whose schedule legs are the D1 worker schedules
+ *   CopilotPortsDeps whose schedule legs are the D1 worker schedules
  *   context (workerSchedulesContext.ts — SupraTik D1 alarms, no
  *   ScheduledAgent hop) and whose screener doors are
  *   createScreenerDoors(env, { userLogin }).
@@ -46,9 +46,9 @@ import { BusinessError } from "../../outcomes/outcomeAspects";
 import { createFollowupDeliveryPort, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { readLoginSetting, resolveSupraSetSettings } from "@supra/set";
 import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../../agents/orchestrator/nlqPorts";
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../../supra/supravia/core/copilotPorts";
 // #7406 slice B: the scheduling port lives in SupraTik ports behind
 // the @supra/tik Facade barrel (the orchestrator caller precedent).
 import { nlqSchedulingPort } from "@supra/tik";
@@ -96,7 +96,7 @@ export function workerReadSettingRaw(
  * the class-bound nlqPortsContext() (which armed through the
  * ScheduledAgent schedule shim) for Worker mounts.
  */
-export function workerChannelPortsDeps(env: Env, userLogin: string): NlqPortsDeps {
+export function workerChannelPortsDeps(env: Env, userLogin: string): CopilotPortsDeps {
   const schedules = createWorkerSchedulesRouteContext({
     env,
     userLogin,
@@ -121,7 +121,7 @@ export function workerChannelSchedulingPort(env: Env, userLogin: string): NLQSch
 }
 
 export function workerChannelStockScreenPort(env: Env, userLogin: string): NLQStockScreenPort {
-  return nlqStockScreenPort(undefined, undefined, workerChannelPortsDeps(env, userLogin));
+  return copilotStockScreenPort(undefined, undefined, workerChannelPortsDeps(env, userLogin));
 }
 
 
@@ -225,7 +225,7 @@ export async function workerScheduleScreenerFollowups(
       getOrm: () => workerChannelOrm(env),
       readSettingRaw: workerReadSettingRaw(env, userLogin),
       nlqSchedulingPort: () => workerChannelSchedulingPort(env, userLogin),
-      nlqStockScreenPort: () => workerChannelStockScreenPort(env, userLogin),
+      copilotStockScreenPort: () => workerChannelStockScreenPort(env, userLogin),
       followupReportPort: () => ({
         getStockPdf: async (login: string, key: string) => {
           const pdf = await getScreenerDoors(login).getPdfByKey(key);

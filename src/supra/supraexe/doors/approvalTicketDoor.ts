@@ -1,6 +1,6 @@
 /**
  * SupraExe approval-ticket door — moved from
- * src/agents/orchestrator/meshDoors.ts Batch C (#2351) into its
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts Batch C (#2351) into its
  * SupraExe home (#8388, with the trading family; OpsHub-owned,
  * CBO extraction coordinated). Posting the pre-trade HITL ticket
  * is execution-gate surface, not delivery: SupraExe owns it.
@@ -17,7 +17,7 @@ import type { Env, PreTradeApprovalDraft } from "../../../types";
 import { getUserDid } from "../../../agents/did";
 import { requireActingLogin } from "@supra/via/door-identity";
 
-export interface SlackApprovalTicketDoorStub {
+export interface SlackApprovalTicketGatewayStub {
   sendPreTradeApprovalTicket(
     draft: PreTradeApprovalDraft,
     options: { channel?: string; threadTs?: string },
@@ -26,7 +26,7 @@ export interface SlackApprovalTicketDoorStub {
 
 export function getSlackApprovalTicketDoor(
   env: Env,
-): SlackApprovalTicketDoorStub {
+): SlackApprovalTicketGatewayStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
   const load = async () =>
     (await import("../../suprapub/doors/slackA2aDispatch")).createSlackWorkerExecutor(env);
@@ -79,7 +79,7 @@ function buildPreTradeApprovalDraft(
 }
 
 /** The approval-ticket service result, as SlackAgent returns it. */
-export interface PreTradeApprovalTicketDoorResult {
+export interface PreTradeApprovalTicketGatewayResult {
   success: boolean;
   payload: unknown;
   orderId: string;
@@ -93,11 +93,11 @@ export interface PreTradeApprovalTicketDoorResult {
  * authorizes it through the ticket's own flow. The service
  * result propagates verbatim.
  */
-export async function sendPreTradeApprovalTicketViaDoor(
+export async function sendPreTradeApprovalTicketViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { draft: PreTradeApprovalDraftDoorInput; channel?: string; threadTs?: string },
-): Promise<PreTradeApprovalTicketDoorResult> {
+): Promise<PreTradeApprovalTicketGatewayResult> {
   const login = requireActingLogin(actingLogin);
   const door = getSlackApprovalTicketDoor(env);
   const options: { channel?: string; threadTs?: string } = {};

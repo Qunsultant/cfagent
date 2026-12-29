@@ -21,7 +21,7 @@ import {
   resolveStockCopilotRsiMode,
   resolveStockCopilotRsiModeState,
 } from "../src/services/stockCopilotRsiMode";
-import { controlStockCopilotViaDoor } from "../src/supra/suprares/doors/stockCopilotDoor";
+import { controlStockCopilotViaGateway } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { StockCopilotDoorDeps } from "../src/supra/suprares/doors/stockCopilotDoor";
 
 describe("Issue #5056 — self-RSI mode gate", () => {
@@ -86,7 +86,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
       sql: { exec: () => [] } as any,
     } as unknown as StockCopilotDoorDeps;
 
-    const result = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_gate", {
+    const result = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_gate", {
       rsiMode: "self",
     });
 
@@ -111,7 +111,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
       sql: { exec: () => [] } as any,
     } as unknown as StockCopilotDoorDeps;
 
-    const result = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_gate", {
+    const result = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_gate", {
       rsiMode: "governed",
     });
 

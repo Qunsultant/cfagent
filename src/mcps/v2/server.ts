@@ -19,7 +19,7 @@ import {
 } from "../../supra/supraflo/doors/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
-import { supraViaDoorCatalogue } from "@supra/via";
+import { supraViaGatewayCatalogue } from "@supra/via";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
 import {
@@ -197,7 +197,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       description: "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces).",
       inputSchema: z.object({}),
     },
-    async () => jsonToolResult({ ok: true, ...supraViaDoorCatalogue() }),
+    async () => jsonToolResult({ ok: true, ...supraViaGatewayCatalogue() }),
   );
 
   // SupraPub pub_* tools generated from the operations registry.

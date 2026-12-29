@@ -868,7 +868,7 @@ describe("C1: production callers exist (source pins)", () => {
   });
 
   it("the scheduled path wires the goal-screen callback end to end", () => {
-    expect(readSrc("agents/orchestrator/scheduledCallbacks.ts")).toContain("autonomousGoalScreen");
+    expect(readSrc("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain("autonomousGoalScreen");
     expect(readSrc("services/scheduledTasks.ts")).toContain("autonomousGoalScreen");
     expect(readSrc("agents/orchestrator.ts")).toContain('"autonomousGoalScreen"');
   });

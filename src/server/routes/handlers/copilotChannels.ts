@@ -128,7 +128,7 @@ import {
 } from "./copilotChannelProjection";
 import { channelBrokerRefusal } from "./tradingIntegrations";
 import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

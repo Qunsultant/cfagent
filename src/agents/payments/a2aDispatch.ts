@@ -3,7 +3,7 @@
  *
  * Serves the payments card's operations for real, following the
  * TradingAgent template (src/agents/trading-agent.ts) and slice 1's
- * orchestrator dispatch (src/agents/orchestrator/a2aDispatch.ts):
+ * orchestrator dispatch (src/supra/supravia/core/a2aDispatch.ts):
  * extract the operation from the body, dispatch (never throws),
  * wrap the result in an outcome with a mandatory human-readable
  * text part.

@@ -882,7 +882,7 @@ describe("S3-P07 one of everything — no second audit system, no second read pa
   });
 
   it("the mesh door threads its identified user as the audit actor", () => {
-    const doors = source("src/agents/orchestrator/meshDoors.ts");
+    const doors = source("src/supra/supraflo/core/pipelineGatewayOperations.ts");
     expect(doors).toContain("door.triggerGoal(goalId, undefined, actingLogin)");
   });
 });
@@ -903,7 +903,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
     const callbacks = source("src/supra/supratik/core/scheduleCallbacks.ts");
     expect(callbacks).toContain("\"runWorkflowStage\"");
     expect(callbacks).toContain("INTERNAL_RECORDED_SCHEDULE_CALLBACKS");
-    const delegate = source("src/agents/orchestrator/scheduledCallbacks.ts");
+    const delegate = source("src/supra/supratik/core/scheduledCallbackHandlers.ts");
     expect(delegate).toContain("runPipelineStage");
     expect(delegate).toContain("runWorkflowStage");
     // The delegate never throws a stage that cannot run into an
@@ -929,7 +929,7 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
     expect(capability).toContain("AgentWorkflowStageScheduleAdapter");
     // The A2A ops take the kind as an argument — no new ops: the
     // seven schedule.* operation names are the whole set.
-    const a2a = source("src/agents/orchestrator/a2aDispatch.ts");
+    const a2a = source("src/supra/supravia/core/a2aDispatch.ts");
     expect(a2a).toContain("\"workflow-stage\"");
     expect(new Set(a2a.match(/"schedule\.[a-z]+"/g))).toEqual(
       new Set([

@@ -95,7 +95,7 @@ import {
   setReportDispatchHitlD1,
 } from "../src/supra/supraset/core/settings/hitl";
 import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/settingsPort";
-import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
+import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/supra/supravia/core/chatTurnHelpers";
 import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/routes/handlers/autopilot";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 import { createScreenerService, ScreenerServiceError } from "../src/supra/suprares/core/screenerService";

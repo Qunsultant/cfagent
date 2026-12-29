@@ -1,6 +1,6 @@
 /**
  * SupraTik declared-task observe mechanics (#7406 folder move,
- * split from src/agents/orchestrator/scheduledTasksObserve.ts).
+ * split from src/supra/suprares/core/strategyScanObserve.ts).
  *
  * SupraTik owns WHEN: seeding the stored D1 row for a code-declared
  * task, filtering out tasks the user paused/deleted, and recording

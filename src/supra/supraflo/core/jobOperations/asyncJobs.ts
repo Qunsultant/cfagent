@@ -30,7 +30,7 @@ import {
   resolveJobListEnvelope,
   type JobListEnvelope,
 } from "../asyncJobModes";
-import { listScheduledGoalsViaDoor, triggerScheduledGoalViaDoor } from "@supra/tik";
+import { listScheduledGoalsViaGateway, triggerScheduledGoalViaGateway } from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../../observability/meshTrace";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
@@ -172,7 +172,7 @@ export const listScheduledGoalsSchema = z.object({
 export const listScheduledGoalsRun = async (input: { goalId?: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
   await recordDoorHop(ctx, "list_scheduled_goals", "D1GoalService");
-  const result = await listScheduledGoalsViaDoor(ctx.env, actingLogin, input.goalId);
+  const result = await listScheduledGoalsViaGateway(ctx.env, actingLogin, input.goalId);
   ctx.audit("list_scheduled_goals", "mcp", {
     actingLogin: actingLogin ?? null,
     goalId: input.goalId ?? null,
@@ -188,7 +188,7 @@ export const triggerScheduledGoalSchema = z.object({
 export const triggerScheduledGoalRun = async (input: { goalId: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
   await recordDoorHop(ctx, "trigger_scheduled_goal", "ScheduledAgent");
-  const result = await triggerScheduledGoalViaDoor(ctx.env, actingLogin, input.goalId);
+  const result = await triggerScheduledGoalViaGateway(ctx.env, actingLogin, input.goalId);
   ctx.audit("trigger_scheduled_goal", "mcp", {
     actingLogin: actingLogin ?? null,
     goalId: input.goalId,

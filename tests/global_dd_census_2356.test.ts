@@ -274,7 +274,7 @@ const STEP4D_SERVICE_FILES = [
   "src/supra/suprares/core/screenerPresetService.ts",
   "src/server/routes/handlers/reports.ts",
   "src/server/routes/handlers/autopilot.ts",
-  "src/agents/orchestrator/chatTurnHelpers.ts",
+  "src/supra/supravia/core/chatTurnHelpers.ts",
   "src/supra/supradoc/adapters/reportSemanticIndex.ts",
   "src/services/screenerPresetResolution.ts",
 ] as const;

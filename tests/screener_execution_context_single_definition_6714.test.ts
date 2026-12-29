@@ -4,7 +4,7 @@
  * `ScreenerExecutionContext`.
  *
  * Phase 4 retires the 5 structural mirrors of the canonical
- * `ScreenerExecutionContext` (scheduleMaintenance.ts) and fixes
+ * `ScreenerExecutionContext` (screenerBaselineBinding.ts) and fixes
  * the 2 inline shadows. A 6th mirror — `src/supra/suprareg/api/catalogRoutes.ts`,
  * added by #6604 — was retired the same way, then the site itself
  * was retired by #7543 (catalog path carries no execution context),
@@ -38,7 +38,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
-const CANONICAL_FILE = "src/agents/orchestrator/scheduleMaintenance.ts";
+const CANONICAL_FILE = "src/supra/suprares/core/screenerBaselineBinding.ts";
 
 /** Every former mirror/shadow site — each must import the canonical type. */
 const FORMER_MIRROR_FILES: string[] = [
@@ -204,14 +204,14 @@ describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
     for (const file of FORMER_MIRROR_FILES) {
       const text = readFileSync(file, "utf-8");
       const importsCanonical =
-        /import\s*\{[^}]*\btype\s+ScreenerExecutionContext\b[^}]*\}\s*from\s*["'][^"']*scheduleMaintenance["']/.test(
+        /import\s*\{[^}]*\btype\s+ScreenerExecutionContext\b[^}]*\}\s*from\s*["'][^"']*screenerBaselineBinding["']/.test(
           text,
         ) ||
-        /import\s+type\s*\{\s*ScreenerExecutionContext\s*\}\s*from\s*["'][^"']*scheduleMaintenance["']/.test(
+        /import\s+type\s*\{\s*ScreenerExecutionContext\s*\}\s*from\s*["'][^"']*screenerBaselineBinding["']/.test(
           text,
         );
       if (!importsCanonical) {
-        offenders.push(`${file}: does not import the canonical ScreenerExecutionContext from scheduleMaintenance`);
+        offenders.push(`${file}: does not import the canonical ScreenerExecutionContext from screenerBaselineBinding`);
       }
       if (definitionsIn(file).length > 0) {
         offenders.push(`${file}: re-declares ScreenerExecutionContext locally`);

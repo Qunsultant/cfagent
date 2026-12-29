@@ -116,7 +116,7 @@ import {
   readCopilotCycleDispatchProbe,
   STOCK_COPILOT_TASK_ID,
   STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import {

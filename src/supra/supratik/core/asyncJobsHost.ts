@@ -9,7 +9,7 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { nlqStockScreenPort } from "../../../agents/orchestrator/nlqPorts";
+import { copilotStockScreenPort } from "../../supravia/core/copilotPorts";
 import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import type { AsyncJobSubmission } from "../../../types";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
@@ -68,7 +68,7 @@ export const scheduledAgentAsyncJobsService = {
       // resolve (item 2). The routeRequest / followup stubs below
       // stay — those ports live on the orchestrator.
       nlqSchedulingPort: () => this.nlqSchedulingPort(),
-      nlqStockScreenPort: () => this.nlqStockScreenPort(),
+      copilotStockScreenPort: () => this.copilotStockScreenPort(),
       followupReportPort: () => {
         throw new BusinessError("FAILURE_ASYNC_JOB_PORT_UNWIRED", {
           port: "followupReportPort",

@@ -1,7 +1,7 @@
 /**
  * SupraVia door identity + coded refusals (#8128 slice 6c-1, General
  * Copilot extraction) — moved verbatim from
- * src/agents/orchestrator/meshDoors.ts into the SupraVia core home.
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts into the SupraVia core home.
  *
  * One door discipline for every capability door (doors-and-layers
  * section 11.1): identity resolves first, gates second, dispatch

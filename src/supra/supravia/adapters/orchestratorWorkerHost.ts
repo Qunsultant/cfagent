@@ -168,10 +168,10 @@ import { createOrmPorts } from "../../../data/createOrmPorts";
 import { createDidAttestation, resolveAgentDidDocument } from "../../../agents/did";
 import { createMAS } from "../../../agents/mas";
 import {
-  dispatchOrchestratorA2A,
-  orchestratorA2AOutcome,
-  type OrchestratorA2AOutcome,
-} from "../../../agents/orchestrator/a2aDispatch";
+  dispatchA2A,
+  a2aOutcome,
+  type A2AOutcome,
+} from "../core/a2aDispatch";
 import {
   createAgentScheduleExecutorDepsForDo,
   executeAgentScheduleAction,
@@ -194,10 +194,10 @@ import {
   resolveLegacyOnStartLegsEnabled,
 } from "../../../config/legacyOnStartLegs";
 import {
-  definePipelineJobFromSpecViaDoor,
+  definePipelineJobFromSpecViaGateway,
   jobStatusRouteContext,
-  getPipelineJobStatusViaDoor,
-} from "../../../agents/orchestrator/meshDoors";
+  getPipelineJobStatusViaGateway,
+} from "../../supraflo/core/pipelineGatewayOperations";
 import { handleJobStatusRoutes } from "../../../server/routes/handlers/jobStatus";
 import { handleJobDefinitionsRoutes } from "../../../server/routes/handlers/jobDefinitions";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "@supra/tik";
@@ -218,7 +218,7 @@ import {
   type ScheduleMaintenanceDeps,
   type ScheduledAgentMaintenanceStub,
   type ScreenerExecutionContext,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "../../suprares/core/screenerBaselineBinding";
 
 import {
   STOCK_COPILOT_SCHEDULE,
@@ -227,8 +227,8 @@ import {
   type CopilotCycleExecutionArgs,
   type CopilotProbeStorage,
   type ScheduledTasksCopilotDeps,
-} from "../../../agents/orchestrator/scheduledTasksCopilot";
-import { buildOrchestratorSkillSources } from "../../../agents/orchestrator/skillPacks";
+} from "../../suprares/core/stockCopilotCycle";
+import { buildChatSkillSources } from "../../suprakno/core/skillPacks";
 import {
   autoRenewETradeTokens,
   autonomousGoalScreen,
@@ -239,7 +239,7 @@ import {
   runWorkflowStage,
   sendScheduledReminder,
   type ScheduledCallbacksDeps,
-} from "../../../agents/orchestrator/scheduledCallbacks";
+} from "../../supratik/core/scheduledCallbackHandlers";
 import type {
   ScheduledAgentScheduleCallbackStub,
   ScheduledAgentWatchdogStub,
@@ -261,10 +261,10 @@ import {
 } from "../../../services/unifiedScheduleManagement";
 import { runScheduledScreeningSteps } from "../../../services/scheduledScreeningSteps";
 import {
-  nlqSocialBriefPort,
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../../../agents/orchestrator/nlqPorts";
+  copilotSocialBriefPort,
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../../supravia/core/copilotPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import { formatTraceparent, newTraceContext } from "../../../observability/observabilityPorts";
 import { observeDoRouteDispatch } from "../../../observability/scheduledJobOutcomes";
@@ -298,7 +298,7 @@ import {
 } from "../../supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "../../supratik/core/scheduleWatchdog";
 import { createWorkerScheduledRuntime, retireAsyncJobAlarmsOnStart } from "../../supratik/index";
-import { ensureOrchestratorTables } from "../../../agents/orchestrator/tableSchema";
+import { ensureWorkerTables } from "./workerTableSchema";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../routeDispatch";
 import {
@@ -306,7 +306,7 @@ import {
   awaitChatTurnSubmission,
   type DurableTurnDeps,
   type SubmittedTurnHandle,
-} from "../../../agents/orchestrator/durableTurnSubmission";
+} from "../../supravia/core/durableTurnSubmission";
 import {
   type ScreenerRunOutcome,
   type ScreeningChannel,
@@ -342,18 +342,18 @@ import {
 } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../../../services/autopilotPolicy";
-import { auditReplyCompleteness } from "../../../agents/orchestrator/replyCompleteness";
+import { auditReplyCompleteness } from "../../supraexp/core/replyCompleteness";
 import {
   extractMessageText,
   createTurnTools,
   deriveTurn,
   assembleGrounding,
   type ChatTurnHelpersDeps,
-} from "../../../agents/orchestrator/chatTurnHelpers";
+} from "../../supravia/core/chatTurnHelpers";
 import {
   ChatTurnContext,
   type PendingChatTurn,
-} from "../../../agents/orchestrator/chatTurnContext";
+} from "../../supravia/core/chatTurnContext";
 import {
   chatNlqTurnGate,
   computeStockCopilotMcpActivation,
@@ -462,7 +462,7 @@ export {
 // Issue #3121 (SupraTik phase 1, item 1) — the strategy-scan cron lives
 // in scheduleMaintenance.ts with the other maintenance keys now; the
 // re-export keeps existing importers (incl. tests) working.
-export { STRATEGY_SCAN_CRON } from "../../../agents/orchestrator/scheduleMaintenance";
+export { STRATEGY_SCAN_CRON } from "../../suprares/core/screenerBaselineBinding";
 
 type ETradeEnvironment = TradingMode;
 /** Issue #624: research task heartbeat interval while a run is in flight (2 minutes). */
@@ -1081,7 +1081,7 @@ export class OrchestratorWorkerHost {
       : { outcome: "failure", error: failureError ?? "research run failed" });
   }
 
-  private nlqPortsContext(): NlqPortsDeps {
+  private nlqPortsContext(): CopilotPortsDeps {
     // Issue #3121 (SupraTik phase 1, item 7) — the arming binding
     // moved to ScheduledAgent: NLQ-created schedules arm on the
     // scheduler host, where the callbacks resolve (item 2). The
@@ -1177,7 +1177,7 @@ export class OrchestratorWorkerHost {
       getOrm: () => this.getOrm(),
       routeRequest: (request) => this.routeRequest(request),
       nlqSchedulingPort: () => this.nlqSchedulingPort(),
-      nlqStockScreenPort: () => this.nlqStockScreenPort(),
+      copilotStockScreenPort: () => this.copilotStockScreenPort(),
       followupReportPort: () => ({
         getStockPdf: async (userLogin: string, key: string) => {
           const pdf = await this.getScreenerDoors(userLogin).getPdfByKey(key);
@@ -1565,7 +1565,7 @@ export class OrchestratorWorkerHost {
    * Issue #2421 (Agent Mesh S15): RESTORED. #2178 (eff48958)
    * removed this method as collateral of the mas_events
    * audit-chain rework, leaving the five surfaces resolving at the
-   * edge to a class with no handleA2A (every POST 500'd) and the
+   * edge to a class with no handleOrchestratorA2A (every POST 500'd) and the
    * dispatch module with no production caller. The wiring below is
    * the #2223 original; tests/mesh_every_door_s15_2421.test.ts
    * pins its presence so a future refactor cannot unwire it
@@ -1643,14 +1643,14 @@ export class OrchestratorWorkerHost {
     await this.scheduledAgentCallbacks().runResearchSchedule(payload, schedule);
   }
 
-  async handleA2A(body: unknown, origin: string): Promise<OrchestratorA2AOutcome> {
+  async handleOrchestratorA2A(body: unknown, origin: string): Promise<A2AOutcome> {
     void origin; // reserved for per-origin policy (cfpay parity); unused in v1
     this.ensureTables();
     const sessionId = this.sessionKey();
     // A2A and direct Think tools share the same adapters and executor.
     // A2A still refuses when its envelope has no trusted principal.
     const agentScheduleCapability = await this.agentScheduleExecutorDeps();
-    const data = await dispatchOrchestratorA2A(this.env, body, {
+    const data = await dispatchA2A(this.env, body, {
       sessionId,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       agentScheduleExecute: (request) =>
@@ -1669,14 +1669,14 @@ export class OrchestratorWorkerHost {
             // Issue #3122 — NLQ schedule actions route through the agent
             // schedule capability (PDP, classification, approval, ledger).
             agentScheduleCapability,
-            stockScreenPort: this.nlqStockScreenPort(),
-            socialBriefPort: this.nlqSocialBriefPort() ?? undefined,
+            stockScreenPort: this.copilotStockScreenPort(),
+            socialBriefPort: this.copilotSocialBriefPort() ?? undefined,
             etradeServiceFactory: createETradeService,
           },
         );
       },
     });
-    return orchestratorA2AOutcome(data);
+    return a2aOutcome(data);
   }
 
   private async agentScheduleExecutorDeps(): Promise<AgentScheduleExecutorDeps> {
@@ -1962,14 +1962,14 @@ export class OrchestratorWorkerHost {
 
   // Issue #2705 (Agents SDK Skills enablement, slice 1):
   // extracted to ./orchestrator/skillPacks.ts
-  // (buildOrchestratorSkillSources). The class serves ONE
+  // (buildChatSkillSources). The class serves ONE
   // in-repo code-manifest source — the chat-screening door
   // playbook pack; Think re-lists sources before every turn
   // and, with a non-empty catalog, adds activate_skill /
   // read_skill_resource to the turn's tool set. No other fleet
   // class overrides this hook in this slice.
   getSkills(): SkillSource[] {
-    return buildOrchestratorSkillSources();
+    return buildChatSkillSources();
   }
 
   // Issue #3121 (SupraTik phase 1, item 2) — DEPRECATED: the dispatch
@@ -2259,20 +2259,20 @@ export class OrchestratorWorkerHost {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   }
 
-  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqStockScreenPort);
-  private nlqStockScreenPort(): NLQStockScreenPort {
-    return nlqStockScreenPort(undefined, undefined, this.nlqPortsContext());
+  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (copilotStockScreenPort);
+  private copilotStockScreenPort(): NLQStockScreenPort {
+    return copilotStockScreenPort(undefined, undefined, this.nlqPortsContext());
   }
 
   // #1077 Phase 5b slice 2: extracted to ./orchestrator/nlqPorts.ts
-  // (nlqSocialBriefPort); null when AGENT_DB is unavailable, so
+  // (copilotSocialBriefPort); null when AGENT_DB is unavailable, so
   // NLQ brief writes fail honestly instead of writing to nowhere.
-  private nlqSocialBriefPort(): NLQSocialBriefPort | null {
-    return nlqSocialBriefPort(undefined, undefined, this.nlqPortsContext());
+  private copilotSocialBriefPort(): NLQSocialBriefPort | null {
+    return copilotSocialBriefPort(undefined, undefined, this.nlqPortsContext());
   }
 
   private ensureTables() {
-    const sql = ensureOrchestratorTables(this.ctx.storage.sql, this.env);
+    const sql = ensureWorkerTables(this.ctx.storage.sql, this.env);
     // Issue #7893: the framework queue seek indexes (#2280) moved
     // here from onStart — lazy request-time DDL beside the table
     // ensure, best-effort (the framework creates cf_agents_jobs
@@ -3246,7 +3246,7 @@ export class OrchestratorWorkerHost {
           ),
         },
       ),
-      stockScreenPort: this.nlqStockScreenPort(),
+      stockScreenPort: this.copilotStockScreenPort(),
     };
   }
 
@@ -3395,7 +3395,7 @@ export class OrchestratorWorkerHost {
       undefined,
       {
         defineJobFromSpec: (specId, jobId, params, overrides) =>
-          definePipelineJobFromSpecViaDoor(
+          definePipelineJobFromSpecViaGateway(
             this.env,
             request.headers.get("x-user-login"),
             specId,

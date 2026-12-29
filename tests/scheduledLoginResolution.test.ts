@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { resolveScheduledLogin } from "../src/agents/orchestrator/scheduleMaintenance";
+import { resolveScheduledLogin } from "../src/supra/suprares/core/screenerBaselineBinding";
 
 describe("resolveScheduledLogin (#1965)", () => {
   it("payload login wins over a different saved login", () => {
@@ -25,10 +25,15 @@ describe("resolveScheduledLogin (#1965)", () => {
 });
 
 describe("scheduled wrapper wiring (#1965)", () => {
-  const callbacks = readFileSync(
-    "src/agents/orchestrator/scheduledCallbacks.ts",
-    "utf8",
-  );
+  // #7614: product bodies stay with owners (SupraRes screens).
+  const callbacks = [
+    "src/supra/suprares/core/scheduledMarketScreen.ts",
+    "src/supra/suprares/core/scheduledGoalScreen.ts",
+    "src/supra/suprares/core/scheduledStrategyDiscovery.ts",
+    "src/supra/supraflo/core/scheduledReminderWorkflow.ts",
+  ]
+    .map((f) => readFileSync(f, "utf8"))
+    .join("\n");
   const orchestrator = readFileSync("src/supra/supravia/adapters/orchestratorWorkerHost.ts", "utf8");
   // Issue #3121 (SupraTik phase 1, item 2) — the two orchestrator-side
   // wrappers that resolved the login moved to ScheduledAgent with the

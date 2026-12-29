@@ -22,7 +22,7 @@ import {
 import {
   SCREENER_EXECUTION_CONTEXT_KEY,
   type ScreenerExecutionContext,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "../../suprares/core/screenerBaselineBinding";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   handleSchedulesRoutes,

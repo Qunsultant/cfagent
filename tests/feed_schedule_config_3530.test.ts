@@ -15,7 +15,7 @@
  *   the host registers is the CONFIGURED one — the Think task
  *   declarations derive from stored definitions, so the configured
  *   schedule is what actually fires.
- * - Door: `configureFeedJobScheduleViaDoor` resolves a surface name
+ * - Door: `configureFeedJobScheduleViaGateway` resolves a surface name
  *   through the feed catalog, calls the host's configure RPC, and
  *   returns the stored schedule + the merged status view; a missing
  *   acting login refuses before any door call.
@@ -41,8 +41,8 @@ import {
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import {
-  configureFeedJobScheduleViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+  configureFeedJobScheduleViaGateway,
+} from "../src/supra/supraflo/core/pipelineGatewayOperations";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 
@@ -197,7 +197,7 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
   });
 });
 
-describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
+describe("configureFeedJobScheduleViaGateway (#3530 scheduling-config)", () => {
   function fakeDoorEnv(control: JobPipelineControl, stores: ReturnType<typeof createInMemoryJobPipelineStores>) {
     // #6796 pin update (§7): the door is the Worker-side
     // dispatcher now — the test injects its in-memory control
@@ -215,7 +215,7 @@ describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
     const control = makeControl(stores);
     await ensureFeedPipelineJobs(control, stores, {});
     const env = fakeDoorEnv(control, stores);
-    const result = await configureFeedJobScheduleViaDoor(env, "octocat", "yahoo", {
+    const result = await configureFeedJobScheduleViaGateway(env, "octocat", "yahoo", {
       interval: "every 20 minutes",
     });
     expect(result.jobId).toBe(JOB);
@@ -225,7 +225,7 @@ describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
     expect(stored.config.schedule.interval).toBe("every 20 minutes");
 
     // A disable patch keeps the stored interval (merge, not replace).
-    const disabled = await configureFeedJobScheduleViaDoor(env, "octocat", "yahoo", { enabled: false });
+    const disabled = await configureFeedJobScheduleViaGateway(env, "octocat", "yahoo", { enabled: false });
     expect(disabled.schedule).toEqual({ enabled: false, interval: "every 20 minutes", cron: null });
   });
 
@@ -235,7 +235,7 @@ describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
     await ensureFeedPipelineJobs(control, stores, {});
     const env = fakeDoorEnv(control, stores);
     await expect(
-      configureFeedJobScheduleViaDoor(env, null, "yahoo", { enabled: false }),
+      configureFeedJobScheduleViaGateway(env, null, "yahoo", { enabled: false }),
     ).rejects.toThrow();
     const stored = await storedDefinition(stores, JOB);
     expect(stored.config.schedule.enabled).toBe(true);
@@ -247,7 +247,7 @@ describe("configureFeedJobScheduleViaDoor (#3530 scheduling-config)", () => {
     await ensureFeedPipelineJobs(control, stores, {});
     const env = fakeDoorEnv(control, stores);
     await expect(
-      configureFeedJobScheduleViaDoor(env, "octocat", "bloomberg", { enabled: false }),
+      configureFeedJobScheduleViaGateway(env, "octocat", "bloomberg", { enabled: false }),
     ).rejects.toThrow(/No feed job matches/);
   });
 });

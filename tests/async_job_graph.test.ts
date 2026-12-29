@@ -116,7 +116,7 @@ function makeCtx(sql: FakeAsyncSql): AsyncJobsDeps {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
   } as unknown as AsyncJobsDeps;
@@ -205,7 +205,7 @@ describe("buildJobTree (jobs panel)", () => {
 describe("wiring pins", () => {
   it("orchestrator.ensureTables runs the graph migration", async () => {
     // #2942: ensureTables moved into orchestrator/tableSchema.ts; the pin follows it.
-    const src = readFileSync("src/agents/orchestrator/tableSchema.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/workerTableSchema.ts", "utf8");
     // #2358 (#1976 step 4a): the graph migration moved into the
     // async-job queue port's schema ensure; ensureTables runs it
     // via ensureAsyncJobTables (base table + indexes + the probed

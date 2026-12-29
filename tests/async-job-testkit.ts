@@ -198,7 +198,7 @@ export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
     getOrm: () => ({}) as any,
     routeRequest: async () => new Response("ok"),
     nlqSchedulingPort: () => undefined as any,
-    nlqStockScreenPort: () => undefined as any,
+    copilotStockScreenPort: () => undefined as any,
     followupReportPort: () => ({}) as any,
     followupDeliveryPort: () => ({}) as any,
   } as unknown as AsyncJobsDeps;

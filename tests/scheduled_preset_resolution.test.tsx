@@ -330,7 +330,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
 
 describe("Issue #1499 — source pins", () => {
   it("the scheduled callback's payload type carries presetId", () => {
-    const source = readFileSync("src/agents/orchestrator/scheduledCallbacks.ts", "utf8");
+    const source = readFileSync("src/supra/supratik/core/scheduledCallbackHandlers.ts", "utf8");
     expect(source).toContain("presetId?: string;");
   });
 

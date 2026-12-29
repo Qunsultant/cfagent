@@ -237,7 +237,7 @@ describe("bridge with chainReport off (scheduled options)", () => {
       nlqSchedulingPort: () => {
         throw new Error("unused");
       },
-      nlqStockScreenPort: () => {
+      copilotStockScreenPort: () => {
         throw new Error("unused");
       },
       followupReportPort: () => ({
@@ -275,7 +275,7 @@ describe("scheduled wiring pins", () => {
     expect(occurrences).toBeGreaterThanOrEqual(4);
   });
   it("scheduled callbacks and schedule routes pass a follow-up scheduler to the service", () => {
-    expect(readFileSync("src/agents/orchestrator/scheduledCallbacks.ts", "utf8")).toContain("scheduleScreenerFollowups");
+    expect(readFileSync("src/supra/supratik/core/scheduledCallbackHandlers.ts", "utf8")).toContain("scheduleScreenerFollowups");
     expect(readFileSync("src/supra/supratik/doors/schedulesHandler.ts", "utf8")).toContain("scheduleScreenerFollowups");
   });
 });

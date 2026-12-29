@@ -365,7 +365,7 @@ const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]))
 const COMPOSITION_ROOT = "src/data/createOptionsDiscoveryPorts.ts";
 const IV_SITE_FILES = [
   "src/server/routes/handlers/etradeOptionsRuns.ts",
-  "src/agents/orchestrator/scheduledCallbacks.ts",
+  "src/supra/supratik/core/scheduledCallbackHandlers.ts",
   "src/supra/supratik/doors/schedulesHandler.ts",
   "src/services/discoveryService.ts",
 ];

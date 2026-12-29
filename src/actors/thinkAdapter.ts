@@ -146,7 +146,7 @@ import type {
   TurnInputMessages as ThinkTurnInputMessages,
 } from "@cloudflare/think";
 // Issue #2566: the durable-submission types, re-exported here so
-// consumers (src/agents/orchestrator/durableTurnSubmission.ts)
+// consumers (src/supra/supravia/core/durableTurnSubmission.ts)
 // reach Think's surface through the foundation adapter only — the
 // agent-conformance pin forbids direct "@cloudflare/think" imports
 // outside the adapter files.
@@ -159,7 +159,7 @@ export type {
 } from "@cloudflare/think";
 // Issue #2693: the code-declared scheduled-task types, re-exported
 // here so the observe-only declaration module
-// (src/agents/orchestrator/scheduledTasksObserve.ts) and the
+// (src/supra/suprares/core/strategyScanObserve.ts) and the
 // OrchestratorAgent getScheduledTasks override reach Think's
 // surface through the foundation adapter only.
 export type {
@@ -168,7 +168,7 @@ export type {
 } from "@cloudflare/think";
 // Issue #2705: the Agent Skills source type, re-exported here so
 // the OrchestratorAgent skills-hook override and its extracted
-// module (src/agents/orchestrator/skillPacks.ts) reach Think's
+// module (src/supra/suprakno/core/skillPacks.ts) reach Think's
 // surface through the foundation adapter only. (The runtime
 // skills factory itself is the agents package's skills module —
 // the module Think imports and re-exports as its skills
@@ -188,7 +188,7 @@ import type { RetryOptions, Schedule, ScheduleOptions } from "agents";
 import { z } from "zod";
 import PostalMime from "postal-mime";
 import type { AgentEmail } from "agents/email";
-import type { ScreenerExecutionContext } from "../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../supra/suprares/core/screenerBaselineBinding";
 import { DEFAULT_EMAIL_FROM } from "@supra/pub";
 import {
   createCfActorSchedule,

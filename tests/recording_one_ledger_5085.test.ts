@@ -142,7 +142,7 @@ import {
 } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
-  getStockCopilotStatusViaDoor,
+  getStockCopilotStatusViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
@@ -153,7 +153,7 @@ import {
   createStockCopilotControlPort,
 } from "../src/data/createStockCopilotStorePorts";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 class SqliteTestStorage {
@@ -326,7 +326,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     const started = new Date().toISOString();
     await seedLedgerRow(store, started, "success", "cycle complete: no trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.neverExecuted).toBe(false);
     expect(status.lastCycle).not.toBeNull();
     expect((status.lastCycle as Record<string, unknown>).cycleAt).toBe(started);
@@ -339,7 +339,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     const { d1 } = ledgerD1();
     seedActivity(sql, new Date().toISOString(), "no_trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.lastCycle).toBeNull();
     expect(status.neverExecuted).toBe(true);
     expect(status.status).toBe("never_executed");
@@ -356,7 +356,7 @@ describe("Issue #5085 — the Loop status reads the ledger (door)", () => {
     await seedLedgerRow(store, ledgerAt, "success", "cycle complete: traded");
     seedActivity(sql, activityAt, "no_trade");
     const ctx = makeDoorCtx(sql, d1, { commercial: await emptyCommercial() });
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect((status.lastCycle as Record<string, unknown>).cycleAt).toBe(ledgerAt);
     expect((status.lastCycle as Record<string, unknown>).outcome).toBe("traded");
     expect(status.activity.length).toBe(1);

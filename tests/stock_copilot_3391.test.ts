@@ -26,7 +26,7 @@ import {
 } from "../src/services/stockCopilot";
 import { StockCopilotPositionStore } from "../src/services/stockCopilotStore";
 import { COPILOT_SESSIONS } from "../src/services/stockCopilotSessions";
-import { declareStockCopilotTasks } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { declareStockCopilotTasks } from "../src/supra/suprares/core/stockCopilotCycle";
 
 // ---------------------------------------------------------------------------
 // Fakes

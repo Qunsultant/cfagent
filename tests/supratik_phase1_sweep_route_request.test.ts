@@ -33,7 +33,7 @@ import {
   migrateLegacyScreenSchedules,
   LEGACY_SCHEDULE_MIGRATION_KEY,
   type ScheduleMaintenanceDeps,
-} from "../src/agents/orchestrator/scheduleMaintenance";
+} from "../src/supra/suprares/core/screenerBaselineBinding";
 
 const src = (rel: string) =>
   readFileSync(new URL(`../src/${rel}`, import.meta.url), "utf8");

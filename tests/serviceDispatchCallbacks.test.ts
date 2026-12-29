@@ -8,7 +8,7 @@ import {
   expireStaleOrderDraft,
   sendScheduledReminder,
   type ScheduledCallbacksDeps,
-} from "../src/agents/orchestrator/scheduledCallbacks";
+} from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
 
 const SERVICE_LOGIN = "svc-background";

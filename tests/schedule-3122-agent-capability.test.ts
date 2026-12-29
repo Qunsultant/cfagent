@@ -771,7 +771,7 @@ describe("3122-P17 agent provenance", () => {
 
 describe("3122 direct Think scheduling tool", () => {
   it("exposes schedule creation through the chat-turn tool factory", async () => {
-    const { createTurnTools } = await import("../src/agents/orchestrator/chatTurnHelpers");
+    const { createTurnTools } = await import("../src/supra/supravia/core/chatTurnHelpers");
     const execute = vi.fn(async () => ({ ok: true as const }));
     const tools = createTurnTools(
       undefined,

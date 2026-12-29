@@ -1413,3 +1413,5 @@ the one dashboard template in `scripts/metrics/scorecard/render.mjs` by
 mirrored suite replaces the retired flat manual scorecard test, and
 regeneration is byte-stable. Dashboard readings are collected, never
 hand-copied into the template.
+
+Orchestrator home exit (#7614): server chat/Copilot code lives in SupraVia, client-safe reply completeness in SupraExp; one home per file, gateway only.

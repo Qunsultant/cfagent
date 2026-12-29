@@ -2,9 +2,9 @@
  * Issue #3513 — Stock Copilot chat door & dynamic quick-chips.
  *
  * Verifies:
- * 1. getStockCopilotStatusViaDoor retrieves live loop telemetry, open positions,
+ * 1. getStockCopilotStatusViaGateway retrieves live loop telemetry, open positions,
  *    closed trades, and trading mode via the underlying data layer ports.
- * 2. controlStockCopilotViaDoor modifies pause state and enabled sessions.
+ * 2. controlStockCopilotViaGateway modifies pause state and enabled sessions.
  * 3. Identity discipline: both methods fail closed with MeshDoorError when actingLogin is absent.
  * 4. Direct SupraRes doors stock_copilot_status/control execute cleanly (#8129 6d-1).
  * 5. Registry uniform quickChips and hero definitions for core copilots (general, options, stock).
@@ -12,8 +12,8 @@
 
 import { describe, it, expect, vi } from "vitest";
 import {
-  getStockCopilotStatusViaDoor,
-  controlStockCopilotViaDoor,
+  getStockCopilotStatusViaGateway,
+  controlStockCopilotViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
@@ -30,7 +30,7 @@ import {
   registerCopilot,
 } from "../src/client/chat/copilotRegistry";
 import { MeshDoorError } from "@supra/via/door-identity";
-import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 
 class MockSqlExecutor {
   private tables: Record<string, any[]> = {
@@ -167,12 +167,12 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const sql = new MockSqlExecutor();
     const ctx = createTestDoorContext(sql);
 
-    await expect(getStockCopilotStatusViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
-    await expect(getStockCopilotStatusViaDoor(undefined, undefined, ctx, "")).rejects.toThrow(MeshDoorError);
-    await expect(controlStockCopilotViaDoor(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, "")).rejects.toThrow(MeshDoorError);
+    await expect(controlStockCopilotViaGateway(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
   });
 
-  it("reads loop status, positions, and cycle activity via getStockCopilotStatusViaDoor", async () => {
+  it("reads loop status, positions, and cycle activity via getStockCopilotStatusViaGateway", async () => {
     const sql = new MockSqlExecutor();
     sql.insertMockPosition({
       id: "pos-1",
@@ -233,7 +233,7 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
         AGENT_DB: d1,
       } as never,
     });
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader_alice");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader_alice");
 
     expect(status.userLogin).toBe("trader_alice");
     expect(status.flagEnabled).toBe(true);
@@ -249,12 +249,12 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     expect(status.lastCycle).not.toBeNull();
   });
 
-  it("controls pause/resume and sessions via controlStockCopilotViaDoor", async () => {
+  it("controls pause/resume and sessions via controlStockCopilotViaGateway", async () => {
     const sql = new MockSqlExecutor();
     const ctx = createTestDoorContext(sql);
 
     // 1. Pause loop
-    const pauseRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_bob", { paused: true });
+    const pauseRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", { paused: true });
     expect(pauseRes.success).toBe(true);
     expect(pauseRes.paused).toBe(true);
     expect(ctx.audit).toHaveBeenCalledWith(
@@ -264,17 +264,17 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     );
 
     // Verify status reflects paused
-    const statusAfterPause = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader_bob");
+    const statusAfterPause = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader_bob");
     expect(statusAfterPause.paused).toBe(true);
     expect(statusAfterPause.status).toBe("paused");
 
     // 2. Resume loop
-    const resumeRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_bob", { paused: false });
+    const resumeRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", { paused: false });
     expect(resumeRes.success).toBe(true);
     expect(resumeRes.paused).toBe(false);
 
     // 3. Update sessions
-    const sessionRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_bob", {
+    const sessionRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", {
       sessions: ["regular", "after_hours"],
     });
     expect(sessionRes.success).toBe(true);
@@ -286,7 +286,7 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const ctx = createTestDoorContext(sql, { writeSetting: undefined });
 
     await expect(
-      controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_carol", { sessions: ["regular"] }),
+      controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_carol", { sessions: ["regular"] }),
     ).rejects.toThrow(/writeSetting is not configured/);
   });
 });

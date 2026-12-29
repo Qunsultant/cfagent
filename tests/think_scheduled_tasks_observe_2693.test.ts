@@ -70,7 +70,7 @@ import {
   recordStrategyScanObserveOccurrence,
   type ScheduledTasksObserveDeps,
   type StrategyScanObserveOccurrence,
-} from "../src/agents/orchestrator/scheduledTasksObserve";
+} from "../src/supra/suprares/core/strategyScanObserve";
 import type { ThinkScheduledTaskContext } from "../src/actors/thinkAdapter";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

@@ -10,9 +10,9 @@ import {
   createGoalScheduleService,
   dispatchScheduledA2A,
   handleSchedulesRoutes,
-  listScheduledGoalsViaDoor,
+  listScheduledGoalsViaGateway,
   resolveScheduleControlCaller,
-  triggerScheduledGoalViaDoor,
+  triggerScheduledGoalViaGateway,
 } from "@supra/tik";
 
 const OLD_IMPORTS = [
@@ -32,9 +32,9 @@ describe("supratik meshDoors/handler home (#8306)", () => {
       createGoalScheduleService,
       dispatchScheduledA2A,
       handleSchedulesRoutes,
-      listScheduledGoalsViaDoor,
+      listScheduledGoalsViaGateway,
       resolveScheduleControlCaller,
-      triggerScheduledGoalViaDoor,
+      triggerScheduledGoalViaGateway,
     ]) expect(typeof fn).toBe("function");
   });
   it("old homes absent, archives present, zero old-path imports in src", () => {
@@ -61,8 +61,8 @@ describe("supratik meshDoors/handler home (#8306)", () => {
     expect(offenders).toEqual([]);
     // meshDoors no longer defines the scheduled-goal door (CBO #8193
     // families remain there; only the SupraTik section moved).
-    const mesh = readFileSync("src/agents/orchestrator/meshDoors.ts", "utf8");
-    expect(mesh).not.toContain("export async function listScheduledGoalsViaDoor");
-    expect(mesh).not.toContain("export async function triggerScheduledGoalViaDoor");
+    const mesh = readFileSync("src/supra/supraflo/core/pipelineGatewayOperations.ts", "utf8");
+    expect(mesh).not.toContain("export async function listScheduledGoalsViaGateway");
+    expect(mesh).not.toContain("export async function triggerScheduledGoalViaGateway");
   });
 });

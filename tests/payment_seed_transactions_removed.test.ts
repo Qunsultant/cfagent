@@ -221,7 +221,7 @@ describe("seed transactions removed (#175)", () => {
 
   it("the seed ids survive in src/ only as the purge targets in orchestrator.ts", () => {
     // #2942: the purge moved with ensureTables into orchestrator/tableSchema.ts.
-    const orchestrator = readFileSync("src/agents/orchestrator/tableSchema.ts", "utf8");
+    const orchestrator = readFileSync("src/supra/supravia/adapters/workerTableSchema.ts", "utf8");
     expect(orchestrator).not.toContain("Seed default transactions");
     for (const id of [SEED_ID_STRIPE, SEED_ID_PAYPAL]) {
       const occurrences = orchestrator.split(id).length - 1;

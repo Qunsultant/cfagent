@@ -56,9 +56,9 @@ import {
   COPILOT_EXECUTION_MODE_SETTING_KEY,
 } from "../src/services/stockCopilotExecutionMode";
 import {
-  getStockCopilotStatusViaDoor,
-  controlStockCopilotViaDoor,
-  getLearningsViaDoor,
+  getStockCopilotStatusViaGateway,
+  controlStockCopilotViaGateway,
+  getLearningsViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 
@@ -403,7 +403,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
   });
 
   describe("6. Mesh Door Queries & Mode Control", () => {
-    it("queries learnings via getLearningsViaDoor", async () => {
+    it("queries learnings via getLearningsViaGateway", async () => {
       const db = new FakeD1Database();
       const memory = new D1StockCopilotMemoryStore(db as any);
       await memory.ensureSchema();
@@ -420,12 +420,12 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         readSettingRaw: async () => null,
       };
 
-      const res = await getLearningsViaDoor(undefined, undefined, ctx, "trader1");
+      const res = await getLearningsViaGateway(undefined, undefined, ctx, "trader1");
       expect(res.learnings).toHaveLength(1);
       expect(res.summary).toContain("Mean reversion entries");
     });
 
-    it("controls executionMode via controlStockCopilotViaDoor", async () => {
+    it("controls executionMode via controlStockCopilotViaGateway", async () => {
       const db = new FakeD1Database();
       const settings = new Map<string, string>();
 
@@ -435,7 +435,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
         writeSetting: async (k, v) => { settings.set(k, v); },
       };
 
-      const res = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const res = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         executionMode: "agentic",
       });
 
@@ -443,7 +443,7 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       expect(res.executionMode).toBe("agentic");
       expect(settings.get(COPILOT_EXECUTION_MODE_SETTING_KEY)).toBe("agentic");
 
-      const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
+      const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader1");
       expect(status.executionMode).toBe("agentic");
     });
   });

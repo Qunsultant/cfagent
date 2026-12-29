@@ -272,7 +272,7 @@ describe("issue #782: single-source shared mas_* schema", () => {
     // moved into orchestrator/tableSchema.ts; the pin follows it.
     const ormFacade = readFileSync(path.join(srcRoot, "data/ormFacade.ts"), "utf-8");
     const orchestrator = readFileSync(
-      path.join(srcRoot, "agents/orchestrator/tableSchema.ts"),
+      path.join(srcRoot, "supra/supravia/adapters/workerTableSchema.ts"),
       "utf-8"
     );
     expect(ormFacade).not.toMatch(/\.initializeSchema\s*\(/);

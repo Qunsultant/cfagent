@@ -28,8 +28,8 @@ import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { createD1IndexListStore } from "../src/data/d1IndexListAdapter";
 import { MockD1Database } from "./mock-d1";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { IndexMember } from "../src/trading";
 import type { Env } from "../src/types";
@@ -261,14 +261,14 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("stored-index");
     expect(status.universePreset).toBe("SP500");
     expect(status.universe).toHaveLength(100);
     expect(status.universeSnapshotDate).toBe(snapshotDate);
     expect(status.universeFallbackReason).toBeNull();
 
-    const control = await controlStockCopilotViaDoor(undefined, undefined, ctx, "owner", {});
+    const control = await controlStockCopilotViaGateway(undefined, undefined, ctx, "owner", {});
     expect(control.universeSource).toBe("stored-index");
     expect(control.universePreset).toBe("SP500");
     expect(control.universe).toHaveLength(100);
@@ -286,7 +286,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       },
     };
 
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "owner");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "owner");
     expect(status.universeSource).toBe("preset-fallback");
     expect(status.universePreset).toBe("DOW");
     expect(status.universe).toEqual([...INDEX_PRESET_FALLBACKS.DOW]);

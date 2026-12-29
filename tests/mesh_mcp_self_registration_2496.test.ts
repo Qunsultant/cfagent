@@ -59,7 +59,7 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
     //    discovery leg is archived (#8128 6c-0); #6771 retired the
     //    DO /mcp loopback and turn tools are built directly from
     //    PlatformCommandRegistry.
-    const { createTurnTools } = await import("../src/agents/orchestrator/chatTurnHelpers");
+    const { createTurnTools } = await import("../src/supra/supravia/core/chatTurnHelpers");
     const sql = { exec: () => [] };
     const submitted: AsyncJobSubmission[] = [];
     const { createPlatformCatalogTurnTools } = await import("../src/services/platformTurnTools");

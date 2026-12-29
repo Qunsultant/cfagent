@@ -26,7 +26,7 @@ import {
   savePipelinePolicySettings,
 } from "./pipelinePolicyApi";
 import { getPollingConfig } from "./pollingConfig";
-import { DEFAULT_CHAT_AWAIT_POLL_MS } from "../agents/orchestrator/chatAwaitBudget";
+import { DEFAULT_CHAT_AWAIT_POLL_MS } from "../supra/supravia/config/chatAwaitBudget";
 
 type FieldKind = "int" | "float" | "text" | "bool";
 

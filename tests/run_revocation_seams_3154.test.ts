@@ -33,7 +33,7 @@ import {
 import {
   autoRenewETradeTokens,
   type ScheduledCallbacksDeps,
-} from "../src/agents/orchestrator/scheduledCallbacks";
+} from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 
 type Row = Record<string, unknown>;
@@ -216,7 +216,7 @@ describe("async-job execution seam (#3154)", () => {
       getOrm: () => ({ events: { create: () => ({}) } }),
       routeRequest,
       nlqSchedulingPort: () => { throw new Error("unused"); },
-      nlqStockScreenPort: () => { throw new Error("unused"); },
+      copilotStockScreenPort: () => { throw new Error("unused"); },
       followupReportPort: () => ({ getStockPdf: async () => null, getOptionsPdf: async () => null }),
       followupDeliveryPort: () => ({ deliver: async () => ({ ok: true }), notify: async () => ({ ok: true }) }),
       ...overrides,

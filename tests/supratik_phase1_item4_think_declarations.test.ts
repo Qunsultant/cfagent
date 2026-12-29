@@ -82,12 +82,12 @@ import {
 import {
   STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import {
   STRATEGY_SCAN_OBSERVE_LEDGER_KEY,
   STRATEGY_SCAN_OBSERVE_TASK_ID,
   type StrategyScanObserveOccurrence,
-} from "../src/agents/orchestrator/scheduledTasksObserve";
+} from "../src/supra/suprares/core/strategyScanObserve";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/trading";

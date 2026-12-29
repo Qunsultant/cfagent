@@ -31,7 +31,7 @@ import {
   getStrategyScanBaseline,
   setSystemSchedules,
 } from "@supra/tik/config";
-import { STRATEGY_SCAN_CRON } from "../src/agents/orchestrator/scheduleMaintenance";
+import { STRATEGY_SCAN_CRON } from "../src/supra/suprares/core/screenerBaselineBinding";
 import {
   NIGHTLY_RESEARCH_INTERVAL_SECONDS,
   NIGHTLY_RESEARCH_RECORD_ID,

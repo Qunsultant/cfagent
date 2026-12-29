@@ -1,6 +1,6 @@
 /**
  * PR #2 — A2A routing (main entry).
- * Re-exports agent cards and the handleA2A dispatcher.
+ * Re-exports agent cards and the handleOrchestratorA2A dispatcher.
  */
 export * from "./agent-cards";
 
@@ -35,7 +35,7 @@ import { childContextOfTraceparent } from "../observability/meshTrace";
  * handler; no DO instance is resolved for a workerHandler entry.
  * GET /.well-known/agent-card.json → discovery
  * GET /a2a/<agent>/agent-card.json → per-agent card
- * POST /a2a/<agent> → JSON-RPC dispatch via handleA2A on the DO stub
+ * POST /a2a/<agent> → JSON-RPC dispatch via handleOrchestratorA2A on the DO stub
  */
 export async function handleA2A(request: Request, env: any): Promise<Response> {
   const url = new URL(request.url);

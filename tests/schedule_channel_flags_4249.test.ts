@@ -35,9 +35,9 @@ import {
   validateScheduleChannelState,
 } from "../src/features/scheduleChannelFlags";
 import {
-  dispatchOrchestratorA2A,
-  orchestratorA2AOutcome,
-} from "../src/agents/orchestrator/a2aDispatch";
+  dispatchA2A,
+  a2aOutcome,
+} from "../src/supra/supravia/core/a2aDispatch";
 import {
   executeNLQQueryAsync,
   type NLQPlan,
@@ -215,7 +215,7 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
     const { deps, requests } = makeScheduleDeps(
       new InMemoryFeatureFlagAdapter({ schedule_chat: false, schedule_nlq: true }),
     );
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval", intervalSeconds: 3600 } },
       deps as never,
@@ -226,14 +226,14 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
     expect(data.error).toContain("schedule_chat");
     expect(data.feature).toBe("schedule_chat");
     expect(requests).toHaveLength(0);
-    expect(orchestratorA2AOutcome(data).text).toContain("FEATURE_DISABLED");
+    expect(a2aOutcome(data).text).toContain("FEATURE_DISABLED");
   });
 
   it("both channels OFF: schedule.create refuses with the both-off code, not a per-channel code", async () => {
     const { deps, requests } = makeScheduleDeps(
       new InMemoryFeatureFlagAdapter({ schedule_chat: false, schedule_nlq: false }),
     );
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       { operation: "schedule.list" },
       deps as never,
@@ -246,7 +246,7 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
 
   it("chat flag ON (default): schedule.create still delegates to the capability", async () => {
     const { deps, requests } = makeScheduleDeps(new InMemoryFeatureFlagAdapter());
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval", intervalSeconds: 3600 } },
       deps as never,
@@ -267,7 +267,7 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
       rememberFact: { execute: async () => ({}) },
       recallFacts: { execute: async () => ({ count: 1, facts: [] }) },
     });
-    const data = await dispatchOrchestratorA2A(ENV, { operation: "memory.recall", filter: "tone" }, deps as never);
+    const data = await dispatchA2A(ENV, { operation: "memory.recall", filter: "tone" }, deps as never);
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("memory.recall");
   });
@@ -279,7 +279,7 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
       nlqCalls.push(query);
       return { status: "success", summary: "fake nlq result", rows: [], count: 0 };
     };
-    const data = await dispatchOrchestratorA2A(
+    const data = await dispatchA2A(
       ENV,
       { operation: "nlq.execute", query: "screen stocks with PE below 15" },
       deps as never,

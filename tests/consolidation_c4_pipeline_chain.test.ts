@@ -184,7 +184,7 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsDeps {
     getOrm: () => undefined as any,
     routeRequest: async () => new Response(""),
     nlqSchedulingPort: () => undefined as any,
-    nlqStockScreenPort: () => undefined as any,
+    copilotStockScreenPort: () => undefined as any,
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,

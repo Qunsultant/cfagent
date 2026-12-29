@@ -245,7 +245,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The async-job substrate arms through the SupraTik scheduler with a stamped source; the substrate itself retires under #5963, not this slice.",
   },
   {
-    file: "src/agents/orchestrator/nlqPorts.ts",
+    file: "src/supra/supravia/core/copilotPorts.ts",
     kind: "sdk-schedule",
     count: 2,
     disposition: "supratik-path",
@@ -572,7 +572,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A deadline on an in-flight gate wait: it ends the wait, it never arms or re-drives work on a cadence.",
   },
   {
-    file: "src/agents/orchestrator/nlqPorts.ts",
+    file: "src/supra/supravia/core/copilotPorts.ts",
     kind: "timer",
     count: 2,
     disposition: "declared-consumer",
@@ -790,7 +790,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Run-now through the SupraTik executor: the trigger runs the goal's callback now, it never arms a schedule.",
   },
   {
-    file: "src/agents/orchestrator/meshDoors.ts",
+    file: "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     kind: "manual-trigger",
     count: 2,
     disposition: "declared-consumer",

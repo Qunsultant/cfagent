@@ -13,7 +13,7 @@
  * Copilot surface) for the pipeline's feed jobs.
  *
  * Each command is a thin dispatch over the ScheduledAgent door
- * (src/agents/orchestrator/meshDoors.ts) — the pipeline's host
+ * (src/supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline's host
  * owns the control plane (#3543), and these tools are invoking
  * surfaces over it, never a second engine entry. So "Run the
  * Yahoo feed job and show its status" (and the Nasdaq-100 /
@@ -28,14 +28,14 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../../../patterns/interfaces";
 import {
-  configureFeedJobScheduleViaDoor,
-  getFeedJobStatusViaDoor,
-  listFeedJobsViaDoor,
-  manageFeedJobViaDoor,
-  runFeedJobViaDoor,
+  configureFeedJobScheduleViaGateway,
+  getFeedJobStatusViaGateway,
+  listFeedJobsViaGateway,
+  manageFeedJobViaGateway,
+  runFeedJobViaGateway,
   type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
-} from "../../../../agents/orchestrator/meshDoors";
+} from "../../../supraflo/core/pipelineGatewayOperations";
 import { requireActingLogin } from "@supra/via/door-identity";
 import { createRunBridgePorts } from "../../../supraflo/adapters/runBridge";
 
@@ -117,7 +117,7 @@ export class RunFeedJobCommand implements IMcpToolCommand<{
       ...(input.symbols !== undefined ? { symbols: input.symbols } : {}),
       ...(input.dataset !== undefined ? { dataset: input.dataset } : {}),
     };
-    const result = await runFeedJobViaDoor(
+    const result = await runFeedJobViaGateway(
       context.env,
       actingLogin,
       input.source,
@@ -143,7 +143,7 @@ export class GetFeedJobStatusCommand implements IMcpToolCommand<{ source: string
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await getFeedJobStatusViaDoor(
+    const result = await getFeedJobStatusViaGateway(
       context.env,
       actingLogin,
       input.source,
@@ -166,7 +166,7 @@ export class ListFeedJobsCommand implements IMcpToolCommand<{}> {
 
   async execute(_input: {}, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await listFeedJobsViaDoor(context.env, actingLogin, dispatchBridgeOpts(context));
+    const result = await listFeedJobsViaGateway(context.env, actingLogin, dispatchBridgeOpts(context));
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       count: result.jobs.length,
@@ -192,7 +192,7 @@ export class ManageFeedJobCommand implements IMcpToolCommand<{
     context: McpToolContext,
   ) {
     const actingLogin = context.actingLogin?.();
-    const result = await manageFeedJobViaDoor(
+    const result = await manageFeedJobViaGateway(
       context.env,
       actingLogin,
       input.source,
@@ -294,7 +294,7 @@ export class GetFeedJobScheduleCommand implements IMcpToolCommand<{ source: stri
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const view = await getFeedJobStatusViaDoor(
+    const view = await getFeedJobStatusViaGateway(
       context.env,
       actingLogin,
       input.source,
@@ -332,13 +332,18 @@ export class SetFeedJobScheduleCommand implements IMcpToolCommand<FeedJobSchedul
     // refuses as identity_required whatever the patch holds.
     requireActingLogin(actingLogin);
     const patch = validateFeedJobSchedulePatch(input);
-    const result = await configureFeedJobScheduleViaDoor(context.env, actingLogin, input.source, {
-      ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-      ...(patch.intervalMinutes !== undefined
-        ? { interval: `every ${patch.intervalMinutes} minutes` }
-        : {}),
-      ...(patch.cron !== undefined ? { cron: patch.cron.trim() } : {}),
-    });
+    const result = await configureFeedJobScheduleViaGateway(
+      context.env,
+      actingLogin,
+      input.source,
+      {
+        ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+        ...(patch.intervalMinutes !== undefined
+          ? { interval: `every ${patch.intervalMinutes} minutes` }
+          : {}),
+        ...(patch.cron !== undefined ? { cron: patch.cron.trim() } : {}),
+      },
+    );
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: result.jobId,

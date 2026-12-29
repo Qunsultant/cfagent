@@ -79,11 +79,11 @@ import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   declareStrategyScanObserveTasks,
   STRATEGY_SCAN_OBSERVE_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksObserve";
+} from "../src/supra/suprares/core/strategyScanObserve";
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 
 const NOW = "2026-11-25T13:00:00.000Z";
 const MONTHLY_SECONDS = 2_592_000;
@@ -1827,9 +1827,9 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
   // Production lines pinned here:
   // - src/services/unifiedScheduleManagement.ts `seedDeclaredTaskRecords`
   //   (+ `declaredTaskIntervalSeconds`) — seed-once, never overwrite;
-  // - src/agents/orchestrator/scheduledTasksObserve.ts
+  // - src/supra/suprares/core/strategyScanObserve.ts
   //   `declareStrategyScanObserveTasks` — seeds then filters;
-  // - src/agents/orchestrator/scheduledTasksCopilot.ts
+  // - src/supra/suprares/core/stockCopilotCycle.ts
   //   `declareStockCopilotTasks` — seeds then filters (the filter is
   //   new for this declarer: #4351's filter previously covered only
   //   the observe + pipeline declarers, so a paused/deleted copilot

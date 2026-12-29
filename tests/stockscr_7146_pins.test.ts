@@ -225,7 +225,7 @@ describe("stockscr #7146 pins", () => {
       "\n}\n",
     );
     // The dead DO write for the scheduled last-runs list is gone.
-    expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(
+    expect(stripComments(read("src/supra/supratik/core/scheduledCallbackHandlers.ts"))).not.toContain(
       "screener:last_runs",
     );
   });

@@ -50,7 +50,7 @@ import {
   startStockScreenWorkflowOrNull,
 } from "../src/workflows/screenExecutionBroker";
 import { startScheduledShardedChain } from "../archive/src/workflows/startScheduledShardedChain.deprecated";
-import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
+import { copilotStockScreenPort } from "../src/supra/supravia/core/copilotPorts";
 
 const read = (p: string) => readFileSync(join("src", p), "utf8");
 
@@ -215,7 +215,7 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
       },
       workflowPort: null,
     } as never;
-    const port = nlqStockScreenPort(undefined, undefined, ctx);
+    const port = copilotStockScreenPort(undefined, undefined, ctx);
     await expect(port.runScreen({ filters: { minPrice: 10 }, userLogin: "alice" })).rejects.toThrow(
       /workflow/i,
     );
@@ -225,13 +225,13 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
 
 describe("caller pins (#2914)", () => {
   it("NLQ builds no parent command by hand", () => {
-    for (const file of ["agents/orchestrator/nlqPorts.ts"]) {
+    for (const file of ["supra/supravia/core/copilotPorts.ts"]) {
       expect(read(file)).not.toContain('type: "run-screen"');
     }
   });
 
   it("the NLQ port routes only through the workflow — no broker consult, no direct agent call", () => {
-    const text = read("agents/orchestrator/nlqPorts.ts");
+    const text = read("supra/supravia/core/copilotPorts.ts");
     expect(text).toContain("runChatScreenViaWorkflow");
     expect(text).not.toContain("startStockScreenWorkflowOrNull");
     expect(text).not.toContain("planStockScreenRun");

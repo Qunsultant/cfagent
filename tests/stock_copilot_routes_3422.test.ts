@@ -40,7 +40,7 @@ import {
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
-import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */

@@ -14,8 +14,8 @@ import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type {
   CopilotCycleExecutionArgs,
   ScheduledTasksCopilotDeps,
-} from "../../../agents/orchestrator/scheduledTasksCopilot";
-import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
+} from "../../suprares/core/stockCopilotCycle";
+import type { ScheduledTasksObserveDeps } from "../../suprares/core/strategyScanObserve";
 import {
   getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
@@ -28,7 +28,7 @@ import {
   SCREENER_EXECUTION_CONTEXT_KEY,
   STRATEGY_SCAN_CRON,
   type ScreenerExecutionContext,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "../../suprares/core/screenerBaselineBinding";
 import { executeCopilotCycleDirect as executeCopilotCycleDirectCore } from "../core/copilot";
 
 export const scheduledAgentContextsService = {

@@ -9,14 +9,14 @@
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type { ThinkScheduledTasks } from "../../../actors/thinkAdapter";
-import { declareStockCopilotTasks } from "../../../agents/orchestrator/scheduledTasksCopilot";
-import { declareStrategyScanObserveTasks } from "../../../agents/orchestrator/scheduledTasksObserve";
+import { declareStockCopilotTasks } from "../../suprares/core/stockCopilotCycle";
+import { declareStrategyScanObserveTasks } from "../../suprares/core/strategyScanObserve";
 import {
   getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
 } from "./scheduleMaintenance";
 // Product entry (#7406): broker binding stays orchestrator-owned.
-import { ensureStrategyScanSchedule } from "../../../agents/orchestrator/scheduleMaintenance";
+import { ensureStrategyScanSchedule } from "../../suprares/core/screenerBaselineBinding";
 import { watchdogMissedSchedules } from "./scheduleWatchdog";
 import { settleOrphanedPipelineRuns } from "../../supraflo/core/scheduledTasksPipeline";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";

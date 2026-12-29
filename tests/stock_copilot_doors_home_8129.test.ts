@@ -34,12 +34,12 @@ describe("stock copilot doors home (#8129 6d-1)", () => {
   it("new SupraRes homes exist and carry the door entry points", () => {
     const door = readFileSync(NEW_HOME, "utf8");
     for (const fn of [
-      "getStockCopilotStatusViaDoor",
-      "controlStockCopilotViaDoor",
-      "getLearningsViaDoor",
-      "evaluateStockCopilotViaDoor",
-      "introspectStockCopilotViaDoor",
-      "fileStockCopilotProposalViaDoor",
+      "getStockCopilotStatusViaGateway",
+      "controlStockCopilotViaGateway",
+      "getLearningsViaGateway",
+      "evaluateStockCopilotViaGateway",
+      "introspectStockCopilotViaGateway",
+      "fileStockCopilotProposalViaGateway",
       "resolveStockCopilotActiveBinding",
     ]) {
       expect(door, fn).toContain(fn);
@@ -56,7 +56,7 @@ describe("stock copilot doors home (#8129 6d-1)", () => {
     expect(archived).toContain("src/supra/suprares/doors/stockCopilotDoor.ts");
     // Identical apart from the header: the archived body still
     // carries the original door entry points verbatim.
-    expect(archived).toContain("getStockCopilotStatusViaDoor");
+    expect(archived).toContain("getStockCopilotStatusViaGateway");
   });
 
   it("zero old-path imports remain in src or tests", () => {

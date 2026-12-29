@@ -11,7 +11,7 @@
  * (orchestrator) owns WHAT is armed: the screener execution
  * context, its storage keys, and broker binding/payload building,
  * supplied here through the BaselineBindingStrategy port
- * (src/agents/orchestrator/scheduleMaintenance.ts delegates).
+ * (src/supra/suprares/core/screenerBaselineBinding.ts delegates).
  *
  * Gang of Four patterns, named where they earn their place:
  * - Facade: the capability barrel re-exports this module; hosts

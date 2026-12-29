@@ -48,7 +48,7 @@ vi.mock("agents", () => {
 });
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { repairBlankBrokerSchedules } from "../src/agents/orchestrator/scheduleMaintenance";
+import { repairBlankBrokerSchedules } from "../src/supra/suprares/core/screenerBaselineBinding";
 import { MockSqlStorage } from "./mock-sql";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";

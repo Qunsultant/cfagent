@@ -12,7 +12,7 @@ import { createCfActorWorkspace, type WorkspaceHostEntryLike, type WorkspaceHost
 import { handlePortWorkspaceRequest } from "../../../actors/thinkAdapter";
 import { resolveThinkWorkspacePath, thinkWorkspaceEndpointFromPath } from "../../../actors/thinkPortMapping";
 import type { ActorWorkspaceFileEntry } from "../../../actors/actorPorts";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";

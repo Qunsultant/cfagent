@@ -154,7 +154,7 @@ describe("dual-write elimination (#7893)", () => {
   });
 
   it("no DO marketplace seeding on ensure/getOrm paths", () => {
-    expect(read("src/agents/orchestrator/tableSchema.ts")).not.toContain(
+    expect(read("src/supra/supravia/adapters/workerTableSchema.ts")).not.toContain(
       "seedAds",
     );
     expect(read("src/data/ormFacade.ts")).not.toContain("seedCategories");
@@ -162,7 +162,7 @@ describe("dual-write elimination (#7893)", () => {
   });
 
   it("tableSchema ensures no migrated-family DO tables", () => {
-    const text = read("src/agents/orchestrator/tableSchema.ts");
+    const text = read("src/supra/supravia/adapters/workerTableSchema.ts");
     for (const family of [
       "tablePorts.autopilot",
       "tablePorts.confirmations",

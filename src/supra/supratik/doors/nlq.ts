@@ -17,9 +17,9 @@ import type {
 } from "../../../agents/nlq";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../core/agentScheduleExecutor";
 import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../../../agents/orchestrator/nlqPorts";
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../../supravia/core/copilotPorts";
 import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../suprapub/adapters/d1SocialAdapter";
@@ -44,7 +44,7 @@ export const scheduledAgentNlqService = {
    * read-back. The port interfaces are unchanged. No traceparent:
    * this host runs no turns, so no turn trace exists to stamp.
    */
-  nlqPortsContext(this: ScheduledAgentRuntime): NlqPortsDeps {
+  nlqPortsContext(this: ScheduledAgentRuntime): CopilotPortsDeps {
     // #7838 — NLQ arms are D1 records (one-shots included), fired
     // by the Worker firer; no SDK alarm.
     const scheduling = createD1SchedulingPort(
@@ -78,9 +78,9 @@ export const scheduledAgentNlqService = {
     return nlqSchedulingPort(undefined, undefined, this.nlqPortsContext());
   },
 
-  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (nlqStockScreenPort);
-  nlqStockScreenPort(this: ScheduledAgentRuntime): NLQStockScreenPort {
-    return nlqStockScreenPort(undefined, undefined, this.nlqPortsContext());
+  // Issue #992: extracted to ./orchestrator/nlqPorts.ts (copilotStockScreenPort);
+  copilotStockScreenPort(this: ScheduledAgentRuntime): NLQStockScreenPort {
+    return copilotStockScreenPort(undefined, undefined, this.nlqPortsContext());
   },
 
   /**

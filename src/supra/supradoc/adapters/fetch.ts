@@ -14,7 +14,7 @@
  * (e.g. the generated screener door); no door registry
  * mechanism exists in src to register into (verified 2026-12-03: no
  * registerDoor/DoorRegistry symbol). The fetch door itself — a
- * `runSupraDocFetchViaDoor`-style mesh door naming this fetch — is
+ * `runSupraDocFetchViaGateway`-style mesh door naming this fetch — is
  * out of this slice's file ownership and is an open item for the
  * coordinator, not invented here.
  *

@@ -156,7 +156,7 @@ function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsDeps {
     }),
     routeRequest: async () => new Response("{}", { status: 200 }),
     nlqSchedulingPort: () => { throw new Error("unused"); },
-    nlqStockScreenPort: () => { throw new Error("unused"); },
+    copilotStockScreenPort: () => { throw new Error("unused"); },
     followupReportPort: () => ({
       getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
       getOptionsPdf: async () => null,

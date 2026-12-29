@@ -34,7 +34,7 @@ import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   ensureStrategyScanSchedule,
   type ScheduleMaintenanceDeps,
-} from "../src/agents/orchestrator/scheduleMaintenance";
+} from "../src/supra/suprares/core/screenerBaselineBinding";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
@@ -154,7 +154,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 4,
     role: "NLQ executor arming via the scheduling port; payloads built by buildSchedulePayload",
   },
-  "src/agents/orchestrator/nlqPorts.ts": {
+  "src/supra/supravia/core/copilotPorts.ts": {
     count: 2,
     role: "NLQ scheduling port bindings onto the agent's SDK schedule methods",
   },
@@ -217,7 +217,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
       "src/supra/supratik/doors/schedulesHandler.ts",
       "src/agents/nlq/execution.ts",
       "src/services/unifiedScheduleManagement.ts",
-      "src/agents/orchestrator/scheduleMaintenance.ts",
+      "src/supra/suprares/core/screenerBaselineBinding.ts",
     ]) {
       expect(readFileSync(file, "utf8")).toContain("buildSchedulePayload");
     }

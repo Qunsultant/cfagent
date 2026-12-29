@@ -47,7 +47,7 @@ import {
 } from "../../../agents/copilotTradingMode";
 import { resolveStockCopilotActiveBinding } from "../../../supra/suprares/doors/stockCopilotDoor";
 import { StockCopilotEvaluateInputSchema } from "../../../supra/suprares/core/stockCopilotSchemas";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
@@ -108,7 +108,7 @@ import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
 } from "../../../services/stockCopilotLedger";
-import { readCopilotCycleDispatchProbe } from "../../../agents/orchestrator/scheduledTasksCopilot";
+import { readCopilotCycleDispatchProbe } from "../../../supra/suprares/core/stockCopilotCycle";
 import {
   copilotChannelsSettingKey,
   parseStoredCopilotChannelEntries,

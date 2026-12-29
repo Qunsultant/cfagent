@@ -37,7 +37,7 @@
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
 import type { D1JobRunRecordStore } from "../data/createJobRunRecordPorts";
 import type { StockCopilotActivityRecord } from "../client/stockCopilotApi";
-import { STOCK_COPILOT_TASK_ID } from "../agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../supra/suprares/core/stockCopilotCycle";
 
 /** The two job ids a copilot cycle ledger row can carry (see recordScheduleCallbackRun). */
 const COPILOT_CYCLE_JOB_IDS = [

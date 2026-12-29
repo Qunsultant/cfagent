@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
 import { buildOrchestratorSystemPrompt, FINAL_REPLY_CONTRACT, withFinalReplyContract } from "../src/agents/chatPrompt";
-import { assessReplyCompleteness, synthesizeToolTurnSummary } from "../src/agents/orchestrator/replyCompleteness";
-import { extractMessageText } from "../src/agents/orchestrator/chatTurnHelpers";
+import { assessReplyCompleteness, synthesizeToolTurnSummary } from "../src/supra/supraexp/core/replyCompleteness";
+import { extractMessageText } from "../src/supra/supravia/core/chatTurnHelpers";
 import { extractText } from "../src/client/chat/types";
 import { ToolResultView } from "../src/client/chat/ToolResultView";
 

@@ -57,7 +57,7 @@ import type { TradingMode } from "../../../config/modeSwitch";
 import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../suprares/core/screenerBaselineBinding";
 import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,

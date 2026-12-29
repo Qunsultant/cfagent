@@ -112,7 +112,7 @@ import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCa
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

@@ -117,8 +117,8 @@ import {
   type TradeApprovalStep,
 } from "../src/agents/trading-trade-workflow";
 import {
-  getTradeApprovalStatusViaDoor,
-  proposeStockTradeViaDoor,
+  getTradeApprovalStatusViaGateway,
+  proposeStockTradeViaGateway,
 } from "../src/supra/supraexe/doors/tradingDoor";
 import { TradingPlatformRegistry } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
@@ -707,7 +707,7 @@ function makeTradingHarness() {
 describe("G6 trading workflow — eviction/resume + status (#2409)", () => {
   it("the approval wait survives instance replacement: parked incarnation, delivered decision, resumed incarnation settles exactly once", async () => {
     const { env, runs } = makeTradingHarness();
-    const proposal: unknown = await proposeStockTradeViaDoor(env, "alice", {
+    const proposal: unknown = await proposeStockTradeViaGateway(env, "alice", {
       symbol: "AAPL",
       action: "BUY",
       quantity: 10,
@@ -728,7 +728,7 @@ describe("G6 trading workflow — eviction/resume + status (#2409)", () => {
     await flushIncarnation();
     expect(journal.parkedWaits).toEqual(["await-approval"]);
     expect(tradeExecutions).toHaveLength(0);
-    const parked = await getTradeApprovalStatusViaDoor(env, "alice", { workflowId });
+    const parked = await getTradeApprovalStatusViaGateway(env, "alice", { workflowId });
     expect(parked.status).toBe("running");
 
     // The human decision is delivered to the (durable) instance
@@ -746,14 +746,14 @@ describe("G6 trading workflow — eviction/resume + status (#2409)", () => {
     expect(tradeExecutions).toEqual([
       { orderId, authorizerDid: "did:web:alice", decision: "approved" },
     ]);
-    const done = await getTradeApprovalStatusViaDoor(env, "alice", { workflowId });
+    const done = await getTradeApprovalStatusViaGateway(env, "alice", { workflowId });
     expect(done.status).toBe("complete");
     expect((done.output as { status?: string })?.status).toBe("settled");
   });
 
   it("commit-window eviction at settle: the replayed settle is refused by the agent's own core — the order executes exactly once", async () => {
     const { env, runs } = makeTradingHarness();
-    const proposal: unknown = await proposeStockTradeViaDoor(env, "alice", {
+    const proposal: unknown = await proposeStockTradeViaGateway(env, "alice", {
       symbol: "MSFT",
       action: "BUY",
       quantity: 5,
@@ -801,7 +801,7 @@ describe("G6 trading workflow — eviction/resume + status (#2409)", () => {
       state: "errored",
       error: String((err as Error)?.message ?? err),
     });
-    const status = await getTradeApprovalStatusViaDoor(env, "alice", { workflowId });
+    const status = await getTradeApprovalStatusViaGateway(env, "alice", { workflowId });
     expect(status.status).toBe("errored");
     expect(status.error).toBe((err as Error).message);
   });
@@ -1305,7 +1305,7 @@ function makeAsyncCtx(sql: ReturnType<typeof makeSql>, scheduled: ScheduledCall[
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
   } as unknown as AsyncJobsDeps;

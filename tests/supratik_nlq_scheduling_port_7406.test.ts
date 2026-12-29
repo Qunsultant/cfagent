@@ -26,10 +26,10 @@ describe("supratik nlq scheduling port (#7406 slice B)", () => {
   });
 
   it("no legacy shim: orchestrator nlqPorts no longer defines/exports the scheduling port", () => {
-    const src = readFileSync("src/agents/orchestrator/nlqPorts.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/core/copilotPorts.ts", "utf8");
     expect(src).not.toContain("export function nlqSchedulingPort");
     expect(src).not.toContain("export type ScheduledAgentScheduleStub");
-    expect(src).toContain("export function nlqStockScreenPort");
+    expect(src).toContain("export function copilotStockScreenPort");
     const home = readFileSync("src/supra/supratik/ports/nlqScheduling.ts", "utf8");
     expect(home).toContain("Proxy");
     expect(home).toContain("Adapter");

@@ -54,12 +54,12 @@ import {
   StockCopilotStatusInputSchema,
 } from "../core/stockCopilotSchemas";
 import {
-  controlStockCopilotViaDoor,
-  evaluateStockCopilotViaDoor,
-  fileStockCopilotProposalViaDoor,
-  getLearningsViaDoor,
-  getStockCopilotStatusViaDoor,
-  introspectStockCopilotViaDoor,
+  controlStockCopilotViaGateway,
+  evaluateStockCopilotViaGateway,
+  fileStockCopilotProposalViaGateway,
+  getLearningsViaGateway,
+  getStockCopilotStatusViaGateway,
+  introspectStockCopilotViaGateway,
   type StockCopilotControlInput,
   type StockCopilotDoorDeps,
 } from "./stockCopilotDoor";
@@ -159,7 +159,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
     execute: async (_input, context) => {
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_status");
-      const result = await getStockCopilotStatusViaDoor(
+      const result = await getStockCopilotStatusViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -188,7 +188,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       ) as StockCopilotControlInput;
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_control");
-      const result = await controlStockCopilotViaDoor(
+      const result = await controlStockCopilotViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -215,7 +215,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const parsed = StockCopilotLearningsInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_learnings");
-      const result = await getLearningsViaDoor(
+      const result = await getLearningsViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -240,7 +240,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const parsed = StockCopilotEvaluateInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_evaluate");
-      const result = await evaluateStockCopilotViaDoor(
+      const result = await evaluateStockCopilotViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -268,7 +268,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_introspect");
       const doorContext = stockCopilotDoorContextFromMcp(context);
-      const result = await introspectStockCopilotViaDoor(
+      const result = await introspectStockCopilotViaGateway(
         undefined,
         undefined,
         doorContext,
@@ -281,7 +281,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
         stagesCount: result.pipeline.length,
       });
       if (!parsed.fileProposalGapId) return result;
-      const filed = await fileStockCopilotProposalViaDoor(
+      const filed = await fileStockCopilotProposalViaGateway(
         undefined,
         undefined,
         doorContext,

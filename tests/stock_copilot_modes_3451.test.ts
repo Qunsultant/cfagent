@@ -66,7 +66,7 @@ import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
   type ScheduledTasksCopilotDeps,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 // ---------------------------------------------------------------------------

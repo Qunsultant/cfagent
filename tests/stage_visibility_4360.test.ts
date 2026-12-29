@@ -267,7 +267,7 @@ describe("4360-P07 the host exposes the persistence seam", () => {
     const agent = readFileSync(join(here, "..", "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async recordStageEvent(");
     expect(agent).toContain("async listStageEvents(");
-    const door = readFileSync(join(here, "..", "src/agents/orchestrator/meshDoors.ts"), "utf8");
+    const door = readFileSync(join(here, "..", "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
     expect(door).toContain("recordStageEvent(event: JobStageEventRecord)");
     expect(door).toContain("listStageEvents(runId: string)");
   });

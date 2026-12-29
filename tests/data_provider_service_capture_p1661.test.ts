@@ -81,7 +81,7 @@ function lineWith(fileSrc: string, needle: string): string {
 describe("S1 scheduled discovery constructions", () => {
   it("scheduled callback discovery construction passes platformDeps with blobStorage", () => {
     const block = constructionBefore(
-      src("agents/orchestrator/scheduledCallbacks.ts"),
+      src("supra/supratik/core/scheduledCallbackHandlers.ts"),
       "service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment })"
     );
     expect(block).toContain("blobStorage");

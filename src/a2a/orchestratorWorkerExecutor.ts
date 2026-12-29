@@ -4,7 +4,7 @@
  * The five orchestrator-family A2A surfaces (orchestrator, search,
  * tasks, memory, nlq) dispatch here in the Worker instead of
  * resolving an OrchestratorAgent Durable Object instance. This is
- * the same composition OrchestratorAgent.handleA2A built, with the
+ * the same composition OrchestratorAgent.handleOrchestratorA2A built, with the
  * DO-bound inputs replaced by their Worker/D1 equivalents:
  *
  * - sessionId is the shared orchestrator address
@@ -27,7 +27,7 @@
  * Fail-closed identity: without a configured service login the
  * executor refuses (the edge in src/a2a/index.ts refuses first;
  * this guard keeps direct callers honest too). No new operation
- * implementations — dispatchOrchestratorA2A serves the operations,
+ * implementations — dispatchA2A serves the operations,
  * exactly as it did behind the DO door.
  */
 import {
@@ -49,17 +49,17 @@ import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { agentDbBinding } from "../config/envBindings";
 import { DatabaseORM } from "../orm";
 import {
-  dispatchOrchestratorA2A,
-  orchestratorA2AOutcome,
-  type OrchestratorA2AOutcome,
-} from "../agents/orchestrator/a2aDispatch";
+  dispatchA2A,
+  a2aOutcome,
+  type A2AOutcome,
+} from "../supra/supravia/core/a2aDispatch";
 import { planNLQ, executeNLQQueryAsync } from "../agents/nlq";
 import { createETradeService } from "../services/etrade";
 import {
-  nlqSocialBriefPort,
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../agents/orchestrator/nlqPorts";
+  copilotSocialBriefPort,
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../supra/supravia/core/copilotPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import type { ScheduledAgentScheduleCallbackStub } from "../supra/supratik/core/scheduleCallbackTypes";
 import { createScreenerDoors } from "../supra/suprares/doors/screenerDoors";
@@ -108,7 +108,7 @@ async function getAgentScheduleLoopSettings(
 export async function handleOrchestratorA2A(
   env: Env,
   body: unknown,
-): Promise<OrchestratorA2AOutcome> {
+): Promise<A2AOutcome> {
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
     // Fail closed: runs and reads are attributed to the service
@@ -142,7 +142,7 @@ export async function handleOrchestratorA2A(
   const scheduleStub = () => lazyStub<ScheduledAgentScheduleStub>();
   const callbacksStub = () => lazyStub<ScheduledAgentScheduleCallbackStub>();
 
-  const nlqPortsContext = (): NlqPortsDeps => {
+  const nlqPortsContext = (): CopilotPortsDeps => {
     const schedule = scheduleStub();
     return {
       schedule: (when, callback, payload, options) =>
@@ -175,7 +175,7 @@ export async function handleOrchestratorA2A(
         (await getAgentScheduleLoopSettings(env, login)).settings,
     }));
 
-  const data = await dispatchOrchestratorA2A(env, body, {
+  const data = await dispatchA2A(env, body, {
     sessionId,
     audit,
     agentScheduleExecute: async (request) =>
@@ -192,12 +192,12 @@ export async function handleOrchestratorA2A(
         {
           schedulingPort: nlqSchedulingPort(undefined, undefined, nlqPortsContext()),
           agentScheduleCapability: await agentScheduleCapability(),
-          stockScreenPort: nlqStockScreenPort(undefined, undefined, nlqPortsContext()),
-          socialBriefPort: nlqSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
+          stockScreenPort: copilotStockScreenPort(undefined, undefined, nlqPortsContext()),
+          socialBriefPort: copilotSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
           etradeServiceFactory: createETradeService,
         },
       );
     },
   });
-  return orchestratorA2AOutcome(data);
+  return a2aOutcome(data);
 }

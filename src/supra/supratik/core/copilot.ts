@@ -23,7 +23,7 @@
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../suprares/core/screenerBaselineBinding";
 import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import {
   recordCopilotCycleFiringAttempt,
@@ -31,7 +31,7 @@ import {
   STOCK_COPILOT_SCHEDULE,
   type CopilotCycleExecutionArgs,
   type ScheduledTasksCopilotDeps,
-} from "../../../agents/orchestrator/scheduledTasksCopilot";
+} from "../../suprares/core/stockCopilotCycle";
 import type { ThinkScheduledTaskContext } from "../../../actors/thinkAdapter";
 
 export type { CopilotCycleExecutionArgs, ScheduledTasksCopilotDeps };

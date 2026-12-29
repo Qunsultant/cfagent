@@ -25,10 +25,10 @@ import {
   evaluateStockCopilotStrategy,
 } from "../src/services/stockCopilotEvaluation";
 import {
-  getStockCopilotStatusViaDoor,
-  controlStockCopilotViaDoor,
-  evaluateStockCopilotViaDoor,
-  getLearningsViaDoor,
+  getStockCopilotStatusViaGateway,
+  controlStockCopilotViaGateway,
+  evaluateStockCopilotViaGateway,
+  getLearningsViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { executeStockCopilotTool } from "../src/supra/suprares/doors/stockCopilotMcpTools";
@@ -221,7 +221,7 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       writeSetting,
     };
 
-    const controlRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader@example.com", {
+    const controlRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader@example.com", {
       universe: "NASDAQ100",
       strategies: "all",
     });
@@ -240,7 +240,7 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
     );
 
     // Verify status door returns configured universe and strategies
-    const statusRes = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader@example.com");
+    const statusRes = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader@example.com");
     expect(statusRes.universe).toEqual(PRESET_UNIVERSES.NASDAQ100);
     expect(statusRes.strategies).toEqual([
       "mean_reversion",
@@ -261,7 +261,7 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       loadBars,
     };
 
-    const evalRes = await evaluateStockCopilotViaDoor(
+    const evalRes = await evaluateStockCopilotViaGateway(
       undefined, undefined, ctx,
       "trader@example.com",
       "NVDA",
@@ -281,10 +281,10 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       readSettingRaw: () => null,
     };
 
-    await expect(getStockCopilotStatusViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
-    await expect(controlStockCopilotViaDoor(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
-    await expect(evaluateStockCopilotViaDoor(undefined, undefined, ctx, null, "AAPL")).rejects.toThrow(MeshDoorError);
-    await expect(getLearningsViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
+    await expect(controlStockCopilotViaGateway(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
+    await expect(evaluateStockCopilotViaGateway(undefined, undefined, ctx, null, "AAPL")).rejects.toThrow(MeshDoorError);
+    await expect(getLearningsViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
   });
 
   it("executes direct MCP doors: stock_copilot_learnings and stock_copilot_evaluate", async () => {

@@ -28,7 +28,7 @@ vi.mock("../src/services/scheduledTasks", () => ({
   },
 }));
 
-import { autonomousMarketScreen } from "../src/agents/orchestrator/scheduledCallbacks";
+import { autonomousMarketScreen } from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

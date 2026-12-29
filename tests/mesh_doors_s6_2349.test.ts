@@ -45,7 +45,7 @@ import { join } from "node:path";
 import { executeSupraDocTool } from "../src/supra/supradoc/doors/mcpTools";
 const reportCtx = (env: any, login: any) =>
   ({ env, actingLogin: () => login, audit: () => {} }) as any;
-const listReportAssetsViaDoor = async (env: any, login: any, limit?: number) => {
+const listReportAssetsViaGateway = async (env: any, login: any, limit?: number) => {
   const r: any = await executeSupraDocTool(
     "mcp_doc_list_report_assets",
     limit ? { limit } : {},
@@ -58,7 +58,7 @@ const listReportAssetsViaDoor = async (env: any, login: any, limit?: number) => 
     });
   return r;
 };
-const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
+const getReportAssetViaGateway = async (env: any, login: any, key: string) => {
   const r: any = await executeSupraDocTool(
     "mcp_doc_get_report_asset",
     { key },
@@ -77,11 +77,11 @@ const getReportAssetViaDoor = async (env: any, login: any, key: string) => {
   return { key, fileName: r.fileName, byteLength: r.byteLength, bytesBase64: r.base64 };
 };
 import {
-  proposeStockTradeViaDoor,
-  proposeOptionsTradeViaDoor,
-  getTradingAccountsViaDoor,
-  getTradingPositionsViaDoor,
-  getTradingQuoteViaDoor,
+  proposeStockTradeViaGateway,
+  proposeOptionsTradeViaGateway,
+  getTradingAccountsViaGateway,
+  getTradingPositionsViaGateway,
+  getTradingQuoteViaGateway,
 } from "../src/supra/supraexe/doors/tradingDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
 import { TRADING_OPERATIONS } from "../src/supra/supraexe/doors/tradingMcpTools";
@@ -405,7 +405,7 @@ function makeDoorEnv() {
 describe("mesh doors: TradingAgent door (#2349)", () => {
   it("creates a stock proposal on the acting user's own instance, identity threaded at call level", async () => {
     const { env, trading, tradingSeen } = makeDoorEnv();
-    const result = await proposeStockTradeViaDoor(env, "alice", {
+    const result = await proposeStockTradeViaGateway(env, "alice", {
       symbol: "AAPL",
       action: "BUY",
       quantity: 10,
@@ -443,7 +443,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
         expirationDate: "2026-11-20",
       },
     ];
-    const result = await proposeOptionsTradeViaDoor(env, "alice", {
+    const result = await proposeOptionsTradeViaGateway(env, "alice", {
       symbol: "AAPL",
       action: "BUY",
       quantity: 1,
@@ -460,11 +460,11 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
 
   it("reads accounts, positions, and a quote through the door, verbatim", async () => {
     const { env, trading } = makeDoorEnv();
-    await expect(getTradingAccountsViaDoor(env, "alice")).resolves.toEqual(ACCOUNTS);
+    await expect(getTradingAccountsViaGateway(env, "alice")).resolves.toEqual(ACCOUNTS);
     await expect(
-      getTradingPositionsViaDoor(env, "alice", { accountKey: "acc-1" }),
+      getTradingPositionsViaGateway(env, "alice", { accountKey: "acc-1" }),
     ).resolves.toEqual(POSITIONS);
-    await expect(getTradingQuoteViaDoor(env, "alice", { symbol: "AAPL" })).resolves.toEqual(QUOTE);
+    await expect(getTradingQuoteViaGateway(env, "alice", { symbol: "AAPL" })).resolves.toEqual(QUOTE);
     expect(trading.calls.map((c) => c.method)).toEqual(["getAccounts", "getPositions", "getQuote"]);
     expect(trading.calls[1].args).toEqual(["acc-1"]);
     expect(trading.calls[2].args).toEqual(["AAPL"]);
@@ -472,7 +472,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
 
   it("executes under the service identity login explicitly (#8470)", async () => {
     const { env, tradingSeen } = makeDoorEnv();
-    await getTradingAccountsViaDoor(env, "svc-background");
+    await getTradingAccountsViaGateway(env, "svc-background");
     expect(tradingSeen).toEqual(["svc-background"]);
   });
 
@@ -483,7 +483,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
     );
     const { env } = makeDoorEnv();
     tradingRecorder.failPreview = thrown;
-    const err = await proposeStockTradeViaDoor(env, "alice", {
+    const err = await proposeStockTradeViaGateway(env, "alice", {
       symbol: "AAPL",
       action: "BUY",
       quantity: 1,
@@ -494,7 +494,7 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
   });
 
   it("an unconfigured provider fails honestly, never a fabricated result (#8470)", async () => {
-    const err = await getTradingAccountsViaDoor(
+    const err = await getTradingAccountsViaGateway(
       {
         SERVICE_USER_LOGIN: "svc-background",
         TRADING_AGENT_PROVIDERS: "ghost2349",
@@ -513,19 +513,19 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
 describe("mesh doors: ReportAssetAgent door (#2349)", () => {
   it("lists the acting user's assets from the D1 projection, newest first", async () => {
     const { env } = await makeReportAssetEnv();
-    const result = await listReportAssetsViaDoor(env, "alice", 10);
+    const result = await listReportAssetsViaGateway(env, "alice", 10);
     expect(result.assets.map((a) => a.key)).toEqual(ASSET_METAS.map((m) => m.key));
   });
 
   it("lists only the service identity's own rows for a turn acting as the service identity", async () => {
     const { env } = await makeReportAssetEnv();
-    const result = await listReportAssetsViaDoor(env, "svc-background");
+    const result = await listReportAssetsViaGateway(env, "svc-background");
     expect(result.assets.map((a) => a.key)).toEqual(["report:pdf:screener:svc-1"]);
   });
 
   it("gets one asset shaped as the A2A door shapes it (key, fileName, byteLength, bytesBase64)", async () => {
     const { env } = await makeReportAssetEnv();
-    const result = await getReportAssetViaDoor(env, "alice", KNOWN_ASSET_KEY);
+    const result = await getReportAssetViaGateway(env, "alice", KNOWN_ASSET_KEY);
     expect(result.key).toBe(KNOWN_ASSET_KEY);
     expect(result.fileName).toBe("research-report.pdf");
     expect(result.byteLength).toBe(ASSET_BYTES.length);
@@ -534,20 +534,20 @@ describe("mesh doors: ReportAssetAgent door (#2349)", () => {
 
   it("an unknown key is an honest typed error (asset_not_found), never an empty success", async () => {
     const { env } = await makeReportAssetEnv();
-    const err = await getReportAssetViaDoor(env, "alice", "report:pdf:nope").catch((e) => e);
+    const err = await getReportAssetViaGateway(env, "alice", "report:pdf:nope").catch((e) => e);
     expect(err.code).toBe("asset_not_found");
   });
 
   it("another owner's key reads as asset_not_found (no existence oracle)", async () => {
     const { env } = await makeReportAssetEnv();
-    const err = await getReportAssetViaDoor(env, "alice", "report:pdf:screener:svc-1").catch(
+    const err = await getReportAssetViaGateway(env, "alice", "report:pdf:screener:svc-1").catch(
       (e) => e,
     );
     expect(err.code).toBe("asset_not_found");
   });
 
   it("an unbound store fails honestly (door_unavailable)", async () => {
-    const err = await listReportAssetsViaDoor(
+    const err = await listReportAssetsViaGateway(
       { SERVICE_USER_LOGIN: "svc-background" } as any,
       "alice",
     ).catch((e) => e);
@@ -566,9 +566,9 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
     for (const bad of BAD_IDENTITIES) {
       const { env, trading, reports, tradingSeen, reportSeen } = makeDoorEnv();
       const attempts: Array<() => Promise<unknown>> = [
-        () => proposeStockTradeViaDoor(env, bad, { symbol: "AAPL", action: "BUY", quantity: 1 }),
+        () => proposeStockTradeViaGateway(env, bad, { symbol: "AAPL", action: "BUY", quantity: 1 }),
         () =>
-          proposeOptionsTradeViaDoor(env, bad, {
+          proposeOptionsTradeViaGateway(env, bad, {
             symbol: "AAPL",
             action: "BUY",
             quantity: 1,
@@ -576,11 +576,11 @@ describe("mesh doors batch B: identity fails closed before dispatch (#2349)", ()
               { underlyingSymbol: "AAPL", securityType: "OPTN", side: "BUY", quantity: 1 },
             ],
           }),
-        () => getTradingAccountsViaDoor(env, bad),
-        () => getTradingPositionsViaDoor(env, bad, {}),
-        () => getTradingQuoteViaDoor(env, bad, { symbol: "AAPL" }),
-        () => listReportAssetsViaDoor(env, bad),
-        () => getReportAssetViaDoor(env, bad, KNOWN_ASSET_KEY),
+        () => getTradingAccountsViaGateway(env, bad),
+        () => getTradingPositionsViaGateway(env, bad, {}),
+        () => getTradingQuoteViaGateway(env, bad, { symbol: "AAPL" }),
+        () => listReportAssetsViaGateway(env, bad),
+        () => getReportAssetViaGateway(env, bad, KNOWN_ASSET_KEY),
       ];
       for (const attempt of attempts) {
         const err = await attempt().catch((e) => e);
@@ -622,7 +622,7 @@ describe("mesh doors batch B: the approval-door boundary, as re-scoped by S9 (#2
       join(__dirname, "../src/supra/supraexe/doors/tradingDoor.ts"),
       "utf8",
     );
-    expect(text).not.toContain("TradingAgentDoorStub");
+    expect(text).not.toContain("TradingAgentGatewayStub");
     expect(text).not.toContain("getTradingAgentDoor");
     expect(text).not.toMatch(/executeApprovedOrder\s*\(/);
     expect(text).toContain("startTradeApproval");
@@ -911,7 +911,7 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     getOrm: () => orm,
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
-    nlqStockScreenPort: () => ({}),
+    copilotStockScreenPort: () => ({}),
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,

@@ -74,7 +74,7 @@ export interface OptionsStageControlDoorInput {
   operation: OptionsStageControlDoorOperation;
 }
 
-export type OptionsStageControlDoorResult = OptionsStageControlResult;
+export type OptionsStageControlGatewayResult = OptionsStageControlResult;
 
 const CONTROL_OPERATIONS: readonly OptionsStageControlDoorOperation[] = [
   "run",
@@ -102,14 +102,14 @@ function defaultCreateEtradeService(
  * Drive one stage of one options or strategy run from the copilot turn.
  * The acting login rides the turn, never the arguments.
  */
-export async function controlOptionsStageViaDoor(
+export async function controlOptionsStageViaGateway(
   // #6983: the composed pair leads every handler signature (see defaultCreateEtradeService).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: OptionsStageControlDoorDeps,
   actingLogin: string | undefined | null,
   input: OptionsStageControlDoorInput,
-): Promise<OptionsStageControlDoorResult> {
+): Promise<OptionsStageControlGatewayResult> {
   void execution;
   void universal;
   const login = requireActingLogin(actingLogin);

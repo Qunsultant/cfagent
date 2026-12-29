@@ -126,7 +126,7 @@ function makeCtx(sql: FakeJobSql): AsyncJobsDeps {
     getOrm: () => ({} as any),
     routeRequest: vi.fn(async () => { throw new Error("routeRequest unused in feed tests"); }) as any,
     nlqSchedulingPort: () => ({} as any),
-    nlqStockScreenPort: () => ({} as any),
+    copilotStockScreenPort: () => ({} as any),
     followupReportPort: () => ({ getStockPdf: async () => null, getOptionsPdf: async () => null }),
     followupDeliveryPort: () => ({ deliver: async () => ({ ok: true }), notify: async () => ({ ok: true }) }),
   };

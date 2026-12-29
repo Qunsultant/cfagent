@@ -356,7 +356,7 @@ describe("source pins: MCP threading", () => {
 
   it("createTurnTools forwards storage into the tool context", () => {
     const span = spanBetween(
-      src("agents/orchestrator/chatTurnHelpers.ts"),
+      src("supra/supravia/core/chatTurnHelpers.ts"),
       "export function createTurnTools(",
       "return {"
     );
@@ -369,7 +369,7 @@ describe("source pins: MCP threading", () => {
   });
 
   it("ChatTurnHelpersDeps declares optional storage", () => {
-    expect(interfaceBlock(src("agents/orchestrator/chatTurnHelpers.ts"), "ChatTurnHelpersDeps")).toContain("storage?:");
+    expect(interfaceBlock(src("supra/supravia/core/chatTurnHelpers.ts"), "ChatTurnHelpersDeps")).toContain("storage?:");
   });
 });
 

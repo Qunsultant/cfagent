@@ -10,7 +10,7 @@ import {
   isStockCopilotRsiMode,
   COPILOT_RSI_MODE_SETTING_KEY,
 } from "../src/services/stockCopilotRsiMode";
-import { controlStockCopilotViaDoor } from "../src/supra/suprares/doors/stockCopilotDoor";
+import { controlStockCopilotViaGateway } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import {
   createStockCopilotPositionPort,
@@ -184,7 +184,7 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(result.explanationMarkdown).not.toContain("Autonomous Sandbox Action");
   });
 
-  it("switches RSI mode dynamically via controlStockCopilotViaDoor", async () => {
+  it("switches RSI mode dynamically via controlStockCopilotViaGateway", async () => {
     const sql = createInMemorySql();
     const settings = new Map<string, string>();
 
@@ -200,19 +200,19 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     };
 
     // Default status
-    const initialResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", {});
+    const initialResult = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_rsi_door", {});
     expect(initialResult.rsiMode).toBe("governed");
 
     // #5056: self mode is refused while the §7 pipeline is specified-only —
     // the switch must not persist a mode that enables nothing.
-    const switchedResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "self" });
+    const switchedResult = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "self" });
     expect(switchedResult.success).toBe(true);
     expect(switchedResult.rsiMode).toBe("governed");
     expect(switchedResult.rsiModeNotice).toBeTruthy();
     expect(settings.get(COPILOT_RSI_MODE_SETTING_KEY)).toBeUndefined();
 
     // Switch back to governed mode
-    const backResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "governed" });
+    const backResult = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "governed" });
     expect(backResult.success).toBe(true);
     expect(backResult.rsiMode).toBe("governed");
     expect(settings.get(COPILOT_RSI_MODE_SETTING_KEY)).toBe("governed");

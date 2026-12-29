@@ -12,7 +12,7 @@
 export { SUPRAEXE_IDENTITY } from "./core/identity";
 export { createD1LadderStateStore } from "./adapters/d1LadderStateAdapter";
 export { TastytradeTradingPlatform } from "./adapters/brokers/tastytrade/platform";
-export { proposeStockTradeViaDoor, startTradeApprovalViaDoor } from "./doors/tradingDoor";
+export { proposeStockTradeViaGateway, startTradeApprovalViaGateway } from "./doors/tradingDoor";
 export {
   TRADING_DOORS,
   TRADING_OPERATIONS,
@@ -21,4 +21,4 @@ export {
   isTradingTool,
   registerTradingMcpTools,
 } from "./doors/tradingMcpTools";
-export { sendPreTradeApprovalTicketViaDoor } from "./doors/approvalTicketDoor";
+export { sendPreTradeApprovalTicketViaGateway } from "./doors/approvalTicketDoor";

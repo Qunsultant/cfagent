@@ -159,7 +159,7 @@ describe("wiring source pins + retention decision (R8)", () => {
   });
 
   it("turn grounding appends the graph section only when rows exist", () => {
-    const helpers = src("agents/orchestrator/chatTurnHelpers.ts");
+    const helpers = src("supra/supravia/core/chatTurnHelpers.ts");
     expect(helpers).toMatch(/expandGraphContext/);
     expect(helpers).toMatch(/formatGraphContext/);
     // The section literal lives in the formatter, not the caller.

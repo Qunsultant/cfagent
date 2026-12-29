@@ -59,7 +59,7 @@ import {
   type WorkflowHandle,
   type WorkflowPort,
 } from "../supra/supraflo/ports/workflowPorts";
-import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
+import { resolveChatAwaitPollMs } from "../supra/supravia/config/chatAwaitBudget";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
 /** A goal job composes two legs sequentially — twice one stage deadline (#4775 S1). */

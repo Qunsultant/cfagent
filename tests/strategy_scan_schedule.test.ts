@@ -46,7 +46,7 @@ vi.mock("agents", () => {
   };
 });
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { STRATEGY_SCAN_CRON } from "../src/agents/orchestrator/scheduleMaintenance";
+import { STRATEGY_SCAN_CRON } from "../src/supra/suprares/core/screenerBaselineBinding";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";

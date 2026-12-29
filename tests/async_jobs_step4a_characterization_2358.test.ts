@@ -185,7 +185,7 @@ function makeHarness(session = "sess-1"): Harness {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
   } as unknown as AsyncJobsDeps;

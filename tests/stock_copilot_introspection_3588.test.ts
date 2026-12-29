@@ -4,7 +4,7 @@ import {
   introspectStockCopilot,
 } from "../src/services/stockCopilotIntrospection";
 import {
-  introspectStockCopilotViaDoor,
+  introspectStockCopilotViaGateway,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import {
   StockCopilotIntrospectCommand,
@@ -196,7 +196,7 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
   it("fails closed without acting login", async () => {
     const sql = createInMemorySql();
     await expect(
-      introspectStockCopilotViaDoor(
+      introspectStockCopilotViaGateway(
         undefined, undefined, {
           env: {} as any,
           sql,
@@ -214,7 +214,7 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
       audits.push({ type, payload });
     };
 
-    const result = await introspectStockCopilotViaDoor(
+    const result = await introspectStockCopilotViaGateway(
       undefined, undefined, {
         env: { AGENT_DB: undefined, STOCK_COPILOT_PAPER_ENABLED: "true" } as any,
         sql,

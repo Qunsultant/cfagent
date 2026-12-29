@@ -21,7 +21,7 @@
  */
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { getPipelineJobStatusViaDoor } from "../../agents/orchestrator/meshDoors";
+import { getPipelineJobStatusViaGateway } from "../../supra/supraflo/core/pipelineGatewayOperations";
 import {
   buildJobStatusReport,
   resolveSubJob,
@@ -30,7 +30,7 @@ import {
 import { jobStatusPayload } from "../../server/routes/handlers/jobStatus";
 
 async function readReport(context: McpToolContext, jobId: string): Promise<JobStatusReport> {
-  const view = await getPipelineJobStatusViaDoor(context.env, jobId);
+  const view = await getPipelineJobStatusViaGateway(context.env, jobId);
   if (!view) {
     throw new Error(`No job with id "${jobId}" exists on the workflow engine.`);
   }

@@ -3,7 +3,7 @@
  * JobPipelineWorkflow run.
  *
  * The chat stock-screen surface is the NLQ async job; its
- * executor binds `nlqStockScreenPort`. These tests drive THAT
+ * executor binds `copilotStockScreenPort`. These tests drive THAT
  * port (the chat path's dispatch point) with the workflow
  * faked only at the binding seam: an InMemoryWorkflowAdapter
  * running the real parent/shard flows, an in-memory shard-job
@@ -21,9 +21,9 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import {
-  nlqStockScreenPort,
-  type NlqPortsDeps,
-} from "../src/agents/orchestrator/nlqPorts";
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
@@ -74,7 +74,7 @@ function fullResult(universe: string, overrides: Record<string, unknown> = {}) {
 }
 
 interface Harness {
-  ctx: NlqPortsDeps;
+  ctx: CopilotPortsDeps;
   sql: MockSqlStorage;
   d1: MockD1Database;
   shardStore: InMemoryShardJobAdapter;
@@ -153,7 +153,7 @@ function makeHarness(opts: {
   };
 
   const withWorkflow = opts.withWorkflow ?? true;
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -175,7 +175,7 @@ function makeHarness(opts: {
     // on the paid gate's missing stored price. These tests pin the
     // FREE chat-screen workflow path, not payment, so the paid gate
     // stays off.
-    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { MONETIZATION_ENABLED: "false", AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     ...(opts.workflowPort !== undefined
       ? { workflowPort: opts.workflowPort }
@@ -211,7 +211,7 @@ async function storedReportBodies(d1: MockD1Database): Promise<Array<Record<stri
 describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
   it("starts the real workflow from the chat port and returns its stored result", async () => {
     const h = makeHarness();
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100", minPrice: 10 } as never,
       userLogin: LOGIN,
@@ -267,7 +267,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
         throw new Error("fallback must not run without identity either");
       },
     });
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     await expect(
       port.runScreen({ filters: {} as never, userLogin: "" }),
     ).rejects.toThrow(/identity|login/i);
@@ -306,7 +306,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
         } as ShardScreenResult;
       },
     });
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "SP100" } as never,
       userLogin: LOGIN,
@@ -319,7 +319,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
 
   it("requests no delivery step for a chat screen (the NLQ request shape carries no delivery request)", async () => {
     const h = makeHarness();
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     await port.runScreen({
       filters: { universe: "NASDAQ100" } as never,
       userLogin: LOGIN,
@@ -358,7 +358,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
         } as ShardScreenResult;
       },
     });
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "ALL" } as never,
       userLogin: LOGIN,
@@ -379,7 +379,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
       withWorkflow: false,
       agentImpl: async () => direct,
     });
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     // The #2914 fallback (direct agent call when the port was
     // unavailable) is gone: a screen is a workflow run or it
     // does not run, so the port throws coded and the agent is
@@ -406,7 +406,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
     };
     const h = makeHarness({ workflowPort: hangingPort });
     h.ctx.workflowAwaitDeadlineMs = 5;
-    const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+    const port = copilotStockScreenPort(undefined, undefined, h.ctx);
     const result = await port.runScreen({
       filters: { universe: "NASDAQ100" } as never,
       userLogin: LOGIN,

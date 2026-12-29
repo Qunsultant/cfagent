@@ -164,7 +164,7 @@ import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
-} from "../../../agents/orchestrator/meshDoors";
+} from "../../../supra/supraflo/core/pipelineGatewayOperations";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { BusinessError } from "../../../outcomes/outcomeAspects";

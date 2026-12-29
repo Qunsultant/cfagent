@@ -496,7 +496,7 @@ const DELEGATED_METHODS = [
   "sendScheduledReminder",
   // nlqPorts
   "nlqSchedulingPort",
-  "nlqStockScreenPort",
+  "copilotStockScreenPort",
   // asyncJobs
   "submitAsyncJob",
   "recoverQueuedAsyncJobs",
@@ -655,13 +655,13 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // the store composition for its callbacks) is unchanged;
     // the construction form moved behind the ports.
     // #7893: sync DO composition root deleted; async D1 builder.
-    expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
+    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
       "buildOptionsDiscoveryPorts(",
     );
-    expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
+    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
       ".discoveryRuns",
     );
-    expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
+    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
       ".ivHistory",
     );
     // #7152 pin update: the publish leg no longer stores the canonical

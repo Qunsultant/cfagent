@@ -197,7 +197,7 @@ import type {
   RevenueCoverageCut,
   RevenueFamilyCut,
 } from "../../types";
-import { synthesizeToolTurnSummary } from "../../agents/orchestrator/replyCompleteness";
+import { synthesizeToolTurnSummary } from "../../supra/supraexp/core/replyCompleteness";
 
 export interface RevenueSummaryData {
   grossRevenue: number;

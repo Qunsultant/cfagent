@@ -59,15 +59,15 @@ import {
 } from "../src/supra/suprares/doors/screenerNames";
 import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
-import { ORCHESTRATOR_A2A_OPERATIONS } from "../src/agents/orchestrator/a2aDispatch";
+import { A2A_ACTIONS } from "../src/supra/supravia/core/a2aDispatch";
 import {
-  SANDBOX_A2A_OPERATIONS,
+  SANDBOX_A2A_ACTIONS,
   dispatchSandboxA2A,
   sandboxA2AOutcome,
   type SandboxA2AExecutor,
 } from "../src/agents/sandboxA2aDispatch";
 import {
-  REPORT_ASSET_A2A_OPERATIONS,
+  REPORT_ASSET_A2A_ACTIONS,
   dispatchReportAssetA2A,
   type ReportAssetA2AExecutor,
 } from "../src/supra/supradoc/doors/a2aDispatch";
@@ -155,8 +155,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
         // Five surfaces, one dispatch: the orchestrator card carries
         // the full set and the other cards are subsets; nlq has no
         // card. The dispatch constant is the union.
-        expect(entry.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
-        expect(getAgentCard("orchestrator")!.operations).toEqual([...ORCHESTRATOR_A2A_OPERATIONS]);
+        expect(entry.operations).toEqual([...A2A_ACTIONS]);
+        expect(getAgentCard("orchestrator")!.operations).toEqual([...A2A_ACTIONS]);
         continue;
       }
       const ownerClass = agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
@@ -191,8 +191,8 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
 
   it("the orchestrator wiring delegates to the surviving dispatch module (restoration, not a parallel implementation)", () => {
     const src = read("src/supra/supravia/adapters/orchestratorWorkerHost.ts");
-    expect(src).toContain("dispatchOrchestratorA2A");
-    expect(src).toContain("orchestratorA2AOutcome");
+    expect(src).toContain("dispatchA2A");
+    expect(src).toContain("a2aOutcome");
     expect(src).toContain("nlqExecute");
   });
 });
@@ -329,7 +329,7 @@ describe("sandbox A2A dispatch (#2421)", () => {
   });
 
   it("card, resolution, and registry surface agree with the dispatch constant", () => {
-    expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
+    expect(getAgentCard("sandbox")!.operations).toEqual([...SANDBOX_A2A_ACTIONS]);
     const resolution = resolveA2AAgent("sandbox")!;
     // #8143: Worker surface, no binding/instance.
     expect(resolution.binding).toBeUndefined();
@@ -409,7 +409,7 @@ describe("A2A edge gate parity — /a2a/sandbox (#2421)", () => {
     expect(res.status).toBe(200);
     const card = (await res.json()) as { name: string; operations: string[] };
     expect(card.name).toBe("sandbox");
-    expect(card.operations).toEqual([...SANDBOX_A2A_OPERATIONS]);
+    expect(card.operations).toEqual([...SANDBOX_A2A_ACTIONS]);
   });
 });
 
@@ -547,8 +547,8 @@ describe("report_asset.list A2A operation (#2421)", () => {
   }
 
   it("is in the dispatch constant and the card, in parity", () => {
-    expect(REPORT_ASSET_A2A_OPERATIONS).toContain("report_asset.list");
-    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_OPERATIONS]);
+    expect(REPORT_ASSET_A2A_ACTIONS).toContain("report_asset.list");
+    expect(getAgentCard("report-asset")!.operations).toEqual([...REPORT_ASSET_A2A_ACTIONS]);
   });
 
   it("lists the service instance's asset metadata (no bytes ride a listing)", async () => {

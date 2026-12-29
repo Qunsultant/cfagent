@@ -1,7 +1,7 @@
 /**
  * SupraTik-owned schedule-callback contract types (#7406 slice C).
  *
- * Split from `src/agents/orchestrator/scheduledCallbacks.ts`: the
+ * Split from `src/supra/supratik/core/scheduledCallbackHandlers.ts`: the
  * callback outcome/broker contract and the host dispatch stub
  * shapes are SupraTik's (it decides when a callback fires, records
  * the outcome, and owns the dispatch channel), while the callback

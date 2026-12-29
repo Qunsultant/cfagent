@@ -1,7 +1,7 @@
 /**
  * SupraTik ports — scheduled-callback host deps (#7406).
  *
- * Split by ownership from `src/agents/orchestrator/scheduledCallbacks.ts`:
+ * Split by ownership from `src/supra/supratik/core/scheduledCallbackHandlers.ts`:
  * the deps contract is SupraTik's (it decides when a callback fires and
  * what host surface a firing may consume), while the callback bodies are
  * product riders that stay with their owners in the orchestrator folder.
@@ -17,7 +17,7 @@ import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../suprares/core/screenerBaselineBinding";
 
 /**
  * Ports the scheduled-callback functions receive from the class. The

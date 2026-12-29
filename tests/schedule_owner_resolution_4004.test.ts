@@ -10,7 +10,7 @@
  * by the last signed-in request held a real owner.
  */
 import { describe, it, expect } from "vitest";
-import { resolveScheduledLogin } from "../src/agents/orchestrator/scheduleMaintenance";
+import { resolveScheduledLogin } from "../src/supra/suprares/core/screenerBaselineBinding";
 import { resolveDispatchCandidate } from "@supra/sec/authz/serviceDispatch";
 import { LEGACY_SHARED_ORCHESTRATOR_INSTANCE, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 

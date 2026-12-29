@@ -32,7 +32,7 @@ import type {
 import type { SynthesizedSchedule } from "../../../agentic/jobSynthesis";
 import type {
   ScreenerExecutionContext,
-} from "../../../agents/orchestrator/scheduleMaintenance";
+} from "../../suprares/core/screenerBaselineBinding";
 import type {
   ScheduleWatchdogSweepResult,
 } from "../core/scheduleWatchdog";
@@ -89,11 +89,11 @@ import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTa
 import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
 import type { ScheduleMaintenanceDeps } from "../core/scheduleMaintenance";
 import type { ScheduleWatchdogDeps } from "../core/scheduleWatchdog";
-import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
+import type { ScheduledTasksObserveDeps } from "../../suprares/core/strategyScanObserve";
 import type {
   CopilotCycleExecutionArgs,
   ScheduledTasksCopilotDeps,
-} from "../../../agents/orchestrator/scheduledTasksCopilot";
+} from "../../suprares/core/stockCopilotCycle";
 import type {
   ScheduleCallbackExecutionResult,
   ScheduledCallbackOutcome,
@@ -112,7 +112,7 @@ import type { ChainScheduleTransition } from "../core/chainScheduleProjection";
 import type {
   AgentScheduleLoopSettingsResolution,
 } from "../config/agentScheduleLoopSettings";
-import type { NlqPortsDeps } from "../../../agents/orchestrator/nlqPorts";
+import type { CopilotPortsDeps } from "../../supravia/core/copilotPorts";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import type { AgentGoalScheduleAdapter } from "../../../services/agentScheduleCapability";
@@ -1160,9 +1160,9 @@ export interface ScheduledAgentInternalSurface {
   runBoundedAgenticLoop(
     goal: ScheduledGoal,
   ): Promise<AgenticLoopRunOutcome>;
-  nlqPortsContext(): NlqPortsDeps;
+  nlqPortsContext(): CopilotPortsDeps;
   nlqSchedulingPort(): NLQSchedulingPort;
-  nlqStockScreenPort(): NLQStockScreenPort;
+  copilotStockScreenPort(): NLQStockScreenPort;
   getScreenerDoors(userLogin?: string): ScreenerDoors;
   goalScheduleAdapter(): AgentGoalScheduleAdapter;
   agentScheduleExecutorDeps(): AgentScheduleExecutorDeps;

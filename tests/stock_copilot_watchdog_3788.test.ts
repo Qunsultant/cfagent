@@ -22,7 +22,7 @@ import {
   runStockCopilotCycleForInstance,
   STOCK_COPILOT_TASK_ID,
   type ScheduledTasksCopilotDeps,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

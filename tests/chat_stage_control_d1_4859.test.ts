@@ -73,7 +73,7 @@ import {
   OptionsStageControlError,
 } from "../src/supra/supraflo/core/optionsStageControl";
 import {
-  controlOptionsStageViaDoor,
+  controlOptionsStageViaGateway,
   meshOptionsStageControlDoorContextFromMcp,
 } from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { createGoalOptionsLegDelivery } from "../src/workflows/goalOptionsLeg";
@@ -281,7 +281,7 @@ describe("chat stage control over D1 stores (#4859)", () => {
   it("the door threads d1Stores + chainSourceFor to the control seam without requiring SQL", async () => {
     const bundle = optionsEngineStoresInMemory();
     const seen: Array<Record<string, unknown>> = [];
-    const result = await controlOptionsStageViaDoor(
+    const result = await controlOptionsStageViaGateway(
       undefined, undefined, {
         env: { AGENT_DB: {} } as unknown as Env,
         d1Stores: bundle,
