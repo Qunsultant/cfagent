@@ -10,6 +10,7 @@ operations documentation.
 | Workflow | Workflow file | Artifact name | Archived path | Trigger / verification |
 | --- | --- | --- | --- | --- |
 | Governance scorecard (COBIT) | `.github/workflows/cobit-scorecard.yml` | `org-dashboard-archive` | `reports/org/` | `workflow_dispatch` on `main`; scheduled weekly (Mon 06:00 UTC) |
+| Workflow Output Archive | `.github/workflows/workflow-output-archive.yml` | dated output record (committed) | `docs/operations/artifacts/workflow-output-archive/` | `workflow_dispatch` on `main`; verify the dated record is in the folder |
 
 ## Notes
 
@@ -25,3 +26,8 @@ operations documentation.
   with `actions/upload-artifact`, recording the workflow file, artifact
   name, archived path, and how the archive is triggered and verified.
 - Verification dispatch: `cobit-scorecard` on `main`.
+- The Workflow Output Archive workflow commits a dated output record
+  (`YYYY-MM-DD-workflow-output-archive-<run-id>.md`) directly into
+  `docs/operations/artifacts/workflow-output-archive/` on `main` on manual
+  dispatch. To verify, dispatch it from `main` and confirm the dated record
+  is present in that folder.

@@ -1,0 +1,74 @@
+name: Workflow Output Archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: workflow-output-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: Commit dated workflow output
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate and commit dated output
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          ACTOR: ${{ github.actor }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          archive_dir="docs/operations/artifacts/workflow-output-archive"
+          mkdir -p "$archive_dir"
+          run_date="$(date -u +%F)"
+          generated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          file_name="${run_date}-workflow-output-archive-${RUN_ID}.md"
+          output_path="${archive_dir}/${file_name}"
+          cat > "$output_path" <<EOF
+          ---
+          title: Workflow output archive ${run_date} run ${RUN_ID}
+          status: active
+          updated: ${run_date}
+          ---
+
+          # Workflow Output Archive - ${run_date}
+
+          Dated output committed by the Workflow Output Archive workflow.
+
+          - Workflow: Workflow Output Archive (.github/workflows/workflow-output-archive.yml)
+          - Generated at (UTC): ${generated_at}
+          - Dispatch mode: ${EVENT_NAME}
+          - Actor: ${ACTOR}
+          - Run ID: ${RUN_ID}
+          - Run URL: ${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}
+          - Run number: ${RUN_NUMBER}
+          - Run attempt: ${RUN_ATTEMPT}
+          - Source ref: ${SOURCE_REF}
+          - Source SHA: ${SOURCE_SHA}
+          - Archive path: ${output_path}
+          - Outcome: dated output generated and committed to main by this run
+          - Verification: this file exists in ${archive_dir}/ on main after the run; check the folder listing
+          - Retention: permanent (committed to the repository)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$output_path"
+          if git diff --cached --quiet; then
+            echo "No archive changes to commit."
+            exit 0
+          fi
+          git commit -m "docs(operations): archive workflow output ${run_date}"
+          git push origin HEAD:main
+          echo "Archived ${output_path}" >> "$GITHUB_STEP_SUMMARY"
