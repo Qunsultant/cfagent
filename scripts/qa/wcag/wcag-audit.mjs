@@ -33,7 +33,7 @@ const CLIENT = join(ROOT, "src", "client");
 const DEPRECATED_SUFFIX = ".deprecated.css"; // frozen files — counted separately, never gated
 
 /** Rule ids. The gate test extracts this list and fails if it diverges. */
-import { walk, rel, auditFocus } from "./css.mjs";
+import { walk, rel, auditFocus, parseCssRules } from "./css.mjs";
 import { auditJsx } from "./jsx.mjs";
 const RULES = [
   "focus-suppression", // §2.1.2 — outline:none without a :focus-visible replacement

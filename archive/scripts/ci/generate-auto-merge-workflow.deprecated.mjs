@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export function generateAutoMergeWorkflow(config) {
-  const gates = (config.gatingWorkflows ?? []).filter((w) => w !== "Auto-merge trusted PRs");
+  const gates = (config.gatingWorkflows ?? []).filter(
+    (w) => w !== "Auto-merge trusted PRs",
+  );
   const timeout = config.enrollment?.timeoutMinutes ?? 15;
   const bootstrap = config.enrollment?.bootstrap ?? {};
   const declared = {
