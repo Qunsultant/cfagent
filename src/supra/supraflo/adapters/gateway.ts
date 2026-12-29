@@ -1,5 +1,6 @@
-// Gateway adapter: supraflo core/doors reach cross-surface door
-// symbols through this adapter instead of importing @supra/*/doors
-// directly (see #8027).
-export { ExecutionContext } from "@supra/sec/doors/executionContext";
-export { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+// Gateway adapter: supraflo reaches cross-surface symbols through
+// this adapter and the @supra/sec barrel (see #8027).
+export { ExecutionContext, resolveIaaaTenant } from "@supra/sec";
+
+
+
