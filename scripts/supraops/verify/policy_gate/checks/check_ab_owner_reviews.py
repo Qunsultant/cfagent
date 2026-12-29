@@ -248,6 +248,10 @@ def check(
     reviews: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
     failures = consultation_failures(ctx)
+    if os.environ.get("GITHUB_EVENT_NAME") == "merge_group":
+        # Approvals bind the PR head and were required before queue
+        # enrollment; the queue merge commit can never match them.
+        return failures
     if ctx.pr_number is None:
         return failures  # local / replay: consultation only, no reviews
     domains = registry if registry is not None else load_registry(ctx)

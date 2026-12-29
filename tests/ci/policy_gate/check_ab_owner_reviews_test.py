@@ -136,6 +136,17 @@ class CheckAbOwnerReviewsTest(unittest.TestCase):
         )
         self.assertEqual(failures, [])
 
+    def test_merge_group_skips_reviews_leg(self):
+        os.environ["GITHUB_EVENT_NAME"] = "merge_group"
+        try:
+            failures = ab.check(
+                ctx(["docs/agentic-org/platforms.md"]),
+                registry=REGISTRY, reviews=[],
+            )
+        finally:
+            del os.environ["GITHUB_EVENT_NAME"]
+        self.assertEqual(failures, [])
+
     def test_fetch_failure_fails_closed(self):
         os.environ["PR_REVIEWS_JSON"] = "not json"
         try:
