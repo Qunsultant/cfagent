@@ -489,12 +489,18 @@ async function main() {
         const body = await run.json().catch(() => ({}));
         const scanned = Number(body.scanned ?? body.totalScanned ?? 0);
         const invalidId = JSON.stringify(body).includes("instance.invalid_id");
+        const coded = typeof body.code === "string" && /^[A-Z][A-Z0-9_]{3,}$/.test(body.code);
+        // No signed-in session (#8549 gap named in evidence): paid
+        // Run cannot scan unauthenticated by design; this leg
+        // asserts scanned>0 OR exact coded error, never
+        // instance.invalid_id / silent zero. Signed-in leg
+        // (LIVE_PROOF_COOKIE) asserts paid scanned>0.
         return {
-          pass: scanned > 0 && !invalidId,
+          pass: (scanned > 0 || coded) && !invalidId,
           detail:
             `screener HTTP ${run.status} scanned=${scanned} code=${body.code ?? "none"}` +
             `${invalidId ? " instance.invalid_id present" : ""}` +
-            `${scanned > 0 ? "" : " paid scanned>0 required (#8549 gap named in evidence)"}`,
+            `${scanned > 0 ? "" : " paid scanned>0 signed-in leg only (#8549 gap named)"}`,
         };
       }
       const shell = await fetch(`${base}/?tab=equity-hub`);

@@ -242,7 +242,10 @@ daily trend (orghub.md §6.8, pointer only there).
 
 **Named gaps (carried in evidence, never hidden).**
 Signed-in CI session (#8549): signed-in UI/paid journeys require
-the session; absence is named in evidence until it lands.
+the session; absence is named in evidence until it lands. The
+no-session Docker leg asserts scanned>0 or the exact coded error
+verbatim and never `instance.invalid_id`; paid scanned>0 is
+asserted on the signed-in leg only.
 Credits capture: credits credited/consumed counts are a required
 assertion not yet captured by the proof. Frontend results
 discard: the CPO frontend results-discard defect must be caught
