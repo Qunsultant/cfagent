@@ -2708,6 +2708,8 @@ describe("rewritten wrapper", () => {
       head: { "src/things/legacy.ts": legacy + "export const b = 2;\n" },
     });
     expect(res.status).toBe(0);
+  });
+
   it("(z) archive convergence runs on pure-docs archive markdown (#8287)", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-archive-docs-"));
     try {

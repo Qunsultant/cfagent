@@ -1,0 +1,276 @@
+"""Policy Gate check (ab) — ONE owner mechanism (#9007 + #9037).
+
+Exactly one (ab): review from ALL relevant owners, owner
+consultation on capability-touching diffs, and no data migration
+(legacy tables/transforms, INSERT..SELECT from legacy) — the
+#9037 owner-consultation check is consolidated here, never a
+second (ab) check.
+
+Owner correction: a PR needs approval from every executive domain
+it touches, not one lane's say-so. The domain registry is the one
+definition in src/supra/suprareg/catalogue/reviewOwners.ts,
+generated to config/ci/owner-reviews.json; this check reads that
+artifact from the trusted tree (package-relative in the trusted
+extraction, else `git show <base>:...`) so a PR cannot rewrite
+its own reviewer list.
+
+Rules, fail closed throughout:
+- every touched domain needs a latest-state APPROVED review from
+  its mapped GitHub account, on the current head commit
+  (a stale-commit approval does not count);
+- the PR author never approves their own domain;
+- a latest CHANGES_REQUESTED fails; DISMISSED is not an approval;
+- a touched domain whose lane has no registered account fails,
+  naming the lane that must register in reviewOwners.ts;
+- a shared account's approval counts only when the approver is
+  not the PR author AND the review body carries the lane hashtag
+  (#<lane>), so one shared approval cannot cover every domain.
+
+No PR context (local run, replay fixtures) skips. PR context with
+an unfetchable review list fails closed. PR_REVIEWS_JSON overrides
+the fetch for deterministic tests.
+"""
+from __future__ import annotations
+
+import fnmatch
+import re
+import json
+import os
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from ..context import PolicyContext
+
+REGISTRY_PATH = "config/ci/owner-reviews.json"
+DECISIVE_STATES = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+
+
+def load_registry(ctx: PolicyContext) -> Optional[List[Dict[str, Any]]]:
+    """Registry domains from the trusted tree, or None if absent."""
+    # checks/<module> -> policy_gate -> verify -> supraops -> scripts
+    # -> tree root (the trusted extraction root in CI, repo root local).
+    trusted = Path(__file__).resolve().parents[5] / REGISTRY_PATH
+    if trusted.exists():
+        try:
+            return json.loads(trusted.read_text(encoding="utf-8"))["domains"]
+        except Exception:
+            return None
+    res = subprocess.run(
+        ["git", "show", f"{ctx.base}:{REGISTRY_PATH}"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    if res.returncode == 0:
+        try:
+            return json.loads(res.stdout)["domains"]
+        except Exception:
+            return None
+    return None
+
+
+def touched_domains(
+    domains: List[Dict[str, Any]], touched_files: List[str]
+) -> List[Dict[str, Any]]:
+    """Every domain owning at least one touched file (fnmatch)."""
+    hit = []
+    for domain in domains:
+        patterns = domain.get("paths") or []
+        if any(
+            fnmatch.fnmatch(path, pattern)
+            for path in touched_files
+            for pattern in patterns
+        ):
+            hit.append(domain)
+    return hit
+
+
+def fetch_reviews(pr_number: int) -> Optional[List[Dict[str, Any]]]:
+    """PR reviews via gh api --paginate, or None on any failure."""
+    override = os.environ.get("PR_REVIEWS_JSON")
+    if override:
+        try:
+            parsed = json.loads(override)
+            return parsed if isinstance(parsed, list) else None
+        except Exception:
+            return None
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    if not repo:
+        return None
+    res = subprocess.run(
+        ["gh", "api", f"repos/{repo}/pulls/{pr_number}/reviews", "--paginate"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    if res.returncode != 0:
+        return None
+    # --paginate concatenates one JSON array per page.
+    reviews: List[Dict[str, Any]] = []
+    decoder = json.JSONDecoder()
+    text = res.stdout.strip()
+    while text:
+        try:
+            page, end = decoder.raw_decode(text)
+        except Exception:
+            return None
+        if not isinstance(page, list):
+            return None
+        reviews.extend(page)
+        text = text[end:].strip()
+    return reviews
+
+
+def _login(review: Dict[str, Any]) -> str:
+    return ((review.get("user") or {}).get("login") or "").lower()
+
+
+def evaluate_owner_reviews(
+    domains: List[Dict[str, Any]],
+    reviews: List[Dict[str, Any]],
+    pr_author: str,
+    head_sha: str,
+) -> List[str]:
+    """Pure rule evaluation over already-touched domains."""
+    failures: List[str] = []
+    author = (pr_author or "").lower()
+    for domain in domains:
+        name, lane, account = domain["domain"], domain["lane"], domain.get("account")
+        if not account:
+            failures.append(
+                f"(ab) owner reviews: domain {name} ({lane}) is touched but "
+                f"{lane} has no registered GitHub account — register it in "
+                "src/supra/suprareg/catalogue/reviewOwners.ts and regenerate "
+                "(fail-closed until every relevant owner can review)"
+            )
+            continue
+        # Latest decisive review by the mapped account, never the author.
+        latest: Optional[Dict[str, Any]] = None
+        for review in reviews:
+            if _login(review) != account.lower() or _login(review) == author:
+                continue
+            if (review.get("state") or "").upper() in DECISIVE_STATES:
+                latest = review
+        if latest is None or (latest.get("state") or "").upper() != "APPROVED":
+            state = (latest.get("state") or "none").upper() if latest else "none"
+            failures.append(
+                f"(ab) owner reviews: domain {name} ({lane}, @{account}) needs "
+                f"an APPROVED review from @{account} on the current head; "
+                f"latest decisive state is {state}"
+            )
+            continue
+        if (latest.get("commit_id") or "") != head_sha:
+            failures.append(
+                f"(ab) owner reviews: domain {name} ({lane}, @{account}) "
+                f"approval is stale — reviewed "
+                f"{(latest.get('commit_id') or '?')[:12]}, head is "
+                f"{head_sha[:12]}; re-review the current head"
+            )
+            continue
+        if domain.get("sharedAccount"):
+            body = latest.get("body") or ""
+            if f"#{lane}".lower() not in body.lower():
+                failures.append(
+                    f"(ab) owner reviews: domain {name} ({lane}) uses shared "
+                    f"account @{account}; the approval must carry the lane "
+                    f"hashtag #{lane} in the review body"
+                )
+    return failures
+
+
+_CAPABILITY_PATH = re.compile(r"^src/supra/([a-z0-9]+)/")
+_INTRUDER_PATTERNS = [
+    (re.compile(r"(?i)CREATE TABLE[^;\n]*_legacy\b"), "legacy table creation"),
+    (re.compile(r"(?i)RENAME TO[^;\n]*_legacy\b"), "legacy table rename"),
+    (re.compile(r"legacySeed" r"Transforms|LEGACY_" r"TRANSFORMS|runLegacySeed" r"Transforms"),
+     "legacy transform"),
+    (re.compile(r"(?i)INSERT( OR [A-Z]+)? INTO [^;\n]*\bSELECT\b[^;\n]*_legacy\b"),
+     "INSERT..SELECT data migration from legacy table"),
+]
+_EXEMPT = (
+    "scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py",
+    "scripts/supraops/verify/policy_gate/registry.py",
+)
+
+
+def consultation_failures(ctx: PolicyContext) -> List[str]:
+    """#9037 duties: owner consultation + no data migration."""
+    failures: List[str] = []
+    if ctx.is_pure_docs:
+        return failures
+    capabilities = sorted(
+        {m.group(1) for f in ctx.touched_files if (m := _CAPABILITY_PATH.match(f))}
+    )
+    if capabilities and not ctx.diff_only:
+        owning = re.search(r"(?im)^Owning capability:\s*(.+)$", ctx.body)
+        if not owning:
+            failures.append(
+                "(ab) owner consultation: capability-touching diff "
+                f"({', '.join(capabilities)}) has no 'Owning capability:' line"
+            )
+        elif not any(c in owning.group(1).lower() for c in capabilities):
+            failures.append(
+                "(ab) owner consultation: 'Owning capability:' does not name "
+                f"a touched capability ({', '.join(capabilities)})"
+            )
+        consultation = re.search(r"(?im)^Owner consultation:\s*(.+)$", ctx.body)
+        if not consultation or not re.search(r"#\d+|\d{4}-\d{2}-\d{2}", consultation.group(1)):
+            failures.append(
+                "(ab) owner consultation: no 'Owner consultation:' reference "
+                "(issue number or date) — capability changes require prior "
+                "owner consultation"
+            )
+    try:
+        diff = subprocess.run(
+            ["git", "diff", f"{ctx.base}...{ctx.head}", "--", "src", "scripts"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            check=True,
+        ).stdout
+    except Exception:
+        return failures
+    current = ""
+    for line in diff.splitlines():
+        if line.startswith("+++ b/"):
+            current = line[6:]
+        elif line.startswith("+") and not line.startswith("+++"):
+            if current in _EXEMPT or current.startswith("archive/"):
+                continue
+            for pattern, name in _INTRUDER_PATTERNS:
+                if pattern.search(line[1:]):
+                    failures.append(
+                        f"(ab) no data migration: {name} introduced in {current} "
+                        "— canonical seed only, history restarts"
+                    )
+                    break
+    return failures
+
+
+def check(
+    ctx: PolicyContext,
+    registry: Optional[List[Dict[str, Any]]] = None,
+    reviews: Optional[List[Dict[str, Any]]] = None,
+) -> List[str]:
+    failures = consultation_failures(ctx)
+    if os.environ.get("GITHUB_EVENT_NAME") == "merge_group":
+        # Approvals bind the PR head and were required before queue
+        # enrollment; the queue merge commit can never match them.
+        return failures
+    if ctx.pr_number is None:
+        return failures  # local / replay: consultation only, no reviews
+    domains = registry if registry is not None else load_registry(ctx)
+    if domains is None:
+        return failures + [
+            "(ab) owner reviews: config/ci/owner-reviews.json missing or "
+            "unreadable in the trusted tree — fail closed"
+        ]
+    hit = touched_domains(domains, ctx.touched_files)
+    if not hit:
+        return failures
+    fetched = reviews if reviews is not None else fetch_reviews(ctx.pr_number)
+    if fetched is None:
+        return failures + [
+            f"(ab) owner reviews: could not fetch reviews for PR "
+            f"#{ctx.pr_number} — fail closed"
+        ]
+    head_sha = subprocess.run(
+        ["git", "rev-parse", "--verify", f"{ctx.head}^{{commit}}"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    ).stdout.strip() or ctx.head
+    return failures + evaluate_owner_reviews(hit, fetched, ctx.pr_author, head_sha)

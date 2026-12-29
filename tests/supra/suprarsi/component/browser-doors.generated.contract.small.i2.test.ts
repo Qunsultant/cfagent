@@ -6,6 +6,7 @@
  * operationId; projections derive from the definition.
  */
 import { describe, expect, it } from "vitest";
+import { SUPRARSI_BROWSER_DOORS } from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
 
 describe("SupraRsi browser doors one definition (#8578)", () => {
   it("every door is a frozen one definition with derived projections", () => {
@@ -34,10 +35,7 @@ describe("SupraRsi browser doors one definition (#8578)", () => {
 // tests/snap_doors_suprapub.test.ts (titles preserved).
 /** #8388 snap extraction parity: corrected homes, scopes/HITL/execution + identity-flag removal. */
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
-import {
-  SUPRARSI_BROWSER_DOORS,
-  SUPRARSI_BROWSER_OPERATIONS,
-} from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
+import { SUPRARSI_BROWSER_OPERATIONS } from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
 import { TRADING_DOORS } from "../../../../src/supra/supraexe/doors/tradingMcpTools";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../../../../src/supra/supraflo/core/asyncJobModes";
@@ -46,39 +44,39 @@ import { join } from "node:path";
 
 describe("snap extraction corrected homes (#8388)", () => {
   it("dispatch is the SupraPub registry operation only, mcp:write/sync", () => {
-    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_transaction_snap");
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.operation === "slack_transaction_snap");
     expect(op).toBeDefined();
     expect(op!.scope).toBe("mcp:write");
     expect(op!.method).toBe("post");
     expect(op!.path).toBe("/api/v2/pub/slack-transaction-snaps");
-    expect(isSynchronousMcpTool("pub_slack_transaction_snap")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_pub_slack_transaction_snap")).toBe(true);
     // Approval ticket is not a SupraPub operation any more.
     expect(
-      SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_pre_trade_approval"),
+      SUPRAPUB_DOOR_OPERATIONS.find((o) => o.operation === "slack_pre_trade_approval"),
     ).toBeUndefined();
   });
   it("approval ticket is a SupraExe Declared Door, mcp:trade/HITL approval/sync", () => {
-    const ticket = TRADING_DOORS.find((d) => d.mcpName === "slack_send_pre_trade_approval");
+    const ticket = TRADING_DOORS.find((d) => d.operation === "slack_send_pre_trade_approval");
     expect(ticket).toBeDefined();
-    expect("scope" in ticket!.auth ? ticket!.auth.scope : undefined).toBe("mcp:trade");
-    expect(ticket!.hitl).toBe("approval");
+    expect(ticket!.permission.scope).toBe("mcp:trade");
+    expect(ticket!.permission.hitl).toBe("approval");
     expect(ticket!.execution).toBe("sync");
-    expect(isSynchronousMcpTool("slack_send_pre_trade_approval")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_exe_slack_send_pre_trade_approval")).toBe(true);
   });
   it("caller-supplied humanApproved/proposerDid are not door schema fields", () => {
-    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_slack_transaction_snap")!;
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.operation === "slack_transaction_snap")!;
     expect(JSON.stringify(op.inputSchema)).not.toContain("humanApproved");
     for (const door of SUPRARSI_BROWSER_DOORS) {
-      expect(JSON.stringify(door.inputSchema), door.mcpName).not.toContain("humanApproved");
+      expect(JSON.stringify(door.schema.input), door.mcpName).not.toContain("humanApproved");
     }
-    const ticket = TRADING_DOORS.find((d) => d.mcpName === "slack_send_pre_trade_approval")!;
-    expect(JSON.stringify(ticket.inputSchema)).not.toContain("proposerDid");
+    const ticket = TRADING_DOORS.find((d) => d.operation === "slack_send_pre_trade_approval")!;
+    expect(JSON.stringify(ticket.schema.input)).not.toContain("proposerDid");
   });
   it("Browser tools declare in SupraRSI with parity scopes", () => {
     expect(SUPRARSI_BROWSER_DOORS.map((d) => d.mcpName)).toEqual([
-      "browser_snap_transaction",
-      "browser_capture_page",
-      "browser_scrape_tables",
+      "mcp_rsi_browser_snap_transaction",
+      "mcp_rsi_browser_capture_page",
+      "mcp_rsi_browser_scrape_tables",
     ]);
     expect(SUPRARSI_BROWSER_OPERATIONS.map((o) => o.scope)).toEqual([
       "mcp:write",
@@ -87,10 +85,10 @@ describe("snap extraction corrected homes (#8388)", () => {
     ]);
     for (const door of SUPRARSI_BROWSER_DOORS) {
       expect(door.capability).toBe("suprarsi");
-      expect(door.hitl).toBe("none");
+      expect(door.permission.hitl).toBe("none");
       expect(door.execution).toBe("sync");
       expect(isSynchronousMcpTool(door.mcpName)).toBe(true);
-      const scope = "scope" in door.auth ? door.auth.scope : undefined;
+      const scope = door.permission.scope;
       expect(scope).toBe(MCP_TOOL_SCOPES[door.mcpName as keyof typeof MCP_TOOL_SCOPES]);
     }
   });
@@ -103,7 +101,6 @@ describe("snap extraction corrected homes (#8388)", () => {
 });
 
 // @generated from operation definitions (#8769) — DO NOT EDIT by hand; regenerate from definitions.
-import { SUPRARSI_BROWSER_DOORS } from "../../../../src/supra/suprarsi/doors/browserToolMcpTools";
 
 describe("suprarsi gateway definitions (#8769)", () => {
   it("every operation is one defineOperation definition with api/mcp names", () => {

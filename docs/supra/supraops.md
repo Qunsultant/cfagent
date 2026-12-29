@@ -98,6 +98,14 @@ Partial, named: persona/audience, tenant binding, HITL,
 audit, and immutable operationId wait for #8578 definition
 fields; strict mode fails closed on missing security metadata.
 
+Component-contract family (#9007): capability owners author
+panel contract definitions as structured scenarios in their
+own home (SupraExp security:
+`panelContracts.contractDefinition.ts`); the registered
+`component-contract-tests` generator in the same registry
+emits the mirrored generated suites, drift-checked by the
+same `gen:check` door. Invalid definitions fail closed.
+
 ## Derived zero-DO invariant (#8477)
 
 Policy Gate check (s) ratchets Durable Objects derived from
@@ -1709,3 +1717,29 @@ pass and the break threshold is enforced. The one canonical preflight
 build, and SupraOps QA CI runs the same gates, so green means the
 stack ran. Knip (report artifact) and jscpd (threshold 100) remain
 named shrink-only residue, not gates.
+
+## Owner-review enforcement (#9007)
+
+Review comes from ALL relevant owners (owner correction
+2026-12-28). The registered `codeowners` generator in the one
+generation pipeline derives two artifacts from the one
+review-owner definition owned by SupraReg
+(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`):
+`.github/CODEOWNERS` for GitHub-native review requests
+(registered accounts only; unregistered lanes appear as
+comments) and `config/ci/owner-reviews.json`, the full registry
+Policy Gate check (ab) reads from the trusted tree. Check (ab)
+maps touched files to domains and requires a latest-state
+APPROVED review on the current head commit from every touched
+domain's mapped account: stale approvals, self-approvals, and
+latest CHANGES_REQUESTED fail; a touched domain whose lane has
+no registered account fails closed naming the lane; a shared
+account's approval counts only with the lane hashtag in the
+review body. Exactly one check (ab): the #9037
+owner-consultation and no-data-migration duties live in this
+same check, consolidated on reconform — never a duplicate (ab).
+Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
+@bashree-sys, COO @coo-spr9; distinct logins owed fail-closed:
+CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
+submitted/dismissed so approvals and their loss move the
+verdict; with no PR context (local, replay) the check skips.
