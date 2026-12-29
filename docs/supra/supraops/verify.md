@@ -192,3 +192,58 @@ genuine unabsorbed delta. Watchdog
 successor + open harvest issue mechanically and stays closed; no
 collaborator verifier. Fail closed if successor unmerged or
 harvest issue closed.
+
+## Classifier and absorption clauses (migrated, #8843)
+
+- Local guardrail flags: `--ignore-changelog` ignores discarded
+  changelog fragments from superseded branches when the functional
+  changes already merged; `--allow-override` logs an explicit
+  warning instead of exiting non-zero (owner-authorized exceptions
+  only). Package: `scripts/ci/pr_closure/`, policy
+  `config/ci/pr-closure.json`, wrapper
+  `scripts/ci/verify-superseded.sh`.
+- Mechanical classification (#8478), per old functional file and
+  only after successor merged + declared + same issue:
+  `main-absorbed` (every old-delta hunk covered in current main,
+  incl. a census baseline superseded by newer main; evidence names
+  the main sha; never mislabelled successor absorption),
+  `archived` / `moved-evolved` (path-mirrored `archive/<path>` /
+  `.deprecated` candidate or a moved candidate's text covers every
+  old-delta hunk, `moved_to` named), and `obsolete-generated`
+  (generated evidence record — deterministic record id + mechanical
+  facts — plus one `Obsolete-Approval: record=<id>` comment by
+  someone other than the old PR author; approver ≠ proposer on
+  every path, sensitive security/money paths included; no hand
+  per-file claims; the record alone never closes; an approved
+  generated record takes precedence over a hand claim for the same
+  path). Genuine/unknown delta fails closed, files named, harvest
+  path stated. The old delta is judged against the true merge-base
+  (compare API), never the current base-branch tip in `base.sha`.
+  Same-issue accepts the structured `Related: owner/repo#N` line
+  and a title slice suffix `(#N 6c-0)`.
+- Classifier detail: every clause surfaces structured
+  `absent_symbols`; bare multiline `).toBe(N)` is not a census key
+  and exact bare closings are site-keyed, same-site requires the
+  same target; patch-null backfill fails closed on unknown
+  (unproven-absent, truncated-tree, or empty-content/non-zero-size)
+  text; successor renames read only the rename target in the merge
+  tree (absent target / unknown rename map fails closed).
+- Stale-base/composed-delta absorption (#8878, #8900):
+  historical-blob on main plus evolved current blob, or
+  successor-touched added-lines covered in the successor merge
+  tree; `bundle_mechanical` proves `main-absorbed` when every
+  substantive old added line was present at the same path in
+  current main or its ancestor history (first-parent merge diffs)
+  and current main evolved to a different blob; never-on-main
+  delta and sensitive absent-import outcomes fail closed; sensitive
+  paths never weakened, remainder fail-closed.
+- Bundle building: JSON payloads pass through files, never
+  argv/env; proof comments cap file/evidence lists with counts
+  (full evidence in verifier JSON) for GitHub's comment limit;
+  blob lookups read recursive trees fetched once per ref (old
+  head/base, each merge commit; truncated tree falls back to the
+  contents API); joint `deleted` evidence requires absence from
+  every successor merge tree; a bundle-builder failure fails
+  closed with a held alert, never a silent crash. A
+  `workflow_dispatch` replay naming an already-merged successor
+  runs the same closure retroactively.
