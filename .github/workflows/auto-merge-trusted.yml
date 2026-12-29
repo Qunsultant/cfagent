@@ -1,5 +1,5 @@
-# GENERATED from config/auto-merge.json by scripts/ci/generate-auto-merge-workflow.mjs (#8618).
-# Do not hand-edit. One enrollment mechanism: scripts/ci/enrollment.mjs.
+# GENERATED from config/ci/enrollment.json by scripts/ci/enrollment/generate.mjs (#8618).
+# Do not hand-edit. One enrollment mechanism: scripts/ci/enrollment/queue.mjs.
 name: Auto-merge trusted PRs
 
 on:
@@ -58,15 +58,15 @@ jobs:
         run: |
           set -euo pipefail
           fetch() { if [ -n "$MECHANISM_REF" ]; then gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1?ref=$MECHANISM_REF"; else gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/$1"; fi; }
-          export AUTO_MERGE_CONFIG="$(fetch config/auto-merge.json)"
+          export AUTO_MERGE_CONFIG="$(fetch config/ci/enrollment.json)"
           mkdir -p /tmp/enroll
-          fetch scripts/ci/enrollment-verdict.mjs > /tmp/enroll/enrollment-verdict.mjs
-          fetch scripts/ci/enrollment.mjs > /tmp/enroll/enrollment.mjs
+          fetch scripts/ci/enrollment/verdict.mjs > /tmp/enroll/verdict.mjs
+          fetch scripts/ci/enrollment/queue.mjs > /tmp/enroll/queue.mjs
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            node /tmp/enroll/enrollment.mjs label "$PR_NUMBER"
-            node /tmp/enroll/enrollment.mjs pr "$PR_NUMBER"
+            node /tmp/enroll/queue.mjs label "$PR_NUMBER"
+            node /tmp/enroll/queue.mjs pr "$PR_NUMBER"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            node /tmp/enroll/enrollment.mjs sweep
+            node /tmp/enroll/queue.mjs sweep
           else
-            node /tmp/enroll/enrollment.mjs branch "$HEAD_BRANCH"
+            node /tmp/enroll/queue.mjs branch "$HEAD_BRANCH"
           fi
