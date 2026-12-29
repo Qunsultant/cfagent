@@ -1,3 +1,3 @@
 ### Documentation
 
-- PR closure process moved to its one SupraOps home (`docs/supra/supraops/verify.md`); `docs/agents/gitops.md` now points there instead of restating it (#8843).
+- PR closure process one home (`docs/supra/supraops/verify.md`); gitops, anti-work-loss, governance-checklist, workflow-script-architecture, machinery-reference, supraops-solution, supraops-supraway, and supraway now point there instead of restating it (#8843). Stale duplicate in `docs/supra/supraops.md` remains with CEO, its sole maker.

@@ -167,3 +167,28 @@ equivalence=…` comment (free-text `proposed-by=` proves nothing),
    judging; a refusal after a fresh fetch is real and blocks the close.
 
 Never force-merge a colliding duplicate, and never leave a PR open and unexplained once its change is on `main`. Conversely, never blindly close a PR with unmerged code. A dangling PR misstates the state of the work, but a lost delta discards engineering value.
+
+## Zero-approval closure (#8818, owner 2026-12-26)
+
+Superseded closure: zero approval, builder self-close on verifier
+PASS, bundle audit record only, discard exceptions fail closed
+until harvested/proven absorbed. Structured `Supersedes #<old>`
+dispatch posts a verdict per declared old PR. Policy:
+`config/ci/pr-closure.json` closure; logic `scripts/ci/pr_closure/`.
+Mechanical enforcement (#8921): one verdict core
+mode=door|watchdog|sweep, policy `enforcement.*`, hourly sweep,
+unproven manual close auto-reopens, no label bypass.
+Stale-base/composed-delta absorption (#8878) and historical-lines
+absorption (#8900) are judged in `bundle_mechanical` as described
+above; sensitive paths never weakened, remainder fail-closed.
+
+## Harvest self-close (#8866, owner 2026-12-26)
+
+Successor creator self-closes a superseded PR: structured
+`Superseded by #<successor>` (merged) plus `Harvested: #<issue>`
+(or `Residue: #<issue>`) naming the open follow-up issue carrying
+genuine unabsorbed delta. Watchdog
+(`scripts/ci/pr_closure/workflow_watchdog.py`) verifies merged
+successor + open harvest issue mechanically and stays closed; no
+collaborator verifier. Fail closed if successor unmerged or
+harvest issue closed.

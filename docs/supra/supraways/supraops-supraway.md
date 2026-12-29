@@ -50,16 +50,9 @@ check (u); `Generation: generated` names its evidence in check (q);
 residency outside capability homes only shrinks in check (w)
 (`config/residency.json` allowlist, trusted-base read).
 
-### Zero-approval closure (#8818, Mars 2026-12-26)
+### PR closure
 
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
-
-Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|sweep, policy `config/ci/pr-closure.json` `enforcement.*`, hourly sweep, unproven manual close auto-reopens, no label bypass.
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../supraops/verify.md). This document does not restate it.
 
 ## Daily generated SupraOne proof (#8719 / #8290)
 
