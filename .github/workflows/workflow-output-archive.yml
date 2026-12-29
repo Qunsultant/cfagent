@@ -29,10 +29,7 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
 
-      - uses: actions/setup-node@6044e13b5dc448c55e235d4b42014c6be6e6d4f9 # v6.1.0
-        with:
-          node-version-file: .nvmrc
-
+      
       - name: Generate dated output and open pull request
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

@@ -54,3 +54,4 @@ Delivery note: direct pushes to `main` are rejected by repository rules, so each
 
 The workflow also regenerates the docs index in its pull request so the generated index stays current with each dated record.
 
+Docs index regeneration uses the runner preinstalled Node.
