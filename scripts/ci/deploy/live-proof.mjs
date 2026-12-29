@@ -415,8 +415,7 @@ export async function runLiveProof({
           derived.referralRules === null
             ? `${LIVE_PROOF_CODES.referrals}: referral area not in recorded readiness state`
             : String(derived.referralRules),
-          typeof derived.referralRules === "number" &&
-            derived.referralRules >= referralMin,
+          typeof derived.referralRules === "number" && derived.referralRules >= referralMin,
         );
       } catch (err) {
         record(

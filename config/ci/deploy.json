@@ -7,7 +7,11 @@
   },
   "environmentConfigPath": "src/config/environment.config.json",
   "environments": ["PROD", "TEST"],
-  "liveProof": { "suites": ["docker", "api", "mcp", "ux", "journeys", "counts"], "timeoutMs": 15000, "legs": ["existing-volume", "wipe-volume"] },
+  "liveProof": {
+    "suites": ["docker", "api", "mcp", "ux", "journeys", "counts"],
+    "timeoutMs": 15000,
+    "legs": ["existing-volume", "wipe-volume"]
+  },
   "qa": { "baseUrl": "https://agent.openaimp.com", "script": "scripts/qa/smoke/qa-smoke.mjs" },
   "qualityGatesPath": "config/ci/quality-gates.json",
   "release": {

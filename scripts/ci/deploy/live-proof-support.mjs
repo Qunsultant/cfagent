@@ -168,9 +168,7 @@ export function deriveProofCounts(readiness) {
     );
     return typeof area?.after === "number" ? area.after : null;
   };
-  const stageRuns = stages.map(
-    (s) => stages.filter((other) => other?.stage === s?.stage).length,
-  );
+  const stageRuns = stages.map((s) => stages.filter((other) => other?.stage === s?.stage).length);
   const migrationStages = stages.filter((s) => s?.stage === "migration").length;
   return {
     legacyTables:
@@ -179,8 +177,7 @@ export function deriveProofCounts(readiness) {
         : areas.filter((a) => /_legacy($|_)/.test(String(a?.table ?? ""))).length,
     // Journal 1=1: exactly one migration stage recorded for the one
     // journal, applied migrations recorded with it.
-    journal:
-      migrationStages === 1 && Array.isArray(readiness?.appliedMigrations) ? 1 : 0,
+    journal: migrationStages === 1 && Array.isArray(readiness?.appliedMigrations) ? 1 : 0,
     seedAreas: areas.length > 0 ? areas.length : null,
     definitions:
       typeof readiness?.definitionsTotal === "number"
@@ -201,7 +198,7 @@ export function deriveProofCounts(readiness) {
 
 /** Missing/non-numeric expected counts fail closed by key name. */
 export function validateExpectedCounts(expected) {
-  return LIVE_PROOF_COUNT_KEYS.filter(
-    (key) => typeof expected?.[key] !== "number",
-  ).map((key) => `${LIVE_PROOF_CODES.countsNotRecorded}: expectedCounts.${key} not configured`);
+  return LIVE_PROOF_COUNT_KEYS.filter((key) => typeof expected?.[key] !== "number").map(
+    (key) => `${LIVE_PROOF_CODES.countsNotRecorded}: expectedCounts.${key} not configured`,
+  );
 }
