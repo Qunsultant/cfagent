@@ -3,7 +3,7 @@
 // commits, open PRs. Local checkout: terminology/deprecated census,
 // estate counts, door/NLQ artifacts, capability ownership, canonical
 // terms. Render: markdown scorecard + exact OrgHub dashboard HTML +
-// snapshot JSON + org-dashboard-archive index. Failure policy: any API
+// snapshot JSON + docs/operations/artifacts/workflow-output-archive index. Failure policy: any API
 // error fails without posting or writing a partial archive.
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -507,7 +507,7 @@ export async function main() {
     fs.writeFileSync(path.join(archiveDir, "org-dashboard.html"), result.html);
     fs.writeFileSync(path.join(archiveDir, "index.html"), result.index);
     console.error(
-      `Wrote org-dashboard-archive to ${archiveDir} (${result.dated}, ${result.datedJson}, org-dashboard.html, index.html).`,
+      `Wrote docs/operations/artifacts/workflow-output-archive to ${archiveDir} (${result.dated}, ${result.datedJson}, org-dashboard.html, index.html).`,
     );
   }
 }

@@ -242,7 +242,7 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain("SupraOps");
     expect(html).toContain("SupraKit");
     expect(html).toContain("Generated current reading");
-    expect(html).toContain("org-dashboard-archive");
+    expect(html).toContain("docs/operations/artifacts/workflow-output-archive");
     expect(html).toContain("CSF-0");
     expect(html).toContain("Meta agents generating");
     expect(html).not.toContain("directed");
@@ -263,7 +263,7 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain('id="capChart"');
     expect(html).toContain('id="csuiteChart"');
     const snapshot = buildOrgDashboardSnapshot(input);
-    expect(snapshot.mechanism.archive).toBe("org-dashboard-archive");
+    expect(snapshot.mechanism.archive).toBe("docs/operations/artifacts/workflow-output-archive");
     expect(snapshot.mechanism.htmlArchiveWired).toBe(true);
     expect(snapshot.capabilitiesTotal).toBe(34);
     expect(snapshot.csf.primary).toBe("#csf-0");
@@ -318,9 +318,9 @@ describe("buildScorecardHtml", () => {
     expect(collected.capabilities.map((c) => c[0])).toContain("SupraKit");
     const workflow = readFileSync(join(process.cwd(), ".github/workflows/cobit-scorecard.yml"), "utf8");
     expect(workflow).toContain("scripts/metrics/scorecard/governance-scorecard.mjs");
-    expect(workflow).toContain("--html-dir org-dashboard-archive");
-    expect(workflow).toContain("org-dashboard-archive-");
-    expect(workflow).toContain("path: org-dashboard-archive");
+    expect(workflow).toContain("--html-dir docs/operations/artifacts/workflow-output-archive");
+    expect(workflow).toContain("workflow-output-archive-");
+    expect(workflow).toContain("path: docs/operations/artifacts/workflow-output-archive");
   });
 });
 describe("buildScorecardIndex", () => {

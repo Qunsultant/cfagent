@@ -165,12 +165,12 @@ and compliance, and cost. Evidence-linked throughout.
 The COBIT balanced scorecard definition, its workflow, and its modular
 collector/renderer are the one mechanism. Anyone regenerates the exact
 OrgHub Operational Excellence Dashboard format with
-`node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --repo Qunsultant/cfagent --html-dir org-dashboard-archive`
+`node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --repo Qunsultant/cfagent --html-dir docs/operations/artifacts/workflow-output-archive`
 (GitHub token required for scorecard/open-PR collection; local census and
 ownership are collected from the checkout). The workflow
 `.github/workflows/cobit-scorecard.yml` runs daily for the archive and
 monthly/manual for the scorecard comment, uploading
-`org-dashboard-archive` with immutable dated HTML, snapshot JSON, latest
+`docs/operations/artifacts/workflow-output-archive` with immutable dated HTML, snapshot JSON, latest
 `org-dashboard.html`, and `index.html` for daily, monthly, quarterly, and
 annual comparison. The dashboard template lives in
 `scripts/metrics/scorecard/render.mjs`; collection parity lives in

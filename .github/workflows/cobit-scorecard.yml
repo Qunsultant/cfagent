@@ -1,7 +1,7 @@
 # Governance scorecard — issue #1893 (epic #1872, G1/G2/G3).
 # Runs the modular scorecard script (scripts/metrics/scorecard/) and
 # uploads the generated HTML archive (scorecard + OrgHub dashboard)
-# as the org-dashboard-archive artifact and commits org-dashboard-archive/ to main. Daily trend sources, exactly: (1) live GitHub API collection by governance-scorecard.mjs --window-days 30 (dispatch may override) --html-dir docs/operations/artifacts/workflow-output-archive, epic #1872; (2) prior committed snapshots org-dashboard-archive/org-dashboard-YYYY-MM-DD.html plus sibling .json, read as history by collect.mjs/render.mjs. The daily schedule
+# as the docs/operations/artifacts/workflow-output-archive artifact and commits docs/operations/artifacts/workflow-output-archive/ to main. Daily trend sources, exactly: (1) live GitHub API collection by governance-scorecard.mjs --window-days 30 (dispatch may override) --html-dir docs/operations/artifacts/workflow-output-archive, epic #1872; (2) prior committed snapshots docs/operations/artifacts/workflow-output-archive/org-dashboard-YYYY-MM-DD.html plus sibling .json, read as history by collect.mjs/render.mjs. The daily schedule
 # The daily schedule archives and commits; the monthly schedule (and a manual dispatch with
 # post_comment=true) also posts the scorecard as a comment on #1872.
 name: Governance scorecard
@@ -58,7 +58,7 @@ jobs:
       - name: Upload org dashboard archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: org-dashboard-archive
+          name: workflow-output-archive
           path: docs/operations/artifacts/workflow-output-archive
           if-no-files-found: error
           retention-days: 90

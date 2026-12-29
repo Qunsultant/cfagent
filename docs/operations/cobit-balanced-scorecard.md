@@ -125,7 +125,7 @@ estate, door/NLQ artifacts, capability ownership, canonical terms),
 `core.mjs` (shared helpers; required checks read from
 `config/ci/enrollment.json`). The workflow
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
-monthly scorecard, uploading `org-dashboard-archive` containing immutable
+monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive` containing immutable
 `org-dashboard-YYYY-MM-DD.html`, `org-dashboard-YYYY-MM-DD.json`, latest
 `org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
@@ -133,11 +133,11 @@ definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 
 ## Automation — exact daily trend sources
 
-`.github/workflows/cobit-scorecard.yml` (Governance scorecard) runs daily at 13:00 UTC, monthly on the 1st at 14:00 UTC, and on `workflow_dispatch`. It runs `node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --html-dir org-dashboard-archive` (dispatch may override `window_days`; `post_comment=true` also posts to epic #1872).
+`.github/workflows/cobit-scorecard.yml` (Governance scorecard) runs daily at 13:00 UTC, monthly on the 1st at 14:00 UTC, and on `workflow_dispatch`. It runs `node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --html-dir docs/operations/artifacts/workflow-output-archive` (dispatch may override `window_days`; `post_comment=true` also posts to epic #1872).
 
 Daily trend sources, exactly:
 
 1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
-2. Prior snapshots already committed in `org-dashboard-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
+2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
 
-After generation the workflow uploads `org-dashboard-archive` as a 90-day artifact and, on `main` only, force-adds and commits the `org-dashboard-archive/` folder back to `main` (`git add -f`, because the folder is gitignored for local runs), so the next daily run's trend history includes today's snapshot. No second dashboard, script, or workflow is created.
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, force-adds and commits the `docs/operations/artifacts/workflow-output-archive/` folder back to `main` (`git add -f`, because the folder is gitignored for local runs), so the next daily run's trend history includes today's snapshot. No second dashboard, script, or workflow is created.
