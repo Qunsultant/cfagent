@@ -4,7 +4,7 @@
 # measure-startup.config.json reformat breaks rename detection (i).
 # Remove each entry in the slice that reformats/refactors that file.
 src/server/routes/messaging.ts
-scripts/metrics/measure-startup.config.json
+scripts/metrics/startup/measure-startup.config.json
 # Pre-existing unformatted files moved/touched by #8698 only for path
 # strings; whole-file reformat breaks rename detection (i). Remove
 # each entry in the slice that reformats that file.
@@ -39,7 +39,6 @@ archive/src/supra/supravia/doorCatalogue.deprecated.ts
 # (gen:check byte-compare); formatter excluded like other generated
 # artifacts (#8612).
 src/client/restEndpointsData.ts
-
 # Residency move kept identical to the deleted original for Policy
 # Gate (i) rename pairing (#8716); remove in the slice that reformats it.
 src/supra/supravia/core/doorInput.ts
@@ -51,7 +50,7 @@ archive/tests/legacy_archive_evidence_8142.test.deprecated.ts
 # Remove each entry in the slice that reformats that file.
 scripts/ci/reporting/changelog.mjs
 scripts/ci/deploy/worker.mjs
-scripts/ci/generate-auto-merge-workflow.mjs
+scripts/ci/enrollment/generate.mjs
 scripts/ci/selection/playwright-route-universe.mjs
 scripts/ci/reporting/release-notes.mjs
 scripts/ci/selection/affected-tests.mjs
@@ -60,7 +59,7 @@ scripts/docker/docker-entrypoint.mjs
 scripts/generate/generate-document-index.mjs
 scripts/generate/generate-seed-index.mjs
 scripts/generate/generate-survey-mapping.mjs
-scripts/qa/parity.mjs
+scripts/qa/parity/parity.mjs
 # Archive copies kept header+identical to the deleted originals for
 # Policy Gate (i) rename pairing (#8758 slice 2); reformat breaks it.
 archive/config/watchdogs.deprecated.json
@@ -343,3 +342,24 @@ config/ci/owner-reviews.json
 # review-owner export line; whole-file reformat is churn outside the
 # change. Remove in the slice that reformats it.
 src/supra/suprareg/catalogue/index.ts
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#8758 slice 5); reformat breaks it.
+archive/config/auto-merge.deprecated.json
+archive/scripts/ci/check-auto-merge-paths.deprecated.mjs
+archive/scripts/ci/closeMergedIssueRefs.deprecated.mjs
+archive/scripts/ci/enrollment-verdict.deprecated.mjs
+archive/scripts/ci/enrollment.deprecated.mjs
+archive/scripts/ci/generate-auto-merge-workflow.deprecated.mjs
+archive/scripts/ci/postdeploy-seed.deprecated.mjs
+archive/scripts/ci/pr-delivery-state.deprecated.mjs
+archive/scripts/ci/prDeliveryState.deprecated.mjs
+archive/scripts/docker/docker-entrypoint.deprecated.mjs
+archive/scripts/metrics/governance-scorecard.deprecated.mjs
+archive/scripts/metrics/measure-startup.config.deprecated.json
+archive/scripts/metrics/measure-startup.deprecated.mjs
+archive/scripts/qa/parity.deprecated.mjs
+archive/scripts/qa/qa-smoke.deprecated.mjs
+archive/scripts/qa/token-contrast.deprecated.mjs
+archive/scripts/qa/token-coverage.deprecated.mjs
+archive/scripts/qa/token-tiers-audit.deprecated.mjs
+archive/scripts/qa/wcag-audit.deprecated.mjs
