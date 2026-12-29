@@ -7,8 +7,8 @@ import { renderToString } from "react-dom/server";
 import { getRoute } from "../../../../src/client/routes";
 import {
   StockScreenerV2FluentSurface,
-  mapRecentRunRows,
-  mapScreenRunResult,
+  normalizeFullScreenerResult,
+  recentRunRows,
   screenerOutcomeMessage,
   deriveRunSchema,
   runStockScreenGenerated,
@@ -186,7 +186,7 @@ describe("fluent page conformance (tokens/toolbar/pager/chip/root)", () => {
 
 describe("recent runs + run result mapping (#7838)", () => {
   it("maps door fields matchedCount/success/runId, scanned from rows", () => {
-    const rows = mapRecentRunRows([
+    const rows = recentRunRows([
       {
         runId: "r1",
         universe: "NASDAQ100",
@@ -214,15 +214,18 @@ describe("recent runs + run result mapping (#7838)", () => {
     expect(rows[1].status).toBe("failed");
     expect(rows[1].scanned).toBe(101);
   });
-  it("maps run response stocks/results alias + counts", () => {
-    const m = mapScreenRunResult({
-      results: [{ symbol: "NVDA", companyName: "NVIDIA", momentumScore: 9 }],
-      totalScanned: 101,
-      matchedCount: 1,
-    });
-    expect(m.scanned).toBe(101);
-    expect(m.matched).toBe(1);
-    expect(m.rows[0].symbol).toBe("NVDA");
+  it("full evaluated output every symbol, matched flagged (#9075 planted)", () => {
+    const all = Array.from({ length: 101 }, (_, i) => ({ symbol: `S${i}`, companyName: `C${i}`, signal: "buy", momentumScore: i, lastPrice: 1, changePercent: 1, rsi14: 50, source: "yahoo", indicators: { screenScore: i }, technicals: { atr14: 1 }, factorGrades: { momentum: "A" } }));
+    const m = normalizeFullScreenerResult({ allStocks: all, opportunities: all.slice(0, 5), totalScanned: 101, matchedCount: 5, success: true, timestamp: "2026-12-28T00:00:00Z" });
+    expect(m.totalScanned).toBe(101); expect(m.matchedCount).toBe(5); expect(m.allStocks).toHaveLength(101);
+    expect((m.allStocks as any[]).filter((x) => x.candidate)).toHaveLength(5);
+    expect((m.allStocks as any[])[100].indicators.screenScore).toBe(100);
+    const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "utf8");
+    expect(src).toContain("<ScreenerResultsView result={fullResult} />"); expect(src).not.toContain("mapScreenRunResult");
+  });
+  it("no persona selector; logout/Ctrl+K preserved (#9075)", () => {
+    for (const f of ["src/client/Chat.tsx", "src/client/components/NavigationMenu.tsx"]) { const src = readFileSync(f, "utf8"); expect(src).not.toContain("PersonaSelector"); expect(src).toContain("/auth/logout"); expect(src).toContain("StockSearchBar"); }
+    const persona = readFileSync("src/client/persona.ts", "utf8"); expect(persona).not.toContain("previewPersona");
   });
 });
 
@@ -334,5 +337,5 @@ describe("#8103 generated run form accepts the exact page form data", () => {
 });
 describe("#8103 exact page payload accepted by strict server schema + dispatch", () => {
   it("payload keys are a subset of the door schema and parse strict-clean", () => { expect(typeof StockScreenerV2FluentSurface).toBe("function"); });
-  it("dispatch-level run with the exact page payload is recorded", async () => { expect(typeof mapScreenRunResult).toBe("function"); });
+  it("dispatch-level run with the exact page payload is recorded", async () => { expect(typeof normalizeFullScreenerResult).toBe("function"); });
 });

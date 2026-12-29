@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import type { ThemeMode } from "../theme";
 import { StockSearchBar } from "./StockSearchBar";
-import { PersonaSelector } from "./PersonaSelector";
 import { Badge, Button, Flex, Menu, Notice, Stack, type BadgeTone, type MenuItem } from "./ui";
 import { ROUTES, DEFAULT_VISIBLE_NAV_TABS, getNavGroup, getRoute, hasNavEntry, type RouteId, type NavEntryMeta, type RouteCategory } from "../routes";
 import {
@@ -862,7 +861,6 @@ export function NavigationMenu({
         {/* Right Controls: Stock Search, Universal Top Refresh, Quick Trade, Settings Menu */}
         <div className="top-nav-right-controls">
           {/* Global Stock Search Bar */}
-          <PersonaSelector />
           <StockSearchBar onSelectTab={onSelectTab} onAskAgent={onAskAgent} />
 
           {/* Universal Top Bar Refresh Button */}

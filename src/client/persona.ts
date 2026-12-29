@@ -18,7 +18,6 @@
  * consumed everywhere. Server doors enforce independently
  * (screenerPersona.ts); this filter is the view, not the gate.
  */
-import { useEffect, useState } from "react";
 import {
   getCachedPlatformContext,
   usePlatformContext,
@@ -37,8 +36,6 @@ export const PERSONA_KEYS = Object.keys(
 export const DEFAULT_PERSONA: PersonaKey = "admin";
 export const PERSONA_FORBIDDEN_CODE = "PERSONA_SURFACE_FORBIDDEN";
 
-const listeners = new Set<(persona: PersonaKey) => void>();
-let previewPersona: PersonaKey | null = null;
 
 /** Role profile (server-resolved) -> composition ceiling. */
 export function personaForRoleProfile(
@@ -64,40 +61,19 @@ const PERSONA_RANK: Record<PersonaKey, number> = {
   admin: 3,
 };
 
-/** Effective persona: role ceiling, narrowed by session preview. */
-export function effectivePersona(
-  rolePersona: PlatformContextResponse["persona"] | null | undefined,
-  preview: PersonaKey | null = previewPersona,
-): PersonaKey {
-  const ceiling = personaForRoleProfile(rolePersona);
-  if (preview && PERSONA_RANK[preview] < PERSONA_RANK[ceiling]) return preview;
-  return ceiling;
+/** Effective persona: exactly sign-in role. No selector/preview, nothing stored. */
+export function effectivePersona(rolePersona: PlatformContextResponse["persona"] | null | undefined): PersonaKey {
+  return personaForRoleProfile(rolePersona);
 }
 
 export function readPersona(): PersonaKey {
   return effectivePersona(getCachedPlatformContext()?.persona);
 }
 
-/** Preview a narrower composition (session only, never stored,
- * never above the role ceiling). */
-export function writePersona(persona: PersonaKey): void {
-  previewPersona = persona;
-  const effective = readPersona();
-  for (const listener of listeners) listener(effective);
-}
 
 export function usePersona(): [PersonaKey, (persona: PersonaKey) => void] {
   const context = usePlatformContext();
-  const [previewTick, setPreviewTick] = useState(0);
-  useEffect(() => {
-    const listener = () => setPreviewTick((n) => n + 1);
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
-  void previewTick;
-  return [effectivePersona(context?.persona), writePersona];
+  return [effectivePersona(context?.persona), () => {}];
 }
 
 /** Availability ids (top + parent:sub) the persona may see. */
@@ -147,7 +123,7 @@ export function personaUrlRefusal(
   if (allowed) return null;
   return {
     code: PERSONA_FORBIDDEN_CODE,
-    message: `Surface "${subId ?? tab}" is not in the ${persona} persona composition. Switch persona in the header to view it.`,
+    message: `Surface "${subId ?? tab}" is not in the ${persona} persona composition. Your sign-in role does not include this surface.`,
   };
 }
 
