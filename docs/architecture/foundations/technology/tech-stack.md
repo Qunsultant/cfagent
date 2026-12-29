@@ -892,3 +892,22 @@ Every technology in play, and every alternative considered for the same capabili
 - **Cloudflare is a target, not the design.** Think, Vectorize, D1, AI Search, Queues, Cron Triggers, Workers, and AI Gateway rows are adapters for the Cloudflare deployment target. The portable primary in each capability is the `Select` row.
 - **Deterministic core stays deterministic.** SupraFlo is the only workflow engine and SupraTik the only scheduler. Agent runtimes (ADK, Think) are called by SupraFlo for agent stages; they do not orchestrate deterministic flow.
 - **Playwright correction.** Playwright is `Used` (`@playwright/test`, `test:e2e`), mapped to SupraAud/testing and SupraRSI browser tooling — not merely Proposed.
+
+## Technology listing — framework consumption, decisions, evaluations (owner, 2026-12-28)
+
+This is the one canonical technology document: inventory, framework-consumption sequence, decisions, and evaluations live here only; plans and decision records point here and never restate the definition. Every technology maps hub -> capability, one installed per capability, duplicates are owner decisions. Documentation decisioning is upfront, adoption is gradual: each item is Select, Evaluate, or Reject below, sequenced, with a workstream sub-issue under #9061 filed before any adoption slice. No adoption code beyond P0 existing frameworks lands in PR #9066; nothing unapproved is installed.
+
+Framework-consumption sequence, in order, each step consuming the framework before any custom mechanism is considered: (1) generated definitions and the one CTO generation pipeline; (2) one SupraVia Hono middleware gateway generating API+MCP from definitions; (3) generated client from the gateway contract; (4) generated fast-check property and contract tests in SupraOps QA; (5) OpenTelemetry instrumentation through the existing OTLP pipeline; (6) Playwright journeys and the SupraIVV live proof; (7) scorecard/dashboard evidence. Custom census: the generated census (archive, doors, residency, manual tests) is the measurement; no manual census, and custom code that duplicates a framework capability is a deprecation candidate in the daily loop, classified by owning capability.
+
+| Technology | State | Owning capability | Dependency / next step |
+|---|---|---|---|
+| Client generator: Kubb vs Hey API | Evaluate (select one after evaluation) | SupraVia (contract), SupraExp (consumption) | Depends on gateway OpenAPI generated from definitions; evaluate both against the generated contract, one winner, no hand-written client; remainder until owner decides |
+| fast-check | Select — adopted, in generation routine | SupraOps | Generated property tests every PR (`npm run qa:supraops`); manual pins retire on proof |
+| OpenTelemetry | Select — used; `@hono/otel` decided 2026-12-08 (#7396), not installed | SupraOps | Existing OTLP pipeline; gateway spans land with SupraVia middleware, no second telemetry SDK |
+| Idempotency middleware | Evaluate | SupraVia | One gateway middleware concern (with validation, tenant/broker checks, limits, audit); evaluate existing Hono ecosystem middleware before custom code; remainder until decided |
+| Vercel AI SDK (`ai`, `@ai-sdk/react`) | Evaluate — select (adopt) or reject (remove), decision owed | SupraRSI (agent tools), SupraExp (client) | Currently used; decide adopt fully behind the agent seam or remove in favour of the gateway/MCP path; no parallel chat stack either way |
+| CopilotKit / AG-UI | Evaluate (#3082 survey) | SupraExp | Agent-to-UI transport evaluation against Copilot+MCP through the gateway; remainder until decided |
+| Ledger (credits/money) | Evaluate | SupraPay / SupraRev (FinHub) | Deterministic money/credits; evaluate existing ledger libraries vs D1 double-entry on the ORM foundation; credits capture gap in P0 proof feeds this |
+| Auth | Evaluate | SupraSec | Signed-in session gap #8549 is the immediate remainder; evaluate against existing session machinery before any new auth stack |
+| Commercial foundations | Reject | SupraHub (all hubs) | No commercial platform foundation adopted; FOSS, port-first, multi-cloud; vendor services only behind named seams with a port |
+
