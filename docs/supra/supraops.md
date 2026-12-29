@@ -132,7 +132,7 @@ mechanism (`scripts/metrics/scorecard/governance-scorecard.mjs`,
 `collect.mjs`, `render.mjs`, `core.mjs`) regenerates the exact OrgHub
 Operational Excellence Dashboard format with collected current readings.
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
-monthly COBIT scorecard, uploading `docs/operations/artifacts/workflow-output-archive` (dated
+monthly COBIT scorecard, uploading `org-dashboard-archive` (dated
 HTML/JSON, latest `org-dashboard.html`, `index.html`) for daily,
 monthly, quarterly, and annual comparison. The dashboard contract suite
 is generated from the template by

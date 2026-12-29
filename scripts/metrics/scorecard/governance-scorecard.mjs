@@ -1,6 +1,6 @@
 // Governance scorecard + OrgHub Operational Excellence Dashboard entry.
 // One mechanism: collect.mjs (GitHub + local census) -> render.mjs
-// (markdown scorecard + exact dashboard template) -> docs/operations/artifacts/workflow-output-archive.
+// (markdown scorecard + exact dashboard template) -> org-dashboard-archive.
 // Definition: docs/operations/cobit-balanced-scorecard.md and
 // docs/supra/hubs/orghub.md §6. No second dashboard/script/workflow.
 import { pathToFileURL } from "node:url";

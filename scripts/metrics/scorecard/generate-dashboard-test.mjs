@@ -242,7 +242,7 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain("SupraOps");
     expect(html).toContain("SupraKit");
     expect(html).toContain("Generated current reading");
-    expect(html).toContain("docs/operations/artifacts/workflow-output-archive");
+    expect(html).toContain("org-dashboard-archive");
     expect(html).toContain("CSF-0");
     expect(html).toContain("Meta agents generating");
     expect(html).not.toContain("directed");
@@ -263,7 +263,7 @@ describe("buildScorecardHtml", () => {
     expect(html).toContain('id="capChart"');
     expect(html).toContain('id="csuiteChart"');
     const snapshot = buildOrgDashboardSnapshot(input);
-    expect(snapshot.mechanism.archive).toBe("docs/operations/artifacts/workflow-output-archive");
+    expect(snapshot.mechanism.archive).toBe("org-dashboard-archive");
     expect(snapshot.mechanism.htmlArchiveWired).toBe(true);
     expect(snapshot.capabilitiesTotal).toBe(34);
     expect(snapshot.csf.primary).toBe("#csf-0");
