@@ -1,20 +1,17 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { isSynchronousMcpTool } from "../src/supra/supraflo/core/asyncJobModes";
 import { resolvePipelineChain } from "../src/supra/supraflo/adapters/chainPipelineJobs";
-import {
-  buildFeedJobRegistry,
-  type FeedJobDefinition,
-} from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { buildFeedJobRegistry, type FeedJobDefinition } from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import {
   buildCuratedWikipediaFallbackHtml,
   fetchWikipediaIndexHtml,
   WIKIPEDIA_INDEX_USER_AGENT,
 } from "../src/services/indexListJob";
-import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
+import {
+  JobPipelineControl,
+  jobRunRecorderFromStore,
+} from "../src/supra/supraflo/core/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -27,9 +24,7 @@ import {
 /** #5956 — the listings adapter is not exercised here; an unbound call throws by name. */
 const unboundListings = {
   getMembers: async (): Promise<never> => {
-    throw new Error(
-      "listings adapter not bound — this test serves no listings-derived index",
-    );
+    throw new Error("listings adapter not bound — this test serves no listings-derived index");
   },
 };
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
@@ -51,37 +46,33 @@ afterEach(() => {
 describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilience & Copilot universe preset sync", () => {
   it("marks run_feed_job and all pipeline stage execution/management tools as synchronous MCP tools", () => {
     for (const toolName of [
-      "run_feed_job",
-      "manage_feed_job",
-      "get_feed_job_status",
-      "list_feed_jobs",
-      "get_feed_job_schedule",
-      "set_feed_job_schedule",
-      "run_pipeline_chain",
+      "mcp_flo_run_feed_job",
+      "mcp_flo_manage_feed_job",
+      "mcp_flo_get_feed_job_status",
+      "mcp_flo_list_feed_jobs",
+      "mcp_flo_get_feed_job_schedule",
+      "mcp_flo_set_feed_job_schedule",
+      "mcp_flo_run_pipeline_chain",
       "resume_pipeline_chain",
-      "manage_pipeline_chain",
-      "get_pipeline_chain_status",
-      "list_pipeline_chains",
-      "run_enrich_job",
-      "manage_enrich_job",
-      "run_analyze_job",
-      "manage_analyze_job",
-      "run_generate_job",
-      "manage_generate_job",
-      "run_deliver_job",
-      "manage_deliver_job",
+      "mcp_flo_manage_pipeline_chain",
+      "mcp_flo_get_pipeline_chain_status",
+      "mcp_flo_list_pipeline_chains",
+      "mcp_flo_run_enrich_job",
+      "mcp_flo_manage_enrich_job",
+      "mcp_flo_run_analyze_job",
+      "mcp_flo_manage_analyze_job",
+      "mcp_flo_run_generate_job",
+      "mcp_flo_manage_generate_job",
+      "mcp_flo_run_deliver_job",
+      "mcp_flo_manage_deliver_job",
     ]) {
       expect(isSynchronousMcpTool(toolName)).toBe(true);
     }
   });
 
   it("resolves 'nasdaq100 pipeline' and 'pipeline nasdaq100' to pipe:yahoo-quotes", () => {
-    expect(resolvePipelineChain("nasdaq100 pipeline")?.jobId).toBe(
-      "pipe:yahoo-quotes",
-    );
-    expect(resolvePipelineChain("pipeline nasdaq100")?.jobId).toBe(
-      "pipe:yahoo-quotes",
-    );
+    expect(resolvePipelineChain("nasdaq100 pipeline")?.jobId).toBe("pipe:yahoo-quotes");
+    expect(resolvePipelineChain("pipeline nasdaq100")?.jobId).toBe("pipe:yahoo-quotes");
   });
 
   it("auto-bootstraps missing stored index universe via indexRefresh during FEED_PULL_STEP so run_feed_job / run_pipeline_chain never fail with FEED_UNIVERSE_MISSING", async () => {
@@ -137,7 +128,9 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
     });
     await ensureFeedPipelineJobs(control, stores, {});
 
-    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", {
+      trigger: "manual",
+    });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
 
@@ -150,9 +143,9 @@ describe("Issue #3875 — Feed universe auto-bootstrap, Wikipedia egress resilie
   });
 
   it("sends Wikimedia User-Agent on fetchWikipediaIndexHtml and falls back to curated Wikipedia table HTML on HTTP 403", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response("Forbidden", { status: 403 }),
-    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
 
     const html = await fetchWikipediaIndexHtml(
       "https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",

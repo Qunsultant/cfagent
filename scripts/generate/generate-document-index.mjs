@@ -34,7 +34,8 @@ export function loadConfig(root) {
 
 const posix = (p) => p.split(sep).join("/");
 const sortCodepoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const escapeCell = (s) => String(s).replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+const escapeCell = (s) =>
+  String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 function parseDocument(text, fields) {
   const meta = {};
@@ -91,9 +92,15 @@ function folderBody(root, cfg, folder) {
     const cols = ["Document", ...cfg.frontmatterFields.map((f) => f[0].toUpperCase() + f.slice(1))];
     lines.push(`| ${cols.join(" | ")} |`, `|${cols.map(() => "---").join("|")}|`);
     for (const name of folder.documents) {
-      const { meta, title } = parseDocument(readFileSync(join(folder.abs, name), "utf8"), cfg.frontmatterFields);
+      const { meta, title } = parseDocument(
+        readFileSync(join(folder.abs, name), "utf8"),
+        cfg.frontmatterFields,
+      );
       const label = escapeCell(title || name.replace(/\.md$/, ""));
-      const cells = [`[${label}](${name})`, ...cfg.frontmatterFields.map((f) => escapeCell(meta[f] || "—"))];
+      const cells = [
+        `[${label}](${name})`,
+        ...cfg.frontmatterFields.map((f) => escapeCell(meta[f] || "—")),
+      ];
       lines.push(`| ${cells.join(" | ")} |`);
     }
     lines.push("");
@@ -114,9 +121,10 @@ function masterBody(cfg, folders) {
     "|---|---:|---|",
   ];
   for (const folder of folders) {
-    const rel = folder.rel === cfg.docsRoot
-      ? cfg.indexFile
-      : `${folder.rel.slice(cfg.docsRoot.length + 1)}/${cfg.indexFile}`;
+    const rel =
+      folder.rel === cfg.docsRoot
+        ? cfg.indexFile
+        : `${folder.rel.slice(cfg.docsRoot.length + 1)}/${cfg.indexFile}`;
     lines.push(`| ${escapeCell(folder.rel)}/ | ${folder.documents.length} | [${rel}](${rel}) |`);
   }
   return lines.join("\n");
@@ -164,10 +172,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const check = args.includes("--check");
   const rootIdx = args.indexOf("--root");
-  const root = rootIdx >= 0 ? args[rootIdx + 1] : join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const root =
+    rootIdx >= 0 ? args[rootIdx + 1] : join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const result = generateDocumentIndexes(root, { check });
   if (check && result.changed.length) {
-    console.error(`DOCUMENT_INDEX_STALE: ${result.changed.join(", ")} — regenerate with: ${result.regenerateCommand}`);
+    console.error(
+      `DOCUMENT_INDEX_STALE: ${result.changed.join(", ")} — regenerate with: ${result.regenerateCommand}`,
+    );
     process.exit(1);
   }
   console.log(

@@ -28,8 +28,8 @@ import {
   PIPELINE_JOB_OPERATIONS,
   type PipelineJobOperation,
 } from "../src/agents/orchestrator/meshDoors";
-import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
-import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
+import { stockCopilotJobControlOperation } from "@supra/flo/operations";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 
 interface Call {
@@ -80,15 +80,16 @@ const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {
-    const tool = getPlatformMcpTool("stock_copilot_job_control");
+    const tool = MCP_TOOLS.find((t) => t.name === "mcp_flo_stock_copilot_job_control");
     expect(tool).toBeDefined();
-    expect(tool!.name).toBe("stock_copilot_job_control");
-    expect((zodSchemaToJsonSchema(tool!.zodSchema) as any as any).required).toEqual([
-      "jobId",
-      "operation",
-    ]);
+    expect(tool!.name).toBe("mcp_flo_stock_copilot_job_control");
     expect(
-      (zodSchemaToJsonSchema(tool!.zodSchema) as any as any).properties.operation.enum,
+      (zodSchemaToJsonSchema(stockCopilotJobControlOperation.schema as never) as any as any)
+        .required,
+    ).toEqual(["jobId", "operation"]);
+    expect(
+      (zodSchemaToJsonSchema(stockCopilotJobControlOperation.schema as never) as any as any)
+        .properties.operation.enum,
     ).toEqual([...PIPELINE_JOB_OPERATIONS]);
     expect([...PIPELINE_JOB_OPERATIONS]).toEqual(["start", "pause", "resume", "cancel", "retry"]);
   });
@@ -96,8 +97,8 @@ describe("5739-P01 the tool is registered", () => {
 
 describe("5739-P02 the tool is gated as a write", () => {
   it("declares mcp:write, the same scope as the stage tool", () => {
-    expect(MCP_TOOL_SCOPES.stock_copilot_job_control).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES.stock_copilot_stage_control).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["mcp_flo_stock_copilot_job_control"]).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["mcp_flo_stock_copilot_stage_control"]).toBe("mcp:write");
   });
 });
 
@@ -167,8 +168,7 @@ describe("5739-P06 the command executes through the door", () => {
   it("returns the engine's answer and audits the call", async () => {
     const { env, calls } = recordedEnv();
     const audited: unknown[] = [];
-    const command = new StockCopilotJobControlCommand();
-    const result = await command.execute({ jobId: JOB, operation: "resume" }, {
+    const result = await stockCopilotJobControlOperation.run({ jobId: JOB, operation: "resume" }, {
       env: env as never,
       actingLogin: () => "alice",
       audit: (type: string, _cat: string, payload: unknown) => {
@@ -176,7 +176,11 @@ describe("5739-P06 the command executes through the door", () => {
       },
     } as never);
     expect(calls.map((c) => c.method)).toEqual(["resumePipelineJob"]);
-    expect(result).toMatchObject({ jobId: JOB, operation: "resume", state: "running" });
+    expect(result).toMatchObject({
+      jobId: JOB,
+      operation: "resume",
+      state: "running",
+    });
     expect(audited).toHaveLength(1);
     expect((audited[0] as any).type).toBe("stock_copilot_job_control");
     expect((audited[0] as any).payload).toMatchObject({

@@ -154,7 +154,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
-      facts: { workflowStarts: 1, screenMode: "deterministic", matchedCount: 2 },
+      facts: {
+        workflowStarts: 1,
+        screenMode: "deterministic",
+        matchedCount: 2,
+      },
     },
   },
   {
@@ -166,7 +170,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
-      facts: { workflowStarts: 1, screenMode: "non-deterministic", matchedCount: 2 },
+      facts: {
+        workflowStarts: 1,
+        screenMode: "non-deterministic",
+        matchedCount: 2,
+      },
     },
   },
   {
@@ -219,7 +227,12 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     operation: "check_payment_budget",
     expectation: {
       outcome: "completed",
-      facts: { budgetChecks: 1, paymentStarts: 1, screenerStarts: 1, coverageConsumed: 1 },
+      facts: {
+        budgetChecks: 1,
+        paymentStarts: 1,
+        screenerStarts: 1,
+        coverageConsumed: 1,
+      },
     },
   },
   {
@@ -244,7 +257,12 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     operation: SCREENER_SCREEN_RUN_MCP_TOOL,
     expectation: {
       outcome: "completed",
-      facts: { budgetChecks: 1, paymentStarts: 1, screenerStarts: 1, coverageConsumed: 1 },
+      facts: {
+        budgetChecks: 1,
+        paymentStarts: 1,
+        screenerStarts: 1,
+        coverageConsumed: 1,
+      },
     },
   },
   {
@@ -276,7 +294,7 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     title: "Scheduled-goal door triggers a real tick through the chat-turn door",
     door: "chat-turn",
     className: "ScheduledAgent",
-    operation: "trigger_scheduled_goal",
+    operation: "mcp_flo_trigger_scheduled_goal",
     expectation: {
       outcome: "completed",
       facts: { jobsCreated: 1 },
@@ -300,7 +318,7 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
       "MCP door negative (census not-exposed): a mesh-door command refuses with no acting-login carrier, before any stub is resolved",
     door: "mcp",
     className: "ScheduledAgent",
-    operation: "list_scheduled_goals",
+    operation: "mcp_flo_list_scheduled_goals",
     cellStatus: "not-exposed",
     expectation: {
       outcome: "refused",
@@ -359,7 +377,11 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     operation: "GET /api/schedule/goals",
     expectation: {
       outcome: "completed",
-      facts: { unauthenticatedStatus: 401, authenticatedStatus: 200, goalCount: 2 },
+      facts: {
+        unauthenticatedStatus: 401,
+        authenticatedStatus: 200,
+        goalCount: 2,
+      },
     },
   },
 ];

@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #3536 (Pipeline J3) — the enrich-job copilot commands:
  * the General Copilot tools (and, through the one catalog, the
@@ -30,15 +39,13 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The enrich job's source or name: a qualified source + universe (\"yahoo nasdaq100 enrich\", \"sp100 enrich\"), \"enrich\" plus a single-job source (\"enrich alpaca\", \"enrich etrade\", \"enrich public\"), or an exact enrich job id (e.g. yahoo-quotes-enrich).",
+    'The enrich job\'s source or name: a qualified source + universe ("yahoo nasdaq100 enrich", "sp100 enrich"), "enrich" plus a single-job source ("enrich alpaca", "enrich etrade", "enrich public"), or an exact enrich job id (e.g. yahoo-quotes-enrich).',
 } as const;
 
-export class RunEnrichJobCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class RunEnrichJobCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "run_enrich_job";
   readonly description =
-    "Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source \"yahoo nasdaq100 enrich\" enriches the Yahoo Nasdaq-100 quotes copy; \"sp100 enrich\", \"enrich alpaca\", \"enrich etrade\", \"enrich public\" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity.";
+    'Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host\'s control plane) and return its settled outcome plus its status. The run reads the feed job\'s persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source "yahoo nasdaq100 enrich" enriches the Yahoo Nasdaq-100 quotes copy; "sp100 enrich", "enrich alpaca", "enrich etrade", "enrich public" run those copies\' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn\'s acting identity.';
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
   });
@@ -56,9 +63,7 @@ export class RunEnrichJobCommand
   }
 }
 
-export class GetEnrichJobStatusCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class GetEnrichJobStatusCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "get_enrich_job_status";
   readonly description =
     "Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
@@ -95,17 +100,16 @@ export class ListEnrichJobsCommand implements IMcpToolCommand<{}> {
   }
 }
 
-export class ManageEnrichJobCommand
-  implements IMcpToolCommand<{ source: string; action: EnrichJobManagementAction }>
-{
+export class ManageEnrichJobCommand implements IMcpToolCommand<{
+  source: string;
+  action: EnrichJobManagementAction;
+}> {
   readonly name = "manage_enrich_job";
   readonly description =
     "Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
-    action: z
-      .enum(["pause", "resume", "cancel", "retry"])
-      .describe("The management operation"),
+    action: z.enum(["pause", "resume", "cancel", "retry"]).describe("The management operation"),
   });
 
   async execute(

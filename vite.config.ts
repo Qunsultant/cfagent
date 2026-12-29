@@ -87,10 +87,6 @@ export default defineConfig({
         replacement: configPath("./src/supra/supratap/doors/index.ts"),
       },
       {
-        find: "@supra/tap/commands",
-        replacement: configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
-      },
-      {
         find: "@supra/tap/registry",
         replacement: configPath("./src/supra/supratap/feed/registry.ts"),
       },
@@ -125,6 +121,10 @@ export default defineConfig({
       {
         find: "@supra/flo/client",
         replacement: configPath("./src/supra/supraflo/client.ts"),
+      },
+      {
+        find: "@supra/flo/operations",
+        replacement: configPath("./src/supra/supraflo/operations.ts"),
       },
       {
         find: "@supra/flo",
@@ -1014,7 +1014,6 @@ export default defineConfig({
       "@supra/via/define-operation": configPath("./src/supra/supravia/gateway/defineOperation.ts"),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
-      "@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),
       "@supra/tap/brokers/alpaca": configPath(
         "./src/supra/supratap/adapters/brokers/alpaca/index.ts",
@@ -1026,6 +1025,7 @@ export default defineConfig({
       "@supra/flo/vocabulary": configPath("./src/supra/supraflo/seeds/vocabulary.ts"),
       "@supra/flo/vocabulary-seed": configPath("./src/supra/supraflo/seeds/vocabularySeed.ts"),
       "@supra/flo/client": configPath("./src/supra/supraflo/client.ts"),
+      "@supra/flo/operations": configPath("./src/supra/supraflo/operations.ts"),
       "@supra/flo": configPath("./src/supra/supraflo/index.ts"),
       "@supra/exp/doors": configPath("./src/supra/supraexp/doors/index.ts"),
       "@supra/exp/config": configPath("./src/supra/supraexp/config/navConfigData.ts"),

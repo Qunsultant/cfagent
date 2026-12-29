@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #4363 ([Stage visibility] execution-mode control) — the MCP surface
  * for a job's execution mode.
@@ -23,20 +32,20 @@ export interface SetJobExecutionModeInput {
   };
 }
 
-export class SetJobExecutionModeCommand
-  implements IMcpToolCommand<SetJobExecutionModeInput>
-{
+export class SetJobExecutionModeCommand implements IMcpToolCommand<SetJobExecutionModeInput> {
   readonly name = "set_job_execution_mode";
   readonly description =
     "Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity.";
   readonly zodSchema = z.object({
     jobId: z.string().min(1).describe("The workflow job id"),
-    executionMode: z.object({
-      concurrency: z.enum(["sequential", "parallel"]).optional(),
-      pacing: z.enum(["batch", "online"]).optional(),
-      delivery: z.enum(["sync", "async"]).optional(),
-      shape: z.enum(["monolith", "sharded"]).optional(),
-    }).describe("The axes to set; omitted axes keep the family default"),
+    executionMode: z
+      .object({
+        concurrency: z.enum(["sequential", "parallel"]).optional(),
+        pacing: z.enum(["batch", "online"]).optional(),
+        delivery: z.enum(["sync", "async"]).optional(),
+        shape: z.enum(["monolith", "sharded"]).optional(),
+      })
+      .describe("The axes to set; omitted axes keep the family default"),
   });
 
   async execute(input: SetJobExecutionModeInput, context: McpToolContext) {

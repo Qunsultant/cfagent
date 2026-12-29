@@ -37,10 +37,7 @@ import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
-import {
-  recoverStaleRunningAsyncJobs,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+import { recoverStaleRunningAsyncJobs, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 /** SqlStorage-shaped executor over node:sqlite (rowsWritten surfaced like the DO cursor — same shim as #2358/#2567). */
 function makeSql(db: DatabaseSync) {
@@ -128,9 +125,10 @@ async function seedRow(
 }
 
 function rowStatus(db: DatabaseSync, jobId: string): { status: string; error: string | null } {
-  return db.prepare(
-    "SELECT status, error FROM mas_async_jobs WHERE job_id = ?",
-  ).get(jobId) as { status: string; error: string | null };
+  return db.prepare("SELECT status, error FROM mas_async_jobs WHERE job_id = ?").get(jobId) as {
+    status: string;
+    error: string | null;
+  };
 }
 
 function allRows(db: DatabaseSync): Array<{
@@ -139,9 +137,14 @@ function allRows(db: DatabaseSync): Array<{
   payload_json: string;
   error: string | null;
 }> {
-  return db.prepare(
-    "SELECT job_id, status, payload_json, error FROM mas_async_jobs",
-  ).all() as Array<{ job_id: string; status: string; payload_json: string; error: string | null }>;
+  return db
+    .prepare("SELECT job_id, status, payload_json, error FROM mas_async_jobs")
+    .all() as Array<{
+    job_id: string;
+    status: string;
+    payload_json: string;
+    error: string | null;
+  }>;
 }
 
 const feedRunPayload = () =>
@@ -153,7 +156,10 @@ const feedRunPayload = () =>
   });
 
 const runFeedJobPayload = (extraArgs: Record<string, unknown> = {}) =>
-  JSON.stringify({ toolName: "run_feed_job", arguments: { source: "yahoo", ...extraArgs } });
+  JSON.stringify({
+    toolName: "mcp_flo_run_feed_job",
+    arguments: { source: "yahoo", ...extraArgs },
+  });
 
 describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
   it("a stale HTTP feed-run row is re-armed: original failed as orphaned, new queued row carries the same dispatch", async () => {
@@ -215,7 +221,7 @@ describe("onStart recovery re-arms resumable feed dispatches (#4002)", () => {
     expect(rearmed).toHaveLength(1);
     expect(rearmed[0].status).toBe("queued");
     const payload = JSON.parse(rearmed[0].payload_json) as Record<string, unknown>;
-    expect(payload.toolName).toBe("run_feed_job");
+    expect(payload.toolName).toBe("mcp_flo_run_feed_job");
     expect(payload.retryOf).toBe("job-mcp-feed");
     expect(payload.recoveryRearmOf).toBe("job-mcp-feed");
   });

@@ -30,7 +30,7 @@ import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 import { buildStockScreenWorkflowCommand } from "../src/workflows/screenExecutionBroker";
-import { RunFeedJobCommand } from "@supra/tap/commands";
+import { runFeedJobOperation } from "@supra/flo/operations";
 
 const FIVE = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];
 
@@ -40,7 +40,10 @@ describe("6682-P01 feed spec symbols parameter", () => {
     expect(spec.parameters?.map((p) => p.name)).toContain("symbols");
     const bound = bindJobDefinitionParams(
       spec,
-      { feedJobId: "alpaca-quotes", symbols: ["aapl", " msft ", "AAPL", "nvda", "spy", "qqq"] },
+      {
+        feedJobId: "alpaca-quotes",
+        symbols: ["aapl", " msft ", "AAPL", "nvda", "spy", "qqq"],
+      },
       "owner@example.com",
     );
     expect(bound.symbols).toEqual(FIVE);
@@ -116,16 +119,19 @@ describe("6682-P03 manual screen tickers reach the shard table", () => {
     if (!built.ok) return;
     expect(built.spec.symbols).toEqual(FIVE);
 
-    const command = buildStockScreenWorkflowCommand(built.spec, { userLogin: "owner@example.com" });
+    const command = buildStockScreenWorkflowCommand(built.spec, {
+      userLogin: "owner@example.com",
+    });
     expect(command.shards).toEqual([{ shardId: "symbols", symbols: FIVE }]);
   });
 });
 
-describe("6682-P04 run_feed_job declares the carrier inputs", () => {
+describe("6682-P04 mcp_flo_run_feed_job declares the carrier inputs", () => {
   it("schema carries universe and symbols", async () => {
-    const cmd = new RunFeedJobCommand();
     const props = (
-      zodSchemaToJsonSchema(cmd.zodSchema) as any as { properties: Record<string, unknown> }
+      zodSchemaToJsonSchema(runFeedJobOperation.schema as never) as any as {
+        properties: Record<string, unknown>;
+      }
     ).properties;
     expect(props).toHaveProperty("universe");
     expect(props).toHaveProperty("symbols");
