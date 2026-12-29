@@ -101,4 +101,22 @@ def load_pr_closure_policy(path: str | None = None) -> Dict[str, Any]:
              "enforcement.fail_closed must be true")
     _require(enforcement.get("label_bypasses") == [],
              "enforcement.label_bypasses must be empty (no label bypass)")
+    generated = policy.get("generated") or {}
+    for field in ("path_patterns", "header_markers"):
+        _require(
+            isinstance(generated.get(field), list)
+            and bool(generated[field])
+            and all(isinstance(v, str) and v for v in generated[field]),
+            f"generated.{field} must be a non-empty list of strings",
+        )
+    _require(
+        isinstance(generated.get("header_lines"), int)
+        and generated["header_lines"] > 0,
+        "generated.header_lines must be a positive integer",
+    )
+    _require(
+        isinstance(generated.get("generator_path_pattern"), str)
+        and bool(generated["generator_path_pattern"]),
+        "generated.generator_path_pattern must be a non-empty string",
+    )
     return policy

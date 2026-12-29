@@ -26,6 +26,7 @@ import {
   STOCK_COPILOT_OPERATIONS,
   executeStockCopilotTool,
 } from "../supra/suprares/doors/stockCopilotMcpTools";
+import { SUPRAFLO_OPERATIONS, executeSupraFloTool } from "@supra/flo/operations";
 import {
   SCREENER_OPERATIONS,
   executeScreenerInput,
@@ -170,6 +171,43 @@ export function createPlatformCatalogTurnTools(
           },
         );
         return executeStockCopilotTool(op.name, input, {
+          ...baseContext,
+          principal: { kind: "session", login },
+          actingLogin: () => login,
+        } as unknown as McpToolContext);
+      },
+    });
+  }
+  // Generated SupraFlo JOB operations (#7793): the chat prompt
+  // steers at tool_openaimp_mcp_flo_* — the turn carries them,
+  // dispatched directly to the JOB handler (identity guard +
+  // declared scope gate), never the command registry or the
+  // SupraFlo MCP job wrapper.
+  for (const op of SUPRAFLO_OPERATIONS) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.mcpName}`;
+    tools[key] = tool({
+      description: op.description,
+      inputSchema: op.inputSchema as never,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new BusinessError("FAILURE_MCP_PERMISSION_DENIED", {
+            detail: `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
+            toolName: op.mcpName,
+          });
+        }
+        await authorizeMcpToolCall(
+          baseContext.permissionPort ?? createProductionMcpPermissionPort(),
+          { kind: "session", login },
+          op.mcpName,
+          {
+            sessionId: baseContext.sessionId,
+            audit: baseContext.audit,
+            decisionSink:
+              baseContext.permissionDecisionSink ?? createObservabilitySink(baseContext.env),
+          },
+        );
+        return executeSupraFloTool(op.mcpName, input ?? {}, {
           ...baseContext,
           principal: { kind: "session", login },
           actingLogin: () => login,

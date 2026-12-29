@@ -35,9 +35,14 @@ import { createStructuredLogger } from "../../../observability/structuredLogger"
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createOtelMetrics } from "../../../observability/otelMetricsProvider";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";
-import { resourceSlackPost, runResourceCapAlert, runResourceComparison, runResourceRollup } from "../../../agents/resourceGoals";
+import {
+  resourceSlackPost,
+  runResourceCapAlert,
+  runResourceComparison,
+  runResourceRollup,
+} from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "@supra/pub";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
@@ -53,10 +58,7 @@ import {
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
 import { huntPlatformContextFor } from "@supra/res/doors";
-import {
-  createD1IndexListDb,
-  D1IndexListStore,
-} from "../../../data/d1IndexListAdapter";
+import { createD1IndexListDb, D1IndexListStore } from "../../../data/d1IndexListAdapter";
 import {
   createIndexListRefreshExecutor,
   fetchWikipediaIndexHtml,
@@ -70,18 +72,11 @@ import {
 } from "../../../trading";
 import { fetchAllUsStockListings } from "@supra/tap";
 
-import {
-  createLifecycleAdapter,
-  ensureLifecycleSchema,
-} from "../../../data/createLifecyclePorts";
+import { createLifecycleAdapter, ensureLifecycleSchema } from "../../../data/createLifecyclePorts";
 import { digestDayKey } from "../../../data/lifecyclePorts";
 import { readReports } from "../../../data/createAuditReportPorts";
 import { createDigestContentProvider } from "@supra/pub";
-import {
-  createLifecycleEmailSender,
-  resolveLifecycleEmailTier,
-  sendDueDigests,
-} from "@supra/pub";
+import { createLifecycleEmailSender, resolveLifecycleEmailTier, sendDueDigests } from "@supra/pub";
 import {
   REPORTS_BACKFILL_FAILED_CODE,
   runCanonicalIndexBackfillAll,
@@ -106,10 +101,7 @@ export const DISCRETE_JOB_IDS = [
 export type DiscreteJobId = (typeof DISCRETE_JOB_IDS)[number];
 
 export function isDiscreteJobId(value: unknown): value is DiscreteJobId {
-  return (
-    typeof value === "string" &&
-    (DISCRETE_JOB_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (DISCRETE_JOB_IDS as readonly string[]).includes(value);
 }
 
 /** Params a discrete-job dispatch carries (workflow params are JSON). */
@@ -217,8 +209,7 @@ export async function executeOpportunityHuntJob(
         error: message,
       });
     } catch (recordErr) {
-      const recordMessage =
-        recordErr instanceof Error ? recordErr.message : String(recordErr);
+      const recordMessage = recordErr instanceof Error ? recordErr.message : String(recordErr);
       logger.error(
         "opportunity_hunt.record_failed",
         { trigger: triggeredBy, error: recordMessage },
@@ -235,8 +226,7 @@ export async function executeOpportunityHuntJob(
   try {
     await recordRun({ result, bars });
   } catch (recordErr) {
-    const recordMessage =
-      recordErr instanceof Error ? recordErr.message : String(recordErr);
+    const recordMessage = recordErr instanceof Error ? recordErr.message : String(recordErr);
     throw new Error(`opportunity_hunt_record_failed: ${recordMessage}`);
   }
   return {
@@ -275,17 +265,13 @@ export async function executeIndexRefreshJob(
     wikipedia: createWikipediaIndexMembershipAdapter(fetchWikipediaIndexHtml),
     holdings: {
       getMembers: async () => {
-        throw new Error(
-          "holdings fetcher not bound — the Wikipedia refresh path never calls it",
-        );
+        throw new Error("holdings fetcher not bound — the Wikipedia refresh path never calls it");
       },
     },
     // #5956 — the listings-derived adapter (tech / etf / lev_etf): bound
     // for real, never a stub — the service carries it, the Wikipedia
     // operation never calls it.
-    listings: createListingsDerivedIndexMembershipAdapter(
-      fetchAllUsStockListings,
-    ),
+    listings: createListingsDerivedIndexMembershipAdapter(fetchAllUsStockListings),
   });
   const result: IndexListJobResult = await createIndexListRefreshExecutor({
     store: new D1IndexListStore(createD1IndexListDb(db as D1Database)),
@@ -346,7 +332,9 @@ export async function executeLifecycleDigestJob(
   }
   const sender = createLifecycleEmailSender(env);
   if (!sender) {
-    throw new Error("lifecycle_digest_sender_unbound: Digest pass unavailable: no email transport configured.");
+    throw new Error(
+      "lifecycle_digest_sender_unbound: Digest pass unavailable: no email transport configured.",
+    );
   }
   const itemsByUser = params.itemsByUser ?? {};
   // Issue #2981: the tick's itemsProvider. An operator/system caller may
@@ -506,11 +494,8 @@ export async function executeReportsIndexBackfillJob(
       detail: ranAt,
     };
   } catch (err) {
-    const fromErr = sanitizeScheduledJobErrorCode(
-      (err as { code?: unknown } | null)?.code,
-    );
-    const code =
-      fromErr !== "unknown" ? fromErr : REPORTS_BACKFILL_FAILED_CODE;
+    const fromErr = sanitizeScheduledJobErrorCode((err as { code?: unknown } | null)?.code);
+    const code = fromErr !== "unknown" ? fromErr : REPORTS_BACKFILL_FAILED_CODE;
     await foldReportsBackfillRunOutcome(env, {
       ranAt,
       status: "failed",
@@ -595,9 +580,7 @@ export async function executeResourceCapAlertJob(
     env: env as unknown as SlackDeliveryEnv,
   });
   if (result.undelivered.length > 0) {
-    const detail = result.undelivered
-      .map((u) => `${u.budget}: ${u.error}`)
-      .join("; ");
+    const detail = result.undelivered.map((u) => `${u.budget}: ${u.error}`).join("; ");
     return {
       job: "resource.cap_alert",
       outcome: "skipped",
@@ -606,9 +589,7 @@ export async function executeResourceCapAlertJob(
       error: detail,
     };
   }
-  const undeliverable = [...result.noDestination, ...result.tierNoDestination].map(
-    (n) => n.budget,
-  );
+  const undeliverable = [...result.noDestination, ...result.tierNoDestination].map((n) => n.budget);
   return {
     job: "resource.cap_alert",
     outcome: "success",

@@ -32,6 +32,7 @@ import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
 import { registerV2SupraTikRoutes } from "./routes/supratikRoutes";
 import { registerV2SupraTapRoutes } from "./routes/supratapRoutes";
 import { registerV2SupraPayRoutes } from "@supra/pay";
+import { registerV2SupraFloOperationRoutes } from "@supra/flo/operations";
 import { registerV2SupraDocRoutes } from "@supra/doc";
 import { registerV2SupraSocRoutes } from "@supra/soc";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
@@ -85,6 +86,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraTikRoutes(app);
   registerV2SupraTapRoutes(app);
   registerV2SupraPayRoutes(app, V2ErrorSchema);
+  registerV2SupraFloOperationRoutes(app, V2ErrorSchema);
   registerV2SupraSocRoutes(app, V2ErrorSchema);
   registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
@@ -119,7 +121,9 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
       responses: {
         200: {
           description: "Unified MCP server, tool, resource, and prompt catalog",
-          content: { "application/json": { schema: V2McpCatalogResponseSchema } },
+          content: {
+            "application/json": { schema: V2McpCatalogResponseSchema },
+          },
         },
         401: {
           description: "Authentication required",
@@ -130,7 +134,11 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
     async (c) => {
       if (!c.get("caller")) {
         return c.json(
-          { ok: false as const, code: "unauthenticated", error: "Authentication required." },
+          {
+            ok: false as const,
+            code: "unauthenticated",
+            error: "Authentication required.",
+          },
           401,
         );
       }

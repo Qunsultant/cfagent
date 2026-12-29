@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #3538 (Pipeline J5) — the generate-job copilot commands:
  * the General Copilot tools (and, through the one catalog, the
@@ -33,15 +42,13 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The generate job's source or name: a qualified source + universe (\"yahoo nasdaq100 generate\", \"sp100 generate\"), \"generate\" plus a single-job source (\"generate alpaca\", \"generate etrade\", \"generate public\"), or an exact generate job id (e.g. yahoo-quotes-enrich-analyze-generate).",
+    'The generate job\'s source or name: a qualified source + universe ("yahoo nasdaq100 generate", "sp100 generate"), "generate" plus a single-job source ("generate alpaca", "generate etrade", "generate public"), or an exact generate job id (e.g. yahoo-quotes-enrich-analyze-generate).',
 } as const;
 
-export class RunGenerateJobCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class RunGenerateJobCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "run_generate_job";
   readonly description =
-    "Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source \"yahoo nasdaq100 generate\" generates from the Yahoo Nasdaq-100 analyzed copy; \"sp100 generate\", \"generate alpaca\", \"generate etrade\", \"generate public\" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity.";
+    'Run a data-provider generate job now through the job pipeline (the ScheduledAgent host\'s control plane) and return its settled outcome plus its status. The run reads the analyze job\'s persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report\'s canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source "yahoo nasdaq100 generate" generates from the Yahoo Nasdaq-100 analyzed copy; "sp100 generate", "generate alpaca", "generate etrade", "generate public" run those copies\' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn\'s acting identity.';
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Generate job source or name"),
   });
@@ -59,9 +66,7 @@ export class RunGenerateJobCommand
   }
 }
 
-export class GetGenerateJobStatusCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class GetGenerateJobStatusCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "get_generate_job_status";
   readonly description =
     "Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
@@ -98,17 +103,16 @@ export class ListGenerateJobsCommand implements IMcpToolCommand<{}> {
   }
 }
 
-export class ManageGenerateJobCommand
-  implements IMcpToolCommand<{ source: string; action: GenerateJobManagementAction }>
-{
+export class ManageGenerateJobCommand implements IMcpToolCommand<{
+  source: string;
+  action: GenerateJobManagementAction;
+}> {
   readonly name = "manage_generate_job";
   readonly description =
     "Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Generate job source or name"),
-    action: z
-      .enum(["pause", "resume", "cancel", "retry"])
-      .describe("The management operation"),
+    action: z.enum(["pause", "resume", "cancel", "retry"]).describe("The management operation"),
   });
 
   async execute(

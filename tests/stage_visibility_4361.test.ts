@@ -22,15 +22,9 @@ import { fileURLToPath } from "node:url";
 import type { JobDefinition, JobInstanceRecord } from "../src/data/jobPipelinePorts";
 import type { JobStageView, JobStatusView } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { JobRunRecord } from "../src/data/jobRunRecordPorts";
-import {
-  buildJobStatusReport,
-  resolveSubJob,
-} from "../src/supra/supraflo/core/jobStageStatus";
+import { buildJobStatusReport, resolveSubJob } from "../src/supra/supraflo/core/jobStageStatus";
 import { handleJobStatusRoutes, jobStatusPayload } from "../src/server/routes/handlers/jobStatus";
-import {
-  GetJobStageStatusCommand,
-  GetJobStatusCommand,
-} from "../src/mcps/openaimp/jobStatusCommands";
+import { getJobStageStatusOperation, getJobStatusOperation } from "@supra/flo/operations";
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -152,7 +146,11 @@ describe("4361-P01 the report carries the job and its sub-jobs", () => {
       ...s,
       endedAt: null,
       durationMs: null,
-      units: s.units.map((u) => ({ ...u, status: "running" as const, endedAt: undefined })),
+      units: s.units.map((u) => ({
+        ...u,
+        status: "running" as const,
+        endedAt: undefined,
+      })),
     }));
     const report = buildJobStatusReport("screen-4361", {
       ...running,
@@ -186,7 +184,14 @@ describe("4361-P02 sub-job addressing", () => {
 
 describe("4361-P03 the whole-job endpoint", () => {
   it("returns the roll-up", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/status"), new URL("https://x/api/jobs/screen-4361/status"), "/api/jobs/screen-4361/status");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => view() },
+      new Request("https://x/api/jobs/screen-4361/status"),
+      new URL("https://x/api/jobs/screen-4361/status"),
+      "/api/jobs/screen-4361/status",
+    );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.jobId).toBe("screen-4361");
@@ -196,31 +201,59 @@ describe("4361-P03 the whole-job endpoint", () => {
   });
 
   it("refuses an unknown job by name", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => null }, new Request("https://x/api/jobs/nope/status"), new URL("https://x/api/jobs/nope/status"), "/api/jobs/nope/status");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => null },
+      new Request("https://x/api/jobs/nope/status"),
+      new URL("https://x/api/jobs/nope/status"),
+      "/api/jobs/nope/status",
+    );
     expect(res!.status).toBe(404);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("nope");
   });
 
   it("reports a door outage as 503, never as not-found", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, {
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      {
         readJobStatus: async () => {
           throw new Error("ScheduledAgent door is unavailable");
         },
-      }, new Request("https://x/api/jobs/screen-4361/status"), new URL("https://x/api/jobs/screen-4361/status"), "/api/jobs/screen-4361/status");
+      },
+      new Request("https://x/api/jobs/screen-4361/status"),
+      new URL("https://x/api/jobs/screen-4361/status"),
+      "/api/jobs/screen-4361/status",
+    );
     expect(res!.status).toBe(503);
     expect(((await res!.json()) as any).error).toContain("unavailable");
   });
 
   it("ignores paths that are not status reads", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => null }, new Request("https://x/api/jobs/00000000-0000-4000-8000-000000000000"), new URL("https://x/api/jobs/00000000-0000-4000-8000-000000000000"), "/api/jobs/00000000-0000-4000-8000-000000000000");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => null },
+      new Request("https://x/api/jobs/00000000-0000-4000-8000-000000000000"),
+      new URL("https://x/api/jobs/00000000-0000-4000-8000-000000000000"),
+      "/api/jobs/00000000-0000-4000-8000-000000000000",
+    );
     expect(res).toBeNull();
   });
 });
 
 describe("4361-P04 the single-sub-job endpoint", () => {
   it("returns one stage", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/feed"), new URL("https://x/api/jobs/screen-4361/stages/feed"), "/api/jobs/screen-4361/stages/feed");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => view() },
+      new Request("https://x/api/jobs/screen-4361/stages/feed"),
+      new URL("https://x/api/jobs/screen-4361/stages/feed"),
+      "/api/jobs/screen-4361/stages/feed",
+    );
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.jobId).toBe("screen-4361");
@@ -230,7 +263,14 @@ describe("4361-P04 the single-sub-job endpoint", () => {
   });
 
   it("refuses an unknown stage with the stages that exist", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/publish"), new URL("https://x/api/jobs/screen-4361/stages/publish"), "/api/jobs/screen-4361/stages/publish");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => view() },
+      new Request("https://x/api/jobs/screen-4361/stages/publish"),
+      new URL("https://x/api/jobs/screen-4361/stages/publish"),
+      "/api/jobs/screen-4361/stages/publish",
+    );
     expect(res!.status).toBe(404);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("publish");
@@ -238,7 +278,14 @@ describe("4361-P04 the single-sub-job endpoint", () => {
   });
 
   it("decodes a stage id that carries a colon", async () => {
-    const res = await handleJobStatusRoutes(undefined, undefined, { readJobStatus: async () => view() }, new Request("https://x/api/jobs/screen-4361/stages/job%3Aroot"), new URL("https://x/api/jobs/screen-4361/stages/job%3Aroot"), "/api/jobs/screen-4361/stages/job%3Aroot");
+    const res = await handleJobStatusRoutes(
+      undefined,
+      undefined,
+      { readJobStatus: async () => view() },
+      new Request("https://x/api/jobs/screen-4361/stages/job%3Aroot"),
+      new URL("https://x/api/jobs/screen-4361/stages/job%3Aroot"),
+      "/api/jobs/screen-4361/stages/job%3Aroot",
+    );
     expect(res!.status).toBe(200);
     expect(((await res!.json()) as any).stageId).toBe("job:root");
   });
@@ -247,9 +294,9 @@ describe("4361-P04 the single-sub-job endpoint", () => {
 describe("4361-P05 the MCP mirror", () => {
   it("returns the same payload as REST from the same source", async () => {
     const context = { env: fakeEnv(view()) } as any;
-    const job = await new GetJobStatusCommand().execute({ jobId: "screen-4361" }, context);
+    const job = await getJobStatusOperation.run({ jobId: "screen-4361" }, context);
     expect(job).toEqual(jobStatusPayload(buildJobStatusReport("screen-4361", view())));
-    const stage = await new GetJobStageStatusCommand().execute(
+    const stage = await getJobStageStatusOperation.run(
       { jobId: "screen-4361", stageId: "feed" },
       context,
     );
@@ -259,29 +306,38 @@ describe("4361-P05 the MCP mirror", () => {
 
   it("refuses an unknown job and an unknown stage by name", async () => {
     const missing = { env: fakeEnv(null) } as any;
-    await expect(new GetJobStatusCommand().execute({ jobId: "nope" }, missing)).rejects.toThrow(
+    await expect(getJobStatusOperation.run({ jobId: "nope" }, missing)).rejects.toThrow(
       /No job with id "nope"/,
     );
     const found = { env: fakeEnv(view()) } as any;
     await expect(
-      new GetJobStageStatusCommand().execute({ jobId: "screen-4361", stageId: "publish" }, found),
+      getJobStageStatusOperation.run({ jobId: "screen-4361", stageId: "publish" }, found),
     ).rejects.toThrow(/publish/);
   });
 
   it("is registered, synchronous and permission-gated; get_async_job is untouched", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const root = join(here, "..");
+    // #7793: generated SupraFlo definitions, no platform command.
+    const ops = readFileSync(join(root, "src/supra/supraflo/operations.ts"), "utf8");
+    expect(ops).toContain("getJobStatusOperation");
+    expect(ops).toContain("getJobStageStatusOperation");
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
-    expect(commands).toContain("new GetJobStatusCommand()");
-    expect(commands).toContain("new GetJobStageStatusCommand()");
-    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
-    expect(perms).toContain("get_job_status: \"mcp:read\"");
-    expect(perms).toContain("get_job_stage_status: \"mcp:read\"");
+    expect(commands).not.toContain("GetJobStatusCommand");
+    const perms = readFileSync(
+      join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
+      "utf8",
+    );
+    expect(perms).toContain('mcp_flo_get_job_status: "mcp:read"');
+    expect(perms).toContain('mcp_flo_get_job_stage_status: "mcp:read"');
     const modes = readFileSync(join(root, "src/supra/supraflo/core/asyncJobModes.ts"), "utf8");
-    expect(modes).toContain("\"get_job_status\"");
-    expect(modes).toContain("\"get_job_stage_status\"");
-    // get_async_job keeps its verbatim passthrough shape (the issue's regression rule).
-    const legacy = commands.slice(commands.indexOf("class GetAsyncJobCommand"));
-    expect(legacy.slice(0, 1500)).toContain("return job;");
+    expect(modes).toContain('"mcp_flo_get_job_status"');
+    expect(modes).toContain('"mcp_flo_get_job_stage_status"');
+    // mcp_flo_get_async_job keeps its verbatim passthrough shape.
+    const legacy = readFileSync(
+      join(root, "src/supra/supraflo/core/jobOperations/asyncJobs.ts"),
+      "utf8",
+    );
+    expect(legacy).toContain("return job;");
   });
 });

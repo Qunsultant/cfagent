@@ -50,10 +50,10 @@ exports/registry-live entries are removed in the same change.
 Legacy batch #8142: live code under a deprecated name cuts over to its canonical home first (body unchanged, importers rewired, parity by construction), then the deprecated copy archives path-mirrored with superseded-by marker and §10 record; pin ratchets 20 -> 0, never weakened.
 
 DO4 remainder design (#8389): ResearchAgent latest/history are
-derived on read from D1 research_runs.report_json filtered by
+derived on read from D1 research*runs.report_json filtered by
 user_login (newest first, history capped 20, summary shape
 unchanged); persistRun writes only the D1 row. Orchestrator chat
-history migrates to D1 mas_* (not abandoned), sub-agent root
+history migrates to D1 mas*\* (not abandoned), sub-agent root
 resolves via Worker explicit routes/SupraReg, Trading cutover
 requires draft->approve->settle proof, Scheduled/Orchestrator
 alarms wait on #7605 SupraTik due-dispatch. No class unbinds
@@ -116,3 +116,17 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants` (#7793); the legacy `manage_tenants` name is retired from the synchronous classification.
+
+## JOB operation definitions (#7793, PR #8027)
+
+Design: service handlers live in `core/jobOperations/` as plain descriptors
+(operation remainder, scope, execution mode, Zod schema, handler); only
+`operations.ts` calls `defineOperation`, so canonical API/MCP naming,
+permission, audit event, and source attribution exist in exactly one place
+and the generator's parity proof covers both surfaces. The definitions
+entry is server-only (`@supra/flo/operations`, never the client-safe
+barrel) because handlers reach the mesh-door graph. Execution mode is
+declared per operation: run/trigger operations execute through SupraFlo,
+reads and controls synchronously; registration passes no queue port, so
+declared mode never double-queues. Gateway limits stay config-owned
+defaults rather than per-operation literals.

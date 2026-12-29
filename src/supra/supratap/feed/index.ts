@@ -4,7 +4,7 @@
  * alias; no deep imports (SW-45).
  *
  * One home: src/supra/supratap/feed/ — catalog/, pipeline/, config/,
- * ports/ + adapters/, commands/. The REST handler
+ * ports/ + adapters/. The REST handler
  * (src/server/routes/handlers/dataProviders.ts) stays where it is: it serves
  * every pipeline family's provider views, not feed alone, so it is an
  * outside consumer importing feed through this barrel, not feed code.
@@ -12,16 +12,10 @@
  * Runtime boundary: this barrel is client-safe — the browser build (vite)
  * reaches it through the trading boundary (screenerPipeline →
  * dataProviders/lifecycle), so it exports only modules whose transitive
- * graph resolves in a browser. The two server-only entries are NOT
- * re-exported here and have their own aliases: the MCP commands
- * (@supra/tap/commands) pull the orchestrator door graph
- * (meshDoors → trading-agent → thinkAdapter → @cloudflare/think), whose
- * `cloudflare:workers` import has no browser resolver — re-exporting them
- * here broke `npm run build` (proven: build fails with the commands or the
- * registry in this barrel, passes without both). The registry
- * (@supra/tap/registry) binds the commands namespace, so it is server-only
- * too. Server code imports commands/registry through those aliases; the
- * barrel stays the one surface every other consumer uses.
+ * graph resolves in a browser. The registry (@supra/tap/registry)
+ * is server-only and NOT re-exported here. Feed JOB operations
+ * retired as commands (#7793): they are generated SupraFlo
+ * definitions (src/supra/supraflo/operations.ts).
  */
 export * from "./catalog/feedJobCodes";
 export * from "./catalog/feedPipelineJobs";

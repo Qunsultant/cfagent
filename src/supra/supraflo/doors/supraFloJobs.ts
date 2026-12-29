@@ -13,11 +13,8 @@ import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts
 import { createDrizzleD1Db } from "../../../data/d1QueryLogger";
 import { jobRunRecords, masRunAliases, masRuns } from "../../../data/drizzleSchema";
 import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
-import {
-  normalizeJobRunTrigger,
-  type JobRunRecord,
-} from "../../../data/jobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { normalizeJobRunTrigger, type JobRunRecord } from "../../../data/jobRunRecordPorts";
+import { resolveIaaaTenant } from "../adapters/gateway";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import {
   DISCRETE_JOB_IDS,
@@ -37,7 +34,13 @@ function safeParseId(id: string) {
 
 export interface WorkflowHandleLike {
   create?: (opts: { id?: string; params?: Record<string, unknown> }) => Promise<{ id?: string }>;
-  get?: (id: string) => Promise<{ status?: () => Promise<{ status?: string; output?: unknown; error?: unknown }> }>;
+  get?: (id: string) => Promise<{
+    status?: () => Promise<{
+      status?: string;
+      output?: unknown;
+      error?: unknown;
+    }>;
+  }>;
 }
 
 export interface SubmitSupraFloJobInput {
@@ -132,7 +135,8 @@ export async function submitSupraFloJob(
   }
   const runId = newRunId();
   const trigger = normalizeJobRunTrigger(input.trigger);
-  const wf = (input.env as unknown as { DISCRETE_JOB_WORKFLOW?: WorkflowHandleLike })?.DISCRETE_JOB_WORKFLOW;
+  const wf = (input.env as unknown as { DISCRETE_JOB_WORKFLOW?: WorkflowHandleLike })
+    ?.DISCRETE_JOB_WORKFLOW;
 
   if (wf && typeof wf.create === "function") {
     const created = await wf.create({
@@ -171,7 +175,9 @@ export async function submitSupraFloJob(
   const runAdapter = createJobRunRecordAdapter(input.env);
   if (runAdapter) {
     const tenantId = resolveIaaaTenant(input.env);
-    const platformId = resolvePlatformId((input.env as unknown as { PLATFORM_ID?: string })?.PLATFORM_ID);
+    const platformId = resolvePlatformId(
+      (input.env as unknown as { PLATFORM_ID?: string })?.PLATFORM_ID,
+    );
     await runAdapter.record({
       system: "job-pipeline",
       jobId: input.job,
@@ -232,11 +238,13 @@ export async function listSupraFloJobs(params: {
 }
 
 /** Look up a SupraFlo run by `runId` (matching `workflowId`, `asyncJobId`, or latest `jobId`). */
-export async function getSupraFloJobStatus(params: {
-  env: Env;
-  runId: string;
-}): Promise<{ found: boolean; job: SupraFloJobView | null; workflowStatus?: string | null }> {
-  const wf = (params.env as unknown as { DISCRETE_JOB_WORKFLOW?: WorkflowHandleLike })?.DISCRETE_JOB_WORKFLOW;
+export async function getSupraFloJobStatus(params: { env: Env; runId: string }): Promise<{
+  found: boolean;
+  job: SupraFloJobView | null;
+  workflowStatus?: string | null;
+}> {
+  const wf = (params.env as unknown as { DISCRETE_JOB_WORKFLOW?: WorkflowHandleLike })
+    ?.DISCRETE_JOB_WORKFLOW;
   let workflowStatus: string | null = null;
   if (wf && typeof wf.get === "function") {
     try {
@@ -259,9 +267,7 @@ export async function getSupraFloJobStatus(params: {
   const recent = await adapter.listRecent(getV2FoundationConfig().maxJobsLimit);
   const match = recent.find(
     (r) =>
-      r.workflowId === params.runId ||
-      r.asyncJobId === params.runId ||
-      r.jobId === params.runId,
+      r.workflowId === params.runId || r.asyncJobId === params.runId || r.jobId === params.runId,
   );
   return {
     found: Boolean(match) || workflowStatus !== null,
@@ -422,7 +428,9 @@ export async function submitSupraFloMcpJob(input: {
   const createdAtMs = nextMcpMonotonicMs();
   const startedIso = new Date(createdAtMs).toISOString();
   const tenantId = input.tenantId ?? resolveIaaaTenant(input.env);
-  const platformId = resolvePlatformId((input.env as unknown as { PLATFORM_ID?: string })?.PLATFORM_ID);
+  const platformId = resolvePlatformId(
+    (input.env as unknown as { PLATFORM_ID?: string })?.PLATFORM_ID,
+  );
 
   await recordRunInMasRuns({
     env: input.env,
@@ -606,7 +614,10 @@ export async function listSupraFloMcpJobs(
     ) {
       byJobId.set(rec.id, rec);
     }
-    if (byJobId.size >= (params.limit ?? 20) && (prev?.status === "completed" || prev?.status === "failed")) {
+    if (
+      byJobId.size >= (params.limit ?? 20) &&
+      (prev?.status === "completed" || prev?.status === "failed")
+    ) {
       continue;
     }
   }

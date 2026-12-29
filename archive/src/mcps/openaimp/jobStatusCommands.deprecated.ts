@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #4361 ([Stage visibility] chat stage read) — the MCP mirror of the
  * two job-status endpoints.
@@ -32,7 +41,12 @@ export class GetJobStatusCommand implements IMcpToolCommand<{ jobId: string }> {
   readonly name = "get_job_status";
   readonly description =
     "Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs.";
-  readonly zodSchema = z.object({ jobId: z.string().min(1) .describe("The job id (for a chat screen: the job id the run reported)")});
+  readonly zodSchema = z.object({
+    jobId: z
+      .string()
+      .min(1)
+      .describe("The job id (for a chat screen: the job id the run reported)"),
+  });
 
   async execute(input: { jobId: string }, context: McpToolContext) {
     const report = await readReport(context, input.jobId);
@@ -40,13 +54,22 @@ export class GetJobStatusCommand implements IMcpToolCommand<{ jobId: string }> {
   }
 }
 
-export class GetJobStageStatusCommand
-  implements IMcpToolCommand<{ jobId: string; stageId: string }>
-{
+export class GetJobStageStatusCommand implements IMcpToolCommand<{
+  jobId: string;
+  stageId: string;
+}> {
   readonly name = "get_job_stage_status";
   readonly description =
     "Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units.";
-  readonly zodSchema = z.object({ jobId: z.string().min(1).describe("The job id the stage belongs to"), stageId: z.string().min(1) .describe("The stage address: the stage id (job:root), the stage kind (feed), or the node path")});
+  readonly zodSchema = z.object({
+    jobId: z.string().min(1).describe("The job id the stage belongs to"),
+    stageId: z
+      .string()
+      .min(1)
+      .describe(
+        "The stage address: the stage id (job:root), the stage kind (feed), or the node path",
+      ),
+  });
 
   async execute(input: { jobId: string; stageId: string }, context: McpToolContext) {
     const report = await readReport(context, input.jobId);

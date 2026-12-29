@@ -1,3 +1,12 @@
+// superseded-by: src/supra/supraflo/operations.ts
+/**
+ * @deprecated Superseded by the SupraFlo one-definition JOB
+ * operations (src/supra/supraflo/operations.ts, #7793): the JOB
+ * operations are generated api_flo_<operation> /
+ * mcp_flo_<operation> through the one Hono gateway — no
+ * platform command remains. Archived path-mirrored with
+ * content preserved (gitops §22).
+ */
 /**
  * Issue #3537 (Pipeline J4) — the analyze-job copilot commands:
  * the General Copilot tools (and, through the one catalog, the
@@ -32,15 +41,13 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The analyze job's source or name: a qualified source + universe (\"yahoo nasdaq100 analyze\", \"sp100 analyze\"), \"analyze\" plus a single-job source (\"analyze alpaca\", \"analyze etrade\", \"analyze public\"), or an exact analyze job id (e.g. yahoo-quotes-enrich-analyze).",
+    'The analyze job\'s source or name: a qualified source + universe ("yahoo nasdaq100 analyze", "sp100 analyze"), "analyze" plus a single-job source ("analyze alpaca", "analyze etrade", "analyze public"), or an exact analyze job id (e.g. yahoo-quotes-enrich-analyze).',
 } as const;
 
-export class RunAnalyzeJobCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class RunAnalyzeJobCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "run_analyze_job";
   readonly description =
-    "Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the enrich job's persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source \"yahoo nasdaq100 analyze\" analyzes the Yahoo Nasdaq-100 enriched copy; \"sp100 analyze\", \"analyze alpaca\", \"analyze etrade\", \"analyze public\" run those copies' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn's acting identity.";
+    'Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host\'s control plane) and return its settled outcome plus its status. The run reads the enrich job\'s persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source "yahoo nasdaq100 analyze" analyzes the Yahoo Nasdaq-100 enriched copy; "sp100 analyze", "analyze alpaca", "analyze etrade", "analyze public" run those copies\' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn\'s acting identity.';
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Analyze job source or name"),
   });
@@ -58,9 +65,7 @@ export class RunAnalyzeJobCommand
   }
 }
 
-export class GetAnalyzeJobStatusCommand
-  implements IMcpToolCommand<{ source: string }>
-{
+export class GetAnalyzeJobStatusCommand implements IMcpToolCommand<{ source: string }> {
   readonly name = "get_analyze_job_status";
   readonly description =
     "Report one analyze job's status: the pipeline state, the last run's outcome, rows persisted in the analyzed copy, data freshness (age + stale label), the lineage of the analyzed copy (which enrich run it derives from), the analyzed copy's universe summary, recent run history, and the next scheduled run. An analyze job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity.";
@@ -97,17 +102,16 @@ export class ListAnalyzeJobsCommand implements IMcpToolCommand<{}> {
   }
 }
 
-export class ManageAnalyzeJobCommand
-  implements IMcpToolCommand<{ source: string; action: AnalyzeJobManagementAction }>
-{
+export class ManageAnalyzeJobCommand implements IMcpToolCommand<{
+  source: string;
+  action: AnalyzeJobManagementAction;
+}> {
   readonly name = "manage_analyze_job";
   readonly description =
     "Apply one management operation to an analyze job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Analyze job source or name"),
-    action: z
-      .enum(["pause", "resume", "cancel", "retry"])
-      .describe("The management operation"),
+    action: z.enum(["pause", "resume", "cancel", "retry"]).describe("The management operation"),
   });
 
   async execute(

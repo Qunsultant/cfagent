@@ -16,7 +16,7 @@ import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
 } from "../src/agents/orchestrator/meshDoors";
-import { feedJobDispatchBridgeFromContext } from "@supra/tap/commands";
+import { feedJobDispatchBridgeFromContext } from "@supra/flo/operations";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
@@ -109,15 +109,17 @@ describe("6722 attachFeedJobDispatch", () => {
     const doorStartedAt = "2026-11-28T11:58:00.000Z";
     const joined = await attachFeedJobDispatch(
       {},
-      view({ pipeline: {
-        state: "idle",
-        currentRunId: "run-1",
-        runStartedAt: doorStartedAt,
-        lastRunStatus: null,
-        lastRunAt: null,
-        lastError: null,
-        stages: [],
-      } }),
+      view({
+        pipeline: {
+          state: "idle",
+          currentRunId: "run-1",
+          runStartedAt: doorStartedAt,
+          lastRunStatus: null,
+          lastRunAt: null,
+          lastError: null,
+          stages: [],
+        },
+      }),
       bridge([dispatchRow()]),
       NOW_45M,
     );
@@ -127,15 +129,17 @@ describe("6722 attachFeedJobDispatch", () => {
   it("already-running pipeline keeps its state and gains the flag", async () => {
     const joined = await attachFeedJobDispatch(
       {},
-      view({ pipeline: {
-        state: "running",
-        currentRunId: "run-1",
-        runStartedAt: STARTED_AT,
-        lastRunStatus: null,
-        lastRunAt: null,
-        lastError: null,
-        stages: [],
-      } }),
+      view({
+        pipeline: {
+          state: "running",
+          currentRunId: "run-1",
+          runStartedAt: STARTED_AT,
+          lastRunStatus: null,
+          lastRunAt: null,
+          lastError: null,
+          stages: [],
+        },
+      }),
       bridge([dispatchRow()]),
       NOW_45M,
     );
@@ -146,15 +150,17 @@ describe("6722 attachFeedJobDispatch", () => {
   it("terminal pipeline state is the pipeline's own verdict — no override, no flag", async () => {
     const joined = await attachFeedJobDispatch(
       {},
-      view({ pipeline: {
-        state: "completed",
-        currentRunId: "run-1",
-        runStartedAt: STARTED_AT,
-        lastRunStatus: "completed",
-        lastRunAt: STARTED_AT,
-        lastError: null,
-        stages: [],
-      } }),
+      view({
+        pipeline: {
+          state: "completed",
+          currentRunId: "run-1",
+          runStartedAt: STARTED_AT,
+          lastRunStatus: "completed",
+          lastRunAt: STARTED_AT,
+          lastError: null,
+          stages: [],
+        },
+      }),
       bridge([dispatchRow()]),
       NOW_45M,
     );
@@ -166,7 +172,7 @@ describe("6722 attachFeedJobDispatch", () => {
     const row = dispatchRow({
       capability: "mcp.tool",
       payload_json: JSON.stringify({
-        toolName: "run_feed_job",
+        toolName: "mcp_flo_run_feed_job",
         arguments: { source: JOB_ID },
       }),
     });
@@ -189,7 +195,10 @@ describe("6722 attachFeedJobDispatch", () => {
   it("non-dispatch row → view unchanged", async () => {
     const row = dispatchRow({
       capability: "http.request",
-      payload_json: JSON.stringify({ method: "GET", pathAndQuery: "/data-providers/yahoo" }),
+      payload_json: JSON.stringify({
+        method: "GET",
+        pathAndQuery: "/data-providers/yahoo",
+      }),
     });
     const input = view();
     expect(await attachFeedJobDispatch({}, input, bridge([row]), NOW_45M)).toEqual(input);
@@ -235,10 +244,17 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
 
   it("no AGENT_DB binding or session id → undefined (reads unjoined)", async () => {
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as McpToolContext),
+      feedJobDispatchBridgeFromContext({
+        env: {},
+        storage: {},
+        sessionId: SESSION_ID,
+      } as unknown as McpToolContext),
     ).toBe(undefined);
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as McpToolContext),
+      feedJobDispatchBridgeFromContext({
+        env: {},
+        storage: { sql: {} },
+      } as unknown as McpToolContext),
     ).toBe(undefined);
   });
 });

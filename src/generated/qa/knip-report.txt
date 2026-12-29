@@ -350,6 +350,7 @@ src/client/stockCopilotApi.ts: setStockCopilotChannels
 src/client/tenantProviders.ts: TENANT_PROVIDERS_ENDPOINT, currentDataProviderLabel
 src/client/theme.ts: persistTheme
 src/client/typography.ts: persistTypography
+src/client/v2/operationClient.generated.ts: apiDocGenerateReportAsset, apiDocGetReportAsset, apiDocListReportAssets, apiFloGetAnalyzeJobStatus, apiFloGetAsyncJob, apiFloGetDeliverJobStatus, apiFloGetEnrichJobStatus, apiFloGetFeedJobSchedule, apiFloGetFeedJobStatus, apiFloGetGenerateJobStatus, apiFloGetJobStageStatus, apiFloGetJobStatus, apiFloGetPipelineChainStatus, apiFloListAnalyzeJobs, apiFloListAsyncJobs, apiFloListDeliverJobs, apiFloListEnrichJobs, apiFloListFeedJobs, apiFloListGenerateJobs, apiFloListPipelineChains, apiFloListScheduledGoals, apiFloManageAnalyzeJob, apiFloManageDeliverJob, apiFloManageEnrichJob, apiFloManageFeedJob, apiFloManageGenerateJob, apiFloManagePipelineChain, apiFloResolveId, apiFloRunAnalyzeJob, apiFloRunDeliverJob, apiFloRunEnrichJob, apiFloRunFeedJob, apiFloRunGenerateJob, apiFloRunPipelineChain, apiFloSetFeedJobSchedule, apiFloSetJobExecutionMode, apiFloStockCopilotJobControl, apiFloStockCopilotStageControl, apiFloTriggerScheduledGoal, apiOptionsScreenRead, apiOptionsScreenRun, apiPayAgenticWalletStatus, apiPayCheckPaymentBudget, apiPayConfirmPaymentDraft, apiPayDraftPayment, apiPayGetPaymentBudget, apiPayGetPaymentGateways, apiPayGetPaymentsOverview, apiPayGetTransactions, apiPayPaidMarketResearch, apiPayPaidOptionsScreener, apiPubDoorCatalogue, apiPubEmailChannel, apiPubManagedWebhookIngress, apiPubScheduleWebhookFollowup, apiPubSend, apiPubSlackTransactionSnap, apiPubSocialApprovalDecide, apiPubSocialApprovals, apiPubSocialBriefRead, apiPubSocialBriefWrite, apiPubSocialChannel, apiPubSocialPosts, apiPubSocialTokenHealth, apiScreenerLatestRead, apiScreenerPresetsCreate, apiScreenerPresetsDelete, apiScreenerPresetsList, apiScreenerReportCsvDownload, apiScreenerReportPdfDownload, apiScreenerReportRegenerateRun, apiScreenerReportXlsxDownload, apiScreenerRunRead, apiScreenerScreenRead, apiScreenerTasksList, apiSocGetRevenueSummary, apiSocManageCategories, apiSocManageExternalAds, apiSocManageReferrals, apiSocManageTenants, apiTapIndexListRefresh, apiTikApprovalApprove, apiTikApprovalGet, apiTikApprovalList, apiTikApprovalReject, apiTikCallbackList, apiTikCatalogue, apiTikGoalBuiltinList, apiTikGoalCreate, apiTikGoalDelete, apiTikGoalGet, apiTikGoalList, apiTikGoalPause, apiTikGoalResume, apiTikGoalRunNow, apiTikGoalUpdate, apiTikHealth, apiTikRetireAsyncJobAlarms, apiTikRunArtifacts, apiTikRunCancel, apiTikRunGet, apiTikRunList, apiTikRunLogs, apiTikRunRetry, apiTikScheduleBulkAction, apiTikScheduleCancel, apiTikScheduleCancelAll, apiTikScheduleClone, apiTikScheduleControlsGet, apiTikScheduleControlsUpdate, apiTikScheduleCreate, apiTikScheduleDelete, apiTikScheduleFlagsGet, apiTikScheduleFlagsUpdate, apiTikScheduleGet, apiTikScheduleList, apiTikScheduleOccurrences, apiTikScheduleOperationList, apiTikSchedulePause, apiTikSchedulePreview, apiTikScheduleResume, apiTikScheduleRunNow, apiTikScheduleTickList, apiTikScheduleUpdate, apiTikScheduleValidateCron, apiTikSystemList, apiTikSystemTrigger, apiTikTickEvaluate, apiTikWorkflowStageCreate (operationClient)
 src/config/analyticsLakeConfig.ts: ANALYTICS_LAKE_TABLE_SETTING
 src/config/chatNlqModes.ts: CHAT_NLQ_MODE_SWITCH, CHAT_NLQ_MODE_SETTING_KEY, chatNlqModeSettingKey, levelsForChatNlq
 src/config/dlqDepthAlert.ts: DLQ_DEPTH_ALERT_ENV_VAR
@@ -448,7 +449,6 @@ src/gateway/createGatewayPorts.ts: resetGatewayStats
 src/gateway/gatewayPorts.ts: GATEWAY_CACHE_KEY_MAX_CHARS
 src/mcps/openaimp/agentDbReadCommands.ts: chainStatusForMcp, jobsHistoryForMcp, auditHistoryForMcp, reportsListForMcp
 src/mcps/openaimp/cancelOrderCommands.ts: readLimitsFor
-src/mcps/openaimp/chainJobCommands.ts: chainRunBridgeFromContext
 src/mcps/openaimp/commands.ts: ExecuteNlqCommand, GetAuditEventsCommand
 src/mcps/openaimp/handler.ts: createOpenaimpMcpServer
 src/mcps/openaimp/index.ts: GENERATED_SUPRASOC_TOOLS, GENERATED_OPTIONS_COPILOT_TOOLS, isStockCopilotTool, GENERATED_STOCK_COPILOT_TOOLS, GENERATED_TRADING_TOOLS, GENERATED_SUPRADOC_TOOLS, GENERATED_SUPRARSI_BROWSER_TOOLS, GENERATED_SUPRAPUB_SNAP_TOOLS, isSupraSocBizTool, GENERATED_SUPRASOC_BIZ_TOOLS, isSupraPayToolName, GENERATED_SUPRAPAY_TOOLS
@@ -676,6 +676,8 @@ src/supra/supraflo/core/blocks/contractStack.ts: contractLayer
 src/supra/supraflo/core/discreteJobDispatch.ts: readDiscreteJobDispatchSeams
 src/supra/supraflo/core/discreteJobExecutors.ts: REPORTS_INDEX_BACKFILL_JOB_ID, REPORTS_INDEX_BACKFILL_ORIGIN
 src/supra/supraflo/core/jobDefinitionParamBinders.ts: BINDERS
+src/supra/supraflo/core/jobOperations/jobControl.ts: STOCK_STAGE_OPERATION_NAMES
+src/supra/supraflo/core/jobOperations/pipelineJobs.ts: FEED_JOB_SCHEDULE_INVALID, chainRunBridgeFromContext
 src/supra/supraflo/core/jobPipelineConfig.ts: resolveInstanceScope
 src/supra/supraflo/core/jobPipelineDeadLetter.ts: JOB_PIPELINE_DLQ_SOURCE
 src/supra/supraflo/core/jobPipelineEngine.ts: normalizeOriginRunId
@@ -881,7 +883,6 @@ src/supra/supratap/core/indexListJob.ts: expandIndexGroup, createIndexListRefres
 src/supra/supratap/doors/index.ts: SUPRATAP_DOORS
 src/supra/supratap/doors/indexListDoors.ts: SUPRATAP_SLUG, tapApiNameFor, tapMcpNameFor, indexListRefreshOutputSchema, INDEX_LIST_SEED_JOB_BY_OPERATION, configureIndexListOperationExecutor
 src/supra/supratap/feed/catalog/feedPipelineJobs.ts: buildUniverseJobDefinition, feedNotConfigured, feedShardSymbols, shardUniverseFor, sortFeedShardKeys, resolveUniverseIndices (catalog)
-src/supra/supratap/feed/commands/feedJobCommands.ts: FEED_JOB_SCHEDULE_INVALID (commands)
 src/supra/supratap/feed/config/feedJobResidency.ts: FEED_JOB_RESIDENCY_ENV, FEED_JOB_WORKFLOW_POLL_MS_ENV (tapBarrel)
 src/supra/supratap/feed/pipeline/feedJobOutcomes.ts: FEED_JOB_CANCELLED_CODE (tapBarrel)
 src/supra/supratap/feed/pipeline/feedJobs.ts: isKnownIndexId, INDEX_DISPLAY_LABELS, labelForRunUniverse, YAHOO_SP100_QUOTES_JOB_ID, ETRADE_QUOTES_JOB_ID, PUBLIC_QUOTES_JOB_ID, SENTIMENT_NEWS_PER_SYMBOL (pipeline)
@@ -1226,7 +1227,6 @@ src/mcps/client/mcpClient.ts: RemoteMcpResponse
 src/mcps/openaimp/catalog.ts: ServedOperationEntry, ServedMcpTool
 src/mcps/openaimp/cloudflareAgentCommands.ts: AiSearchAgentToolData
 src/mcps/openaimp/goalChainCommands.ts: ChainLegResult, ChainLegStatus, RunChainOptions
-src/mcps/openaimp/jobStageControlCommands.ts: StockStageOperation
 src/mcps/scanner/workerScannerHandler.ts: ScannerPaymentVerification
 src/messaging/cfQueueMessagingAdapter.ts: ProviderQueueMessage
 src/messaging/deadLetterReplay.ts: ReplayRefusalCode
@@ -1428,6 +1428,8 @@ src/supra/supraflo/core/blocks/blockContract.ts: BlockKind, BlockSchemaField, Bl
 src/supra/supraflo/core/blocks/contractStack.ts: ContractDisposition
 src/supra/supraflo/core/discreteJobDispatch.ts: DiscreteJobDispatchStart
 src/supra/supraflo/core/jobExecutionMode.ts: JobConcurrencyMode, JobPacingMode, JobDeliveryMode, JobShapeMode, JobDurabilityMode
+src/supra/supraflo/core/jobOperations/jobControl.ts: StockStageOperation
+src/supra/supraflo/core/jobOperations/types.ts: FloJobContext
 src/supra/supraflo/core/jobOutcomes.ts: JobOutcomeKind, JobOutcomeStatus
 src/supra/supraflo/core/jobPipelineConfig.ts: JobPipelineErrorCode
 src/supra/supraflo/core/jobPipelineEngine.ts: JobChildRunRequest, JobStuckUnit
@@ -1448,6 +1450,7 @@ src/supra/supraflo/core/workflowRuns.ts: WorkflowRunArtifact, WorkflowRunCheckpo
 src/supra/supraflo/core/workflowStageSchedule.ts: WorkflowStageScheduleDefinition, WorkflowStageFiringPayload
 src/supra/supraflo/doors/supraFloJobs.ts: WorkflowHandleLike
 src/supra/supraflo/index.ts: StaleAsyncJobSweepResult, SupraFloAsyncJobsCatalogue
+src/supra/supraflo/operations.ts: FloJobCaller, FloJobContext, SetJobExecutionModeInput, StockJobControlInput, StockStageControlInput, StockStageOperation, FloOutput
 src/supra/supraflo/ports/plannerPort.ts: Plan, PlanDelivery
 src/supra/supraflo/ports/stageRunnerPorts.ts: StageExecution
 src/supra/supraflo/ports/workflowPorts.ts: LifecycleTransition

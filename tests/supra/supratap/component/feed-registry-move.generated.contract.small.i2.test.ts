@@ -1,3 +1,4 @@
+// @generated Generation: generated mirrored suite; retired equivalent manual test tests/feed_registry_move_7412.test.ts moved same PR (#8027, check (r)), titles/assertions preserved
 // @vitest-environment node
 /**
  * Feed registry move (#7412) — pins for the one home, one barrel, one registry.
@@ -39,7 +40,6 @@ import {
   resolveFeedQuotesFromArtifact,
 } from "@supra/tap";
 import { FEED_REGISTRY, type FeedRegistryName } from "@supra/tap/registry";
-import { RunFeedJobCommand } from "@supra/tap/commands";
 import * as tapBarrel from "@supra/tap";
 
 /** The 19 server feed files, at their one home (#7412). */
@@ -64,7 +64,6 @@ const NEW_HOME = [
   "src/supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
   "src/supra/supratap/feed/adapters/d1FeedJobConfigAdapter.ts",
   "src/supra/supratap/feed/adapters/inMemoryFeedDatasetAdapter.ts",
-  "src/supra/supratap/feed/commands/feedJobCommands.ts",
 ];
 
 /** The 19 scattered locations the move vacated — all must be gone. */
@@ -120,17 +119,14 @@ describe("feed registry move (#7412)", () => {
     const tsconfig = JSON.parse(readFileSync("tsconfig.json", "utf8")) as {
       compilerOptions: { paths: Record<string, string[]> };
     };
-    expect(tsconfig.compilerOptions.paths["@supra/tap"]).toEqual([
-      "./src/supra/supratap/index.ts",
-    ]);
+    expect(tsconfig.compilerOptions.paths["@supra/tap"]).toEqual(["./src/supra/supratap/index.ts"]);
     // #7523: the capability barrel re-exports the client-safe feed
     // surface unchanged; #7553 folds feed/ in behind this same barrel.
     expect(readFileSync("src/supra/supratap/index.ts", "utf8")).toContain(
       'export * from "./feed/index";',
     );
-    expect(tsconfig.compilerOptions.paths["@supra/tap/commands"]).toEqual([
-      "./src/supra/supratap/feed/commands/feedJobCommands.ts",
-    ]);
+    // #7793: feed commands retired; no @supra/tap/commands alias.
+    expect(tsconfig.compilerOptions.paths["@supra/tap/commands"]).toBeUndefined();
     expect(tsconfig.compilerOptions.paths["@supra/tap/registry"]).toEqual([
       "./src/supra/supratap/feed/registry.ts",
     ]);
@@ -139,13 +135,11 @@ describe("feed registry move (#7412)", () => {
     ]);
     const vite = readFileSync("vite.config.ts", "utf8");
     // Each alias once in resolve.alias (build) and once in test.alias (vitest).
-    for (const alias of ["@supra/tap", "@supra/tap/commands", "@supra/tap/registry", "@supra/tap/doors"]) {
+    for (const alias of ["@supra/tap", "@supra/tap/registry", "@supra/tap/doors"]) {
       expect(vite.split(`"${alias}"`).length - 1).toBe(2);
     }
     expect(vite).toContain('"@supra/tap": configPath("./src/supra/supratap/index.ts")');
-    expect(vite).toContain(
-      '"@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts")',
-    );
+    expect(vite).not.toContain("@supra/tap/commands");
     expect(vite).toContain(
       '"@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts")',
     );
@@ -164,27 +158,24 @@ describe("feed registry move (#7412)", () => {
     // The commands pull the Workers-only door graph; the registry binds
     // them. Either in the barrel breaks `npm run build` (see the barrel
     // header). They live behind @supra/tap/commands and @supra/tap/registry.
-    expect("RunFeedJobCommand" in tapBarrel).toBe(false);
+    expect("runFeedJobOperation" in tapBarrel).toBe(false);
     expect("FEED_REGISTRY" in tapBarrel).toBe(false);
-    expect(typeof RunFeedJobCommand).toBe("function");
+    expect(readFileSync("src/supra/supraflo/operations.ts", "utf8")).toContain(
+      "runFeedJobOperation",
+    );
   });
 
-  it("one registry: SupraReg maps exactly the five feed logical names", () => {
+  it("one registry: SupraReg maps exactly the four feed logical names (#7793 retired feed.commands)", () => {
     const names = Object.keys(FEED_REGISTRY).sort();
-    expect(names).toEqual([
-      "feed.catalog",
-      "feed.commands",
-      "feed.config",
-      "feed.datasetStore",
-      "feed.pipeline",
-    ]);
+    expect(names).toEqual(["feed.catalog", "feed.config", "feed.datasetStore", "feed.pipeline"]);
     const catalog = FEED_REGISTRY["feed.catalog" satisfies FeedRegistryName];
     expect(Array.isArray(catalog.FEED_PIPELINE_CATALOG)).toBe(true);
     expect(catalog.FEED_PIPELINE_CATALOG).toHaveLength(13); // #7523 collapse
     expect(typeof FEED_REGISTRY["feed.pipeline"].FeedJobRegistry).toBe("function");
     expect(typeof FEED_REGISTRY["feed.config"].resolveFeedJobConfig).toBe("function");
-    expect(typeof FEED_REGISTRY["feed.datasetStore"].resolveFeedQuotesFromArtifact).toBe("function");
-    expect(typeof FEED_REGISTRY["feed.commands"].RunFeedJobCommand).toBe("function");
+    expect(typeof FEED_REGISTRY["feed.datasetStore"].resolveFeedQuotesFromArtifact).toBe(
+      "function",
+    );
   });
 
   it("no deep imports: no file outside the capability imports a feed internal by path", () => {
@@ -222,7 +213,7 @@ describe("feed registry move (#7412)", () => {
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
         if (!spec.startsWith("@supra/tap/")) continue;
-        if (spec === "@supra/tap/commands" || spec === "@supra/tap/registry") continue;
+        if (spec === "@supra/tap/registry") continue;
         // #7523: @supra/tap/seeds is the third sanctioned entry, with
         // cycle evidence (supratik/core/feedSchedules.ts header): the
         // barrel graph cycles through the schedule services, the seed

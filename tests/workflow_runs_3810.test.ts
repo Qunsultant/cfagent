@@ -28,10 +28,13 @@ import { scheduleProvenanceForJobs } from "../src/supra/supraflo/core/workflowLi
 function job(overrides: Partial<WorkflowRunJobRow> & { job_id: string }): WorkflowRunJobRow {
   return {
     capability: "mcp.tool",
-    display_name: "MCP: run_pipeline_chain",
+    display_name: "MCP: mcp_flo_run_pipeline_chain",
     status: "running",
     created_at: "2026-11-08T21:14:18.000Z",
-    payload_json: JSON.stringify({ toolName: "run_pipeline_chain", arguments: {} }),
+    payload_json: JSON.stringify({
+      toolName: "mcp_flo_run_pipeline_chain",
+      arguments: {},
+    }),
     ...overrides,
   };
 }
@@ -76,7 +79,12 @@ describe("workflow runs provenance (#3810)", () => {
           chain_id: "chain-9",
           payload_json: JSON.stringify({
             shard: { stage: "feed", key: "NASDAQ100" },
-            chain: { chainId: "chain-9", userLogin: "venus", trigger: "scheduled", timestamp: "2026-11-08T21:14:18.000Z" },
+            chain: {
+              chainId: "chain-9",
+              userLogin: "venus",
+              trigger: "scheduled",
+              timestamp: "2026-11-08T21:14:18.000Z",
+            },
           }),
         }),
       ],
@@ -95,7 +103,13 @@ describe("workflow runs provenance (#3810)", () => {
           job_id: "shard-1",
           capability: "shard.execute",
           chain_id: "chain-9",
-          payload_json: JSON.stringify({ chain: { chainId: "chain-9", userLogin: "venus", trigger: "scheduled" } }),
+          payload_json: JSON.stringify({
+            chain: {
+              chainId: "chain-9",
+              userLogin: "venus",
+              trigger: "scheduled",
+            },
+          }),
         }),
       ],
       outcomes: [
@@ -136,7 +150,15 @@ describe("workflow runs provenance (#3810)", () => {
 
   it("leaves trigger unknown when the job carries no provenance columns", () => {
     const runs = buildWorkflowRuns({
-      jobs: [job({ job_id: "plain", payload_json: JSON.stringify({ toolName: "run_pipeline_chain", arguments: {} }) })],
+      jobs: [
+        job({
+          job_id: "plain",
+          payload_json: JSON.stringify({
+            toolName: "mcp_flo_run_pipeline_chain",
+            arguments: {},
+          }),
+        }),
+      ],
       outcomes: [],
       transitions: [],
     });
@@ -151,7 +173,11 @@ describe("workflow runs provenance (#3810)", () => {
           job_id: "mcp-3",
           trigger: "agent",
           triggered_by: "spr9s",
-          payload_json: JSON.stringify({ toolName: "run_pipeline_chain", arguments: {}, trigger: "scheduled" }),
+          payload_json: JSON.stringify({
+            toolName: "mcp_flo_run_pipeline_chain",
+            arguments: {},
+            trigger: "scheduled",
+          }),
         }),
       ],
       outcomes: [],
@@ -249,7 +275,11 @@ describe("stranded chain (#4419)", () => {
     });
 
   it("marks a chain stranded when every feed shard failed and no downstream was planned", () => {
-    const runs = buildWorkflowRuns({ jobs: [feed("a", "failed"), feed("b", "failed")], outcomes: [], transitions: [] });
+    const runs = buildWorkflowRuns({
+      jobs: [feed("a", "failed"), feed("b", "failed")],
+      outcomes: [],
+      transitions: [],
+    });
     expect(runs[0].stranded).toBe(true);
   });
 
@@ -266,7 +296,13 @@ describe("stranded chain (#4419)", () => {
     const runs = buildWorkflowRuns({
       jobs: [
         feed("a", "failed"),
-        job({ job_id: "gen", capability: "shard.execute", chain_id: "chain-9", stage: "generate", status: "queued" }),
+        job({
+          job_id: "gen",
+          capability: "shard.execute",
+          chain_id: "chain-9",
+          stage: "generate",
+          status: "queued",
+        }),
       ],
       outcomes: [],
       transitions: [],
@@ -286,7 +322,11 @@ describe("per-shard attempt history (#4417)", () => {
           status: "failed",
           attempts_json: JSON.stringify([
             { attempt: 1, error: "timeout", at: "2026-11-08T21:14:20.000Z" },
-            { attempt: 2, error: "upstream 500", at: "2026-11-08T21:14:22.000Z" },
+            {
+              attempt: 2,
+              error: "upstream 500",
+              at: "2026-11-08T21:14:22.000Z",
+            },
           ]),
         }),
       ],
@@ -294,13 +334,27 @@ describe("per-shard attempt history (#4417)", () => {
       transitions: [],
     });
     expect(runs[0].stages[0].attempts).toHaveLength(2);
-    expect(runs[0].stages[0].attempts?.[0]).toMatchObject({ attempt: 1, error: "timeout" });
-    expect(runs[0].stages[0].attempts?.[1]).toMatchObject({ attempt: 2, error: "upstream 500" });
+    expect(runs[0].stages[0].attempts?.[0]).toMatchObject({
+      attempt: 1,
+      error: "timeout",
+    });
+    expect(runs[0].stages[0].attempts?.[1]).toMatchObject({
+      attempt: 2,
+      error: "upstream 500",
+    });
   });
 
   it("a shard with no recorded attempts reads zero, not an absent history", () => {
     const runs = buildWorkflowRuns({
-      jobs: [job({ job_id: "shard-2", capability: "shard.execute", chain_id: "chain-9", stage: "feed", status: "failed" })],
+      jobs: [
+        job({
+          job_id: "shard-2",
+          capability: "shard.execute",
+          chain_id: "chain-9",
+          stage: "feed",
+          status: "failed",
+        }),
+      ],
       outcomes: [],
       transitions: [],
     });
@@ -318,7 +372,10 @@ describe("retry lineage (#4421)", () => {
           chain_id: "chain-7",
           stage: "feed",
           status: "queued",
-          payload_json: JSON.stringify({ retryOf: "shard-original-1", chain: { chainId: "chain-7" } }),
+          payload_json: JSON.stringify({
+            retryOf: "shard-original-1",
+            chain: { chainId: "chain-7" },
+          }),
         }),
       ],
       outcomes: [],
