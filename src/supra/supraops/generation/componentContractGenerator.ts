@@ -175,7 +175,7 @@ function emitStep(definition: ComponentContractDefinition, step: ComponentContra
         ];
       }
       const args = (step.args ?? [])
-        .map((arg: string) => (arg === "$anyNumber" ? "expect.any(Number)" : q(arg)))
+        .map((arg: unknown) => (arg === "$anyNumber" ? "expect.any(Number)" : q(arg)))
         .join(", ");
       return [`    expect(${mock}).toHaveBeenCalledWith(${args});`];
     }
