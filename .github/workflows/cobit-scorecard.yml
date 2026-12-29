@@ -1,7 +1,7 @@
 # Governance scorecard — issue #1893 (epic #1872, G1/G2/G3).
 # Runs the modular scorecard script (scripts/metrics/scorecard/) and
 # uploads the generated HTML archive (scorecard + OrgHub dashboard)
-# as the org-dashboard-archive artifact and commits org-dashboard-archive/ to main. Daily trend sources, exactly: (1) live GitHub API collection by governance-scorecard.mjs --window-days 30 (dispatch may override) --html-dir org-dashboard-archive, epic #1872; (2) prior committed snapshots org-dashboard-archive/org-dashboard-YYYY-MM-DD.html plus sibling .json, read as history by collect.mjs/render.mjs. The daily schedule
+# as the org-dashboard-archive artifact and commits org-dashboard-archive/ to main. Daily trend sources, exactly: (1) live GitHub API collection by governance-scorecard.mjs --window-days 30 (dispatch may override) --html-dir docs/operations/artifacts/workflow-output-archive, epic #1872; (2) prior committed snapshots org-dashboard-archive/org-dashboard-YYYY-MM-DD.html plus sibling .json, read as history by collect.mjs/render.mjs. The daily schedule
 # The daily schedule archives and commits; the monthly schedule (and a manual dispatch with
 # post_comment=true) also posts the scorecard as a comment on #1872.
 name: Governance scorecard
@@ -24,7 +24,7 @@ on:
         default: "true"
 
 permissions:
-  contents: write # commit org-dashboard-archive/ back to main
+  contents: write # commit dated dashboard snapshots to docs/operations/artifacts/workflow-output-archive/ on main
   issues: write
   pull-requests: read
   checks: read
@@ -43,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EPIC: "1872"
         run: |
-          ARGS="--window-days ${{ inputs.window_days || '30' }} --html-dir org-dashboard-archive"
+          ARGS="--window-days ${{ inputs.window_days || '30' }} --html-dir docs/operations/artifacts/workflow-output-archive"
           POST="false"
           if [ "${{ github.event.schedule }}" = "0 14 1 * *" ]; then
             POST="true"
@@ -59,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: org-dashboard-archive
-          path: org-dashboard-archive
+          path: docs/operations/artifacts/workflow-output-archive
           if-no-files-found: error
           retention-days: 90
       - name: Commit org dashboard archive folder
@@ -67,7 +67,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f org-dashboard-archive/
+          git add -f docs/operations/artifacts/workflow-output-archive/org-dashboard-*.html docs/operations/artifacts/workflow-output-archive/org-dashboard-*.json
           if git diff --cached --quiet; then
             echo "No org dashboard archive changes to commit."
             exit 0
