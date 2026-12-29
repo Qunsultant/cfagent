@@ -6,6 +6,15 @@ parent #7665; extension capability composing on SupraPod base #7697
 Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
 Governing quality way: suprahub-SW-21 in [`supraway.md`](supraway.md).
 
+**Canonical live-proof specification (owner, 2026-12-28): this
+document is the one document fully defining automated live proof**
+for SupraHub (P0, #9061 combined cycle). The daily optimization
+plan, solution/machinery documents, orghub.md, and the CAIO
+decision record carry pointers to this document only; no
+fragmented live-proof definition lives elsewhere. The complete
+specification is the "Automated live proof — canonical
+specification" section below.
+
 SupraIVV owns independent verification & validation for SupraHub: proving,
 independently of the builder, that a change does what it claims and breaks
 nothing it should not — selective capability-suite testing, pin/census
@@ -163,30 +172,87 @@ carries those fields, API/MCP parity; missing definition fields
 to a mirrored manual suite is not retirement; deletion/archive
 on generated equivalence is.
 
-## Automated Docker live proof (#8614)
+## Automated live proof — canonical specification (#8614, P0 #9061)
 
 Merged is not live, and live proof is not a manual chat checklist.
-`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) runs against the
-rebuilt Docker/compose system and consumes only generated surfaces:
-app shell, generated OpenAPI document (Scalar Try-It cookie/bearer
-schemes, catalogue path documented), Scalar UI, and the served MCP
-catalogue compared set-equal with MCP protocol listing
-(tools/resources/prompts advertised == callable). Counts are read from
-the running system, never pinned. Catalogue/MCP auth is fail-closed:
-`LIVE_PROOF_TOKEN` or `LIVE_PROOF_COOKIE` must be supplied, a missing
-credential is a named failure, never a skip. Evidence is
-machine-readable JSON (`--evidence`); on failure an issue-ready summary
-(`--issue-body`) feeds the owned failure-issue loop in the SupraOps
-Docker CI job (#8548/#8549): merge -> proof -> failure issue -> fix ->
-re-proof, closing only on a passing verdict. SupraIVV (CISO) owns the
-verdict, CTO generation owns the definitions/catalogue, SupraOps owns
-CI execution; lanes contribute harness slices, never a parallel gate.
+This section is the complete specification; every other document
+points here.
 
-Surface map (#8744): live proof is server-side only (api/mcp/ux suites,
-selectable all/one/some, unknown/empty fails closed) — it does not
-drive Copilot/autopilot/scheduler/webhook/UX customer journeys. Where
-each surface is actually tested, required vs advisory, and the gap
-owner are stated in
-`docs/architecture/solution/supraivv-solution.md` (Surface testing
-map). Closing mechanism: `ci.ivv` profiles + generated journey
-inventory, CISO verdict; no parallel harness.
+**Ownership.** SupraIVV owns the verdict and the journeys.
+SupraOps owns execution (CI/QA machinery, artifacts, failure-issue
+loop). CTO generation owns definitions/catalogue. Lanes contribute
+harness slices through this mechanism, never a parallel gate or
+framework.
+
+**Existing frameworks/libraries only.** Playwright journeys
+(`e2e/journeys/*.spec.ts`, discovered, filename = journey id,
+classified `journeyMeta`); the existing live-proof runner
+`scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) and
+evidence schema `supraivv-live-proof/1`; fast-check property tests
+and generated contract tests from operation definitions; gateway
+API/MCP parity through the one SupraVia gateway (served catalogue
+set-equal with MCP protocol listing, advertised == callable, auth
+fail-closed); the OrgHub scorecard/dashboard consuming the
+verdict; GitHub Actions artifacts carrying evidence. No custom
+parallel proof framework, dashboard, or catalogue.
+
+**Automation.** The proof runs automatically on every deploy and
+in the Docker CI leg against the rebuilt system, consuming only
+generated/recorded surfaces: app shell, generated OpenAPI/Scalar,
+served MCP catalogue vs protocol listing, Docker health, recorded
+readiness state, and Playwright journeys. Suites are
+config-externalized (`config/ci/quality-gates.json` `ci.ivv`,
+`config/ci/deploy.json` `liveProof`): `docker`, `api`, `mcp`,
+`ux`, `journeys`, `counts`; unknown/empty selection fails closed
+named. Exit 0 only when every check passes.
+
+**Human journeys.** Referrals (rules seeded, balance surface,
+console errors 0), payment (gate/charge/verify/receipt/compensate
+counts, negative paths coded by name), screener (paid run
+scanned > 0, no `instance.invalid_id`, outputs delivered),
+outputs (report/delivery evidence), credits (credited and
+consumed captured as counts), negative paths (auth fail-closed,
+persona denial coded and audited, generic/500 failure is a
+failure), and API/MCP parity. A journey that cannot run for a
+named gap fails closed named or records the gap in evidence —
+never a silent skip, never a banner pass.
+
+**Checks and counts (config-externalized, expected vs actual).**
+`ci.ivv.expectedCounts`: legacy tables 0, journal 1=1 (exactly
+one migration stage recorded for the one journal), seed areas 18,
+definitions 53, providers 9, routes 5, foreign-key violations 0,
+startup run-count exactly 1 across readiness polls (recorded
+state unchanged by polling; readiness reads state, never triggers
+a job — zero coupling), referral rules >= 1. Counts derive from
+the recorded readiness state; a count the state does not record
+fails closed named (`LIVE_PROOF_COUNTS_NOT_RECORDED`), never
+estimated. Mismatch fails by name
+(`LIVE_PROOF_COUNTS_MISMATCH`).
+
+**Legs and evidence.** Two legs, same proof: `existing-volume`
+and `wipe-volume` (pristine first-run). Each leg emits one
+`supraivv-live-proof/1` JSON evidence artifact (schema, issue,
+base URL, started-at, suites, leg, named gaps, counts, checks
+with expected/actual/pass, verdict) uploaded as a GitHub Actions
+artifact; on failure an issue-ready summary feeds the owned
+failure-issue loop: merge -> proof -> failure issue -> fix ->
+re-proof, closing only on a passing verdict. The OrgHub
+scorecard/dashboard consumes the verdict and counts into the
+daily trend (orghub.md §6.8, pointer only there).
+
+**Named gaps (carried in evidence, never hidden).**
+Signed-in CI session (#8549): signed-in UI/paid journeys require
+the session; absence is named in evidence until it lands.
+Credits capture: credits credited/consumed counts are a required
+assertion not yet captured by the proof. Frontend results
+discard: the CPO frontend results-discard defect must be caught
+by journey assertions, not absorbed as a pass.
+
+**Versioning and optimization.** This specification is versioned
+in this document; changes land in the PR that learns them, with
+config counts changed only in config and evidence schema changes
+versioned (`supraivv-live-proof/1` until a breaking change earns
+`/2`). Optimization means: asserted counts and journeys increase,
+named gaps close, manual proof shrinks to zero, and the trend on
+the OrgHub dashboard shows it — measured by census and verdict,
+not asserted.

@@ -615,7 +615,7 @@ precedent `config/drizzle.sechub.config.ts`); point
 copied/allowed whole); shrink both residuals out of
 `config/root-layout.json` and update the generated root contract.
 
-Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate. Canonical live-proof specification: `docs/supra/supraivv.md` (P0 #9061) — pointer only here.
 
 ### Zero-approval closure (#8818, Mars 2026-12-26)
 

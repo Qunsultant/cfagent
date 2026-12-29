@@ -195,3 +195,36 @@ inform annual/quarterly assessment questions; OKR, SLI/SLO, and DORA
 supply leading operational measures. Every adopted measure enters the
 one registry in section 6.3 with owner, formula, source, baseline,
 target, threshold, and archived series.
+
+### 6.8 Daily optimization trend (owner, 2026-12-28)
+
+The dashboard trend is the daily record of the
+[SupraHub Composable Platform Daily Optimization Plan](../../plans/composable-platform-program.md),
+coordinated daily by CEO-aimp/OrgHub. One trend, in the existing
+scorecard/dashboard mechanism (§6.6) and its immutable archive
+(§6.1); no second dashboard, script, or workflow.
+
+- **Series, daily:** generated census debt by class (successor-less
+  archive, hand doors, non-resident files, manual tests,
+  double-archive), SupraIVV live-proof verdict and asserted counts
+  (definition: [`../supraivv.md`](../supraivv.md), pointer only
+  here), per-lane open PRs against PR-zero, merged PRs with §15
+  completion, phase position P0–P8, and cost/risk measures from
+  §6.3. Every series ratchets in one direction; an increase is a
+  named defect the same day.
+- **Keys:** tracking-register identities from
+  [`../suprahub.md`](../suprahub.md) — platform `PLT-`, product
+  `PRD-`, feature `FEAT-` — plus capability name, so a trend line
+  resolves platform → product → feature → capability and back.
+  Catalogue identities (operation/job/journey) enter only through
+  the SupraReg generated mapping; the dashboard never reads
+  planning state from a listing surface (SupraSku is listing
+  only).
+- **Evidence rule:** machine evidence only — census output,
+  proof verdict artifact, GitHub PR/issue state, scorecard
+  snapshot. Unknown values are reported as not recorded, never
+  estimated (§6.3). Slack posts notify; the archived dashboard
+  snapshot is the record.
+- **Cadence:** daily snapshot and trend; monthly scorecard and
+  quarterly review (§6.4) read the same series, never a parallel
+  rollup.

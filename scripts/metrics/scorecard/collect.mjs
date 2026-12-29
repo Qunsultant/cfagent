@@ -158,7 +158,12 @@ function parseCapabilities(root) {
   }
   return { capabilities, onRecord };
 }
-export function collectDashboard({ repoRoot = process.cwd(), openPrs = [], asOf = null } = {}) {
+export function collectDashboard({
+  repoRoot = process.cwd(),
+  openPrs = [],
+  asOf = null,
+  liveProofEvidence = null,
+} = {}) {
   const root = path.resolve(repoRoot);
   const docsAll = walkFiles(root, "docs");
   const docsMd = docsAll.filter((f) => f.endsWith(".md"));
@@ -265,6 +270,20 @@ export function collectDashboard({ repoRoot = process.cwd(), openPrs = [], asOf 
     capabilities,
     capabilitiesTotal: capabilities.length,
     capabilitiesOnRecord: onRecord,
+    // P0 (#9061): OrgHub trend consumes the SupraIVV live-proof
+    // verdict from its evidence artifact; absent evidence is
+    // "not recorded", never estimated. Canonical specification:
+    // docs/supra/supraivv.md.
+    liveProof:
+      liveProofEvidence?.schema === "supraivv-live-proof/1"
+        ? {
+            verdict: liveProofEvidence.verdict ?? "not recorded",
+            leg: liveProofEvidence.leg ?? "not recorded",
+            counts: liveProofEvidence.counts ?? {},
+            gaps: liveProofEvidence.gaps ?? [],
+            startedAt: liveProofEvidence.startedAt ?? null,
+          }
+        : { verdict: "not recorded", leg: "not recorded", counts: {}, gaps: [] },
   };
 }
 function requiredChecks(repoRoot) {

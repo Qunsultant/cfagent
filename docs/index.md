@@ -140,14 +140,14 @@ SecHub is the first instance of this pattern; every other hub follows it.
 | SecHub | CISO-bhdm  | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/solution/sechub-solution.md](architecture/solution/sechub-solution.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance                               |
 | OrgHub | CEO-aimp   | `plans/orghub-plans.md`                        | `architecture/strategy/orghub-architecture.md`                                               | `architecture/solution/orghub-solution.md`                                           | [supra/hubs/orghub.md](supra/hubs/orghub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
 | TekHub | CTO lane   | `plans/tekhub-plans.md`                        | `architecture/technology/tekhub-architecture.md`                                             | `architecture/solution/tekhub-solution.md`                                           | [supra/hubs/tekhub.md](supra/hubs/tekhub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
-| FinHub | CFO lane   | `plans/finhub-plans.md`                        | `architecture/finance/finhub-architecture.md`                                                | `architecture/solution/finhub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| FinHub | CFO lane   | `plans/finhub-plans.md`                        | `architecture/finance/finhub-architecture.md`                                                | `architecture/solution/finhub-solution.md`                                           | [supra/hubs/finhub.md](supra/hubs/finhub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 | OpsHub | COO lane   | `plans/opshub-plans.md`                        | `architecture/operations/opshub-architecture.md`                                             | `architecture/solution/opshub-solution.md`                                           | [supra/hubs/opshub.md](supra/hubs/opshub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
 | ExpHub | CPO lane   | `plans/exphub-plans.md`                        | `architecture/experience/exphub-architecture.md`                                             | `architecture/solution/exphub-solution.md`                                           | [supra/hubs/exphub.md](supra/hubs/exphub.md) | —                                                                    | Follows SecHub pattern                       |
-| WisHub | CDO lane   | `plans/wishub-plans.md`                        | `architecture/data/wishub-architecture.md`                                                   | `architecture/solution/wishub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| WisHub | CDO lane   | `plans/wishub-plans.md`                        | `architecture/data/wishub-architecture.md`                                                   | `architecture/solution/wishub-solution.md`                                           | [supra/hubs/wishub.md](supra/hubs/wishub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 | InvHub | CIO lane   | `plans/invhub-plans.md`                        | `architecture/investment/invhub-architecture.md`                                             | `architecture/solution/invhub-solution.md`                                           | [supra/hubs/invhub.md](supra/hubs/invhub.md) | —                                                                    | Follows SecHub pattern                       |
 | GRCHub | CLO lane   | `plans/grchub-plans.md`                        | `architecture/governance/grchub-architecture.md`                                             | `architecture/solution/grchub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
 | BizHub | CBO lane   | `plans/bizhub-plans.md`                        | `architecture/business/bizhub-architecture.md`                                               | `architecture/solution/bizhub-solution.md`                                           | [supra/hubs/bizhub.md](supra/hubs/bizhub.md) | —                                                                    | Hub document consolidated 2026-12-22 (#8051) |
-| RSIHub | CAIO lane  | `plans/rsihub-plans.md`                        | `architecture/ai/rsihub-architecture.md`                                                     | `architecture/solution/rsihub-solution.md`                                           | —                                            | —                                                                    | Follows SecHub pattern                       |
+| RSIHub | CAIO lane  | `plans/rsihub-plans.md`                        | `architecture/ai/rsihub-architecture.md`                                                     | `architecture/solution/rsihub-solution.md`                                           | [supra/hubs/rsihub.md](supra/hubs/rsihub.md) | —                                                                    | Hub document completed 2026-12-28 (#7665) |
 
 A hub row is added (or its status changed from "follows" to linked) in the
 same PR that creates that hub's plans document. Plans come first: the plans
@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 125. Documents listed in folder indexes: 837.
+Folders: 125. Documents listed in folder indexes: 841.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -343,7 +343,7 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
 | docs/patches/ | 1 | [patches/index.md](patches/index.md) |
 | docs/plans/ | 48 | [plans/index.md](plans/index.md) |
-| docs/plans/CAIO/ | 3 | [plans/CAIO/index.md](plans/CAIO/index.md) |
+| docs/plans/CAIO/ | 4 | [plans/CAIO/index.md](plans/CAIO/index.md) |
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
 | docs/plans/cio/ | 1 | [plans/cio/index.md](plans/cio/index.md) |
@@ -358,7 +358,7 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/specs/FEAT-106-think-wrapper-fallback/ | 2 | [specs/FEAT-106-think-wrapper-fallback/index.md](specs/FEAT-106-think-wrapper-fallback/index.md) |
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
 | docs/supra/ | 41 | [supra/index.md](supra/index.md) |
-| docs/supra/hubs/ | 9 | [supra/hubs/index.md](supra/hubs/index.md) |
+| docs/supra/hubs/ | 12 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
 | docs/supra/supraways/ | 34 | [supra/supraways/index.md](supra/supraways/index.md) |
 
