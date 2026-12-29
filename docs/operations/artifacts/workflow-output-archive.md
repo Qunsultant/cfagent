@@ -31,3 +31,5 @@ operations documentation.
   `docs/operations/artifacts/workflow-output-archive/` on `main` on manual
   dispatch. To verify, dispatch it from `main` and confirm the dated record
   is present in that folder.
+- Delivery note: the Workflow Output Archive record lands via a pull request with auto-merge (direct pushes to `main` are rejected); verify after that PR merges.
+
