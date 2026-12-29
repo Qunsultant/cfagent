@@ -257,7 +257,7 @@ export function recover(dbFile) {
       // recreate) instead of failing diverged. Any other differing object
       // still fails closed below.
       const diffNames = [...new Set(diff)];
-      if (diffNames.length) { // declarative sync: declared schema wins, differing tables recreated from baseline, idempotent
+      if (diffNames.length && diffNames.every((n) => n.endsWith("_legacy"))) {
         const db = open(dbFile);
         try {
           db.exec("PRAGMA foreign_keys=OFF");
