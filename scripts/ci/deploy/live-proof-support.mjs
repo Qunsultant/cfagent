@@ -13,7 +13,7 @@ import { join } from "node:path";
 export const LIVE_PROOF_SUITES = ["docker", "api", "mcp", "ux", "journeys", "counts"];
 /** Evidence legs (#9061 P0): same proof, existing volume and wipe volume. */
 export const LIVE_PROOF_LEGS = ["existing-volume", "wipe-volume"];
-/** Config-externalized expected-count keys (config/ci/quality-gates.json ci.ivv.expectedCounts). */
+/** Config-externalized expected-count keys (quality-gates.json ci.ivv.expectedCounts). */
 export const LIVE_PROOF_COUNT_KEYS = [
   "legacyTables",
   "journal",

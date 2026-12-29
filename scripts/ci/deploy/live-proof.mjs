@@ -402,7 +402,8 @@ export async function runLiveProof({
         record(
           "counts",
           "startup run-count across readiness polls",
-          `run-count=${expectedCounts.startupRunCount}, recorded state unchanged across ${polls.length} polls`,
+          `run-count=${expectedCounts.startupRunCount}, recorded state unchanged ` +
+            `across ${polls.length} polls`,
           `run-count=${derived.startupRunCount} recordedAt=${recordedAts.join(",")}`,
           unchanged,
         );
@@ -491,7 +492,10 @@ async function main() {
         const invalidId = JSON.stringify(body).includes("instance.invalid_id");
         return {
           pass: scanned > 0 && !invalidId,
-          detail: `screener HTTP ${run.status} scanned=${scanned} code=${body.code ?? "none"}${invalidId ? " instance.invalid_id present" : ""}${scanned > 0 ? "" : " paid scanned>0 required (#8549 signed-in session gap named in evidence)"}`,
+          detail:
+            `screener HTTP ${run.status} scanned=${scanned} code=${body.code ?? "none"}` +
+            `${invalidId ? " instance.invalid_id present" : ""}` +
+            `${scanned > 0 ? "" : " paid scanned>0 required (#8549 gap named in evidence)"}`,
         };
       }
       const shell = await fetch(`${base}/?tab=equity-hub`);
@@ -548,7 +552,8 @@ async function main() {
     );
   }
   console.log(
-    `live-proof verdict=${evidence.verdict} suites=${evidence.suites.join(",")} counts=${JSON.stringify(evidence.counts)}`,
+    `live-proof verdict=${evidence.verdict} suites=${evidence.suites.join(",")} ` +
+      `counts=${JSON.stringify(evidence.counts)}`,
   );
   process.exit(evidence.verdict === "pass" ? 0 : 1);
 }

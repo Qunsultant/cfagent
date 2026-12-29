@@ -19,3 +19,7 @@ documents pointed to, never restated here):
   no SupraSku documents updated as a planning mechanism.
 - Open: generated mapping code (#9062), SupraSku own-document
   alignment by BizHub (#9064), Deploy enablement, #8549 priority.
+
+## Technology listing decision (owner, 2026-12-28)
+
+Framework-consumption sequence, custom-census rule, and the Kubb/Hey API, fast-check, OpenTelemetry, idempotency-middleware, AI SDK adopt-or-remove, CopilotKit/AG-UI, ledger, and auth states are recorded in the plan's technology listing table with owning capability and dependency per row; commercial foundations are rejected. No unapproved technology is adopted or installed by P0 code; evaluations remain named remainders until owner decision. Inventory home: `docs/architecture/foundations/technology/tech-stack.md`.
