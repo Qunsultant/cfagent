@@ -330,3 +330,24 @@ tests/payment_trace_steps_2762.test.ts
 tests/payment_workflow_flow.test.ts
 tests/stockscr_runtime_invariants_7131.test.ts
 tests/tick_tenant_3179.test.ts
+# Archive copies kept header+identical to the deleted originals for
+# Policy Gate (i) rename pairing (#8758 slice 5); reformat breaks it.
+archive/config/auto-merge.deprecated.json
+archive/scripts/ci/check-auto-merge-paths.deprecated.mjs
+archive/scripts/ci/closeMergedIssueRefs.deprecated.mjs
+archive/scripts/ci/enrollment-verdict.deprecated.mjs
+archive/scripts/ci/enrollment.deprecated.mjs
+archive/scripts/ci/generate-auto-merge-workflow.deprecated.mjs
+archive/scripts/ci/postdeploy-seed.deprecated.mjs
+archive/scripts/ci/pr-delivery-state.deprecated.mjs
+archive/scripts/ci/prDeliveryState.deprecated.mjs
+archive/scripts/docker/docker-entrypoint.deprecated.mjs
+archive/scripts/metrics/governance-scorecard.deprecated.mjs
+archive/scripts/metrics/measure-startup.config.deprecated.json
+archive/scripts/metrics/measure-startup.deprecated.mjs
+archive/scripts/qa/parity.deprecated.mjs
+archive/scripts/qa/qa-smoke.deprecated.mjs
+archive/scripts/qa/token-contrast.deprecated.mjs
+archive/scripts/qa/token-coverage.deprecated.mjs
+archive/scripts/qa/token-tiers-audit.deprecated.mjs
+archive/scripts/qa/wcag-audit.deprecated.mjs
