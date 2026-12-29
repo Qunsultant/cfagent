@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 // @deprecated superseded-by: scripts/qa/tokens/token-coverage.mjs (#8758 slice 5)
 // DEPRECATED/ARCHIVED (#8758 slice 5/5): superseded by scripts/qa/tokens/token-coverage.mjs. No bridge; do not import or run.
+#!/usr/bin/env node
 /**
  * Token coverage metric (UX token architecture, #137 / Phase 0 #468).
  *
@@ -44,14 +44,10 @@ const NAMED_COLORS =
   );
 const NAMED_COLOR_RE = new RegExp(`(?<![\\w-])(?:${NAMED_COLORS.join("|")})(?![\\w-])`, "gi");
 const COLOR_KEBAB_PROPS = new Set(
-  "color background background-color border-color border-top-color border-right-color border-bottom-color border-left-color outline-color text-decoration-color caret-color accent-color column-rule-color fill stroke stop-color flood-color lighting-color box-shadow text-shadow border border-top border-right border-bottom border-left outline column-rule".split(
-    " ",
-  ),
+  "color background background-color border-color border-top-color border-right-color border-bottom-color border-left-color outline-color text-decoration-color caret-color accent-color column-rule-color fill stroke stop-color flood-color lighting-color box-shadow text-shadow border border-top border-right border-bottom border-left outline column-rule".split(" "),
 );
 const COLOR_CAMEL_PROPS = new Set(
-  "color background backgroundColor borderColor borderTopColor borderRightColor borderBottomColor borderLeftColor outlineColor textDecorationColor caretColor accentColor columnRuleColor fill stroke stopColor floodColor lightingColor boxShadow textShadow border borderTop borderRight borderBottom borderLeft outline columnRule".split(
-    " ",
-  ),
+  "color background backgroundColor borderColor borderTopColor borderRightColor borderBottomColor borderLeftColor outlineColor textDecorationColor caretColor accentColor columnRuleColor fill stroke stopColor floodColor lightingColor boxShadow textShadow border borderTop borderRight borderBottom borderLeft outline columnRule".split(" "),
 );
 const COLOR_JSX_ATTR_RE =
   /\b(?:fill|stroke|stop-color|stopColor|flood-color|floodColor|lighting-color|lightingColor)\s*=\s*(?:\{\s*)?(["'])([^"']*)\1/g;
@@ -91,15 +87,9 @@ function countNamedInTs(text) {
   for (const m of text.matchAll(/(["']?)([A-Za-z][\w-]*)\1\s*:\s*(["'`])([^"'`]*)\3/g)) {
     const prop = m[2];
     const isColorProp =
-      COLOR_CAMEL_PROPS.has(prop) ||
-      COLOR_KEBAB_PROPS.has(prop.toLowerCase()) ||
-      prop.startsWith("--");
+      COLOR_CAMEL_PROPS.has(prop) || COLOR_KEBAB_PROPS.has(prop.toLowerCase()) || prop.startsWith("--");
     if (!isColorProp) continue;
-    if (
-      !spans.some(([a, b]) => m.index >= a && m.index <= b) &&
-      !objSpans.some(([a, b]) => m.index >= a && m.index <= b)
-    )
-      continue;
+    if (!spans.some(([a, b]) => m.index >= a && m.index <= b) && !objSpans.some(([a, b]) => m.index >= a && m.index <= b)) continue;
     n += (m[4].match(NAMED_COLOR_RE) ?? []).length;
   }
   for (const m of text.matchAll(COLOR_JSX_ATTR_RE)) {
@@ -118,9 +108,7 @@ function countNamedInTs(text) {
 // and cross-file style objects are out of scope for this pass.
 function styleObjectSpans(text) {
   const spans = [];
-  for (const m of text.matchAll(
-    /style\s*=\s*\{\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\}/g,
-  )) {
+  for (const m of text.matchAll(/style\s*=\s*\{\s*([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\}/g)) {
     const ident = m[1];
     const defRe = new RegExp(`(?:const|let|var)\\s+${ident}\\s*(?::[^=]+)?=\\s*\\{`, "g");
     for (const d of text.matchAll(defRe)) {
@@ -158,7 +146,9 @@ let inlineStyleFiles = 0;
 // Comments are prose, not styles: without stripping, an issue reference
 // like "#450" inside a JSDoc block counts as a hex color literal.
 function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[\s;{}(])\/\/[^\n]*/g, "$1 ");
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/(^|[\s;{}(])\/\/[^\n]*/g, "$1 ");
 }
 
 for (const file of walk(CLIENT_DIR)) {
@@ -175,13 +165,7 @@ for (const file of walk(CLIENT_DIR)) {
   totalHex += hex.length;
   totalFn += fn.length;
   totalNamed += named;
-  perFile.push({
-    file: rel,
-    hex: hex.length,
-    functional: fn.length,
-    named,
-    inlineStyleBlocks: inlineStyles,
-  });
+  perFile.push({ file: rel, hex: hex.length, functional: fn.length, named, inlineStyleBlocks: inlineStyles });
 }
 
 perFile.sort((a, b) => b.hex + b.functional + b.named - (a.hex + a.functional + a.named));
@@ -239,7 +223,5 @@ if (jsonArg !== -1) {
   for (const f of oneOffStylesheets) {
     console.log(`  ${String(f.lines).padStart(6)}  ${f.file}`);
   }
-  console.log(
-    `TOTAL one-off stylesheet lines=${oneOffStylesheetLines} files=${oneOffStylesheets.length}`,
-  );
+  console.log(`TOTAL one-off stylesheet lines=${oneOffStylesheetLines} files=${oneOffStylesheets.length}`);
 }

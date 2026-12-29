@@ -46,13 +46,7 @@ export const DEFAULT_ALLOWED_MERGE_METHODS = ["SQUASH", "REBASE"];
  * callers that pass nothing — or a bare string — keep working.
  */
 function resolveAllowedMethods(options) {
-  if (
-    options &&
-    typeof options === "object" &&
-    Array.isArray(options.allowedMethods) &&
-    options.allowedMethods.length > 0
-  )
-    return options.allowedMethods;
+  if (options && typeof options === "object" && Array.isArray(options.allowedMethods) && options.allowedMethods.length > 0) return options.allowedMethods;
   return options == null ? DEFAULT_ALLOWED_MERGE_METHODS : [resolveExpectedMethod(options)];
 }
 function resolveExpectedMethod(options) {
@@ -109,9 +103,7 @@ export function classifyDeliveryState(pr, options) {
  * is not an object rather than throwing.
  */
 export function parseDeliveryPayload(text) {
-  const clean = String(text ?? "")
-    .replace(/^\uFEFF/, "")
-    .trim();
+  const clean = String(text ?? '').replace(/^\uFEFF/, '').trim();
   if (clean.length === 0) return null;
   try {
     const parsed = JSON.parse(clean);
@@ -152,5 +144,7 @@ export function deliveryAdvice(state, number, options) {
 
 /** Exit code contract: 0 = nothing to fix now, 1 = action required. */
 export function deliveryExitCode(state) {
-  return state === DELIVERY_STATES.QUEUED || state === DELIVERY_STATES.CLOSED ? 0 : 1;
+  return state === DELIVERY_STATES.QUEUED || state === DELIVERY_STATES.CLOSED
+    ? 0
+    : 1;
 }

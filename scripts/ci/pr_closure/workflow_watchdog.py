@@ -244,7 +244,7 @@ def build_alert_body(changes: list, reasons: List[str]) -> str:
         "### Required action\n"
         "1. **Update and merge**: Update this branch onto latest "
         "main and merge via the queue (method per "
-        "config/auto-merge.json mergeMethod) to merge the additive "
+        "config/ci/enrollment.json mergeMethod) to merge the additive "
         "changes, OR\n"
         "2. **Harvest the delta**: Carve out the unmerged files "
         "into a follow-up issue before closure.\n\n"

@@ -66,6 +66,8 @@ Operation contract generation way: generated invalid cases must be cases the sch
 
 Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27).
 
+- **Duplicate originals removal (#8758/#8887):** the enrollment generate substitute (`scripts/ci/enrollment/generate.mjs`) is the sole auto-merge workflow generator; the deleted `scripts/ci/generate-auto-merge-workflow.mjs` original and the other duplicate originals beside archive copies are removed, and client token contrast is checked with `scripts/qa/tokens/token-contrast.mjs` — one live implementation per mechanism, archive markers name successors.
+
 A SupraWay entry names:
 
 | Field       | Meaning                                                                                                                                          |

@@ -1,5 +1,5 @@
 // WCAG CSS audit (#3830, #8758 slice 5): extracted from wcag-audit.mjs.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url)).replace(/\/$/, "");

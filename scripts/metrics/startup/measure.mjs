@@ -100,7 +100,7 @@ export async function measureParseMs(bundlePath, runs) {
 export async function measureImportMs(bundlePath, runs) {
   const samples = [];
   const setupHref = pathToFileURL(
-    join(REPO_ROOT, "scripts", "metrics", "measure-startup.import-setup.mjs"),
+    join(REPO_ROOT, "scripts", "metrics", "startup", "measure-startup.import-setup.mjs"),
   ).href;
   const bundleHref = pathToFileURL(bundlePath).href;
   const code = [

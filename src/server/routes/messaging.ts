@@ -338,7 +338,7 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
     if (healthResponse) return healthResponse;
 
     // Issue #162 — QA self-healing: LLM investigation of a post-deploy failure.
-    // Called by scripts/qa/qa-smoke.mjs after filing the GitHub issue; the
+    // Called by scripts/qa/smoke/qa-smoke.mjs after filing the GitHub issue; the
     // returned diagnosis is posted as an issue comment for human supervision.
     // #1754 gate-coverage audit: this route was reachable with NO
     // authentication at all — any caller could spend LLM inference with
