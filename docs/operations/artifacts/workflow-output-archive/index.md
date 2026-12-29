@@ -51,3 +51,6 @@ No documents in this folder; see subfolders above.
 
 The Workflow Output Archive workflow (`.github/workflows/workflow-output-archive.yml`) is dispatched manually (`workflow_dispatch`). Each run commits a dated output record (`YYYY-MM-DD-workflow-output-archive-<run-id>.md`) into this folder on `main`, recording the workflow name, run ID and URL, source ref and SHA, dispatch mode, outcome, and verification. Verify a run by checking that its dated record is present in this folder.
 Delivery note: direct pushes to `main` are rejected by repository rules, so each dispatch commits its dated record on a branch and opens a pull request with auto-merge enabled; the record lands in this folder when that pull request merges through the merge queue.
+
+The workflow also regenerates the docs index in its pull request so the generated index stays current with each dated record.
+
