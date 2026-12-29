@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 124. Documents listed in folder indexes: 835.
+Folders: 125. Documents listed in folder indexes: 835.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -337,6 +337,7 @@ Folders: 124. Documents listed in folder indexes: 835.
 | docs/documentation/templates/ | 7 | [documentation/templates/index.md](documentation/templates/index.md) |
 | docs/operations/ | 8 | [operations/index.md](operations/index.md) |
 | docs/operations/artifacts/ | 1 | [operations/artifacts/index.md](operations/artifacts/index.md) |
+| docs/operations/artifacts/workflow-output-archive/ | 0 | [operations/artifacts/workflow-output-archive/index.md](operations/artifacts/workflow-output-archive/index.md) |
 | docs/operations/data/ | 6 | [operations/data/index.md](operations/data/index.md) |
 | docs/operations/playbook/ | 1 | [operations/playbook/index.md](operations/playbook/index.md) |
 | docs/operations/runbook/ | 9 | [operations/runbook/index.md](operations/runbook/index.md) |
