@@ -29,6 +29,7 @@ import {
   defaultGeneratorRegistry,
   generateOperationContractCases,
   generatePermissionCases,
+  generateComponentContract,
   generatedOperationInvariants,
   missingSecurityMetadata,
   type OperationDefinition,
@@ -37,6 +38,7 @@ import {
   SUPRATAP_CATALOGUE,
   SUPRATAP_OPERATIONS,
 } from "../../../../src/supra/supratap/doors/indexListDoors";
+import { PANEL_CONTRACTS } from "../../../../src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition";
 
 // One context (#8645): the same definitions + options the
 // gen:all/gen:check generator script consumes.
@@ -127,6 +129,33 @@ describe("generated operation-contract component (#8612)", () => {
     expect(missingSecurityMetadata(selfApproved)).toContainEqual(
       expect.stringContaining("proposer must differ"),
     );
+  });
+
+  it("component contracts generate deterministically and fail closed (#9007)", () => {
+    for (const definition of PANEL_CONTRACTS) {
+      const artifact = generateComponentContract(definition);
+      expect(generateComponentContract(definition)).toEqual(artifact);
+      expect(readFileSync(artifact.path, "utf8")).toBe(artifact.content);
+      for (const scenario of definition.scenarios) {
+        expect(artifact.content).toContain(scenario.title);
+      }
+    }
+    const [first] = PANEL_CONTRACTS;
+    expect(() =>
+      generateComponentContract({
+        ...first,
+        scenarios: [first.scenarios[0], first.scenarios[0]],
+      }),
+    ).toThrow(/fail closed — duplicate scenario title/);
+    expect(() =>
+      generateComponentContract({
+        ...first,
+        scenarios: [{ title: "assertion-less", steps: [{ kind: "render" }] }],
+      }),
+    ).toThrow(/fail closed — .*no assertion step/);
+    expect(() =>
+      generateComponentContract({ ...first, artifactPath: "tests/flat.test.tsx" }),
+    ).toThrow(/fail closed — artifactPath/);
   });
 
   it("drift gate: generated artifact on disk equals regeneration", () => {

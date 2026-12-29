@@ -16,6 +16,7 @@
  * without an aggregator adapter fails here.
  */
 import { describe, it, expect, vi } from "vitest";
+import { REVIEW_OWNERS } from "@supra/reg";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -176,5 +177,21 @@ describe("#7793 SupraReg operation catalogue census", () => {
     const clientIndex = readFileSync(join(SRC, "suprareg", "client", "index.ts"), "utf8");
     expect(clientIndex).not.toContain("operationCatalogue");
     expect(clientIndex).not.toContain("OPERATION_CATALOGUE");
+  });
+});
+
+describe("review owners (#9007)", () => {
+  it("every domain has a distinct registered account", () => {
+    const accounts = REVIEW_OWNERS.map((e) => e.account);
+    expect(accounts.every((a) => a !== null)).toBe(true);
+    expect(new Set(accounts).size).toBe(accounts.length);
+  });
+  it("CODEOWNERS and owner-reviews.json carry every account", () => {
+    const codeowners = readFileSync(join(process.cwd(), ".github/CODEOWNERS"), "utf8");
+    const registry = readFileSync(join(process.cwd(), "config/ci/owner-reviews.json"), "utf8");
+    for (const e of REVIEW_OWNERS) {
+      expect(codeowners).toContain(`@${e.account}`);
+      expect(registry).toContain(`"account": "${e.account}"`);
+    }
   });
 });

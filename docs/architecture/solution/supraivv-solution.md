@@ -16,7 +16,7 @@ while summaries implied affected-only.
 - **Core (deterministic):** classification/selection logic, pin registry
   reading, verdict computation. Existing surfaces classified as IVV core:
   `scripts/ci/select-affected-tests.mjs`, `scripts/ci/preflight.mjs`,
-  `config/pin-registry.json`, `config/quality-gates.json`, CI classify/
+  `config/pin-registry.json`, `config/ci/quality-gates.json`, CI classify/
   shard wiring in `.github/workflows/ci.yml`. Home move (#7771) renames
   into `src/supra/supraivv/{core,ports,adapters,doors,config}` behind one
   barrel/`@supra/ivv` alias, behavior unchanged, census-pinned.
@@ -100,12 +100,12 @@ census at main `00ef6bf1f`, not coverage proof.
 |---|---|---|---|
 | API (REST/OpenAPI/Scalar) | Live-proof `api` suite: generated OpenAPI document, Scalar Try-It cookie/bearer schemes, catalogue path documented. Generated operation-contract tests (#8612) per definition. | Live proof on Docker rebuild; contract tests in CI | ~8 live routes missing from spec and request-body examples (Scalar audit 2026-12-24); legacy remainder 524 api unmigrated to definitions |
 | MCP | Live-proof `mcp` suite: served catalogue set-equal MCP protocol listing (tools/resources/prompts advertised == callable), auth fail-closed. MCP Explorer perform proof (#8534) called every advertised endpoint in tests | Live proof on Docker rebuild | Live proof lists, does not call each tool against Docker; legacy remainder 316 mcp unmigrated |
-| UX / rendered pages | Playwright `e2e/rendered-conformance.spec.ts`, route universe generated from nav config, selection in `config/quality-gates.json` `ci.playwright`: related+smoke on PR/merge-group, all on nightly/dispatch (#8168). Live-proof `ux` suite: app shell + Scalar UI serve only | Playwright **advisory**, not required | No required customer-journey proof (login -> screener run -> result, Copilot chat, schedule create) in CI or Docker proof |
+| UX / rendered pages | Playwright `e2e/rendered-conformance.spec.ts`, route universe generated from nav config, selection in `config/ci/quality-gates.json` `ci.playwright`: related+smoke on PR/merge-group, all on nightly/dispatch (#8168). Live-proof `ux` suite: app shell + Scalar UI serve only | Playwright **advisory**, not required | No required customer-journey proof (login -> screener run -> result, Copilot chat, schedule create) in CI or Docker proof |
 | Copilot (chat) | Flat manual tests (67 files matching `copilot` in `tests/`+`e2e/`), MCP protocol-only boundary pinned | Related tests in Fast gates when selected | No journey/live proof of a Copilot conversation end-to-end; flat tests retire family-by-family under check (r) |
 | Autopilot | Flat manual tests (21 files matching `autopilot`) + rendered snapshot | Related tests when selected | No live autopilot run proof; no journey suite |
 | Scheduler (SupraTik) | Mirrored `tests/supra/supratik/` suites + 2 flat files matching `scheduler`; SupraTik is the one scheduler service | Related tests when selected | No live schedule-fire proof in Docker harness; cron/deploy cutover still owner decision |
 | Webhooks (inbound/outbound, Slack) | Flat manual tests (14 files matching `webhook`: fail-closed, SSRF, replay, settlement) | Related tests when selected | No live webhook delivery/ingress proof in Docker harness |
-| Journeys (all/one/some) | Spec recorded on #8614; CISO verdict: `ci.ivv` in `config/quality-gates.json`, suites journeys/api/mcp, selection all/only/except/related+smoke, related+smoke required PR/merge, all nightly/manual/docker-live | **Not landed** | `ci.ivv` config + Playwright journey inventory + required-ness are the closing mechanism, CISO #7770/#7772 verdict, COO plug-in |
+| Journeys (all/one/some) | Spec recorded on #8614; CISO verdict: `ci.ivv` in `config/ci/quality-gates.json`, suites journeys/api/mcp, selection all/only/except/related+smoke, related+smoke required PR/merge, all nightly/manual/docker-live | **Not landed** | `ci.ivv` config + Playwright journey inventory + required-ness are the closing mechanism, CISO #7770/#7772 verdict, COO plug-in |
 
 Selectable proof now (#8744): `npm run proof:live -- --suites api,mcp,ux`
 (all default; one or some by naming them; unknown/empty fails closed

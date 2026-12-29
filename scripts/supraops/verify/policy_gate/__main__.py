@@ -121,6 +121,7 @@ def resolve_merge_group_prs(base: str, head: str) -> List[Dict[str, Any]]:
                 "body": pr_data.get("body") or "",
                 "labels": labels,
                 "head": pr_head_sha or head,
+                "author": (pr_data.get("user") or {}).get("login") or "",
             }
         )
     return prs
@@ -181,6 +182,8 @@ def main() -> int:
                 labels=pr.get("labels") or [],
                 diff_only=False,
                 skip_stale_base=True,
+                pr_number=pr.get("number"),
+                pr_author=pr.get("author") or "",
             )
             for pf in pr_failures:
                 failures.append(f"[PR #{pr.get('number')}] {pf}")
@@ -196,6 +199,7 @@ def main() -> int:
         for af in agg_failures:
             failures.append(f"[merge_group aggregate] {af}")
     else:
+        pr_number_env = os.environ.get("PR_NUMBER") or ""
         failures = evaluate_policy(
             base=args.base,
             head=args.head,
@@ -203,6 +207,8 @@ def main() -> int:
             body=body,
             labels=labels,
             diff_only=args.diff_only,
+            pr_number=int(pr_number_env) if pr_number_env.isdigit() else None,
+            pr_author=os.environ.get("PR_AUTHOR") or "",
         )
 
     if failures:

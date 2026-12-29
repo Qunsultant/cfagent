@@ -921,7 +921,12 @@ record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
-**Security surfaces (#8602, slice 8 first sub-slice):** `ApiKeysPanel`, `ServiceTokensPanel`, `apiKeysApi`, and `serviceTokensApi` now live in `src/supra/supraexp/hubs/exphub/security/` and are exported through `@supra/exp`; `PlatformAdminPage`, `PlatformAdminPanel`, and `IaaaAdminPanel` consume them from that barrel. These are SupraExp client surfaces for SupraSec-owned operations: they call SupraSec doors through the typed HTTP client and import no `@supra/sec` server barrel. Behaviour is unchanged; the remaining `src/client` seams (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) are named for later #8602 sub-slices, not hidden.
+**Security surfaces (#8602, slice 8 first sub-slice):** `ApiKeysPanel`, `ServiceTokensPanel`, `apiKeysApi`, and `serviceTokensApi` now live in `src/supra/supraexp/hubs/exphub/security/` and are exported through `@supra/exp`; `PlatformAdminPage`, `PlatformAdminPanel`, and `IaaaAdminPanel` consume them from that barrel. These are SupraExp client surfaces for SupraSec-owned operations: they call SupraSec through the Gateway typed HTTP client and import no `@supra/sec` server barrel. Behaviour is unchanged; the remaining `src/client` seams (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) are named for later #8602 sub-slices, not hidden.
+Panel contracts are generated: definitions in
+`panelContracts.contractDefinition.ts` (same home) emit the
+mirrored generated suites through the one SupraOps pipeline
+(#9007); the flat role-grants panel test retired on
+generated equivalence in the same change.
 
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
 

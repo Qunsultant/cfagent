@@ -1,3 +1,8 @@
+# superseded-by: scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py
+# DEPRECATED: consolidated into the ONE Policy Gate check (ab),
+# scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py
+# (owner reviews + consultation + no data migration, #9007/#9037).
+# Zero callers; preserved path-mirrored per deprecation lifecycle.
 """Policy Gate check (ab) — owner consultation + no data migration.
 
 Owner ruling 2026-12-28 (#9035): never change a capability without

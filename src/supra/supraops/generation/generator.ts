@@ -14,27 +14,12 @@ import {
   generatedOperationInvariants,
   generatePermissionCases,
   missingSecurityMetadata,
-  type GenerationOptions,
-  type OperationDefinition,
 } from "./operationContractGenerator";
+import { componentContractGenerator } from "./componentContractGenerator";
+import { codeownersGenerator } from "./codeownersGenerator";
+import type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 
-export interface GeneratedArtifact {
-  /** Repository-relative path of the generated file. */
-  path: string;
-  /** Exact generated content; never hand-edited. */
-  content: string;
-}
-
-export interface GenerationContext {
-  definitions: readonly OperationDefinition[];
-  options: GenerationOptions;
-}
-
-/** One generation module. Deterministic: same context, same artifacts. */
-export interface Generator {
-  readonly id: string;
-  generate(context: GenerationContext): GeneratedArtifact[];
-}
+export type { GeneratedArtifact, GenerationContext, Generator } from "./generatorContract";
 
 /** The one registry of generators. Duplicate ids fail closed. */
 export class GeneratorRegistry {
@@ -117,5 +102,8 @@ export const operationContractGenerator: Generator = {
 
 /** Registry with every generation module registered exactly once. */
 export function defaultGeneratorRegistry(): GeneratorRegistry {
-  return new GeneratorRegistry().register(operationContractGenerator);
+  return new GeneratorRegistry()
+    .register(operationContractGenerator)
+    .register(componentContractGenerator)
+    .register(codeownersGenerator);
 }
