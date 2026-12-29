@@ -25,7 +25,7 @@ this document defines the hub and links them. Hubs overview:
 
 ## Purpose
 
-OrgHub is the organization and strategy hub of SupraHub: coordination across the federated model — one shared architecture, one control plane, one evidence plane — with each executive lane owning its domain outcomes. It stewards the SupraWay catalogue and owns no capability of its own; it consumes every capability through its doors.
+OrgHub is the organization and strategy hub of SupraHub: coordination across the federated model — one shared architecture, one control plane, one evidence plane — with each executive lane owning its domain outcomes. It stewards the SupraWay catalogue and owns no capability of its own; it consumes every capability through its generated gateway operations.
 
 ## Hub substance (consolidated from the lane platform document)
 
@@ -50,10 +50,10 @@ each lane's piece through ports and duplicating nothing.
 CIO-owned), SupraFlo (execution, consumed), SupraTik (scheduling,
 consumed), SupraPub (delivery, CLO programme), SupraRec (one ledger),
 SupraReg (one registry), SupraSet (one configuration), SupraWho
-(identity), SupraSec (security), SupraVia (doors), SupraExp (experience
+(identity), SupraSec (security), SupraVia (generated gateway operations), SupraExp (experience
 surfaces).
 **Runtime:** deterministic work on Workers/D1/R2 and SupraFlo; no DOs for
-deterministic work. Agents are thin delegation shells over API/MCP doors
+deterministic work. Agents are thin delegation shells over API/MCP generated gateway operations
 (suprahub-SW-15..18).
 **Common capabilities used:** the SupraPod base (17) — substrate, shared,
 and runtime capabilities every consumer gets.
@@ -77,7 +77,7 @@ and runtime capabilities every consumer gets.
 
 | #   | Gap                                                 | Close it                                                                  | Enables                                     |
 | --- | --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| 1   | #5828 build not landed                              | Inventory, then one-PR deprecation with held items                        | No code in the agent; thin shell over doors |
+| 1   | #5828 build not landed                              | Inventory, then one-PR deprecation with held items                        | No code in the agent; thin shell over generated gateway operations |
 | 2   | #7146 feed universe refresh fails (D1 variable cap) | Chunked bulk-insert mechanism, owner ruling A/B                           | Stock screen scans its universe again       |
 | 3   | SupraWay census pins defined, not built             | File-size/layout/capability-home pins ride code PRs (#7048 CPO programme) | Ways verified mechanically                  |
 | 4   | Live proofs + §15 owed on merged work               | Owner signed-in proof, then §15 and close decisions                       | Completion records match landed truth       |
@@ -93,7 +93,7 @@ test) and consumes the register census when it lands:
 2. **One-Way: one delivery path** — SupraPub is the only sender. Value:
    no duplicate sends; delivery evidence in one ledger.
 3. **One-Way: one agent surface per capability** — every agent operation
-   has a deterministic API/MCP door (suprahub-SW-15). Value: anything an
+   has a deterministic API/MCP generated gateway operation (suprahub-SW-15). Value: anything an
    agent can do, done without the agent.
 
 ## 6. Dashboarding, reporting, and organisational performance
