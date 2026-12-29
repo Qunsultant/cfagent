@@ -77,7 +77,9 @@
         "supraset",
         "supravia",
         "supraflo",
-        "supraque"
+        "supraque",
+        "suprapub",
+        "supraops"
       ],
       "paths": [
         "src/supra/suprareg/**",
@@ -90,8 +92,13 @@
         "docs/supra/supraflo.md",
         "src/supra/supraque/**",
         "docs/supra/supraque.md",
+        "src/supra/suprapub/**",
+        "docs/supra/suprapub.md",
+        "src/supra/supraops/**",
+        "docs/supra/supraops.md",
         ".github/workflows/**",
-        "config/ci/**"
+        "config/ci/**",
+        "scripts/supraops/**"
       ]
     },
     {
@@ -100,16 +107,12 @@
       "account": "coo-spr9",
       "sharedAccount": false,
       "capabilities": [
-        "suprapub",
         "supradoc",
         "supratik",
         "supraexe",
-        "suprasrv",
-        "supraops"
+        "suprasrv"
       ],
       "paths": [
-        "src/supra/suprapub/**",
-        "docs/supra/suprapub.md",
         "src/supra/supradoc/**",
         "docs/supra/supradoc.md",
         "src/supra/supratik/**",
@@ -118,10 +121,7 @@
         "docs/supra/supraexe.md",
         "src/supra/suprasrv/**",
         "docs/supra/suprasrv.md",
-        "src/supra/supraops/**",
-        "docs/supra/supraops.md",
-        "scripts/ci/**",
-        "scripts/supraops/**"
+        "scripts/ci/**"
       ]
     },
     {

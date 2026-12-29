@@ -46,12 +46,15 @@
 /docs/supra/supraflo.md @mbshrashkh-art
 /src/supra/supraque/** @mbshrashkh-art
 /docs/supra/supraque.md @mbshrashkh-art
+/src/supra/suprapub/** @mbshrashkh-art
+/docs/supra/suprapub.md @mbshrashkh-art
+/src/supra/supraops/** @mbshrashkh-art
+/docs/supra/supraops.md @mbshrashkh-art
 /.github/workflows/** @mbshrashkh-art
 /config/ci/** @mbshrashkh-art
+/scripts/supraops/** @mbshrashkh-art
 
 # operations — COO-spr9
-/src/supra/suprapub/** @coo-spr9
-/docs/supra/suprapub.md @coo-spr9
 /src/supra/supradoc/** @coo-spr9
 /docs/supra/supradoc.md @coo-spr9
 /src/supra/supratik/** @coo-spr9
@@ -60,10 +63,7 @@
 /docs/supra/supraexe.md @coo-spr9
 /src/supra/suprasrv/** @coo-spr9
 /docs/supra/suprasrv.md @coo-spr9
-/src/supra/supraops/** @coo-spr9
-/docs/supra/supraops.md @coo-spr9
 /scripts/ci/** @coo-spr9
-/scripts/supraops/** @coo-spr9
 
 # finance — CFO-qunso
 /src/supra/suprapay/** @cfo-qunso
