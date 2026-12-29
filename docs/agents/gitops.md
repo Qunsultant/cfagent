@@ -1803,7 +1803,7 @@ implement.
   Repo AGENTS.md points here without restating the rules (#3816: this
   document is their single home). The gate remains the enforcement
   for agents that read neither (including external agents).
-- **CODEOWNERS retired; lane-mapped return deferred to #4078.** `.github/CODEOWNERS` is retired by rename to `archive/.github/CODEOWNERS` (#7725, owner decision 2026-12-13): every lane authors through the single OpenAIMP account, so code-owner review would be self-review and cannot gate merges; the Policy Gate is the enforcement and cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate covering the shared surfaces (routers, ports, the recorder, the canonical report store) with the owning lane for each; the owner mapping for each surface is a decision for the #4078 slice, not assumed here.
+- **CODEOWNERS generated; review from ALL relevant owners (owner correction 2026-12-28, PR #9007, superseding the #7725 retirement).** `.github/CODEOWNERS` is generated from the one review-owner definition `src/supra/suprareg/catalogue/definition/reviewOwners.ts` (registered accounts only; unregistered lanes as comments), and Policy Gate check (ab) requires a current-head APPROVED review from every touched domain's mapped account — fail-closed for unregistered lanes and for shared accounts without the lane hashtag. The retired file stays at `archive/.github/CODEOWNERS` as the historical record. Mechanism: `docs/supra/supraops.md` / `docs/supra/suprareg.md`.
 - **Zero-touch documentation merges (#2555; moved from repo
   AGENTS.md, #3816).** A PR whose touched files are strictly confined
   to `docs/` or markdown files — and which touches nothing under

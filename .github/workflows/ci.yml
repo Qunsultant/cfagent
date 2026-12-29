@@ -605,7 +605,7 @@ jobs:
   # .dockerignore + docker-compose.yml together, exactly as the owner
   # builds. Skipped only on docs-only / tree-dedup paths (aggregator
   # enforces success on every normal path). Params externalized in
-  # config/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
+  # config/ci/quality-gates.json ci.docker + ci.timeoutsMinutes.dockerBuild.
   docker-build:
     name: Docker image build (compose)
     needs: load-environment

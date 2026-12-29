@@ -11,7 +11,7 @@ import os
 import subprocess
 from pathlib import Path
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .policy_config import load_policy_gate_policy
 
@@ -103,6 +103,10 @@ class PolicyContext:
     is_pure_docs: bool = False
     merge_base: str = ""
     policy: Dict[str, Any] = field(default_factory=dict)
+    # PR identity for check (ab) owner reviews; None = no PR context
+    # (local/replay), where (ab) skips.
+    pr_number: Optional[int] = None
+    pr_author: str = ""
 
 
 def build_context(
@@ -113,6 +117,8 @@ def build_context(
     labels: List[str] | None = None,
     diff_only: bool = False,
     skip_stale_base: bool = False,
+    pr_number: Optional[int] = None,
+    pr_author: str = "",
 ) -> PolicyContext:
     """Build the context evaluate_policy built inline before the split."""
     # Evaluate the branch tree, not a merge-commit tree (see
@@ -173,4 +179,6 @@ def build_context(
         is_pure_docs=is_pure_docs,
         merge_base=merge_base,
         policy=load_policy_gate_policy(),
+        pr_number=pr_number,
+        pr_author=pr_author,
     )
