@@ -301,6 +301,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
     const tsconfig = read("tsconfig.json");
     const vite = read("vite.config.ts");
     for (const c of caps) {
+      if (!c.home) continue; // not-yet-homed: alias lands with the home
       const alias = `@supra/${c.name.slice(5).toLowerCase()}`;
       expect(tsconfig, `${alias} missing in tsconfig paths`).toContain(`"${alias}"`);
       expect(vite, `${alias} missing in vite resolve alias`).toContain(`find: "${alias}"`);

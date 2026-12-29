@@ -1,7 +1,7 @@
 /**
  * Issue #7631 — SupraHub capability structure index pin.
  *
- * Every ownable capability (32, docs/supra/suprahub.md) has exactly
+ * Every ownable capability (34, docs/supra/suprahub.md) has exactly
  * one index entry; every "exists"/"created" home is on disk with
  * core/ ports/ adapters/ doors/ and an index.ts barrel; every such
  * capability has its @supra/<alias> in tsconfig; in-flight homes
@@ -19,10 +19,10 @@ import { SUPRA_CAPABILITY_HOMES, SUPRA_IN_FLIGHT_HOMES } from "../src/supra/stru
 const root = join(__dirname, "..");
 
 describe("supra structure index (#7631)", () => {
-  it("lists all 32 ownable capabilities exactly once", () => {
-    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(32);
+  it("lists all 34 ownable capabilities exactly once", () => {
+    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(34);
     const names = SUPRA_CAPABILITY_HOMES.map((h) => h.capability);
-    expect(new Set(names).size).toBe(32);
+    expect(new Set(names).size).toBe(34);
     const base = SUPRA_CAPABILITY_HOMES.filter((h) => h.group !== "extension");
     expect(base).toHaveLength(17); // base on main (suprapod.md); owner base decision pending
   });
@@ -31,7 +31,10 @@ describe("supra structure index (#7631)", () => {
     for (const h of SUPRA_CAPABILITY_HOMES) {
       if (h.status === "in-flight") continue;
       for (const dir of ["core", "ports", "adapters", "doors"]) {
-        expect(existsSync(join(root, h.home, dir)), `${h.capability} ${dir}`).toBe(true);
+        // SupraVia doors retired to the generated gateway/ successor
+        // (doors deprecated, #8523); gateway/ is the live surface.
+        const surface = h.capability === "SupraVia" && dir === "doors" ? "gateway" : dir;
+        expect(existsSync(join(root, h.home, surface)), `${h.capability} ${dir}`).toBe(true);
       }
       expect(existsSync(join(root, h.home, "index.ts")), `${h.capability} barrel`).toBe(true);
     }
@@ -48,7 +51,7 @@ describe("supra structure index (#7631)", () => {
 
   it("in-flight homes are registered with their creating work", () => {
     const inFlight = SUPRA_CAPABILITY_HOMES.filter((h) => h.status === "in-flight");
-    expect(inFlight).toEqual([]);
+    expect(inFlight.map((h) => h.capability).sort()).toEqual(["SupraKit", "SupraOps"]);
     for (const h of inFlight) {
       expect(SUPRA_IN_FLIGHT_HOMES[h.capability as keyof typeof SUPRA_IN_FLIGHT_HOMES]).toContain(
         "Qunsultant/cfagent#",
