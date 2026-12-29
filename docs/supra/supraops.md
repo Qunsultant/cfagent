@@ -930,7 +930,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 
 - Self-review the complete diff.
 - Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
-- Request the appropriate code owners. Roles, owner-away alternate, and approval rules: [`../agents/roles-and-review.md`](../agents/roles-and-review.md) (one home; do not restate).
+- Request the appropriate code owners. Roles, duty-roster approval when owner away or author, and approval rules: [`../agents/roles-and-review.md`](../agents/roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
 - Do not self-approve where independent review is required.

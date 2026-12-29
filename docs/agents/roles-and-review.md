@@ -38,7 +38,10 @@ author is never their own approver.
 1. **All relevant owners.** A PR needs an APPROVED review from the
    registered owner account of every domain it touches (Policy Gate
    check (ab), fail-closed). An approval from another account, or a
-   shared account without the lane hashtag, does not count.
+   shared account without the lane hashtag, does not count. The one
+   exception is the roster case below: when the domain owner is the
+   PR author, or is away and not contributing, the existing duty
+   roster approver stands in for that domain.
 2. **Exact head.** Approval binds to the head reviewed. If the head
    moves materially, approval is stale and must be redone on the
    new head. Read the PR live — files, head, linked issue, checks
@@ -59,44 +62,55 @@ author is never their own approver.
    the PR record and the change in the main tree. Live proof is
    named separately; merged work is not live until exercised.
 
-## Owner away — alternate approver
+## Owner away or owner is author — duty roster approves
 
-- Every domain registers a **named alternate approver** in the
-  review-owner definition: a different person/lane than the owner,
-  never the PR author or a co-author of the change under review.
-- When the owner is away, out of quota, or otherwise not
-  contributing, the alternate reviews and approves with the same
-  rules. The duty roster (lead, co-lead 1, co-lead 2) carries
-  coordination and follow-through; it does not by itself grant
-  approval authority for a domain.
-- A domain with no registered alternate falls to the recorded CEO
-  accountable substitute. If neither alternate nor substitute can
-  act, the PR blocks named fail-closed — it is never force-merged
-  or silently waived. The CEO's own PRs use the org alternate the
-  same way.
-- Registration is one definition change plus regeneration, in the
-  same PR that names the alternate. Until a domain's alternate is
-  registered, that gap is named in the census below, not assumed.
+Owner ruling 2026-12-29 (#9080): approvals use the **existing duty
+roster** — lead, co-lead 1, co-lead 2 must be asked to put the
+approval in place. No new alternate-approver model is created, no
+named-alternate or CEO-substitute scheme is encoded, and no
+alternate field is added to `reviewOwners.ts`.
+
+- Roster home: `docs/supra/supraone.md` §5 (rotation, anchor, and
+  chain unchanged). The roster approver for a PR is the first of
+  lead → co-lead 1 → co-lead 2 who is not the PR author.
+- **Author excluded.** Proposer is never approver: if the author is
+  in the roster chain, skip to the next roster approver. The same
+  exclusion applies when the domain owner authored the PR — the
+  roster approver reviews that domain instead of the author
+  approving their own work.
+- When the domain owner is away, out of quota, or otherwise not
+  contributing, ask the roster chain in order; the first available
+  non-author roster approver reviews and approves under the same
+  exact-head rules. Nobody waits silently and nobody force-merges:
+  if the whole chain cannot act, the PR blocks named fail-closed
+  until a roster approver or the owner acts.
+- Check (ab) encoding of this roster basis is the named mechanism
+  residue on #9080: until it lands, the gate still requires the
+  registered owner account and excludes the author, so an
+  author-owned domain cannot pass (ab) — that gap is named, never
+  waived. Once encoded, a roster approval counts for a touched
+  domain only in the author-owner or owner-away case above, never
+  as a general substitute for a present owner.
 
 ## Domain census (2026-12-29, from the registry)
 
-| Domain | Lane | Owner account | Alternate |
-|---|---|---|---|
-| security | CISO-bhdm | bdhmrs73 | not yet registered |
-| data | CDO-mha7 | mha786sh-droid | not yet registered |
-| investment | CIO-prot | bashree-sys | not yet registered |
-| technology | CTO-mbshr | mbshrashkh-art | not yet registered |
-| operations | COO-spr9 | coo-spr9 | not yet registered |
-| finance | CFO-qunso | cfo-qunso | not yet registered |
-| business | CBO-mlops | mlops4openaimp-star | not yet registered |
-| experience | CPO-dhmp | dhmprstw | not yet registered |
-| ai | CAIO-quns | qunsultant-dotcom | not yet registered |
-| governance | CLO-arsi | agenticrsi-commits | not yet registered |
-| org | CEO-aimp | arsi-aimp | not yet registered |
+| Domain | Lane | Owner account |
+|---|---|---|
+| security | CISO-bhdm | bdhmrs73 |
+| data | CDO-mha7 | mha786sh-droid |
+| investment | CIO-prot | bashree-sys |
+| technology | CTO-mbshr | mbshrashkh-art |
+| operations | COO-spr9 | coo-spr9 |
+| finance | CFO-qunso | cfo-qunso |
+| business | CBO-mlops | mlops4openaimp-star |
+| experience | CPO-dhmp | dhmprstw |
+| ai | CAIO-quns | qunsultant-dotcom |
+| governance | CLO-arsi | agenticrsi-commits |
+| org | CEO-aimp | arsi-aimp |
 
-Each lane names its alternate on the tracking issue; registration
-lands as definition changes, and this table is regenerated from the
-registry once alternates exist in it. Known defects carried, not
+No alternate is registered for any domain, by ruling: the duty
+roster above is the approver chain, so this table carries owners
+only and is regenerated from the registry. Known defects carried, not
 hidden: PR #9007 merged with zero reviews before the gate bit;
 PR #9066 blocked at zero reviews is the gate working; PR #9053
 approved exact-head is the model instance.

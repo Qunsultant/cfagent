@@ -956,7 +956,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 
 - Self-review the complete diff.
 - Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
-- Request the appropriate code owners. Roles, owner-away alternate, and approval rules: [`roles-and-review.md`](roles-and-review.md) (one home; do not restate).
+- Request the appropriate code owners. Roles, duty-roster approval when owner away or author, and approval rules: [`roles-and-review.md`](roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
 - Capability residency: code created or modified moves into its Supra capability folder in the same PR, consumers wired through doors, old path archived with proof — see `docs/architecture/foundations/guidelines/capability-residency.md` (Policy Gate enforcement #8117).
