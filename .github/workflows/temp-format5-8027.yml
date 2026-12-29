@@ -1,0 +1,30 @@
+name: temp-format5-8027
+on:
+  push:
+    branches: [feat/supraflo-direct-mcp-7793]
+    paths: [.github/workflows/temp-format5-8027.yml]
+permissions:
+  contents: write
+jobs:
+  fmt:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/supraflo-direct-mcp-7793
+          fetch-depth: 0
+      - name: Regen docs index, verify, delete temp, commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/temp-format5-8027.yml
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run docs:index
+          npm run gen:check
+          git add -A
+          git status --short
+          git commit -m "docs: regenerate document index (#8027)"
+          git push origin HEAD:feat/supraflo-direct-mcp-7793
