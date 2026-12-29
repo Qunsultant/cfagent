@@ -1525,8 +1525,7 @@ export async function getAsyncJob(
   void universal;
   deps.ensureTables();
   const row = (await ports(execution, universal, deps).read.getRow(jobId, deps.sessionKey())) as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (!row) return undefined;
   // Issue #3784: a stale running job is failed on READ (the
   // requester path cannot wait for the 15-minute sweep; the

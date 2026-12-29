@@ -101,8 +101,7 @@ function columns(db: DatabaseSync): string[] {
 
 function tenantOf(db: DatabaseSync, jobId: string): string | null {
   const row = db.prepare("SELECT tenant_id FROM mas_async_jobs WHERE job_id = ?").get(jobId) as
-    | { tenant_id: string | null }
-    | undefined;
+    { tenant_id: string | null } | undefined;
   return row?.tenant_id ?? null;
 }
 

@@ -757,8 +757,7 @@ function makeTradeHarness() {
     event: { payload: unknown },
   ) => {
     const run = runs.get(workflowId) as
-      | (TradeRuntimeRun & { deliver?: (p: unknown) => void })
-      | undefined;
+      (TradeRuntimeRun & { deliver?: (p: unknown) => void }) | undefined;
     if (!run?.deliver) throw new Error(`workflow ${workflowId} not found`);
     run.deliver(event.payload);
   };

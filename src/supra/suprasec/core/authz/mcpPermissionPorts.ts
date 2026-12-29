@@ -149,12 +149,7 @@ export type McpScope = (typeof MCP_SCOPES)[number];
  * be resolved — always denied, never defaulted to system.
  */
 export type McpPrincipalKind =
-  | "session"
-  | "api-key"
-  | "agent-turn"
-  | "system"
-  | "scanner-payment"
-  | "unknown";
+  "session" | "api-key" | "agent-turn" | "system" | "scanner-payment" | "unknown";
 
 export interface McpPrincipal {
   login: string | null;

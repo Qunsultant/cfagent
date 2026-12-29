@@ -88,8 +88,7 @@ async function makeBridgeStore(sessionId = "owner-login-1") {
 
 function bridgeRow(db: DatabaseSync, jobId: string) {
   return db.prepare("SELECT * FROM mas_async_jobs WHERE job_id = ?").get(jobId) as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
 }
 
 function runningRows(db: DatabaseSync) {
