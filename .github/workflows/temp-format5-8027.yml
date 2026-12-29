@@ -1,0 +1,44 @@
+name: temp-format5-8027
+on:
+  push:
+    branches: [feat/supraflo-direct-mcp-7793]
+    paths: [.github/workflows/temp-format5-8027.yml]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  fmt:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/supraflo-direct-mcp-7793
+          fetch-depth: 2
+      - name: Fix PR body, format 5, delete temp, commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/temp-format5-8027.yml
+          gh pr view 8027 --json body --jq .body > /tmp/body.md
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path('/tmp/body.md')
+          b = p.read_text()
+          b = b.replace('tests/shell_conformance.test.ts', 'tests/analyze_job_tools_3537.test.ts')
+          if 'Value and impact:' not in b:
+              b = b.rstrip() + '\nValue and impact: JOB operations answer directly from the SupraFlo engine through generated api_flo/mcp_flo surfaces, removing command-registry queueing for synchronous job calls and giving agents and API clients one canonical contract.\n'
+          p.write_text(b)
+          m = re.search(r'(?im)^generation\s*:.*$', b)
+          print(m.group(0)[:500] if m else 'NO GEN LINE')
+          PY
+          gh pr edit 8027 --body-file /tmp/body.md
+          npx -y prettier@3.8.4 --write --config config/prettierrc.json --ignore-path config/prettierignore src/supra/supraflo/core/asyncJobs.ts src/supra/suprasec/core/authz/mcpPermissionPorts.ts tests/async_job_tenant_4623.test.ts tests/mesh_golden_tasks_s18_2439.test.ts tests/screener_chain_stuck_3787.test.ts
+          git add -A
+          git status --short
+          git commit -m "style: format JOB files (#8027)"
+          git push origin HEAD:feat/supraflo-direct-mcp-7793
