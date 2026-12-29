@@ -74,7 +74,15 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     lane: "CTO-mbshr",
     account: "mbshrashkh-art",
     sharedAccount: false,
-    capabilities: ["suprareg", "supraset", "supravia", "supraflo", "supraque", "suprapub", "supraops"],
+    capabilities: [
+      "suprareg",
+      "supraset",
+      "supravia",
+      "supraflo",
+      "supraque",
+      "suprapub",
+      "supraops",
+    ],
     extraPaths: [".github/workflows/**", "config/ci/**", "scripts/supraops/**"],
   },
   {
