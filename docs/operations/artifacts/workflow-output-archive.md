@@ -33,3 +33,4 @@ operations documentation.
   is present in that folder.
 - Delivery note: the Workflow Output Archive record lands via a pull request with auto-merge (direct pushes to `main` are rejected); verify after that PR merges.
 
+- The workflow also regenerates the docs index in its pull request.
