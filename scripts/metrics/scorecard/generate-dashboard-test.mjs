@@ -200,7 +200,7 @@ describe("balanced helpers", () => {
     expect(usesTemplate("## Agent\\n#x\\n## Linked issue\\nQunsultant/cfagent#1")).toBe(true);
     expect(usesTemplate("## Agent\\n#x")).toBe(false);
     expect(usesTemplate(null)).toBe(false);
-    expect(hasJourney("## User journey\nAs a user I want X")).toBe(true);
+    expect(hasJourney("## User journey\\nAs a user I want X")).toBe(true);
     expect(hasJourney("## User journey\\n")).toBe(false);
     expect(hasJourney("no journey here")).toBe(false);
   });
