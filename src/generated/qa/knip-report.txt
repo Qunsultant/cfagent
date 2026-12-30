@@ -238,7 +238,7 @@ tests/supratik_phase1_item7_nlq_arming.test.ts: ../src/agents/scheduled-agent
 tests/think_fleet_scheduled_agent_1956.test.ts: ../src/agents/scheduled-agent
 tests/think_scheduled_tasks_observe_2693.test.ts: ../src/agents/scheduled-agent
 tests/token_identity_s3_2442_schedules.test.ts: ../src/agents/scheduled-agent
-Unused exports (755)
+Unused exports (759)
 src/actors/actorPorts.ts: ActorError
 src/actors/actorTurnRunner.ts: isTurnStepTimeoutError
 src/actors/agentEmailRouting.ts: resolveEmailSecret
@@ -674,11 +674,15 @@ src/supra/supraflo/adapters/stageQueueTransport.ts: STAGE_BOUNDARY_KEY_PREFIX
 src/supra/supraflo/adapters/stageReportProduction.ts: STAGE_ANALYSIS_KEY_PREFIX
 src/supra/supraflo/adapters/stageTabularConsumer.ts: tabularBlobKey
 src/supra/supraflo/adapters/storePipelineJobs.ts: STORE_OF_KINDS, STORE_NOT_CONFIGURED, STORE_OF_UNKNOWN, STORE_INPUT_MISSING, STORE_ARTIFACT_MISSING, STORE_ARTIFACT_UNREADABLE
+src/supra/supraflo/core/analyzeJobGateway.ts: resolveAnalyzeJobOrThrow
 src/supra/supraflo/core/asyncJobs.ts: ensureAsyncJobGraphColumns, AsyncJobTenantUnresolvedError, emitOrphanRunSettled, maybeAlertStuckRunning, ASYNC_JOB_MAX_RUNTIME_ENV_VAR, DEFAULT_ASYNC_JOB_MAX_RUNTIME_MS
 src/supra/supraflo/core/blocks/contractStack.ts: contractLayer
+src/supra/supraflo/core/deliverJobGateway.ts: resolveDeliverJobOrThrow
 src/supra/supraflo/core/discreteJobDispatch.ts: readDiscreteJobDispatchSeams
 src/supra/supraflo/core/discreteJobExecutors.ts: REPORTS_INDEX_BACKFILL_JOB_ID, REPORTS_INDEX_BACKFILL_ORIGIN
+src/supra/supraflo/core/enrichJobGateway.ts: resolveEnrichJobOrThrow
 src/supra/supraflo/core/gatewaySurface.ts: workflowStageId
+src/supra/supraflo/core/generateJobGateway.ts: resolveGenerateJobOrThrow
 src/supra/supraflo/core/jobDefinitionParamBinders.ts: BINDERS
 src/supra/supraflo/core/jobOperations/jobControl.ts: STOCK_STAGE_OPERATION_NAMES
 src/supra/supraflo/core/jobOperations/pipelineJobs.ts: FEED_JOB_SCHEDULE_INVALID, chainRunBridgeFromContext
@@ -689,11 +693,10 @@ src/supra/supraflo/core/jobPipelineEvents.ts: jobStatusEvent
 src/supra/supraflo/core/jobRunRecords.ts: JOB_RUN_RECORDS_PER_JOB_CAP, JOB_RUN_LIST_DEFAULT_LIMIT
 src/supra/supraflo/core/jobSequence.ts: logicalSequenceRank
 src/supra/supraflo/core/jobStageStatus.ts: subJobStatusFromStageView
+src/supra/supraflo/core/paymentsGateway.ts: getPaymentsAgentDoor
 src/supra/supraflo/core/pipelineChains.ts: chainChildPath
 src/supra/supraflo/core/pipelineDispatcher.ts: PIPELINE_DISPATCHER_SEAMS_ENV
 src/supra/supraflo/core/pipelineGatewayOperations.ts: PaymentsAgentGatewayStub, getPaymentsAgentDoor, FeedJobRunGatewayResult, FeedJobManageGatewayResult, FeedJobSchedulePatch, FeedJobScheduleGatewayResult, EnrichJobRunGatewayResult, EnrichJobManageGatewayResult, AnalyzeJobRunGatewayResult, AnalyzeJobManageGatewayResult, GenerateJobRunGatewayResult, GenerateJobManageGatewayResult, DeliverJobRunGatewayResult, DeliverJobManageGatewayResult, PipelineChainRunGatewayResult, replayPipelineRunViaGateway, PipelineJobControlResult, PipelineChainManageGatewayResult
-src/supra/supraflo/core/pipelineGatewayOperationsPart3.ts: resolveEnrichJobOrThrow
-src/supra/supraflo/core/pipelineGatewayOperationsPart4.ts: resolveAnalyzeJobOrThrow
 src/supra/supraflo/core/scheduledTasksPipeline.ts: pipelineSql, enrichStepDepsForScheduledAgent, analyzeStepDepsForScheduledAgent, optionsChainStepDepsForScheduledAgent, ensureScheduledAgentFeedJobs, ensureScheduledAgentEnrichJobs, ensureScheduledAgentAnalyzeJobs, ensureScheduledAgentGenerateJobs, ensureScheduledAgentDeliverJobs, ensureScheduledAgentChainJobs, isFeedPipelineJobId, refreshScheduledAgentChainDefinition, startFeedJobWorkflow, awaitFeedJobWorkflowOutcome, PIPELINE_COMPLETIONS_CAP
 src/supra/supraflo/core/screenerExecutionMode.ts: SCREENER_DEFAULT_EXECUTION_MODE_ENV_VAR
 src/supra/supraflo/core/seeding/seedingStep.ts: CLEAN_RUN_STEP, SEED_RUN_STEP, VERIFY_RUN_STEP
@@ -713,9 +716,9 @@ src/supra/supraflo/seeds/catalogueDefinitions.ts: JOB_DEFINITION_SEED_UPDATED_AT
 src/supra/supraflo/seeds/jobDefinitionParams.ts: ENUM_SOURCES, PARAM_DERIVATIONS
 src/supra/supraflo/seeds/jobDefinitions.ts: JOB_DEFINITION_SEED_UPDATED_AT, jobDefinitionSeedJobIds
 src/supra/supraflo/seeds/vocabulary.ts: DEFAULTED_AXES, validateVocabulary, datasetIdsForProvider
+src/supra/suprakno/core/chatScreeningSkillPack.ts: CHAT_SCREENING_EXAMPLES_MD, parsedPack, CHAT_SCREENING_PACK
 src/supra/suprakno/core/identity.ts: SUPRAKNO_IDENTITY
 src/supra/suprakno/core/skillPacks.ts: CHAT_SCREENING_SKILLS_SOURCE_ID, CHAT_SCREENING_PACK_NAME, CHAT_SCREENING_SKILL_MD, CHAT_SCREENING_EXAMPLES_MD, CHAT_SCREENING_PACK
-src/supra/suprakno/core/skillPacksPart2.ts: CHAT_SCREENING_EXAMPLES_MD, parsedPack, CHAT_SCREENING_PACK
 src/supra/suprakno/index.ts: SUPRAKNO_IDENTITY, SUPRAKNO_SEED_AREAS
 src/supra/suprakno/seeds/index.ts: KNOWLEDGE_CORPUS_SEED_MANIFEST, SEED_SET
 src/supra/supralin/config/reconcileSchemas.ts: SupraLinAuditEnvelopeSchema, SupraLinRailsJobSchema
@@ -794,7 +797,8 @@ src/supra/suprares/core/screenerPersona.ts: personaDoorRefusal
 src/supra/suprares/core/screenerPresetService.ts: SCREENER_PRESETS_DB_NOT_CONFIGURED
 src/supra/suprares/core/screenerSchemas.ts: ScreenerJsonValueSchema, ScreenerEmptyInputSchema, ScreenedIndicatorsSchema, StockTechnicalsSchema, FactorGradesSchema, PresetCreateRequestSchema, ScreenerRunOpportunitySchema, ScreenerRunStockSchema, ScreenerRunResultSchema, ScreenerTaskSchema, ScreenerRunStageSchema
 src/supra/suprares/core/stockCopilotCycle.ts: CopilotCycleFiringProbe, CopilotCycleDispatchProbe, CopilotProbeStorage, CopilotExecutionStub
-src/supra/suprares/core/stockCopilotCyclePart1.ts: readFiringProbeState, COPILOT_NOT_DECLARED_KEY, COPILOT_NOT_DECLARED_DEDUP_WINDOW_MS, fallbackNotDeclared, readNotDeclaredState
+src/supra/suprares/core/stockCopilotCycleProbes.ts: readFiringProbeState
+src/supra/suprares/core/stockCopilotNotDeclaredAudit.ts: COPILOT_NOT_DECLARED_DEDUP_WINDOW_MS, fallbackNotDeclared
 src/supra/suprares/core/strategyVocabulary.ts: strategyVocabularyById
 src/supra/suprares/doors/optionsCopilotMcpTools.ts: OptionsCopilotStageControlInputSchema
 src/supra/suprares/doors/optionsNames.ts: OPTIONS_OPERATION_NAMES
@@ -955,12 +959,12 @@ src/supra/supratik/seeds/index.ts: getBuiltinScheduledGoals, isBuiltinScheduledG
 src/supra/supratik/supratikCatalogue.ts: SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS, SupraTikAsyncJobAlarmCatalogueSchema, supraTikAsyncJobAlarmCatalogue, SUPRATIK_REGISTRY_ENTRY
 src/supra/supravia/config/chatAwaitBudget.ts: CHAT_AWAIT_BUDGET_ENV_KEY, CHAT_AWAIT_POLL_ENV_KEY, DEFAULT_CHAT_AWAIT_DEADLINE_MS, MAX_CHAT_AWAIT_DEADLINE_MS, MIN_CHAT_AWAIT_DEADLINE_MS, MIN_CHAT_AWAIT_POLL_MS, MAX_CHAT_AWAIT_POLL_MS
 src/supra/supravia/core/a2aDispatch.ts: A2AOperation, A2ADataResult, OrchestratorMasFactory, A2ADeps
-src/supra/supravia/core/a2aDispatchPart1.ts: A2A_CATALOG_CODES
-src/supra/supravia/core/a2aDispatchPart4.ts: executeOperation
-src/supra/supravia/core/a2aDispatchPart5.ts: successText
-src/supra/supravia/core/chatTurnHelpersPart1.ts: STOCK_COPILOT_INTENT_RE, OPTIONS_INTENT_EXCLUSION_RE
-src/supra/supravia/core/copilotPortsPart8.ts: parseStoredScreenBody
+src/supra/supravia/core/a2aDispatchContract.ts: A2A_CATALOG_CODES
+src/supra/supravia/core/a2aOperationDispatch.ts: executeOperation
+src/supra/supravia/core/a2aOutcomeFormatting.ts: successText
 src/supra/supravia/core/durableTurnSubmission.ts: SubmitChatTurnOptions
+src/supra/supravia/core/stockCopilotIntent.ts: STOCK_COPILOT_INTENT_RE, OPTIONS_INTENT_EXCLUSION_RE
+src/supra/supravia/core/storedScreenBodies.ts: parseStoredScreenBody
 src/supra/supravia/dispatchContract.ts: SUPRAVIA_REGISTRY_ENTRY, SUPRAPUB_REGISTRY_ENTRY
 src/supra/supravia/gateway/index.ts: a2aCardOperations, a2aErrorCatalogCode, a2aOutcome, dispatchA2aOperations, extractA2aOperation, A2aInputError, SUPRAVIA_GATEWAY, gatewayMiddlewareChain, gatewayErrorFormatMiddleware, gatewayAuditMiddleware, gatewayCallerMiddleware, gatewayRateLimitMiddleware, gatewayInputLimitMiddleware, gatewayJsonValidationMiddleware, gatewayErrorBody, InMemoryGatewayRateLimiter
 src/supra/supravia/gateway/middleware.ts: gatewayErrorBody, gatewayErrorFormatMiddleware, gatewayAuditMiddleware, gatewayCallerMiddleware, gatewayRateLimitMiddleware, gatewayInputLimitMiddleware, gatewayJsonValidationMiddleware
@@ -994,7 +998,7 @@ src/workflows/stockPresetCatalog.ts: STARTER_PRESETS
 src/workflows/stockScreenCapability.ts: stockScreenCapabilities
 src/workflows/stockScreenPlanner.ts: isYahooDataMode
 src/workflows/stockScreenRunSpec.ts: StockScreenDelivery, StockScreenRunProvenance
-Unused exported types (740)
+Unused exported types (741)
 src/actors/actorPorts.ts: ActorErrorCode
 src/actors/agentEmailRouting.ts: AgentEmailRoutingEnv
 src/actors/capabilityManifest.ts: CapabilityRuntimeId, CapabilityToolId, PlatformCapabilityTerm, PlatformCapabilityMechanism, PlatformCapabilitySurface
@@ -1461,6 +1465,7 @@ src/supra/supraflo/core/jobPipelineEngine.ts: JobChildRunRequest, JobStuckUnit
 src/supra/supraflo/core/jobPipelineEvents.ts: JobStatusEventState, JobStageAction
 src/supra/supraflo/core/jobRunRecords.ts: JobRunLedgerTrigger, JobRunSystem
 src/supra/supraflo/core/optionsStageControl.ts: OptionsStageControlRequestShape, OptionsStageControlDecodedShape
+src/supra/supraflo/core/paymentsGateway.ts: PaymentsAgentGatewayStub
 src/supra/supraflo/core/pipeline.ts: PipelineStageStatus, PipelineRunStatus, PipelineStageResult
 src/supra/supraflo/core/pipelineChains.ts: PipelineChainCode, PipelineChainStageRef, PipelineChainNodeRef
 src/supra/supraflo/core/scheduledTasksPipeline.ts: PipelineWorkflowStartOpts
@@ -1559,7 +1564,7 @@ src/supra/suprares/core/researchA2aDispatch.ts: ResearchA2AOperation
 src/supra/suprares/core/screenerOperations.ts: ScreenerServiceContext
 src/supra/suprares/core/screenerScreenService.ts: ScreenerScreenService
 src/supra/suprares/core/screenerService.ts: ScreenerPreset, ScreenerPresetStore, ScreenRunOutcome
-src/supra/suprares/core/stockCopilotCyclePart1.ts: CopilotExecutionStub
+src/supra/suprares/core/stockCopilotCycleContract.ts: CopilotExecutionStub
 src/supra/suprares/core/strategyVocabulary.ts: StrategyThesis
 src/supra/suprares/doors/optionsStageControlDoor.ts: OptionsStageControlDoorOperation
 src/supra/suprares/doors/optionsStrategyDoor.ts: MeshOptionsStrategyConstraints

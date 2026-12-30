@@ -1,0 +1,154 @@
+/** Chat-screen result assembly from shard outcomes and stored bodies. */
+import type { NLQSocialBriefPort, NLQStockScreenRunResult } from "../../../agents/queryPorts";
+import {
+  workflowStatusUrl,
+  type WorkflowCollation,
+  type WorkflowJobCommand,
+} from "@supra/flo/gateway-operations";
+import type { ShardJobRow } from "../../../data/shardJobPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "@supra/sec";
+import { CopilotPortsDeps } from "./copilotPortsDeps";
+import {
+  readStoredScreenBodies,
+  resultFromStoredBody,
+  type StoredScreenBody,
+} from "./storedScreenBodies";
+/**
+ * Assemble the port result for a started run: per-shard
+ * results read back from mas_reports, aggregated the way
+ * the route's ALL path aggregates (success iff at least one
+ * shard succeeded; counts sum; rows concatenate in shard
+ * order). Stage failures surface as coded failures (#1999):
+ * the error is the collation's, the shard outcome's, the
+ * stored failure record's, or the projection detail's —
+ * in that order — never a fabricated success.
+ */
+export async function assembleChatScreenResult(
+  // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: CopilotPortsDeps,
+  args: {
+    shards: WorkflowJobCommand["shards"];
+    userLogin: string;
+    startedAtIso: string;
+    collation: WorkflowCollation | null;
+    rows: ShardJobRow[] | null;
+    jobId: string;
+    terminalNote: string;
+  },
+): Promise<NLQStockScreenRunResult> {
+  void execution;
+  void universal;
+  const { shards, collation, rows, jobId } = args;
+  const bodies = await readStoredScreenBodies(
+    execution,
+    universal,
+    deps,
+    args.userLogin,
+    args.startedAtIso,
+  );
+
+  // Match bodies to shards: by the collation's pdfKey first
+  // (unique per run), then by universe, then — when exactly
+  // one body and one unmatched shard remain — by elimination.
+  const used = new Set<number>();
+  const perShard = new Map<string, StoredScreenBody>();
+  for (const shard of shards) {
+    const outcome = collation?.shards.find((s) => s.shardId === shard.shardId);
+    if (outcome?.pdfKey) {
+      const idx = bodies.findIndex((b, i) => !used.has(i) && b.pdfKey === outcome.pdfKey);
+      if (idx >= 0) {
+        used.add(idx);
+        perShard.set(shard.shardId, bodies[idx]);
+      }
+    }
+  }
+  for (const shard of shards) {
+    if (perShard.has(shard.shardId)) continue;
+    const idx = bodies.findIndex(
+      (b, i) => !used.has(i) && shard.universe !== undefined && b.universe === shard.universe,
+    );
+    if (idx >= 0) {
+      used.add(idx);
+      perShard.set(shard.shardId, bodies[idx]);
+    }
+  }
+  const unmatchedShards = shards.filter((s) => !perShard.has(s.shardId));
+  const unmatchedBodies = bodies.filter((_, i) => !used.has(i));
+  if (unmatchedShards.length === 1 && unmatchedBodies.length === 1) {
+    perShard.set(unmatchedShards[0].shardId, unmatchedBodies[0]);
+  }
+
+  const detailFor = (jobKey: string): string | undefined =>
+    rows?.find((r) => r.jobKey === jobKey)?.detail || undefined;
+  const shardError = (shardId: string): string | undefined =>
+    collation?.shards.find((s) => s.shardId === shardId)?.error ?? detailFor(`leg:${shardId}`);
+
+  const matched = shards
+    .map((s) => perShard.get(s.shardId))
+    .filter((b): b is StoredScreenBody => b !== undefined);
+
+  if (matched.length === 0) {
+    // #4192: a Failed run projects no collation on the parent
+    // row (the final leg lands under leg:parent with only its
+    // detail), so the shard outcome's error — the specific
+    // cause on the failed leg — comes before the parent's
+    // generic detail. The order below is the doc comment's:
+    // collation's, shard outcome's, projection detail's.
+    const error =
+      collation?.error ??
+      shards.map((s) => shardError(s.shardId)).find((e) => typeof e === "string") ??
+      detailFor("leg:parent") ??
+      `Screen workflow run ${jobId} ${args.terminalNote}; it remains tracked at ${workflowStatusUrl(jobId)}.`;
+    return {
+      timestamp: args.startedAtIso,
+      universe: shards.length === 1 ? (shards[0].universe ?? "") : "ALL",
+      sector: "",
+      success: false,
+      totalScanned: collation?.coverage.evaluated ?? 0,
+      matchedCount: collation?.shards.reduce((n, s) => n + (s.matchedCount ?? 0), 0) ?? 0,
+      discoveryMessage: "",
+      error,
+      allStocks: [],
+      opportunities: [],
+    };
+  }
+
+  const results = matched.map(resultFromStoredBody);
+  const success = collation?.lifecycle === "Failed" ? false : results.some((r) => r.success);
+  const firstError =
+    results.find((r) => !r.success)?.error ??
+    collation?.error ??
+    shards.map((s) => shardError(s.shardId)).find((e) => typeof e === "string");
+  return {
+    timestamp: results.reduce(
+      (max, r) => (r.timestamp > max ? r.timestamp : max),
+      results[0].timestamp,
+    ),
+    universe: shards.length === 1 ? (results[0].universe ?? "") : "ALL",
+    sector:
+      results.length === 1
+        ? (results[0].sector ?? "")
+        : results.every((r) => r.sector === results[0].sector)
+          ? (results[0].sector ?? "")
+          : "ALL",
+    success,
+    totalScanned: results.reduce((n, r) => n + r.totalScanned, 0),
+    matchedCount: results.reduce((n, r) => n + r.matchedCount, 0),
+    ...(results.find((r) => r.filterSummary)?.filterSummary
+      ? { filterSummary: results.find((r) => r.filterSummary)!.filterSummary }
+      : {}),
+    discoveryMessage: results.find((r) => r.discoveryMessage)?.discoveryMessage ?? "",
+    ...(!success && firstError ? { error: firstError } : {}),
+    ...(results.find((r) => r.pdfKey)?.pdfKey
+      ? { pdfKey: results.find((r) => r.pdfKey)!.pdfKey }
+      : {}),
+    ...(results.some((r) => r.rejections?.length)
+      ? { rejections: results.flatMap((r) => r.rejections ?? []) }
+      : {}),
+    allStocks: results.flatMap((r) => r.allStocks),
+    opportunities: results.flatMap((r) => r.opportunities),
+  };
+}
