@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
 const definition = JSON.parse(readFileSync(join(root, "config/ci/enrollment.json"), "utf-8")) as { requiredChecks?: string[] };
 const requiredLiteral = (definition.requiredChecks ?? [])
-  .map((name) => `  ${JSON.stringify(name)},`)
+  .map((name) => `   ${JSON.stringify(name)},`)
   .join("\n");
 
 const body = `import { readFileSync } from "node:fs";
