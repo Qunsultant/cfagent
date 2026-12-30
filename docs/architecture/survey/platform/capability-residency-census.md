@@ -81,9 +81,9 @@ Appendix A row is classified so the split is visible file by file.
 
 | Proposed name | Kind | Hub | Owns | Why existing homes do not fit | Alternatives considered |
 |---|---|---|---|---|---|
-| **SupraObs** | technical | TekHub | observability and monitoring: OTel traces/metrics/logs, structured logging, alerting, tenant observability views, resource-usage telemetry mechanism. COBIT MEA (Monitor, Evaluate and Assess), MEA01 performance/conformance monitoring | SupraLin is business lineage; SupraRec is the ledger/record contract; neither runs telemetry pipelines. SupraSig rejected: signals means trading indicators/patterns/strategies on this platform | SupraTel, SupraMon, SupraSig (rejected, trading-signal confusion) |
-| **SupraBrk** | technical | TekHub | circuit breakers as a **separate capability controlling what happens through SupraVia**: breaker state machine (closed/open/half-open), trip/recovery policy, state store, trip alerts, gateway middleware enforcement (§3.1) | SupraVia is the gateway/transport; SupraBrk is the control policy over it — separate capability because it governs every consumer through the gateway, not one domain. SupraTap owns data-provider access, not generic resilience. SupraPre is business risk prevention/kill switches, a different breaker meaning, kept separate | SupraTrp, SupraCut, SupraFlt; Guard/Shield/Fuse/Resil rejected (non-conforming names) |
-| **SupraPri** | business | GRCHub | privacy: DSAR, consent, erasure/export, retention, opt-out/GPC, privacy preferences/modes, reconcile. COBIT MEA03 external-requirements compliance for privacy | SupraSec enforces security policy (who is allowed); privacy rights are a business/regulatory capability with own data and journeys. Trust is a broader future outcome — transparency, provenance, audit, safety, reliability — composed across SupraPri/SupraAud/SupraSec/SupraLin/SupraObs/SupraPre; no SupraTru/TruHub is created, it replaces nothing and moves nothing (§6 D13) | inside SupraSec (rejected: enforcement ≠ rights) |
+| **SupraObs** | technical | TekHub / CTO | observability and monitoring: OTel traces/metrics/logs, structured logging, alerting, tenant observability views, resource-usage telemetry mechanism. COBIT MEA (Monitor, Evaluate and Assess), MEA01 performance/conformance monitoring | SupraLin is business lineage; SupraRec is the ledger/record contract; neither runs telemetry pipelines. SupraSig rejected: signals means trading indicators/patterns/strategies on this platform | SupraTel, SupraMon, SupraSig (rejected, trading-signal confusion) |
+| **SupraBrk** | technical | TekHub / CTO | circuit breakers as a **separate capability controlling what happens through SupraVia**: breaker state machine (closed/open/half-open), trip/recovery policy, state store, trip alerts, gateway middleware enforcement (§3.1) | SupraVia is the gateway/transport; SupraBrk is the control policy over it — separate capability because it governs every consumer through the gateway, not one domain. SupraTap owns data-provider access, not generic resilience. SupraPre is business risk prevention/kill switches, a different breaker meaning, kept separate | SupraTrp, SupraCut, SupraFlt; Guard/Shield/Fuse/Resil rejected (non-conforming names) |
+| **SupraPri** | business | GRCHub / CLO | privacy: DSAR, consent, erasure/export, retention, opt-out/GPC, privacy preferences/modes, reconcile. COBIT MEA03 external-requirements compliance for privacy | SupraSec enforces security policy (who is allowed); privacy rights are a business/regulatory capability with own data and journeys. Trust is a broader future outcome — transparency, provenance, audit, safety, reliability — composed across SupraPri/SupraAud/SupraSec/SupraLin/SupraObs/SupraPre; no SupraTru/TruHub is created, it replaces nothing and moves nothing (§6 D13) | inside SupraSec (rejected: enforcement ≠ rights) |
 
 ### 3.1 SupraBrk — circuit breakers controlling SupraVia
 
@@ -131,7 +131,7 @@ Capability names are **Supra + three letters** (SupraPri, SupraObs,
 SupraBrk, SupraGov). Longer coinages (Fuse, Guard, Shield, Resil, Priv)
 do not conform and are not used.
 
-No other new capability is proposed beyond §6 D13 (SupraGov pending discussion; SupraTru/TruHub not created, future potential only). In particular: no SupraTrade
+No other new capability is created: SupraGov/SupraTru/TruHub are future potential only (§6 D13). In particular: no SupraTrade
 (trading splits across existing SupraRes/SupraExe/SupraCap/SupraTap —
 decision D7), no SupraData (SupraTap + SupraRec + capability-owned
 adapters), no SupraFlag (SupraSet), no SupraMsg (SupraQue vs SupraPub
@@ -279,28 +279,49 @@ under another. Filing/moving starts only on owner direction per decision.
   generated gateway registration first?
 - **D12 Unclassified rows** — Appendix A rows marked DECISION: name each
   owner on its issue before any move (guideline rule 1).
-- **D13 SupraGov — DECISION PENDING; SupraTru/TruHub NOT created**:
-  owner correction 2026-12-30 — do not create SupraTru or TruHub, it
-  replaces nothing (SecHub stands) and no part moves for it. Trust is
-  mentioned here and in SupraHub only as future potential: an outcome
-  composed across SupraPri (privacy), SupraAud (audit evidence, COBIT
-  MEA02/MEA04), SupraSec (security/access), SupraLin (business
-  lineage/provenance), SupraObs (technical reliability, MEA01) and
-  SupraPre (risk prevention), to be revisited only on owner direction.
-  **SupraGov remains pending discussion**: a possible governance
-  capability (COBIT EDM evaluate/direct/monitor: policy, decision
-  record, assurance composition) inside its hub, composing the others
-  without duplicating their logic. SupraOps (CI/CD/generation, TekHub)
-  is separate either way.
+- **D13 SupraGov/SupraTru/TruHub — NOT created, future potential only**:
+  owner direction 2026-12-30 — do not create SupraGov, SupraTru or
+  TruHub; they replace nothing (SecHub and existing hubs stand) and no
+  part moves for them. Mentioned here and in SupraHub only as future
+  potential: trust/governance as an outcome composed across SupraPri
+  (privacy), SupraAud (audit evidence, COBIT MEA02/MEA04), SupraSec
+  (security/access), SupraLin (business lineage/provenance), SupraObs
+  (technical reliability, MEA01) and SupraPre (risk prevention), to be
+  revisited only on owner direction.
 
 ## 7. How a move is done (per slice, once decided)
 
-One owning capability per PR; meaningful module names by responsibility
-(no numbered Part files); consumers rewired same PR through generated
-gateway operations; old path exits proof-based (successor proven and
-consumed, zero callers both ways, `.deprecated.ts` superseded-by marker,
-`archive/` path-mirrored, never deleted); doc-sync owning docs same PR;
+Agreed capabilities and owners: **SupraPri** privacy, GRCHub/CLO;
+**SupraObs** observability/monitoring, TekHub/CTO; **SupraBrk** circuit
+breakers, TekHub/CTO, separate capability controlling SupraVia gateway
+middleware (§3.1). SupraGov/SupraTru/TruHub are not created (§6 D13).
+
+Order of work per capability: **bring files into their homes first,
+generating afterwards** — residency and meaningful boundaries first,
+then the one full-stack definition generates API/MCP/UI/tests/docs.
+Generating over unresident files would cement the wrong homes.
+
+Per slice: one owning capability per PR; **no numbered files ever**
+(no `Part1…PartN`, no numbered modules) — meaningful names by
+responsibility, boundaries redrawn where a chunk straddles two
+responsibilities, not renamed mechanically; consumers rewired same PR
+through generated gateway operations; old path exits proof-based
+(successor proven and consumed, zero callers both ways, `.deprecated.ts`
+superseded-by marker, `archive/` path-mirrored, never deleted);
 checks green by name; serial Merge Queue; merged ≠ Docker/live proof.
+
+Documentation per capability, same PR as the code it documents
+(doc-sync, one owning capability): capability doc
+`docs/supra/<capability>.md`, SupraWay doc
+`docs/supra/supraways/<capability>-supraway.md`, design/solution doc
+`docs/architecture/solution/<capability>-design.md`, plan entry, and
+`docs/supra/suprahub.md` §1 hub/owner registration (counts live there
+only, pin-enforced). Definition plan: one definition in the capability
+home — identity/owner/hub, operations (schema, permission, service),
+data, UI surfaces, security, test invariants — from which the CTO
+generation pipeline generates SupraReg catalogue, API, MCP, DB/Zod, UI,
+tests and docs stubs behind the one SupraVia gateway; no hand-built
+doors, no manual pins, generated tests in SupraOps CI.
 
 ## Appendix A — File-by-file home map (1,827 files)
 
