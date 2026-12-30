@@ -49,12 +49,18 @@ describe("suprapub independent proof (#8446)", () => {
     for (const [i, def] of SUPRAPUB_GENERATED_DEFINITIONS.entries()) {
       const op = SUPRAPUB_DOOR_OPERATIONS[i];
       // #8741: the generated definitions ARE the one defineOperation
-      // definitions (grandfathered pub_* names), not a projection
-      // with invented api_/mcp_ names.
+      // definitions, not a projection. Names are canonical per the
+      // naming standard (api_<slug>_<operation> /
+      // mcp_<slug>_<operation>, identical remainder; slug "pub"):
+      // operationId is the api name, the door projection's `name`
+      // is the mcp name.
       expect(def).toBe(op.definition);
-      expect(def.operationId).toBe(op.name);
-      expect(def.apiName).toBe(op.name);
-      expect(def.mcpName).toBe(op.name);
+      expect(def.apiName).toBe(`api_pub_${op.operation}`);
+      expect(def.mcpName).toBe(`mcp_pub_${op.operation}`);
+      expect(def.operationId).toBe(def.apiName);
+      expect(def.apiName).toBe(op.apiName);
+      expect(def.mcpName).toBe(op.mcpName);
+      expect(op.name).toBe(op.mcpName);
       expect(def.inputSchema).toBe(op.inputSchema);
       expect(def.outputSchema).toBe(op.outputSchema);
       expect(def.permission.scope).toBe(op.scope);

@@ -3,7 +3,7 @@
 // in config/ci/enrollment.json; the generated workflow is a thin caller.
 // Consumed from the default branch, never PR code (bootstrap fallback only).
 import { execFileSync } from "node:child_process";
-import { evaluateEnrollmentVerdict } from "./verdict.mjs";
+import { allContextsFromState, evaluateEnrollmentVerdict } from "./verdict.mjs";
 
 export function enrollDecision(contexts, config) {
   const verdict = evaluateEnrollmentVerdict(
@@ -47,12 +47,15 @@ export function buildGraphqlArgs(query, vars = {}) {
 function graphql(query, vars = {}) {
   return JSON.parse(gh(buildGraphqlArgs(query, vars)));
 }
-export const STATE_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest {
+export function stateQuery(pageSize) {
+  return `query($id: ID!) { node(id: $id) { ... on PullRequest {
   isInMergeQueue mergeStateStatus autoMergeRequest { mergeMethod }
   commits(last: 1) { nodes { commit { statusCheckRollup {
-    contexts(first: 100) { nodes { __typename
+    contexts(first: ${pageSize}) { nodes { __typename
       ... on CheckRun { name status conclusion }
-      ... on StatusContext { context state } } } } } } } } } }`;
+      ... on StatusContext { context state } }
+    pageInfo { hasNextPage endCursor } } } } } } } } }`;
+}
 
 export async function enrollOne(pr, config, repo) {
   const excluded = config.excludedAuthors ?? [];
@@ -64,9 +67,17 @@ export async function enrollOne(pr, config, repo) {
   let pendingPolls = 0;
   let enqueueAttempt = 0;
   for (;;) {
-    const state = graphql(STATE_QUERY, { id: pr.id }).data.node;
+    const pageSize = config.enrollment?.contextsPageSize;
+    if (!Number.isInteger(pageSize) || pageSize < 1) {
+      throw new Error(
+        "config/ci/enrollment.json enrollment.contextsPageSize missing; failing closed",
+      );
+    }
+    const stateResponse = graphql(stateQuery(pageSize), { id: pr.id });
+    const state = stateResponse.data.node;
     if (state.isInMergeQueue) return "already-queued";
-    const contexts = state.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+    // Paginated to exhaustion: required checks past page one are seen.
+    const contexts = allContextsFromState(stateResponse, pr.id, pageSize, graphql);
     const decision = enrollDecision(contexts, config);
     console.log(
       `PR #${pr.number}: ${JSON.stringify(decision)} mergeState=${state.mergeStateStatus}`,
@@ -133,7 +144,7 @@ export async function enrollOne(pr, config, repo) {
       throw e;
     }
     await sleep(config.enrollment?.settleSeconds ?? 8);
-    const after = graphql(STATE_QUERY, { id: pr.id }).data.node;
+    const after = graphql(stateQuery(pageSize), { id: pr.id }).data.node;
     if (!after.isInMergeQueue) throw new Error(`PR #${pr.number} enqueued then evicted`);
     return "enrolled";
   }
