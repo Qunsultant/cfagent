@@ -133,7 +133,7 @@ export async function runWorkflowStage(
   // an absent trigger means the schedule fired it ("scheduled"
   // is the default caller), never a silent "manual".
   const trigger = normalizeJobRunTrigger(payload?.trigger ?? "scheduled");
-  const savedContext = await deps.getStoredExecutionContext();
+  const savedContext = await deps.getScreenerExecutionContext();
   const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
   const dispatch = await resolveCallbackDispatch(execution, universal, deps, userLogin, false);
   if ("denied" in dispatch) {

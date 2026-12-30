@@ -67,7 +67,7 @@ export async function autonomousGoalScreen(
   let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
   const runGoalScreen = async (): Promise<ScheduledCallbackOutcome> => {
     const trigger = payload?.trigger || "scheduled";
-    const savedContext = await deps.getStoredExecutionContext();
+    const savedContext = await deps.getScreenerExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the service. A

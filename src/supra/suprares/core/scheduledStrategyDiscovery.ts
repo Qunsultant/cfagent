@@ -46,7 +46,7 @@ export async function autonomousStrategyDiscovery(
   // Issue #2964: outcome stash, same pattern as autonomousMarketScreen.
   let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
   const runDiscovery = async (): Promise<ScheduledCallbackOutcome> => {
-    const savedContext = await deps.getStoredExecutionContext();
+    const savedContext = await deps.getScreenerExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the slot logic, so a

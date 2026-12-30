@@ -30,7 +30,7 @@ export interface ScheduledCallbacksDeps {
   agentCtx: AgentContext;
   /** The agent instance, for the (this as any) SDK escape hatches the bodies already used. */
   self: unknown;
-  getStoredExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
+  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   removeUnownedBaselineSchedules: () => Promise<void>;
   getOrm: () => DatabaseORM;
   sessionKey: () => string;
