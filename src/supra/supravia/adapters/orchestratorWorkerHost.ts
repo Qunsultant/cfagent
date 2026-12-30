@@ -768,7 +768,7 @@ export class OrchestratorWorkerHost {
       env: this.env,
       agentCtx: this.ctx as never,
       self: this,
-      getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
+      getStoredExecutionContext: () => this.getScreenerExecutionContext(),
       removeUnownedBaselineSchedules: () => this.removeUnownedBaselineSchedules(),
       getOrm: () => this.getOrm(),
       sessionKey: () => this.sessionKey(),

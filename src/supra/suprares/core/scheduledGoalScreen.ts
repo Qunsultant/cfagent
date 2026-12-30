@@ -67,7 +67,7 @@ export async function autonomousGoalScreen(
   let outcome: ScheduledCallbackOutcome = { outcome: "skipped", detail: "callback did not run" };
   const runGoalScreen = async (): Promise<ScheduledCallbackOutcome> => {
     const trigger = payload?.trigger || "scheduled";
-    const savedContext = await deps.getScreenerExecutionContext();
+    const savedContext = await deps.getStoredExecutionContext();
     const userLogin = resolveScheduledLogin(payload?.userLogin, savedContext?.userLogin);
     const environment = payload?.environment || savedContext?.environment;
     // #2331 slice 2: dispatch enforcement, before the service. A
@@ -79,7 +79,7 @@ export async function autonomousGoalScreen(
       if (trigger === "scheduled" && dispatch.reason === "NO_IDENTITY") {
         await deps.removeUnownedBaselineSchedules();
         structuredLog.warn("scheduledCallbacks.goal_screen_skipped_no_owner", {
-          message: "[OrchestratorAgent] Skipping unowned scheduled goal screen.",
+          message: "[scheduledGoalScreen] Skipping unowned scheduled goal screen.",
         });
       }
       return (outcome = { outcome: "skipped", detail: `dispatch denied (${dispatch.reason})` });

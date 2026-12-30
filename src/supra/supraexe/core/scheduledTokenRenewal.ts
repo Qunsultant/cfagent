@@ -75,7 +75,7 @@ export async function autoRenewETradeTokens(
   } catch {
     // Continue if timeout or unhandled
   }
-  const context = await deps.getScreenerExecutionContext();
+  const context = await deps.getStoredExecutionContext();
   const user = context?.userLogin || payload?.userLogin;
   // #2331 slice 2: dispatch enforcement. Token renewal is brokerage
   // work: a service identity never renews, and an unresolvable

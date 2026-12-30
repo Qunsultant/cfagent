@@ -31,7 +31,7 @@ export async function collectIvHistory(
     // Continue if timeout or unhandled
   }
   const runCollection = async () => {
-    const context = await deps.getScreenerExecutionContext();
+    const context = await deps.getStoredExecutionContext();
     const userLogin = context?.userLogin || payload?.userLogin;
     // #2331 slice 2: IV history is options-chain work, so a service
     // identity never collects it (broker legs fail closed downstream,
