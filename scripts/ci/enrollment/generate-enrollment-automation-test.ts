@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
-const definition = JSON.parse(readFileSync(join(root, "config/ci/enrollment.json"), "utf-8")) as { requiredChecks?: string[] };
+const definition = JSON.parse(
+  readFileSync(join(root, "config/ci/enrollment.json"), "utf-8"),
+) as { requiredChecks?: string[] };
 const requiredLiteral = (definition.requiredChecks ?? [])
   .map((name) => `  ${JSON.stringify(name)},`)
   .join("\n");
@@ -225,18 +227,27 @@ const header = [
   "",
 ].join("\n");
 
-if (!process.argv.includes("--check")) writeFileSync(
-  join(root, "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts"),
-  header + body.replace("__REQUIRED__", requiredLiteral),
-);
+if (!process.argv.includes("--check"))
+  writeFileSync(
+    join(
+      root,
+      "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
+    ),
+    header + body.replace("__REQUIRED__", requiredLiteral),
+  );
 
 // --check: fail on drift between generated output and committed file.
 if (process.argv.includes("--check")) {
-  const outPath = join(root, "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts");
+  const outPath = join(
+    root,
+    "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
+  );
   const expected = header + body.replace("__REQUIRED__", requiredLiteral);
   const actual = readFileSync(outPath, "utf-8");
   if (actual !== expected) {
-    console.error("enrollment-automation.generated.contract.small.i2.test.ts is stale; run node scripts/ci/enrollment/generate-enrollment-automation-test.ts");
+    console.error(
+      "enrollment-automation.generated.contract.small.i2.test.ts is stale; run node scripts/ci/enrollment/generate-enrollment-automation-test.ts",
+    );
     process.exit(1);
   }
 }
