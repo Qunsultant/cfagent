@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 125. Documents listed in folder indexes: 837.
+Folders: 126. Documents listed in folder indexes: 845.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -310,8 +310,8 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/architecture/planning/transition/ | 2 | [architecture/planning/transition/index.md](architecture/planning/transition/index.md) |
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
-| docs/architecture/solution/ | 42 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 25 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/solution/ | 43 | [architecture/solution/index.md](architecture/solution/index.md) |
+| docs/architecture/standards/ | 26 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -347,6 +347,7 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/plans/UX/ | 0 | [plans/UX/index.md](plans/UX/index.md) |
 | docs/plans/UX/baseline/ | 4 | [plans/UX/baseline/index.md](plans/UX/baseline/index.md) |
 | docs/plans/cio/ | 1 | [plans/cio/index.md](plans/cio/index.md) |
+| docs/plans/suprakit/ | 4 | [plans/suprakit/index.md](plans/suprakit/index.md) |
 | docs/plans/supraops/ | 1 | [plans/supraops/index.md](plans/supraops/index.md) |
 | docs/research/ | 2 | [research/index.md](research/index.md) |
 | docs/specs/ | 2 | [specs/index.md](specs/index.md) |
@@ -357,9 +358,9 @@ Folders: 125. Documents listed in folder indexes: 837.
 | docs/specs/FEAT-105-research-card-report/ | 2 | [specs/FEAT-105-research-card-report/index.md](specs/FEAT-105-research-card-report/index.md) |
 | docs/specs/FEAT-106-think-wrapper-fallback/ | 2 | [specs/FEAT-106-think-wrapper-fallback/index.md](specs/FEAT-106-think-wrapper-fallback/index.md) |
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
-| docs/supra/ | 41 | [supra/index.md](supra/index.md) |
+| docs/supra/ | 42 | [supra/index.md](supra/index.md) |
 | docs/supra/hubs/ | 9 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
-| docs/supra/supraways/ | 34 | [supra/supraways/index.md](supra/supraways/index.md) |
+| docs/supra/supraways/ | 35 | [supra/supraways/index.md](supra/supraways/index.md) |
 
 <!-- END GENERATED DOCUMENT INDEX (#8051) -->
