@@ -7,3 +7,4 @@
 
 ### Fixed
 - Inherited main-red stale pins (13 files/14 tests failing identically on main) fixed in this PR so required checks can go green: canonical nav hrefs, journal-derived catalog, gen:check ctrlk pin, async D1 kill-switch drill, api_pub_/mcp_pub_ naming, moved quality-gates config, baseline DML count, SupraFlo root shape, archived ApprovalsPanel imports (#9080).
+- Catalog pin scope follows capability after the #7614 extraction; formatters import through the @supra/exp barrel (#9080).
