@@ -1,6 +1,6 @@
 /**
  * SupraFlo one-definition JOB operations (#7793, PR #8027
- * reconform on the merged gateway). Each of the 36 JOB operations
+ * reconform on the merged gateway). Each of the 36 JOB operations plus the async-jobs catalogue operation (#8141)
  * is defined ONCE here from its service descriptor in
  * ./core/jobOperations (schema + permission + service); the one
  * Hono middleware gateway generates the api_flo_<operation>
@@ -122,6 +122,10 @@ import {
   managePipelineChainSchema,
   managePipelineChainRun,
 } from "./core/jobOperations/pipelineJobs";
+import {
+  SupraFloAsyncJobsCatalogueSchema,
+  supraFloAsyncJobsCatalogue,
+} from "./core/asyncJobCatalogue";
 
 export type { FloJobCaller, FloJobContext } from "./core/jobOperations/types";
 export {
@@ -629,7 +633,41 @@ function define(descriptor: FloJobService): AnyOperationDeclaration {
   }) as AnyOperationDeclaration;
 }
 
-export const SUPRAFLO_OPERATIONS: AnyOperationDeclaration[] = SUPRAFLO_JOB_SERVICES.map(define);
+/**
+ * Async-jobs catalogue (#8141): the former hand route
+ * src/api/v2/routes/suprafloRoutes.ts (GET /api/v2/flo/async-jobs)
+ * and hand MCP tool flo_async_jobs_catalogue are now this one
+ * generated operation. Served REST path and catalogue body are
+ * preserved exactly; MCP name is the generated
+ * mcp_flo_async_jobs_catalogue. Generate-not-delete: the service
+ * (supraFloAsyncJobsCatalogue) and its one zod schema are reused.
+ */
+export const asyncJobsCatalogueOperation = defineOperation({
+  capability: "supraflo",
+  slug: SUPRAFLO_SLUG,
+  operation: "async_jobs_catalogue",
+  method: "get",
+  path: "/api/v2/flo/async-jobs",
+  description:
+    "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+  schema: {
+    input: { query: z.object({}) },
+    output: SupraFloAsyncJobsCatalogueSchema,
+  },
+  permission: { scope: "mcp:read", mode: "session", hitl: "none" },
+  service: {
+    name: "supraFloJobService.async_jobs_catalogue",
+    execute: async () => supraFloAsyncJobsCatalogue(),
+  },
+  execution: "sync",
+  audit: { event: "supraflo.async_jobs_catalogue" },
+  source: "supraflo/operations.ts:SUPRAFLO_OPERATIONS",
+}) as AnyOperationDeclaration;
+
+export const SUPRAFLO_OPERATIONS: AnyOperationDeclaration[] = [
+  ...SUPRAFLO_JOB_SERVICES.map(define),
+  asyncJobsCatalogueOperation,
+];
 
 /** Look up a definition by its canonical served MCP name. */
 export function floOperationByMcpName(name: string): AnyOperationDeclaration | undefined {

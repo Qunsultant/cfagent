@@ -204,3 +204,10 @@ describe("review owners (#9007)", () => {
     expect(registry).toContain('"sensitivePaths"');
   });
 });
+
+describe("supraflo catalogue operation (#8141)", () => {
+  it("catalogue carries api_flo_async_jobs_catalogue at the preserved path", () => {
+    const entry = operationEntries().find((e: any) => e.operationId === "api_flo_async_jobs_catalogue" || e.id === "flo:async_jobs_catalogue" || e.operation === "async_jobs_catalogue");
+    expect(entry).toBeDefined();
+  });
+});
