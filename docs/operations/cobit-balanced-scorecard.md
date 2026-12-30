@@ -130,3 +130,83 @@ monthly scorecard, uploading `org-dashboard-archive` containing immutable
 `org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
+
+## SupraHub Daily Platform Dashboard — inputs
+
+The daily dashboard is the OrgHub/CEO-owned publication of this scorecard:
+one dashboard, one scorecard, one archive (definition:
+`docs/supra/hubs/orghub.md` section 6). It reports a daily verdict —
+achieved / not achieved — against four pillars: conformance, convergence,
+generation, optimization, with census deltas, defects, and merged pull
+requests in window. Merged is not live, and merged is not complete.
+Completion is census zero, generated journeys green in Docker, and live
+proof. Every input below carries definition, formula, source, cadence,
+owner, baseline, target, threshold, and archived series; counts accompany
+percentages; unknown is "not recorded", never estimated; a number without
+an evidence link does not ship.
+
+### Conformance inputs
+
+- Residency conformance % = files inside the owning capability folder /
+  total capability files, reported per capability, per hub, and platform
+  (worked examples: platform 42.5% = 1,370/3,220 inside; security about
+  57% = 227 inside, about 172 outside). Target 100%; denominator named on
+  every publication.
+- Gateway conformance % = operations served through the one Hono gateway /
+  total operations; hand-built surface files and directories counted to
+  zero.
+- Definition conformance % = surfaces generated from the one full-stack
+  capability definition (API, MCP, catalogue, UI, tests, docs) / total
+  surfaces; hand-written surfaces counted separately, never relabelled
+  generated.
+
+### Convergence inputs
+
+Shrink-only census, daily, any increase a defect, target zero live:
+successorLess, unmarked, missingSuccessor, duplicateHome, duplicateExtra,
+nonResident, manualTest (example census 2,608; each retirement proves
+generated equivalence before the manual test leaves), handDoor,
+deprecatedSuccessor, archiveEqualsLive, doubleArchive, and deprecated
+terminology occurrences across docs, source, and tests. Census baseline
+ships in the same diff that moves a count; a claim without a baseline in
+the diff is not proof.
+
+### Generation inputs
+
+Definitions joined across registry, schema, and gateway; generated versus
+hand-written surfaces and tests with generator provenance; drift-gate
+status; hand-validation deprecation proof. Hand-renamed or
+hand-committed artifacts count as hand-written.
+
+### Optimization inputs
+
+Before/after measurement with unit for every optimization claim:
+duplication removed, cost, latency, throughput, size, reliability
+(SLI/SLO/error budget), cycle time, first-attempt merge, escaped defects,
+reopened closures. Unmeasured optimization is reported as not recorded,
+never as achieved.
+
+### Delivery and defect inputs
+
+Merged pull requests in window, defects per merged pull request, open
+pull requests per lane trending to zero, superseded predecessors
+proof-closed and stayed closed, closure proof PASS/FAIL with exact
+reason, Docker/live proof owed per merged change, owner reviews on the
+exact final head.
+
+### Per-hub and C-suite template
+
+One comparable template per hub and C-suite: goals/OKRs; capability
+identity (name, owner, hub, definition home); completion against end
+state; conformance % with denominator; convergence census delta;
+generation provenance; optimization before/after; reliability; delivery;
+quality; risk/compliance; cost. Hub ownership and capability counts live
+only in `docs/supra/suprahub.md` section 1.
+
+### Cadence
+
+Daily census shrink-or-zero with immutable dated archive; monthly
+scorecard; quarterly OKR review per hub and C-suite; annual
+self-assessment and framework review. Trend every KPI to 100%
+conformance and zero census; a day with an increase or an unnamed failure
+is a failed day, root-caused the same day.
