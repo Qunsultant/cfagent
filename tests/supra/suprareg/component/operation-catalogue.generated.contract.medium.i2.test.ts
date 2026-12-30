@@ -16,7 +16,7 @@
  * without an aggregator adapter fails here.
  */
 import { describe, it, expect, vi } from "vitest";
-import { REVIEW_OWNERS } from "@supra/reg";
+import { REVIEW_OWNERS } from "../../../src/supra/supraops/generation/reviewOwners";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 

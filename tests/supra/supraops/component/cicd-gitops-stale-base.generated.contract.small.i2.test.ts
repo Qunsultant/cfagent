@@ -21,7 +21,7 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     // Owner correction 2026-12-28 (PR #9007): review from ALL
     // relevant owners. Per-lane identities now exist for some
     // lanes, so CODEOWNERS returns — generated from the one
-    // definition src/supra/suprareg/catalogue/definition/reviewOwners.ts by
+    // definition src/supra/supraops/generation/reviewOwners.ts by
     // the registered codeowners generator, registered accounts
     // only; unregistered lanes are comments and Policy Gate check
     // (ab) fails closed on their paths. The retired #7725 file
