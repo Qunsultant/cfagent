@@ -1734,24 +1734,23 @@ named shrink-only residue, not gates.
 
 ## Owner-review enforcement (#9007)
 
-Review comes from ALL relevant owners (owner correction
-2026-12-28). The registered `codeowners` generator in the one
-generation pipeline derives two artifacts from the one
-review-owner definition owned by SupraReg
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`):
-`.github/CODEOWNERS` for GitHub-native review requests
-(registered accounts only; unregistered lanes appear as
-comments) and `config/ci/owner-reviews.json`, the full registry
-Policy Gate check (ab) reads from the trusted tree. Check (ab)
-maps touched files to domains and requires a latest-state
-APPROVED review on the current head commit from every touched
-domain's mapped account: stale approvals, self-approvals, and
-latest CHANGES_REQUESTED fail; a touched domain whose lane has
-no registered account fails closed naming the lane; a shared
-account's approval counts only with the lane hashtag in the
-review body. Exactly one check (ab): the #9037
-owner-consultation and no-data-migration duties live in this
-same check, consolidated on reconform — never a duplicate (ab).
+Gate built but OFF by default (owner 2026-12-29): paths, roster
+and evidence enforcement are all disabled, CODEOWNERS requests
+nothing, and Policy Gate check (ab) passes on automatic
+generated proof. Turn on later by config only:
+`MANUAL_APPROVAL_ENABLED` in the one SupraReg definition
+(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`),
+then regenerate `.github/CODEOWNERS` and
+`config/ci/owner-reviews.json` through the registered
+`codeowners` generator. When enabled, manual approval is
+must-have only: security/auth, workflows/CI gate, payments,
+live execution, and destructive/data-loss schema changes in
+the owning capability (schema belongs to each capability;
+additive schema is automatic, never blanket-sensitive).
+Approval then requires current-head APPROVED from domain owner
+or duty roster lead/co-lead 1/co-lead 2, author excluded, with
+`Review domain:` plus Conforming/Converging/Optimizing/
+Mission/Values evidence. Exactly one check (ab).
 Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
 @bashree-sys, COO @coo-spr9; distinct logins owed fail-closed:
 CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
