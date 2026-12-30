@@ -431,9 +431,27 @@ def check(
             "(ab) owner reviews: config/ci/owner-reviews.json missing or "
             "unreadable in the trusted tree — fail closed"
         ]
-    if not record.get("manualApprovalEnabled") and \
-            os.environ.get("POLICY_GATE_MANUAL_APPROVAL") != "1":
-        return failures  # gate built, OFF by default (owner 2026-12-29)
+    if os.environ.get("POLICY_GATE_MANUAL_APPROVAL") != "1":
+        if record.get("manualApprovalEnabled") is False:
+            return failures  # gate built, OFF by default (owner 2026-12-29)
+        if "manualApprovalEnabled" not in record:
+            # Bootstrap: base predates the switch; explicit OFF in
+            # head applies the owner default. A base with the gate
+            # ON cannot be self-disabled by a PR flipping it off.
+            head_record = None
+            res = subprocess.run(
+                ["git", "show", f"{ctx.head}:{REGISTRY_PATH}"],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace",
+            )
+            if res.returncode == 0:
+                try:
+                    head_record = json.loads(res.stdout)
+                except Exception:
+                    head_record = None
+            if isinstance(head_record, dict) and \
+                    head_record.get("manualApprovalEnabled") is False:
+                return failures
     domains = record.get("domains") or []
     extra_sensitive = destructive_schema_sensitive(ctx, domains)
     hit = touched_domains(domains, ctx.touched_files)
