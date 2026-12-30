@@ -78,7 +78,7 @@ gateway, no second definition.
   (generator-pruned, never hand-edited).
 - A2A projection (#9100, owner 2026-12-30 generate/optimize, never
   delete a served surface): a definition declares `a2a: { agent,
-  operation }` once; `registerA2aOperations`
+operation }` once; `registerA2aOperations`
   (`src/supra/supravia/gateway/registerA2aOperations.ts`, narrow
   `@supra/via/a2a-projection`) derives the agent card's operations,
   envelope dispatch (JSON-RPC data-part or bare operation, never
@@ -570,3 +570,13 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 QA masking fix (#8109): research heartbeat constant now resident in SupraTik core; SupraVia import updated, behaviour unchanged.
 
 Orchestrator home exit (#7614): chat turn, Copilot ports, durable turn submission and A2A dispatch reside in SupraVia core behind the one gateway; NLQ ports are Copilot ports (Copilot+MCP through gateway).
+
+Module boundaries (#7614 follow-up): SupraVia core modules are named by
+single responsibility — A2A contract/MAS execution/schedule operations/
+dispatch/outcome formatting; chat-turn context types/state, tools, intent,
+derivation and grounding; Copilot deps, stock-screen and social-brief ports,
+screen command/workflow/result assembly, paid-screen budget/runner/outcome
+and stored bodies; durable submission and await. Numbered Part modules are
+not a permitted decomposition; facades (`a2aDispatch`, `chatTurnContext`,
+`chatTurnHelpers`, `copilotPorts`, `durableTurnSubmission`) re-export the
+same public surface.
