@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, TextInput } from "../../components/ui";
 import { buildJson, downloadTextFile } from "@supra/doc/client";
-import { searchMemory, type MemoryChunk } from "../../memoryApi";
+import { searchMemory, type MemoryChunk } from "@supra/exp";
 import type { SearchTabProps } from "../searchTabTypes";
 
 /** Agent memory search — thin wrapper over the existing searchMemory contract (POST /api/memory/search). */

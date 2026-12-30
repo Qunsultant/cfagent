@@ -7,7 +7,7 @@
  * been remembered yet.
  */
 import React, { useCallback, useState } from "react";
-import { searchMemory, type MemoryChunk } from "./memoryApi";
+import { searchMemory, type MemoryChunk } from "@supra/exp";
 import { Button, TextInput } from "./components/ui";
 
 export interface MemoryBrowserProps {
