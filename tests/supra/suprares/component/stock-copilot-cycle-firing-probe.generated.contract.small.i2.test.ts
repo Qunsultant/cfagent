@@ -98,7 +98,8 @@ vi.mock("ai", async (importOriginal) => {
 // stays real — so the host runs the real cycle with empty bars (no
 // signals, no platform calls) instead of hitting the network.
 vi.mock("../../../../src/services/marketDataResearch", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../../src/services/marketDataResearch")>();
+  const actual =
+    await importOriginal<typeof import("../../../../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -118,7 +119,10 @@ import {
 } from "../../../../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../../../../src/trading";
 import { InMemoryCommercialAdapter } from "../../../../src/data/inMemoryCommercialAdapter";
-import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../../src/data/d1JobRunRecordAdapter";
+import {
+  createD1JobRunRecordDb,
+  D1JobRunRecordStore,
+} from "../../../../src/data/d1JobRunRecordAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../../../../src/server/routes/handlers/brokerEnvironment";
 import { handleStockCopilotRoutes } from "../../../../src/server/routes/handlers/stockCopilot";
 

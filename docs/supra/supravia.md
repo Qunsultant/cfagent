@@ -78,7 +78,7 @@ gateway, no second definition.
   (generator-pruned, never hand-edited).
 - A2A projection (#9100, owner 2026-12-30 generate/optimize, never
   delete a served surface): a definition declares `a2a: { agent,
-  operation }` once; `registerA2aOperations`
+operation }` once; `registerA2aOperations`
   (`src/supra/supravia/gateway/registerA2aOperations.ts`, narrow
   `@supra/via/a2a-projection`) derives the agent card's operations,
   envelope dispatch (JSON-RPC data-part or bare operation, never

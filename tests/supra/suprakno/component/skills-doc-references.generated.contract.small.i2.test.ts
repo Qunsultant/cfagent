@@ -3,8 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 
 const repoRoot = path.resolve(__dirname, "../../..");
-const read = (relativePath: string) =>
-  readFileSync(path.join(repoRoot, relativePath), "utf8");
+const read = (relativePath: string) => readFileSync(path.join(repoRoot, relativePath), "utf8");
 
 // Issue #7200 (SupraHub skill for fleet agents, docs/agents/skills.md).
 // This test pins the skill doc's own honesty: it is a router, not a
@@ -56,19 +55,13 @@ describe("skills.md pointers resolve (#7200)", () => {
   });
 
   it("every pointer in the doc resolves on disk", () => {
-    const missing = pointers(skills).filter(
-      (p) => !existsSync(path.join(repoRoot, p))
-    );
-    expect(missing, `unresolvable pointers: ${missing.join(", ")}`).toEqual(
-      []
-    );
+    const missing = pointers(skills).filter((p) => !existsSync(path.join(repoRoot, p)));
+    expect(missing, `unresolvable pointers: ${missing.join(", ")}`).toEqual([]);
   });
 
   it("is reachable: repo-root AGENTS.md carries one pointer line to it", () => {
     const agents = read("AGENTS.md");
-    const lines = agents
-      .split("\n")
-      .filter((line) => line.includes("docs/agents/skills.md"));
+    const lines = agents.split("\n").filter((line) => line.includes("docs/agents/skills.md"));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("SupraHub skill");
   });
