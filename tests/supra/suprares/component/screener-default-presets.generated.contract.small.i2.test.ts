@@ -14,7 +14,7 @@ import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,
 } from "../../../../src/trading";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../mock-d1";
 
 function service() {
   const db = new MockD1Database();
