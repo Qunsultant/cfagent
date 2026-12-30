@@ -25,24 +25,24 @@
  * resolver contract so the dead field cannot silently come back.
  */
 import { describe, expect, it } from "vitest";
-import { jobDefinitionSpec } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
+import { jobDefinitionSpec } from "../../../../src/supra/supraflo/seeds/jobDefinitionSpecs";
 import {
   screenerDefaultExecutionMode,
   resolveScreenerDefaultExecutionMode,
-} from "../src/supra/supraflo/core/screenerExecutionMode";
-import { buildScreenerJobDefinition } from "../src/supra/supraflo/adapters/screenerPipelineJobs";
-import { buildJobConfigFromSpec } from "../src/supra/supraflo/core/jobDefinitionSpecBuilder";
+} from "../../../../src/supra/supraflo/core/screenerExecutionMode";
+import { buildScreenerJobDefinition } from "../../../../src/supra/supraflo/adapters/screenerPipelineJobs";
+import { buildJobConfigFromSpec } from "../../../../src/supra/supraflo/core/jobDefinitionSpecBuilder";
 import {
   mergeJobConfigPatch,
   resolveJobDefinition,
-} from "../src/supra/supraflo/core/jobPipelineConfig";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+} from "../../../../src/supra/supraflo/core/jobPipelineConfig";
+import { createInMemoryJobPipelineStores } from "../../../../src/data/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../../../../src/data/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
-} from "../src/supra/supraflo/core/jobPipelineEngine";
-import { JobStepRegistry } from "../src/supra/supraflo/core/jobPipelineSteps";
+} from "../../../../src/supra/supraflo/core/jobPipelineEngine";
+import { JobStepRegistry } from "../../../../src/supra/supraflo/core/jobPipelineSteps";
 
 const CATALOG_MODE = {
   concurrency: "sequential",

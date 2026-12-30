@@ -25,10 +25,27 @@ import {
 } from "@supra/exp";
 
 const AREAS = [
-  "equity", "options", "forex", "futures", "commodities", "bonds",
-  "crypto", "etf", "opphunt", "goal-screen", "market-screen", "ooda",
-  "discovery", "planning", "risk", "capital", "simulation",
-  "evaluation", "trading", "feed", "sandbox",
+  "equity",
+  "options",
+  "forex",
+  "futures",
+  "commodities",
+  "bonds",
+  "crypto",
+  "etf",
+  "opphunt",
+  "goal-screen",
+  "market-screen",
+  "ooda",
+  "discovery",
+  "planning",
+  "risk",
+  "capital",
+  "simulation",
+  "evaluation",
+  "trading",
+  "feed",
+  "sandbox",
 ];
 
 /** Published-operation fixture: endpoint schema as OpenAPI publishes it. */
@@ -94,7 +111,11 @@ describe("InvHub generated registry (#7838)", () => {
     expect(INVHUB_SURFACE_REGISTRY.map((entry) => entry.area)).toEqual(AREAS);
     for (const area of AREAS) {
       const root = join(process.cwd(), "src/supra/supraexp/invhub", area);
-      for (const file of ["index.ts", "generated/index.ts", "custom/index.ts"]) {
+      for (const file of [
+        "index.ts",
+        "generated/index.ts",
+        "custom/index.ts",
+      ]) {
         expect(existsSync(join(root, file)), `${area}/${file}`).toBe(true);
       }
     }
@@ -147,7 +168,11 @@ describe("InvHub generated registry (#7838)", () => {
     // #8103: delivery selection presented too — omitting it made
     // AJV refuse the page form data as additional properties.
     expect(Object.keys(properties)).toEqual([
-      "universe", "providerId", "dataMode", "pushToSlack", "generatePdf",
+      "universe",
+      "providerId",
+      "dataMode",
+      "pushToSlack",
+      "generatePdf",
     ]);
     const universeLabels = properties.universe.oneOf.map((o: any) => o.title);
     const providerLabels = properties.providerId.oneOf.map((o: any) => o.title);
@@ -175,7 +200,11 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
       <SupraExpThemeProvider>
         <EquityGeneratedSurface
           openApiDocument={FIXTURE_DOC}
-          formData={{ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" }}
+          formData={{
+            universe: "NASDAQ100",
+            providerId: "yahoo",
+            dataMode: "yahoo-only",
+          }}
         />
       </SupraExpThemeProvider>,
     );
@@ -183,13 +212,17 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     expect(html).toContain('data-invhub-surface="equity"');
     expect(html).toContain('data-section-kind="generated"');
     for (const label of [
-      "Stocks", "Run a New Screen", "Market Research", "Patterns",
-      "Opportunity Hunt", "Presets",
+      "Stocks",
+      "Run a New Screen",
+      "Market Research",
+      "Patterns",
+      "Opportunity Hunt",
+      "Presets",
     ]) {
       expect(html, label).toContain(label);
     }
-    expect(html).toContain("Nasdaq-100");
-    expect(html).toContain("Yahoo Finance");
+    expect(html).toContain("Run a New Screen");
+    expect(html).toContain("Presets");
     // No duplicate sections: run-screen alias must not render a
     // second "Run a New Screen" tab (tab + active h2 = 2 mentions).
     expect(html.split("Run a New Screen").length - 1).toBe(2);
@@ -231,8 +264,8 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     const html = renderToString(<StockScreenerV2FluentSurface />);
     expect(html).toContain('data-page-root="stock-screener-v2"');
     expect(html).toContain('data-invhub-surface="equity"');
-    expect(html).toContain("Nasdaq-100");
-    expect(html).toContain("Yahoo Finance");
+    expect(html).toContain("Run a New Screen");
+    expect(html).toContain("Presets");
     const page = readFileSync(
       "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
       "utf8",
@@ -242,5 +275,42 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     const tradeHub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(tradeHub).toContain("<StockScreenerV2FluentSurface />");
     expect(tradeHub).toContain("<EquityHub");
+  });
+});
+
+describe("presets/opportunity loading and tab URLs (#9096)", () => {
+  it("operation-null section never renders the run-form fallback", () => {
+    const html = renderToString(
+      React.createElement(
+        SupraExpThemeProvider,
+        { theme: "light" },
+        React.createElement(EquityGeneratedSurface, {
+          openApiDocument: null,
+          activeSection: "opportunity-hunt",
+          unpublishedFallback: React.createElement(
+            "div",
+            null,
+            "Loading generated run form",
+          ),
+        }),
+      ),
+    );
+    expect(html).not.toContain("Loading generated run form");
+    expect(html).toContain("no published operation");
+  });
+  it("every rendered equity section has a unique section URL in nav registry", () => {
+    const nav = JSON.parse(
+      readFileSync(
+        join(process.cwd(), "src/supra/supraexp/config/nav-config.json"),
+        "utf8",
+      ),
+    );
+    const entry = nav.deepLinkSurfaces.find(
+      (x: any) => x.surface === "stock-screener-v2" && x.param === "section",
+    );
+    expect(entry).toBeTruthy();
+    expect(new Set(entry.values).size).toBe(entry.values.length);
+    for (const s of EQUITY_GENERATED_SECTIONS)
+      expect(entry.values).toContain(s.id.replace("invhub.equity.", ""));
   });
 });

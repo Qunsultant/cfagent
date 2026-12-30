@@ -8,6 +8,7 @@
  * through this barrel, never by path.
  */
 export { navConfigData } from "./config/navConfigData";
+export * from "./hubs/equityhub/paidScreenSubmit";
 
 /**
  * The Fluent seam (#7788): Microsoft Fluent wrapped once behind

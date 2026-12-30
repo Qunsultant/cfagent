@@ -185,7 +185,7 @@ harness slices through this mechanism, never a parallel gate or
 framework.
 
 **Existing frameworks/libraries only.** Playwright journeys
-(`e2e/journeys/*.spec.ts`, discovered, filename = journey id,
+(`tests/e2e/journeys/*.spec.ts`, discovered, filename = journey id,
 classified `journeyMeta`); the existing live-proof runner
 `scripts/ci/deploy/live-proof.mjs` (`npm run proof:live`) and
 evidence schema `supraivv-live-proof/1`; fast-check property tests

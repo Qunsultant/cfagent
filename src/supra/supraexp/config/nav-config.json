@@ -2402,6 +2402,13 @@
       "param": "palette",
       "values": ["open"],
       "audience": "consumer"
+    },
+    {
+      "surface": "stock-screener-v2",
+      "page": "stock-screener-v2",
+      "param": "section",
+      "values": ["stocks", "new-screen", "research", "patterns", "opportunity-hunt", "presets"],
+      "audience": "consumer"
     }
   ],
   "hostedIds": [

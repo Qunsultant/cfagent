@@ -33,7 +33,8 @@ export const PROVIDER_MISMATCH_MESSAGE =
 
 /** The approved-free quota cap refusal codes: the gate refuses the run with no fall-through (#3241, surfaced by the #2373 S1b probe). */
 export const APPROVED_FREE_QUOTA_EXHAUSTED_ERROR = "FAILURE_APPROVED_FREE_QUOTA_EXHAUSTED";
-export const APPROVED_FREE_QUOTA_EXHAUSTED_STOP_ERROR = "FAILURE_APPROVED_FREE_QUOTA_EXHAUSTED_STOP";
+export const APPROVED_FREE_QUOTA_EXHAUSTED_STOP_ERROR =
+  "FAILURE_APPROVED_FREE_QUOTA_EXHAUSTED_STOP";
 
 /** The fixed message for an approved-free quota cap refusal (#2373 S1b): payment does not help — the run is refused, not payable. */
 export const APPROVED_FREE_QUOTA_EXHAUSTED_MESSAGE =
@@ -45,7 +46,11 @@ export function isProviderMismatchError(status: number, error?: string, code?: s
 }
 
 /** True when the failure is the seam's checkout-contact 400, by status and code (#2373 S1b). */
-export function isCheckoutEmailRequiredError(status: number, error?: string, code?: string): boolean {
+export function isCheckoutEmailRequiredError(
+  status: number,
+  error?: string,
+  code?: string,
+): boolean {
   return (
     status === 400 &&
     (code === CHECKOUT_EMAIL_REQUIRED_ERROR ||
@@ -57,7 +62,8 @@ export function isCheckoutEmailRequiredError(status: number, error?: string, cod
 export function isApprovedFreeQuotaExhaustedError(status: number, code?: string): boolean {
   return (
     status === 402 &&
-    (code === APPROVED_FREE_QUOTA_EXHAUSTED_ERROR || code === APPROVED_FREE_QUOTA_EXHAUSTED_STOP_ERROR)
+    (code === APPROVED_FREE_QUOTA_EXHAUSTED_ERROR ||
+      code === APPROVED_FREE_QUOTA_EXHAUSTED_STOP_ERROR)
   );
 }
 
@@ -79,7 +85,9 @@ export function readScreenErrorText(data: unknown): string | undefined {
 
 /** True when the failure is the broker gate's 409 refusal, by status and code (#4430). */
 export function isBrokerUnavailableError(status: number, error?: string, code?: string): boolean {
-  return status === 409 && (error === BROKER_UNAVAILABLE_ERROR || code === BROKER_UNAVAILABLE_ERROR);
+  return (
+    status === 409 && (error === BROKER_UNAVAILABLE_ERROR || code === BROKER_UNAVAILABLE_ERROR)
+  );
 }
 
 /**
@@ -88,10 +96,7 @@ export function isBrokerUnavailableError(status: number, error?: string, code?: 
  * 409 broker refusal maps to its business message instead of the
  * generic 409 text at every call site.
  */
-export function mapScreenErrorFromBody(
-  status: number,
-  data: unknown,
-): string {
+export function mapScreenErrorFromBody(status: number, data: unknown): string {
   const code =
     data && typeof data === "object" && typeof (data as Record<string, unknown>).code === "string"
       ? ((data as Record<string, unknown>).code as string)
@@ -217,7 +222,8 @@ export function mapScreenError(status: number, error?: string, code?: string): s
   if (raw.includes(" ")) return raw;
   if (status === 401) return "Sign in again to continue.";
   if (status === 403) return "You do not have access to run this screen.";
-  if (status === 404) return "This screen service is not deployed yet. Try again after the next release.";
+  if (status === 404)
+    return "This screen service is not deployed yet. Try again after the next release.";
   if (status === 500 || status === 502 || status === 503) {
     return "The screen service is temporarily unavailable. Try again later.";
   }
