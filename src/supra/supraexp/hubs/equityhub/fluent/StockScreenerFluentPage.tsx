@@ -39,7 +39,7 @@ import {
   buildPaidScreenBody,
   isMonetizationWorkflowError,
   isPaymentStarted,
-} from "../../../../../client/paidScreenSubmit";
+} from "../paidScreenSubmit";
 
 /** Run form schema derived from the published operation definition
  * (OpenAPI api_screener_screen_run request body) — no hand schema

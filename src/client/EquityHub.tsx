@@ -48,7 +48,7 @@ import {
   mapScreenErrorFromBody,
   readMonetizationState,
   type MonetizationState,
-} from "./paidScreenSubmit";
+} from "../supra/supraexp/hubs/equityhub/paidScreenSubmit";
 import { checkPayment, getOfferCompare, getPricing, isOfferPayloadView } from "./commercialApi";
 import type { ScreenedStockItem } from "../types";
 import {
