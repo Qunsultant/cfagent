@@ -66,7 +66,7 @@ import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
   type ScheduledTasksCopilotDeps,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading/registry";
 
 // ---------------------------------------------------------------------------
@@ -633,7 +633,10 @@ describe("stock copilot host â€” mode conformance (#3451)", () => {
     const result = await runStockCopilotCycle(
       modeDeps({
         platform: fake.platform,
-        selection: { resolved: true, selection: { brokerId: "etrade", environment: "paper", mode: "paper" } },
+        selection: {
+          resolved: true,
+          selection: { brokerId: "etrade", environment: "paper", mode: "paper" },
+        },
         env: {
           STOCK_COPILOT_PAPER_ENABLED: "1",
           STOCK_COPILOT_BROKER_NEUTRAL: "true",

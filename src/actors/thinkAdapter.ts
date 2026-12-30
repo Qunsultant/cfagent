@@ -146,7 +146,7 @@ import type {
   TurnInputMessages as ThinkTurnInputMessages,
 } from "@cloudflare/think";
 // Issue #2566: the durable-submission types, re-exported here so
-// consumers (src/agents/orchestrator/durableTurnSubmission.ts)
+// consumers (src/supra/supravia/core/durableTurnSubmission.ts)
 // reach Think's surface through the foundation adapter only — the
 // agent-conformance pin forbids direct "@cloudflare/think" imports
 // outside the adapter files.
@@ -159,16 +159,13 @@ export type {
 } from "@cloudflare/think";
 // Issue #2693: the code-declared scheduled-task types, re-exported
 // here so the observe-only declaration module
-// (src/agents/orchestrator/scheduledTasksObserve.ts) and the
+// (src/supra/suprares/core/strategyScanObserve.ts) and the
 // OrchestratorAgent getScheduledTasks override reach Think's
 // surface through the foundation adapter only.
-export type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "@cloudflare/think";
+export type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "@cloudflare/think";
 // Issue #2705: the Agent Skills source type, re-exported here so
 // the OrchestratorAgent skills-hook override and its extracted
-// module (src/agents/orchestrator/skillPacks.ts) reach Think's
+// module (src/supra/suprakno/core/skillPacks.ts) reach Think's
 // surface through the foundation adapter only. (The runtime
 // skills factory itself is the agents package's skills module —
 // the module Think imports and re-exports as its skills
@@ -188,7 +185,7 @@ import type { RetryOptions, Schedule, ScheduleOptions } from "agents";
 import { z } from "zod";
 import PostalMime from "postal-mime";
 import type { AgentEmail } from "agents/email";
-import type { ScreenerExecutionContext } from "../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../supra/suprares/core/screenerBaselineBinding";
 import { DEFAULT_EMAIL_FROM } from "@supra/pub";
 import {
   createCfActorSchedule,
@@ -352,7 +349,7 @@ export class PortThink extends Think<any> {
     // when the manifest reports it `unavailable` (a missing prerequisite
     // keeps its truthful manifest state, but must not defeat the switch).
     const { entries } = parseCapabilityDisabledList(
-      rawEnv ? (rawEnv[AGENT_CAPABILITIES_DISABLED_ENV] as string | undefined) : undefined
+      rawEnv ? (rawEnv[AGENT_CAPABILITIES_DISABLED_ENV] as string | undefined) : undefined,
     );
     const bindings = this.getPortCapabilityManifest().bindings;
     for (const e of entries) {
@@ -381,9 +378,7 @@ export class PortThink extends Think<any> {
    */
   portCapabilityRefusal(capability: CapabilityId): string | undefined {
     const refusal = `capability_requires_state:${capability}`;
-    return this.getPortCapabilityManifest().refusals.includes(refusal)
-      ? refusal
-      : undefined;
+    return this.getPortCapabilityManifest().refusals.includes(refusal) ? refusal : undefined;
   }
 
   /**
@@ -455,7 +450,10 @@ export class PortThink extends Think<any> {
         description:
           "List files in the agent's persistent /workspace filesystem, including clickable viewUrl and downloadUrl links.",
         inputSchema: z.object({
-          dir: z.string().optional().describe("Directory path inside /workspace (defaults to /workspace)."),
+          dir: z
+            .string()
+            .optional()
+            .describe("Directory path inside /workspace (defaults to /workspace)."),
         }),
         execute: async ({ dir }: { dir?: string }) => {
           const files = await ws.listFiles(dir ?? THINK_WORKSPACE_ROOT, scopeId);
@@ -526,7 +524,10 @@ export class PortThink extends Think<any> {
         inputSchema: z.object({
           url: z.string().describe("The page URL to fetch (http or https)."),
           timeoutMs: z.number().optional().describe("Per-fetch timeout in ms, clamped to 1-30000."),
-          maxTextChars: z.number().optional().describe("Cap on returned text length, clamped to 1-20000."),
+          maxTextChars: z
+            .number()
+            .optional()
+            .describe("Cap on returned text length, clamped to 1-20000."),
         }),
         execute: async (input: { url: string; timeoutMs?: number; maxTextChars?: number }) => {
           try {
@@ -536,7 +537,12 @@ export class PortThink extends Think<any> {
             });
           } catch (err) {
             if (err instanceof WebFetchError) {
-              return { ok: false, error: err.code, message: err.message, status: err.status ?? null };
+              return {
+                ok: false,
+                error: err.code,
+                message: err.message,
+                status: err.status ?? null,
+              };
             }
             throw err;
           }
@@ -556,11 +562,16 @@ export class PortThink extends Think<any> {
             return await executeWebSearch(
               ((this as unknown as { env?: unknown }).env ?? {}) as WebSearchEnv,
               input.query,
-              input.count
+              input.count,
             );
           } catch (err) {
             if (err instanceof WebSearchError) {
-              return { ok: false, error: err.code, message: err.message, provider: err.provider ?? "" };
+              return {
+                ok: false,
+                error: err.code,
+                message: err.message,
+                provider: err.provider ?? "",
+              };
             }
             throw err;
           }
@@ -647,9 +658,7 @@ export class PortThink extends Think<any> {
       return;
     }
     if (this.portHooks) {
-      await this.portHooks.onChatResponse(
-        thinkChatResponseToPort(result, crypto.randomUUID())
-      );
+      await this.portHooks.onChatResponse(thinkChatResponseToPort(result, crypto.randomUUID()));
     }
   }
 
@@ -702,7 +711,7 @@ export class PortThink extends Think<any> {
    */
   private async handlePortWorkspace(
     request: Request,
-    endpoint: "files" | "file"
+    endpoint: "files" | "file",
   ): Promise<Response> {
     // Issue #3923: on a fully ephemeral instance (state disabled
     // by config) the channel refuses BY NAME in its own idiom —
@@ -717,7 +726,7 @@ export class PortThink extends Think<any> {
     if (!this.isPortCapabilityEnabled("workspace")) {
       return Response.json(
         { ok: false, error: "Workspace capability is disabled by configuration." },
-        { status: 403 }
+        { status: 403 },
       );
     }
     await (
@@ -771,7 +780,7 @@ export class PortThink extends Think<any> {
     const verified = await verifyThinkWebhookSignature(
       rawBody,
       request.headers.get(THINK_WEBHOOK_SIGNATURE_HEADER),
-      secret
+      secret,
     );
     if (!verified) {
       return new Response("Invalid signature", { status: 401 });
@@ -834,9 +843,9 @@ export class PortThink extends Think<any> {
    */
   getPortEmailChannelAddress(): string {
     const domain =
-      (this as unknown as { env?: { EMAIL_AGENT_ADDRESS?: string } }).env
-        ?.EMAIL_AGENT_ADDRESS?.split("@")[1]
-        ?.trim() || DEFAULT_EMAIL_FROM.split("@")[1];
+      (
+        this as unknown as { env?: { EMAIL_AGENT_ADDRESS?: string } }
+      ).env?.EMAIL_AGENT_ADDRESS?.split("@")[1]?.trim() || DEFAULT_EMAIL_FROM.split("@")[1];
     const instance = (this.name || "default").trim() || "default";
     return `${agentNameToKebabCase(this.constructor.name)}+${instance}@${domain}`;
   }
@@ -866,9 +875,7 @@ export class PortThink extends Think<any> {
     headers?: Record<string, string>;
     secret?: string;
   }): Promise<unknown> {
-    const binding = (
-      this as unknown as { env?: { EMAIL?: { send?: unknown } } }
-    ).env?.EMAIL;
+    const binding = (this as unknown as { env?: { EMAIL?: { send?: unknown } } }).env?.EMAIL;
     if (!binding || typeof binding.send !== "function") {
       throw new Error(
         "email_send_binding_not_configured: the email channel needs the EMAIL send_email binding (wrangler.jsonc) to send; refusing to pretend the mail was sent (#3490)",
@@ -940,8 +947,7 @@ export class PortThink extends Think<any> {
     }
     if (!hooks?.onEmail) {
       structuredLog.info("portthink.email_accepted_no_hook", {
-        message:
-          `[PortThink] email accepted for ${this.constructor.name} with no onEmail hook — no processing (the channel is present by default; behavior is opt-in)`,
+        message: `[PortThink] email accepted for ${this.constructor.name} with no onEmail hook — no processing (the channel is present by default; behavior is opt-in)`,
         from: email.from,
         to: email.to,
         subject: parsed.subject ?? "",
@@ -1114,9 +1120,7 @@ export function createThinkActorWorkspace(think: PortThink): ActorWorkspacePort 
   };
   const hostWorkspace: WorkspaceHostLike = {
     readFile:
-      typeof rawThink._hostReadFile === "function"
-        ? (p) => rawThink._hostReadFile!(p)
-        : undefined,
+      typeof rawThink._hostReadFile === "function" ? (p) => rawThink._hostReadFile!(p) : undefined,
     writeFile:
       typeof rawThink._hostWriteFile === "function"
         ? (p, c) => rawThink._hostWriteFile!(p, c)
@@ -1145,7 +1149,7 @@ export async function handlePortWorkspaceRequest(
   options: {
     scopeId?: string;
     audit?: (type: string, payload: Record<string, unknown>) => void;
-  } = {}
+  } = {},
 ): Promise<Response> {
   const url = new URL(request.url);
   const scopeId = options.scopeId || "default";
@@ -1182,14 +1186,13 @@ export async function handlePortWorkspaceRequest(
           error: `File not found in workspace: ${resolved.path}`,
           path: resolved.path,
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     const wantDownload =
       url.searchParams.get("download") === "1" || url.searchParams.get("download") === "true";
-    const wantRaw =
-      url.searchParams.get("raw") === "1" || url.searchParams.get("raw") === "true";
+    const wantRaw = url.searchParams.get("raw") === "1" || url.searchParams.get("raw") === "true";
     const safeName = thinkWorkspaceFileName(resolved.path);
 
     if (wantDownload) {
@@ -1242,7 +1245,10 @@ export async function handlePortWorkspaceRequest(
       return Response.json({ ok: false, error: resolved.error }, { status: 400 });
     }
     if (typeof body.content !== "string") {
-      return Response.json({ ok: false, error: "Field 'content' must be a string." }, { status: 400 });
+      return Response.json(
+        { ok: false, error: "Field 'content' must be a string." },
+        { status: 400 },
+      );
     }
     const written = await workspace.writeFile(resolved.path, body.content, scopeId);
     options.audit?.("workspace.file_written", {
@@ -1281,7 +1287,7 @@ export async function handlePortWorkspaceRequest(
 export function createThinkActorTurn(
   think: PortThink,
   hooks: ActorTurnHooks,
-  session: ActorSessionPort
+  session: ActorSessionPort,
 ): ActorTurnPort {
   return new ThinkActorTurn({ think, hooks, session });
 }
@@ -1297,8 +1303,7 @@ export function createThinkActorPort(deps: {
     hooks: deps.hooks,
     storage: deps.storage,
     scheduler:
-      deps.scheduler ??
-      (deps.think as unknown as Parameters<typeof createCfActorSchedule>[0]),
+      deps.scheduler ?? (deps.think as unknown as Parameters<typeof createCfActorSchedule>[0]),
     workspace: deps.think.workspacePort,
     thinkTurn: (session) => createThinkActorTurn(deps.think, deps.hooks, session),
   });

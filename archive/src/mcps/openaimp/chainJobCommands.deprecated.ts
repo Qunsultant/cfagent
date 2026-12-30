@@ -17,7 +17,7 @@
  * are unchanged — a name is an identifier clients call by.)
  *
  * Each command is a thin dispatch over the ScheduledAgent door
- * (src/agents/orchestrator/meshDoors.ts) — the pipeline's host
+ * (src/supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline's host
  * owns the control plane (#3543), and these tools are invoking
  * surfaces over it, never a second engine entry. A chain run
  * executes the lineage's five stage jobs as one composed job
@@ -34,13 +34,13 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
-  getPipelineChainStatusViaDoor,
-  listPipelineChainsViaDoor,
-  managePipelineChainViaDoor,
-  runPipelineChainViaDoor,
+  getPipelineChainStatusViaGateway,
+  listPipelineChainsViaGateway,
+  managePipelineChainViaGateway,
+  runPipelineChainViaGateway,
   type PipelineChainManagementAction,
   type PipelineChainRunBridge,
-} from "../../agents/orchestrator/meshDoors";
+} from "../../supra/supraflo/core/pipelineGatewayOperations";
 import { createRunBridgePorts } from "../../supra/supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
@@ -67,7 +67,7 @@ export class RunPipelineChainCommand implements IMcpToolCommand<{ source: string
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
     const runBridge = chainRunBridgeFromContext(context);
-    const result = await runPipelineChainViaDoor(
+    const result = await runPipelineChainViaGateway(
       context.env,
       actingLogin,
       input.source,
@@ -115,7 +115,7 @@ export class GetPipelineChainStatusCommand implements IMcpToolCommand<{ source: 
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await getPipelineChainStatusViaDoor(context.env, actingLogin, input.source);
+    const result = await getPipelineChainStatusViaGateway(context.env, actingLogin, input.source);
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: result.jobId,
@@ -134,7 +134,7 @@ export class ListPipelineChainsCommand implements IMcpToolCommand<{}> {
 
   async execute(_input: {}, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await listPipelineChainsViaDoor(context.env, actingLogin);
+    const result = await listPipelineChainsViaGateway(context.env, actingLogin);
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       count: result.jobs.length,
@@ -171,7 +171,7 @@ export class ManagePipelineChainCommand implements IMcpToolCommand<{
     context: McpToolContext,
   ) {
     const actingLogin = context.actingLogin?.();
-    const result = await managePipelineChainViaDoor(
+    const result = await managePipelineChainViaGateway(
       context.env,
       actingLogin,
       input.source,

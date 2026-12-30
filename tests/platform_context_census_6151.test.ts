@@ -65,7 +65,7 @@ type Disposition = "INTEGRATION" | "INTERNAL" | "RESOLVER";
 const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/supra/supraflo/core/asyncJobs.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/supra/suprares/doors/optionsStrategyDoor.ts", "resolveRunBrokerContext", 1, "INTEGRATION"],
-  ["src/agents/orchestrator/nlqPorts.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
+  ["src/supra/supravia/core/copilotPorts.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
   ["src/supra/suprares/doors/screenerPersona.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/supra/suprares/adapters/researchPublish.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
@@ -120,9 +120,7 @@ function stripComments(text: string): string {
 }
 
 function isDefinition(line: string, name: string): boolean {
-  return new RegExp(`^\\s*export\\s+(async\\s+)?function\\s+${name}\\s*\\(`).test(
-    line,
-  );
+  return new RegExp(`^\\s*export\\s+(async\\s+)?function\\s+${name}\\s*\\(`).test(line);
 }
 
 function countCalls(text: string, name: string): number {
@@ -147,9 +145,7 @@ describe("per-concern resolver census (#6151 item 7)", () => {
   it("holds direct per-concern resolver calls shrink-only", () => {
     const files: string[] = [];
     walk("src", files);
-    const baseline = new Map(
-      BASELINE.map(([file, name, count]) => [`${file}\0${name}`, count]),
-    );
+    const baseline = new Map(BASELINE.map(([file, name, count]) => [`${file}\0${name}`, count]));
     const violations: string[] = [];
     for (const file of files.sort()) {
       const text = readFileSync(file, "utf-8");

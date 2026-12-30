@@ -1,6 +1,6 @@
 /**
  * Trading door family — moved verbatim from
- * src/agents/orchestrator/meshDoors.ts (Orchestrator extraction,
+ * src/supra/supraflo/core/pipelineGatewayOperations.ts (Orchestrator extraction,
  * General copilot trading family) into its SupraExe home
  * (OpsHub/COO-owned; CBO extraction coordinated). Proposals +
  * reads + approval door over the acting user's own TradingAgent
@@ -20,7 +20,6 @@ import { getUserDid } from "../../../agents/did";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { supraexeEnv } from "../adapters/envAdapter";
 
-
 // TradingAgent door (#2349) — proposals + reads, per-user instance.
 // The approval door is NOT part of this stub (see the header): the
 // stub types only the proposal-side executeService and the typed
@@ -39,18 +38,17 @@ export interface TradingServiceDoorCall {
 }
 
 /** The approval door's start result (TradingAgent.startTradeApproval). */
-export interface TradeApprovalStartDoorResult {
+export interface TradeApprovalStartGatewayResult {
   workflowId: string;
   orderId: string;
   status: "awaiting_approval";
 }
 
 /** The approval door's decision result (TradingAgent.decideTradeApproval). */
-export interface TradeApprovalDecisionDoorResult {
+export interface TradeApprovalDecisionGatewayResult {
   workflowId: string;
   delivered: true;
 }
-
 
 export type TradeAction = "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
 export type TradeOrderType = "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
@@ -87,7 +85,7 @@ export interface OptionsTradeProposalInput extends StockTradeProposalInput {
  * the envelope verbatim — it never converts a preview into
  * anything resembling an execution result.
  */
-export interface TradeProposalDoorResult {
+export interface TradeProposalGatewayResult {
   status: string;
   proposal: ETradeOrderDraft;
   note?: string;
@@ -105,11 +103,11 @@ export interface TradeProposalDoorResult {
  * identity through the arguments. TradingServiceError tokens from
  * the agent propagate unchanged.
  */
-export async function proposeStockTradeViaDoor(
+export async function proposeStockTradeViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: StockTradeProposalInput,
-): Promise<TradeProposalDoorResult> {
+): Promise<TradeProposalGatewayResult> {
   const login = requireActingLogin(actingLogin);
   const serviceInput: Record<string, unknown> = {
     symbol: input.symbol,
@@ -125,7 +123,7 @@ export async function proposeStockTradeViaDoor(
     input: serviceInput,
     userLogin: login,
   });
-  return result as TradeProposalDoorResult;
+  return result as TradeProposalGatewayResult;
 }
 
 /**
@@ -134,11 +132,11 @@ export async function proposeStockTradeViaDoor(
  * optionLegs). Same discipline as the stock door: preview only,
  * call-level identity, field-by-field input.
  */
-export async function proposeOptionsTradeViaDoor(
+export async function proposeOptionsTradeViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: OptionsTradeProposalInput,
-): Promise<TradeProposalDoorResult> {
+): Promise<TradeProposalGatewayResult> {
   const login = requireActingLogin(actingLogin);
   const serviceInput: Record<string, unknown> = {
     symbol: input.symbol,
@@ -156,13 +154,13 @@ export async function proposeOptionsTradeViaDoor(
     input: serviceInput,
     userLogin: login,
   });
-  return result as TradeProposalDoorResult;
+  return result as TradeProposalGatewayResult;
 }
 
 /** The acting user's broker accounts, read through their own
  *  TradingAgent instance (the platform resolves for the instance's
  *  user). The agent's result propagates verbatim. */
-export async function getTradingAccountsViaDoor(
+export async function getTradingAccountsViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   provider?: string,
@@ -173,7 +171,7 @@ export async function getTradingAccountsViaDoor(
 
 /** The acting user's broker positions (optionally for one
  *  account), read through their own TradingAgent instance. */
-export async function getTradingPositionsViaDoor(
+export async function getTradingPositionsViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { accountKey?: string; provider?: string },
@@ -184,7 +182,7 @@ export async function getTradingPositionsViaDoor(
 
 /** A quote for one symbol, read through the acting user's own
  *  TradingAgent instance. */
-export async function getTradingQuoteViaDoor(
+export async function getTradingQuoteViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { symbol: string; provider?: string },
@@ -211,12 +209,12 @@ export async function getTradingQuoteViaDoor(
  * the acting user, never the service identity. Places nothing:
  * starting the run only opens the approval wait.
  */
-export async function startTradeApprovalViaDoor(
+export async function startTradeApprovalViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { orderId: string; provider?: string },
   traceparent?: string,
-): Promise<TradeApprovalStartDoorResult> {
+): Promise<TradeApprovalStartGatewayResult> {
   const login = requireActingLogin(actingLogin);
   return startTradeApproval(env, {
     orderId: input.orderId,
@@ -240,11 +238,11 @@ export async function startTradeApprovalViaDoor(
  * decision makes the workflow settle the draft exactly once; a
  * rejected decision settles it as rejected and places nothing.
  */
-export async function decideTradeApprovalViaDoor(
+export async function decideTradeApprovalViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { workflowId: string; decision: "approved" | "rejected"; reason?: string },
-): Promise<TradeApprovalDecisionDoorResult> {
+): Promise<TradeApprovalDecisionGatewayResult> {
   const login = requireActingLogin(actingLogin);
   return decideTradeApproval(env, {
     workflowId: input.workflowId,
@@ -260,7 +258,7 @@ export async function decideTradeApprovalViaDoor(
  *  vocabulary — `status` is the binding's value verbatim, `output`
  *  carries the run's outcome once complete, `error` its message
  *  once errored. */
-export interface TradeApprovalStatusDoorResult {
+export interface TradeApprovalStatusGatewayResult {
   workflowId: string;
   status: string;
   output?: unknown;
@@ -274,11 +272,11 @@ export interface TradeApprovalStatusDoorResult {
  * Identity gates first, as at every door; a missing binding is an
  * honest door_unavailable.
  */
-export async function getTradeApprovalStatusViaDoor(
+export async function getTradeApprovalStatusViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   input: { workflowId: string },
-): Promise<TradeApprovalStatusDoorResult> {
+): Promise<TradeApprovalStatusGatewayResult> {
   requireActingLogin(actingLogin);
   const binding = supraexeEnv.tradeWorkflow(env) as unknown as
     | {

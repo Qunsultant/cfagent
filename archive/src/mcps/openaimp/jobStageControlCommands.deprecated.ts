@@ -25,11 +25,11 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
-  controlPipelineJobViaDoor,
-  controlPipelineStageViaDoor,
+  controlPipelineJobViaGateway,
+  controlPipelineStageViaGateway,
   PIPELINE_JOB_OPERATIONS,
   type PipelineJobOperation,
-} from "../../agents/orchestrator/meshDoors";
+} from "../../supra/supraflo/core/pipelineGatewayOperations";
 
 export const STOCK_STAGE_OPERATIONS = ["run", "rerun", "stop", "resume", "cancel"] as const;
 export type StockStageOperation = (typeof STOCK_STAGE_OPERATIONS)[number];
@@ -57,7 +57,7 @@ export class StockCopilotStageControlCommand implements IMcpToolCommand<StockSta
 
   async execute(input: StockStageControlInput, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await controlPipelineStageViaDoor(
+    const result = await controlPipelineStageViaGateway(
       context.env,
       actingLogin,
       input.jobId,
@@ -98,7 +98,7 @@ export class StockCopilotJobControlCommand implements IMcpToolCommand<StockJobCo
 
   async execute(input: StockJobControlInput, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await controlPipelineJobViaDoor(
+    const result = await controlPipelineJobViaGateway(
       context.env,
       actingLogin,
       input.jobId,

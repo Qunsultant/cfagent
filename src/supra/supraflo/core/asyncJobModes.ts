@@ -255,8 +255,10 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // queued: queueing a settings read would add latency with no job to wait on.
   "research_config",
   "stock_copilot_stage_control",
+  "mcp_flo_stock_copilot_stage_control",
   // #5739: whole-job control is immediate state/control, never a queued job.
   "stock_copilot_job_control",
+  "mcp_flo_stock_copilot_job_control",
   // #5765: a cancel is answered in the turn, never queued.
   "broker_order_cancel",
   // #5806: scoped cancels and order reads answer in the turn, never queued.

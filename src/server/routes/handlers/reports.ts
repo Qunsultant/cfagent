@@ -22,7 +22,7 @@ import {
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type { RunSummary } from "../../../services/runSummaries";
 import type { JobRunRecord } from "../../../supra/supraflo/core/jobRunRecords";
 import {

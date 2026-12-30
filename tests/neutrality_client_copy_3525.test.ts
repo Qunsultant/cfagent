@@ -76,7 +76,7 @@ describe("neutrality S2 — copilot source-tab label stays in sync across client
     const sites = [
       "src/client/chat/copilotRegistry.ts",
       "src/client/chat/AgentChatTabContent.tsx",
-      "src/agents/orchestrator/chatTurnHelpers.ts",
+      "src/supra/supravia/core/chatTurnHelpers.ts",
     ];
     for (const p of sites) {
       expect(read(p)).toContain("Broker · Auto Options Research");

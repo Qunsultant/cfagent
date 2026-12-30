@@ -3,7 +3,7 @@
  * schema as the MCP via_door_catalogue tool (one implementation).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { SupraViaDoorCatalogueSchema, supraViaDoorCatalogue } from "@supra/via";
+import { SupraViaGatewayCatalogueSchema, supraViaGatewayCatalogue } from "@supra/via";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
@@ -17,7 +17,7 @@ export function registerV2SupraViaRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       responses: {
         200: {
           description: "SupraVia door catalogue",
-          content: { "application/json": { schema: SupraViaDoorCatalogueSchema } },
+          content: { "application/json": { schema: SupraViaGatewayCatalogueSchema } },
         },
         401: {
           description: "Authentication required",
@@ -32,7 +32,7 @@ export function registerV2SupraViaRoutes(app: OpenAPIHono<V2HonoEnv>): void {
           401,
         );
       }
-      return c.json(supraViaDoorCatalogue(), 200);
+      return c.json(supraViaGatewayCatalogue(), 200);
     },
   );
 }

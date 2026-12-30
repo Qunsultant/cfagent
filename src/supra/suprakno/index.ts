@@ -30,3 +30,6 @@ export { writeWorkspaceSqlFile } from "./adapters/d1WorkspaceStoreAdapter";
 export { SEED_AREAS as SUPRAKNO_SEED_AREAS } from "./seeds/index";
 export { knowledgeCorpusSeedManifest } from "./seeds/knowledgeCorpusSeedManifest";
 export * from "./corpusSync";
+// Chat skill packs (#7614 architecture conformance): SupraVia composition
+// consumes the skill sources through this barrel.
+export { buildChatSkillSources } from "./core/skillPacks";

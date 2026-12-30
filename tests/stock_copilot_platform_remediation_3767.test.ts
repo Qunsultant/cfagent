@@ -68,7 +68,7 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
       expect(payFamily?.toolNames).toContain("mcp_pay_get_payment_budget");
     });
 
-    it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaDoor with default or custom parameters", async () => {
+    it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaGateway with default or custom parameters", async () => {
       const cmd = payOp("mcp_pay_get_payment_budget");
       const mockEnv = {
         PAYMENTS_AGENT: {
