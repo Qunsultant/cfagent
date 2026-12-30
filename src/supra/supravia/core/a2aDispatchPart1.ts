@@ -1,5 +1,6 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { createMAS, type MASOptions } from "../../../agents/mas";
+import { a2aErrorCatalogCode } from "../gateway/registerA2aOperations";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { Env } from "../../../types";
 import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
@@ -70,12 +71,9 @@ export const A2A_CATALOG_CODES: Record<A2AErrorToken, AgentErrorCode> = {
   feature_disabled: AgentErrorCode.UNKNOWN_AGENT_ERROR,
 };
 
-/** Resolve a local error token to its AGENT_ERROR_CATALOG token. */
+/** Resolve via the gateway A2A projection (#9100). */
 export function orchestratorErrorCatalogCode(token: A2AErrorToken): AgentErrorCode {
-  const code = A2A_CATALOG_CODES[token] ?? AgentErrorCode.UNKNOWN_AGENT_ERROR;
-  // Defensive: the catalog is the authority; never emit a token it
-  // does not define.
-  return AGENT_ERROR_CATALOG[code] ? code : AgentErrorCode.UNKNOWN_AGENT_ERROR;
+  return a2aErrorCatalogCode(A2A_CATALOG_CODES, token);
 }
 
 export interface A2ADataResult {
@@ -147,31 +145,7 @@ export const defaultMasFactory: OrchestratorMasFactory = (env, ctx) =>
     audit: ctx.audit,
   });
 
-/**
- * Extract { operation, args } from an A2A request body: either the
- * JSON-RPC message/send envelope (a data part carrying
- * { operation, ...args }) or a bare { operation, ...args } object.
- * Same envelope logic as trading's extractA2AOperation (see header).
- */
-export function extractA2AOperation(
-  body: unknown,
-): { operation: string; args: Record<string, unknown> } | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, any>;
-  const parts = b.params?.message?.parts;
-  if (Array.isArray(parts)) {
-    for (const part of parts) {
-      if (part?.kind === "data" && part.data && typeof part.data === "object") {
-        const { operation, ...args } = part.data as Record<string, unknown>;
-        if (typeof operation === "string") return { operation, args };
-      }
-    }
-  }
-  if (typeof b.operation === "string") {
-    const { operation, ...args } = b;
-    return { operation: operation as string, args };
-  }
-  return null;
-}
+/** Envelope extraction is the gateway A2A projection (#9100), one implementation. */
+export { extractA2aOperation as extractA2AOperation } from "../gateway/registerA2aOperations";
 
 export class A2AInputError extends Error {}

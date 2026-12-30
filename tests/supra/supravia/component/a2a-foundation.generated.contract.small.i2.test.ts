@@ -1,4 +1,5 @@
 /**
+ * Moved flat -> mirrored generated suite (#9100, check (r)); titles/assertions preserved, manual census -1.
  * Issue #2223 (slice 1) — A2A foundation: A2A-owned resolution map +
  * dispatcher behavior.
  *
@@ -25,11 +26,11 @@ import {
   A2A_RESOLUTIONS,
   resolveA2AAgent,
   resolveA2AInstanceName,
-} from "../src/a2a/resolution";
-import { handleA2A } from "../src/a2a/index";
+} from "../../../../src/a2a/resolution";
+import { handleA2A } from "../../../../src/a2a/index";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
 function stripJsonc(src: string): string {
   let out = "";

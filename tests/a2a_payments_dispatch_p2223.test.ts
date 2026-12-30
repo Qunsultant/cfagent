@@ -41,10 +41,13 @@ import {
   paymentsA2AOutcome,
   type PaymentsA2AExecutor,
 } from "../src/agents/payments/a2aDispatch";
-import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import { AGENT_CARDS, getAgentCard } from "../src/supra/supravia/core/agentCards";
 import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 import { handleA2A } from "../src/a2a/index";
-import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";
+import {
+  createPaymentsWorkerExecutor,
+  handlePaymentsA2A,
+} from "../src/agents/payments/workerExecutor";
 // #8143: Worker executor adapter (DO class retired).
 class PaymentsAgent {
   [key: string]: any;
@@ -128,14 +131,22 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
     const { executor, calls } = makeFakeExecutor();
     const data = await dispatchPaymentsA2A(
       ENV,
-      { operation: "payments.budget_check", op: "search.query", amountCents: 250, agentId: "sched-1" } as any,
+      {
+        operation: "payments.budget_check",
+        op: "search.query",
+        amountCents: 250,
+        agentId: "sched-1",
+      } as any,
       { executor },
     );
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("payments.budget_check");
     expect(data.correlationId).toBeTruthy();
     expect(calls).toEqual([
-      { method: "budgetCheck", args: { operation: "search.query", amountCents: 250, agentId: "sched-1" } },
+      {
+        method: "budgetCheck",
+        args: { operation: "search.query", amountCents: 250, agentId: "sched-1" },
+      },
     ]);
     expect((data.result as any).allowed).toBe(true);
   });
@@ -150,7 +161,15 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
         message: {
           parts: [
             { kind: "text", text: "check" },
-            { kind: "data", data: { operation: "payments.budget_check", op: "nlq.execute", amountCents: 5, agentId: "nlq-caller" } },
+            {
+              kind: "data",
+              data: {
+                operation: "payments.budget_check",
+                op: "nlq.execute",
+                amountCents: 5,
+                agentId: "nlq-caller",
+              },
+            },
           ],
         },
       },
@@ -158,7 +177,10 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
     const data = await dispatchPaymentsA2A(ENV, body, { executor });
     expect(data.ok).toBe(true);
     expect(calls).toEqual([
-      { method: "budgetCheck", args: { operation: "nlq.execute", amountCents: 5, agentId: "nlq-caller" } },
+      {
+        method: "budgetCheck",
+        args: { operation: "nlq.execute", amountCents: 5, agentId: "nlq-caller" },
+      },
     ]);
   });
 
@@ -168,7 +190,12 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
     });
     const data = await dispatchPaymentsA2A(
       ENV,
-      { operation: "payments.budget_check", op: "search.query", amountCents: 9000, agentId: "sched-1" },
+      {
+        operation: "payments.budget_check",
+        op: "search.query",
+        amountCents: 9000,
+        agentId: "sched-1",
+      },
       { executor },
     );
     expect(data.ok).toBe(true);
@@ -182,7 +209,11 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
 
   it("payments.today_spent routes and reports cents", async () => {
     const { executor, calls } = makeFakeExecutor();
-    const data = await dispatchPaymentsA2A(ENV, { operation: "payments.today_spent" }, { executor });
+    const data = await dispatchPaymentsA2A(
+      ENV,
+      { operation: "payments.today_spent" },
+      { executor },
+    );
     expect(data.ok).toBe(true);
     expect(calls.map((c) => c.method)).toEqual(["todaySpent"]);
     expect((data.result as any).spentTodayCents).toBe(1234);
@@ -191,7 +222,11 @@ describe("dispatchPaymentsA2A routing (#2223 payments)", () => {
 
   it("payments.list routes with the limit passed through", async () => {
     const { executor, calls } = makeFakeExecutor();
-    const data = await dispatchPaymentsA2A(ENV, { operation: "payments.list", limit: 5 }, { executor });
+    const data = await dispatchPaymentsA2A(
+      ENV,
+      { operation: "payments.list", limit: 5 },
+      { executor },
+    );
     expect(data.ok).toBe(true);
     expect(calls).toEqual([{ method: "listPayments", args: 5 }]);
     expect(Array.isArray(data.result)).toBe(true);
@@ -259,7 +294,13 @@ describe("dispatchPaymentsA2A classification (#2223 payments)", () => {
     const { executor, calls } = makeFakeExecutor();
     const data = await dispatchPaymentsA2A(
       ENV,
-      { operation: "payments.process", agentId: "a1", op: "search.query", amountCents: 10, idempotencyKey: "k" },
+      {
+        operation: "payments.process",
+        agentId: "a1",
+        op: "search.query",
+        amountCents: 10,
+        idempotencyKey: "k",
+      },
       { executor },
     );
     expect(data.ok).toBe(false);
@@ -285,7 +326,11 @@ describe("dispatchPaymentsA2A classification (#2223 payments)", () => {
         throw new Error("ledger unreachable");
       },
     });
-    const data = await dispatchPaymentsA2A(ENV, { operation: "payments.today_spent" }, { executor });
+    const data = await dispatchPaymentsA2A(
+      ENV,
+      { operation: "payments.today_spent" },
+      { executor },
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("internal_error");
     expect(data.errorToken).toBe("ERR_TOOL_EXECUTION_FAILED");
@@ -379,7 +424,8 @@ function makeLedgerEnv(): any {
   };
 }
 
-const validProof = () => btoa(JSON.stringify({ signature: "0xsig", payer: "0xpayer", nonce: "n1" }));
+const validProof = () =>
+  btoa(JSON.stringify({ signature: "0xsig", payer: "0xpayer", nonce: "n1" }));
 
 function processBody(overrides: Record<string, unknown> = {}) {
   return {
@@ -430,10 +476,12 @@ describe("PaymentsAgent.handleA2A money path (#2223 payments)", () => {
     const fetchMock = vi.fn(async () => Response.json({ isValid: true }));
     vi.stubGlobal("fetch", fetchMock);
     const agent = new (PaymentsAgent as any)(makeCtx(), makeLedgerEnv());
-    const simulated = btoa(JSON.stringify({ signature: "simulated", payer: "0xpayer", simulated: true }));
+    const simulated = btoa(
+      JSON.stringify({ signature: "simulated", payer: "0xpayer", simulated: true }),
+    );
     const outcome = await agent.handleA2A(
       processBody({ paymentProof: simulated }),
-      "https://agent.test"
+      "https://agent.test",
     );
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("payment_verification_failed");
@@ -446,7 +494,7 @@ describe("PaymentsAgent.handleA2A money path (#2223 payments)", () => {
     const agent = new (PaymentsAgent as any)(makeCtx(), makeLedgerEnv());
     const outcome = await agent.handleA2A(
       processBody({ amountCents: 1001, idempotencyKey: "pay-door-over" }),
-      "https://agent.test"
+      "https://agent.test",
     );
     expect(outcome.data.ok).toBe(false);
     expect(outcome.data.code).toBe("budget_denied");
@@ -458,8 +506,13 @@ describe("PaymentsAgent.handleA2A money path (#2223 payments)", () => {
     const outcome = await agent.handleA2A(
       // Issue #2327: the door requires the caller's agentId, like
       // payments.process — an anonymous check is invalid input now.
-      { operation: "payments.budget_check", op: "search.query", amountCents: 100, agentId: "door-caller" },
-      "https://agent.test"
+      {
+        operation: "payments.budget_check",
+        op: "search.query",
+        amountCents: 100,
+        agentId: "door-caller",
+      },
+      "https://agent.test",
     );
     expect(outcome.data.ok).toBe(true);
     expect((outcome.data.result as any).allowed).toBe(true);

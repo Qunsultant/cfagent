@@ -70,7 +70,7 @@ export interface MeshSurfaceEntry {
    * (SupraRes): Worker dispatch, no class owns it.
    */
   ownerClass: string;
-  /** Published in AGENT_CARDS (src/a2a/agent-cards.ts). */
+  /** Published in AGENT_CARDS (src/supra/supravia/core/agentCards.ts). */
   card: boolean;
   /** Reachable through A2A_RESOLUTIONS (src/a2a/resolution.ts). */
   dispatch: boolean;
@@ -1249,7 +1249,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "a2a",
     name: "A2A",
     entryPoint:
-      "src/a2a/index.ts handleA2A (cards: src/a2a/agent-cards.ts; resolution: src/a2a/resolution.ts)",
+      "src/a2a/index.ts handleA2A (cards: src/supra/supravia/core/agentCards.ts; resolution: src/a2a/resolution.ts)",
     gate: "Per-agent bearer credential per surface (A2A_TOKEN_<SURFACE>) verified timing-safely at the edge, fail-closed (503 when no credential is configured for the surface, 401 on a wrong one, before agent resolution) — src/a2a/index.ts + src/a2a/meshCredentials.ts; the shared A2A_API_TOKEN is the TRANSITIONAL fallback for surfaces whose per-agent secret is unset (S16, #2426); per-agent dispatch modules under src/agents/.",
   },
   {

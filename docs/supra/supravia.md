@@ -76,6 +76,22 @@ gateway, no second definition.
   projections of the one definition (`operationCatalogueDeclaration`),
   never a parallel declaration. Legacy census shrinks as families migrate
   (generator-pruned, never hand-edited).
+- A2A projection (#9100, owner 2026-12-30 generate/optimize, never
+  delete a served surface): a definition declares `a2a: { agent,
+  operation }` once; `registerA2aOperations`
+  (`src/supra/supravia/gateway/registerA2aOperations.ts`, narrow
+  `@supra/via/a2a-projection`) derives the agent card's operations,
+  envelope dispatch (JSON-RPC data-part or bare operation, never
+  throws, missing/unknown/invalid refuse by name), error-token
+  mapping and the { text, data } outcome. Endpoint and per-surface
+  bearer auth stay in `src/a2a/index.ts` ahead of dispatch,
+  unchanged. The five hand A2A families (aisearch 1, browser 5,
+  orchestrator 14, payments 4, sandbox 4 = 28 operations) consume
+  the projection primitives; authoring each family as
+  `defineOperation` in its capability home and registering its
+  REST/MCP/OpenAPI/catalogue/client surfaces is the per-family
+  remainder on #9100/#8721 — hand dispatch retires only when the
+  generated successor is consumed, zero callers both ways.
 
 **Family migration order / residue (owners named):**
 

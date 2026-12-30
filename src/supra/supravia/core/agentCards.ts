@@ -30,7 +30,22 @@ export const AGENT_CARDS: AgentCard[] = [
     // Issue #3122 — the agent schedule-management capability (the
     // schedule.* ops in ./orchestrator/a2aDispatch.ts); the anti-drift
     // pin requires card ops == served ops.
-    operations: ["search.query", "payments.draft", "payments.confirm", "tasks.create", "memory.remember", "memory.recall", "nlq.execute", "schedule.create", "schedule.list", "schedule.update", "schedule.pause", "schedule.resume", "schedule.trigger", "schedule.delete"],
+    operations: [
+      "search.query",
+      "payments.draft",
+      "payments.confirm",
+      "tasks.create",
+      "memory.remember",
+      "memory.recall",
+      "nlq.execute",
+      "schedule.create",
+      "schedule.list",
+      "schedule.update",
+      "schedule.pause",
+      "schedule.resume",
+      "schedule.trigger",
+      "schedule.delete",
+    ],
   },
   {
     name: "search",
@@ -48,7 +63,12 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/payments",
     cardPath: "/a2a/payments/agent-card.json",
     capabilities: ["budget-check", "payment-process", "payment-list"],
-    operations: ["payments.budget_check", "payments.today_spent", "payments.list", "payments.process"],
+    operations: [
+      "payments.budget_check",
+      "payments.today_spent",
+      "payments.list",
+      "payments.process",
+    ],
   },
   {
     name: "tasks",
@@ -76,7 +96,12 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/trading",
     cardPath: "/a2a/trading/agent-card.json",
     capabilities: ["stock-screening", "options-screening", "stock-trading", "options-trading"],
-    operations: ["trading.screen_stocks", "trading.screen_options", "trading.trade_stock", "trading.trade_options"],
+    operations: [
+      "trading.screen_stocks",
+      "trading.screen_options",
+      "trading.trade_stock",
+      "trading.trade_options",
+    ],
   },
   {
     name: "aisearch",
@@ -96,7 +121,13 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/screener",
     cardPath: "/a2a/screener/agent-card.json",
     capabilities: ["stock-screening", "goal-screening", "run-history"],
-    operations: ["screener.run_screen", "screener.run_goal_screen", "screener.latest", "screener.history", "screener.list_tasks"],
+    operations: [
+      "screener.run_screen",
+      "screener.run_goal_screen",
+      "screener.latest",
+      "screener.history",
+      "screener.list_tasks",
+    ],
   },
   {
     name: "scheduled",
@@ -106,7 +137,14 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/scheduled",
     cardPath: "/a2a/scheduled/agent-card.json",
     capabilities: ["goal-list", "goal-manage", "goal-trigger", "tick-history"],
-    operations: ["scheduled.list_goals", "scheduled.tick_history", "scheduled.add_goal", "scheduled.remove_goal", "scheduled.set_goal_enabled", "scheduled.trigger_goal"],
+    operations: [
+      "scheduled.list_goals",
+      "scheduled.tick_history",
+      "scheduled.add_goal",
+      "scheduled.remove_goal",
+      "scheduled.set_goal_enabled",
+      "scheduled.trigger_goal",
+    ],
   },
   {
     name: "research",
@@ -116,7 +154,15 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/research",
     cardPath: "/a2a/research/agent-card.json",
     capabilities: ["research-runs", "discovery", "track-record", "evaluation"],
-    operations: ["research.run", "research.discovery", "research.latest", "research.history", "research.track_record", "research.evaluate", "research.config"],
+    operations: [
+      "research.run",
+      "research.discovery",
+      "research.latest",
+      "research.history",
+      "research.track_record",
+      "research.evaluate",
+      "research.config",
+    ],
   },
   {
     name: "report-asset",
@@ -136,7 +182,13 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/browser",
     cardPath: "/a2a/browser/agent-card.json",
     capabilities: ["transaction-snap", "page-snapshot", "dom-scraping", "web-fetch", "web-search"],
-    operations: ["browser.snap_transaction", "browser.capture_page", "browser.scrape_tables", "browser.web_fetch", "browser.web_search"],
+    operations: [
+      "browser.snap_transaction",
+      "browser.capture_page",
+      "browser.scrape_tables",
+      "browser.web_fetch",
+      "browser.web_search",
+    ],
   },
   {
     name: "slack",
@@ -156,7 +208,12 @@ export const AGENT_CARDS: AgentCard[] = [
     endpoint: "/a2a/sandbox",
     cardPath: "/a2a/sandbox/agent-card.json",
     capabilities: ["sandbox-status", "sandbox-run", "web-fetch", "web-search"],
-    operations: ["sandbox.status", "sandbox.run_command", "sandbox.web_fetch", "sandbox.web_search"],
+    operations: [
+      "sandbox.status",
+      "sandbox.run_command",
+      "sandbox.web_fetch",
+      "sandbox.web_search",
+    ],
   },
 ];
 
