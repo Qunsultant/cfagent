@@ -1,0 +1,2 @@
+/** SupraObs core surface. */
+export {};
