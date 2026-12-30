@@ -42,6 +42,12 @@ export {
   type ComponentContractStep,
 } from "./componentContractGenerator";
 export {
+  DUTY_ROSTER,
+  MANUAL_APPROVAL_ENABLED,
+  REVIEW_OWNERS,
+  type DutyRoster,
+} from "./reviewOwners";
+export {
   codeownersGenerator,
   generateCodeowners,
   reviewOwnerEntryPaths,

@@ -83,7 +83,7 @@ import {
   useBrokerEnvironment,
   type BrokerEnvironment,
 } from "./brokerEnvironment";
-import { safeNumberFormat, safePriceFormat } from "./formatters";
+import { safeNumberFormat, safePriceFormat } from "../supra/supraexp/core/formatters";
 import { EtapiConfigModal } from "./options/EtapiConfigModal";
 import { RiskAnalysisModal } from "./options/RiskAnalysisModal";
 import { TradeExecutionPreview } from "./TradeExecutionPreview";

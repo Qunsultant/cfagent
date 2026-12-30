@@ -115,10 +115,17 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     expect(consumer.map((e) => e.id)).not.toContain("schedules");
   });
 
-  it("CI/CD generates: prebuild and pretest run the generator", () => {
+  it("CI/CD generates: build gen:check and pretest check the generator", () => {
+    // #8705 removed the write-mode prebuild/pretest hooks: the
+    // required build runs gen:check (which includes the Ctrl+K
+    // generator in --check mode) before bundling, and pretest
+    // checks Ctrl+K drift. No hook regenerates in write mode ahead
+    // of the gate, so stale output fails instead of being rewritten.
     const pkg = JSON.parse(read("package.json"));
-    expect(pkg.scripts.prebuild).toContain("generate-ctrlk-index");
-    expect(pkg.scripts.pretest).toContain("generate-ctrlk-index");
+    expect(pkg.scripts.prebuild).toBeUndefined();
+    expect(pkg.scripts.build).toContain("gen:check");
+    expect(pkg.scripts["gen:check"]).toContain("generate-ctrlk-index.mjs --check");
+    expect(pkg.scripts.pretest).toContain("generate-ctrlk-index.mjs --check");
   });
 
   it("generated entries carry id only, no ?tab= url literal (#7320 census)", () => {

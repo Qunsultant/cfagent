@@ -122,7 +122,7 @@ describe("Order ticket page (issue #3088)", () => {
 
   it("flips the order sub-tab to the conforming map and out of the register", () => {
     const gates = readFileSync(join(HERE, "ux_conformance_gates_3047.test.ts"), "utf8");
-    expect(gates).toContain('"order": "src/client/OrderTicketPanel.tsx"');
+    expect(gates).toContain('order: "src/client/OrderTicketPanel.tsx"');
     const register = JSON.parse(
       readFileSync(join(HERE, "ux_shell_exceptions_3047.json"), "utf8"),
     );
@@ -147,7 +147,9 @@ describe("Order ticket page (issue #3088)", () => {
       tab: "order",
       params: { orderTab: "stock" },
     });
-    expect(deepLinkHrefForNavNode("order", "stock-order")).toBe("?tab=order&orderTab=stock");
+    expect(deepLinkHrefForNavNode("order", "stock-order")).toBe(
+      "?tab=order&orderTab=stock&nav=order%3Astock-order",
+    );
   });
 
   it("renders the options ticket on ?tab=order&orderTab=options, no legacy param needed", async () => {

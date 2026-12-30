@@ -52,6 +52,7 @@ import { SUPRASET_OPERATION_DECLARATIONS } from "@supra/set";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS, SUPRASOC_DOOR_OPERATIONS } from "@supra/soc";
 import { SUPRATIK_OPERATIONS } from "@supra/tik";
 import { SUPRAFLO_OPERATIONS } from "@supra/flo/operations";
+import { SUPRAPAY_CATALOGUE } from "@supra/pay";
 import { SUPRATAP_OPERATIONS } from "@supra/tap/doors";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import { OPTIONS_COPILOT_OPERATIONS } from "../../suprares/doors/optionsCopilotMcpTools";
@@ -340,6 +341,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...stockCopilotOperations(),
   ...tradingOperations(),
   ...optionsOperations(),
+  ...SUPRAPAY_CATALOGUE.map((op) => projectOperation(op)),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

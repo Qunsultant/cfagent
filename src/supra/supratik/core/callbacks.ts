@@ -68,7 +68,7 @@ export function createDirectScheduledCallbacksDeps(
     env: host.env,
     agentCtx: host.agentCtx,
     self: host.self,
-    getScreenerExecutionContext: host.getScreenerExecutionContext,
+    getStoredExecutionContext: host.getScreenerExecutionContext,
     removeUnownedBaselineSchedules: host.removeUnownedBaselineSchedules,
     getOrm: host.getOrm,
     sessionKey: host.sessionKey,

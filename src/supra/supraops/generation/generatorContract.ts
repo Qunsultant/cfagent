@@ -9,7 +9,7 @@
  * (architecture gate `no-circular`). Definitions are injected
  * through `GenerationContext`; no capability logic lives here.
  */
-import type { DutyRoster, ReviewOwnerEntry } from "@supra/reg";
+import type { DutyRoster, ReviewOwnerEntry } from "./reviewOwners";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
 
 export type { DutyRoster, ReviewOwnerEntry };
