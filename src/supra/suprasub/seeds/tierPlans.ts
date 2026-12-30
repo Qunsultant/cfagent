@@ -13,7 +13,22 @@ export interface TierPlanSeedDefinition {
 }
 
 export const TIER_PLAN_DEFINITIONS: readonly TierPlanSeedDefinition[] = [
-  { id: "free", shortName: "Free", description: "Free plan.", capability: "plan" },
-  { id: "pay-per-use", shortName: "PayPerUse", description: "Pay per use / credits.", capability: "plan" },
-  { id: "subscribed", shortName: "Subscribed", description: "Subscription plan.", capability: "plan" },
+  {
+    id: "free",
+    shortName: "Free",
+    description: "Free plan.",
+    capability: "plan",
+  },
+  {
+    id: "pay-per-use",
+    shortName: "PayPerUse",
+    description: "Pay per use / credits.",
+    capability: "plan",
+  },
+  {
+    id: "subscribed",
+    shortName: "Subscribed",
+    description: "Subscription plan.",
+    capability: "plan",
+  },
 ];
