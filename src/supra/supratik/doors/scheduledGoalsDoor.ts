@@ -1,7 +1,7 @@
 /**
  * SupraTik doors — scheduled-goal mesh door (#8306 move slice D).
  *
- * Extracted verbatim from src/agents/orchestrator/meshDoors.ts:
+ * Extracted verbatim from src/supra/supraflo/core/pipelineGatewayOperations.ts:
  * list/inspect the goal catalogue and trigger one goal. The
  * non-SupraTik meshDoors families stay in meshDoors for CBO
  * #8193 (6c-1+); no command/interaction layer is added here
@@ -18,12 +18,11 @@ import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { createGoalScheduleService } from "../core/goalScheduleService";
 import { agentDbBinding } from "../../../config/envBindings";
 
-
 // ---------------------------------------------------------------------------
 // ScheduledAgent door — list/inspect the goal catalogue, trigger one
 // ---------------------------------------------------------------------------
 
-export interface ScheduledGoalsDoorResult {
+export interface ScheduledGoalsGatewayResult {
   goals: ScheduledGoal[];
 }
 
@@ -35,11 +34,11 @@ export interface ScheduledGoalsDoorResult {
  * mirrors that authority for an identified chat user. An unknown
  * goalId is an honest goal_not_found error, never an empty success.
  */
-export async function listScheduledGoalsViaDoor(
+export async function listScheduledGoalsViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   goalId?: string,
-): Promise<ScheduledGoalsDoorResult> {
+): Promise<ScheduledGoalsGatewayResult> {
   requireActingLogin(actingLogin);
   // Issue #6935 slice 5 — the catalogue is read from D1 through the
   // Worker-side goal service, not the ScheduledAgent door: the
@@ -65,7 +64,7 @@ export async function listScheduledGoalsViaDoor(
   return { goals: [goal] };
 }
 
-export interface ScheduledGoalTriggerDoorResult {
+export interface ScheduledGoalTriggerGatewayResult {
   goalId: string;
   tick: ScheduleTick;
 }
@@ -76,11 +75,11 @@ export interface ScheduledGoalTriggerDoorResult {
  * tick.errors / jobsSkipped — the door never converts it into a
  * success shape.
  */
-export async function triggerScheduledGoalViaDoor(
+export async function triggerScheduledGoalViaGateway(
   env: Env,
   actingLogin: string | undefined | null,
   goalId: string,
-): Promise<ScheduledGoalTriggerDoorResult> {
+): Promise<ScheduledGoalTriggerGatewayResult> {
   requireActingLogin(actingLogin);
   if (!agentDbBinding(env)) {
     throw new MeshDoorError(
@@ -92,13 +91,7 @@ export async function triggerScheduledGoalViaDoor(
   // (env + D1 + D1 alarms), no ScheduledAgent DO RPC. The mesh
   // door threads the identified chat user as the lifecycle-audit
   // actor (`schedule.goal.triggered` when the goal fires).
-  const { createWorkerScheduledRuntime } = await import(
-    "../adapters/workerHost"
-  );
-  const tick = await createWorkerScheduledRuntime(env).triggerGoal(
-    goalId,
-    undefined,
-    actingLogin,
-  );
+  const { createWorkerScheduledRuntime } = await import("../adapters/workerHost");
+  const tick = await createWorkerScheduledRuntime(env).triggerGoal(goalId, undefined, actingLogin);
   return { goalId, tick };
 }

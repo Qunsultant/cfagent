@@ -122,7 +122,7 @@ import { handlePlatformChannelRoutes } from "../../server/routes/handlers/platfo
 import { handleKvWipeRoutes } from "../../server/routes/handlers/kvWipe";
 import { handleDataLifecycleRoutes } from "../../server/routes/handlers/dataLifecycle";
 import { scheduleScreenerFollowups } from "../supraflo/index";
-import { SupraViaDoorCatalogueSchema, type SupraViaDoorCatalogue } from "./dispatchContract";
+import { SupraViaGatewayCatalogueSchema, type SupraViaGatewayCatalogue } from "./dispatchContract";
 
 /** The orchestrator surface the route dispatch needs (see header note). */
 export interface RouteRequestDeps {
@@ -165,7 +165,7 @@ export interface RouteRequestDeps {
   /** #3156 (Q7): audit-policy port for the money-path gate (null when unbound). */
   auditPolicyPort(): Promise<import("@supra/aud").AuditPolicyPort | null>;
   nlqSchedulingPort: NonNullable<McpChatNlqRouteDeps["nlqSchedulingPort"]>;
-  nlqSocialBriefPort: NonNullable<McpChatNlqRouteDeps["nlqSocialBriefPort"]>;
+  copilotSocialBriefPort: NonNullable<McpChatNlqRouteDeps["copilotSocialBriefPort"]>;
   getResearchExecutor(userLogin?: string): ResearchExecutor | null;
   runResearchAndPublish(
     trigger: "manual" | "scheduled",
@@ -371,7 +371,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly SupraViaDispatchEntry[] = [
           buildChatErrorFallback: (err, userText, userLogin) =>
             deps.buildChatErrorFallback(err, userText, userLogin),
           nlqSchedulingPort: () => deps.nlqSchedulingPort(),
-          nlqSocialBriefPort: () => deps.nlqSocialBriefPort(),
+          copilotSocialBriefPort: () => deps.copilotSocialBriefPort(),
         },
         request,
         url,
@@ -2437,8 +2437,8 @@ export const SUPRAVIA_DISPATCH_HANDLERS: readonly string[] = SUPRAVIA_DISPATCH_T
 /** Dispatch groups = handler names in load-bearing order (derived). */
 export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = SUPRAVIA_DISPATCH_HANDLERS;
 
-export function supraViaDoorCatalogue(): SupraViaDoorCatalogue {
-  return SupraViaDoorCatalogueSchema.parse({
+export function supraViaGatewayCatalogue(): SupraViaGatewayCatalogue {
+  return SupraViaGatewayCatalogueSchema.parse({
     capability: "supravia",
     alias: "@supra/via",
     surfaces: ["api", "mcp"],

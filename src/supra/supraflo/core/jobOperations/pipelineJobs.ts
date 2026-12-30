@@ -10,7 +10,7 @@
  * Descriptions, schemas, audits and refusals verbatim.
  *
  * Each handler is a thin dispatch over the ScheduledAgent door
- * (agents/orchestrator/meshDoors.ts) — the pipeline host owns
+ * (supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline host owns
  * the control plane; these operations are invoking surfaces over it,
  * never a second engine entry, and MCP invocation executes the
  * handler directly (no SupraFlo MCP job wrapper). The run_*
@@ -22,31 +22,31 @@
 import { z } from "zod";
 import type { FloJobCaller } from "./types";
 import {
-  configureFeedJobScheduleViaDoor,
-  getAnalyzeJobStatusViaDoor,
-  getDeliverJobStatusViaDoor,
-  getEnrichJobStatusViaDoor,
-  getFeedJobStatusViaDoor,
-  getGenerateJobStatusViaDoor,
-  getPipelineChainStatusViaDoor,
-  listAnalyzeJobsViaDoor,
-  listDeliverJobsViaDoor,
-  listEnrichJobsViaDoor,
-  listFeedJobsViaDoor,
-  listGenerateJobsViaDoor,
-  listPipelineChainsViaDoor,
-  manageAnalyzeJobViaDoor,
-  manageDeliverJobViaDoor,
-  manageEnrichJobViaDoor,
-  manageFeedJobViaDoor,
-  manageGenerateJobViaDoor,
-  managePipelineChainViaDoor,
-  runAnalyzeJobViaDoor,
-  runDeliverJobViaDoor,
-  runEnrichJobViaDoor,
-  runFeedJobViaDoor,
-  runGenerateJobViaDoor,
-  runPipelineChainViaDoor,
+  configureFeedJobScheduleViaGateway,
+  getAnalyzeJobStatusViaGateway,
+  getDeliverJobStatusViaGateway,
+  getEnrichJobStatusViaGateway,
+  getFeedJobStatusViaGateway,
+  getGenerateJobStatusViaGateway,
+  getPipelineChainStatusViaGateway,
+  listAnalyzeJobsViaGateway,
+  listDeliverJobsViaGateway,
+  listEnrichJobsViaGateway,
+  listFeedJobsViaGateway,
+  listGenerateJobsViaGateway,
+  listPipelineChainsViaGateway,
+  manageAnalyzeJobViaGateway,
+  manageDeliverJobViaGateway,
+  manageEnrichJobViaGateway,
+  manageFeedJobViaGateway,
+  manageGenerateJobViaGateway,
+  managePipelineChainViaGateway,
+  runAnalyzeJobViaGateway,
+  runDeliverJobViaGateway,
+  runEnrichJobViaGateway,
+  runFeedJobViaGateway,
+  runGenerateJobViaGateway,
+  runPipelineChainViaGateway,
   type AnalyzeJobManagementAction,
   type DeliverJobManagementAction,
   type EnrichJobManagementAction,
@@ -55,7 +55,7 @@ import {
   type GenerateJobManagementAction,
   type PipelineChainManagementAction,
   type PipelineChainRunBridge,
-} from "../../../../agents/orchestrator/meshDoors";
+} from "../pipelineGatewayOperations";
 import { createRunBridgePorts } from "../../adapters/runBridge";
 import { requireActingLogin } from "@supra/via/door-identity";
 
@@ -190,7 +190,7 @@ export const runFeedJobRun = async (
     ...(input.symbols !== undefined ? { symbols: input.symbols } : {}),
     ...(input.dataset !== undefined ? { dataset: input.dataset } : {}),
   };
-  const result = await runFeedJobViaDoor(
+  const result = await runFeedJobViaGateway(
     ctx.env,
     actingLogin,
     input.source,
@@ -211,7 +211,7 @@ export const getFeedJobStatusSchema = z.object({
 
 export const getFeedJobStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getFeedJobStatusViaDoor(
+  const result = await getFeedJobStatusViaGateway(
     ctx.env,
     actingLogin,
     input.source,
@@ -229,7 +229,7 @@ export const listFeedJobsSchema = z.object({});
 
 export const listFeedJobsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listFeedJobsViaDoor(ctx.env, actingLogin, dispatchBridgeOpts(ctx));
+  const result = await listFeedJobsViaGateway(ctx.env, actingLogin, dispatchBridgeOpts(ctx));
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_feed_jobs",
     count: result.jobs.length,
@@ -247,7 +247,7 @@ export const manageFeedJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageFeedJobViaDoor(
+  const result = await manageFeedJobViaGateway(
     ctx.env,
     actingLogin,
     input.source,
@@ -269,7 +269,7 @@ export const getFeedJobScheduleSchema = z.object({
 
 export const getFeedJobScheduleRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const view = await getFeedJobStatusViaDoor(
+  const view = await getFeedJobStatusViaGateway(
     ctx.env,
     actingLogin,
     input.source,
@@ -302,7 +302,7 @@ export const setFeedJobScheduleRun = async (
   const actingLogin = ctx.actingLogin?.();
   requireActingLogin(actingLogin);
   const patch = validateFeedJobSchedulePatch(input);
-  const result = await configureFeedJobScheduleViaDoor(ctx.env, actingLogin, input.source, {
+  const result = await configureFeedJobScheduleViaGateway(ctx.env, actingLogin, input.source, {
     ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
     ...(patch.intervalMinutes !== undefined
       ? { interval: `every ${patch.intervalMinutes} minutes` }
@@ -325,7 +325,7 @@ export const runEnrichJobSchema = z.object({
 
 export const runEnrichJobRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await runEnrichJobViaDoor(ctx.env, actingLogin, input.source);
+  const result = await runEnrichJobViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "run_enrich_job",
     jobId: result.jobId,
@@ -341,7 +341,7 @@ export const getEnrichJobStatusSchema = z.object({
 
 export const getEnrichJobStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getEnrichJobStatusViaDoor(ctx.env, actingLogin, input.source);
+  const result = await getEnrichJobStatusViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "get_enrich_job_status",
     jobId: result.jobId,
@@ -354,7 +354,7 @@ export const listEnrichJobsSchema = z.object({});
 
 export const listEnrichJobsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listEnrichJobsViaDoor(ctx.env, actingLogin);
+  const result = await listEnrichJobsViaGateway(ctx.env, actingLogin);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_enrich_jobs",
     count: result.jobs.length,
@@ -372,7 +372,7 @@ export const manageEnrichJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageEnrichJobViaDoor(ctx.env, actingLogin, input.source, input.action);
+  const result = await manageEnrichJobViaGateway(ctx.env, actingLogin, input.source, input.action);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "manage_enrich_job",
     jobId: result.jobId,
@@ -388,7 +388,7 @@ export const runAnalyzeJobSchema = z.object({
 
 export const runAnalyzeJobRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await runAnalyzeJobViaDoor(ctx.env, actingLogin, input.source);
+  const result = await runAnalyzeJobViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "run_analyze_job",
     jobId: result.jobId,
@@ -404,7 +404,7 @@ export const getAnalyzeJobStatusSchema = z.object({
 
 export const getAnalyzeJobStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getAnalyzeJobStatusViaDoor(ctx.env, actingLogin, input.source);
+  const result = await getAnalyzeJobStatusViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "get_analyze_job_status",
     jobId: result.jobId,
@@ -417,7 +417,7 @@ export const listAnalyzeJobsSchema = z.object({});
 
 export const listAnalyzeJobsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listAnalyzeJobsViaDoor(ctx.env, actingLogin);
+  const result = await listAnalyzeJobsViaGateway(ctx.env, actingLogin);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_analyze_jobs",
     count: result.jobs.length,
@@ -435,7 +435,7 @@ export const manageAnalyzeJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageAnalyzeJobViaDoor(ctx.env, actingLogin, input.source, input.action);
+  const result = await manageAnalyzeJobViaGateway(ctx.env, actingLogin, input.source, input.action);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "manage_analyze_job",
     jobId: result.jobId,
@@ -451,7 +451,7 @@ export const runGenerateJobSchema = z.object({
 
 export const runGenerateJobRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await runGenerateJobViaDoor(ctx.env, actingLogin, input.source);
+  const result = await runGenerateJobViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "run_generate_job",
     jobId: result.jobId,
@@ -467,7 +467,7 @@ export const getGenerateJobStatusSchema = z.object({
 
 export const getGenerateJobStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getGenerateJobStatusViaDoor(ctx.env, actingLogin, input.source);
+  const result = await getGenerateJobStatusViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "get_generate_job_status",
     jobId: result.jobId,
@@ -480,7 +480,7 @@ export const listGenerateJobsSchema = z.object({});
 
 export const listGenerateJobsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listGenerateJobsViaDoor(ctx.env, actingLogin);
+  const result = await listGenerateJobsViaGateway(ctx.env, actingLogin);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_generate_jobs",
     count: result.jobs.length,
@@ -498,7 +498,12 @@ export const manageGenerateJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageGenerateJobViaDoor(ctx.env, actingLogin, input.source, input.action);
+  const result = await manageGenerateJobViaGateway(
+    ctx.env,
+    actingLogin,
+    input.source,
+    input.action,
+  );
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "manage_generate_job",
     jobId: result.jobId,
@@ -514,7 +519,7 @@ export const runDeliverJobSchema = z.object({
 
 export const runDeliverJobRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await runDeliverJobViaDoor(ctx.env, actingLogin, input.source);
+  const result = await runDeliverJobViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "run_deliver_job",
     jobId: result.jobId,
@@ -530,7 +535,7 @@ export const getDeliverJobStatusSchema = z.object({
 
 export const getDeliverJobStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getDeliverJobStatusViaDoor(ctx.env, actingLogin, input.source);
+  const result = await getDeliverJobStatusViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "get_deliver_job_status",
     jobId: result.jobId,
@@ -543,7 +548,7 @@ export const listDeliverJobsSchema = z.object({});
 
 export const listDeliverJobsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listDeliverJobsViaDoor(ctx.env, actingLogin);
+  const result = await listDeliverJobsViaGateway(ctx.env, actingLogin);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_deliver_jobs",
     count: result.jobs.length,
@@ -561,7 +566,7 @@ export const manageDeliverJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageDeliverJobViaDoor(ctx.env, actingLogin, input.source, input.action);
+  const result = await manageDeliverJobViaGateway(ctx.env, actingLogin, input.source, input.action);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "manage_deliver_job",
     jobId: result.jobId,
@@ -578,7 +583,7 @@ export const runPipelineChainSchema = z.object({
 export const runPipelineChainRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
   const runBridge = chainRunBridgeFromContext(ctx);
-  const result = await runPipelineChainViaDoor(
+  const result = await runPipelineChainViaGateway(
     ctx.env,
     actingLogin,
     input.source,
@@ -599,7 +604,7 @@ export const getPipelineChainStatusSchema = z.object({
 
 export const getPipelineChainStatusRun = async (input: { source: string }, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await getPipelineChainStatusViaDoor(ctx.env, actingLogin, input.source);
+  const result = await getPipelineChainStatusViaGateway(ctx.env, actingLogin, input.source);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "get_pipeline_chain_status",
     jobId: result.jobId,
@@ -613,7 +618,7 @@ export const listPipelineChainsSchema = z.object({});
 
 export const listPipelineChainsRun = async (_input: {}, ctx: FloJobCaller) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await listPipelineChainsViaDoor(ctx.env, actingLogin);
+  const result = await listPipelineChainsViaGateway(ctx.env, actingLogin);
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "list_pipeline_chains",
     count: result.jobs.length,
@@ -641,7 +646,7 @@ export const managePipelineChainRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await managePipelineChainViaDoor(
+  const result = await managePipelineChainViaGateway(
     ctx.env,
     actingLogin,
     input.source,

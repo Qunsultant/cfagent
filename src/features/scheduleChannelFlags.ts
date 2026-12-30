@@ -8,7 +8,7 @@
  *
  * Channels (chat FIRST, wherever they are presented or ordered):
  * - "chat" — schedule requests from the chat (the schedule.* A2A
- *   ops, served by src/agents/orchestrator/a2aDispatch.ts). Gated by
+ *   ops, served by src/supra/supravia/core/a2aDispatch.ts). Gated by
  *   the "schedule_chat" flag, default ON: chat is the default channel.
  * - "nlq" — the NLQ schedule intents (nlq.execute's scheduling plans,
  *   served by src/agents/nlq/execution.ts). Gated by the
@@ -97,9 +97,7 @@ export async function resolveScheduleChannelState(
  */
 export function validateScheduleChannelState(
   state: ScheduleChannelState,
-):
-  | { ok: true }
-  | { ok: false; code: "SCHEDULE_CHANNELS_BOTH_OFF"; message: string } {
+): { ok: true } | { ok: false; code: "SCHEDULE_CHANNELS_BOTH_OFF"; message: string } {
   if (!state.chatEnabled && !state.nlqEnabled) {
     return {
       ok: false,

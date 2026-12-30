@@ -231,7 +231,7 @@ describe("chain short ids (#4774)", () => {
     expect(door).toContain("resumePipelineChainStage");
     expect(door).toContain("cancelPipelineChainStage");
 
-    const doors = src("agents/orchestrator/meshDoors.ts");
+    const doors = src("supra/supraflo/core/pipelineGatewayOperations.ts");
     expect(doors).toContain("displayName: entry.label,");
     expect(doors).not.toContain("Pipeline chain — ${entry.label}");
 

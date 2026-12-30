@@ -159,7 +159,7 @@ function makeCtx(
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
     followupReportPort: () => ({

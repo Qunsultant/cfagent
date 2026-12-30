@@ -21,14 +21,12 @@ import {
   COPILOT_UNIVERSE_SETTING_KEY,
   COPILOT_STRATEGIES_SETTING_KEY,
 } from "../src/services/stockCopilotConfiguration";
+import { evaluateStockCopilotStrategy } from "../src/services/stockCopilotEvaluation";
 import {
-  evaluateStockCopilotStrategy,
-} from "../src/services/stockCopilotEvaluation";
-import {
-  getStockCopilotStatusViaDoor,
-  controlStockCopilotViaDoor,
-  evaluateStockCopilotViaDoor,
-  getLearningsViaDoor,
+  getStockCopilotStatusViaGateway,
+  controlStockCopilotViaGateway,
+  evaluateStockCopilotViaGateway,
+  getLearningsViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { executeStockCopilotTool } from "../src/supra/suprares/doors/stockCopilotMcpTools";
@@ -123,17 +121,25 @@ class MockSqlExecutor {
       return [];
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'OPEN'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'OPEN'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "open"
+        (r) => r.user_login === user && r.status === "open",
       );
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'CLOSED'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'CLOSED'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "closed"
+        (r) => r.user_login === user && r.status === "closed",
       );
     }
 
@@ -221,10 +227,16 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       writeSetting,
     };
 
-    const controlRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader@example.com", {
-      universe: "NASDAQ100",
-      strategies: "all",
-    });
+    const controlRes = await controlStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader@example.com",
+      {
+        universe: "NASDAQ100",
+        strategies: "all",
+      },
+    );
 
     expect(controlRes.success).toBe(true);
     expect(controlRes.universe).toEqual(PRESET_UNIVERSES.NASDAQ100);
@@ -240,7 +252,12 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
     );
 
     // Verify status door returns configured universe and strategies
-    const statusRes = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader@example.com");
+    const statusRes = await getStockCopilotStatusViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader@example.com",
+    );
     expect(statusRes.universe).toEqual(PRESET_UNIVERSES.NASDAQ100);
     expect(statusRes.strategies).toEqual([
       "mean_reversion",
@@ -261,8 +278,10 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       loadBars,
     };
 
-    const evalRes = await evaluateStockCopilotViaDoor(
-      undefined, undefined, ctx,
+    const evalRes = await evaluateStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
       "trader@example.com",
       "NVDA",
       ["sma_crossover"],
@@ -281,10 +300,18 @@ describe("Stock Copilot Mesh Door & MCP Commands (Issue #3514)", () => {
       readSettingRaw: () => null,
     };
 
-    await expect(getStockCopilotStatusViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
-    await expect(controlStockCopilotViaDoor(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
-    await expect(evaluateStockCopilotViaDoor(undefined, undefined, ctx, null, "AAPL")).rejects.toThrow(MeshDoorError);
-    await expect(getLearningsViaDoor(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(
+      MeshDoorError,
+    );
+    await expect(
+      controlStockCopilotViaGateway(undefined, undefined, ctx, undefined, { paused: true }),
+    ).rejects.toThrow(MeshDoorError);
+    await expect(
+      evaluateStockCopilotViaGateway(undefined, undefined, ctx, null, "AAPL"),
+    ).rejects.toThrow(MeshDoorError);
+    await expect(getLearningsViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(
+      MeshDoorError,
+    );
   });
 
   it("executes direct MCP doors: stock_copilot_learnings and stock_copilot_evaluate", async () => {
@@ -351,7 +378,15 @@ describe("Stock Copilot REST Routes (Issue #3514)", () => {
     const reqLearnings = new Request("https://agent.internal/stock-copilot/learnings?limit=10", {
       method: "GET",
     });
-    const resLearnings = await handleStockCopilotRoutes(undefined, undefined, routeCtx, reqLearnings, new URL(reqLearnings.url), "/stock-copilot/learnings", "sess-1");
+    const resLearnings = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      routeCtx,
+      reqLearnings,
+      new URL(reqLearnings.url),
+      "/stock-copilot/learnings",
+      "sess-1",
+    );
 
     expect(resLearnings).not.toBeNull();
     expect(resLearnings?.status).toBe(200);
@@ -365,7 +400,15 @@ describe("Stock Copilot REST Routes (Issue #3514)", () => {
       body: JSON.stringify({ symbol: "GOOGL", strategies: ["mean_reversion"] }),
       headers: { "content-type": "application/json" },
     });
-    const resEval = await handleStockCopilotRoutes(undefined, undefined, routeCtx, reqEval, new URL(reqEval.url), "/stock-copilot/evaluate", "sess-2");
+    const resEval = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      routeCtx,
+      reqEval,
+      new URL(reqEval.url),
+      "/stock-copilot/evaluate",
+      "sess-2",
+    );
 
     expect(resEval).not.toBeNull();
     expect(resEval?.status).toBe(200);
@@ -399,7 +442,15 @@ describe("Stock Copilot REST Routes (Issue #3514)", () => {
       headers: { "content-type": "application/json" },
     });
 
-    const res = await handleStockCopilotRoutes(undefined, undefined, routeCtx, req, new URL(req.url), "/stock-copilot/control", "sess-3");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      routeCtx,
+      req,
+      new URL(req.url),
+      "/stock-copilot/control",
+      "sess-3",
+    );
 
     expect(res).not.toBeNull();
     expect(res?.status).toBe(200);
@@ -408,6 +459,9 @@ describe("Stock Copilot REST Routes (Issue #3514)", () => {
     expect(json.universe).toEqual(["AAPL", "NVDA"]);
     expect(json.strategies).toEqual(["sma_crossover", "breakout"]);
     expect(writeSetting).toHaveBeenCalledWith(COPILOT_UNIVERSE_SETTING_KEY, "AAPL,NVDA");
-    expect(writeSetting).toHaveBeenCalledWith(COPILOT_STRATEGIES_SETTING_KEY, "sma_crossover,breakout");
+    expect(writeSetting).toHaveBeenCalledWith(
+      COPILOT_STRATEGIES_SETTING_KEY,
+      "sma_crossover,breakout",
+    );
   });
 });

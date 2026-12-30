@@ -3,8 +3,8 @@
   "generator": "supraone-proof",
   "verdict": "FAIL",
   "counts": {
-    "successorLess": 517,
-    "unmarked": 502,
+    "successorLess": 515,
+    "unmarked": 500,
     "missingSuccessor": 15,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 1,
@@ -14,12 +14,12 @@
     "successorLess": 0,
     "unmarked": 0,
     "missingSuccessor": 0,
-    "deprecatedSuccessor": -21,
+    "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
   },
   "failures": [
-    "successor-less archive entries: 517 (unnamed survivor fails the proof)",
+    "successor-less archive entries: 515 (unnamed survivor fails the proof)",
     "duplicate archive copies: 1 extra"
   ]
 }

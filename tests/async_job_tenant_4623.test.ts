@@ -76,7 +76,7 @@ function makeHarness(options: { env?: Record<string, unknown>; session?: string 
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
     followupReportPort: () => ({

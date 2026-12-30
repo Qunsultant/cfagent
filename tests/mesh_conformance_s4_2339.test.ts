@@ -189,7 +189,7 @@ const MATRIX: MatrixRow[] = [
       ),
       fibers: FIBERS_GAP,
       skills: IMPL(
-        "Adopted by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation): OrchestratorAgent overrides getSkills() — a thin delegation to src/agents/orchestrator/skillPacks.ts — serving ONE in-repo code-manifest source (the SDK's skills.manifest factory) with ONE pack, chat-screening-doors (the chat screening doors' playbook, #2488/#2581); Think re-lists the source before every turn and its catalog block lists the pack. Conformance evidence: tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own loadSkillCatalog and createSkillTools (the exact modules and functions Think's turn assembly runs) — with the source the tool set is exactly activate_skill + read_skill_resource and both tools are executed against the pack; with no sources the catalog and the tool set are empty.",
+        "Adopted by #2705 (owner direction 2026-11-01, executing #2460's adopt-as-packaging recommendation): OrchestratorAgent overrides getSkills() — a thin delegation to src/supra/suprakno/core/skillPacks.ts — serving ONE in-repo code-manifest source (the SDK's skills.manifest factory) with ONE pack, chat-screening (the chat screening doors' playbook, #2488/#2581); Think re-lists the source before every turn and its catalog block lists the pack. Conformance evidence: tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own loadSkillCatalog and createSkillTools (the exact modules and functions Think's turn assembly runs) — with the source the tool set is exactly activate_skill + read_skill_resource and both tools are executed against the pack; with no sources the catalog and the tool set are empty.",
         "A live workerd model turn is unobserved: the repo's Node harness stubs @cloudflare/think and its runTurn refuses (#2003), so the evidence boundary is the model invocation itself — the model's production choice to activate the pack is the follow-up observation, not a claim here. run_skill_script stays absent: no skill script runner is configured anywhere in the fleet.",
       ),
     },
@@ -297,7 +297,7 @@ const MATRIX: MatrixRow[] = [
         "None by design: portHooks deliberately unset (class header), no transcript exists.",
       ),
       routing: IMPL(
-        "Binding PAYMENTS_AGENT; production stub callers are ScheduledAgent, the orchestrator budget paths, and the G1 chat door (#2341: budgetCheck + the read side via src/agents/orchestrator/meshDoors.ts); A2A surface payments (registry).",
+        "Binding PAYMENTS_AGENT; production stub callers are ScheduledAgent, the orchestrator budget paths, and the G1 chat door (#2341: budgetCheck + the read side via src/supra/supraflo/core/pipelineGatewayOperations.ts); A2A surface payments (registry).",
       ),
       websockets: NA(
         "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
@@ -355,7 +355,7 @@ const MATRIX: MatrixRow[] = [
         "All instance-local ctx.storage: the goals key (seeded with DEFAULT_SCHEDULES on first read, :224-225), tick history, and synthesized schedules.",
       ),
       connections: NA(
-        "No turn path and no port hooks by design (class header); reachable via stub RPC from server.ts and, since #2341, from the orchestrator's chat turn through the G1 door (src/agents/orchestrator/meshDoors.ts).",
+        "No turn path and no port hooks by design (class header); reachable via stub RPC from server.ts and, since #2341, from the orchestrator's chat turn through the G1 door (src/supra/supraflo/core/pipelineGatewayOperations.ts).",
       ),
       scheduling: IMPL(
         "It IS the user-visible goal catalogue (survey §4 ruling): the one recurring SDK alarm invokes onCron() on the singleton in-process (scheduleEvery, #4234 ADR 0030); each due goal is budget-gated through PaymentsAgent before firing. The duty Worker crons are off per #4112 and the hourly watchdog Worker cron only re-arms the alarm (via server.ts scheduled() to the watchdog entry point, which never calls onCron).",
@@ -399,7 +399,7 @@ const MATRIX: MatrixRow[] = [
         "portHooks deliberately unset (class header): no chat behavior was ever configured, so no session store is exercised.",
       ),
       routing: IMPL(
-        "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections (SlackAgent's own, agent-internal — the trading-integrations route reaches BrowserService directly since #6935 slice 3, not this class), and since #2351 the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
+        "Binding BROWSER_AGENT; A2A surface browser (dispatch module src/agents/browserA2aDispatch.ts); production reachability is the in-process construction recorded under connections (SlackAgent's own, agent-internal — the trading-integrations route reaches BrowserService directly since #6935 slice 3, not this class), and since #2351 the orchestrator's G1 chat door (src/supra/supraflo/core/pipelineGatewayOperations.ts) is a production stub caller addressed to the fixed instance \"browser\": snap/capture/scrape with results verbatim. The survey §2.8 webhookUrl call is decided in #2351: the door never accepts or forwards a caller-supplied webhookUrl — delivery targets are env configuration only, the #2223 A2A precedent.",
       ),
       websockets: NA(
         "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",
@@ -439,7 +439,7 @@ const MATRIX: MatrixRow[] = [
         "No chat transcript; its sessionKey-keyed service state is not an agent session store.",
       ),
       routing: IMPL(
-        "Binding SLACK_AGENT exists (migration v10, #2215 — the class header's no-binding claim is stale, survey §6.4); A2A surface slack (registry); production stub callers: the A2A dispatcher (#2223) and, since #2351, the orchestrator's G1 chat door (src/agents/orchestrator/meshDoors.ts) addressed to the fixed instance \"slack\", serving only the two outbound helpers (approval ticket + transaction snap). Production ingress still bypasses the class (see connections), which S13 owns.",
+        "Binding SLACK_AGENT exists (migration v10, #2215 — the class header's no-binding claim is stale, survey §6.4); A2A surface slack (registry); production stub callers: the A2A dispatcher (#2223) and, since #2351, the orchestrator's G1 chat door (src/supra/supraflo/core/pipelineGatewayOperations.ts) addressed to the fixed instance \"slack\", serving only the two outbound helpers (approval ticket + transaction snap). Production ingress still bypasses the class (see connections), which S13 owns.",
       ),
       websockets: NA(
         "No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin below: no agent defines onConnect; the WS loop lives once in marketStream.ts).",

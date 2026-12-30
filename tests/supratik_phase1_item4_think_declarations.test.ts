@@ -75,19 +75,16 @@ import { PortThink } from "../src/actors/thinkAdapter";
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import {
   STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import {
   STRATEGY_SCAN_OBSERVE_LEDGER_KEY,
   STRATEGY_SCAN_OBSERVE_TASK_ID,
   type StrategyScanObserveOccurrence,
-} from "../src/agents/orchestrator/scheduledTasksObserve";
+} from "../src/supra/suprares/core/strategyScanObserve";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/trading";
@@ -107,10 +104,12 @@ class SqliteTestStorage {
 
 const EXECUTION_CONTEXT_KEY = "screener:execution-context";
 
-function makeScheduledHarness(opts: {
-  context?: Record<string, unknown>;
-  copilotFlag?: string;
-} = {}) {
+function makeScheduledHarness(
+  opts: {
+    context?: Record<string, unknown>;
+    copilotFlag?: string;
+  } = {},
+) {
   const store = new Map<string, unknown>();
   if (opts.context) store.set(EXECUTION_CONTEXT_KEY, opts.context);
   const sql = new SqliteTestStorage();
@@ -140,11 +139,7 @@ function makeScheduledHarness(opts: {
   (agent as any).listSchedules = vi.fn(async () => []);
   (agent as any).schedule = vi.fn(async () => ({ id: "mock-schedule" }));
   (agent as any).scheduleEvery = vi.fn(async () => ({ id: "mock-schedule" }));
-  (agent as any).audit = (
-    type: string,
-    agentName: string,
-    payload: Record<string, unknown>,
-  ) => {
+  (agent as any).audit = (type: string, agentName: string, payload: Record<string, unknown>) => {
     audits.push([type, agentName, payload]);
   };
   return { agent, store, sql, d1, audits, env };
@@ -208,9 +203,9 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     const tasks = await agent.getScheduledTasks();
     expect(tasks).toEqual({});
     expect(audits.map(([type]) => type)).toContain("stock_copilot.not_declared");
-    expect(
-      audits.find(([type]) => type === "stock_copilot.not_declared")?.[2],
-    ).toMatchObject({ code: "flag_off" });
+    expect(audits.find(([type]) => type === "stock_copilot.not_declared")?.[2]).toMatchObject({
+      code: "flag_off",
+    });
   });
 
   it("declared tasks seed D1 records and declare nothing to Think (#7838)", async () => {
@@ -259,8 +254,7 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     // Boundary 1 — the probe was written on this host's storage
     // BEFORE the core threw, so the status route can see it.
     const probe = store.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     expect(probe).toBeDefined();
     expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
     expect(probe!.scheduledFor).toBe(scheduledFor);
@@ -337,8 +331,7 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     // Boundary 2 — the probe was written on the orchestrator's
     // storage BEFORE the core threw, so the status route can see it.
     const probe = kv.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY) as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     expect(probe).toBeDefined();
     expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
     expect(probe!.scheduledFor).toBe(scheduledFor);

@@ -58,7 +58,7 @@ import {
   controlOptionsStage,
   OptionsStageControlError,
 } from "../src/supra/supraflo/core/optionsStageControl";
-import { controlOptionsStageViaDoor } from "../src/supra/suprares/doors/optionsStageControlDoor";
+import { controlOptionsStageViaGateway } from "../src/supra/suprares/doors/optionsStageControlDoor";
 import { OPTIONS_COPILOT_OPERATIONS } from "../src/supra/suprares/doors/optionsCopilotMcpTools";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { MockD1Database } from "./mock-d1";
@@ -318,7 +318,7 @@ describe("strategy per-stage control (#4272)", () => {
       const runId = "control-strategy:2";
       expect((await dispatchStrategy(sql, storage, runId, d1)).outcome).toBe("completed");
       const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-      const result = await controlOptionsStageViaDoor(
+      const result = await controlOptionsStageViaGateway(
         undefined,
         undefined,
         {

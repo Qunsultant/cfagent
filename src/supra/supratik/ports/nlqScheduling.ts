@@ -1,7 +1,7 @@
 /**
  * SupraTik ports — NLQ scheduling port (#7406 slice B).
  *
- * Moved verbatim from src/agents/orchestrator/nlqPorts.ts into the
+ * Moved verbatim from src/supra/supravia/core/copilotPorts.ts into the
  * SupraTik capability home (COO owns SupraTik; CFO optimizing).
  * Behaviour unchanged; only the code home moved. The stock-screen
  * and social-brief NLQ ports are product ports and stay with the
@@ -48,7 +48,12 @@ export type ScheduledAgentScheduleStub = Pick<
  * NLQ ports context; only these four members are read.
  */
 export interface NlqSchedulingPortDeps {
-  schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
+  schedule: (
+    when: Date | number | string,
+    callback: string,
+    payload?: unknown,
+    options?: ScheduleOptions,
+  ) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
   listSchedules: () => Promise<unknown[]>;
