@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 import type { GeneratedPlatformPaths } from "./v2/apiClient";
-import { mapScreenErrorFromBody } from "../supra/supraexp/hubs/equityhub/paidScreenSubmit";
+import { mapScreenErrorFromBody } from "@supra/exp";
 import { getDisplayUserDid } from "../agents/did";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 import { Card, Badge, CardHeader, TextInput, Button, EmptyState, Select, Spinner, Table, Modal, Notice, PageShell, PageSection, FieldShell, Flex, Grid, Stack, useToast } from "./components/ui";
