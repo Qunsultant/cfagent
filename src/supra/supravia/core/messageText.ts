@@ -1,5 +1,5 @@
 /** One-home extraction #7614: messageText -> src/supra/supravia/core/messageText (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { synthesizeToolTurnSummary } from "@supra/exp/reply-completeness";
+import { synthesizeToolTurnSummary } from "@supra/exp";
 
 export function extractMessageText(message: unknown): string {
   if (!message || typeof message !== "object") return "";

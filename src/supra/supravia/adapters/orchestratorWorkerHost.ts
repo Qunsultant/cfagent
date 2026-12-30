@@ -161,7 +161,7 @@ import {
   type ChatErrorFallbackDeps,
 } from "../../../agents/chatErrorFallback";
 
-import { buildChatSkillSources } from "@supra/kno/skill-packs";
+import { buildChatSkillSources } from "@supra/kno";
 import { createScreenerDoors } from "../../suprares/doors/screenerDoors";
 import { autoRenewETradeTokens } from "@supra/exe/scheduled";
 import {

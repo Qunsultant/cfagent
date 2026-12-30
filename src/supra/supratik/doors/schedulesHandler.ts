@@ -1301,6 +1301,17 @@ export async function handleSchedulesRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
+  // Bindings resolved once through the injected deps port (#2363):
+  // no direct env reads in the handler body.
+  const {
+    AGENT_DB,
+    SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
+    MAS_MESSAGES_RETENTION_DAYS,
+    MAS_EVENTS_RETENTION_DAYS,
+    MAS_MEMORY_RETENTION_DAYS,
+    MAS_JOB_OUTCOMES_RETENTION_DAYS,
+    SCREENER_EVENTS,
+  } = deps.env;
   // Issue #3121 (SupraTik phase 1, completion sweep) — a host
   // that only serves the delegated execution triggers (the
   // orchestrator: its family moved to ScheduledAgent in item 1)
@@ -1325,7 +1336,7 @@ export async function handleSchedulesRoutes(
   let cachedStore: ScheduleStore | undefined;
   const unifiedStore = () =>
     (cachedStore ??= createD1UnifiedSchedulePorts({
-      d1: deps.env.AGENT_DB,
+      d1: AGENT_DB,
     }).unifiedSchedules);
   const alarms: ScheduleAlarms =
     deps.alarms ??
@@ -1819,7 +1830,7 @@ export async function handleSchedulesRoutes(
       // unguarded is never the fallback.
       const idempotencyKey = await deriveScheduleWebhookIdempotencyKey(validBody);
       const idempotencyTtlMs = resolveScheduleWebhookIdempotencyTtlMs(
-        deps.env.SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
+        SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
       );
       let replayStore: ReplayStore;
       try {
@@ -2092,7 +2103,7 @@ export async function handleSchedulesRoutes(
     (path.endsWith("/schedules/approvals") || path.endsWith("/api/schedules/approvals"))
   ) {
     try {
-      const port = createD1PendingScheduleApprovalPort({ d1: deps.env.AGENT_DB });
+      const port = createD1PendingScheduleApprovalPort({ d1: AGENT_DB });
       const approvals = (await port.load()).filter((entry) => entry.status === "pending");
       return Response.json({ count: approvals.length, approvals });
     } catch (err: any) {
@@ -2405,7 +2416,7 @@ export async function handleSchedulesRoutes(
         });
         return Response.json({ error: `Approval denied by policy: ${reason}` }, { status: 403 });
       }
-      const port = createD1PendingScheduleApprovalPort({ d1: deps.env.AGENT_DB });
+      const port = createD1PendingScheduleApprovalPort({ d1: AGENT_DB });
       const entry = resolvePendingScheduleApproval(await port.load(), approvalId);
       if (!entry) {
         return Response.json(
@@ -4314,9 +4325,9 @@ export async function handleSchedulesRoutes(
         ? { skipped: true, pruned: 0 }
         : await runStorageRetention(deps.getOrm?.() as any, {
             env: deps.env,
-            retentionDays: deps.env.MAS_MESSAGES_RETENTION_DAYS,
-            eventsRetentionDays: deps.env.MAS_EVENTS_RETENTION_DAYS,
-            memoryRetentionDays: deps.env.MAS_MEMORY_RETENTION_DAYS,
+            retentionDays: MAS_MESSAGES_RETENTION_DAYS,
+            eventsRetentionDays: MAS_EVENTS_RETENTION_DAYS,
+            memoryRetentionDays: MAS_MEMORY_RETENTION_DAYS,
             writeAuditEvent: async (record) => {
               if (!auditEventsPort) {
                 throw new Error("runStorageRetention: no audit event port (AGENT_DB unbound)");
@@ -4383,7 +4394,7 @@ export async function handleSchedulesRoutes(
         const pruned = await pruneJobOutcomes(
           undefined as never,
           {
-            retentionDays: deps.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
+            retentionDays: MAS_JOB_OUTCOMES_RETENTION_DAYS,
           },
           deps.env,
         );
@@ -4412,7 +4423,7 @@ export async function handleSchedulesRoutes(
           d1JobOutcomes.skipped = true;
         } else {
           const pruned = await pruneJobOutcomesD1(retentionD1.db, {
-            retentionDays: deps.env.MAS_JOB_OUTCOMES_RETENTION_DAYS,
+            retentionDays: MAS_JOB_OUTCOMES_RETENTION_DAYS,
           });
           d1JobOutcomes = { ...pruned, error: null, skipped: false };
         }
@@ -4791,7 +4802,7 @@ export async function handleSchedulesRoutes(
         deps.scheduleScreenerFollowups,
         undefined,
         undefined,
-        deps.env.SCREENER_EVENTS ?? null,
+        SCREENER_EVENTS ?? null,
       );
       const result = await service.collectDailyIvHistory({ ...body, userLogin, environment });
       return Response.json(result);
@@ -4851,7 +4862,7 @@ export async function handleSchedulesRoutes(
           capturePort: (await buildDataProviderPorts(deps.env)).captures,
         },
         optionsPorts.feedSnapshots,
-        deps.env.SCREENER_EVENTS ?? null,
+        SCREENER_EVENTS ?? null,
         // Issue #4275: the firer's engine run record is durable
         // in the host DO (runStockScreenViaEngine seam: none).
         undefined,

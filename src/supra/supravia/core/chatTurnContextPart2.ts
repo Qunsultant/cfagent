@@ -9,7 +9,7 @@ import type { Env, RouteDecision } from "../../../types";
 import { LLMJudge } from "../../../agents/judge";
 import { getWorkersAIModel } from "../../../agents/model";
 import { buildOrchestratorSystemPrompt, withFinalReplyContract } from "../../../agents/chatPrompt";
-import { auditReplyCompleteness } from "@supra/exp/reply-completeness";
+import { auditReplyCompleteness } from "@supra/exp";
 import { extractMessageText } from "./messageText";
 import { recordTurnEvaluation } from "../../../services/judgeScoreFeedback";
 import { rememberTurnOutcome } from "../../../services/vectorTurnMemory";

@@ -194,7 +194,7 @@ export interface ExternalAdItem {
 }
 
 import type { RevenueCoverageCut, RevenueFamilyCut } from "../../types";
-import { synthesizeToolTurnSummary } from "../../supra/supraexp/core/replyCompleteness";
+import { synthesizeToolTurnSummary } from "@supra/exp";
 
 export interface RevenueSummaryData {
   grossRevenue: number;
