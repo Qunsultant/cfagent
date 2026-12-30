@@ -36,7 +36,7 @@ def _successor_set(bundle: Dict[str, object]) -> List[Dict[str, object]]:
                         or entry.get("successor_merge_commit")
                         or ""
                     ).strip(),
-                    "files": [str(f) for f in entry.get("files") or []],
+                    "files": list(dict.fromkeys(str(f) for f in entry.get("files") or [])),
                     "text": str(entry.get("text") or ""),
                 }
             )
@@ -48,7 +48,7 @@ def _successor_set(bundle: Dict[str, object]) -> List[Dict[str, object]]:
                 "merge_commit": str(
                     bundle.get("successor_merge_commit") or ""
                 ).strip(),
-                "files": [str(f) for f in bundle.get("successor_files") or []],
+                "files": list(dict.fromkeys(str(f) for f in bundle.get("successor_files") or [])),
                 "text": str(bundle.get("successor_text") or ""),
             }
         )
@@ -64,7 +64,9 @@ def _successor_set(bundle: Dict[str, object]) -> List[Dict[str, object]]:
             seen[pr] = entry
         else:
             seen.setdefault(pr, entry)
-    return list(seen.values())
+    # Canonical order (#8843): successor input order must not change
+    # the verdict, reasons, or bundle_hash.
+    return [seen[pr] for pr in sorted(seen)]
 
 
 
@@ -91,14 +93,18 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
     successor_merge_commit = (
         str(successors[0]["merge_commit"]) if successors else ""
     )
-    old_files = [str(f) for f in bundle.get("old_files") or []]
+    # Output lists keep bundle order (contract); the bundle builder
+    # emits canonical order and bundle_hash canonicalizes (#8843).
+    old_files = list(dict.fromkeys(str(f) for f in bundle.get("old_files") or []))
     successor_files: List[str] = []
     for entry in successors:
         for path in entry["files"]:  # type: ignore[union-attr]
             if path not in successor_files:
                 successor_files.append(path)
     if not successor_files:
-        successor_files = [str(f) for f in bundle.get("successor_files") or []]
+        successor_files = list(
+            dict.fromkeys(str(f) for f in bundle.get("successor_files") or [])
+        )
     exclude = [old_pr] + successor_prs
     old_issues = extract_issue_refs(str(bundle.get("old_text") or ""), exclude=exclude)
     successor_issues: List[int] = []
@@ -222,10 +228,14 @@ def verify_successor_proof(bundle: Dict[str, object]) -> Dict[str, object]:
         # Audit record only (#8818): deterministic bundle hash, binds
         # old/successors/files/absorption; approves nothing.
         "bundle_hash": hashlib.sha256(json.dumps({
-            "old_pr": old_pr, "successor_prs": successor_prs,
-            "merge_commits": [str(s["merge_commit"]) for s in successors],
-            "old_files": old_files, "absorption": absorbed,
-            "unabsorbed": unabsorbed,
+            "old_pr": old_pr, "successor_prs": sorted(successor_prs),
+            "merge_commits": [
+                str(s["merge_commit"])
+                for s in sorted(successors, key=lambda s: int(s["pr"]))  # type: ignore[arg-type]
+            ],
+            "old_files": sorted(old_files),
+            "absorption": sorted(absorbed, key=lambda a: str(a["path"])),
+            "unabsorbed": sorted(unabsorbed),
         }, sort_keys=True).encode("utf-8")).hexdigest()[:16],
         "approval": CLOSURE_POLICY.get("approval", "none"),
         "exceptions": CLOSURE_POLICY.get("exceptions", "fail-closed-harvest-or-proven-absorbed"),
