@@ -31,7 +31,7 @@ import {
   getStrategyScanBaseline,
   setSystemSchedules,
 } from "@supra/tik/config";
-import { STRATEGY_SCAN_CRON } from "../src/agents/orchestrator/scheduleMaintenance";
+import { STRATEGY_SCAN_CRON } from "../src/supra/suprares/core/screenerBaselineBinding";
 import {
   NIGHTLY_RESEARCH_INTERVAL_SECONDS,
   NIGHTLY_RESEARCH_RECORD_ID,
@@ -92,7 +92,9 @@ describe("system schedules config agrees with code (#7420)", () => {
     expect(baseline?.callback).toBe("autonomousOptionsAnalysis");
     for (const entry of entries) {
       if (entry.kind === "internal") {
-        expect(entry.intervalSeconds).toBe(entry.id === "nightly-research" ? 86400 : MONTHLY_SECONDS);
+        expect(entry.intervalSeconds).toBe(
+          entry.id === "nightly-research" ? 86400 : MONTHLY_SECONDS,
+        );
       }
     }
   });
@@ -120,11 +122,9 @@ describe("system schedules config agrees with code (#7420)", () => {
 
   it("reconcile seeds the six from config and arms nightly in the same pass", async () => {
     const store = new InMemoryUnifiedScheduleStore();
-    const result = await reconcileSystemScheduleRecords(
-      { store, alarms: alarmsStub() },
-      NOW,
-      { userLogin: "mars" },
-    );
+    const result = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.seeded).toEqual([...SYSTEM_SCHEDULE_RECORD_IDS]);
     expect(result.armed).toEqual(["nightly-research"]);
     expect(result.cancelledByConfig).toEqual([]);
@@ -136,32 +136,32 @@ describe("system schedules config agrees with code (#7420)", () => {
 
   it("a panel-deleted system duty is tombstoned and never re-seeded", async () => {
     const store = new InMemoryUnifiedScheduleStore();
-    await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, { userLogin: "mars" });
+    await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     const deleted = await deleteUnifiedSchedule({ store, alarms: alarmsStub() }, "retention", NOW);
     expect(deleted.ok).toBe(true);
     const tombstone = await store.get("retention");
     expect(tombstone?.state).toBe("deleted");
     expect((tombstone?.definition as Record<string, unknown>).deletedBy).toBe("operator");
-    const result = await reconcileSystemScheduleRecords(
-      { store, alarms: alarmsStub() },
-      NOW,
-      { userLogin: "mars" },
-    );
+    const result = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.seeded).not.toContain("retention");
     expect((await store.get("retention"))?.state).toBe("deleted");
   });
 
   it("a duty removed from config is cancelled + tombstoned, and returns when the entry returns", async () => {
     const store = new InMemoryUnifiedScheduleStore();
-    const armed = await reconcileSystemScheduleRecords(
-      { store, alarms: alarmsStub() },
-      NOW,
-      { userLogin: "mars" },
-    );
+    const armed = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     expect(armed.armed).toContain("nightly-research");
     const cancelled: string[] = [];
     const alarms = alarmsStub({
-      list: async () => [{ id: "alarm-1", callback: "runResearchSchedule", intervalSeconds: 86400 }],
+      list: async () => [
+        { id: "alarm-1", callback: "runResearchSchedule", intervalSeconds: 86400 },
+      ],
       cancel: async (id: string) => {
         cancelled.push(id);
         return true;
@@ -171,7 +171,9 @@ describe("system schedules config agrees with code (#7420)", () => {
     const removed = shipped.filter((entry) => entry.id !== "nightly-research");
     setSystemSchedules(removed as never);
     try {
-      const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+      const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+        userLogin: "mars",
+      });
       expect(result.cancelledByConfig).toEqual(["nightly-research"]);
       expect(cancelled).toContain("alarm-1");
       const tombstone = await store.get("nightly-research");
@@ -180,11 +182,9 @@ describe("system schedules config agrees with code (#7420)", () => {
       expect(tombstone?.alarmId).toBeNull();
       // The entry returns to config: the reconcile re-seeds it.
       setSystemSchedules(shipped as never);
-      const back = await reconcileSystemScheduleRecords(
-        { store, alarms: alarmsStub() },
-        NOW,
-        { userLogin: "mars" },
-      );
+      const back = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+        userLogin: "mars",
+      });
       expect(back.seeded).toContain("nightly-research");
       expect((await store.get("nightly-research"))?.state).toBe("active");
     } finally {
@@ -194,18 +194,18 @@ describe("system schedules config agrees with code (#7420)", () => {
 
   it("a duty disabled in config is cancelled + tombstoned like a removed one", async () => {
     const store = new InMemoryUnifiedScheduleStore();
-    await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, { userLogin: "mars" });
+    await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     const shipped = shippedConfig();
     const disabled = shipped.map((entry) =>
       entry.id === "retention" ? { ...entry, enabled: false } : entry,
     );
     setSystemSchedules(disabled as never);
     try {
-      const result = await reconcileSystemScheduleRecords(
-        { store, alarms: alarmsStub() },
-        NOW,
-        { userLogin: "mars" },
-      );
+      const result = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+        userLogin: "mars",
+      });
       expect(result.cancelledByConfig).toEqual(["retention"]);
       expect((await store.get("retention"))?.state).toBe("deleted");
     } finally {
@@ -225,7 +225,18 @@ describe("system schedules config override seam (#7420)", () => {
   it("the reader validates on read and the override seam swaps the whole list", () => {
     const entries = getSystemSchedules();
     expect(entries).toHaveLength(7);
-    setSystemSchedules([{ id: "nightly-research", kind: "internal", state: "active", type: "interval", callback: "runResearchSchedule", origin: "nightly-research", intervalSeconds: 3600, enabled: true }] as never);
+    setSystemSchedules([
+      {
+        id: "nightly-research",
+        kind: "internal",
+        state: "active",
+        type: "interval",
+        callback: "runResearchSchedule",
+        origin: "nightly-research",
+        intervalSeconds: 3600,
+        enabled: true,
+      },
+    ] as never);
     expect(getSystemSchedules()).toHaveLength(1);
     expect(getSystemScheduleById("nightly-research")?.intervalSeconds).toBe(3600);
     expect(getStrategyScanBaseline()).toBeUndefined();

@@ -36,18 +36,18 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  sendTransactionSnapViaDoor,
-  capturePageSnapshotViaDoor,
-  scrapePageTablesViaDoor,
+  sendTransactionSnapViaGateway,
+  capturePageSnapshotViaGateway,
+  scrapePageTablesViaGateway,
   type TransactionSnapDoorInput,
 } from "../src/supra/suprarsi/doors/browserToolDoor";
 import {
   executeSupraRsiBrowserTool,
   SUPRARSI_BROWSER_OPERATIONS,
 } from "../src/supra/suprarsi/doors/browserToolMcpTools";
-import { dispatchTransactionSnapViaDoor } from "../src/supra/suprapub/doors/snapDoor";
+import { dispatchTransactionSnapViaGateway } from "../src/supra/suprapub/doors/snapDoor";
 import {
-  sendPreTradeApprovalTicketViaDoor,
+  sendPreTradeApprovalTicketViaGateway,
   type PreTradeApprovalDraftDoorInput,
 } from "../src/supra/supraexe/doors/approvalTicketDoor";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
@@ -196,7 +196,7 @@ function makeDoorEnv() {
 describe("mesh doors: BrowserAgent door (#2351)", () => {
   it("sends a transaction snap through the Worker executor, transaction built field-by-field", async () => {
     const { env, browser } = makeDoorEnv();
-    const result = await sendTransactionSnapViaDoor(env, "alice", {
+    const result = await sendTransactionSnapViaGateway(env, "alice", {
       transaction: TX,
       channel: "C123",
       caption: "AAPL fill",
@@ -213,7 +213,7 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
 
   it("captures a page snapshot with caption/channel options and returns the result verbatim", async () => {
     const { env, browser } = makeDoorEnv();
-    const result = await capturePageSnapshotViaDoor(env, "alice", {
+    const result = await capturePageSnapshotViaGateway(env, "alice", {
       url: "https://example.com/quote/AAPL",
       caption: "quote page",
     });
@@ -224,7 +224,7 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
 
   it("propagates a degraded placeholder scrape verbatim — the placeholder label is never stripped", async () => {
     const { env } = makeDoorEnv();
-    const result = await scrapePageTablesViaDoor(env, "alice", "https://example.com/quote/AAPL");
+    const result = await scrapePageTablesViaGateway(env, "alice", "https://example.com/quote/AAPL");
     expect(result).toEqual(SCRAPE_PLACEHOLDER_RESULT);
     expect(result.screenshotKind).toBe("placeholder");
   });
@@ -235,7 +235,7 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
       browser.calls.push({ method: "sendTransactionSnapToSlack", args: [tx, options] });
       return JSON.parse(JSON.stringify(SNAP_NOT_DELIVERED_RESULT));
     };
-    const result = await sendTransactionSnapViaDoor(env, "alice", { transaction: TX });
+    const result = await sendTransactionSnapViaGateway(env, "alice", { transaction: TX });
     expect(result).toEqual(SNAP_NOT_DELIVERED_RESULT);
     expect(result.success).toBe(false);
   });
@@ -248,7 +248,7 @@ describe("mesh doors: BrowserAgent door (#2351)", () => {
 describe("mesh doors: SlackAgent door (#2351)", () => {
   it("dispatches a pre-trade approval ticket through the Worker executor, draft built field-by-field", async () => {
     const { env, slack } = makeDoorEnv();
-    const result = await sendPreTradeApprovalTicketViaDoor(env, "alice", {
+    const result = await sendPreTradeApprovalTicketViaGateway(env, "alice", {
       draft: DRAFT,
       channel: "C123",
       threadTs: "1729700000.000100",
@@ -267,7 +267,7 @@ describe("mesh doors: SlackAgent door (#2351)", () => {
 
   it("dispatches a transaction snap through SlackAgent verbatim", async () => {
     const { env, slack } = makeDoorEnv();
-    const result = await dispatchTransactionSnapViaDoor(env, "alice", {
+    const result = await dispatchTransactionSnapViaGateway(env, "alice", {
       transaction: TX,
       caption: "fill receipt",
     });
@@ -284,20 +284,20 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
   it("a webhookUrl smuggled into door inputs never reaches either stub", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const evil = "https://hooks.example.invalid/attacker";
-    await sendTransactionSnapViaDoor(env, "alice", {
+    await sendTransactionSnapViaGateway(env, "alice", {
       transaction: TX,
       channel: "C123",
       webhookUrl: evil,
     } as any);
-    await capturePageSnapshotViaDoor(env, "alice", {
+    await capturePageSnapshotViaGateway(env, "alice", {
       url: "https://example.com",
       webhookUrl: evil,
     } as any);
-    await sendPreTradeApprovalTicketViaDoor(env, "alice", {
+    await sendPreTradeApprovalTicketViaGateway(env, "alice", {
       draft: DRAFT,
       webhookUrl: evil,
     } as any);
-    await dispatchTransactionSnapViaDoor(env, "alice", {
+    await dispatchTransactionSnapViaGateway(env, "alice", {
       transaction: TX,
       webhookUrl: evil,
     } as any);
@@ -310,12 +310,12 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
 
   it("the door stub option types declare no webhookUrl field", () => {
     const homes: Array<[string, string[]]> = [
-      ["../src/supra/suprapub/doors/snapDoor.ts", ["interface SlackSnapDoorStub"]],
+      ["../src/supra/suprapub/doors/snapDoor.ts", ["interface SlackSnapGatewayStub"]],
       [
         "../src/supra/supraexe/doors/approvalTicketDoor.ts",
-        ["interface SlackApprovalTicketDoorStub"],
+        ["interface SlackApprovalTicketGatewayStub"],
       ],
-      ["../src/supra/suprarsi/doors/browserToolDoor.ts", ["interface BrowserAgentDoorStub"]],
+      ["../src/supra/suprarsi/doors/browserToolDoor.ts", ["interface BrowserAgentGatewayStub"]],
     ];
     for (const [file, ifaces] of homes) {
       const text = readFileSync(join(__dirname, file), "utf8");
@@ -360,11 +360,11 @@ describe("mesh doors batch C: identity fails closed before dispatch (#2351)", ()
     for (const bad of BAD_IDENTITIES) {
       const { env, browser, slack } = makeDoorEnv();
       const attempts: Array<() => Promise<unknown>> = [
-        () => sendTransactionSnapViaDoor(env, bad, { transaction: TX }),
-        () => capturePageSnapshotViaDoor(env, bad, { url: "https://example.com" }),
-        () => scrapePageTablesViaDoor(env, bad, "https://example.com"),
-        () => sendPreTradeApprovalTicketViaDoor(env, bad, { draft: DRAFT }),
-        () => dispatchTransactionSnapViaDoor(env, bad, { transaction: TX }),
+        () => sendTransactionSnapViaGateway(env, bad, { transaction: TX }),
+        () => capturePageSnapshotViaGateway(env, bad, { url: "https://example.com" }),
+        () => scrapePageTablesViaGateway(env, bad, "https://example.com"),
+        () => sendPreTradeApprovalTicketViaGateway(env, bad, { draft: DRAFT }),
+        () => dispatchTransactionSnapViaGateway(env, bad, { transaction: TX }),
       ];
       for (const attempt of attempts) {
         const err = await attempt().catch((e) => e);
@@ -667,7 +667,7 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
     getOrm: () => orm,
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
-    nlqStockScreenPort: () => ({}),
+    copilotStockScreenPort: () => ({}),
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,

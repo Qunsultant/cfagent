@@ -81,3 +81,13 @@ export * from "./doors/strategyProfileDoors";
 // src/supra/suprares/doors/stockCopilotMcpTools directly.
 export { D1StrategyReviewStore } from "./adapters/d1StrategyReviewAdapter";
 export { D1GoalScenarioStore } from "./adapters/d1GoalScenarioAdapter";
+// Scheduled screener surface (#7614 architecture conformance) is
+// NOT barrel-exported (cycle evidence: barrel -> scheduled graph
+// -> screener workflow TDZ-fails leaf entries via SupraReg
+// seeding). Consumers use the narrow entries:
+// @supra/res/scheduled (baseline/stock-copilot/observe, SupraTik
+// contexts), @supra/res/scheduled-handlers (autonomous bodies,
+// dispatch facade/host). ScreenerDoors stays type-only here: the
+// value (createScreenerDoors) is a direct server import per #5828.
+export type { ScreenerRunRequest } from "./ports/screenerPorts";
+export type { ScreenerDoors } from "./core/screenerService";

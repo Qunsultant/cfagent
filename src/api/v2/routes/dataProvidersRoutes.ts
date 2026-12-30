@@ -27,9 +27,7 @@ import {
   createWorkerAuditFn,
 } from "../../../server/routes/workerApiDispatch";
 import { handleDataProviderRoutes } from "../../../server/routes/handlers/dataProviders";
-import {
-  resolveScheduleControlCaller,
-} from "@supra/tik";
+import { resolveScheduleControlCaller } from "@supra/tik";
 import type { Env } from "../../../types";
 import {
   createDomainOpenApiApp,
@@ -39,20 +37,14 @@ import {
   type DomainHonoEnv,
 } from "./domainBridge";
 import { SEEDING_JOB_ID } from "@supra/flo";
-import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/core/pipelineDispatcher";
 import { canTriggerReseed, seedingAccessRefusal } from "@supra/who";
 import { requireSeedingDispatchIdentity } from "@supra/sec";
 
 const TAG = "Data providers";
 
 /** The opsDataApi seam, reused verbatim: session auth, audit, ports, legacy handler. */
-const wrapDataProviders: DomainHandlerFn = async (
-  request,
-  env,
-  url,
-  path,
-  waiter,
-) => {
+const wrapDataProviders: DomainHandlerFn = async (request, env, url, path, waiter) => {
   const auth = await authenticateWorkerApiRequest(request, env, url, path);
   if (!auth.ok) return auth.response;
   const { userLogin, subPath, normalizedRequest } = auth;
@@ -418,7 +410,15 @@ const PipelineChainStageSchema = z
     stage: z.enum(["feed", "enrich", "analyze", "generate", "deliver"]),
     jobId: z.string(),
     nodePath: z.string(),
-    status: z.enum(["completed", "running", "failed", "stopped", "cancelled", "pending", "not-run"]),
+    status: z.enum([
+      "completed",
+      "running",
+      "failed",
+      "stopped",
+      "cancelled",
+      "pending",
+      "not-run",
+    ]),
     units: z.number(),
     completedUnits: z.number(),
     error: z.string().nullable(),
@@ -687,21 +687,11 @@ const ProviderIdParamsSchema = z.object({
 const SeedTriggerResponseSchema = z.object({
   runId: z.string(),
   jobId: z.literal("supraflo-seeding"),
-  state: z.enum([
-    "idle",
-    "queued",
-    "running",
-    "paused",
-    "completed",
-    "failed",
-    "cancelled",
-  ]),
+  state: z.enum(["idle", "queued", "running", "paused", "completed", "failed", "cancelled"]),
   descriptor: z.string().nullable(),
 });
 
-export function registerDataProvidersRoutes(
-  app: OpenAPIHono<DomainHonoEnv>,
-): void {
+export function registerDataProvidersRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   registerBridgedDomainRoute(app, {
     method: "get",
     path: "/api/data-providers",
@@ -739,7 +729,7 @@ export function registerDataProvidersRoutes(
     tag: TAG,
     summary: "Run one provider's feed job now",
     description:
-      "Dispatches the provider's feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status \"failed\" + codedError.",
+      'Dispatches the provider\'s feed job through the pipeline host door and returns the settled run outcome + the fresh status block. A run that fails at the provider still answers 200 with run.status "failed" + codedError.',
     requestParams: ProviderIdParamsSchema,
     responseSchema: FeedRunResponseSchema,
     handler: wrapDataProviders,
@@ -817,20 +807,14 @@ export function registerDataProvidersRoutes(
       try {
         actingLogin = requireSeedingDispatchIdentity(auth.userLogin);
       } catch (err) {
-        return c.json(
-          { error: err instanceof Error ? err.message : String(err) },
-          401,
-        );
+        return c.json({ error: err instanceof Error ? err.message : String(err) }, 401);
       }
-      const caller = await resolveScheduleControlCaller(
-        auth.normalizedRequest,
-        {
-          env,
-          getScreenerExecutionContext: async () => ({
-            userLogin: actingLogin,
-          }),
-        },
-      );
+      const caller = await resolveScheduleControlCaller(auth.normalizedRequest, {
+        env,
+        getScreenerExecutionContext: async () => ({
+          userLogin: actingLogin,
+        }),
+      });
       if (
         !canTriggerReseed({
           isPlatformAdmin: caller.kind === "platform-admin",
@@ -846,17 +830,16 @@ export function registerDataProvidersRoutes(
       // sync-host control.runJob beside it is gone. The door's
       // outcome carries no step descriptor — the counts live on
       // the run's ledger row, read on Workflow Runs.
-      const outcome = await getPipelineDispatcher(env).runPipelineJob(
-        SEEDING_JOB_ID,
-        { userLogin: actingLogin, trigger: "manual" },
-      );
+      const outcome = await getPipelineDispatcher(env).runPipelineJob(SEEDING_JOB_ID, {
+        userLogin: actingLogin,
+        trigger: "manual",
+      });
       return c.json(
         {
           runId: outcome.runId,
           jobId: SEEDING_JOB_ID,
           state: outcome.state as
-            | "idle" | "queued" | "running" | "paused"
-            | "completed" | "failed" | "cancelled",
+            "idle" | "queued" | "running" | "paused" | "completed" | "failed" | "cancelled",
           descriptor: null,
         } as const,
         200,

@@ -4,7 +4,7 @@
  * Tests:
  * 1. resolveCopilotCadence: defaults, env override, settings override, platform floor (30m).
  * 2. declareStockCopilotTasks: task schedule reflects effective cadence.
- * 3. controlStockCopilotViaDoor: sets cadence & pauseUntil via door, rejects invalid input.
+ * 3. controlStockCopilotViaGateway: sets cadence & pauseUntil via door, rejects invalid input.
  * 4. GET /stock-copilot/status & POST /stock-copilot/control: cadence lifecycle.
  * 5. copilotRegistry: chips for cadence, sessions, pause until, and self-explanation.
  */
@@ -20,10 +20,10 @@ import {
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
@@ -86,17 +86,25 @@ class MockSqlExecutor {
       return [];
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'OPEN'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'OPEN'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "open"
+        (r) => r.user_login === user && r.status === "open",
       );
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'CLOSED'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'CLOSED'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "closed"
+        (r) => r.user_login === user && r.status === "closed",
       );
     }
 
@@ -154,9 +162,7 @@ describe("Issue #3452 Stock Copilot Cadence Resolution", () => {
   });
 
   it("stored user setting wins over env var", async () => {
-    const settings = new Map<string, string>([
-      [COPILOT_CADENCE_SETTING_KEY, "every 2 hours"],
-    ]);
+    const settings = new Map<string, string>([[COPILOT_CADENCE_SETTING_KEY, "every 2 hours"]]);
     const res = await resolveCopilotCadence({
       env: { STOCK_COPILOT_CADENCE: "every 1 hour" },
       readSettingRaw: (k) => settings.get(k) ?? null,
@@ -219,7 +225,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     };
 
     // Update cadence to 1 hour
-    const ctrlRes = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", {
+    const ctrlRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_alice", {
       cadence: "every 1 hour",
     });
 
@@ -230,7 +236,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     expect(audits.some((a) => a.type === "stock_copilot.control_cadence_via_door")).toBe(true);
 
     // Query status via door
-    const status = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader_alice");
+    const status = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader_alice");
     expect(status.cadence.configured).toBe("every 1 hour");
     expect(status.cadence.effective).toBe("every 1 hour");
   });
@@ -246,7 +252,7 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
       writeSetting: (k, v) => settings.set(k, v),
     };
 
-    const res = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", {
+    const res = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_alice", {
       pauseUntil: "9:30 AM",
     });
     expect(res.paused).toBe(true);
@@ -264,7 +270,9 @@ describe("Issue #3452 Door Control & Status with Cadence", () => {
     };
 
     await expect(
-      controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_alice", { cadence: "every invalid day" }),
+      controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_alice", {
+        cadence: "every invalid day",
+      }),
     ).rejects.toThrow(/Invalid cadence/);
   });
 });
@@ -283,7 +291,15 @@ describe("Issue #3452 REST Routes with Cadence", () => {
 
     const req = new Request("http://localhost/stock-copilot/status", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      url.pathname,
+      "session-1",
+    );
     expect(res).toBeDefined();
     const data = await res!.json();
     expect(data.cadence).toEqual({
@@ -309,7 +325,15 @@ describe("Issue #3452 REST Routes with Cadence", () => {
       body: JSON.stringify({ cadence: "every 1 hour" }),
     });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      url.pathname,
+      "session-1",
+    );
     expect(res).toBeDefined();
     expect(res!.status).toBe(200);
     const data = await res!.json();

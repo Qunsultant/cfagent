@@ -3,7 +3,7 @@
  *
  * Serves the payments card's operations for real, following the
  * TradingAgent template (src/agents/trading-agent.ts) and slice 1's
- * orchestrator dispatch (src/agents/orchestrator/a2aDispatch.ts):
+ * orchestrator dispatch (src/supra/supravia/core/a2aDispatch.ts):
  * extract the operation from the body, dispatch (never throws),
  * wrap the result in an outcome with a mandatory human-readable
  * text part.
@@ -198,11 +198,7 @@ function extractA2AOperation(
 
 class PaymentsA2AInputError extends Error {}
 
-function stringArg(
-  args: Record<string, unknown>,
-  key: string,
-  operation: string,
-): string {
+function stringArg(args: Record<string, unknown>, key: string, operation: string): string {
   const value = args[key];
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new PaymentsA2AInputError(
@@ -339,7 +335,13 @@ export async function dispatchPaymentsA2A(
       // injected executor there is no honest way to serve this.
       throw new Error("Payments executor is not configured for this dispatch context.");
     }
-    const result = await executeOperation(op, args, deps.executor, deps.attribution, deps.traceparent);
+    const result = await executeOperation(
+      op,
+      args,
+      deps.executor,
+      deps.attribution,
+      deps.traceparent,
+    );
     return { ok: true, operation, correlationId, result };
   } catch (err) {
     if (err instanceof PaymentsA2AInputError) {
@@ -352,8 +354,7 @@ export async function dispatchPaymentsA2A(
         error: err.message,
       };
     }
-    const code =
-      op === "payments.process" ? classifyPaymentsProcessError(err) : "internal_error";
+    const code = op === "payments.process" ? classifyPaymentsProcessError(err) : "internal_error";
     return {
       ok: false,
       operation,

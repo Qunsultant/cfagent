@@ -15,7 +15,7 @@ import { describe, it, expect } from "vitest";
 import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
-} from "../src/agents/orchestrator/meshDoors";
+} from "../src/supra/supraflo/core/pipelineGatewayOperations";
 import { feedJobDispatchBridgeFromContext } from "@supra/flo/operations";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { McpToolContext } from "../src/patterns/interfaces";

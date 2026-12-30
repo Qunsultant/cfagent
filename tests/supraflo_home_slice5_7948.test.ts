@@ -7,39 +7,51 @@
  */
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import {
-  executePipeline,
-  MemoryPipelineLedger,
-} from "../src/supra/supraflo/core/pipeline";
-import {
-  assertWorkflowCatalog,
-  listWorkflows,
-} from "../src/supra/supraflo/core/workflowCatalog";
+import { executePipeline, MemoryPipelineLedger } from "../src/supra/supraflo/core/pipeline";
+import { assertWorkflowCatalog, listWorkflows } from "../src/supra/supraflo/core/workflowCatalog";
 import { envStrings } from "../src/supra/supraflo/core/envStrings";
 
 const MOVED: Array<[string, string]> = [
   ["src/agents/pipeline.ts", "src/supra/supraflo/core/pipeline.ts"],
   ["src/agents/scheduledTasksPipeline.ts", "src/supra/supraflo/core/scheduledTasksPipeline.ts"],
-  ["src/agents/pipelineDispatcher.ts", "src/supra/supraflo/doors/pipelineDispatcher.ts"],
-  ["src/agents/scheduledTasksPipelineDoors.ts", "src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts"],
+  ["src/agents/pipelineDispatcher.ts", "src/supra/supraflo/core/pipelineDispatcher.ts"],
+  [
+    "src/agents/scheduledTasksPipelineDoors.ts",
+    "src/supra/supraflo/doors/scheduledTasksPipelineDoors.ts",
+  ],
   ["src/services/pipelineTick.ts", "src/supra/supraflo/doors/pipelineTick.ts"],
   ["src/workflows/cfWorkflowAdapter.ts", "src/supra/supraflo/adapters/cfWorkflowAdapter.ts"],
-  ["src/workflows/inMemoryWorkflowAdapter.ts", "src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts"],
+  [
+    "src/workflows/inMemoryWorkflowAdapter.ts",
+    "src/supra/supraflo/adapters/inMemoryWorkflowAdapter.ts",
+  ],
   ["src/workflows/createWorkflowPorts.ts", "src/supra/supraflo/adapters/createWorkflowPorts.ts"],
   ["src/workflows/workflowInstanceSeam.ts", "src/supra/supraflo/adapters/workflowInstanceSeam.ts"],
   ["src/agents/orchestrator/runBridge.ts", "src/supra/supraflo/adapters/runBridge.ts"],
   ["src/workflows/workflowPorts.ts", "src/supra/supraflo/ports/workflowPorts.ts"],
   ["src/workflows/workflowEventWait.ts", "src/supra/supraflo/ports/workflowEventWait.ts"],
-  ["src/workflows/workflowCommandEnvelope.ts", "src/supra/supraflo/ports/workflowCommandEnvelope.ts"],
+  [
+    "src/workflows/workflowCommandEnvelope.ts",
+    "src/supra/supraflo/ports/workflowCommandEnvelope.ts",
+  ],
   ["src/workflows/legRegistry.ts", "src/supra/supraflo/ports/legRegistry.ts"],
   ["src/workflows/workflowCatalog.ts", "src/supra/supraflo/core/workflowCatalog.ts"],
   ["src/workflows/envStrings.ts", "src/supra/supraflo/core/envStrings.ts"],
   ["src/workflows/blocks/blockContract.ts", "src/supra/supraflo/core/blocks/blockContract.ts"],
   ["src/workflows/blocks/contractStack.ts", "src/supra/supraflo/core/blocks/contractStack.ts"],
-  ["src/workflows/blocks/uniformExecution.ts", "src/supra/supraflo/core/blocks/uniformExecution.ts"],
+  [
+    "src/workflows/blocks/uniformExecution.ts",
+    "src/supra/supraflo/core/blocks/uniformExecution.ts",
+  ],
   ["src/workflows/blocks/plannerPort.ts", "src/supra/supraflo/ports/plannerPort.ts"],
-  ["src/workflows/runLedgerQueueTransport.ts", "archive/src/workflows/runLedgerQueueTransport.deprecated.ts"],
-  ["src/agents/orchestrator/runLedgerReconcile.ts", "archive/src/agents/orchestrator/runLedgerReconcile.deprecated.ts"],
+  [
+    "src/workflows/runLedgerQueueTransport.ts",
+    "archive/src/workflows/runLedgerQueueTransport.deprecated.ts",
+  ],
+  [
+    "src/agents/orchestrator/runLedgerReconcile.ts",
+    "archive/src/agents/orchestrator/runLedgerReconcile.deprecated.ts",
+  ],
 ];
 
 describe("supraflo home slice5 #7948", () => {

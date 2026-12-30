@@ -43,7 +43,8 @@ export const SCHEDULE_SYSTEMS: ScheduleSystem[] = [
   {
     id: "orchestrator-durable-schedules",
     name: "Orchestrator durable schedules",
-    owner: "OrchestratorAgent (src/agents/orchestrator.ts, scheduleMaintenance.ts, routes/schedules.ts)",
+    owner:
+      "OrchestratorAgent (src/agents/orchestrator.ts, scheduleMaintenance.ts, routes/schedules.ts)",
     storage: "Orchestrator Durable Object SQLite via the Agents SDK this.schedule API store",
     creation:
       "POST /api/schedules/create, gated to CREATABLE_SCHEDULE_CALLBACKS; baselines reconciled on agent start (removeUnownedBaselineSchedules)",
@@ -53,8 +54,10 @@ export const SCHEDULE_SYSTEMS: ScheduleSystem[] = [
     id: "scheduled-agent-goals",
     name: "ScheduledAgent goals",
     owner: "ScheduledAgent (src/agents/scheduled-agent.ts, src/schedule.ts)",
-    storage: "ScheduledAgent Durable Object SQL, key 'goals'; seeded from the built-in goals config only when storage is empty",
-    creation: "POST /api/schedule/goals (schedule dashboard API); the UI toggle and trigger endpoints share the same store",
+    storage:
+      "ScheduledAgent Durable Object SQL, key 'goals'; seeded from the built-in goals config only when storage is empty",
+    creation:
+      "POST /api/schedule/goals (schedule dashboard API); the UI toggle and trigger endpoints share the same store",
     execution:
       "Worker */30 cron tick -> ScheduledAgent onCron -> budget-check via PaymentsAgent -> Orchestrator jobs (except social.publish, executed through the social goal executor)",
   },
@@ -63,8 +66,10 @@ export const SCHEDULE_SYSTEMS: ScheduleSystem[] = [
     name: "Worker cron triggers",
     owner: "Worker entry (src/server.ts scheduled(), wrangler.jsonc crons)",
     storage: "None — platform trigger configuration, not a user schedule store",
-    creation: "Editing wrangler.jsonc crons and deploying; a new trigger is an owner deployment action, not a user action",
-    execution: "Cloudflare Cron Triggers invoke scheduled(event); the handler dispatches on event.cron",
+    creation:
+      "Editing wrangler.jsonc crons and deploying; a new trigger is an owner deployment action, not a user action",
+    execution:
+      "Cloudflare Cron Triggers invoke scheduled(event); the handler dispatches on event.cron",
   },
 ];
 
@@ -89,8 +94,9 @@ export const CREATABLE_SCHEDULE_CALLBACKS_INVENTORY = [
  * inventory cannot drift from the config it describes. Issue
  * #4411 added the monthly Autopilot evaluation as the ninth id.
  */
-export const SCHEDULED_GOAL_IDS_INVENTORY: readonly string[] =
-  getBuiltinScheduledGoals().map((goal) => goal.id);
+export const SCHEDULED_GOAL_IDS_INVENTORY: readonly string[] = getBuiltinScheduledGoals().map(
+  (goal) => goal.id,
+);
 
 /** Mirrors the crons array in wrangler.jsonc (test-pinned). */
 export const WORKER_CRON_TRIGGERS_INVENTORY = ["0 3 * * *", "*/30 * * * *", "0 4 * * *"] as const;
@@ -134,7 +140,8 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     question: "Why is the daily options-research run not a fourth Worker cron trigger?",
     answer:
       "Deliberately: it rides the */30 tick via the research schedule guard instead of adding a trigger, per the free-plan ceiling note in wrangler.jsonc. Adding a trigger is a deployment decision, not a schedule-creation action.",
-    evidence: "wrangler.jsonc crons comment; src/server.ts scheduled() research dispatch on the */30 tick.",
+    evidence:
+      "wrangler.jsonc crons comment; src/server.ts scheduled() research dispatch on the */30 tick.",
   },
   {
     question: "What does the unified Jobs UI list?",
@@ -155,7 +162,7 @@ export const SCHEDULE_UNIFICATION_ANSWERS: ScheduleUnificationAnswer[] = [
     answer:
       "Every ScheduledAgent goal firing that reaches a terminal point (budget rejections, pipeline/social/resource/index/chain outcomes, generic job creation, and loop-catch failures); every firing of the four creatable orchestrator callbacks, SDK or manual, recorded by their method wrappers with the outcome the callback itself reports; every firing of the internal-only callbacks, recorded the same way — the #3788 four since #3788, the stage callback since #3310, the reminder callback since #4186; the copilot Think task's firings, recorded since #3788; and manual triggers of other non-creatable callbacks via the generic trigger route, recorded invocation-level. Disabled or not-due goals and refused (paused) triggers leave no record — no run happened. Framework sweep callbacks are the named gap, carried below.",
     evidence:
-      "src/agents/scheduled-agent.ts onCron recordGoalRun points; src/supra/supratik/core/scheduleCallbackRunRecords.ts; src/supra/supratik/doors/schedulesHandler.ts trigger branch; src/agents/orchestrator/scheduledTasksCopilot.ts (copilot firing record, #3788); src/supra/supratik/core/scheduleWatchdog.ts (watchdog, #3788).",
+      "src/agents/scheduled-agent.ts onCron recordGoalRun points; src/supra/supratik/core/scheduleCallbackRunRecords.ts; src/supra/supratik/doors/schedulesHandler.ts trigger branch; src/supra/suprares/core/stockCopilotCycle.ts (copilot firing record, #3788); src/supra/supratik/core/scheduleWatchdog.ts (watchdog, #3788).",
   },
 ];
 
@@ -220,17 +227,20 @@ export const UNIFIED_JOBS_UI: {
   sections: [
     {
       id: "scheduled-agent-goals",
-      source: "GET /api/schedule/goals + GET /api/schedule/runs; create via POST /api/schedule/goals; trigger via POST /api/schedule/goals/:id/trigger",
+      source:
+        "GET /api/schedule/goals + GET /api/schedule/runs; create via POST /api/schedule/goals; trigger via POST /api/schedule/goals/:id/trigger",
       editable: true,
     },
     {
       id: "orchestrator-schedules",
-      source: "GET /api/schedules + GET /api/schedules/runs + GET /api/schedules/callbacks; create via POST /api/schedules/create; trigger via POST /api/schedules/:id/trigger",
+      source:
+        "GET /api/schedules + GET /api/schedules/runs + GET /api/schedules/callbacks; create via POST /api/schedules/create; trigger via POST /api/schedules/:id/trigger",
       editable: true,
     },
     {
       id: "worker-cron-triggers",
-      source: "GET /api/schedule/systems (this module's WORKER_CRON_TRIGGERS_INVENTORY, test-pinned to wrangler.jsonc)",
+      source:
+        "GET /api/schedule/systems (this module's WORKER_CRON_TRIGGERS_INVENTORY, test-pinned to wrangler.jsonc)",
       editable: false,
       note: "deployment-only: Worker cron triggers are declared in wrangler.jsonc and deployed, never edited from the UI",
     },

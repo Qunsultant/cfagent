@@ -28,16 +28,14 @@ vi.mock("../src/services/etradeAuthPreflight", () => ({
   fireAuthEpisodeAlertOnce: async () => {},
 }));
 
-vi.mock("@supra/pub", async (importOriginal) => ({ ...(await importOriginal() as Record<string, unknown>),
+vi.mock("@supra/pub", async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
   deliverGatedSlack: async () => ({ ok: true }),
 }));
 
-import { autoRenewETradeTokens } from "../src/agents/orchestrator/scheduledCallbacks";
+import { autoRenewETradeTokens } from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 
 function makeCtx(_orm: any) {
   // #6102: the renewal outcome claim writes to D1 now — the
@@ -115,9 +113,9 @@ describe("token renewal blocking audit (#2178 S2)", () => {
     // #6102: see trading_door_blocking_audit_2178.test.ts — the
     // store failure surfaces as a DrizzleQueryError whose .cause
     // is the verbatim "audit store unavailable".
-    const err: any = await autoRenewETradeTokens(undefined, undefined, makeThrowingCtx(null), { userLogin: "alice" }).catch(
-      (e: any) => e,
-    );
+    const err: any = await autoRenewETradeTokens(undefined, undefined, makeThrowingCtx(null), {
+      userLogin: "alice",
+    }).catch((e: any) => e);
     expect(err.message).toMatch(/Failed query/);
     expect(err.cause?.message).toBe("audit store unavailable");
   });

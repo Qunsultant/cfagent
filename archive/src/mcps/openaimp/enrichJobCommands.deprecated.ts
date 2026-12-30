@@ -14,7 +14,7 @@
  * feedJobCommands.ts pattern transposed, one stage later.
  *
  * Each command is a thin dispatch over the ScheduledAgent door
- * (src/agents/orchestrator/meshDoors.ts) — the pipeline's host
+ * (src/supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline's host
  * owns the control plane (#3543), and these tools are invoking
  * surfaces over it, never a second engine entry. An enrich run
  * consumes the feed job's PERSISTED dataset (never a live
@@ -29,12 +29,12 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
-  getEnrichJobStatusViaDoor,
-  listEnrichJobsViaDoor,
-  manageEnrichJobViaDoor,
-  runEnrichJobViaDoor,
+  getEnrichJobStatusViaGateway,
+  listEnrichJobsViaGateway,
+  manageEnrichJobViaGateway,
+  runEnrichJobViaGateway,
   type EnrichJobManagementAction,
-} from "../../agents/orchestrator/meshDoors";
+} from "../../supra/supraflo/core/pipelineGatewayOperations";
 
 const SOURCE_PROPERTY = {
   type: "string",
@@ -52,7 +52,7 @@ export class RunEnrichJobCommand implements IMcpToolCommand<{ source: string }> 
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await runEnrichJobViaDoor(context.env, actingLogin, input.source);
+    const result = await runEnrichJobViaGateway(context.env, actingLogin, input.source);
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: result.jobId,
@@ -73,7 +73,7 @@ export class GetEnrichJobStatusCommand implements IMcpToolCommand<{ source: stri
 
   async execute(input: { source: string }, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await getEnrichJobStatusViaDoor(context.env, actingLogin, input.source);
+    const result = await getEnrichJobStatusViaGateway(context.env, actingLogin, input.source);
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       jobId: result.jobId,
@@ -91,7 +91,7 @@ export class ListEnrichJobsCommand implements IMcpToolCommand<{}> {
 
   async execute(_input: {}, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await listEnrichJobsViaDoor(context.env, actingLogin);
+    const result = await listEnrichJobsViaGateway(context.env, actingLogin);
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       count: result.jobs.length,
@@ -117,7 +117,7 @@ export class ManageEnrichJobCommand implements IMcpToolCommand<{
     context: McpToolContext,
   ) {
     const actingLogin = context.actingLogin?.();
-    const result = await manageEnrichJobViaDoor(
+    const result = await manageEnrichJobViaGateway(
       context.env,
       actingLogin,
       input.source,

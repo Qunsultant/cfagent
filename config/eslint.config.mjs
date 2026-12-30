@@ -335,7 +335,15 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/sub/*",
       "@supra/soc/*",
       "@supra/mkt/*",
-      "@supra/exe/*",
+      // @supra/exe/scheduled is a named light entry (#7614,
+      // @supra/rec/ports precedent): scheduled token renewal
+      // without the trading-door graph (barrel export TDZ-fails
+      // leaf entries through the screener workflow cycle).
+      // Deep paths stay banned.
+      "@supra/exe/core/*",
+      "@supra/exe/ports/*",
+      "@supra/exe/adapters/*",
+      "@supra/exe/doors/*",
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",

@@ -135,7 +135,7 @@ function makeExecutorCtx(
     getOrm: () => orm,
     routeRequest,
     nlqSchedulingPort: () => ({}),
-    nlqStockScreenPort: () => ({}),
+    copilotStockScreenPort: () => ({}),
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,

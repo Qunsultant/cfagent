@@ -1,16 +1,13 @@
 /**
  * PR #2 — A2A routing (main entry).
- * Re-exports agent cards and the handleA2A dispatcher.
+ * Re-exports agent cards and the handleOrchestratorA2A dispatcher.
  */
 export * from "./agent-cards";
 
 import { A2A_CARDS, A2A_CARD_PATHS, getAgentCard } from "./agent-cards";
 import { resolveA2AAgent, resolveA2AInstanceName } from "./resolution";
 import { authenticateA2A } from "@supra/sec";
-import {
-  dispatchReportAssetA2A,
-  reportAssetA2AOutcome,
-} from "@supra/doc";
+import { dispatchReportAssetA2A, reportAssetA2AOutcome } from "@supra/doc";
 import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
 import { handleBrowserA2A } from "../agents/browserA2aDispatch";
@@ -23,10 +20,7 @@ import { handleOrchestratorA2A } from "./orchestratorWorkerExecutor";
 import { createWorkerScheduledRuntime } from "../supra/supratik/adapters/workerHost";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import {
-  formatTraceparent,
-  newTraceContext,
-} from "../observability/observabilityPorts";
+import { formatTraceparent, newTraceContext } from "../observability/observabilityPorts";
 import { childContextOfTraceparent } from "../observability/meshTrace";
 
 /**
@@ -35,7 +29,7 @@ import { childContextOfTraceparent } from "../observability/meshTrace";
  * handler; no DO instance is resolved for a workerHandler entry.
  * GET /.well-known/agent-card.json → discovery
  * GET /a2a/<agent>/agent-card.json → per-agent card
- * POST /a2a/<agent> → JSON-RPC dispatch via handleA2A on the DO stub
+ * POST /a2a/<agent> → JSON-RPC dispatch via handleOrchestratorA2A on the DO stub
  */
 export async function handleA2A(request: Request, env: any): Promise<Response> {
   const url = new URL(request.url);
@@ -74,7 +68,11 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     );
     if (!auth.ok && auth.reason === "unconfigured") {
       return Response.json(
-        { jsonrpc: "2.0", id: null, error: { code: -32001, message: "A2A dispatch is not configured" } },
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32001, message: "A2A dispatch is not configured" },
+        },
         { status: 503 },
       );
     }
@@ -108,16 +106,33 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // #8143: browser/slack/sandbox/aisearch/payments are Worker
     // dispatch surfaces — their DO classes are retired (v21).
     const isWorkerSurface = resolution.workerHandler !== undefined && !isScreenerShell;
-    if ((isScreenerShell || resolution.workerHandler === "research" || resolution.workerHandler === "orchestrator") && !getServiceUserLogin(env)) {
+    if (
+      (isScreenerShell ||
+        resolution.workerHandler === "research" ||
+        resolution.workerHandler === "orchestrator") &&
+      !getServiceUserLogin(env)
+    ) {
       return Response.json(
-        { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32003, message: `Agent is not configured: ${match[1]}` },
+        },
         { status: 500 },
       );
     }
-    let stub: { handleA2A: (body: unknown, origin: string, attribution: unknown, traceparent: string) => Promise<{ text?: string; data?: unknown }> } | null = null;
+    let stub: {
+      handleA2A: (
+        body: unknown,
+        origin: string,
+        attribution: unknown,
+        traceparent: string,
+      ) => Promise<{ text?: string; data?: unknown }>;
+    } | null = null;
     if (!isReportAsset && !isScreenerShell && !isWorkerSurface) {
       const namespace = resolution.binding ? (env as any)[resolution.binding] : undefined;
-      if (!namespace) return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
+      if (!namespace)
+        return new Response(`Binding not configured: ${resolution.binding}`, { status: 500 });
 
       // The instance name comes from the resolution map, not the URL:
       // some agents' live state sits on a fixed instance (the shared
@@ -129,7 +144,11 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
       const instanceName = resolveA2AInstanceName(resolution, match[1], env);
       if (instanceName === null) {
         return Response.json(
-          { jsonrpc: "2.0", id: null, error: { code: -32003, message: `Agent is not configured: ${match[1]}` } },
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32003, message: `Agent is not configured: ${match[1]}` },
+          },
           { status: 500 },
         );
       }
@@ -162,8 +181,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // carry attribution/trace (PaymentsAgent) declare the
     // parameter; the rest ignore it. Recording is best-effort:
     // a tracing failure never fails the dispatch.
-    const traceparent =
-      request.headers.get("traceparent") ?? formatTraceparent(newTraceContext());
+    const traceparent = request.headers.get("traceparent") ?? formatTraceparent(newTraceContext());
     const traceChild = childContextOfTraceparent(traceparent);
     if (traceChild) {
       await recordTraceHopBestEffort(env as Record<string, unknown>, {
@@ -186,7 +204,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // in-process through the SupraDoc seam (#7214).
     let outcome: { text?: string; data?: unknown };
     if (isScreenerShell) {
-outcome = await ScreenerAgent.handleA2A(env, body);
+      outcome = await ScreenerAgent.handleA2A(env, body);
     } else if (resolution.workerHandler === "browser") {
       outcome = await handleBrowserA2A(env, body);
     } else if (resolution.workerHandler === "slack") {
@@ -197,7 +215,6 @@ outcome = await ScreenerAgent.handleA2A(env, body);
       outcome = await handleAiSearchA2A(env, body);
     } else if (resolution.workerHandler === "trading") {
       outcome = await handleTradingA2A(env, getServiceUserLogin(env) ?? undefined, body);
-
     } else if (resolution.workerHandler === "research") {
       const { researchExecutorForLogin } = await import("../supra/suprares/core/researchExecutor");
       const executor = researchExecutorForLogin(env, getServiceUserLogin(env) ?? undefined);
@@ -218,11 +235,9 @@ outcome = await ScreenerAgent.handleA2A(env, body);
     } else if (resolution.workerHandler === "payments") {
       outcome = await handlePaymentsA2A(env, body, auth.attribution, traceparent);
     } else if (isReportAsset) {
-      const dispatch = await dispatchReportAssetA2A(
-        env,
-        body,
-        { executor: createSupraDocReportAssetExecutor(env) },
-      );
+      const dispatch = await dispatchReportAssetA2A(env, body, {
+        executor: createSupraDocReportAssetExecutor(env),
+      });
       outcome = reportAssetA2AOutcome(dispatch);
     } else {
       outcome = (await stub!.handleA2A(body, url.origin, auth.attribution, traceparent)) as {
@@ -230,8 +245,7 @@ outcome = await ScreenerAgent.handleA2A(env, body);
         data?: unknown;
       };
     }
-    const id =
-      body && typeof body === "object" && "id" in body ? (body as any).id : null;
+    const id = body && typeof body === "object" && "id" in body ? (body as any).id : null;
     return Response.json({
       jsonrpc: "2.0",
       id,
@@ -240,9 +254,7 @@ outcome = await ScreenerAgent.handleA2A(env, body);
           {
             parts: [
               { kind: "text", text: outcome?.text ?? "" },
-              ...(outcome?.data !== undefined
-                ? [{ kind: "data", data: outcome.data }]
-                : []),
+              ...(outcome?.data !== undefined ? [{ kind: "data", data: outcome.data }] : []),
             ],
           },
         ],

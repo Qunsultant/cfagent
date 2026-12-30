@@ -362,7 +362,7 @@ export interface Env {
   GOAL_TRACK_DEADLINE_MS?: string;
   // Issue #4202 — the chat await budget (ms): how long a chat turn may wait on
   // a screen/payment run before answering "still running". Absent → 120000
-  // (src/agents/orchestrator/chatAwaitBudget.ts). The knob shortens only:
+  // (src/supra/supravia/config/chatAwaitBudget.ts). The knob shortens only:
   // values above the ceiling resolve to it, because the ceiling is what keeps
   // the OrchestratorAgent from being billed as a resident object per run.
   // Rollback is unsetting the var and redeploying — no code change.

@@ -25,7 +25,7 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
-  runOptionsStrategyScreenViaDoor,
+  runOptionsStrategyScreenViaGateway,
   type MeshOptionsStrategyDoorSeams,
 } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
@@ -248,7 +248,7 @@ describe("issue #2581 — the options strategy door", () => {
   it("refuses an unknown universe at the door service, before any engine call", async () => {
     const h = makeHarness();
     await expect(
-      runOptionsStrategyScreenViaDoor(
+      runOptionsStrategyScreenViaGateway(
         undefined,
         undefined,
         { env: {} as Env, orm: {} as never, ...h.seams },

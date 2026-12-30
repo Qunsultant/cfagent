@@ -38,11 +38,11 @@ import {
 } from "../../supraflo/core/stageRuntimeIds";
 import {
   meshOptionsStrategyDoorContextFromMcp,
-  runOptionsStrategyScreenViaDoor,
+  runOptionsStrategyScreenViaGateway,
   type MeshOptionsStrategyDoorInput,
 } from "./optionsStrategyDoor";
 import {
-  controlOptionsStageViaDoor,
+  controlOptionsStageViaGateway,
   meshOptionsStageControlDoorContextFromMcp,
   type OptionsStageControlDoorInput,
 } from "./optionsStageControlDoor";
@@ -168,7 +168,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
         const input = parsed as MeshOptionsStrategyDoorInput;
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_res_run_options_strategy_screen", "SupraResOptionsDoor");
-        const result = await runOptionsStrategyScreenViaDoor(
+        const result = await runOptionsStrategyScreenViaGateway(
           undefined,
           undefined,
           meshOptionsStrategyDoorContextFromMcp(context),
@@ -212,7 +212,7 @@ export const OPTIONS_COPILOT_DOORS: readonly AnyOperationDeclaration[] = [
           "mcp_res_options_copilot_stage_control",
           "SupraResStageControlDoor",
         );
-        const result = await controlOptionsStageViaDoor(
+        const result = await controlOptionsStageViaGateway(
           undefined,
           undefined,
           meshOptionsStageControlDoorContextFromMcp(context),

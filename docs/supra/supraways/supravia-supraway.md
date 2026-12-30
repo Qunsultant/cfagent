@@ -597,3 +597,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 `registerGatewayOperations` passes the verified caller to the handler fail-closed and shapes malformed JSON as the exact `invalid_json` envelope, so caller-needing generated operations keep identical gate/audit/session behaviour on REST and MCP (#7793).
 
 QA masking fix (#8109): research heartbeat constant now resident in SupraTik core; SupraVia import updated, behaviour unchanged.
+
+SupraWay note #7614: one home per extracted body, Facade barrels, deprecated originals archived with live successors.

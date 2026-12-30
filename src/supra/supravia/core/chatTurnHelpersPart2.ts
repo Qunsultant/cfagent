@@ -1,0 +1,138 @@
+/** One-home extraction #7614: chatTurnHelpers -> src/supra/supravia/core/chatTurnHelpers (Facade/Adapter/Strategy seams preserved, deps injected). */
+import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
+import { createOrmPorts } from "../../../data/createOrmPorts";
+import { VectorMemory, vectorMemoryForEnv } from "../../../memory/vector-memory";
+import { extractMessageText } from "./messageText";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { ExecutionContext } from "@supra/sec";
+import { structuredLog, ChatTurnHelpersDeps, isStockCopilotIntent } from "./chatTurnHelpersPart1";
+/**
+ * Issue #686: derive the turn inputs for a turn Think drives
+ * itself (the WebSocket chat protocol, saveMessages admissions) —
+ * the recovery the AIChatAgent-era onChatMessage performed from
+ * its in-memory message array: the user text from the submitted
+ * session message,
+ * sourceTab / userLogin from the client-stamped message metadata
+ * (falling back to Think's persisted turn metadata), and recent
+ * history from the turn's model messages.
+ */
+export async function deriveTurn(
+  // #6983: the composed pair leads every handler signature (see createTurnTools).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatTurnHelpersDeps,
+  activeTurnMetadata: unknown,
+  turnCtx: { messages?: any[] },
+): Promise<{
+  userText: string;
+  userLogin: string;
+  sourceTab?: string;
+  isAutoOptionsResearchRequest: boolean;
+  recentTurns: Array<{ role?: string; content: string }>;
+}> {
+  void execution;
+  void universal;
+  const sessionId = deps.sessionKey();
+  const uiMessages = await deps.getMessages();
+  const lastUser = [...uiMessages].reverse().find((m: any) => m?.role === "user");
+  const userText = extractMessageText(lastUser);
+  const metadata = ((lastUser as any)?.metadata ?? activeTurnMetadata ?? {}) as {
+    sourceTab?: string;
+    userLogin?: string;
+  };
+  const rawSourceTab = metadata.sourceTab;
+  const effectiveSourceTab =
+    (!rawSourceTab || rawSourceTab === "Chat & Agents" || rawSourceTab === "Copilot Guide") &&
+    isStockCopilotIntent(userText)
+      ? "Stock Copilot"
+      : rawSourceTab;
+  const recentTurns = (turnCtx.messages ?? []).slice(-6).map((m: any) => ({
+    role: m?.role as string | undefined,
+    content:
+      typeof m?.content === "string"
+        ? m.content
+        : Array.isArray(m?.content)
+          ? m.content
+              .filter((p: any) => p && p.type === "text" && typeof p.text === "string")
+              .map((p: any) => p.text)
+              .join("")
+          : "",
+  }));
+  return {
+    userText,
+    userLogin: metadata.userLogin || sessionId,
+    sourceTab: effectiveSourceTab,
+    isAutoOptionsResearchRequest: effectiveSourceTab === "Broker · Auto Options Research",
+    recentTurns,
+  };
+}
+
+/** Grounding for the turn prompt: session facts + best-effort vector recall. */
+export async function assembleGrounding(
+  // #6983: the composed pair leads every handler signature (see createTurnTools).
+  execution: ExecutionContext | undefined,
+  universal: UniversalEnvContext | undefined,
+  deps: ChatTurnHelpersDeps,
+  userText: string,
+): Promise<{ memoryContext: string; vectorContext: string }> {
+  void execution;
+  void universal;
+  // #7530 DO-exit: memory port over D1 (AGENT_DB), async.
+  const activeMemories = await createOrmPorts(resolveAgentDbBinding(deps.env)).memory.listRecent(8);
+  const memoryContext =
+    activeMemories.length > 0
+      ? `\nActive Persistent Memory (SQLite Session Facts):\n` +
+        activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
+      : "";
+  let vectorContext = "";
+  let recalledSummaries: string[] = [];
+  const vectorizeBinding = (deps.env as any).VECTOR_MEMORY;
+  if (userText && userText.trim().length > 0 && (deps.env as any).AI && vectorizeBinding) {
+    try {
+      const vm = vectorMemoryForEnv(deps.env, vectorizeBinding);
+      const chunks = await vm.recallForPlan(userText);
+      recalledSummaries = chunks.map((c) => c.summary);
+      if (chunks.length > 0) {
+        vectorContext = `\nRelevant past outcomes (vector memory, most similar first):\n${VectorMemory.brief(chunks)}`;
+      }
+    } catch (err) {
+      structuredLog.warn("chatTurnHelpers.vector_recall_failed", {
+        message: "[VectorMemory] recall failed:",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  // Issue #1740 (Hybrid RAG): append graph-adjacent market
+  // context to the turn prompt ONLY when expansion yields rows.
+  // Unbound graph, empty graph, or any graph error means
+  // byte-identical prior behavior (formatGraphContext("") is "").
+  // This plugs retrieval into the actor turn path; it does not
+  // replace the turn path or the dense leg above.
+  if (userText && userText.trim().length > 0 && (deps.env as any).AGENT_DB) {
+    try {
+      const { createMarketGraphAdapter, ensureMarketGraphTables } =
+        await import("../../../retrieval/createRetrievalPorts");
+      const { expandGraphContext, formatGraphContext } =
+        await import("../../../retrieval/hybridRetrieval");
+      const { resolveIaaaTenant } = await import("@supra/sec");
+      const adapter = createMarketGraphAdapter(deps.env as any);
+      if (adapter) {
+        await ensureMarketGraphTables(adapter);
+        const expanded = await expandGraphContext(
+          adapter,
+          resolveIaaaTenant(deps.env as any),
+          userText,
+          recalledSummaries,
+          { graphTopK: 12 },
+        );
+        vectorContext += formatGraphContext(expanded.rows);
+      }
+    } catch (err) {
+      structuredLog.warn("chatTurnHelpers.turn_graph_expansion_failed", {
+        message: "[retrieval] turn graph expansion failed, dense-only:",
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return { memoryContext, vectorContext };
+}
