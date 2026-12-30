@@ -123,19 +123,29 @@ function parseSubstrateTable(): Map<string, string> {
 }
 
 describe("suprahub.md internal consistency (#7111)", () => {
-  it("§1 assigns all 34 ownable capabilities exactly once; OrgHub owns none", () => {
+  it("§1 assigns every counted ownable capability exactly once; OrgHub owns none of the counted set", () => {
     const owners = parseOwnershipTable();
     const all = [...owners.values()].flat();
-    expect(all).toHaveLength(34); // pin-source: docs/supra/suprahub.md count home reconciled to terminology README §20 total 34 (32 + SupraOps + SupraKit, both TekHub/CTO); manual pin update justified by count reconciliation — generated successor debt: derive this count from the capability definition/catalogue once generation covers it, then retire the literal
-    expect(new Set(all).size).toBe(34);
+    // Count derived from the count home (suprahub.md stated total), never a
+    // literal: generated-census debt retires when the capability
+    // definition/catalogue generates this count (SupraReg generation).
+    const stated = suprahub.match(/Ownable capability count: (\d+)\./);
+    expect(stated, "missing count-home total").not.toBeNull();
+    const expected = Number(stated?.[1]);
+    expect(all).toHaveLength(expected);
+    expect(new Set(all).size).toBe(expected);
     expect(owners.get("OrgHub")).toHaveLength(0);
-    expect(suprahub).toContain("All 34 ownable capabilities are assigned");
+    expect(suprahub).toContain(`All ${expected} ownable capabilities are assigned`);
+    // SupraRef is a draft not yet landed (OrgHub/CEO, WisHub/CDO inputs):
+    // named in the mapping, excluded from the counted set until it lands.
+    expect(suprahub).toContain("SupraRef");
+    expect(all).not.toContain("SupraRef");
   });
 
   it("§3B reverse index agrees with §1 on every owner and on the per-hub counts", () => {
     const owners = parseOwnershipTable();
     const reverse = parseReverseIndex();
-    expect(reverse.size).toBe(34);
+    expect(reverse.size).toBe([...owners.values()].flat().length);
     expect([...reverse.keys()].sort()).toEqual([...owners.values()].flat().sort());
     for (const [capability, owner] of reverse) {
       const sectionOwners = [...owners.entries()]
@@ -146,11 +156,11 @@ describe("suprahub.md internal consistency (#7111)", () => {
     // The "Ownership count" line states the per-hub counts; they must match
     // the counts computed from the §1 table.
     const countLine = suprahub.match(
-      /Ownership count: 34 of 34 assigned; 0 open\. Per hub: ([^\n]+)/,
+      /Ownership count: (\d+) of \1 assigned; 0 open\. Per hub: ([^\n]+)/,
     );
     expect(countLine, "missing §3B ownership-count line").not.toBeNull();
     for (const hub of HUBS) {
-      const stated = countLine?.[1].match(new RegExp(`${hub} (\\d+)`));
+      const stated = countLine?.[2].match(new RegExp(`${hub} (\\d+)`));
       expect(stated, `no stated count for ${hub}`).not.toBeNull();
       expect(Number(stated?.[1])).toBe(owners.get(hub)?.length ?? -1);
     }

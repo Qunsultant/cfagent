@@ -19,10 +19,17 @@ import { SUPRA_CAPABILITY_HOMES, SUPRA_IN_FLIGHT_HOMES } from "../src/supra/stru
 const root = join(__dirname, "..");
 
 describe("supra structure index (#7631)", () => {
-  it("lists all 34 ownable capabilities exactly once", () => {
-    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(34);
+  it("lists every counted ownable capability exactly once (count derived from count home)", () => {
+    // Derived from docs/supra/suprahub.md count home, never a literal;
+    // generated-census debt retires when SupraReg generation emits the count.
+    const suprahub = readFileSync(join(root, "docs/supra/suprahub.md"), "utf8");
+    const stated = suprahub.match(/Ownable capability count: (\d+)\./);
+    expect(stated, "missing count-home total").not.toBeNull();
+    const expected = Number(stated?.[1]);
+    expect(SUPRA_CAPABILITY_HOMES).toHaveLength(expected);
     const names = SUPRA_CAPABILITY_HOMES.map((h) => h.capability);
-    expect(new Set(names).size).toBe(34);
+    expect(new Set(names).size).toBe(expected);
+    expect(names).not.toContain("SupraRef"); // draft, not counted until landed
     const base = SUPRA_CAPABILITY_HOMES.filter((h) => h.group !== "extension");
     expect(base).toHaveLength(17); // base on main (suprapod.md); owner base decision pending
   });
