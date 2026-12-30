@@ -16,7 +16,7 @@
 import { describe, it, expect } from "vitest";
 
 import { A2A_ACTIONS, dispatchA2A, a2aOutcome } from "../src/supra/supravia/core/a2aDispatch";
-import { getAgentCard } from "../src/a2a/agent-cards";
+import { getAgentCard } from "../src/supra/supravia/core/agentCards";
 
 const CANNED: Record<string, unknown> = {
   searchKnowledge: {

@@ -41,7 +41,7 @@ import {
   paymentsA2AOutcome,
   type PaymentsA2AExecutor,
 } from "../src/agents/payments/a2aDispatch";
-import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import { AGENT_CARDS, getAgentCard } from "../src/supra/supravia/core/agentCards";
 import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
 import { handleA2A } from "../src/a2a/index";
 import { createPaymentsWorkerExecutor, handlePaymentsA2A } from "../src/agents/payments/workerExecutor";

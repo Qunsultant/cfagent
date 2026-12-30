@@ -599,3 +599,13 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 QA masking fix (#8109): research heartbeat constant now resident in SupraTik core; SupraVia import updated, behaviour unchanged.
 
 SupraWay note #7614: one home per extracted body, Facade barrels, deprecated originals archived with live successors.
+
+## A2A projection way (#9100, 2026-12-30)
+
+Author each operation once; every surface generates from the one
+definition — REST, MCP, OpenAPI/Scalar, SupraReg catalogue, typed
+client, A2A cards/endpoint/auth, DB/Zod, UI, plus security,
+generated tests and docs (suprahub-solution §8.1). A surface with
+no generator yet is completed by extending the one CTO-owned
+pipeline, never by deleting the served surface or hand-copying its
+machinery per family.

@@ -13,7 +13,7 @@ import {
   canonicalProductName,
 } from "../src/data/productCatalogue";
 import type { PriceEntry } from "../src/data/priceCataloguePorts";
-import { AGENT_CARDS } from "../src/a2a/agent-cards";
+import { AGENT_CARDS } from "../src/supra/supravia/core/agentCards";
 import { handleA2A } from "../src/a2a/index";
 
 function entry(

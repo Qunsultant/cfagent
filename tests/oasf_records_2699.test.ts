@@ -20,7 +20,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AGENT_CARDS } from "../src/a2a/agent-cards";
+import { AGENT_CARDS } from "../src/supra/supravia/core/agentCards";
 import { MESH_SURFACES, MESH_TOOL_FAMILIES, mcpCommandOwners } from "../src/agents/registry";
 import { MCP_TOOLS, MCP_SERVER_INFO } from "../src/mcps/openaimp/index";
 import {

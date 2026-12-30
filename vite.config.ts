@@ -79,6 +79,10 @@ export default defineConfig({
         replacement: configPath("./src/supra/supravia/gateway/defineOperation.ts"),
       },
       {
+        find: "@supra/via/a2a-projection",
+        replacement: configPath("./src/supra/supravia/gateway/registerA2aOperations.ts"),
+      },
+      {
         find: "@supra/via/copilot-ports",
         replacement: configPath("./src/supra/supravia/core/copilotPorts.ts"),
       },
@@ -1058,6 +1062,7 @@ export default defineConfig({
       "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
       "@supra/via/path-grammar": configPath("./src/supra/supravia/gateway/pathGrammar.ts"),
       "@supra/via/define-operation": configPath("./src/supra/supravia/gateway/defineOperation.ts"),
+      "@supra/via/a2a-projection": configPath("./src/supra/supravia/gateway/registerA2aOperations.ts"),
       "@supra/via": configPath("./src/supra/supravia/index.ts"),
       "@supra/tap/doors": configPath("./src/supra/supratap/doors/index.ts"),
       "@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts"),

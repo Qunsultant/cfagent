@@ -58,7 +58,7 @@ import {
   TradingPlatformRegistry,
   type ITradingPlatform,
 } from "../src/trading";
-import { AGENT_CARDS } from "../src/a2a/agent-cards";
+import { AGENT_CARDS } from "../src/supra/supravia/core/agentCards";
 import { OPERATION_CATALOG } from "../src/orchestrate";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
