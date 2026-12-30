@@ -21,6 +21,7 @@ export * from "./composition";
 export * from "./hubs";
 export * from "./invhub";
 export { didProofSignatureDisplay, NO_PROOF_SIGNATURE_MESSAGE } from "./core/didProofCard";
+export { safeNumberFormat, safePriceFormat } from "./core/formatters";
 export * from "./data-lifecycle/dataLifecycleApi";
 export {
   nextTableSort,

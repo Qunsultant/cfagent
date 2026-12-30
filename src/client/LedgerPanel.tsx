@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, EmptyState, Flex, PageSection, PageShell, Spinner, TabPanel, Table, Tabs, type TableColumn, type TabOption } from "./components/ui";
-import { safePriceFormat } from "../supra/supraexp/core/formatters";
+import { safePriceFormat } from "@supra/exp";
 import { formatRecordBindingLabel } from "./ActiveBindingBadge";
 import {
   LEDGER_SORT_DEFAULT,

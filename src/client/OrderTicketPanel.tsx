@@ -36,7 +36,7 @@ import { buildTradeLegs, describeTradeLeg } from "./trading/strategyAutobuild";
 import { brokerModeBadge, brokerPresentation } from "../trading/client";
 import { ActiveBindingBadge } from "./ActiveBindingBadge";
 import { AlpacaSignInCard } from "./AlpacaSignInCard";
-import { safeNumberFormat, safePriceFormat } from "../supra/supraexp/core/formatters";
+import { safeNumberFormat, safePriceFormat } from "@supra/exp";
 import {
   ALL_ORDER_TYPES,
   ALL_TIME_IN_FORCE,
