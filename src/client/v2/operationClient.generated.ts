@@ -71,6 +71,18 @@ export function apiDocListReportAssets(
   } as never) as Promise<OperationResult<"api_doc_list_report_assets">>;
 }
 
+/** GET /api/v2/flo/async-jobs — api_flo_async_jobs_catalogue / mcp_flo_async_jobs_catalogue. */
+export function apiFloAsyncJobsCatalogue(
+  init: OperationCallInit<"api_flo_async_jobs_catalogue"> = {},
+  client: OperationApiClient = platformApiClient,
+) {
+  return client.GET("/api/v2/flo/async-jobs", {
+    params: { path: init.params, query: init.query },
+    body: init.body,
+    headers: init.headers,
+  } as never) as Promise<OperationResult<"api_flo_async_jobs_catalogue">>;
+}
+
 /** GET /api/v2/flo/api_flo_get_analyze_job_status — api_flo_get_analyze_job_status / mcp_flo_get_analyze_job_status. */
 export function apiFloGetAnalyzeJobStatus(
   init: OperationCallInit<"api_flo_get_analyze_job_status"> = {},

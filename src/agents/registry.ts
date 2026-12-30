@@ -915,6 +915,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "mcp_flo_get_async_job",
       "mcp_flo_resolve_id",
       "mcp_flo_list_async_jobs",
+      "mcp_flo_async_jobs_catalogue",
       "mcp_flo_get_job_status",
       "mcp_flo_get_job_stage_status",
       "mcp_flo_stock_copilot_stage_control",
