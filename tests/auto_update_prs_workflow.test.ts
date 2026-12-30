@@ -16,10 +16,10 @@ const retiredPath = new URL(
   "../archive/.github/workflows/auto-update-prs-app.yml.deprecated",
   import.meta.url,
 );
-const trustedContent = readFileSync(
-  new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
-  "utf-8",
-);
+// One enrollment mechanism: generated workflow + queue.mjs (#8618).
+const trustedContent =
+  readFileSync(new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
+  readFileSync(new URL("../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
 
 describe("auto-update-prs-app.yml retirement (#7712)", () => {
   it("is renamed to .deprecated so GitHub Actions never runs it", () => {
@@ -53,7 +53,7 @@ describe("auto-update-prs-app.yml retirement (#7712)", () => {
     // Dependabot PRs are never enrolled (config excludedAuthors), and
     // enrollment is label-gated on every path.
     expect(trustedContent).toContain("excludedAuthors");
-    expect(trustedContent).toContain("does not carry $LABEL yet");
+    expect(trustedContent).toContain("unlabelled");
     expect(trustedContent).toContain("isInMergeQueue");
   });
 });
