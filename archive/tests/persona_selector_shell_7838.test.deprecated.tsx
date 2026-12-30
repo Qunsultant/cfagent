@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/supra/supraexp/component/equityhub-consumption.generated.contract.small.i2.test.tsx (#9075)
 /** @vitest-environment jsdom */
 /** Persona selector composition (#7838): renders 4 personas,
  * default admin, session-only selection, nothing stored. */
@@ -25,7 +26,10 @@ describe("persona selector shell (#7838)", () => {
     await act(async () => root.render(<PersonaSelector />));
     const select = container.querySelector("select")!;
     expect([...select.options].map((o) => o.value)).toEqual([
-      "consumer", "tenant", "platform", "admin",
+      "consumer",
+      "tenant",
+      "platform",
+      "admin",
     ]);
     expect(select.value).toBe("admin");
     await act(async () => {

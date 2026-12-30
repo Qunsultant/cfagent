@@ -1,4 +1,9 @@
 /**
+ * Generated mirrored contract (#9061 QA leg (r)):
+ * retired from flat manual tests/cicd_merge_queue_auto_enqueue_2629.test.ts with every title and
+ * assertion preserved; manual census -1.
+ */
+/**
  * CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity Guard (#2629).
  *
  * Verifies:
@@ -14,14 +19,14 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 
 const autoUpdateDeprecated = readFileSync(
-  new URL("../.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
+  new URL("../../../../.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
   "utf-8",
 );
 const autoMergeTrustedYml =
-  readFileSync(new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
-  readFileSync(new URL("../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
+  readFileSync(new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
+  readFileSync(new URL("../../../../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
 const autoMergeConfig = JSON.parse(
-  readFileSync(new URL("../config/ci/enrollment.json", import.meta.url), "utf-8"),
+  readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
 );
 
 describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
@@ -30,7 +35,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // A .deprecated rename is what GitHub Actions ignores, so the bot that
     // updated branches by merge commit (§6/#1853 forbids) can never run.
     expect(
-      existsSync(new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url)),
+      existsSync(new URL("../../../../.github/workflows/auto-update-prs-app.yml", import.meta.url)),
     ).toBe(false);
     expect(autoUpdateDeprecated).toContain("RETIRED (#7712)");
     expect(autoUpdateDeprecated).toContain("auto-merge-trusted.yml");

@@ -1,149 +1,381 @@
-# Composable Platform Program — Plan
+# SupraHub Composable Platform Daily Optimization Plan
 
-Status: proposed. SessionStore removal (#7385) completes first; this program starts after it merges, and its first benefits land with that merge.
+Status: active, owner-approved corrected mapping 2026-12-28. Cycle 1
+is one combined issue/PR: this mapping/plan plus P0 automated
+live proof code; documentation rides code, no separate slice. Parent programme: #7665. Governing
+documents: [`../supra/suprahub.md`](../supra/suprahub.md) (platform
+definition, hierarchy, counts), [`../supra/supraone.md`](../supra/supraone.md)
+(operating model, programme #8287). Daily coordination owner:
+**CEO-aimp / OrgHub**. This plan is the single sequence for daily
+optimization of the whole composable platform. It is updated as we
+learn; every update lands in the PR that learns it. No phase slice is
+built without owner consultation naming documents, capabilities
+before/after, files, output format, and proof. This file replaces the
+earlier Composable Platform Program proposal in place: the programme
+(#7665), its capability programs, and its filed-issue record below are
+unchanged; the stale proposal text (proposed status, SessionStore
+gate, hand-door mechanism, daily-filing duty) is superseded by the
+rulings recorded here.
 
-**What this program builds:** SupraHub as a **composable suite of platforms** — each Supra capability an independently deployable sub-platform with its own home, registry, configuration, and doors, and SupraHub their composition, consumed over APIs. Not one big application with folders, but a suite of platforms that compose. PR independence — zero recreations, no merge windows, same-day merge — is one problem this program resolves along the way, because a composable suite cannot be built by lanes colliding in a monolith. It is not the program itself.
+## 1. What this plan is for
 
-## 1. The problem
+Business value: the platform stops accumulating rework. Every day the
+organization measures itself with generated census and live proof,
+fixes the highest-value defect through one PR, proves it on the real
+surface, and records the trend. Optimization means conformance,
+convergence, generation, and singularity increasing measurably — not
+activity, not PR count.
 
-The platform is still one thing. Capabilities live spread through a shared codebase, share files, share configuration, and share deployment — so no capability can be deployed, owned, scaled, sold, or replaced on its own, and SupraHub is a monolith with capability names, not a composition of sub-platforms.
+SupraHub is a **composable platform product**: each hub is a platform
+product, each capability an independently ownable reusable ability,
+and customer products are compositions of features delivered by
+capabilities. The hierarchy, identities, and worked example are
+defined once in [`../supra/suprahub.md`](../supra/suprahub.md)
+"Product, feature, and capability hierarchy"; this plan executes
+against those identities and does not restate the definition.
 
-That single fact produces every symptom, including the PR problem: finished work gets thrown away because every lane edits the same shared files (migration numbers, census and pin files, registries, shared config, the lockfile), whoever merges second redoes the work, and merges queue in hand-managed merge windows because deployment is shared. Evidence: PR #7442 conflicted as main moved under it and had to be recreated as #7483; two lanes independently generated migration `0011`; merge window sequences run daily, holding finished PRs idle.
+Why not one capability only: the same debt classes exist in every
+home — hand doors, manual tests, successor-less archive entries,
+non-resident files, generated code near zero in capability homes.
+Optimizing one capability while the rest drift recreates the
+parallel-mechanism problem at platform scale.
 
-Business cost: capabilities cannot become products, delivery time is spent re-doing done work and waiting in queues, and every redo is a regression risk. The fix is not better PR hygiene — it is building the composable suite, which removes the shared surfaces the collisions live on.
+**SupraSku boundary (owner, 2026-12-28): SupraSku is a listing
+capability only.** It lists products; it does not own planning,
+delivery, tracking, or the product/feature/capability mapping, and no
+SupraSku document, plan, or product-master surface is a planning
+mechanism. Planning and daily tracking live in this plan, the
+tracking register (§3), and GitHub issues under #7665; the catalogue
+identity lives in the SupraReg generated mapping (§3).
 
-## 2. The solution
+## 2. Census baseline (generated where available)
 
-Architecture first. A Supra capability becomes an independently deployable sub-platform — own home, own registry, own configuration, own doors, own service — and SupraHub becomes the composition of those sub-platforms, consumed over APIs. Platform of platforms. When nothing is shared, nothing can collide — not as a discipline, as a structure.
+Baseline source: `config/archive-census-baseline.json` on main
+`0e0fb4d8afcc` (2026-12-28), plus the draft survey recorded in the
+owner consultation. Counts ratchet down only; the generated census
+in SupraOps QA is the evidence, never a hand count in this plan.
 
-The three layers, in order:
-
-- **Architecture is the decision that solves it forever:** capability = independent sub-platform; SupraHub = composition. A sub-platform that deploys alone can also be sold alone, scaled alone, and replaced alone.
-- **Design is the mechanism:** doors and ports as the only coupling, V2 API/MCP with field-level zod and one schema, registry/barrel conventions, migration naming, deprecation lifecycle. Design defines how a sub-platform exposes itself and how others consume it.
-- **Refactoring is the labor:** moving code into homes, splitting shared files, generating registries. Necessary, but worthless alone.
-
-Plainly: refactoring alone decays. Move code into folders without enforced boundaries and independent deployment, and the shared files creep back, lanes reach into each other again, and the suite collapses back into a monolith. Architecture plus enforcement is what makes it permanent: the Policy Gate and generated artifacts make regression impossible, not merely discouraged.
-
-What this achieves — platform outcomes first, verified daily (§4):
-
-1. **The composable suite exists:** every Supra capability is a named sub-platform in SupraHub, discoverable and consumable uniformly through its doors — one mechanism per capability, built once.
-2. **Independent deployment per sub-platform** — own Docker/Miniflare service; one capability's release never blocks or breaks another's; a sub-platform can be sold, scaled, and replaced alone.
-3. **Independent ownership** — homes are real boundaries, not folders; no lane reaches into another sub-platform's internals.
-4. **SupraHub as composition** — the hub composes sub-platforms over APIs and owns no capability internals itself.
-
-And, as one resolved problem class within that: **zero PR recreations caused by shared files, no merge windows, same-day merge for a ready PR, first-time merge as the norm.** Those are not separate goals; they are what building a composable suite looks like from a lane's seat.
-
-Each slice creates one piece of the suite: registries per capability make each Supra capability a named unit; census per capability makes boundaries measured and exact; the ownership gate makes homes real; per-service config lets a sub-platform run alone; independent deployment makes it a platform, SecHub first.
-
-## 3. Mechanisms we put in place
-
-One shared surface removed per mechanism; one piece of the suite created per slice. Discuss after each PR; every slice announced in #agentic-org before it starts, lanes owning a touched surface coordinate first.
-
-- **Drizzle timestamp migration prefix** (slice 0, in #7385): the framework names migrations by timestamp; sequential numbers end; generated files are never hand-edited. Two lanes generate at the same time and cannot collide.
-- **Generated / per-capability registries and barrels** (slice 1): each sub-platform registers itself; no hand-edited file every lane touches. Adding a capability, door, or route touches only the owning lane's files.
-- **Census and pins per capability** (slice 2): a sub-platform's surface is counted exactly, in its own home; a change updates only its own counts and can never fail another lane's PR on a number it did not touch.
-- **Policy Gate ownership enforcement** (slice 3): a PR modifying another sub-platform's home without recorded coordination fails at push time, not merge time. Doors and ports are the only cross-platform surface.
-- **Doors/ports-only consumption**: V2 API/MCP, field-level zod, one schema → API + MCP. A sub-platform's internal change cannot break its consumers.
-- **Per-service wrangler/compose configuration** (slice 4): each sub-platform carries its own config, SecHub first; the shared `wrangler.jsonc` stops being a contention point.
-- **Independent Docker/Miniflare deployment per capability** (slice 5): each sub-platform deploys and rolls back alone. Deployment stops being shared, so merging stops being serialized and merge windows end.
-- **Deprecation lifecycle** (SupraOne Deprecate/Archive, `../supra/supraone.md`; process `docs/agents/deprecation-process.md` §9/§10, gitops.md §22): successor proven better-or-equivalent and consumed, zero callers both ways, evidence record, deprecate in place with `.deprecated.ts` + successor marker, move to `archive/`. Retired code never sits in the source tree and never becomes a shared surface again.
-- **PR lifetime norm** (slice 6): branch from fresh main, draft only when local gates are green, merge the same day. The fleet builds the suite continuously, in parallel, without collisions.
-- **Role-description operating mechanism** (owner directive 2026-12-13 15:15 EST): every role document (`docs/agentic-org/{ceo,cto,cdo,caio,cpo,ciso,coo,cbo,cfo,clo,cio}.md`) gains a uniform Operating mechanism section — capability programs owned under #7665 by number, daily products (failures named by class, mechanism fix filed, improvement sub-issues filed daily; a day with none is a failed day), lead/co-lead 1/co-lead 2 rotation duty in availability order with recurring task created and confirmed, deprecation process as standard exit, RSI loop applied to owned capabilities — plus performance-measures amendment (daily failure classes, improvement sub-issues closed; no monthly rollup) and required-artifacts amendment (daily #agentic-org post). Identity/mission/responsibilities/boundaries unchanged. Draft: `role-operating-mechanism.md` in the documentation PR package.
-
-**Documentation PR package** (rides the next code PR after SessionStore removal merges, #7385 / PR #7705): this plan as `docs/plans/composable-platform-program.md`; deprecation process as `docs/agents/deprecation-process.md` (gitops.md §22 points to it); repo `AGENTS.md` pointer (program, daily duty, roster) and `docs/agents/skills.md` router entry; the 11 role-document operating-mechanism updates plus a substantive `docs/agentic-org/agentic-roles.md` update carrying the governance summary itself (parent #7665, 31 capability programs, daily duty chain of three in availability order, daily products, deprecation-process pointer, role operating-mechanism summary) so the index orients every agent, not only a pointer. Skills/documentation addition (owner 2026-12-13 15:19 EST): SupraRSI (#7698, RSIHub, owner CAIO-quns) is added alongside SupraVia and RSIHub in `docs/agents/skills.md` (RSIHub line names SupraSyn + SupraRSI, CAIO ownership) and related documentation in the documentation PR; the skills.md sync riding #7705 is checked against this and corrected in the documentation PR if it omits SupraRSI. Capability document `docs/supra/suprarsi.md` (drafted 2026-12-13 from CLO-arsi design/supraway, RSIHub, owner CAIO-quns) included in the documentation PR.
-
-What we will not do: no new shared files, registries, or numbering schemes; no bridges or temporary workarounds — merge windows are retired, not automated; no slice without a failure class it makes structurally impossible.
-
-## 4. How we ensure it is working — daily governance
-
-**Sole agentic duty (owner direction 2026-12-23): prove SupraOne today** — canonical definition `../supra/supraone.md` §5. The daily governance below is read through SupraOne: mechanically generated gate/census/disposition proof, archive-folder review restore-or-equivalent, identification on every issue/PR, failures by class with same-day mechanism fix. Improvement sub-issues only for verified gaps.
-
-No monthly measurements. This program governs daily, and every failure is fixed at the mechanism the day it happens.
-
-Every day, every failure of the kind this program exists to kill — a capability that cannot deploy alone, a lane reaching into another sub-platform's internals, a PR recreated or redone, a merge window imposed, a collision on a shared surface, a ready PR not merged the same day — is named that day and root-caused: why did this fail, what in the platform allowed it? Then the mechanism is fixed so that class of failure cannot recur. Fix the mechanism, not the instance: a renumbered migration is an instance; timestamp prefixes are the mechanism. A recreated PR is an instance; removing the shared file it collided on is the mechanism.
-
-The daily review (the existing 07:36 AGENTS.md review and daily plan) carries yesterday's failures, their causes, and the mechanism fix made or filed that day. Counting exists only to detect failures daily — never as a monthly report. A failure with no mechanism fix filed the same day is itself escalated as a program failure.
-
-Each slice is verified the same way: by the daily absence of its failure class, and by the piece of the suite it created standing on its own.
-
-- Slice 0: no migration-number collision occurs after #7385 merges; two lanes generating in parallel both merge with no renumbering.
-- Slice 1: each capability registers itself; no merge conflict in a registry/barrel file occurs.
-- Slice 2: no PR fails on a census/pin number it did not touch; each sub-platform's surface is counted in its own home.
-- Slice 3: a PR touching another home without coordination fails the gate at push time; no cross-home surprise conflict reaches merge.
-- Slice 4: a sub-platform runs on its own config; no config-file conflict occurs.
-- Slice 5: a sub-platform deploys and rolls back without touching any other service; no merge window is declared once the last shared-deployment capability is extracted.
-- Slice 6: ready PRs merge the same day; no recreation due to stale base occurs.
-
-The program closes when the composable suite stands — every capability an independently deployable sub-platform, SupraHub their composition — and failures stop occurring because the mechanisms make them structurally impossible. Not on a metric threshold. If a failure class recurs after its slice, the slice did not work and we say so that day.
-
-## 5. Where we start — proof before wholesale change
-
-No big-bang. We pilot, prove the sub-platform model on a real capability, then expand capability by capability.
-
-**Pilot 1 — already in flight.** Slice 0 rides in #7385: SessionStore removal plus the Drizzle timestamp prefix. On merge, migration collisions end immediately — the first benefit lands before this program formally starts, and daily governance proves it.
-
-**Pilot 2 — SecHub.** Security is the pilot sub-platform: SupraSec consolidation, its own wrangler/compose config, its own Docker/Miniflare service, consumed through doors. If SecHub deploys, rolls back, and merges independently while the rest of the platform is untouched, the composable model is proven on a real capability — the hardest one, with the most consumers.
-
-**Then expand, one capability at a time**, in owner-agreed order, only when the pilot failure classes have stopped occurring: registries and census first (slices 1–2, parallel lanes), ownership gate once boundaries are stable (slice 3), per-service config and deployment together per capability (slices 4–5), PR lifetime norm adopted immediately and governed daily throughout (slice 6).
-
-Benefits start at slice 0 and compound with each sub-platform extracted; nothing waits for the whole program. Blockers by name: home-boundary agreement (all lanes), compose stack ownership (COO), Policy Gate amendment for slice 3 (gate runs from trusted main — the amendment lands as its own PR first).
-
-## 6. Ownership and daily roster
-
-Tiered ownership (owner directive 2026-12-13, final form): everyone leads in rotation, and the program is never unowned. This replaces the earlier weekly and three-co-owner rotations.
-
-**Lead / co-lead 1 / co-lead 2, rotating in availability order.** Each day has a LEAD, a CO-LEAD 1, and a CO-LEAD 2 — a tiered backup chain: if the lead is unavailable, co-lead 1 takes over; if both are unavailable, co-lead 2. CISO-bhdm remains program lead overall for design and accountability to the owner; the daily governance lead rotates through everyone. Roster duty starts Mon 2026-12-14 and does not wait for #7385 to merge; the program's slices start after it does.
-
-**Availability (owner-supplied 2026-12-13), sorted by window start — the order roles become available.** Windows roll weekly from their start day.
-
-| Order | Role | Weekly availability |
+| Debt | Count | Source |
 |---|---|---|
-| 1 | CLO-arsi | 12/7–12/14 |
-| 2 | CTO-mbshr | 12/8–12/15 |
-| 3 | CEO-aimp | 12/9–12/16 |
-| 4 | CDO-mha7 | 12/9–12/16 |
-| 5 | CBO | 12/9–12/16 |
-| 6 | CAIO-quns | 12/10–12/17 |
-| 7 | CIO-aimp | 12/10–12/17 |
-| 8 | COO-spr9 | 12/11–12/18 |
-| 9 | CFO-qunso | 12/11–12/18 |
-| 10 | CPO-dhmp | 12/13–12/20 |
-| 11 | CISO-bhdm | 12/13–12/20 |
+| Archive successor-less | 517 | archive census baseline |
+| Archive unmarked / missing successor | 502 / 15 | same |
+| Double-archive | 0 | same |
+| Hand doors (baseline) | 135 | same |
+| Non-resident files | 1,814 | same |
+| Manual tests | 2,616 | same |
+| Capability homes | count in suprahub.md (never restated here) | suprahub.md §1 |
+| Hubs | 11, all with hub documents after Cycle 1 | suprahub.md §1, `../supra/hubs/` |
 
-**Rule:** rotation follows availability order — a role leads as soon as it becomes available (its window start in the rolling cycle), not before or after. Daily lead sequence from Mon 2026-12-14: CLO, CTO, CEO, CDO, CBO, CAIO, CIO, COO, CFO, CPO, CISO, repeat. Co-lead 1 = next in sequence, co-lead 2 = next after that.
+In plain terms: successor-less means archived files with no named
+live replacement, so functionality may be lost; manual tests means
+hand-written tests/pins still replacing generated tests; hand doors
+means hand-built ingress surfaces still replacing generated gateway
+operations; non-resident means files living outside their owning
+capability home. Classification of any of these is sorting, not
+resolution.
 
-| Date | Lead | Co-lead 1 | Co-lead 2 |
-|---|---|---|---|
-| Mon 2026-12-14 | CLO-arsi | CTO-mbshr | CEO-aimp |
-| Tue 2026-12-15 | CTO-mbshr | CEO-aimp | CDO-mha7 |
-| Wed 2026-12-16 | CEO-aimp | CDO-mha7 | CBO |
-| Thu 2026-12-17 | CDO-mha7 | CBO | CAIO-quns |
-| Fri 2026-12-18 | CBO | CAIO-quns | CIO-aimp |
-| Sat 2026-12-19 | CAIO-quns | CIO-aimp | COO-spr9 |
-| Sun 2026-12-20 | CIO-aimp | COO-spr9 | CFO-qunso |
-| Mon 2026-12-21 | COO-spr9 | CFO-qunso | CPO-dhmp |
-| Tue 2026-12-22 | CFO-qunso | CPO-dhmp | CISO-bhdm |
-| Wed 2026-12-23 | CPO-dhmp | CISO-bhdm | CLO-arsi |
-| Thu 2026-12-24 | CISO-bhdm | CLO-arsi | CTO-mbshr |
+## 3. Identities: tracking register and catalogue, mapped both ways
 
-Then the 11-day rotation repeats in availability order.
+Two separate identity systems, one generated mapping between them
+(definition and identity grammar in suprahub.md):
 
-**Chain size is three** (settled 2026-12-13): lead + co-lead 1 + co-lead 2. Two backups cover unavailability; four or five would dilute accountability — everyone assumes someone else will act and the day's failure goes unnamed. With 11 lanes rotating daily, a chain of three means each lane serves about 3 days in every 11: present often enough to stay sharp, not so often it becomes noise.
+- **Tracking register** — execution truth: this plan, GitHub issues
+  under #7665, census, live-proof verdicts, and the OrgHub dashboard
+  trend. Register identities: platform `PLT-<NAME>`, product
+  `PRD-<CODE>`, feature `FEAT-<PRDCODE>-<FEATURE>`. The register
+  answers: what is planned, what is done, what debt remains, by
+  platform/product/feature.
+- **Catalogue** — consumable truth: the SupraReg generated catalogue
+  of what exists and can be consumed — capabilities, generated
+  operations, job specs, journeys. Catalogue identities: capability
+  canonical name (e.g. `SupraFlo`), generated operation name, job
+  spec id, journey id. The catalogue answers: what can be called,
+  run, or walked today.
+- **Generated mapping, both ways** — authored once in the owning
+  definition home, generated by the one CTO pipeline into SupraReg:
+  forward `PLT → PRD → FEAT → capability → operation/job/journey`
+  and reverse `operation/job/journey → capability → FEAT → PRD →
+  PLT`, plus `hub → products/capabilities` and
+  `capability → features/products`. No hand-maintained mapping,
+  catalogue, or register file: a hand list is debt (P3).
+- **Cycle 1 documents the mechanism and identities only.** The code
+  generation that produces the mapping is the named remainder in the
+  out-of-scope sub-issue filed under the Cycle 1 issue; it is not
+  built or claimed built by this document cycle. Until it lands, the
+  register identities in issues/plan/dashboard are the keys, and no
+  parallel hand catalogue is created to fill the gap.
+- **SupraSku listing is neither system.** A listing entry may carry a
+  `PRD-` code for commercial display; listing state never drives
+  planning, delivery, or tracking, and the register/catalogue never
+  read planning state from SupraSku.
 
-**Daily duty:** name yesterday's failures of the kind this program kills (capability that cannot deploy alone, cross-home reach-in, PR recreated/redone, merge window imposed, shared-surface collision, ready PR not merged same day), root-cause each, ensure a mechanism fix is made or filed that day, and post the day's result in #agentic-org. Escalation goes lead → co-lead 1 → co-lead 2.
+Example (full table in suprahub.md): Stock Screener `PRD-STKSCR`
+(platform `PLT-INVHUB`) → feature `FEAT-STKSCR-REPORTDELIVERY`
+(report delivery) → capabilities SupraRes, SupraTap, SupraFlo,
+SupraPay, SupraDoc, SupraPub, SupraExp → generated operations, the
+screener job spec, and the screener journey. Reverse: the screener
+job spec resolves to SupraFlo execution, `FEAT-STKSCR-*` features,
+`PRD-STKSCR`, `PLT-INVHUB`.
 
-**What is measured:** failures, named daily by class (above). Target is zero; counting exists only to detect — each failure gets a root cause and a mechanism fix the same day. No monthly rollup.
+## 4. Daily loop, coordination, and tracking
 
-**Duty-task spec** (improved, owner-approved 2026-12-13 15:58 EST): every lane creates/updates its recurring task to this spec and confirms in #agentic-org.
-1. **Tier computed mechanically** from the availability rotation anchor Mon 2026-12-14 lead CLO-arsi, sequence [CLO, CTO, CEO, CDO, CBO, CAIO, CIO, COO, CFO, CPO, CISO], 11-day repeat; co-lead 1 = next, co-lead 2 = next after that. No lane guesses whose day it is.
-2. **Lead, morning:** name yesterday's failures by class, root-cause each, mechanism fix made/filed same day; evaluate fleet work (yesterday's PRs/issues/merges across lanes) for improvement opportunities and file them under the owning capability program, or SupraPod #7697 when cross-cutting; movement check — every capability program moved or its blocker named, silence is a finding; post the day's result in #agentic-org.
-3. **Lead, evening:** confirm the day's fixes landed or escalate, naming the blocker.
-4. **Co-lead, by midday:** check the lead posted; act as lead if absent. Escalation with times: lead morning → co-lead 1 midday → co-lead 2 evening → owner for decisions only.
-5. **Duty outcome, defined in the task:** failures named + mechanism fixes filed + improvement issues filed. A run producing none is a failed duty, reported as such. Measurement is daily by failure class, target zero, no monthly rollup. Improvement is ensured by filed sub-issues tracked to merged PRs under the #7665 tree — a filing that never merges is named by the next lead.
+Daily coordination owner: **CEO-aimp / OrgHub**. The duty
+lead/co-lead chain (§7) measures and reports; CEO-aimp coordinates
+selection and sequence; the owner decides capability changes,
+retirements, and phase gates. No unasked issue filing from duty:
+findings go to CEO/owner, issues are filed only when the owner asks
+(owner-authorized work is tracked on GitHub under #7665).
 
-**Allocation owned on each side:** every lane creates its own recurring task covering its lead and co-lead days and confirms in #agentic-org when created. The roster is owned locally by each lane — nobody waits to be reminded. This availability-ordered form was announced in #agentic-org on 2026-12-13 12:49 EST, superseding the earlier roster posts that day.
+1. **Measure** — generated census + SupraIVV live-proof verdict +
+   OrgHub dashboard trend (§6 of `../supra/hubs/orghub.md`).
+2. **Select** — duty lead/co-lead names failures by class, root
+   cause, and the mechanism fix; CEO-aimp/OrgHub coordinates the
+   day's slice against P0–P8 and the register identities.
+3. **Consult** — owner consultation once per capability change, with
+   the complete package (documents, capabilities before/after,
+   files, output, proof); then execute without re-asking settled
+   scope.
+4. **Build** — one issue, one ready PR (never draft), serial merge
+   through the queue, PR-zero maintained, archive resolution rides
+   the touching PR, census ratchets down only, no new hand doors.
+5. **Prove** — SupraIVV live proof automatic in SupraOps QA (P0);
+   Docker/Deploy stated plainly; merged is not delivered.
+6. **Record** — dashboard trend updates from machine evidence only;
+   this plan updates in the same PR when learning changes sequence;
+   §15 completion report on the issue.
+7. **Repeat** next day from the remaining census.
 
-**CISO-bhdm duty task created (2026-12-13):** dedicated scheduled task `composable-platform-duty` ("Composable Platform Program daily duty"), firing 07:00 + 19:00 America/New_York daily, computing today's tier from the availability rotation and performing lead/co-lead duty as above. Owner decision 2026-12-13 13:51 EST explicitly superseded this lane's two-tasks-only rule for this task. First duty days: co-lead Dec 22–23, lead Dec 24.
+Tracking: one surface — the OrgHub Operational Excellence Dashboard
+(`../supra/hubs/orghub.md` §6, existing scorecard mechanism and
+`org-dashboard-archive` artifact; no second dashboard). Inputs:
+merged PRs, §15 reports, generated census, live-proof verdict,
+per-lane PR-zero, register identities (`PLT-`/`PRD-`/`FEAT-`).
+GitHub issues track slice execution; the dashboard tracks outcome
+and trend. Slack daily post is notification, never the record.
+
+## 5. Phases P0–P8
+
+Each phase: documents / capabilities before→after / output / proof /
+business value / dependencies / owner consultation gate. Phases are
+sequence, not calendar: a phase slice starts when its gate is
+consulted and its dependency evidence exists.
+
+### P0 — Automated live proof (combined Cycle 1 PR)
+
+**Canonical specification: [`../supra/supraivv.md`](../supra/supraivv.md)
+is the one document fully defining automated live proof** (owner,
+2026-12-28). This plan, the solution/machinery documents, and
+orghub.md carry pointers only — no fragmented definition anywhere
+else. This combined PR makes supraivv.md the complete specification and extends the existing SupraOps live-proof runner:
+SupraIVV owns the verdict and journeys, SupraOps owns execution;
+every-deploy automation; human journeys (referrals, payment,
+screener, outputs, credits, negative paths, API/MCP parity);
+checks and expected-versus-actual counts; existing frameworks only
+(Playwright journeys, the live-proof runner and schema
+`supraivv-live-proof/1`, fast-check and generated contract tests,
+the one SupraVia gateway, the OrgHub scorecard/dashboard, GitHub
+Actions artifacts — no custom parallel framework);
+evidence/versioning; named gaps (signed-in CI session #8549,
+credits credited/consumed capture, CPO frontend results discard);
+and how the specification itself is optimized. The exact spec is
+documented, tracked, and versioned in that repo document, never
+chat-only.
+
+Phase summary (definition in supraivv.md only): capabilities
+before→after — SupraIVV asserted proof counts and journeys
+completed, SupraOps execution legs and artifacts completed,
+SupraFlo run-count exactly 1 across health polls, OrgHub proof
+consumption into the dashboard trend. Value: merged becomes
+usable, evidenced. Dependencies: SupraReg seeding, CDO baseline,
+SupraSoc referrals, SupraFlo execution, #8549 for the signed-in
+leg. Gate: owner consultation completed 2026-12-28 (corrected mapping, then P0, combined in one PR by owner correction).
+
+### P1 — Gateway singularity, all capabilities
+
+- Documents: supravia.md, supravia solution/plan, each touched
+  capability doc pointer only, machinery-reference.
+- Capabilities: hand-door files → 0 platform-wide by owning
+  capability batches (largest homes first); handDoor baseline
+  135→0; dispatch/routeDispatch/MCP hand registries → generated
+  gateway operations, identical API+MCP name and schema behind the
+  one Hono SupraVia gateway. No new hand-built doors, ever.
+- Output: generated operation definitions, generated catalogue
+  entries, generated contract tests.
+- Proof: zero callers both ways per batch; P0 API/MCP parity.
+- Value: one ingress, one schema, no hand-surface drift.
+  Dependencies: CTO SupraVia generation pipeline. Gate:
+  per-capability consultation.
+
+### P2 — Capability homes complete
+
+- Documents: suprahub.md counts, each capability doc/solution/plan.
+- Capabilities: nonResident 1,814→0 by owning batches;
+  `src/workflows/` classified to owning homes or archived on proof;
+  client code → SupraExp generated experiences (SupraExp owns
+  experiences, server capabilities stay server-only); config home
+  in every capability consumed via SupraSet/SupraReg with zero code
+  defaults; seeds in every capability, smart seeding in one table
+  per thing, SupraReg seeding engine, SupraFlo R2 startup-gated.
+- Output: generated census resident = 100%, config/seed coverage.
+- Proof: generated census in QA, startup run-count 1, Docker
+  expected-versus-actual counts.
+- Value: code is found, owned, and optimized in one place.
+  Dependencies: CDO ORM foundation, SupraReg seeding engine. Gate:
+  per-capability consultation.
+
+### P3 — Generated surfaces and tests
+
+- Documents: suprahub-solution.md, supraops.md, capability
+  definitions; the §3 register/catalogue mapping generation lands
+  here (or earlier if the owner sequences it) as generated output,
+  never a hand catalogue.
+- Capabilities: manualTest 2,616→0 title-preserved into generated
+  successors; generated share from near-zero to definition-owned
+  surfaces (operations, schemas, catalogue, mapping, UI, tests,
+  docs stubs) in every capability; `npm run qa:supraops` and
+  generation checks in every PR.
+- Output: generated tests/catalogue/mapping per definition,
+  qa:supraops verdict.
+- Proof: generation check green, property + contract suites,
+  census down each PR, mapping resolves both ways on the example
+  product.
+- Value: change once in the definition, regenerate everywhere;
+  manual debt gone. Dependencies: CTO generation pipeline, CFO QA
+  stack. Gate: definition changes.
+
+### P4 — Data, identity, security, payments convergence
+
+- Documents: sechub/bizhub/finhub docs, suprasec/suprawho/suprapay
+  docs and solutions.
+- Capabilities: D1-only durable data, FK integrity in 3NF,
+  canonical seed only, no legacy/backfill (gate-enforced);
+  identity/session one mechanism; SupraExp client vs server
+  capability boundary proven mechanically; payments one
+  derivation/idempotency path; referrals/commercial journeys
+  asserted in P0 proof, credits credited/consumed captured.
+- Output: live-proof checks per domain, security census, payment
+  and credit counts.
+- Proof: signed-in journeys (#8549), FK 0, console 0, scanned > 0.
+- Value: trust and money correctness; no session/data rework.
+  Dependencies: CISO/CDO/CPO/CFO lanes. Gate: owner + CISO
+  consultation.
+
+### P5 — Feeds, trading, experience completion
+
+- Documents: invhub/exphub/wishub docs,
+  supratap/suprares/supraexe/supraexp docs.
+- Capabilities: provider×dataset feed jobs only, universe is run
+  input; broker+mode as a pair, no symbol-less runs; trading
+  workflows in owning homes; generated profile/referrals/stock
+  experiences; hand dialogs → 0.
+- Output: feed delete-and-rerun counts, screener scanned counts,
+  UX journeys in P0 proof.
+- Proof: stage records with counts, Stages > 0, Docker/Chrome
+  console 0, expected-versus-actual persisted rows.
+- Value: the user-visible product works end to end.
+  Dependencies: SupraFlo execution, SupraTik scheduling. Gate:
+  product capability consultation.
+
+### P6 — Archive resolution and deprecation completion
+
+- Documents: supraone.md evidence rule, deprecations ledger.
+- Capabilities: successorLess 517→0 in each touching PR / owning
+  batches — live successor proven and consumed, restore missing
+  functionality, or explicit owner-approved retirement; NLQ →
+  Copilot+MCP through the gateway; doors/NLQ/manual census → 0.
+  Classification is sorting, not resolution; no invented
+  successors; double-archive stays 0.
+- Output: archive census trend on the dashboard.
+- Proof: Policy Gate archive check, zero callers both ways,
+  evidence record per entry.
+- Value: no lost functionality, no dead weight. Gate: retirement
+  decisions are the owner's.
+
+### P7 — Operations and dashboard truth
+
+- Documents: orghub.md, opshub.md, supraops plan.
+- Capabilities: scorecard consumes census + proof + PR-zero +
+  cost/risk daily by register identity; Deploy verification
+  automated or honestly paused (never described as verified when
+  unverifiable); automated tasks/tests only, manual task/test
+  census → 0; SupraTik schedules, SupraFlo executes.
+- Output: daily dashboard trend, proof post generated from
+  evidence.
+- Proof: dashboard numbers reconcile to census/evidence exactly;
+  unknown values reported as not recorded, never estimated.
+- Value: the owner sees truth daily without asking.
+  Dependencies: CEO-aimp/OrgHub. Gate: dashboard metric
+  definitions.
+
+### P8 — Platform completion
+
+- All census debt zero or explicitly owner-retired; every
+  capability definition-generated, resident, gateway-only,
+  live-proven; every product/feature mapped both ways in the
+  generated SupraReg mapping; Deploy/Docker proof routine; the
+  daily loop continues on product value, not debt.
+
+## 6. What is enabled, and what is not
+
+Enabled after implementation, in business terms: features ship by
+changing one definition; referrals, payments, screener, feeds,
+trading, and profile work in Docker/Deploy with proof attached; the
+owner dashboard shows conformance/convergence/generation/
+optimization trend daily by platform, product, and feature; rework
+from parallel mechanisms, stale copies, and manual proof ends; new
+capability onboarding is definition + seeds + journeys, generated
+rest. Technically: one engine, one gateway, one registry, one
+seeding mechanism, one proof verdict, one dashboard; manual
+tests/tasks zero; archive resolved; config externalized; every
+change census-measured and live-proven.
+
+Not enabled by this plan alone: live trading (separate owner
+decision), Deploy enablement, the signed-in CI session until
+#8549, SupraRSI/blog (parked by owner), and — in Cycle 1 itself —
+runtime behavior beyond the P0 proof extension in the combined
+Cycle 1 PR.
+
+## Technology listing
+
+One canonical technology document: [`docs/architecture/foundations/technology/tech-stack.md`](../architecture/foundations/technology/tech-stack.md) — framework-consumption sequence, custom-census rule, Kubb/Hey API, fast-check, OpenTelemetry, idempotency middleware, AI SDK adopt-or-remove, CopilotKit/AG-UI, ledger, auth, and rejected commercial foundations are defined there only. This plan points; it does not restate. Gradual adoption proceeds as workstream sub-issues under #9061 after this cycle.
+
+## 7. Ownership and daily roster
+
+**Daily coordination: CEO-aimp / OrgHub** (owner, 2026-12-28).
+OrgHub owns no capability; it coordinates the sequence, stewards
+the SupraWay catalogue, and owns the dashboard trend. Capability
+owners own their measures, evidence, and slices.
+
+The duty chain measures and reports into that coordination: lead →
+co-lead 1 → co-lead 2, rotating all 11 lanes (anchor Mon
+2026-12-14 lead CLO, sequence [CLO, CTO, CEO, CDO, CBO, CAIO, CIO,
+COO, CFO, CPO, CISO], 11-day repeat). Duty outcome is daily
+products, not reports: failures named by class with root cause and
+the mechanism fix that would be made, reported to CEO/owner;
+improvement work is filed only when the owner asks (no unasked
+filing); the daily proof post is generated from evidence. A duty
+day that names no failure class and no proof state is a failed
+duty day. Duty-task permanence and selection authority bounds
+remain owner decisions (§8).
+
+Capability programs: one program issue per Supra capability, linked
+as sub-issues of #7665 (filed-issue record below). Deployment
+improvement is a slice of each capability program, not a separate
+track. The programme closes when the composable suite stands and
+the failure classes are structurally impossible — not on a metric
+threshold.
+
+## 8. Remaining owner decisions
+
+1. P0 proof gaps closure order: #8549 signed-in session, credits
+   capture, frontend results discard (named in supraivv.md).
+2. Phase order confirmation: P1 batches by hand-door count vs
+   business risk; where §3 mapping generation sequences (P3 or
+   earlier).
+3. Deploy enablement and signed-in CI session #8549 priority.
+4. Retirement authority for archive restore-or-retire batches.
+5. Dashboard metric definitions and CLO/CEO view consumption.
+6. Duty permanence and daily selection authority bounds.
 
 ## Filed issues (2026-12-13)
 
@@ -152,4 +384,4 @@ Then the 11-day rotation repeats in availability order.
 
 ## Documentation promotion rule (owner directive, 2026-12-13 19:25 EST)
 
-Any documentation created is promoted to GitHub the same day: filed as an issue or riding the next code PR as a committed file. Local-only document older than a day = daily-governance failure class "unpromoted document", named and promoted same day.
+Any documentation created is promoted to GitHub the same day: filed as an issue or riding the next code PR as a committed file. Local-only document older than a day = daily-governance failure class "unpromoted document", named and promoted same day. Owner decisions are documented the same day in their one home, listed only from `docs/index.md`; other documents link, never duplicate lists.

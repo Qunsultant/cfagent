@@ -19,12 +19,13 @@ import {
 const ROOT = join(__dirname, "../../../..");
 
 describe("journeys + docker proof (#8800)", () => {
-  it("discovers equityhub + all-surfaces classified i3, filename=id", () => {
+  it("discovers equityhub + all-surfaces + referrals classified i3, filename=id", () => {
     const { journeys, failures } = discoverJourneys(ROOT);
     expect(failures).toEqual([]);
     expect(journeys.map((j: { id: string }) => j.id)).toEqual([
       "all-surfaces",
       "equityhub",
+      "referrals",
     ]);
   });
   it("duplicate/missing/unclassified fail closed coded", () => {

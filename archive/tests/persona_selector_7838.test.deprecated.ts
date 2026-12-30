@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/supra/supraexp/component/persona-composition.generated.contract.small.i2.test.ts (#9075)
 // @vitest-environment node
 /**
  * #7838 persona selector: compositions filter nav/Ctrl+K, direct

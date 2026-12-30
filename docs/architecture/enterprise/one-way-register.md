@@ -26,6 +26,8 @@ capability, folder, route, primitive, or door file that exists unregistered fail
 | SupraSyn | extension | RSIHub | src/supra/suprasyn |
 | SupraIVV | extension | GRCHub | src/supra/supraivv |
 | SupraSrv | unclassified | OpsHub | src/supra/suprasrv |
+| SupraOps | unclassified | TekHub | src/supra/supraops |
+| SupraKit | unclassified | TekHub | not-yet-homed |
 | SupraRSI | extension | RSIHub | src/supra/suprarsi |
 | SupraExe | extension | OpsHub | src/supra/supraexe |
 | SupraCap | extension | InvHub | src/supra/supracap |
@@ -68,7 +70,7 @@ without a recorded disposition in the same PR. Clear entries are zero-tolerance.
 | OW-09 | Toast (transient feedback) | SupraExp | `src/client/components/ui/Toast.tsx (ToastProvider + useToast)` | clear |
 | OW-10 | Notice (persistent feedback) | SupraExp | `src/client/components/ui/Notice.tsx` | live-duplicate |
 | OW-11 | Modal / dialog | SupraExp | `src/client/components/ui/Modal.tsx (ConfirmModal built on it)` | clear |
-| OW-12 | Table sort (state + header) | SupraExp | `src/client/tableSort.ts` | live-duplicate |
+| OW-12 | Table sort (state + header) | SupraExp | `src/supra/supraexp/core/tableSort.ts` | live-duplicate |
 | OW-13 | Table scroll frame | SupraExp | `.ui-scroll-frame` | live-duplicate |
 | OW-14 | Session store | SupraSec | `D1 iaaa_sessions via d1SessionAdapter.ts` | clear |
 | OW-15 | Run ledger vs outcome audit | SupraRec | `Run records = SupraRec ledger; outcomes = mas_events sink` | candidate |

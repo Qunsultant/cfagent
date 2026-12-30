@@ -542,8 +542,7 @@ menus/tabs/sub-menus/Ctrl+K entries:
 
 Role profile resolves server-side (`GET /api/platform/nav-availability`:
 platform-admin / tenant-admin / paid / non-paid, `platformContextStore`);
-`src/client/persona.ts` maps it to the profile ceiling. Header selector
-previews narrower at/below the ceiling only, session-only, nothing stored.
+`src/client/persona.ts` maps it to the profile. No persona selector: persona derives from sign-in role, nothing stored, logout/Ctrl+K/user/menus remain.
 
 Every surface declares its minimum `audience` once in the registry
 (`nav-config.json`: routes, sub-menus, synthetic items, deep-link
@@ -879,7 +878,7 @@ duplicate baselines, and missing doors (service, MCP) are explicit.
 Design record: `docs/architecture/solution/supraexp-solution.md`;
 way: supraexp-SW-5.
 
-## Ctrl+K all surfaces + persona selector (#7947/#7838, 2026-12-21)
+## Ctrl+K all surfaces + role-derived persona
 
 Ctrl+K contains EVERY surface: top-level nav routes + synthetic
 items, every sub-menu item (all parents, sub-tabs included), and
@@ -944,3 +943,5 @@ EquityHub definition (#8823): one authored definition at `src/supra/supraexp/hub
 Unique URLs generated platform-wide from nav-config one definition; census scripts/ci/unique-url-census.mjs duplicateCanonical=0 (#8823).
 
 - EquityHub screener consumption: the Fluent screener is a generated-client consumer — Run and history go through `apiScreenerScreenRun`/`apiScreenerHistoryList`, the run form derives from the published OpenAPI definition, and no hand-written screener client remains in the live SupraExp tree.
+
+Screener v2 renders full evaluated result through one ScreenerResultsView: every symbol ranked/scored with signal/indicators/factor grades/technicals, matched flagged candidates, counts from same result, recent-run opens full result.

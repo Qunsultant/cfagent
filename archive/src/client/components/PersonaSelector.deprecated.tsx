@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/client/persona.ts (role-derived, no selector) (#9075)
 /**
  * Header persona profile (#7838): persona is driven by the
  * caller's roles (platform-admin -> admin full, tenant-admin ->
@@ -7,7 +8,13 @@
  * nav, sub-menus, Ctrl+K and the URL guard filter from it.
  */
 import { Select } from "./ui";
-import { PERSONA_KEYS, personaAtOrBelowCeiling, usePersona, usePersonaCeiling, type PersonaKey } from "../persona";
+import {
+  PERSONA_KEYS,
+  personaAtOrBelowCeiling,
+  usePersona,
+  usePersonaCeiling,
+  type PersonaKey,
+} from "../persona";
 
 const LABELS: Record<string, string> = {
   consumer: "Consumer",

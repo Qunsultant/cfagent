@@ -11,6 +11,161 @@ The one record of what this platform is built on, organized by architectural tie
 - **Corrections applied (override stale doc text):** Grafana Cloud is USED in production (LGTM stack); Cloudflare Analytics Engine is OFF for performance data (owner direction 2026-11-25: Grafana only); Vectorize (`VECTOR_MEMORY`) is USED; `drizzle-zod` is DECIDED not used; Workers KV was REPLACED, first by SessionStore and then by D1 (#7385 deleted SessionStore; not used); AI Gateway, Hyperdrive, Workers Cache API are recommendations, not used. `package.json` lists only npm packages (43 dependencies + 18 devDependencies); it does not list platform services (wrangler.jsonc bindings), the runtime/toolchain, hosted services, or external APIs — those are verified from `wrangler.jsonc`, config, and the docs.
 - **Cross-references:** a technology that spans tiers is listed in full under its primary tier and cross-referenced (one line) from the other tier. The matrix has exactly one row per technology.
 
+## Technology listing — owner upload 2026-12-29 (version 1.0.0)
+
+### Document control
+
+| Field | Value |
+|---|---|
+| Version | 1.0.0 |
+| Date | 2026-12-29 |
+| Owner | CTO-mbshr |
+| Source artifact | `technology-listing.pdf` — owner upload 2026-12-29, sha256 `54b1bc4f4eb056660c160bdbcffe60eca1227d209c8b3b20cedd7a15ca234154`; full contents merged below. Binary PDF itself pending upload: GitHub connector snapshot push is UTF-8 only and rejected the PDF, direct git push has no credentials in this environment — add the byte-identical PDF beside this document via web UI to close #9083 acceptance |
+| Home | This document, the one technology listing; no duplicate listing |
+| Issue | #9083, sub-issue of #7365; SupraKit related #8883 |
+| Versioning | Semantic Versioning; every change increments version and adds a changelog row below |
+
+### 1. Purpose and principles
+
+1.1 Categorized listing of technologies, frameworks, standards, and management
+models discussed, with purpose and status: In use, Candidate, Commercial,
+Not chosen, Restricted (source PDF §1), mapped to this document's status
+vocabulary (Used / Decided / Proposed / Rejected / Not used / Unverified).
+
+1.2 Principles: open source for foundations; **free and open-source
+technologies only — commercial options are listed explicitly and rejected on
+cost, never adopted as foundations**; one mechanism per function; latest
+best-of-breed subject to ecosystem compatibility; deterministic separated
+from agentic; agents via MCP protocol only; API via one gateway; custom code
+only where no framework covers the full requirement. Selection goal:
+best in class — latest/greatest, fastest performance, secure, easy to use —
+with evaluated alternatives and evidence before adoption is claimed.
+
+1.3 **SupraKit reference.** SupraKit (proposed internal SDK standardizing
+definition/generation, #8883, unpublished) must consult this listing for
+relevant technologies for **building, consuming, maintaining, and
+commercializing** SupraKit: creator/generator/validator/operator/consumer
+surfaces, bindings, SDK generation, agentic UI, quality/delivery, and
+management/measurement models. SupraKit documents point here; they do not
+restate a second technology list. Commercial SDK generators below are
+rejected on cost for SupraKit foundations.
+
+### 2. Financial ledger and payments
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| TigerBeetle | Financial-transactions database, deterministic idempotent transfers, fixed schema | Proposed — leading candidate, FOSS |
+| Formance Ledger | Programmable ledger on PostgreSQL, customizable posting rules | Proposed — candidate, FOSS |
+| Numscript | Formance proprietary posting language, not an international standard | Proposed only with Formance; proprietary-language risk named |
+| Blnk | Inflight/scheduled, monitors, reconciliation | Proposed — candidate, simpler/younger, FOSS |
+| Mojaloop | Payments switch, not a ledger | Rejected — not chosen, outdated |
+
+One ledger only: TigerBeetle for correctness/throughput/idempotency;
+Formance for customization. Decision open (§11.1), not decided here.
+
+### 3. Languages and runtimes
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| Zig | Systems language, TigerBeetle implementation | Proposed with TigerBeetle, FOSS |
+| C / C++ / C# | Comparison only | Not used |
+| Go | Formance/Blnk implementation | Proposed with those candidates, FOSS |
+| TypeScript 5.9.3 | Platform language, one compiler | Used |
+| Node.js 26 | Runtime in Docker | Used |
+| Docker / docker-compose | Local runtime, Docker only | Used |
+
+### 4. API gateway and web frameworks
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| Hono 4.13.27 | Gateway, Web-standards, small, fast cold start, edge-suited, scales beyond edge | Used, FOSS |
+| @hono/mcp | MCP in gateway; holds Hono 5 | Used, FOSS |
+| @hono/zod-openapi 1.6.4 | Zod generates OpenAPI | Used, FOSS |
+| Fastify | High-throughput Node | Proposed — candidate, FOSS |
+| NestJS | Full-suite opinionated | Rejected — not chosen |
+| OpenAPI | API specification | Used, open standard |
+| Idempotency-Key | Stored-result replay in SupraVia middleware | Decided — required, not consistently implemented, not provided by Hono |
+
+Generated routes make a framework change a medium generator-adapter change.
+
+### 5. Schema, validation, and data
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| Zod | One schema per operation | Used, FOSS |
+| Drizzle ORM | Schema, generate-only migrations | Used, FOSS |
+| Cloudflare Workers | Edge runtime | Used — platform service, portability mapping below |
+| Cloudflare D1 | Authoritative deterministic store, no DO-to-D1 data migration | Used — platform service |
+| Cloudflare R2 | Object storage, SupraFlo R2 modes | Used — platform service |
+| Cloudflare Durable Objects | Agentic/reasoning only | Used, Restricted — deterministic work exits DO |
+| Cloudflare Agents SDK | Agent runtime | Used, FOSS kit |
+| SQLite | D1/DO foundation | Used, FOSS |
+
+### 6. SDK and code generation
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| Custom operations generator | Definition+Zod generates API/MCP/OpenAPI/client/SupraReg/tests/catalogue | Used — no external generator covers the full definition-to-surfaces mechanism |
+| SupraKit | Internal SDK standardizing definition/generation | Proposed, unpublished (#8883) |
+| Fern | SDK generator | **Rejected — commercial, no longer open source; rejected on cost** |
+| Speakeasy | SDK/MCP, AI control plane, identity, security | **Rejected — commercial; rejected on cost** |
+| Stainless | SDK generator | **Rejected — commercial; rejected on cost** |
+| OpenAPI Generator | Spec-based generation | Proposed — FOSS candidate, client slice only |
+| Kubb | TypeScript-first OpenAPI generation | Proposed — FOSS candidate |
+| Hey API | TypeScript client generation | Proposed — FOSS candidate |
+| openapi-typescript | Client type generation | Not used — installed but retired |
+| openapi-fetch 0.17.0 | Typed client runtime | Used, FOSS |
+
+### 7. Agentic, MCP, Copilot, and models
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| MCP | Agent consumption over protocol only, built-in MCP client | Used, open protocol |
+| CopilotKit | Agent-native React UI, human-in-the-loop | Proposed — FOSS candidate, not evaluated; commercial cloud rejected on cost |
+| Vercel AI SDK | Streaming, tool calling, structured output | Proposed — FOSS candidate |
+| LiteLLM | Model router, one configurable port | Decided — intended, FOSS |
+| Ollama | Local model provider behind configurable port | Proposed — FOSS provider option |
+| OpenAI | Model provider behind configurable port | Provider option only, never hard-route, never a foundation |
+| Cloudflare Workers AI | Model provider behind configurable port | Provider option only, never hard-route |
+
+### 8. UI, API exploration, and build
+
+| Technology | Purpose | Disposition |
+|---|---|---|
+| Fluent UI | SupraExp, UI generated from Zod | Used, FOSS |
+| Scalar | API exploration | Used, FOSS |
+| Vite | Client build | Used, FOSS |
+| React | UI layer | Used, FOSS |
+
+### 9. Test, quality, and delivery
+
+| Technology | Disposition |
+|---|---|
+| Vitest, Playwright, Prettier | Used, FOSS |
+| CodeQL, GitHub Actions, Dependabot, GitHub.dev, Slack | Used — hosted tooling, not platform foundations |
+| Codespaces | Rejected — not chosen |
+
+### 10. Management and measurement models
+
+COBIT; Balanced Scorecard; McKinsey/BCG/Deloitte; EFQM/Baldrige/Shingo;
+CMMI; ISO/TOGAF; ITIL; OKR/KGI/KPI/KRI/CSF; SLI/SLO/SLA; DORA. Models over
+one measures registry, not technologies; commercial consultancy frameworks
+are reference models only, never adopted as paid foundations.
+
+### 11. Decisions required (open, not decided here)
+
+1. Ledger: TigerBeetle or Formance, one only.
+2. Idempotency-Key once in SupraVia.
+3. Retain custom generator; Kubb/Hey API client slice only; publish SupraKit.
+4. Evaluate CopilotKit/Vercel AI SDK before adoption.
+5. Fern/Speakeasy/Stainless excluded as foundations — rejected on cost.
+
+### 12. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.0 | 2026-12-29 | Owner-uploaded technology-listing.pdf (3 pages, 11 sections, sha256 recorded above) merged additively into this one home (#9083); commercial options listed rejected on cost; SupraKit reference §1.3. |
+
 ## Portability (ADR — to be filed)
 
 The stack must run on Docker Compose locally before it can deploy on Cloudflare, and it must be portable across GCP, AWS, and Azure, with no dependency on Cloudflare at all except its FOSS kits (Agents SDK, ThinkAgents/Think, workerd, wrangler/miniflare). The governing ADR is to be filed (no ADR number assigned yet); it is carried by issues #7433 (Local Docker Compose deployment), #7434 (Multi-cloud runtime portability architecture), #7440 (Multi-cloud deployment manifests and runtime parity), and #5277 (J-stack portability). The "Cloudflare to FOSS mapping (portability)" section below is the per-service plan for that portability: every Cloudflare service has a named FOSS equivalent, or an honest "no FOSS equivalent named yet". A draft of the ADR is prepared alongside this inventory and is filed separately once numbered.
@@ -892,3 +1047,22 @@ Every technology in play, and every alternative considered for the same capabili
 - **Cloudflare is a target, not the design.** Think, Vectorize, D1, AI Search, Queues, Cron Triggers, Workers, and AI Gateway rows are adapters for the Cloudflare deployment target. The portable primary in each capability is the `Select` row.
 - **Deterministic core stays deterministic.** SupraFlo is the only workflow engine and SupraTik the only scheduler. Agent runtimes (ADK, Think) are called by SupraFlo for agent stages; they do not orchestrate deterministic flow.
 - **Playwright correction.** Playwright is `Used` (`@playwright/test`, `test:e2e`), mapped to SupraAud/testing and SupraRSI browser tooling — not merely Proposed.
+
+## Technology listing — framework consumption, decisions, evaluations (owner, 2026-12-28)
+
+This is the one canonical technology document: inventory, framework-consumption sequence, decisions, and evaluations live here only; plans and decision records point here and never restate the definition. Every technology maps hub -> capability, one installed per capability, duplicates are owner decisions. Documentation decisioning is upfront, adoption is gradual: each item is Select, Evaluate, or Reject below, sequenced, with a workstream sub-issue under #9061 filed before any adoption slice. No adoption code beyond P0 existing frameworks lands in PR #9066; nothing unapproved is installed.
+
+Framework-consumption sequence, in order, each step consuming the framework before any custom mechanism is considered: (1) generated definitions and the one CTO generation pipeline; (2) one SupraVia Hono middleware gateway generating API+MCP from definitions; (3) generated client from the gateway contract; (4) generated fast-check property and contract tests in SupraOps QA; (5) OpenTelemetry instrumentation through the existing OTLP pipeline; (6) Playwright journeys and the SupraIVV live proof; (7) scorecard/dashboard evidence. Custom census: the generated census (archive, doors, residency, manual tests) is the measurement; no manual census, and custom code that duplicates a framework capability is a deprecation candidate in the daily loop, classified by owning capability.
+
+| Technology | State | Owning capability | Dependency / next step |
+|---|---|---|---|
+| Client generator: Kubb vs Hey API | Evaluate (select one after evaluation) | SupraVia (contract), SupraExp (consumption) | Depends on gateway OpenAPI generated from definitions; evaluate both against the generated contract, one winner, no hand-written client; remainder until owner decides |
+| fast-check | Select — adopted, in generation routine | SupraOps | Generated property tests every PR (`npm run qa:supraops`); manual pins retire on proof |
+| OpenTelemetry | Select — used; `@hono/otel` decided 2026-12-08 (#7396), not installed | SupraOps | Existing OTLP pipeline; gateway spans land with SupraVia middleware, no second telemetry SDK |
+| Idempotency middleware | Evaluate | SupraVia | One gateway middleware concern (with validation, tenant/broker checks, limits, audit); evaluate existing Hono ecosystem middleware before custom code; remainder until decided |
+| Vercel AI SDK (`ai`, `@ai-sdk/react`) | Evaluate — select (adopt) or reject (remove), decision owed | SupraRSI (agent tools), SupraExp (client) | Currently used; decide adopt fully behind the agent seam or remove in favour of the gateway/MCP path; no parallel chat stack either way |
+| CopilotKit / AG-UI | Evaluate (#3082 survey) | SupraExp | Agent-to-UI transport evaluation against Copilot+MCP through the gateway; remainder until decided |
+| Ledger (credits/money) | Evaluate | SupraPay / SupraRev (FinHub) | Deterministic money/credits; evaluate existing ledger libraries vs D1 double-entry on the ORM foundation; credits capture gap in P0 proof feeds this |
+| Auth | Evaluate | SupraSec | Signed-in session gap #8549 is the immediate remainder; evaluate against existing session machinery before any new auth stack |
+| Commercial foundations | Reject | SupraHub (all hubs) | No commercial platform foundation adopted; FOSS, port-first, multi-cloud; vendor services only behind named seams with a port |
+
