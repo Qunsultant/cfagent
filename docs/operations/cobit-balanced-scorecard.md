@@ -131,7 +131,22 @@ monthly scorecard, uploading `org-dashboard-archive` containing immutable
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
 
-## SupraHub Daily Platform Dashboard — inputs
+## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
+
+### Why it exists, value it provides
+
+The dashboard exists to answer, every day, in evidence: what are we doing,
+what are we optimizing, how are we making progress, what are our goals,
+how close are we to those goals, and what needs to happen to achieve
+them. Its value is one trusted picture instead of lane assertions: goals
+against actuals, distance to target with denominators, trend over time,
+defects named beside claims, and the next vehicles that close the gap.
+It measures conformance to the one architecture, convergence to one home
+per capability, generation from one definition, and optimization with
+before/after proof — so progress is a shrinking census and rising
+conformance percentage, not merged-pull-request volume. Merged is not
+live, and merged is not complete; completion is census zero, generated
+journeys green in Docker, and live proof.
 
 The daily dashboard is the OrgHub/CEO-owned publication of this scorecard:
 one dashboard, one scorecard, one archive (definition:
@@ -210,3 +225,17 @@ scorecard; quarterly OKR review per hub and C-suite; annual
 self-assessment and framework review. Trend every KPI to 100%
 conformance and zero census; a day with an increase or an unnamed failure
 is a failed day, root-caused the same day.
+
+### Inputs consumed, outputs produced, value of each output
+
+| Input consumed | Output produced | Value | Helps measure | Helps improve |
+|---|---|---|---|---|
+| Capability file residency census | Conformance % per capability/hub/platform with denominator | Distance to one-home goal, comparable across hubs | Files in owning folder / total | Move code to owning home, archive originals |
+| Gateway/definition surface inventory | Gateway and generation conformance % | Hand-built surface residue visible | Generated surfaces / total surfaces | Generate from one definition, retire hand surfaces |
+| Archive/convergence census baseline | Shrink-only census deltas to zero | Convergence progress or regression, daily | successorLess, unmarked, nonResident, manualTest and peers | Proof-based deprecation, generated test equivalence |
+| Merged/open pull requests, reviews, checks | Delivery/defect audit per lane | Claims checked against diffs, defects named | Defects per merged PR, open PRs to zero, first-attempt merge | Fix mechanisms, owner review on final head, serial queue |
+| Closure proof bundles | Proof PASS/FAIL, stayed-closed status | Superseded work honestly closed or held | Absorption, reopened count | Harvest real delta, fix closure mechanism |
+| Docker/journey/live proof | Live-proof owed list | Merged separated from delivered | Journeys green, scanned count, live evidence | Produce Docker proof per merged change |
+| Optimization before/after records | Measured optimization deltas | Optimization claimed only with numbers | Cost, latency, size, reliability, cycle time | Target worst measured bottleneck next |
+| Goals/OKRs, scorecard perspectives | Per-hub/C-suite scorecard, goal distance | What goals are, how close, what next | KPI vs target/threshold, trend | Prioritize vehicles closing largest gap |
+| Immutable dated archive | Trend series by date/capability/hub/C-suite | Progress provable over time, corrections supersede | Daily/monthly/quarterly movement | Root-cause increases same day |
