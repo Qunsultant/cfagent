@@ -11,9 +11,9 @@ import { describe, it, expect } from "vitest";
 import {
   redactForStream,
   sessionRefFor,
-} from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import type { ObservabilityEvent } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
+import type { ObservabilityEvent } from "../src/supra/supraobs/ports/observabilityPorts";
 
 function baseEvent(fields: Record<string, unknown>): ObservabilityEvent {
   return {

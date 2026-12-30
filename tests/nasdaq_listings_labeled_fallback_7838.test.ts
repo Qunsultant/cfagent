@@ -5,7 +5,7 @@ import {
   __resetLastGoodListings,
 } from "@supra/tap";
 import { __resetQuoteCache } from "../src/services/quoteCache";
-import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
+import { __resetDefaultBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import { resolveUniverseSymbols } from "../src/trading/stockQuoteSource";
 import { NeutralMarketScreener } from "../src/trading/neutralMarketScreener";
 

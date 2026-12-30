@@ -14,9 +14,9 @@ import {
   withObservability,
   withRequestObservability,
   type ObservabilityAspectContext,
-} from "../src/observability/aspects";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import { newTraceContext } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/aspects";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
+import { newTraceContext } from "../src/supra/supraobs/ports/observabilityPorts";
 
 function ctx(
   sink: InMemoryObservabilityAdapter,

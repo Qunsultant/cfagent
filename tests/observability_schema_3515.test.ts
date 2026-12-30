@@ -21,12 +21,12 @@ import {
   foldEnvelopeToEvent,
   type ObservabilityEvent,
   type ObservabilitySink,
-} from "../src/observability/observabilityPorts";
-import { withObservability, withRequestObservability } from "../src/observability/aspects";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import { eventToDataPoint } from "../src/observability/cfAnalyticsEngineAdapter";
-import { toObservabilityEvent } from "../src/telemetry/resourceUsagePorts";
-import { SinkForwardingTraceStore } from "../src/observability/meshTrace";
+} from "../src/supra/supraobs/ports/observabilityPorts";
+import { withObservability, withRequestObservability } from "../src/supra/supraobs/core/aspects";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
+import { eventToDataPoint } from "../src/supra/supraobs/adapters/cfAnalyticsEngineAdapter";
+import { toObservabilityEvent } from "../src/supra/supraobs/ports/resourceUsagePorts";
+import { SinkForwardingTraceStore } from "../src/supra/supraobs/core/meshTrace";
 import type { MeshTraceHop, MeshTraceStore } from "../src/data/meshTracePorts";
 import {
   MCP_PERMISSION_DENIED_CODE,

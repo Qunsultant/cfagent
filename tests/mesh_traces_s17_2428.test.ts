@@ -25,10 +25,10 @@ import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemory
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { MESH_TRACE_HOP_KINDS, type MeshTraceHop } from "../src/data/meshTracePorts";
-import { assembleMeshTrace, traceIdOfTraceparent } from "../src/observability/meshTrace";
-import { formatTraceparent, newTraceContext } from "../src/observability/observabilityPorts";
+import { assembleMeshTrace, traceIdOfTraceparent } from "../src/supra/supraobs/core/meshTrace";
+import { formatTraceparent, newTraceContext } from "../src/supra/supraobs/ports/observabilityPorts";
 import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
-import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
+import { recordWorkflowTraceHop } from "../src/supra/supraobs/core/meshTrace";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

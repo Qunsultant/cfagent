@@ -39,7 +39,7 @@ import {
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 
 /** Capturing sink: records every event the logger emits. */
 class CapturingSink implements ObservabilitySink {

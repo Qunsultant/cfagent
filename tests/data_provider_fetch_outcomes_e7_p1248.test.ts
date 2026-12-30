@@ -73,7 +73,7 @@ import { PublicDataError } from "@supra/tap";
 import type { Env, ETradeQuote } from "../src/types";
 import { DataProvidersPanel } from "../src/client/DataProvidersPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
-import { __resetDefaultBreakerRegistry } from "../src/breakers/createBreakerPorts";
+import { __resetDefaultBreakerRegistry } from "../src/supra/suprabrk/ports/createBreakerPorts";
 import type { DataProviderView } from "../src/client/dataProvidersApi";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
