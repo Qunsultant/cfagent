@@ -135,16 +135,18 @@ hidden: PR #9007 merged with zero reviews before the gate bit;
 PR #9066 blocked at zero reviews is the gate working; PR #9053
 approved exact-head is the model instance.
 
-## Named ownership conflict — SupraPub (unresolved)
+## Named ownership conflict — SupraPub (registry stale)
 
-Named, not resolved here (COO-spr9 census item on #9080):
-`docs/supra/suprahub.md` puts SupraPub in OpsHub under COO
-(owner ruling 2026-12-17; TekHub retaining runtime stewardship),
-while `reviewOwners.ts` lists `suprapub` (and `supraops`) under
-the technology domain, lane CTO-mbshr, account mbshrashkh-art.
-One home must win: until an owner ruling settles it and the
-registry is changed and regenerated in that ruling's PR, check
-(ab) follows the registry as generated — technology/CTO approves
-suprapub and supraops paths — and this document does not
-reassign the domain. Resolution is owed on #9080; neither home
-is silently treated as the other.
+Named here (COO-spr9 census item on #9080), not silently
+reassigned by this document: `docs/supra/suprahub.md` puts
+SupraPub in OpsHub under COO (owner ruling 2026-12-17; TekHub
+retaining runtime stewardship), while `reviewOwners.ts` still
+lists `suprapub` under the technology domain, lane CTO-mbshr,
+account mbshrashkh-art. The 2026-12-17 ruling settles ownership;
+the registry is the stale side. The fix owed on #9080 is the
+definition change (`suprapub` to operations/COO-spr9,
+`supraops` staying technology/CTO) plus regeneration, approved
+by COO as operations domain. Until that lands, check (ab)
+follows the registry as generated — technology/CTO approves
+suprapub paths — and neither home is silently treated as the
+other.
