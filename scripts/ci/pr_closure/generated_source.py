@@ -34,15 +34,9 @@ def generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_
 
 def generated_only_changes(changes):
     """Watchdog leg: every changed file generated+mapped (hash proof
-    in successor bundle; here no-successor stale-output leg).
-
-    ``changes`` is check_unmerged_diff output: dicts with a ``path``
-    key (plain path strings also accepted). Passing the dict itself
-    to is_generated_file raised AttributeError in the sweep verdict,
-    reopening harvest-proven closures before the harvest leg ran.
-    """
-    paths = [c.get("path", "") if isinstance(c, dict) else c
-             for c in changes]
+    in successor bundle; here no-successor stale-output leg)."""
+    paths = [c.get("path", "") if isinstance(c, dict) else c for c in changes]
     return bool(paths) and all(
-        isinstance(p, str) and p and is_generated_file(p)
-        and generated_inputs(p) for p in paths)
+        isinstance(path, str) and is_generated_file(path) and generated_inputs(path)
+        for path in paths
+    )

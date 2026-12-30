@@ -181,6 +181,9 @@ unproven manual close auto-reopens, no label bypass.
 Stale-base/composed-delta absorption (#8878) and historical-lines
 absorption (#8900) are judged in `bundle_mechanical` as described
 above; sensitive paths never weakened, remainder fail-closed.
+The generated-only watchdog leg reads each change record's path
+(#9061: dict records passed to the path predicate raised
+AttributeError and the sweep reopened proven closures).
 
 ## Harvest self-close (#8866, owner 2026-12-26)
 

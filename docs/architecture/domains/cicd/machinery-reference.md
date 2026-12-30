@@ -167,7 +167,7 @@ failure files the deduped issue and fails the job).
   logs a notice and exits green, and the in-progress check's completion
   re-fires enrollment. Every other not-queued outcome still fails red
   (#5930: a pending head and an accepted-then-dropped entry are never
-  counted as enrolled). Pinned by `tests/auto_enroll_5930.test.ts`
+  counted as enrolled). Pinned by `tests/supra/supraops/component/cicd-auto-enroll-race.generated.contract.small.i2.test.ts` (retired from flat manual `tests/auto_enroll_5930.test.ts`, #9061)
   (7725-P01).
 - **Grouping.** The protectmain queue groups entries (ALLGREEN) up to the
   ruleset's max group size; grouped entries share one `merge_group` build,
@@ -614,7 +614,7 @@ precedent `config/drizzle.sechub.config.ts`); point
 copied/allowed whole); shrink both residuals out of
 `config/root-layout.json` and update the generated root contract.
 
-Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate. Canonical live-proof specification: `docs/supra/supraivv.md` (P0 #9061) — pointer only here.
 
 ### PR closure
 
