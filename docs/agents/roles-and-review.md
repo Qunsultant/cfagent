@@ -62,6 +62,26 @@ author is never their own approver.
    the PR record and the change in the main tree. Live proof is
    named separately; merged work is not live until exercised.
 
+## Approval is a verdict with evidence, not a click
+
+Owner go 2026-12-29 20:29 EST, coordinated by CISO-bhdm: the
+approving review body carries `Review domain: <domain>` plus
+`Conforming: pass — <evidence>`, `Converging: pass — <evidence>`,
+`Optimizing: pass — <evidence>`, `Mission: pass — <evidence>` and
+`Values: pass — <evidence>`. Placeholder evidence fails check (ab);
+a dimension that does not pass requires CHANGES_REQUESTED, not an
+approval with a caveat. One generic approval does not cover every
+domain: each touched domain gets its own verdict line and evidence.
+Duty-roster approval (lead / co-lead 1 / co-lead 2, author
+excluded) is unchanged and carries the same evidence.
+
+The mechanism encoding this evidence rule in check (ab) is draft
+PR #9085 (CISO-bhdm, successor-fix slice for #9007); this document
+is the one home for the role rule and SupraOps carries the
+mechanism. Until #9085 lands on main, an evidence-free approval
+already fails this rule even where the gate on main cannot yet
+detect it — approval value is the evidence, never the click.
+
 ## Owner away or owner is author — duty roster approves
 
 Owner ruling 2026-12-29 (#9080): approvals use the **existing duty
@@ -114,3 +134,17 @@ only and is regenerated from the registry. Known defects carried, not
 hidden: PR #9007 merged with zero reviews before the gate bit;
 PR #9066 blocked at zero reviews is the gate working; PR #9053
 approved exact-head is the model instance.
+
+## Named ownership conflict — SupraPub (unresolved)
+
+Named, not resolved here (COO-spr9 census item on #9080):
+`docs/supra/suprahub.md` puts SupraPub in OpsHub under COO
+(owner ruling 2026-12-17; TekHub retaining runtime stewardship),
+while `reviewOwners.ts` lists `suprapub` (and `supraops`) under
+the technology domain, lane CTO-mbshr, account mbshrashkh-art.
+One home must win: until an owner ruling settles it and the
+registry is changed and regenerated in that ruling's PR, check
+(ab) follows the registry as generated — technology/CTO approves
+suprapub and supraops paths — and this document does not
+reassign the domain. Resolution is owed on #9080; neither home
+is silently treated as the other.
