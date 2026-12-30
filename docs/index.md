@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 125. Documents listed in folder indexes: 842.
+Folders: 125. Documents listed in folder indexes: 843.
 
 | Folder | Documents | Index |
 |---|---:|---|
