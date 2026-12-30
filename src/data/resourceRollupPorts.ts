@@ -19,7 +19,7 @@
  * silently certify an empty rollup. No operation
  * self-ensures implicitly; characterization pins this.
  */
-import type { DailyRollupRow } from "../telemetry/resourceRollup";
+import type { DailyRollupRow } from "../supra/supraobs/core/resourceRollup";
 
 export interface AlertState {
   budget: string;

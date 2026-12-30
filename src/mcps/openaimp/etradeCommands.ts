@@ -38,8 +38,8 @@ import { notifyOrderExecution } from "@supra/pub/delivery";
 import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { createTradePorts } from "../../data/createTradePorts";
 import { BrowserService } from "../../services/browserAgent";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

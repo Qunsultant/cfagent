@@ -43,11 +43,11 @@ import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 export interface ScreenerOpportunity {
   symbol: string;

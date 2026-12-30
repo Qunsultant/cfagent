@@ -53,9 +53,9 @@ import type { AsyncJobSubmission, Env } from "../../types";
 import type { DatabaseORM } from "../../orm";
 import { BusinessError } from "../../outcomes/outcomeAspects";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { ObservabilitySink } from "../../observability/observabilityPorts";
+import { childContextOfTraceparent } from "../../supra/supraobs/core/meshTrace";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import type { ObservabilitySink } from "../../supra/supraobs/ports/observabilityPorts";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import {
   MCP_PERMISSION_DENIED_CODE,
@@ -89,7 +89,7 @@ import {
   type MCPRequest,
   type MCPResponse,
 } from "./index";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

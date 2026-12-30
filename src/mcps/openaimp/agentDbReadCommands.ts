@@ -53,7 +53,7 @@ import { readChainStatus, type ChainRow, type ScheduleRow } from "@supra/tik";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import { readAuditHistory, readReports } from "../../data/createAuditReportPorts";
 import { readTraceHops } from "../../data/createMeshTracePorts";
-import { assembleMeshTrace } from "../../observability/meshTrace";
+import { assembleMeshTrace } from "../../supra/supraobs/core/meshTrace";
 import type { ShardJobRow } from "../../data/shardJobPorts";
 import type { AuditEventRow, CanonicalReportRow } from "../../data/auditReportPorts";
 
