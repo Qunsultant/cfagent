@@ -41,8 +41,7 @@ function walkTsx(dir: string, out: string[] = []): string[] {
  * OptionsResearchPanel shim below are referenced only by tests). */
 function collectResolvedImportPaths(): Set<string> {
   const resolved = new Set<string>();
-  const specRe =
-    /(?:from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\))/g;
+  const specRe = /(?:from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\))/g;
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
@@ -54,10 +53,7 @@ function collectResolvedImportPaths(): Set<string> {
         for (const m of text.matchAll(specRe)) {
           const spec = m[1] ?? m[2];
           if (!spec.startsWith(".")) continue;
-          const abs = resolve(dirname(full), spec).replace(
-            /\.tsx?$/,
-            "",
-          );
+          const abs = resolve(dirname(full), spec).replace(/\.tsx?$/, "");
           resolved.add(abs);
         }
       }
@@ -123,10 +119,7 @@ const KNOWN_ORPHANS = [
 
 describe("tab content wiring gates (#2083)", () => {
   it("every TAB_CONTENT entry body contains real JSX", () => {
-    const chatSrc = readFileSync(join(clientRoot, "Chat.tsx"), "utf8").replace(
-      /\r\n/g,
-      "\n",
-    );
+    const chatSrc = readFileSync(join(clientRoot, "Chat.tsx"), "utf8").replace(/\r\n/g, "\n");
     const start = chatSrc.indexOf("const TAB_CONTENT");
     expect(start).toBeGreaterThan(-1);
     const end = chatSrc.indexOf("\n  };", start);
@@ -138,8 +131,7 @@ describe("tab content wiring gates (#2083)", () => {
     for (let i = 0; i < matches.length; i++) {
       const key = matches[i][1];
       const bodyStart = matches[i].index + matches[i][0].length;
-      const bodyEnd =
-        i + 1 < matches.length ? matches[i + 1].index : record.length;
+      const bodyEnd = i + 1 < matches.length ? matches[i + 1].index : record.length;
       const body = record.slice(bodyStart, bodyEnd);
       expect(
         /<[A-Za-z][\w.]*/.test(body),
@@ -153,10 +145,7 @@ describe("tab content wiring gates (#2083)", () => {
   });
 
   it("the main-region fallback fails loud instead of rendering null", () => {
-    const chatSrc = readFileSync(join(clientRoot, "Chat.tsx"), "utf8").replace(
-      /\r\n/g,
-      "\n",
-    );
+    const chatSrc = readFileSync(join(clientRoot, "Chat.tsx"), "utf8").replace(/\r\n/g, "\n");
     // Without this, a missing entry renders {TAB_CONTENT[tab] ?? null}:
     // a silent blank viewport, which is how #2060 shipped unnoticed.
     expect(chatSrc).toContain("Missing tab content");
@@ -167,7 +156,10 @@ describe("tab content wiring gates (#2083)", () => {
     const imported = collectResolvedImportPaths();
     const unlisted: string[] = [];
     for (const file of walkTsx(clientRoot)) {
-      const rel = file.slice(repoRoot.length + 1).split(sep).join("/");
+      const rel = file
+        .slice(repoRoot.length + 1)
+        .split(sep)
+        .join("/");
       // The components/ui barrel library is consumed via its index, and
       // main.tsx is the app entry loaded by the HTML shell, not by import.
       if (rel.startsWith("src/client/components/ui/")) continue;

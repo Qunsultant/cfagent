@@ -184,8 +184,16 @@ export interface DutyRoster {
 export const DUTY_ROSTER: DutyRoster = {
   anchorDate: "2026-12-14",
   sequence: [
-    "CLO-arsi", "CTO-mbshr", "CEO-aimp", "CDO-mha7", "CBO-mlops",
-    "CAIO-quns", "CIO-prot", "COO-spr9", "CFO-qunso", "CPO-dhmp",
+    "CLO-arsi",
+    "CTO-mbshr",
+    "CEO-aimp",
+    "CDO-mha7",
+    "CBO-mlops",
+    "CAIO-quns",
+    "CIO-prot",
+    "COO-spr9",
+    "CFO-qunso",
+    "CPO-dhmp",
     "CISO-bhdm",
   ],
 } as const;
@@ -194,7 +202,11 @@ export const DUTY_ROSTER: DutyRoster = {
 export const REVIEW_OWNER_DEFINITION = {
   identity: { capability: "suprareg", domain: "review-owners" },
   operations: [],
-  data: { entries: REVIEW_OWNERS, dutyRoster: DUTY_ROSTER, manualApprovalEnabled: MANUAL_APPROVAL_ENABLED },
+  data: {
+    entries: REVIEW_OWNERS,
+    dutyRoster: DUTY_ROSTER,
+    manualApprovalEnabled: MANUAL_APPROVAL_ENABLED,
+  },
   ui: {},
   testInvariants: [
     "every domain has a distinct registered account",

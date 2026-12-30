@@ -60,7 +60,13 @@ function mockFetch() {
       return okJson({ authenticated: true, environment: "TEST", renewable: true });
     }
     if (url.startsWith("/api/etrade/status")) {
-      return okJson({ oauthAuthenticated: true, activeEnvironment: "TEST", environment: "TEST", configured: true, hasApiKey: true });
+      return okJson({
+        oauthAuthenticated: true,
+        activeEnvironment: "TEST",
+        environment: "TEST",
+        configured: true,
+        hasApiKey: true,
+      });
     }
     if (url.startsWith("/api/etrade/positions")) return okJson({ account: null, positions: [] });
     if (url.startsWith("/api/broker/orders")) return okJson({ trades: [DRAFT] });
@@ -168,7 +174,9 @@ describe("Approvals consolidation (issue #4538)", () => {
     await renderNode(<ApprovalsPanel />);
     const text = container.textContent ?? "";
     expect(text).toContain("BUY 10 × NVDA");
-    const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent?.trim());
+    const buttons = Array.from(container.querySelectorAll("button")).map((b) =>
+      b.textContent?.trim(),
+    );
     expect(buttons).toContain("↻ Refresh");
     expect(buttons).toContain("Approve");
     expect(buttons).toContain("Reject");
