@@ -57,7 +57,7 @@ import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 export const BIZCOPILOT_ACCOUNT_TOOL_ACTIONS = [
   "lookup",

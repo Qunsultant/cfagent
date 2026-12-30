@@ -37,11 +37,11 @@ import { BusinessError } from "../../../outcomes/outcomeAspects";
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../../../observability/structuredLogger";
+} from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 export interface EnrichmentSqlExecutor {
   exec(query: string, ...params: unknown[]): Iterable<unknown>;

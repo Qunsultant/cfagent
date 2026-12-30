@@ -10,8 +10,8 @@
  * are ignored with a log line at read time — resolution never
  * throws and never blocks a run; writes refuse by name.
  */
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 /** Module logger on the structured-logging seam (#3515 S3). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

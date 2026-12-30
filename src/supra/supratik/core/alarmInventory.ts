@@ -112,7 +112,7 @@ export const ALARM_SURFACE_REGISTER: readonly AlarmSurfaceEntry[] = [
     singleShot: true,
   },
   {
-    file: "src/privacy/privacyDsar.ts",
+    file: "src/supra/suprapri/core/privacyDsar.ts",
     kind: "privacy-export",
     what: "DSAR export/erasure over the framework queue rows owned by a user.",
     documentedGap:

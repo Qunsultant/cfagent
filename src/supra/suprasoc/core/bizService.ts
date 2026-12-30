@@ -46,8 +46,8 @@ import {
   type AdsRevenueMode,
   type AdsRevenueScopedModes,
 } from "../../../config/adsRevenueModes";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import {
   executeBizCopilotTenantIntent,
   type BizCopilotTenantIntent,
