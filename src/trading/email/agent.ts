@@ -34,8 +34,8 @@ import {
 import PostalMime from "postal-mime";
 import { SERVER_PALETTE } from "../../theme/serverPalette";
 import { createEmailSender } from "@supra/pub";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 import { getBrandPort } from "../../config/brand";
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 

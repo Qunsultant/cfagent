@@ -31,7 +31,7 @@ import { YahooFinanceProvider } from "../services/marketDataResearch";
 import { DEFAULT_PIPELINE_POLICY, type RetryPolicy } from "@supra/set";
 import { withRetry } from "../services/resilience";
 import { createYahooDataProvider, verifyYahooDataProvider } from "./dataProviders/adapters";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
+import { defaultBreakerRegistry } from "../supra/suprabrk/ports/createBreakerPorts";
 import type { CaptureBlobStorage } from "./dataProviders/captureStore";
 import type { DataProvider, DataRunContext } from "./dataProviders/contract";
 import type {
@@ -48,8 +48,8 @@ import {
   type YahooDailyBar,
   type YahooTechnicals,
 } from "./technicals";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
