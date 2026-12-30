@@ -591,7 +591,6 @@ src/services/screenerTaskLedger.ts: DEFAULT_RETENTION_MS, DEFAULT_ESCALATED_RETE
 src/services/screeningActivity.ts: SCREENING_ACTIVITY_TABLE
 src/services/screeningFlags.ts: SCREENING_ROLLOUT_STAGES
 src/services/stockCopilot.ts: STOCK_COPILOT_UNSUPPORTED_BROKER, alpacaPortfolioRiskSource, signalConditionedForwardReturns
-src/services/stockCopilotCadence.ts: PLATFORM_MINIMUM_CADENCE_MINUTES
 src/services/stockCopilotConfiguration.ts: isIndexPreset
 src/services/stockCopilotExecutionMode.ts: DEFAULT_COPILOT_EXECUTION_MODE, parseCopilotExecutionMode
 src/services/stockCopilotLearningPolicy.ts: COPILOT_LEARNING_POLICY_ENV
@@ -796,6 +795,7 @@ src/supra/suprares/core/screenerBaselineBinding.ts: screenerBaselineBindingStrat
 src/supra/suprares/core/screenerPersona.ts: personaDoorRefusal
 src/supra/suprares/core/screenerPresetService.ts: SCREENER_PRESETS_DB_NOT_CONFIGURED
 src/supra/suprares/core/screenerSchemas.ts: ScreenerJsonValueSchema, ScreenerEmptyInputSchema, ScreenedIndicatorsSchema, StockTechnicalsSchema, FactorGradesSchema, PresetCreateRequestSchema, ScreenerRunOpportunitySchema, ScreenerRunStockSchema, ScreenerRunResultSchema, ScreenerTaskSchema, ScreenerRunStageSchema
+src/supra/suprares/core/stockCopilotCadence.ts: PLATFORM_MINIMUM_CADENCE_MINUTES
 src/supra/suprares/core/stockCopilotCycle.ts: CopilotCycleFiringProbe, CopilotCycleDispatchProbe, CopilotProbeStorage, CopilotExecutionStub
 src/supra/suprares/core/stockCopilotCycleProbes.ts: readFiringProbeState
 src/supra/suprares/core/stockCopilotNotDeclaredAudit.ts: COPILOT_NOT_DECLARED_DEDUP_WINDOW_MS, fallbackNotDeclared
