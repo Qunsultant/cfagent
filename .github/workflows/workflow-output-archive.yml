@@ -14,7 +14,7 @@ concurrency:
 jobs:
   archive:
     name: Commit dated workflow output via pull request
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Mint auto-update app token
         id: app-token
