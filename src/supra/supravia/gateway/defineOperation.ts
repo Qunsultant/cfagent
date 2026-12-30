@@ -130,6 +130,14 @@ export interface OperationLimits {
  * The gateway never trusts client-supplied identity — tenant and
  * broker come from the verified caller/session resolution ports.
  */
+/** A2A projection declared once on the one definition (#9100). */
+export interface OperationA2aProjection {
+  /** A2A surface name, e.g. "aisearch" — POST /a2a/<agent>. */
+  agent: string;
+  /** Served A2A operation name, e.g. "aisearch.search". */
+  operation: string;
+}
+
 export interface OperationContextRequirement {
   tenant?: "required" | "optional";
   broker?: "required" | "optional";
@@ -173,6 +181,8 @@ export interface OperationDefinitionInput<I = unknown, O = unknown, C = McpToolC
   limits?: OperationLimits;
   /** Tenant/broker context requirement checked by middleware. */
   context?: OperationContextRequirement;
+  /** A2A projection; absent = not served on A2A. */
+  a2a?: OperationA2aProjection;
 }
 
 /**
@@ -335,6 +345,18 @@ export function defineOperation<I, O, C = McpToolContext>(
       );
     }
   }
+  if (declaration.a2a !== undefined) {
+    if (!/^[a-z][a-z0-9-]*$/.test(declaration.a2a.agent)) {
+      throw new OperationDefinitionError(
+        `operation declaration: a2a.agent must be a surface name, got "${declaration.a2a.agent}" (${where})`,
+      );
+    }
+    if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(declaration.a2a.operation)) {
+      throw new OperationDefinitionError(
+        `operation declaration: a2a.operation must be dotted, got "${declaration.a2a.operation}" (${where})`,
+      );
+    }
+  }
   if (!declaration.audit?.event?.trim()) {
     throw new OperationDefinitionError(`operation declaration: audit.event is required (${where})`);
   }
@@ -382,6 +404,7 @@ export function defineOperation<I, O, C = McpToolContext>(
   if (definition.limits?.rateLimit) Object.freeze(definition.limits.rateLimit);
   if (definition.limits) Object.freeze(definition.limits);
   if (definition.context) Object.freeze(definition.context);
+  if (definition.a2a) Object.freeze(definition.a2a);
   if (definition.resource) Object.freeze(definition.resource);
   return Object.freeze(definition);
 }

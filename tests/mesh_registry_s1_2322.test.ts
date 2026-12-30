@@ -30,7 +30,7 @@ import {
   surfacesForClass,
   mcpCommandOwners,
 } from "../src/agents/registry";
-import { AGENT_CARDS } from "../src/a2a/agent-cards";
+import { AGENT_CARDS } from "../src/supra/supravia/core/agentCards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
