@@ -216,8 +216,8 @@ import type {
   JobInstanceRecord,
   JobRunProvenance,
 } from "../../../data/jobPipelinePorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 

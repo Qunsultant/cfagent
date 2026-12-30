@@ -10,7 +10,7 @@
  * history. Fire-and-forget semantics stay at the call site.
  */
 import { auditEventPort } from "@supra/aud";
-import { parseTraceparent } from "../../../observability/observabilityPorts";
+import { parseTraceparent } from "../../supraobs/ports/observabilityPorts";
 import {
   resolveAttributionEnvelope,
   type AttributionEnvelopeOverride,

@@ -7,8 +7,8 @@
  * throw by name, reconcile refuses by name — never a DO fallback.
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import {
   reconcileUsageEventsProjection,
   type ReconcileUsageEventsResult,

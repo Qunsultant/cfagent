@@ -1,0 +1,2 @@
+/** SupraObs adapters surface. */
+export {};
