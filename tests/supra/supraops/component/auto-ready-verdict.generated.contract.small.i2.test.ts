@@ -25,7 +25,7 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (relative: string) =>
-  readFileSync(join(here, "..", relative), "utf8").replace(/\r\n/g, "\n");
+  readFileSync(join(here, "../../../..", relative), "utf8").replace(/\r\n/g, "\n");
 
 const workflow =
   read(".github/workflows/auto-ready-drafts.yml") +

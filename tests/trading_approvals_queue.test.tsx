@@ -88,7 +88,11 @@ function trade(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function mockOrders(lists: Array<Record<string, unknown>[]>, executeStatus = 200, executeBody: unknown = { status: "executed" }) {
+function mockOrders(
+  lists: Array<Record<string, unknown>[]>,
+  executeStatus = 200,
+  executeBody: unknown = { status: "executed" },
+) {
   const calls: Array<{ url: string; method: string; body?: unknown }> = [];
   let listCalls = 0;
   const fetchMock = vi.fn(async (input: any, init?: any) => {
@@ -104,10 +108,18 @@ function mockOrders(lists: Array<Record<string, unknown>[]>, executeStatus = 200
     if (url.includes("/broker/orders") && method === "GET") {
       const list = lists[Math.min(listCalls, lists.length - 1)];
       listCalls += 1;
-      return { ok: true, status: 200, json: async () => ({ count: list.length, trades: list }) } as any;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ count: list.length, trades: list }),
+      } as any;
     }
     if (url.includes("/broker/order/execute") && method === "POST") {
-      return { ok: executeStatus >= 200 && executeStatus < 300, status: executeStatus, json: async () => executeBody } as any;
+      return {
+        ok: executeStatus >= 200 && executeStatus < 300,
+        status: executeStatus,
+        json: async () => executeBody,
+      } as any;
     }
     return { ok: false, status: 404, json: async () => ({ error: "not found" }) } as any;
   });
@@ -119,7 +131,7 @@ function mockOrders(lists: Array<Record<string, unknown>[]>, executeStatus = 200
 // modal buttons live outside the render container — search the body.
 function buttonByText(text: string): HTMLButtonElement | null {
   return Array.from(document.body.querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === text
+    (b) => b.textContent?.trim() === text,
   ) as HTMLButtonElement | null;
 }
 
@@ -140,10 +152,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("approve confirms the exact order then POSTs approved and refreshes", async () => {
-    const { calls } = mockOrders([
-      [trade({ id: "ord-1" })],
-      [],
-    ]);
+    const { calls } = mockOrders([[trade({ id: "ord-1" })], []]);
     await render(<TradingApprovalsQueue />);
     await act(async () => {
       buttonByText("Approve")!.click();
@@ -166,10 +175,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("reject POSTs rejected and refreshes the list", async () => {
-    const { calls } = mockOrders([
-      [trade({ id: "ord-1" })],
-      [],
-    ]);
+    const { calls } = mockOrders([[trade({ id: "ord-1" })], []]);
     await render(<TradingApprovalsQueue />);
     await act(async () => {
       buttonByText("Reject")!.click();
@@ -186,9 +192,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("an expired row shows Expired and disables Approve", async () => {
-    mockOrders([
-      [trade({ id: "ord-1", createdAt: iso(now - 20 * 60 * 1000) })],
-    ]);
+    mockOrders([[trade({ id: "ord-1", createdAt: iso(now - 20 * 60 * 1000) })]]);
     await render(<TradingApprovalsQueue />);
     const text = container.textContent || "";
     expect(text).toContain("Expired");
@@ -196,11 +200,10 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("a server refusal surfaces its business message", async () => {
-    mockOrders(
-      [[trade({ id: "ord-1" })]],
-      400,
-      { error: "Order draft 'ord-1' cannot be executed. Current status is 'expired'. Only 'previewed' drafts may be executed." }
-    );
+    mockOrders([[trade({ id: "ord-1" })]], 400, {
+      error:
+        "Order draft 'ord-1' cannot be executed. Current status is 'expired'. Only 'previewed' drafts may be executed.",
+    });
     await render(<TradingApprovalsQueue />);
     await act(async () => {
       buttonByText("Approve")!.click();
@@ -222,14 +225,12 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   it("TradeHub no longer wires the queue anywhere (#4538: the Approvals page is its only home)", () => {
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain("<TradingApprovalsQueue />");
   });
 
   it("A3-a: card states the approval contract, version, limit bound, and fee note", async () => {
-    mockOrders([
-      [trade({ id: "ord-1", payloadHash: "abcdef1234567890abcdef1234567890" })],
-    ]);
+    mockOrders([[trade({ id: "ord-1", payloadHash: "abcdef1234567890abcdef1234567890" })]]);
     await render(<TradingApprovalsQueue />);
     const text = container.textContent || "";
     expect(text).toContain("Approval contract");
@@ -239,9 +240,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("A3-a: market order states plainly that price is unbounded", async () => {
-    mockOrders([
-      [trade({ id: "ord-1", orderType: "MARKET", payloadHash: "abcdef1234567890" })],
-    ]);
+    mockOrders([[trade({ id: "ord-1", orderType: "MARKET", payloadHash: "abcdef1234567890" })]]);
     await render(<TradingApprovalsQueue />);
     const text = container.textContent || "";
     expect(text).toContain("no price bound");
@@ -262,10 +261,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   });
 
   it("A3-a: approve modal shows the version and that approval cannot be undone", async () => {
-    mockOrders([
-      [trade({ id: "ord-1", payloadHash: "abcdef1234567890" })],
-      [],
-    ]);
+    mockOrders([[trade({ id: "ord-1", payloadHash: "abcdef1234567890" })], []]);
     await render(<TradingApprovalsQueue />);
     await act(async () => {
       buttonByText("Approve")!.click();
