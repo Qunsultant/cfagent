@@ -37,9 +37,9 @@ import type { IMarketDataProvider } from "../patterns/marketDataProviderPort";
 import {
   BreakerWrappedMarketDataProvider,
   yahooQuoteCacheFallback,
-} from "../breakers/marketDataBreakerWrapper";
-import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
-import type { BreakerRegistry } from "../breakers/breakerPorts";
+} from "../supra/suprabrk/core/marketDataBreakerWrapper";
+import { defaultBreakerRegistry } from "../supra/suprabrk/ports/createBreakerPorts";
+import type { BreakerRegistry } from "../supra/suprabrk/ports/breakerPorts";
 import { AGENT_DIDS, createDidAttestationSync } from "../agents/did";
 import {
   createOutboundRateLimiter,

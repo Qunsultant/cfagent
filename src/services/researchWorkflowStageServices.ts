@@ -31,8 +31,8 @@
  *    meters best-effort and the run never depends on it).
  */
 import type { Env } from "../types";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import type { ResearchStepDeps } from "../supra/supraflo/adapters/researchPipelineJobs";
 import {
   runEnrichStage as runEnrichStagePipeline,

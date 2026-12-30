@@ -46,7 +46,7 @@
  * recorded as data there — this pipeline's store does not
  * duplicate that machine.
  */
-import { CALIBRATION_MIN_SAMPLE } from "../telemetry/telemetryPorts";
+import { CALIBRATION_MIN_SAMPLE } from "../supra/supraobs/ports/telemetryPorts";
 import type {
   MeshEvalResultStore,
   MeshEvalTaskResult,

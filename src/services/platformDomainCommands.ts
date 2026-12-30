@@ -40,8 +40,8 @@ import {
   resolveMemoryReadMode,
   type MemoryReadMode,
 } from "../config/knowledgeMemoryModes";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { executeMcpTool, type McpToolExecutionInput } from "./mcpToolDispatch";
 import { listD1CatalogueTableMetadata } from "./workerMcpResources";
 
