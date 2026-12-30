@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-export function generateAutoMergeWorkflow(config) {
+export function generateAutoMergeWorkflow(config, runner) {
+  if (!runner) {
+    const gates = JSON.parse(readFileSync(join(REPO_ROOT, "config/ci/quality-gates.json"), "utf-8"));
+    runner = gates.ci?.runner;
+    if (!runner) throw new Error("config/ci/quality-gates.json ci.runner missing");
+  }
   const gates = (config.gatingWorkflows ?? []).filter((w) => w !== "Auto-merge trusted PRs");
   const timeout = config.enrollment?.timeoutMinutes ?? 15;
   const bootstrap = config.enrollment?.bootstrap ?? {};
@@ -57,7 +62,7 @@ jobs:
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
       (github.event_name == 'check_run' && !startsWith(github.event.check_run.name, 'auto-merge:')) ||
       github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ${runner}
     timeout-minutes: ${timeout}
     steps:
       - name: Create short-lived GitHub App token (queue API scope)
