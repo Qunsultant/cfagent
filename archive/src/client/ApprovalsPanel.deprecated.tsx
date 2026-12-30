@@ -12,6 +12,7 @@
  * queue exists. A full goal-oriented workspace redesign is explicitly
  * out of scope (needs Ceos's program decision).
  *
+ * superseded-by: src/client/OrderTicketPanel.tsx
  * @deprecated superseded by the order approvals sub-tab
  * (`?tab=order&orderTab=approvals`, src/client/OrderTicketPanel.tsx,
  * issue #4626), which renders the same queues. This file is kept,

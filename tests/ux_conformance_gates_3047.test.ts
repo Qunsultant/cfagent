@@ -257,7 +257,7 @@ function loadRegister(): ShellRegister {
  *  (which renders PageShell — #3131; the template carries the shell). */
 const CONFORMING_ROUTES: Record<string, string> = {
   agents: "src/client/AgentsPanel.tsx",
-  approvals: "src/client/ApprovalsPanel.tsx",
+  approvals: "archive/src/client/ApprovalsPanel.deprecated.tsx",
   queues: "src/client/QueuesPage.tsx",
   endpoints: "src/client/chat/tabs/EndpointsTab.tsx",
   "options-flows": "src/client/options/flows/OptionsFlowsHub.tsx",
@@ -515,7 +515,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/DocsAndReportsPanel.tsx",
   "src/client/PlatformAdminPage.tsx",
   "src/client/SchedulesHome.tsx",
-  "src/client/ApprovalsPanel.tsx",
+  "archive/src/client/ApprovalsPanel.deprecated.tsx",
   "src/client/QueuesPage.tsx",
   "src/client/chat/tabs/EndpointsTab.tsx",
   // Issue #5016 (tail slice 1): the two migrated interiors —
@@ -565,7 +565,7 @@ const CONFORMING_INTERIORS: string[] = [
 const INTERIOR_SURFACE_FILES: string[] = [
   // Routes (CONFORMING_ROUTES).
   "src/client/AgentsPanel.tsx",
-  "src/client/ApprovalsPanel.tsx",
+  "archive/src/client/ApprovalsPanel.deprecated.tsx",
   "src/client/QueuesPage.tsx",
   "src/client/chat/tabs/EndpointsTab.tsx",
   "src/client/options/flows/OptionsFlowsHub.tsx",
