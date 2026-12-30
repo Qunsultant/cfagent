@@ -231,7 +231,7 @@ Every change that touches a capability maintains that capability's record in the
 
 ### The one-way verifying way (suprahub-SW-10)
 
-**Pattern:** done is proven, never asserted. Every merged change carries its §15 completion report; every issue closes only on live proof plus the owner's close decision; deploy state is verified from the Deploy run (§18.2), never from merge state; a superseded PR closes only after `scripts/ci/verify_pr_closure.py` passes against fresh main. Verification evidence names what was checked, where, and what could not be verified. Family: Agentic DevOps (§6); One-Way family (§11.4).
+**Pattern:** done is proven, never asserted. Every merged change carries its §15 completion report; every issue closes only on live proof plus the owner's close decision; deploy state is verified from the Deploy run (§18.2), never from merge state; a superseded PR closes only per [verify.md](supraops/verify.md). Verification evidence names what was checked, where, and what could not be verified. Family: Agentic DevOps (§6); One-Way family (§11.4).
 **Intent:** prove done — live verification, §15, §18.2, post-deploy QA.
 **Determinism:** deterministic — the proof bar is mechanical: live evidence plus the owner's close decision, never an assertion.
 **Dispatch:** triggered (CI gates on every PR, Deploy run on merge) + manual (live verification by the lane).
