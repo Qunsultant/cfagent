@@ -6,8 +6,8 @@ import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscovery
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import {
   auditCallbackDenial,

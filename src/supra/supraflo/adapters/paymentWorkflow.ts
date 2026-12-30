@@ -117,9 +117,9 @@ import {
   type PaymentWorkflowParams,
   type PaymentWorkflowStep,
 } from "../../../workflows/paymentWorkflowFlow";
-import { recordWorkflowTraceHop } from "../../../observability/meshTrace";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { recordWorkflowTraceHop } from "../../supraobs/core/meshTrace";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import { logAspectEvent } from "../../../aspects/loggingAspect";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import {

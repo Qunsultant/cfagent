@@ -20,8 +20,8 @@ import type { Env } from "../../../types";
 
 import { resolveStockReportFormatStatus } from "../core/stockReportFormatStatus";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 import type { ParentScreenReportInput } from "../../supraflo/ports/workflowPorts";
 
