@@ -1,3 +1,11 @@
+// superseded-by: tests/supra/supratap/component/tap-operations.generated.contract.small.i2.test.ts (#9080 generated-equivalence retirement)
+/**
+ * @deprecated Retired 2026-12-29 (#9080): manual duplicate of the
+ * generated successor
+ * tests/supra/supratap/component/tap-operations.generated.contract.small.i2.test.ts
+ * — all six cases carried there plus generated contract/seeding
+ * cases (superset). Zero importers; manual census -1.
+ */
 /**
  * #8045 — one parameterized index-list job (owner GoF direction).
  * Template Method skeleton in core, Strategy port in ports, provider
