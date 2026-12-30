@@ -121,8 +121,8 @@ import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from ".
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../../../types";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import {
   PUB_DELIVER_JOB_DEFAULTS,
   createSupraSetSettingsStore,

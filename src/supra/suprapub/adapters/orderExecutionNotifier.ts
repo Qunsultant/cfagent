@@ -15,8 +15,8 @@ import { vocabularyDefaults } from "@supra/flo/vocabulary";
 import { createDeliverChannelSenders } from "./deliverJobs";
 import { getStoredEmailDestination, resolveEmailDestination } from "./userEmailDestination";
 import { channelDisabledError, resolveTenantChannelGate } from "../core/tenantChannelGate";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import type { Env } from "../../../types";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

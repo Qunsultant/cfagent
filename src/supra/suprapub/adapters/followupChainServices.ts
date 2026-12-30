@@ -30,8 +30,8 @@ import {
   type ScreenerRunOutcome,
 } from "../core/screenerFollowups";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import type { Env } from "../../../types";
 import type { AsyncJobChannel } from "../../../types";
 

@@ -36,9 +36,9 @@ import {
   type ResolvedRunContext,
   type ScheduledReportInput,
 } from "../../../services/scheduledReports";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import { recordOptionsServeReport } from "../../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerRunOutcome } from "../core/screenerFollowups";

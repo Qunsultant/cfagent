@@ -57,10 +57,10 @@ import {
 import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { getReportPdf } from "@supra/doc/storage";
 import { fetchSlackPost, type SlackDeliveryEnv } from "./socialDelivery";
-import { maybeAlertServeFailure } from "../../../observability/alertingList";
+import { maybeAlertServeFailure } from "../../supraobs/core/alertingList";
 import { postSlackText } from "./socialDelivery";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import type { ScreeningChannel } from "./screeningDelivery";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
