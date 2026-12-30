@@ -17,7 +17,6 @@
  * re-exports these symbols for catalogue consumers.
  */
 
-
 // ---------------------------------------------------------------------------
 // Errors — honest, typed, coded (doors-and-layers §11.1)
 // ---------------------------------------------------------------------------
@@ -94,9 +93,7 @@ export class MeshDoorError extends Error {
  * The door's identity gate. Returns the trimmed acting login, or
  * throws identity_required — before the caller resolves any stub.
  */
-export function requireActingLogin(
-  actingLogin: string | undefined | null,
-): string {
+export function requireActingLogin(actingLogin: string | undefined | null): string {
   const login = typeof actingLogin === "string" ? actingLogin.trim() : "";
   if (!login || login === "default") {
     throw new MeshDoorError(

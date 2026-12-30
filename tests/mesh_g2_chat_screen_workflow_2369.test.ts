@@ -27,14 +27,8 @@ import {
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
-import type {
-  WorkflowJobCommand,
-  WorkflowPort,
-} from "../src/supra/supraflo/ports/workflowPorts";
+import type { ScreenerWorkflowDeps, ShardScreenResult } from "../src/workflows/screenerCollation";
+import type { WorkflowJobCommand, WorkflowPort } from "../src/supra/supraflo/ports/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -61,8 +55,22 @@ function fullResult(universe: string, overrides: Record<string, unknown> = {}) {
       { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
     ],
     allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
+      {
+        symbol: "NVDA",
+        companyName: "NVIDIA",
+        sector: "Technology",
+        lastPrice: 190,
+        changePercent: 2.1,
+        source: "etrade",
+      },
+      {
+        symbol: "AMD",
+        companyName: "AMD",
+        sector: "Technology",
+        lastPrice: 160,
+        changePercent: 1.2,
+        source: "etrade",
+      },
     ],
     discoveryMessage: `Discovered listings for ${universe}`,
     filterSummary: "minPrice >= 10",
@@ -89,12 +97,14 @@ interface Harness {
  * ScreenerAgent runner the workflow children execute through;
  * `agentImpl` is the legacy direct-call agent (fallback path).
  */
-function makeHarness(opts: {
-  runScreenImpl?: ScreenerWorkflowDeps["screenRunner"]["runScreen"];
-  agentImpl?: (req: Record<string, unknown>) => Promise<unknown>;
-  workflowPort?: WorkflowPort | null;
-  withWorkflow?: boolean;
-} = {}): Harness {
+function makeHarness(
+  opts: {
+    runScreenImpl?: ScreenerWorkflowDeps["screenRunner"]["runScreen"];
+    agentImpl?: (req: Record<string, unknown>) => Promise<unknown>;
+    workflowPort?: WorkflowPort | null;
+    withWorkflow?: boolean;
+  } = {},
+): Harness {
   const sql = new MockSqlStorage();
   const d1 = new MockD1Database();
   const shardStore = new InMemoryShardJobAdapter();
@@ -134,7 +144,9 @@ function makeHarness(opts: {
     // is exactly this seam call — the real canonical store.
     storeReport: async (payload) => {
       await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
+        undefined,
+        undefined,
+        reportCtx,
         payload as Parameters<typeof persistScreenerReportCanonical>[3],
       );
     },
@@ -160,7 +172,9 @@ function makeHarness(opts: {
     listSchedules: async () => [],
     getScreenerDoors: () => {
       if (!opts.agentImpl) {
-        throw new Error("direct ScreenerAgent path must not be used when the workflow port is available");
+        throw new Error(
+          "direct ScreenerAgent path must not be used when the workflow port is available",
+        );
       }
       return {
         runScreen: async (req: Record<string, unknown>) => {
@@ -182,8 +196,7 @@ function makeHarness(opts: {
       : withWorkflow
         ? { workflowPort: recordingPort }
         : {}),
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
+    readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
     workflowPollIntervalMs: 1,
     workflowAwaitDeadlineMs: 60_000,
     sleep: async () => {},
@@ -195,7 +208,10 @@ function makeHarness(opts: {
 // #6101: the canonical rows live in D1 now — read them back
 // through the production list + body-resolve surface.
 async function storedReportBodies(d1: MockD1Database): Promise<Array<Record<string, unknown>>> {
-  const hits = await listScheduledReports({ AGENT_DB: d1 }, { userLogin: LOGIN, sourceFilter: "screener" });
+  const hits = await listScheduledReports(
+    { AGENT_DB: d1 },
+    { userLogin: LOGIN, sourceFilter: "screener" },
+  );
   const bodies: Array<Record<string, unknown>> = [];
   for (const hit of hits) {
     const body = await resolveCanonicalReportBody({ AGENT_DB: d1 }, hit);
@@ -231,7 +247,9 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
     expect(command.jobId.startsWith("screener:chat:NASDAQ100:")).toBe(true);
 
     // The workflow instance actually ran to completion.
-    const status = await h.adapter.status(`screen-${command.jobId.replace(/[^A-Za-z0-9_-]/g, "-")}`);
+    const status = await h.adapter.status(
+      `screen-${command.jobId.replace(/[^A-Za-z0-9_-]/g, "-")}`,
+    );
     expect(status?.status).toBe("complete");
 
     // The D1 projection carries the parent collation for the run.
@@ -268,15 +286,15 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
       },
     });
     const port = copilotStockScreenPort(undefined, undefined, h.ctx);
-    await expect(
-      port.runScreen({ filters: {} as never, userLogin: "" }),
-    ).rejects.toThrow(/identity|login/i);
-    await expect(
-      port.runScreen({ filters: {} as never, userLogin: "default" }),
-    ).rejects.toThrow(/identity|login/i);
-    await expect(
-      port.runScreen({ filters: {} as never, userLogin: "   " }),
-    ).rejects.toThrow(/identity|login/i);
+    await expect(port.runScreen({ filters: {} as never, userLogin: "" })).rejects.toThrow(
+      /identity|login/i,
+    );
+    await expect(port.runScreen({ filters: {} as never, userLogin: "default" })).rejects.toThrow(
+      /identity|login/i,
+    );
+    await expect(port.runScreen({ filters: {} as never, userLogin: "   " })).rejects.toThrow(
+      /identity|login/i,
+    );
     expect(h.startedCommands).toHaveLength(0);
     expect(h.agentCalls).toHaveLength(0);
   });
@@ -341,7 +359,14 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
           matchedCount: 1,
           opportunities: [{ symbol: `${req.universe}-PICK` }],
           allStocks: [
-            { symbol: `${req.universe}-PICK`, companyName: "Pick", sector: "Technology", lastPrice: 10, changePercent: 1, source: "etrade" },
+            {
+              symbol: `${req.universe}-PICK`,
+              companyName: "Pick",
+              sector: "Technology",
+              lastPrice: 10,
+              changePercent: 1,
+              source: "etrade",
+            },
           ],
           pdfKey: `screener/${req.universe}/report.pdf`,
         });
@@ -370,7 +395,7 @@ describe("issue #2369 — chat screen as a JobPipelineWorkflow run", () => {
     expect(result.totalScanned).toBe(10 * universes.length);
     expect(result.matchedCount).toBe(universes.length);
     expect(result.allStocks).toHaveLength(universes.length);
-    expect((await storedReportBodies(h.d1))).toHaveLength(universes.length);
+    expect(await storedReportBodies(h.d1)).toHaveLength(universes.length);
   });
 
   it("refuses coded when the workflow port is unavailable — no direct fallback (issue #4278)", async () => {

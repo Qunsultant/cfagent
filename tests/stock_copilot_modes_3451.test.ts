@@ -633,7 +633,10 @@ describe("stock copilot host â€” mode conformance (#3451)", () => {
     const result = await runStockCopilotCycle(
       modeDeps({
         platform: fake.platform,
-        selection: { resolved: true, selection: { brokerId: "etrade", environment: "paper", mode: "paper" } },
+        selection: {
+          resolved: true,
+          selection: { brokerId: "etrade", environment: "paper", mode: "paper" },
+        },
         env: {
           STOCK_COPILOT_PAPER_ENABLED: "1",
           STOCK_COPILOT_BROKER_NEUTRAL: "true",

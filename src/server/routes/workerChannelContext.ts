@@ -52,10 +52,7 @@ import {
 // #7406 slice B: the scheduling port lives in SupraTik ports behind
 // the @supra/tik Facade barrel (the orchestrator caller precedent).
 import { nlqSchedulingPort } from "@supra/tik";
-import type {
-  NLQSchedulingPort,
-  NLQStockScreenPort,
-} from "../../agents/nlq";
+import type { NLQSchedulingPort, NLQStockScreenPort } from "../../agents/nlq";
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
 import { DatabaseORM } from "../../orm";
 import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
@@ -85,8 +82,7 @@ export function workerReadSettingRaw(
   userLogin: string,
 ): (key: string) => Promise<string | null> {
   const settings = resolveSupraSetSettings(env);
-  return async (key: string) =>
-    settings ? readLoginSetting(settings, userLogin, key) : null;
+  return async (key: string) => (settings ? readLoginSetting(settings, userLogin, key) : null);
 }
 
 /**
@@ -123,7 +119,6 @@ export function workerChannelSchedulingPort(env: Env, userLogin: string): NLQSch
 export function workerChannelStockScreenPort(env: Env, userLogin: string): NLQStockScreenPort {
   return copilotStockScreenPort(undefined, undefined, workerChannelPortsDeps(env, userLogin));
 }
-
 
 /** Deps for the voice turn/greeting Worker mount. */
 export function workerTradingIntegrationsDeps(
@@ -207,11 +202,10 @@ export async function workerScheduleScreenerFollowups(
   // SupraTik doors/nlq -> SupraPub adapters -> channel handlers
   // (the slackSchedulingPort precedent); the follow-up bridge is
   // a failure-path leg, never ingress construction.
-  const [{ createWorkerScheduledRuntime }, { scheduleScreenerFollowups }] =
-    await Promise.all([
-      import("../../supra/supratik/adapters/workerHost"),
-      import("../../supra/supraflo/core/asyncJobs"),
-    ]);
+  const [{ createWorkerScheduledRuntime }, { scheduleScreenerFollowups }] = await Promise.all([
+    import("../../supra/supratik/adapters/workerHost"),
+    import("../../supra/supraflo/core/asyncJobs"),
+  ]);
   const base = createWorkerScheduledRuntime(env).asyncJobsContext();
   const getScreenerDoors = (login?: string) =>
     createScreenerDoors(env as never, { userLogin: login ?? userLogin });

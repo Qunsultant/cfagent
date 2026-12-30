@@ -33,9 +33,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  ensureCaptureTable,
-} from "../src/trading/dataProviders/captureStore";
+import { ensureCaptureTable } from "../src/trading/dataProviders/captureStore";
 import type { NasdaqStockListing } from "@supra/tap";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
@@ -82,14 +80,32 @@ function fakeBlobStorage() {
 
 function stubListings(): NasdaqStockListing[] {
   return [
-    { symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ", lastPrice: 150, change: 1, changePercent: 0.5, sector: "Technology", marketCap: 3e12 } as NasdaqStockListing,
-    { symbol: "MSFT", companyName: "Microsoft Corp.", exchange: "NASDAQ", lastPrice: 300, change: 1, changePercent: 0.5, sector: "Technology", marketCap: 2.5e12 } as NasdaqStockListing,
+    {
+      symbol: "AAPL",
+      companyName: "Apple Inc.",
+      exchange: "NASDAQ",
+      lastPrice: 150,
+      change: 1,
+      changePercent: 0.5,
+      sector: "Technology",
+      marketCap: 3e12,
+    } as NasdaqStockListing,
+    {
+      symbol: "MSFT",
+      companyName: "Microsoft Corp.",
+      exchange: "NASDAQ",
+      lastPrice: 300,
+      change: 1,
+      changePercent: 0.5,
+      sector: "Technology",
+      marketCap: 2.5e12,
+    } as NasdaqStockListing,
   ];
 }
 
 function countCaptures(sql: MockSqlStorage): number {
   const rows = Array.from(
-    sql.exec("SELECT COUNT(*) AS count FROM mas_data_captures") as Iterable<{ count: number }>
+    sql.exec("SELECT COUNT(*) AS count FROM mas_data_captures") as Iterable<{ count: number }>,
   );
   return rows[0]?.count ?? 0;
 }
@@ -103,11 +119,13 @@ function countCaptures(sql: MockSqlStorage): number {
  * unimportable under vitest's node loader (cloudflare: scheme); the
  * trading pin uses withTradingMocks, which stubs `agents` + `ai`.
  */
-async function withFetchMocks<T>(fn: (mods: {
-  ETradeService: any;
-  ETradeMarketScanCommand: any;
-  executeNLQQueryAsync: any;
-}) => Promise<T>): Promise<T> {
+async function withFetchMocks<T>(
+  fn: (mods: {
+    ETradeService: any;
+    ETradeMarketScanCommand: any;
+    executeNLQQueryAsync: any;
+  }) => Promise<T>,
+): Promise<T> {
   vi.resetModules();
   vi.doMock("@supra/tap", async () => {
     const actual: any = await vi.importActual("@supra/tap");
@@ -115,7 +133,10 @@ async function withFetchMocks<T>(fn: (mods: {
   });
   vi.doMock("../src/trading/dataProviders/adapters", async () => {
     const actual: any = await vi.importActual("../src/trading/dataProviders/adapters");
-    return { ...actual, verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }) };
+    return {
+      ...actual,
+      verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }),
+    };
   });
   try {
     const { ETradeService } = await import("../src/services/etrade");
@@ -138,9 +159,9 @@ async function withFetchMocks<T>(fn: (mods: {
  * platform → seam → fetch → capture) runs entirely on real code. Also
  * imports the trading barrel so the etrade factory registers.
  */
-async function withTradingMocks<T>(fn: (mods: {
-  executeTradingService: any;
-}) => Promise<T>): Promise<T> {
+async function withTradingMocks<T>(
+  fn: (mods: { executeTradingService: any }) => Promise<T>,
+): Promise<T> {
   vi.resetModules();
   vi.doMock("@supra/tap", async () => {
     const actual: any = await vi.importActual("@supra/tap");
@@ -148,7 +169,10 @@ async function withTradingMocks<T>(fn: (mods: {
   });
   vi.doMock("../src/trading/dataProviders/adapters", async () => {
     const actual: any = await vi.importActual("../src/trading/dataProviders/adapters");
-    return { ...actual, verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }) };
+    return {
+      ...actual,
+      verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }),
+    };
   });
   vi.doMock("agents", () => ({ Agent: class {} }));
   vi.doMock("ai", () => ({ tool: (def: any) => def }));
@@ -187,7 +211,7 @@ describe("NLQ leg (executing)", () => {
         {} as never,
         "tester",
         undefined,
-        { storage: blob as never }
+        { storage: blob as never },
       );
       expect(result.status).not.toBe("error");
       expect(countCaptures(sql)).toBeGreaterThan(0);
@@ -211,7 +235,7 @@ describe("MCP leg (executing)", () => {
           sessionId: "tester",
           audit: () => undefined,
           storage: blob as never,
-        }
+        },
       );
       expect(result.stocks?.length ?? result.matchedCount ?? 0).toBeGreaterThan(0);
       expect(countCaptures(sql)).toBeGreaterThan(0);
@@ -228,14 +252,18 @@ describe("trading-agent leg (executing, Q7)", () => {
       const blob = fakeBlobStorage();
       const result: any = await executeTradingService(
         {} as never,
-        { enabledProviders: ["etrade"], defaultProvider: "etrade", enabledServices: ["stock_screening"] },
+        {
+          enabledProviders: ["etrade"],
+          defaultProvider: "etrade",
+          enabledServices: ["stock_screening"],
+        },
         {
           serviceId: "stock_screening",
           input: { filter: {} },
           userLogin: "tester",
           orm: mockOrm(sql),
           storage: blob as never,
-        } as never
+        } as never,
       );
       expect(result.discovery?.error).toBeUndefined();
       expect(Array.isArray(result.stocks) && result.stocks.length).toBeGreaterThan(0);
@@ -265,14 +293,23 @@ describe("service/platform internal builds (module-spy + contract)", () => {
     });
     vi.doMock("../src/trading/dataProviders/adapters", async () => {
       const actual: any = await vi.importActual("../src/trading/dataProviders/adapters");
-      return { ...actual, verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }) };
+      return {
+        ...actual,
+        verifyNasdaqDataProvider: async () => ({ ok: true, summary: "mocked verify" }),
+      };
     });
     try {
       const { ETradeService } = await import("../src/services/etrade");
       const sql = new MockSqlStorage();
       ensureCaptureTable(sql as never);
       const blob = fakeBlobStorage();
-      const etrade = new ETradeService(mockOrm(sql), {} as never, "tester", undefined, blob as never);
+      const etrade = new ETradeService(
+        mockOrm(sql),
+        {} as never,
+        "tester",
+        undefined,
+        blob as never,
+      );
       await etrade.screenMarketsAsync({}).catch(() => null);
       expect(seamInputs.length).toBeGreaterThan(0);
       expect(seamInputs[0][3]).toBe(blob);
@@ -322,14 +359,17 @@ describe("source pins: NLQ threading", () => {
     const span = spanBetween(
       src("agents/nlq/execution.ts"),
       "resolvedOptions?.storage ||",
-      ": undefined,"
+      ": undefined,",
     );
     expect(span).toContain("resolvedOptions?.storage");
     expect(span).toContain("storage: resolvedOptions?.storage");
   });
 
   it("NLQ route rest-mode options literal carries top-level storage", () => {
-    const line = lineWith(src("server/routes/handlers/mcpChatNlq.ts"), "fitDiscoveryRunner: createFitDiscoveryRunner");
+    const line = lineWith(
+      src("server/routes/handlers/mcpChatNlq.ts"),
+      "fitDiscoveryRunner: createFitDiscoveryRunner",
+    );
     expect(line).toContain("socialBriefPort, storage: deps.getStorage?.()");
   });
 
@@ -349,7 +389,7 @@ describe("source pins: MCP threading", () => {
       "private chatTurnHelpersContext()",
       // #6983: activeTurnMetadata rode on the bag and is now an explicit
       // deriveTurn arg; the builder's last field is the new span end.
-      "turnTraceparent: () => this.turnTraceparent(),"
+      "turnTraceparent: () => this.turnTraceparent(),",
     );
     expect(span).toContain("storage: this.ctx.storage");
   });
@@ -358,7 +398,7 @@ describe("source pins: MCP threading", () => {
     const span = spanBetween(
       src("supra/supravia/core/chatTurnHelpers.ts"),
       "export function createTurnTools(",
-      "return {"
+      "return {",
     );
     expect(span).toContain("storage: deps.storage");
   });
@@ -369,7 +409,9 @@ describe("source pins: MCP threading", () => {
   });
 
   it("ChatTurnHelpersDeps declares optional storage", () => {
-    expect(interfaceBlock(src("supra/supravia/core/chatTurnHelpers.ts"), "ChatTurnHelpersDeps")).toContain("storage?:");
+    expect(
+      interfaceBlock(src("supra/supravia/core/chatTurnHelpers.ts"), "ChatTurnHelpersDeps"),
+    ).toContain("storage?:");
   });
 });
 
@@ -396,7 +438,7 @@ describe("source pins: trading-agent threading", () => {
     const span = spanBetween(
       src("agents/trading-agent.ts"),
       "const ctx: TradingServiceContext = {",
-      "};"
+      "};",
     );
     expect(span).toContain("orm: call.orm");
     expect(span).toContain("storage: call.storage");
@@ -406,7 +448,7 @@ describe("source pins: trading-agent threading", () => {
     const span = spanBetween(
       src("agents/trading-agent.ts"),
       "export function buildTradingTools(",
-      "});"
+      "});",
     );
     expect(span).toContain("orm: deps?.orm");
     expect(span).toContain("storage: deps?.storage");
@@ -416,7 +458,7 @@ describe("source pins: trading-agent threading", () => {
     const span = spanBetween(
       src("agents/trading-agent.ts"),
       "return TradingPlatformRegistry.getPlatform(",
-      ");"
+      ");",
     );
     expect(span).toContain("orm,");
     expect(span).toContain("storage,");
@@ -435,7 +477,7 @@ describe("source pins: trading-agent threading", () => {
   it("platform internal build receives this.storage", () => {
     const line = lineWith(
       src("trading/etrade/platform.ts"),
-      "nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin"
+      "nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin",
     );
     expect(line).toContain("this.storage");
   });
@@ -443,17 +485,13 @@ describe("source pins: trading-agent threading", () => {
   it("service internal build receives this.storage", () => {
     const line = lineWith(
       src("services/etrade.ts"),
-      "nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin"
+      "nasdaqUniverseSeamFromSql(this.orm?.getSql?.(), this.env, this.userLogin",
     );
     expect(line).toContain("this.storage");
   });
 
   it("Door 3 (executeService) supplies instance orm + storage as fallback", () => {
-    const span = spanBetween(
-      src("agents/trading-agent.ts"),
-      "async executeService(call",
-      "});"
-    );
+    const span = spanBetween(src("agents/trading-agent.ts"), "async executeService(call", "});");
     expect(span).toContain("this.getOrm()");
     expect(span).toContain("this.ctx.storage");
   });
@@ -462,7 +500,7 @@ describe("source pins: trading-agent threading", () => {
     const span = spanBetween(
       src("agents/trading-agent.ts"),
       "async handleA2A(",
-      "dispatchTradingA2A("
+      "dispatchTradingA2A(",
     );
     expect(span).toContain("this.getOrm()");
     expect(span).toContain("this.ctx.storage");
@@ -477,7 +515,10 @@ describe("source pins: NLQ mcp-mode coverage (scope update — fully in scope)",
     // DO blob handle (storage) and no ports/stores/runners.
     const mcpIdx = fileSrc.indexOf('nlqMode === "mcp"');
     expect(mcpIdx).toBeGreaterThan(-1);
-    const span = fileSrc.slice(mcpIdx, fileSrc.indexOf(": await executeNaturalLanguageQuery(", mcpIdx));
+    const span = fileSrc.slice(
+      mcpIdx,
+      fileSrc.indexOf(": await executeNaturalLanguageQuery(", mcpIdx),
+    );
     expect(span).toContain("storage: deps.getStorage?.()");
     expect(span).not.toContain("stockScreenPort");
     expect(span).not.toContain("scanRunStore");
@@ -494,9 +535,7 @@ describe("goal-screen leg (new construction, scope update — fully in scope)", 
     // so the assertions anchor on the construction site itself.
     expect(fileSrc).toContain("nasdaqUniverseDeps");
     expect(fileSrc).toContain("nasdaqUniverseRouteBundle({");
-    expect(fileSrc).toContain(
-      "bindNasdaqUniverseDeps(nasdaqProvider, bundle.runContext)",
-    );
+    expect(fileSrc).toContain("bindNasdaqUniverseDeps(nasdaqProvider, bundle.runContext)");
     const idx = fileSrc.indexOf("nasdaqUniverseRouteBundle({");
     expect(idx).toBeGreaterThan(-1);
     const span = fileSrc.slice(idx, idx + 400);
@@ -519,7 +558,9 @@ describe("goal-screen leg (new construction, scope update — fully in scope)", 
         userLogin: "tester",
         runId: "run-goal-screen-1686",
       });
-      const screener = createLiveStockScreener(new DynamicMarketScreener(), { universeRoute: bundle });
+      const screener = createLiveStockScreener(new DynamicMarketScreener(), {
+        universeRoute: bundle,
+      });
       const result: any = await screener.screenMarkets({});
       expect(result.discovery?.error).toBeUndefined();
       expect(Array.isArray(result.stocks) && result.stocks.length).toBeGreaterThan(0);

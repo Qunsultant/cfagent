@@ -62,7 +62,7 @@ import {
 } from "../../../supra/supraflo/core/workflowRuns";
 import { scheduleRunsFromItems } from "../../../supra/supraflo/core/workflowLifecycle";
 import { mapSagaAuditToJobs } from "./sagaStatus";
-import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/core/pipelineDispatcher";
 import { resolveWorkflowRunsStageReadLimit } from "../../../supra/supraflo/core/workflowRunsStageRead";
 import {
   readStagesFromPipelineStores,

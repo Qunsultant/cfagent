@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import ReactDOMServer from "react-dom/server";
-import { buildOrchestratorSystemPrompt, FINAL_REPLY_CONTRACT, withFinalReplyContract } from "../src/agents/chatPrompt";
-import { assessReplyCompleteness, synthesizeToolTurnSummary } from "../src/supra/supraexp/core/replyCompleteness";
+import {
+  buildOrchestratorSystemPrompt,
+  FINAL_REPLY_CONTRACT,
+  withFinalReplyContract,
+} from "../src/agents/chatPrompt";
+import {
+  assessReplyCompleteness,
+  synthesizeToolTurnSummary,
+} from "../src/supra/supraexp/core/replyCompleteness";
 import { extractMessageText } from "../src/supra/supravia/core/chatTurnHelpers";
 import { extractText } from "../src/client/chat/types";
 import { ToolResultView } from "../src/client/chat/ToolResultView";
@@ -34,30 +41,72 @@ describe("final-reply contract applies to every agent (pin 5899-P01)", () => {
 describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", () => {
   const tool1 = {
     type: "tool-tool_openaimp_alpaca_place_order",
-    output: { success: true, orderId: "ord-1", symbol: "NVDA", side: "sell", qty: 10, type: "limit", limit_price: 182, status: "accepted" },
+    output: {
+      success: true,
+      orderId: "ord-1",
+      symbol: "NVDA",
+      side: "sell",
+      qty: 10,
+      type: "limit",
+      limit_price: 182,
+      status: "accepted",
+    },
   };
   const tool2 = {
     type: "tool-tool_openaimp_alpaca_place_order",
-    output: { success: true, orderId: "ord-2", symbol: "AAPL", side: "sell", qty: 5, type: "limit", limit_price: 299, status: "accepted" },
+    output: {
+      success: true,
+      orderId: "ord-2",
+      symbol: "AAPL",
+      side: "sell",
+      qty: 5,
+      type: "limit",
+      limit_price: 299,
+      status: "accepted",
+    },
   };
   const tool3 = {
     type: "tool-tool_openaimp_alpaca_place_order",
-    output: { success: false, orderId: "ord-3", symbol: "MSFT", side: "sell", qty: 3, type: "limit", limit_price: 520, status: "rejected", message: "insufficient shares" },
+    output: {
+      success: false,
+      orderId: "ord-3",
+      symbol: "MSFT",
+      side: "sell",
+      qty: 3,
+      type: "limit",
+      limit_price: 520,
+      status: "rejected",
+      message: "insufficient shares",
+    },
   };
 
   it("flags the reported failure (announcement then 3 tool calls, no closing text) and synthesizes a complete 3-call receipt", () => {
     const msg = {
       role: "assistant",
-      parts: [{ type: "text", text: "Submitting the two limit sell orders now at 30% above current prices:" }, tool1, tool2, tool3],
+      parts: [
+        {
+          type: "text",
+          text: "Submitting the two limit sell orders now at 30% above current prices:",
+        },
+        tool1,
+        tool2,
+        tool3,
+      ],
     };
     const r = assessReplyCompleteness(msg);
     expect(r).toEqual({ complete: false, reason: "announcement_only", toolCalls: 3 });
 
     const summary = synthesizeToolTurnSummary(msg);
     expect(summary).toContain("Completed 3 tool calls:");
-    expect(summary).toContain("1. `alpaca_place_order`: SELL 10 NVDA · LIMIT · @ $182.00 · ID `ord-1` · status: **accepted**");
-    expect(summary).toContain("2. `alpaca_place_order`: SELL 5 AAPL · LIMIT · @ $299.00 · ID `ord-2` · status: **accepted**");
-    expect(summary).toContain("3. `alpaca_place_order`: SELL 3 MSFT · LIMIT · @ $520.00 · ID `ord-3` · status: **rejected** · — insufficient shares");
+    expect(summary).toContain(
+      "1. `alpaca_place_order`: SELL 10 NVDA · LIMIT · @ $182.00 · ID `ord-1` · status: **accepted**",
+    );
+    expect(summary).toContain(
+      "2. `alpaca_place_order`: SELL 5 AAPL · LIMIT · @ $299.00 · ID `ord-2` · status: **accepted**",
+    );
+    expect(summary).toContain(
+      "3. `alpaca_place_order`: SELL 3 MSFT · LIMIT · @ $520.00 · ID `ord-3` · status: **rejected** · — insufficient shares",
+    );
 
     expect(extractMessageText(msg)).toContain("Completed 3 tool calls:");
     expect(extractText(msg)).toContain("Completed 3 tool calls:");
@@ -70,11 +119,16 @@ describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", (
   });
 
   it("flags a non-announcement text that still ends on tools", () => {
-    expect(assessReplyCompleteness({ parts: [{ type: "text", text: "Placing orders" }, tool1] }).reason).toBe("ended_on_tool");
+    expect(
+      assessReplyCompleteness({ parts: [{ type: "text", text: "Placing orders" }, tool1] }).reason,
+    ).toBe("ended_on_tool");
   });
 
   it("accepts a closing text after the tools without synthesizing duplicate summary", () => {
-    const msg = { role: "assistant", parts: [tool1, tool2, { type: "text", text: "Placed 2 orders: NVDA and AAPL." }] };
+    const msg = {
+      role: "assistant",
+      parts: [tool1, tool2, { type: "text", text: "Placed 2 orders: NVDA and AAPL." }],
+    };
     expect(assessReplyCompleteness(msg).complete).toBe(true);
     expect(synthesizeToolTurnSummary(msg)).toBeNull();
     expect(extractMessageText(msg)).toBe("Placed 2 orders: NVDA and AAPL.");
@@ -92,7 +146,10 @@ describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", (
         data: tool1.output,
       }),
     );
-    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const text = html
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
     expect(text).not.toContain("🔧 Tool Call:");
     expect(text).toContain("Alpaca Execution:");
     expect(text).toContain("NVDA");

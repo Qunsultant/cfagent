@@ -48,11 +48,7 @@ import type { Env } from "../types";
 import { resolveAgentDbBinding } from "../data/d1RetentionAdapters";
 import { agentDbBinding } from "../config/envBindings";
 import { DatabaseORM } from "../orm";
-import {
-  dispatchA2A,
-  a2aOutcome,
-  type A2AOutcome,
-} from "../supra/supravia/core/a2aDispatch";
+import { dispatchA2A, a2aOutcome, type A2AOutcome } from "../supra/supravia/core/a2aDispatch";
 import { planNLQ, executeNLQQueryAsync } from "../agents/nlq";
 import { createETradeService } from "../services/etrade";
 import {
@@ -105,10 +101,7 @@ async function getAgentScheduleLoopSettings(
  * Serve one orchestrator-family A2A dispatch in the Worker.
  * Returns the collected { text, data } outcome the edge wraps.
  */
-export async function handleOrchestratorA2A(
-  env: Env,
-  body: unknown,
-): Promise<A2AOutcome> {
+export async function handleOrchestratorA2A(env: Env, body: unknown): Promise<A2AOutcome> {
   const serviceLogin = getServiceUserLogin(env);
   if (!serviceLogin) {
     // Fail closed: runs and reads are attributed to the service
@@ -193,7 +186,8 @@ export async function handleOrchestratorA2A(
           schedulingPort: nlqSchedulingPort(undefined, undefined, nlqPortsContext()),
           agentScheduleCapability: await agentScheduleCapability(),
           stockScreenPort: copilotStockScreenPort(undefined, undefined, nlqPortsContext()),
-          socialBriefPort: copilotSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
+          socialBriefPort:
+            copilotSocialBriefPort(undefined, undefined, nlqPortsContext()) ?? undefined,
           etradeServiceFactory: createETradeService,
         },
       );

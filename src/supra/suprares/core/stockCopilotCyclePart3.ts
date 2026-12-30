@@ -1,58 +1,11 @@
 /** One-home extraction #7614: scheduledTasksCopilot -> src/supra/suprares/core/stockCopilotCycle (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import type { AgentContext } from "agents";
-import type { SettingsReader } from "../../../data/settingsReadPorts";
-import type { DatabaseORM } from "../../../orm";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../../actors/thinkAdapter";
-import type { Env } from "../../../types";
+import type { ThinkScheduledTaskContext } from "../../../actors/thinkAdapter";
 import type { ScreenerExecutionContext } from "./screenerBaselineBinding";
-import { COPILOT_BROKER_ID, resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
-import { brokerCopilotCapability, isCopilotBroker, type BrokerId } from "../../../trading";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import {
-  createStockCopilotActivityPort,
-  createStockCopilotControlPort,
-  createStockCopilotMemoryPort,
-  createStockCopilotPositionPort,
-} from "../../../data/createStockCopilotStorePorts";
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import {
-  copilotUniverseFromEnv,
-  isStockCopilotPaperEnabled,
-  runStockCopilotCycle,
-} from "../../../services/stockCopilot";
-import { isAroundTheClock, resolveCopilotSessions } from "../../../services/stockCopilotSessions";
-import {
-  DEFAULT_STOCK_COPILOT_SCHEDULE,
-  resolveCopilotCadence,
-} from "../../../services/stockCopilotCadence";
-import { resolveCopilotExecutionMode } from "../../../services/stockCopilotExecutionMode";
-import {
-  resolveCopilotUniverseFull,
-  resolveCopilotStrategies,
-} from "../../../services/stockCopilotConfiguration";
-import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
-import {
-  classifyCopilotNonDeclaration,
-  copilotCycleErrorCode,
-  copilotCycleLedgerOutcome,
-  type CopilotNonDeclarationCause,
-} from "../../../services/scheduleWatchdog";
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../supratik/core/scheduleCallbackRunRecords";
-import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
-import {
-  filterUndeclaredTasks,
-  seedDeclaredTaskRecords,
-} from "../../../services/unifiedScheduleManagement";
-import { TradingPlatformRegistry } from "../../../trading";
+import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "@supra/tik/callbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
-import { STOCK_COPILOT_TASK_ID, emitCopilotNotDeclared } from "./stockCopilotCyclePart1";
-import { ScheduledTasksCopilotDeps, runStockCopilotCycleCore } from "./stockCopilotCyclePart2";
+import { STOCK_COPILOT_TASK_ID } from "./stockCopilotCyclePart1";
+import { runStockCopilotCycleCore } from "./stockCopilotCyclePart2";
+import type { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart1";
 /**
  * Run one cycle for the instance's login. Best-effort by design — the
  * handler must never throw (a thrown handler invites engine retries
@@ -116,11 +69,9 @@ export async function runStockCopilotCycleForInstance(
       // Issue #5085 (S6): the shared namer replaces the inline
       // audit-only hook — same event name and payload shape (taskId
       // included), plus the coded OBS-1020 log line.
-      onRecordFailure: nameLedgerWriteFailure(
-        deps.audit,
-        "stock_copilot.ledger_write_failed",
-        { taskId: taskCtx.taskId },
-      ),
+      onRecordFailure: nameLedgerWriteFailure(deps.audit, "stock_copilot.ledger_write_failed", {
+        taskId: taskCtx.taskId,
+      }),
       // Issue #6482 — the Worker env for the kill-switch + firing-rate
       // resolution at the one choke point.
       env: deps.env,

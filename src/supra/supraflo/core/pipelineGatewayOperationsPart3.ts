@@ -1,49 +1,14 @@
 /** One-home extraction #7614: meshDoors -> src/supra/supraflo/core/pipelineGatewayOperations (Facade/Adapter/Strategy seams preserved, deps injected). */
 import type { Env } from "../../../types";
-import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
-import { getPipelineDispatcher } from "../doors/pipelineDispatcher";
-import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../../payments/ledger";
-import type { JobStatusRouteDeps } from "../../../server/routes/handlers/jobStatus";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import type {
-  JobDefinition,
-  JobInstanceRecord,
-  JobScheduleConfig,
-} from "../../../data/jobPipelinePorts";
-import type { JobStagesRead, JobStatusView } from "./jobPipelineEngine";
-import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { JobRunProvenance } from "../../../data/jobPipelinePorts";
-import { JobPipelineError } from "./jobPipelineConfig";
-import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import { resolveFeedJobWithUniverse, type FeedJobSurfaceView } from "@supra/tap";
-import {
-  resolveEnrichJob,
-  type EnrichJobSurfaceView,
-} from "../adapters/enrichPipelineJobs";
-import {
-  resolveAnalyzeJob,
-  type AnalyzeJobSurfaceView,
-} from "../adapters/analyzePipelineJobs";
-import {
-  resolveGenerateJob,
-  type GenerateJobSurfaceView,
-} from "../adapters/generatePipelineJobs";
-import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
-import {
-  resolvePipelineChain,
-  type PipelineChainSurfaceView,
-} from "../adapters/chainPipelineJobs";
-import {
-  bridgeRunComplete,
-  bridgeRunFail,
-  bridgeRunStart,
-} from "../adapters/runBridge";
-import type { AsyncJobPorts } from "../../../data/createAsyncJobPorts";
-import { isFeedDispatchShape, parseRowPayload, resolveFeedDispatchJobId } from "@supra/tap";
-import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
+import { getPipelineDispatcher } from "./pipelineDispatcher";
+import type { JobInstanceRecord, JobScheduleConfig } from "../../../data/jobPipelinePorts";
+import { resolveEnrichJob, type EnrichJobSurfaceView } from "../adapters/enrichPipelineJobs";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { resolveFeedJobOrThrow } from "./pipelineGatewayOperationsPart1";
-import { FeedJobSchedulePatch, FeedJobScheduleGatewayResult } from "./pipelineGatewayOperationsPart2";
+import {
+  FeedJobSchedulePatch,
+  FeedJobScheduleGatewayResult,
+} from "./pipelineGatewayOperationsPart2";
 /**
  * Configure one feed job's schedule through the pipeline host's
  * control plane (#3530 scheduling-config). The patch MERGES over

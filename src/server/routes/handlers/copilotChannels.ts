@@ -154,11 +154,7 @@ export interface CopilotChannelsRouteDeps {
   readSettingRawAsync?: (key: string) => Promise<string | null>;
   writeSettingAsync?: (key: string, value: string) => Promise<void>;
   /** Config writes are audited (optional: read-only hosts omit it). */
-  audit?: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }
 
 /**
@@ -231,8 +227,7 @@ function agentConfigIdentity(
   if (fields.registration !== undefined && fields.registration !== null) {
     if (!isCopilotRegistrationId(fields.registration)) {
       return {
-        error:
-          "Unknown copilot registration (expected one of: general, options, stock)",
+        error: "Unknown copilot registration (expected one of: general, options, stock)",
       };
     }
     identity.registrationId = fields.registration as CopilotRegistrationId;
@@ -240,8 +235,7 @@ function agentConfigIdentity(
   if (fields.surface !== undefined && fields.surface !== null) {
     if (!isVoiceSurfaceId(fields.surface)) {
       return {
-        error:
-          'Unknown voice surface (expected a copilot registration or "trading-desk")',
+        error: 'Unknown voice surface (expected a copilot registration or "trading-desk")',
       };
     }
     identity.surfaceId = fields.surface;
@@ -271,7 +265,8 @@ export async function handleCopilotChannelsRoutes(
     universal instanceof URL &&
     typeof deps === "string" &&
     typeof request === "string" &&
-    url && typeof (url as any) === "object"
+    url &&
+    typeof (url as any) === "object"
   ) {
     const legacyDeps = url as unknown as CopilotChannelsRouteDeps;
     return handleCopilotChannelsRoutes(
@@ -286,18 +281,14 @@ export async function handleCopilotChannelsRoutes(
   }
   void execution;
   void universal;
-  const isConfigRead =
-    path.endsWith("/copilot-channels/config") && request.method === "GET";
-  const isConfigWrite =
-    path.endsWith("/copilot-channels/config") && request.method === "POST";
-  const isChannelsRead =
-    path.endsWith("/copilot-channels") && request.method === "GET";
+  const isConfigRead = path.endsWith("/copilot-channels/config") && request.method === "GET";
+  const isConfigWrite = path.endsWith("/copilot-channels/config") && request.method === "POST";
+  const isChannelsRead = path.endsWith("/copilot-channels") && request.method === "GET";
   const isCopilotVoiceStt =
     path.endsWith("/copilot-channels/voice/stt") && request.method === "POST";
   const isCopilotVoiceTts =
     path.endsWith("/copilot-channels/voice/tts") && request.method === "POST";
-  const isSurfaceBackendRead =
-    path.endsWith("/voice/backend") && request.method === "GET";
+  const isSurfaceBackendRead = path.endsWith("/voice/backend") && request.method === "GET";
   const isSurfaceVoiceStt =
     path.endsWith("/voice/stt") && request.method === "POST" && !isCopilotVoiceStt;
   const isSurfaceVoiceTts =
@@ -317,9 +308,7 @@ export async function handleCopilotChannelsRoutes(
 
   // Fail closed: without the instance's verified login context
   // there is no "own instance" whose switches could resolve.
-  const executionContext = await deps
-    .getScreenerExecutionContext()
-    .catch(() => undefined);
+  const executionContext = await deps.getScreenerExecutionContext().catch(() => undefined);
   if (!executionContext?.userLogin) {
     return Response.json({ error: "Authentication required" }, { status: 401 });
   }
@@ -330,7 +319,7 @@ export async function handleCopilotChannelsRoutes(
       ? ((await request.json().catch(() => null)) as Record<string, unknown> | null)
       : null;
     const field = (name: string): unknown =>
-      isConfigWrite ? body?.[name] : url.searchParams.get(name) ?? undefined;
+      isConfigWrite ? body?.[name] : (url.searchParams.get(name) ?? undefined);
     const entry = field("entry");
     if (typeof entry !== "string" || !getAgentConfigEntry(entry)) {
       return Response.json(
@@ -441,10 +430,7 @@ export async function handleCopilotChannelsRoutes(
           : result.error === AGENT_CONFIG_WRITE_UNAVAILABLE
             ? 500
             : 400;
-      return Response.json(
-        { error: result.error, message: result.message },
-        { status },
-      );
+      return Response.json({ error: result.error, message: result.message }, { status });
     }
     return Response.json({
       ok: true,
@@ -468,8 +454,7 @@ export async function handleCopilotChannelsRoutes(
     if (!isCopilotRegistrationId(registration)) {
       return Response.json(
         {
-          error:
-            "Unknown copilot registration (expected one of: general, options, stock)",
+          error: "Unknown copilot registration (expected one of: general, options, stock)",
         },
         { status: 400 },
       );
@@ -496,8 +481,7 @@ export async function handleCopilotChannelsRoutes(
     if (!isVoiceSurfaceId(surface)) {
       return Response.json(
         {
-          error:
-            'Unknown voice surface (expected a copilot registration or "trading-desk")',
+          error: 'Unknown voice surface (expected a copilot registration or "trading-desk")',
         },
         { status: 400 },
       );
@@ -542,24 +526,17 @@ export async function handleCopilotChannelsRoutes(
     );
   }
 
-  const body = (await request.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   // The Workers AI binding's run surface, narrowed to the two
   // speech models' input/output shapes.
   const aiRun = (
     deps.env.AI as unknown as {
-      run: (
-        model: string,
-        inputs: Record<string, unknown>,
-      ) => Promise<Record<string, unknown>>;
+      run: (model: string, inputs: Record<string, unknown>) => Promise<Record<string, unknown>>;
     }
   ).run.bind(deps.env.AI);
 
   if (isVoiceStt) {
-    const audioBase64 =
-      typeof body?.audioBase64 === "string" ? body.audioBase64 : "";
+    const audioBase64 = typeof body?.audioBase64 === "string" ? body.audioBase64 : "";
     if (!audioBase64) {
       return Response.json(
         { error: "Field 'audioBase64' must be a non-empty base64 string." },
@@ -595,16 +572,12 @@ export async function handleCopilotChannelsRoutes(
   // isVoiceTts
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (!text) {
-    return Response.json(
-      { error: "Field 'text' must be a non-empty string." },
-      { status: 400 },
-    );
+    return Response.json({ error: "Field 'text' must be a non-empty string." }, { status: 400 });
   }
   const model = resolveAiModelName(deps.env, "voiceTts");
   try {
     const result = await aiRun(model, { prompt: text });
-    const audioBase64 =
-      typeof result?.audio === "string" ? result.audio : "";
+    const audioBase64 = typeof result?.audio === "string" ? result.audio : "";
     if (!audioBase64) throw new Error("the TTS model returned no audio");
     return new Response(base64ToBytes(audioBase64) as unknown as BodyInit, {
       headers: {

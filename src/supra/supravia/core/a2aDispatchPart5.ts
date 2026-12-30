@@ -1,20 +1,4 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { createMAS, type MASOptions } from "../../../agents/mas";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
-import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
-import {
-  authorizeScheduleChannel,
-  type ScheduleChannelRefusalCode,
-} from "../../../features/scheduleChannelFlags";
-import {
-  type AgentScheduleActionRequest,
-  type AgentScheduleActionResult,
-  type AgentSchedulePrincipal,
-  type AgentSdkTiming,
-} from "../../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { A2ADataResult } from "./a2aDispatchPart1";
 import { A2AOutcome } from "./a2aDispatchPart4";
 export function successText(data: A2ADataResult): string {
@@ -54,9 +38,7 @@ export function successText(data: A2ADataResult): string {
 }
 
 /** Wrap a dispatch result in the collected { text, data } outcome. */
-export function a2aOutcome(
-  data: A2ADataResult,
-): A2AOutcome {
+export function a2aOutcome(data: A2ADataResult): A2AOutcome {
   if (!data.ok) {
     return {
       text: `${data.operation ?? "orchestrator operation"} failed: ${data.error ?? "unknown error"}`,

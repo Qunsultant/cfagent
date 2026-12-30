@@ -39,10 +39,7 @@ import {
   D1StockCopilotMemoryStore,
 } from "../src/supra/suprakno/adapters/d1StockCopilotSurfaceAdapter";
 import { FakeD1Database } from "./helpers/fakeD1";
-import {
-  runStockCopilotCycle,
-  type StockCopilotDeps,
-} from "../src/services/stockCopilot";
+import { runStockCopilotCycle, type StockCopilotDeps } from "../src/services/stockCopilot";
 import {
   evaluateCriticRules,
   type CriticEvaluationInput,
@@ -139,7 +136,8 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
 
       expect(
         await resolveCopilotExecutionMode({
-          readSettingRaw: (k) => (k === COPILOT_EXECUTION_MODE_SETTING_KEY ? "non_deterministic" : null),
+          readSettingRaw: (k) =>
+            k === COPILOT_EXECUTION_MODE_SETTING_KEY ? "non_deterministic" : null,
         }),
       ).toBe("agentic");
     });
@@ -432,7 +430,9 @@ describe("Issue #3519 — Stock Copilot Dual-Mode Operation & Learning Loop", ()
       const ctx: StockCopilotDoorDeps = {
         env: { STOCK_COPILOT_PAPER_ENABLED: "1", AGENT_DB: db } as any,
         readSettingRaw: async (k) => settings.get(k) ?? null,
-        writeSetting: async (k, v) => { settings.set(k, v); },
+        writeSetting: async (k, v) => {
+          settings.set(k, v);
+        },
       };
 
       const res = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {

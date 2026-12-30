@@ -9,7 +9,7 @@
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
-import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
+import { createD1SchedulingPort } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
@@ -22,7 +22,7 @@ import {
 import {
   SCREENER_EXECUTION_CONTEXT_KEY,
   type ScreenerExecutionContext,
-} from "../../suprares/core/screenerBaselineBinding";
+} from "@supra/res/scheduled";
 import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   handleSchedulesRoutes,
@@ -75,7 +75,15 @@ export const scheduledAgentRequestService = {
     const path = url.pathname;
     // #8628 — trigger-retention is served by the schedules handler
     // on this host (D1 retention legs); no DO delegation remains.
-    const response = await handleSchedulesRoutes(undefined, undefined, this.schedulesRouteContext(), request, url, path, this.sessionKey());
+    const response = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      this.schedulesRouteContext(),
+      request,
+      url,
+      path,
+      this.sessionKey(),
+    );
     if (response) return response;
     return new Response("Not found", { status: 404 });
   },
@@ -97,8 +105,7 @@ export const scheduledAgentRequestService = {
    */
   schedulesRouteContext(this: ScheduledAgentRuntime): SchedulesRouteDeps {
     const scheduling = createD1SchedulingPort(
-      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
-        .unifiedSchedules,
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules,
       {
         resolveFloor: async () =>
           (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
@@ -138,8 +145,7 @@ export const scheduledAgentRequestService = {
   /** The maintenance context the schedule-maintenance module functions receive. */
   scheduleMaintenanceContext(this: ScheduledAgentRuntime): ScheduleMaintenanceDeps {
     const scheduling = createD1SchedulingPort(
-      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
-        .unifiedSchedules,
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules,
       {
         // System maintenance arms config-declared system duties
         // (hourly strategy-scan baseline, src/supra/supratik/config/system-schedules.json);

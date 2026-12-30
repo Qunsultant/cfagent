@@ -24,9 +24,7 @@ export interface SlackApprovalTicketGatewayStub {
   ): Promise<{ success: boolean; payload: unknown; orderId: string }>;
 }
 
-export function getSlackApprovalTicketDoor(
-  env: Env,
-): SlackApprovalTicketGatewayStub {
+export function getSlackApprovalTicketDoor(env: Env): SlackApprovalTicketGatewayStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
   const load = async () =>
     (await import("../../suprapub/doors/slackA2aDispatch")).createSlackWorkerExecutor(env);

@@ -1,10 +1,10 @@
 /** One-home extraction #7614: durableTurnSubmission -> src/supra/supravia/core/durableTurnSubmission (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { SubmitMessagesResult, ThinkSubmissionInspection } from "../../../actors/thinkAdapter";
+import type { ThinkSubmissionInspection } from "../../../actors/thinkAdapter";
 import type { UiChatMessage } from "../../../actors/actorPorts";
 import type { RouteDecision } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
-import { DurableTurnDeps, SubmittedTurnHandle, submitChatTurn } from "./durableTurnSubmissionPart1";
+import type { ExecutionContext } from "@supra/sec";
+import { DurableTurnDeps, SubmittedTurnHandle } from "./durableTurnSubmissionPart1";
 /**
  * The wait half of the driver: block on the submission until it
  * settles, then shape the {result, route} the routes have always
@@ -18,7 +18,7 @@ export async function awaitChatTurnSubmission(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: DurableTurnDeps,
-  handle: SubmittedTurnHandle
+  handle: SubmittedTurnHandle,
 ): Promise<{ result: { text: string }; route: RouteDecision }> {
   void execution;
   void universal;
@@ -58,7 +58,7 @@ export async function awaitChatTurnSubmission(
     if (inspection.messageId) {
       const thinkMessages = await deps.getThinkMessages();
       const assistant = thinkMessages.find(
-        (m: any) => m && typeof m === "object" && m.id === inspection.messageId
+        (m: any) => m && typeof m === "object" && m.id === inspection.messageId,
       );
       if (assistant) {
         text = deps.extractMessageText(assistant);

@@ -29,10 +29,7 @@ import {
   seedAndFilterDeclaredTasks,
   type DeclaredTaskObserveOccurrence,
 } from "../../supra/supratik/core/declaredTaskObserve";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../actors/thinkAdapter";
+import type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../actors/thinkAdapter";
 import type { ScreenerExecutionContext } from "./scheduleMaintenance";
 import type { UniversalEnvContext } from "../../config/environment";
 
@@ -66,7 +63,11 @@ export interface ScheduledTasksObserveDeps {
    *  binding; the filter then declares as before. */
   env?: Env;
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
-  audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
+  audit: (
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ) => void;
 }
 
 /**

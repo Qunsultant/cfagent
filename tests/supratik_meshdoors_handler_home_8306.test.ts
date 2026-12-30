@@ -35,14 +35,16 @@ describe("supratik meshDoors/handler home (#8306)", () => {
       listScheduledGoalsViaGateway,
       resolveScheduleControlCaller,
       triggerScheduledGoalViaGateway,
-    ]) expect(typeof fn).toBe("function");
+    ])
+      expect(typeof fn).toBe("function");
   });
   it("old homes absent, archives present, zero old-path imports in src", () => {
     for (const p of [
       "src/services/goalScheduleService.ts",
       "src/agents/scheduledA2aDispatch.ts",
       "src/server/routes/handlers/schedules.ts",
-    ]) expect(existsSync(p), p).toBe(false);
+    ])
+      expect(existsSync(p), p).toBe(false);
     for (const p of [
       "archive/src/services/goalScheduleService.deprecated.ts",
       "archive/src/agents/scheduledA2aDispatch.deprecated.ts",
@@ -51,7 +53,8 @@ describe("supratik meshDoors/handler home (#8306)", () => {
       "src/supra/supratik/doors/scheduledA2aDispatch.ts",
       "src/supra/supratik/doors/schedulesHandler.ts",
       "src/supra/supratik/doors/scheduledGoalsDoor.ts",
-    ]) expect(existsSync(p), p).toBe(true);
+    ])
+      expect(existsSync(p), p).toBe(true);
     const offenders = walk("src")
       .filter((f) => /\.tsx?$/.test(f))
       .filter((f) => {

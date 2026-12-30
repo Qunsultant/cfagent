@@ -21,10 +21,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { Button, Card, Checkbox, Notice, Spinner, TextInput } from "./components/ui";
-import {
-  fetchPipelinePolicySettings,
-  savePipelinePolicySettings,
-} from "./pipelinePolicyApi";
+import { fetchPipelinePolicySettings, savePipelinePolicySettings } from "./pipelinePolicyApi";
 import { getPollingConfig } from "./pollingConfig";
 import { DEFAULT_CHAT_AWAIT_POLL_MS } from "../supra/supravia/config/chatAwaitBudget";
 
@@ -100,8 +97,7 @@ export function PipelinePolicyPanel() {
     void load();
   }, [load]);
 
-  const valueFor = (key: string): string =>
-    draft[key] ?? stored?.[key] ?? defaults[key] ?? "";
+  const valueFor = (key: string): string => draft[key] ?? stored?.[key] ?? defaults[key] ?? "";
 
   const setValue = (key: string, value: string) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -145,8 +141,8 @@ export function PipelinePolicyPanel() {
     return (
       <Card>
         <Notice tone="danger">
-          Pipeline settings could not be loaded{loadError ? `: ${loadError}` : "."} The
-          retry and notification tuning below is unavailable until the server answers.
+          Pipeline settings could not be loaded{loadError ? `: ${loadError}` : "."} The retry and
+          notification tuning below is unavailable until the server answers.
         </Notice>
         <Button type="button" variant="secondary" onClick={() => void load()}>
           Retry
@@ -162,7 +158,9 @@ export function PipelinePolicyPanel() {
     <Card>
       <div className="section-label-row">
         <span>Pipeline policy</span>
-        <small>Retry budgets and notifications — per-tenant settings, effective on the next run</small>
+        <small>
+          Retry budgets and notifications — per-tenant settings, effective on the next run
+        </small>
       </div>
 
       {BUCKETS.map((bucket) => (
@@ -258,7 +256,9 @@ export function PipelinePolicyPanel() {
 
       <div className="section-label-row">
         <span>Parent poll intervals (read-only)</span>
-        <small>Env-configured — they feed shared-host loops, so they are not per-tenant settings</small>
+        <small>
+          Env-configured — they feed shared-host loops, so they are not per-tenant settings
+        </small>
       </div>
       <TextInput
         label="Screen-door parent poll (ms)"
@@ -283,9 +283,19 @@ export function PipelinePolicyPanel() {
       />
 
       {saveError && <Notice tone="danger">{saveError}</Notice>}
-      {saved && <Notice tone="success">Pipeline settings saved — they apply to the next run.</Notice>}
-      <Button type="button" variant="primary" loading={saving} disabled={dirtyCount === 0} onClick={() => void save()}>
-        {dirtyCount === 0 ? "No changes" : `Save ${dirtyCount} change${dirtyCount === 1 ? "" : "s"}`}
+      {saved && (
+        <Notice tone="success">Pipeline settings saved — they apply to the next run.</Notice>
+      )}
+      <Button
+        type="button"
+        variant="primary"
+        loading={saving}
+        disabled={dirtyCount === 0}
+        onClick={() => void save()}
+      >
+        {dirtyCount === 0
+          ? "No changes"
+          : `Save ${dirtyCount} change${dirtyCount === 1 ? "" : "s"}`}
       </Button>
     </Card>
   );

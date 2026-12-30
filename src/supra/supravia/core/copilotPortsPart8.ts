@@ -1,57 +1,13 @@
 /** One-home extraction #7614: nlqPorts -> src/supra/supravia/core/copilotPorts (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { ScheduleOptions } from "agents";
-import { paymentWorkflowBinding } from "../../../config/envBindings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { Env, StockScreenerFilter } from "../../../types";
-import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../../../agents/nlq";
-import type { ScreenerRunRequest } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "@supra/pub/delivery";
-import { buildParentScreenCommand } from "../../../workflows/screenExecutionBroker";
-import { shardsForUniverse } from "../../../trading/universes";
-import { createWorkflowPorts } from "../../supraflo/adapters/createWorkflowPorts";
-import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
-import {
-  assertWorkflowJobCommand,
-  WorkflowError,
-  workflowStatusUrl,
-  type WorkflowCollation,
-  type WorkflowJobCommand,
-  type WorkflowPort,
-} from "../../supraflo/ports/workflowPorts";
-import { readJobHistory } from "../../../data/createShardJobPorts";
-import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
-import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
-import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import type { NLQStockScreenRunResult } from "../../../agents/queryPorts";
 import {
   listScheduledReports,
   resolveCanonicalReportBody,
   type ScheduledReportHit,
 } from "../../../services/scheduledReports";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaGateway } from "../../supraflo/core/pipelineGatewayOperations";
-import { submitPaidScreen, type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supraflo/ports/paymentWorkflowSubmission";
-import {
-  createPriceCatalogueAdapter,
-  ensurePriceCatalogueSchema,
-} from "../../../data/createPriceCataloguePorts";
-import { createCommercialAdapter, ensureCommercialSchema } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsPart1";
-import { StoredScreenBody } from "./copilotPortsPart7";
 export function parseStoredScreenBody(text: string): StoredScreenBody | null {
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
@@ -145,4 +101,21 @@ export function resultFromStoredBody(body: StoredScreenBody): NLQStockScreenRunR
     allStocks: body.allStocks,
     opportunities: body.opportunities,
   };
+}
+
+/** One stored canonical screener body, parsed (the read-back shape). */
+export interface StoredScreenBody {
+  timestamp: string;
+  universe?: string;
+  sector?: string;
+  success: boolean;
+  totalScanned: number;
+  matchedCount: number;
+  filterSummary?: string;
+  discoveryMessage?: string;
+  error?: string;
+  pdfKey?: string;
+  rejections?: Array<{ symbol: string; reason: string }>;
+  allStocks: NLQStockScreenRunResult["allStocks"];
+  opportunities: NLQStockScreenRunResult["opportunities"];
 }

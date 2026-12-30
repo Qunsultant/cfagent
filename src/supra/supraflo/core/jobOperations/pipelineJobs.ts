@@ -498,7 +498,12 @@ export const manageGenerateJobRun = async (
   ctx: FloJobCaller,
 ) => {
   const actingLogin = ctx.actingLogin?.();
-  const result = await manageGenerateJobViaGateway(ctx.env, actingLogin, input.source, input.action);
+  const result = await manageGenerateJobViaGateway(
+    ctx.env,
+    actingLogin,
+    input.source,
+    input.action,
+  );
   ctx.audit("mcp.tool_called", "orchestrator", {
     tool: "manage_generate_job",
     jobId: result.jobId,

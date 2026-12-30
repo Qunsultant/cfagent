@@ -31,7 +31,7 @@ blocking screener tests), the Policy Gate, nightly full-suite shards,
 and advisory jobs (coverage ratchet, Playwright rendered-page
 tracking — generated route universe from the one nav catalogue,
 nightly all configured routes, PR related routes + critical smoke,
-params/duration budget/fail-fast in `config/quality-gates.json`
+params/duration budget/fail-fast in `config/ci/quality-gates.json`
 `ci.playwright`, #8168) that never block the required check. The merge queue reuses shard results for an
 identical tree within its dedup window instead of re-running cold.
 The auto-merge bot judges the required checks by name

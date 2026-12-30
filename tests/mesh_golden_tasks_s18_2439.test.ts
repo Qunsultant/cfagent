@@ -435,7 +435,10 @@ describe("handleQAFailure disposition (#2439)", () => {
 /* Golden drivers — chat screen (S8/S17 harness)                       */
 /* ------------------------------------------------------------------ */
 
-import { copilotStockScreenPort, type CopilotPortsDeps } from "../src/supra/supravia/core/copilotPorts";
+import {
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { runResearchAndPublish } from "@supra/res/research-publish";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";

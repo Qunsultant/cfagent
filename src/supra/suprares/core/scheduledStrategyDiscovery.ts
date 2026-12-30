@@ -1,41 +1,20 @@
 /** One-home extraction #7614: scheduledCallbacks -> src/supra/supratik/core/scheduledCallbackHandlers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
-import { appBaseUrl } from "../../../config/envBindings";
-import type { TradingMode } from "../../../config/modeSwitch";
 import {
   ScheduledTasksService,
-  type AutonomousOptionsAnalysisOptions,
   type AutonomousStrategyDiscoveryOptions,
 } from "../../../services/scheduledTasks";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { defaultStockScreenProvider } from "../../../trading";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { ScheduleWatchdogSweepResult } from "../../supratik/core/scheduleWatchdog";
 import { resolveScheduledLogin } from "./screenerBaselineBinding";
-import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
-import { workflowStageId } from "../../supraflo/core/workflowStageSchedule";
-import { deliverGatedSlack } from "@supra/pub";
-import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "@supra/aud";
-import type { JobRunOutcome, JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { EffectiveModeSource } from "../../../services/scheduledEffectiveMode";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type {
-  ScheduledCallbackBroker,
-  ScheduledCallbackOutcome,
-} from "../../supratik/core/scheduleCallbackTypes";
 import {
+  type ScheduledCallbackOutcome,
   auditCallbackDenial,
   resolveCallbackDispatch,
-} from "../../supratik/core/callbackDispatch";
-import type { ScheduledCallbacksDeps } from "../../supratik/ports/scheduledCallbackDeps";
-import { structuredLog } from "../../supraexe/core/scheduledTokenRenewal";
-import { autonomousMarketScreen } from "./scheduledMarketScreen";
-import { autonomousOptionsAnalysis } from "./scheduledOptionsAnalysis";
+  type ScheduledCallbacksDeps,
+} from "@supra/tik/callbacks";
+import { structuredLog } from "@supra/exe/scheduled";
 /**
  * Cloudflare Agents Scheduled Callback: Scheduled Strategy Discovery
  * (issue #126, PR-E). Re-runs the schedule payload's SAVED

@@ -71,8 +71,7 @@ export const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration
  * source of truth; the "35 * * * *" fallback only covers a config
  * read failure, and the #7420 pin test asserts the two agree.
  */
-export const STRATEGY_SCAN_CRON =
-  getStrategyScanBaseline()?.cron ?? "35 * * * *";
+export const STRATEGY_SCAN_CRON = getStrategyScanBaseline()?.cron ?? "35 * * * *";
 
 /**
  * Issue #3121 (SupraTik phase 1, item 6) — the RPC surface the
@@ -147,10 +146,7 @@ export const screenerBaselineBindingStrategy: BaselineBindingStrategy = {
     // known fields, so the extra key is inert at fire time.
     return {
       ok: true,
-      value: stampScheduleProvenance(
-        built.value,
-        systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN),
-      ),
+      value: stampScheduleProvenance(built.value, systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN)),
     };
   },
 };

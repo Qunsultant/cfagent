@@ -13,9 +13,18 @@ describe("supratik nlq scheduling port (#7406 slice B)", () => {
   it("Adapter delegates schedule/scheduleEvery/cancel/list unchanged", async () => {
     const calls: unknown[] = [];
     const port = nlqSchedulingPort(undefined, undefined, {
-      schedule: async (...a: unknown[]) => { calls.push(["schedule", ...a]); return { id: "s1" }; },
-      scheduleEvery: async (...a: unknown[]) => { calls.push(["scheduleEvery", ...a]); return { id: "s2" }; },
-      cancelSchedule: async (id: string) => { calls.push(["cancel", id]); return true; },
+      schedule: async (...a: unknown[]) => {
+        calls.push(["schedule", ...a]);
+        return { id: "s1" };
+      },
+      scheduleEvery: async (...a: unknown[]) => {
+        calls.push(["scheduleEvery", ...a]);
+        return { id: "s2" };
+      },
+      cancelSchedule: async (id: string) => {
+        calls.push(["cancel", id]);
+        return true;
+      },
       listSchedules: async () => [{ id: "s1" }],
     });
     await expect(port.schedule(60, "cb", { x: 1 })).resolves.toEqual({ id: "s1" });

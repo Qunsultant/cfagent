@@ -1,58 +1,17 @@
 /** One-home extraction #7614: nlqPorts -> src/supra/supravia/core/copilotPorts (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { ScheduleOptions } from "agents";
-import { paymentWorkflowBinding } from "../../../config/envBindings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { Env, StockScreenerFilter } from "../../../types";
-import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../../../agents/nlq";
-import type { ScreenerRunRequest } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "@supra/pub/delivery";
-import { buildParentScreenCommand } from "../../../workflows/screenExecutionBroker";
-import { shardsForUniverse } from "../../../trading/universes";
-import { createWorkflowPorts } from "../../supraflo/adapters/createWorkflowPorts";
-import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
-import {
-  assertWorkflowJobCommand,
-  WorkflowError,
-  workflowStatusUrl,
-  type WorkflowCollation,
-  type WorkflowJobCommand,
-  type WorkflowPort,
-} from "../../supraflo/ports/workflowPorts";
+import type { NLQStockScreenRunResult } from "../../../agents/queryPorts";
+import { type WorkflowCollation, type WorkflowJobCommand } from "@supra/flo/gateway-operations";
 import { readJobHistory } from "../../../data/createShardJobPorts";
 import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
-import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ShardJobRow } from "../../../data/shardJobPorts";
-import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
-import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
-import {
-  listScheduledReports,
-  resolveCanonicalReportBody,
-  type ScheduledReportHit,
-} from "../../../services/scheduledReports";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaGateway } from "../../supraflo/core/pipelineGatewayOperations";
-import { submitPaidScreen, type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supraflo/ports/paymentWorkflowSubmission";
-import {
-  createPriceCatalogueAdapter,
-  ensurePriceCatalogueSchema,
-} from "../../../data/createPriceCataloguePorts";
-import { createCommercialAdapter, ensureCommercialSchema } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsPart1";
-import { defaultPaymentWorkflowStatus } from "./copilotPortsPart5";
-import { paymentOutcomeStatus, paymentTerminalNote } from "./copilotPortsPart6";
+import {
+  defaultPaymentWorkflowStatus,
+  paymentOutcomeStatus,
+  paymentTerminalNote,
+} from "./copilotPortsPart5";
 import { assembleChatScreenResult } from "./copilotPortsPart9";
 /**
  * Await a submitted chat payment run: poll the D1 collation
@@ -163,7 +122,10 @@ export async function awaitChatPaidScreenOutcome(
  * shape), so a missing collation is not a missing outcome:
  * assembly falls back to the rows' details + stored bodies.
  */
-export function collationFromRows(rows: ShardJobRow[] | null, jobId: string): WorkflowCollation | null {
+export function collationFromRows(
+  rows: ShardJobRow[] | null,
+  jobId: string,
+): WorkflowCollation | null {
   const parent = rows?.find((r) => r.jobKey === jobId);
   if (!parent) return null;
   try {
@@ -180,21 +142,4 @@ export function collationFromRows(rows: ShardJobRow[] | null, jobId: string): Wo
     // Not a collation payload (announce row) — keep polling.
   }
   return null;
-}
-
-/** One stored canonical screener body, parsed (the read-back shape). */
-export interface StoredScreenBody {
-  timestamp: string;
-  universe?: string;
-  sector?: string;
-  success: boolean;
-  totalScanned: number;
-  matchedCount: number;
-  filterSummary?: string;
-  discoveryMessage?: string;
-  error?: string;
-  pdfKey?: string;
-  rejections?: Array<{ symbol: string; reason: string }>;
-  allStocks: NLQStockScreenRunResult["allStocks"];
-  opportunities: NLQStockScreenRunResult["opportunities"];
 }

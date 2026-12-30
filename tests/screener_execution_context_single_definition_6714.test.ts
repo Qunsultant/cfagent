@@ -171,47 +171,51 @@ const DEFINITION =
 
 function definitionsIn(file: string): string[] {
   const text = stripComments(readFileSync(file, "utf-8"));
-  return text
-    .split("\n")
-    .filter((line) => DEFINITION.test(line));
+  return text.split("\n").filter((line) => DEFINITION.test(line));
 }
 
 describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
-  it("exactly one ScreenerExecutionContext definition exists in src/, at the canonical file, exported", { timeout: TEST_TIMEOUTS.screenerExecutionContextSingleDefinitionMs }, () => {
-    const files: string[] = [];
-    walk("src", files);
-    const found: Array<{ file: string; line: string }> = [];
-    for (const file of files.sort()) {
-      for (const line of definitionsIn(file)) {
-        found.push({ file, line: line.trim() });
+  it(
+    "exactly one ScreenerExecutionContext definition exists in src/, at the canonical file, exported",
+    { timeout: TEST_TIMEOUTS.screenerExecutionContextSingleDefinitionMs },
+    () => {
+      const files: string[] = [];
+      walk("src", files);
+      const found: Array<{ file: string; line: string }> = [];
+      for (const file of files.sort()) {
+        for (const line of definitionsIn(file)) {
+          found.push({ file, line: line.trim() });
+        }
       }
-    }
-    expect(
-      found,
-      "exactly one ScreenerExecutionContext definition must exist, at " +
-        `${CANONICAL_FILE} (exported) — a second definition is a mirror, ` +
-        "and the mirrors are retired by #6714; import the canonical type instead",
-    ).toEqual([
-      {
-        file: CANONICAL_FILE,
-        line: 'export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };',
-      },
-    ]);
-  });
+      expect(
+        found,
+        "exactly one ScreenerExecutionContext definition must exist, at " +
+          `${CANONICAL_FILE} (exported) — a second definition is a mirror, ` +
+          "and the mirrors are retired by #6714; import the canonical type instead",
+      ).toEqual([
+        {
+          file: CANONICAL_FILE,
+          line: "export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };",
+        },
+      ]);
+    },
+  );
 
   it("every former mirror/shadow site imports the canonical type instead of re-declaring it", () => {
     const offenders: string[] = [];
     for (const file of FORMER_MIRROR_FILES) {
       const text = readFileSync(file, "utf-8");
       const importsCanonical =
-        /import\s*\{[^}]*\btype\s+ScreenerExecutionContext\b[^}]*\}\s*from\s*["'][^"']*screenerBaselineBinding["']/.test(
+        /import\s*\{[^}]*\btype\s+ScreenerExecutionContext\b[^}]*\}\s*from\s*["'][^"']*(?:screenerBaselineBinding|@supra\/res\/scheduled)["']/.test(
           text,
         ) ||
-        /import\s+type\s*\{\s*ScreenerExecutionContext\s*\}\s*from\s*["'][^"']*screenerBaselineBinding["']/.test(
+        /import\s+type\s*\{\s*ScreenerExecutionContext\s*\}\s*from\s*["'][^"']*(?:screenerBaselineBinding|@supra\/res\/scheduled)["']/.test(
           text,
         );
       if (!importsCanonical) {
-        offenders.push(`${file}: does not import the canonical ScreenerExecutionContext from screenerBaselineBinding`);
+        offenders.push(
+          `${file}: does not import the canonical ScreenerExecutionContext from screenerBaselineBinding or @supra/res/scheduled`,
+        );
       }
       if (definitionsIn(file).length > 0) {
         offenders.push(`${file}: re-declares ScreenerExecutionContext locally`);
@@ -223,7 +227,7 @@ describe("ScreenerExecutionContext single definition (#6714 Phase 4)", () => {
   it("the canonical type requires userLogin (the loosened optional-login shadow is gone)", () => {
     const text = readFileSync(CANONICAL_FILE, "utf-8");
     expect(text).toContain(
-      'export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };',
+      "export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };",
     );
     // No `userLogin?` anywhere in the canonical shape, and no
     // `{ userLogin?: string }` anonymous shadow in the route/actor

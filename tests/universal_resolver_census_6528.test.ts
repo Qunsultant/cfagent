@@ -519,8 +519,20 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/supra/supraflo/core/pipelineGatewayOperations.ts", "resolveEnrichJobOrThrow", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraflo/core/pipelineGatewayOperations.ts", "resolveFeedJobOrThrow", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveEnrichJobOrThrow",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveFeedJobOrThrow",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/supraflo/core/pipelineGatewayOperations.ts",
     "resolveGenerateJobOrThrow",
@@ -535,7 +547,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/supra/supraflo/core/pipelineGatewayOperations.ts", "resolveStub", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraflo/core/pipelineGatewayOperations.ts",
+    "resolveStub",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/suprares/doors/optionsStrategyDoor.ts",
     "resolveRiskProfile",

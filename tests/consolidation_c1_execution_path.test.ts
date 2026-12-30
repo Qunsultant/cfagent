@@ -29,9 +29,7 @@ vi.mock("../src/services/goalScreenWorkflowSubmission", () => ({
   startGoalScreenWorkflow: vi.fn(),
 }));
 
-import {
-  startGoalScreenWorkflow,
-} from "../src/services/goalScreenWorkflowSubmission";
+import { startGoalScreenWorkflow } from "../src/services/goalScreenWorkflowSubmission";
 
 const mockedStart = vi.mocked(startGoalScreenWorkflow);
 
@@ -40,7 +38,8 @@ const HANDLE = {
   jobId: "goal-screen:manual:alice:income:2026-11-12T00:00:00.000Z",
   status: "queued" as const,
   existing: false,
-  statusUrl: "/api/jobs/history?chainId=goal-screen%3Amanual%3Aalice%3Aincome%3A2026-11-12T00%3A00%3A00.000Z",
+  statusUrl:
+    "/api/jobs/history?chainId=goal-screen%3Amanual%3Aalice%3Aincome%3A2026-11-12T00%3A00%3A00.000Z",
 };
 
 import {
@@ -63,10 +62,7 @@ import {
   executeScreenBacktest,
   scenarioFromStoredRecord,
 } from "../src/services/screeningRuntime";
-import {
-  ScreenerTaskLedger,
-  type ScreenerTaskStore,
-} from "../src/services/screenerTaskLedger";
+import { ScreenerTaskLedger, type ScreenerTaskStore } from "../src/services/screenerTaskLedger";
 import { buildScenario, GOAL_KINDS } from "../src/services/goalScenarioEngine";
 import {
   ensureGoalScenarioTables,
@@ -120,7 +116,7 @@ function optionsResult(underlyings: string[]) {
     filterApplied: {},
     filterSummary: "fixture",
     contracts: underlyings.flatMap((u) =>
-      [0, 1, 2].map((i) => ({ underlyingSymbol: u, strikePrice: 100 + i }))
+      [0, 1, 2].map((i) => ({ underlyingSymbol: u, strikePrice: 100 + i })),
     ),
     scannedAt: "2026-10-23T12:00:00.000Z",
     dataSource: "live",
@@ -172,9 +168,20 @@ function fakeGoalResult(overrides: Partial<GoalDrivenScreenResult> = {}): GoalDr
     status: "complete",
     hits: [
       { assetClass: "stocks", providerId: STOCK_SCREENING_PROVIDER_ID, symbol: "AAPL" },
-      { assetClass: "options", providerId: OPTIONS_SCREENING_PROVIDER_ID, symbol: "NVDA", structures: ["cash_secured_put"] },
+      {
+        assetClass: "options",
+        providerId: OPTIONS_SCREENING_PROVIDER_ID,
+        symbol: "NVDA",
+        structures: ["cash_secured_put"],
+      },
     ],
-    counts: { stocksScanned: 100, stocksMatched: 1, optionsUnderlyingsScanned: 40, optionsContractsMatched: 3, hits: 2 },
+    counts: {
+      stocksScanned: 100,
+      stocksMatched: 1,
+      optionsUnderlyingsScanned: 40,
+      optionsContractsMatched: 3,
+      hits: 2,
+    },
     completedAt: "2026-10-23T12:00:00.000Z",
     ...overrides,
   };
@@ -215,8 +222,8 @@ describe("C1 R2: descriptor table is the one registry source", () => {
           assetClasses: [assetClass],
           endpointByAssetClass: { [assetClass]: v.endpoint },
           filtersByAssetClass: { [assetClass]: v.filters },
-        }))
-      )
+        })),
+      ),
     );
     expect(SCREENING_PROVIDERS).toEqual(expected);
   });
@@ -268,7 +275,9 @@ describe("C1 R1: production screening runtime", () => {
 
   it("the production registry resolves both asset classes under the descriptor ids", async () => {
     const registry = createProductionScreeningRegistry({
-      stockScreener: createLiveStockScreener({ screenLive: async () => stockResult(["MSFT"]) } as any),
+      stockScreener: createLiveStockScreener({
+        screenLive: async () => stockResult(["MSFT"]),
+      } as any),
       optionsScreener: { screenOptions: async () => optionsResult(["NVDA"]) },
     });
     const stocks = await registry.screen({ assetClass: "stocks", filter: {} });
@@ -281,7 +290,9 @@ describe("C1 R1: production screening runtime", () => {
     const ledger = new ScreenerTaskLedger(memoryStore());
     const out = await runProductionGoalScreen({
       ledger,
-      stockScreener: createLiveStockScreener({ screenLive: async () => stockResult(["AAPL"]) } as any),
+      stockScreener: createLiveStockScreener({
+        screenLive: async () => stockResult(["AAPL"]),
+      } as any),
       optionsScreener: { screenOptions: async () => optionsResult(["NVDA"]) },
       scenario: incomeScenario(),
       trigger: "manual",
@@ -299,7 +310,9 @@ describe("C1 R1: production screening runtime", () => {
     const ledger = new ScreenerTaskLedger(memoryStore());
     const out = await runProductionGoalScreen({
       ledger,
-      stockScreener: createLiveStockScreener({ screenLive: async () => stockResult(["AAPL"]) } as any),
+      stockScreener: createLiveStockScreener({
+        screenLive: async () => stockResult(["AAPL"]),
+      } as any),
       optionsScreener: {
         screenOptions: async () => {
           throw new Error("E*TRADE options chain unavailable");
@@ -342,7 +355,9 @@ describe("C1 R1: production screening runtime", () => {
 async function countCanonicalReports(d1: MockD1Database) {
   const adapter = createAuditReportAdapter({ AGENT_DB: d1 as never })!;
   await ensureAuditReportSchema(adapter.db);
-  return adapter.listReports(resolveIaaaTenant({ AGENT_DB: d1 as never }), { source: "goal_screen" });
+  return adapter.listReports(resolveIaaaTenant({ AGENT_DB: d1 as never }), {
+    source: "goal_screen",
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -474,7 +489,7 @@ describe("C1 R1: scenarioFromStoredRecord", () => {
     })!;
     const scenario = scenarioFromStoredRecord(
       getGoal(orm as any, "alice", goal.id)!,
-      getScenario(orm as any, "alice", record.id)!
+      getScenario(orm as any, "alice", record.id)!,
     );
     expect(scenario.goalKind).toBe("hedge_protect");
     expect(scenario.portfolioRef).toEqual({ kind: "real", ref: "acct-1" });
@@ -502,7 +517,7 @@ describe("C1 R1: autonomousGoalScreen schedule payload", () => {
     const built = buildSchedulePayload(
       "autonomousGoalScreen",
       { goalKind: "income", symbols: ["AAPL", "NVDA"], pushToSlack: true },
-      { userLogin: "alice", environment: "PROD", trigger: "scheduled" }
+      { userLogin: "alice", environment: "PROD", trigger: "scheduled" },
     );
     expect(built.ok).toBe(true);
     if (built.ok) {
@@ -518,7 +533,7 @@ describe("C1 R1: autonomousGoalScreen schedule payload", () => {
     const built = buildSchedulePayload(
       "autonomousGoalScreen",
       { goalKind: "moonshot" },
-      { userLogin: "alice", trigger: "scheduled" }
+      { userLogin: "alice", trigger: "scheduled" },
     );
     expect(built.ok).toBe(false);
     if (!built.ok) expect(built.error).toContain("goalKind");
@@ -528,7 +543,7 @@ describe("C1 R1: autonomousGoalScreen schedule payload", () => {
     const built = buildSchedulePayload(
       "autonomousGoalScreen",
       { symbols: ["AAPL"] },
-      { userLogin: "alice", trigger: "scheduled" }
+      { userLogin: "alice", trigger: "scheduled" },
     );
     expect(built.ok).toBe(false);
   });
@@ -537,7 +552,7 @@ describe("C1 R1: autonomousGoalScreen schedule payload", () => {
     const built = buildSchedulePayload(
       "autonomousGoalScreen",
       { goalKind: "income", bogus: 1 },
-      { userLogin: "alice", trigger: "scheduled" }
+      { userLogin: "alice", trigger: "scheduled" },
     );
     expect(built.ok).toBe(false);
   });
@@ -555,9 +570,7 @@ describe("C1 R1: executeScreenBacktest", () => {
     }));
 
   it("runs the walk-forward backtest over supplied price history with provenance + limitations", async () => {
-    const fetchPrices = vi.fn(async (symbol: string) =>
-      symbol === "AAPL" ? bars(100, 40) : null
-    );
+    const fetchPrices = vi.fn(async (symbol: string) => (symbol === "AAPL" ? bars(100, 40) : null));
     const out = await executeScreenBacktest({
       symbols: ["AAPL", "NOPE"],
       fetchPrices: fetchPrices as any,
@@ -579,7 +592,9 @@ describe("C1 R1: executeScreenBacktest", () => {
     });
     expect(out.aggregate.totalTrades).toBe(0);
     for (const fold of out.folds) {
-      expect(fold.excluded.some((e) => e.symbol === "GHOST" && /never fabricated/.test(e.reason))).toBe(true);
+      expect(
+        fold.excluded.some((e) => e.symbol === "GHOST" && /never fabricated/.test(e.reason)),
+      ).toBe(true);
     }
   });
 });
@@ -630,7 +645,15 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
+      urlOf("/screening/goal-screen"),
+      "/screening/goal-screen",
+      "s1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     expect(mockedStart).toHaveBeenCalledTimes(1);
@@ -646,7 +669,15 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
   it("POST /screening/goal-screen rejects an unknown goal kind with 400 and runs nothing", async () => {
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "moonshot" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/screening/goal-screen", { goalKind: "moonshot" }, { "x-user-login": "alice" }),
+      urlOf("/screening/goal-screen"),
+      "/screening/goal-screen",
+      "s1",
+    );
     expect(res!.status).toBe(400);
     expect(agent.runGoalScreen).not.toHaveBeenCalled();
   });
@@ -654,7 +685,20 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
   it("POST /screening/goal-screen 404s a stored scenario the tenant cannot see", async () => {
     const agent = { runGoalScreen: vi.fn() };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { scenarioId: "does-not-exist" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req(
+        "POST",
+        "/screening/goal-screen",
+        { scenarioId: "does-not-exist" },
+        { "x-user-login": "alice" },
+      ),
+      urlOf("/screening/goal-screen"),
+      "/screening/goal-screen",
+      "s1",
+    );
     expect(res!.status).toBe(404);
     expect(agent.runGoalScreen).not.toHaveBeenCalled();
   });
@@ -668,13 +712,30 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
         result: fakeGoalResult({
           status: "failed",
           hits: [],
-          counts: { stocksScanned: 0, stocksMatched: 0, optionsUnderlyingsScanned: 0, optionsContractsMatched: 0, hits: 0 },
-          partial: { failedClasses: ["stocks", "options"], reasons: { stocks: "down", options: "down" } },
+          counts: {
+            stocksScanned: 0,
+            stocksMatched: 0,
+            optionsUnderlyingsScanned: 0,
+            optionsContractsMatched: 0,
+            hits: 0,
+          },
+          partial: {
+            failedClasses: ["stocks", "options"],
+            reasons: { stocks: "down", options: "down" },
+          },
         }),
       })),
     };
     const { ctx } = routeCtx(agent);
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }), urlOf("/screening/goal-screen"), "/screening/goal-screen", "s1");
+    const res = await handleScreenerResearchRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req("POST", "/screening/goal-screen", { goalKind: "income" }, { "x-user-login": "alice" }),
+      urlOf("/screening/goal-screen"),
+      "/screening/goal-screen",
+      "s1",
+    );
     expect(res!.status).toBe(202);
     // The failed-result agent is never consulted: the route submits
     // and the engine job owns the outcome.
@@ -812,14 +873,27 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
             text: async () => "",
             headers: { get: (_h: string) => null },
           };
-        })
+        }),
       );
     });
     afterEach(() => vi.unstubAllGlobals());
 
     it("returns a walk-forward result with provenance + limitations", async () => {
       const { ctx } = routeCtx({});
-      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/backtest", { symbols: ["ZZC1"], folds: 2, holdingBars: 5 }, { "x-user-login": "alice" }), urlOf("/screening/backtest"), "/screening/backtest", "s1");
+      const res = await handleScreenerResearchRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req(
+          "POST",
+          "/screening/backtest",
+          { symbols: ["ZZC1"], folds: 2, holdingBars: 5 },
+          { "x-user-login": "alice" },
+        ),
+        urlOf("/screening/backtest"),
+        "/screening/backtest",
+        "s1",
+      );
       expect(res).not.toBeNull();
       expect(res!.status).toBe(200);
       const body = (await res!.json()) as any;
@@ -831,7 +905,15 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
 
     it("rejects an empty symbol list with 400", async () => {
       const { ctx } = routeCtx({});
-      const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("POST", "/screening/backtest", { symbols: [] }, { "x-user-login": "alice" }), urlOf("/screening/backtest"), "/screening/backtest", "s1");
+      const res = await handleScreenerResearchRoutes(
+        undefined,
+        undefined,
+        ctx,
+        req("POST", "/screening/backtest", { symbols: [] }, { "x-user-login": "alice" }),
+        urlOf("/screening/backtest"),
+        "/screening/backtest",
+        "s1",
+      );
       expect(res!.status).toBe(400);
     });
   });
@@ -868,7 +950,9 @@ describe("C1: production callers exist (source pins)", () => {
   });
 
   it("the scheduled path wires the goal-screen callback end to end", () => {
-    expect(readSrc("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain("autonomousGoalScreen");
+    expect(readSrc("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
+      "autonomousGoalScreen",
+    );
     expect(readSrc("services/scheduledTasks.ts")).toContain("autonomousGoalScreen");
     expect(readSrc("agents/orchestrator.ts")).toContain('"autonomousGoalScreen"');
   });

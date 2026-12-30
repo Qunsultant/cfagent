@@ -1,58 +1,25 @@
 /** One-home extraction #7614: scheduledTasksCopilot -> src/supra/suprares/core/stockCopilotCycle (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import type { AgentContext } from "agents";
-import type { SettingsReader } from "../../../data/settingsReadPorts";
-import type { DatabaseORM } from "../../../orm";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../../actors/thinkAdapter";
-import type { Env } from "../../../types";
+import type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../../actors/thinkAdapter";
 import type { ScreenerExecutionContext } from "./screenerBaselineBinding";
-import { COPILOT_BROKER_ID, resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
-import { brokerCopilotCapability, isCopilotBroker, type BrokerId } from "../../../trading";
-import type { CommercialStore } from "../../../data/commercialPorts";
-import {
-  createStockCopilotActivityPort,
-  createStockCopilotControlPort,
-  createStockCopilotMemoryPort,
-  createStockCopilotPositionPort,
-} from "../../../data/createStockCopilotStorePorts";
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import {
-  copilotUniverseFromEnv,
-  isStockCopilotPaperEnabled,
-  runStockCopilotCycle,
-} from "../../../services/stockCopilot";
-import { isAroundTheClock, resolveCopilotSessions } from "../../../services/stockCopilotSessions";
-import {
-  DEFAULT_STOCK_COPILOT_SCHEDULE,
-  resolveCopilotCadence,
-} from "../../../services/stockCopilotCadence";
-import { resolveCopilotExecutionMode } from "../../../services/stockCopilotExecutionMode";
-import {
-  resolveCopilotUniverseFull,
-  resolveCopilotStrategies,
-} from "../../../services/stockCopilotConfiguration";
-import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
+import { isStockCopilotPaperEnabled } from "../../../services/stockCopilot";
+import { resolveCopilotCadence } from "../../../services/stockCopilotCadence";
 import {
   classifyCopilotNonDeclaration,
   copilotCycleErrorCode,
-  copilotCycleLedgerOutcome,
-  type CopilotNonDeclarationCause,
 } from "../../../services/scheduleWatchdog";
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../supratik/core/scheduleCallbackRunRecords";
-import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
+import { createD1UnifiedSchedulePorts } from "@supra/tik/callbacks";
 import {
   filterUndeclaredTasks,
   seedDeclaredTaskRecords,
 } from "../../../services/unifiedScheduleManagement";
-import { TradingPlatformRegistry } from "../../../trading";
 import type { UniversalEnvContext } from "../../../config/environment";
-import { STOCK_COPILOT_TASK_ID, CopilotProbeStorage, recordCopilotCycleFiringAttempt, emitCopilotNotDeclared } from "./stockCopilotCyclePart1";
-import { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart2";
+import {
+  STOCK_COPILOT_TASK_ID,
+  CopilotProbeStorage,
+  recordCopilotCycleFiringAttempt,
+  emitCopilotNotDeclared,
+} from "./stockCopilotCyclePart1";
+import type { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart1";
 import { runStockCopilotCycleForInstance } from "./stockCopilotCyclePart3";
 /**
  * The getScheduledTasks() contribution for OrchestratorAgent: exactly
@@ -125,18 +92,22 @@ export async function declareStockCopilotTasks(
             receivedAt: new Date().toISOString(),
           },
         );
-        await runStockCopilotCycleForInstance(execution, universal, deps, executionContext, taskCtx).catch(
-          (err: unknown) => {
-            // Issue #3788: best-effort still — a throw here would invite
-            // a retry double-fire — but no longer silent: the failure
-            // is audited with an error CODE, never a swallowed message.
-            deps.audit("stock_copilot.cycle_failed", "orchestrator", {
-              code: copilotCycleErrorCode(err),
-              taskId: taskCtx.taskId,
-              userLogin: executionContext!.userLogin,
-            });
-          },
-        );
+        await runStockCopilotCycleForInstance(
+          execution,
+          universal,
+          deps,
+          executionContext,
+          taskCtx,
+        ).catch((err: unknown) => {
+          // Issue #3788: best-effort still — a throw here would invite
+          // a retry double-fire — but no longer silent: the failure
+          // is audited with an error CODE, never a swallowed message.
+          deps.audit("stock_copilot.cycle_failed", "orchestrator", {
+            code: copilotCycleErrorCode(err),
+            taskId: taskCtx.taskId,
+            userLogin: executionContext!.userLogin,
+          });
+        });
       },
     },
   };

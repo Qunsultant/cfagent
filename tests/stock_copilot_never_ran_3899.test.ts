@@ -102,8 +102,7 @@ vi.mock("ai", async (importOriginal) => {
 // the module stays real — so the host runs the real cycle with empty
 // bars (no signals, no platform calls) instead of hitting the network.
 vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/marketDataResearch")>();
+  const actual = await importOriginal<typeof import("../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -121,9 +120,7 @@ import {
   createInMemoryStockCopilotActivityPort,
   createInMemoryStockCopilotPositionPort,
 } from "../src/data/createStockCopilotStorePorts";
-import {
-  runStockCopilotAgenticCycle,
-} from "../src/services/stockCopilotAgenticLoop";
+import { runStockCopilotAgenticCycle } from "../src/services/stockCopilotAgenticLoop";
 import {
   STOCK_COPILOT_INACTIVE_BROKER,
   STOCK_COPILOT_MODE_UNRESOLVED,
@@ -138,18 +135,13 @@ import { introspectStockCopilot } from "../src/services/stockCopilotIntrospectio
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   declareStockCopilotTasks,
   STOCK_COPILOT_TASK_ID,
 } from "../src/supra/suprares/core/stockCopilotCycle";
-import {
-  resolveCopilotUniverseFull,
-} from "../src/services/stockCopilotConfiguration";
+import { resolveCopilotUniverseFull } from "../src/services/stockCopilotConfiguration";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { PRESET_UNIVERSES } from "../src/services/stockCopilotConfiguration";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
@@ -208,7 +200,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** A Wednesday inside market hours (15:00 UTC = 10:00 ET, EST). */
@@ -427,9 +418,7 @@ describe("Issue #3899 RC2 — agentic refusals are recorded as activity", () => 
     const activity = deps.activity!.listActivity("owner", 10);
     expect(activity).toHaveLength(1);
     expect(activity[0].outcome).toBe("outside_sessions");
-    expect(activity[0].detail).toBe(
-      `${STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS}:regular`,
-    );
+    expect(activity[0].detail).toBe(`${STOCK_COPILOT_OUTSIDE_ENABLED_SESSIONS}:regular`);
     expect(activity[0].mode).toBe("agentic");
   });
 
@@ -544,9 +533,8 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
   // The record still shows in the activity feed.
   it("an activity record without a ledger row does not clear the never-executed state", async () => {
     const sql = new SqliteTestStorage();
-    const { createStockCopilotActivityPort } = await import(
-      "../src/data/createStockCopilotStorePorts"
-    );
+    const { createStockCopilotActivityPort } =
+      await import("../src/data/createStockCopilotStorePorts");
     const activity = createStockCopilotActivityPort(sql as any);
     activity.ensureSchema();
     activity.appendActivity({
@@ -616,21 +604,29 @@ describe("Issue #3899 RC3 — status reads the real broker selection", () => {
     const req = new Request("http://localhost/api/stock-copilot/status", {
       method: "GET",
     });
-    const res = await handleStockCopilotRoutes(undefined, undefined, {
-      env: {
-        STOCK_COPILOT_PAPER_ENABLED: "1",
-        STOCK_COPILOT_AROUND_THE_CLOCK: "true",
-      } as any,
-      sql: sql as any,
-      getScreenerExecutionContext: async () => ({
-        userLogin: "owner",
-        environment: "TEST" as const,
-      }),
-      readSettingRaw: (key: string) =>
-        key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
-      commercial: await emptyCommercial(),
-      audit: vi.fn(),
-    }, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      {
+        env: {
+          STOCK_COPILOT_PAPER_ENABLED: "1",
+          STOCK_COPILOT_AROUND_THE_CLOCK: "true",
+        } as any,
+        sql: sql as any,
+        getScreenerExecutionContext: async () => ({
+          userLogin: "owner",
+          environment: "TEST" as const,
+        }),
+        readSettingRaw: (key: string) =>
+          key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
+        commercial: await emptyCommercial(),
+        audit: vi.fn(),
+      },
+      req,
+      new URL(req.url),
+      "/api/stock-copilot/status",
+      "session-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -720,8 +716,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
       derivedFromHoldings: false,
     });
     const resolved = await resolveCopilotUniverseFull({
-      readSettingRaw: (key: string) =>
-        key === "stock_copilot:universe" ? "NASDAQ100" : null,
+      readSettingRaw: (key: string) => (key === "stock_copilot:universe" ? "NASDAQ100" : null),
       env: {} as any,
       indexListStore: store,
     });
@@ -734,8 +729,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
   it("a missing stored list falls back to the labelled 12-symbol preset", async () => {
     const store = new InMemoryIndexListStore();
     const resolved = await resolveCopilotUniverseFull({
-      readSettingRaw: (key: string) =>
-        key === "stock_copilot:universe" ? "NASDAQ100" : null,
+      readSettingRaw: (key: string) => (key === "stock_copilot:universe" ? "NASDAQ100" : null),
       env: {} as any,
       indexListStore: store,
     });
@@ -755,8 +749,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
       derivedFromHoldings: false,
     });
     const resolved = await resolveCopilotUniverseFull({
-      readSettingRaw: (key: string) =>
-        key === "stock_copilot:universe" ? "NASDAQ100" : null,
+      readSettingRaw: (key: string) => (key === "stock_copilot:universe" ? "NASDAQ100" : null),
       env: {} as any,
       indexListStore: store,
     });
@@ -778,8 +771,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
       },
     };
     const resolved = await resolveCopilotUniverseFull({
-      readSettingRaw: (key: string) =>
-        key === "stock_copilot:universe" ? "MEGA_TECH" : null,
+      readSettingRaw: (key: string) => (key === "stock_copilot:universe" ? "MEGA_TECH" : null),
       env: {} as any,
       indexListStore: throwingStore as any,
     });
@@ -797,8 +789,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
       },
     };
     const resolved = await resolveCopilotUniverseFull({
-      readSettingRaw: (key: string) =>
-        key === "stock_copilot:universe" ? "NASDAQ100" : null,
+      readSettingRaw: (key: string) => (key === "stock_copilot:universe" ? "NASDAQ100" : null),
       env: {} as any,
       indexListStore: throwingStore as any,
     });
@@ -810,9 +801,7 @@ describe("Issue #3899 RC4 — NASDAQ100 resolves to the stored 100-member list",
   it("the cycle host runs the stored 100-member universe and audits its provenance", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const { createD1IndexListStore } = await import(
-      "../src/data/d1IndexListAdapter"
-    );
+    const { createD1IndexListStore } = await import("../src/data/d1IndexListAdapter");
     const listStore = createD1IndexListStore(d1 as any);
     await listStore.store({
       index: "nasdaq100",

@@ -205,7 +205,14 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
       getScreenerDoors: () => ({
         runScreen: async (req: Record<string, unknown>) => {
           agentCalls.push(req);
-          return { success: true, universe: req["universe"], totalScanned: 5, matchedCount: 1, opportunities: [], allStocks: [] };
+          return {
+            success: true,
+            universe: req["universe"],
+            totalScanned: 5,
+            matchedCount: 1,
+            opportunities: [],
+            allStocks: [],
+          };
         },
       }),
       getSocialBriefStore: () => null,
@@ -268,7 +275,10 @@ describe("caller pins (#2914)", () => {
         // Frozen deprecated files are not live callers (#5828).
         else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".deprecated.ts")) {
           const text = readFileSync(path, "utf8");
-          if (/\.runScreen\(/.test(text) && !/runScreenInner/.test(text.split(".runScreen(")[0].slice(-40))) {
+          if (
+            /\.runScreen\(/.test(text) &&
+            !/runScreenInner/.test(text.split(".runScreen(")[0].slice(-40))
+          ) {
             // Count only genuine .runScreen( sites (runScreenInner excluded by name).
             const sites = (text.match(/(?<!Inner)\.runScreen\(/g) ?? []).length;
             const rel = posixPath(path);

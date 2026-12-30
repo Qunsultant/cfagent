@@ -68,7 +68,7 @@ import {
   SEEDING_JOB_ID,
 } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
-import { getPipelineDispatcher } from "../src/supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../src/supra/supraflo/core/pipelineDispatcher";
 import type {
   DataProvider,
   DataResult,

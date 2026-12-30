@@ -11,16 +11,9 @@
  * webhookUrl, no humanApproved flag. Identity first, fail
  * closed; results verbatim, placeholder labels included.
  */
-import type {
-  Env,
-  BrowserAgentSnapResult,
-  BrowserInspectResult,
-} from "../../../types";
+import type { Env, BrowserAgentSnapResult, BrowserInspectResult } from "../../../types";
 import { requireActingLogin } from "@supra/via/door-identity";
-import {
-  buildTransactionSnap,
-  type TransactionSnapDoorInput,
-} from "../../suprapub/doors/snapDoor";
+import { buildTransactionSnap, type TransactionSnapDoorInput } from "../../suprapub/doors/snapDoor";
 
 export type { TransactionSnapDoorInput };
 
@@ -42,7 +35,8 @@ export function getBrowserAgentDoor(env: Env): BrowserAgentGatewayStub {
   const load = async () =>
     (await import("../../../agents/browserA2aDispatch")).createBrowserWorkerExecutor(env);
   return {
-    sendTransactionSnapToSlack: async (tx, options) => (await load()).sendTransactionSnapToSlack(tx, options),
+    sendTransactionSnapToSlack: async (tx, options) =>
+      (await load()).sendTransactionSnapToSlack(tx, options),
     capturePageSnapshot: async (url, options) => (await load()).capturePageSnapshot(url, options),
     scrapeTables: async (url) => (await load()).scrapeTables(url),
   };

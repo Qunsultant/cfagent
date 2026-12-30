@@ -20,7 +20,6 @@ import { getUserDid } from "../../../agents/did";
 import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { supraexeEnv } from "../adapters/envAdapter";
 
-
 // TradingAgent door (#2349) — proposals + reads, per-user instance.
 // The approval door is NOT part of this stub (see the header): the
 // stub types only the proposal-side executeService and the typed
@@ -50,7 +49,6 @@ export interface TradeApprovalDecisionGatewayResult {
   workflowId: string;
   delivered: true;
 }
-
 
 export type TradeAction = "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
 export type TradeOrderType = "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";

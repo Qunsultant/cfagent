@@ -1,6 +1,10 @@
 /** One-home extraction #7614: tableSchema -> src/supra/supravia/adapters/workerTableSchema (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { ensureSharedTable, ensurePromotionsIndex, ensureTransactionTenantColumn } from "../../../orm/schema";
+import {
+  ensureSharedTable,
+  ensurePromotionsIndex,
+  ensureTransactionTenantColumn,
+} from "../../../orm/schema";
 import { ensureAsyncJobTables } from "../../supraflo/index";
 import { createD1RunRegistryPorts } from "../../../data/createRunRegistryPorts";
 import type { Env } from "../../../types";

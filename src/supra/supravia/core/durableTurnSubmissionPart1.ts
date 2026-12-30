@@ -3,7 +3,7 @@ import type { SubmitMessagesResult, ThinkSubmissionInspection } from "../../../a
 import type { UiChatMessage } from "../../../actors/actorPorts";
 import type { RouteDecision } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Ports the durable-turn functions receive from the class. */
 export interface DurableTurnDeps {
@@ -12,7 +12,10 @@ export interface DurableTurnDeps {
   addPortMessages: (messages: UiChatMessage[]) => Promise<void>;
   extractMessageText: (message: unknown) => string;
   /** Think's durable submission surface (the SDK mechanism). */
-  submitMessages: (messages: unknown[], options?: Record<string, unknown>) => Promise<SubmitMessagesResult>;
+  submitMessages: (
+    messages: unknown[],
+    options?: Record<string, unknown>,
+  ) => Promise<SubmitMessagesResult>;
   waitForSubmission: (submissionId: string) => Promise<ThinkSubmissionInspection | null>;
   inspectSubmission: (submissionId: string) => Promise<ThinkSubmissionInspection | null>;
   /** Think's own session (where a submitted turn persists its reply). */
@@ -88,7 +91,7 @@ export async function submitChatTurn(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: DurableTurnDeps,
-  opts: SubmitChatTurnOptions
+  opts: SubmitChatTurnOptions,
 ): Promise<SubmittedTurnHandle> {
   void execution;
   void universal;
@@ -120,7 +123,8 @@ export async function submitChatTurn(
   });
   deps.markSubmittedTurnActive({ submissionId: submission.submissionId, epoch });
   const correlatedRequestId =
-    typeof (submission.metadata as { turnRequestId?: unknown } | undefined)?.turnRequestId === "string"
+    typeof (submission.metadata as { turnRequestId?: unknown } | undefined)?.turnRequestId ===
+    "string"
       ? ((submission.metadata as { turnRequestId: string }).turnRequestId as string)
       : requestId;
   return { submissionId: submission.submissionId, requestId: correlatedRequestId, epoch };

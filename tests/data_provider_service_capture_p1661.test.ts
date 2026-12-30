@@ -34,10 +34,7 @@ import {
   bindNasdaqUniverseDeps,
 } from "../src/trading/screenerPipeline";
 import { createYahooDataProvider } from "../src/trading/dataProviders/adapters";
-import {
-  ensureCaptureTable,
-  listCapturesByRun,
-} from "../src/trading/dataProviders/captureStore";
+import { ensureCaptureTable, listCapturesByRun } from "../src/trading/dataProviders/captureStore";
 import { MockSqlStorage } from "./mock-sql";
 import type { NasdaqStockListing } from "@supra/tap";
 
@@ -55,8 +52,26 @@ function fakeBlobStorage() {
 
 function stubListings(): NasdaqStockListing[] {
   return [
-    { symbol: "AAPL", companyName: "Apple Inc.", exchange: "NASDAQ", lastPrice: 150, change: 1, changePercent: 0.5, sector: "Technology", marketCap: 3e12 } as NasdaqStockListing,
-    { symbol: "MSFT", companyName: "Microsoft Corp.", exchange: "NASDAQ", lastPrice: 300, change: 1, changePercent: 0.5, sector: "Technology", marketCap: 2.5e12 } as NasdaqStockListing,
+    {
+      symbol: "AAPL",
+      companyName: "Apple Inc.",
+      exchange: "NASDAQ",
+      lastPrice: 150,
+      change: 1,
+      changePercent: 0.5,
+      sector: "Technology",
+      marketCap: 3e12,
+    } as NasdaqStockListing,
+    {
+      symbol: "MSFT",
+      companyName: "Microsoft Corp.",
+      exchange: "NASDAQ",
+      lastPrice: 300,
+      change: 1,
+      changePercent: 0.5,
+      sector: "Technology",
+      marketCap: 2.5e12,
+    } as NasdaqStockListing,
   ];
 }
 
@@ -82,7 +97,7 @@ describe("S1 scheduled discovery constructions", () => {
   it("scheduled callback discovery construction passes platformDeps with blobStorage", () => {
     const block = constructionBefore(
       src("supra/supratik/core/scheduledCallbackHandlers.ts"),
-      "service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment })"
+      "service.autonomousStrategyDiscovery({ ...payload, userLogin: resolvedLogin, environment })",
     );
     expect(block).toContain("blobStorage");
   });
@@ -90,7 +105,7 @@ describe("S1 scheduled discovery constructions", () => {
   it("trigger-discovery route construction passes platformDeps with blobStorage", () => {
     const block = constructionBefore(
       src("supra/supratik/doors/schedulesHandler.ts"),
-      "service.autonomousStrategyDiscovery(built.value"
+      "service.autonomousStrategyDiscovery(built.value",
     );
     expect(block).toContain("blobStorage");
   });
@@ -186,10 +201,7 @@ describe("S2 fit runner storage threading (module-spy)", () => {
 
 describe("S3 discoveryService at asyncJobs", () => {
   it("asyncJobs passes blobStorage to createDiscoveryService", () => {
-    const line = lineWith(
-      src("supra/supraflo/core/asyncJobs.ts"),
-      "createDiscoveryService({"
-    );
+    const line = lineWith(src("supra/supraflo/core/asyncJobs.ts"), "createDiscoveryService({");
     expect(line).toContain("blobStorage");
   });
 });
@@ -214,7 +226,12 @@ describe("S4 seam helper + route legs", () => {
       const sql = new MockSqlStorage();
       ensureCaptureTable(sql as never);
       const blob = fakeBlobStorage();
-      const seam = await nasdaqUniverseSeamFromSql(sql as never, {} as never, "tester", blob as never);
+      const seam = await nasdaqUniverseSeamFromSql(
+        sql as never,
+        {} as never,
+        "tester",
+        blob as never,
+      );
       expect(seam?.universeRoute).toBeDefined();
       expect(adapterOptions.length).toBeGreaterThan(0);
       expect(adapterOptions[0]?.capture?.blobStorage).toBe(blob);
@@ -288,7 +305,10 @@ describe("S4 seam helper + route legs", () => {
 
   it("all six options-discovery route sites pass storage to getUniverseDeps (none bare)", () => {
     const calls: string[] = [];
-    for (const rel of ["server/routes/handlers/etradeOptions.ts", "server/routes/handlers/etradeOptionsEvaluate.ts"]) {
+    for (const rel of [
+      "server/routes/handlers/etradeOptions.ts",
+      "server/routes/handlers/etradeOptionsEvaluate.ts",
+    ]) {
       for (const line of src(rel).split("\n")) {
         if (line.includes("getUniverseDeps?.(")) calls.push(line.trim());
       }
@@ -308,10 +328,7 @@ describe("S4 seam helper + route legs", () => {
   });
 
   it("NLQ route site passes blobStorage + storage to the discovery runners", () => {
-    const line = lineWith(
-      src("server/routes/handlers/mcpChatNlq.ts"),
-      "createDiscoveryService({"
-    );
+    const line = lineWith(src("server/routes/handlers/mcpChatNlq.ts"), "createDiscoveryService({");
     expect(line).toContain("blobStorage");
     expect(line).toContain("storage:");
   });
@@ -338,7 +355,11 @@ describe("mechanism pins (precondition, disclosed — pass on control too)", () 
       tenantId: RUN.tenantId,
       fetchListings: (async () => stubListings()) as never,
     });
-    const provider = nasdaqUniverseProviderFromRoute(bundle.registry, bundle.configs, bundle.routes);
+    const provider = nasdaqUniverseProviderFromRoute(
+      bundle.registry,
+      bundle.configs,
+      bundle.routes,
+    );
     const deps = bindNasdaqUniverseDeps(provider, bundle.runContext);
     expect(await deps.fetchListings()).toEqual(stubListings());
     const byRun = listCapturesByRun(sql as never, RUN.tenantId, RUN.runId);
@@ -357,9 +378,13 @@ describe("mechanism pins (precondition, disclosed — pass on control too)", () 
         { date: "2026-09-01", open: 100, high: 101, low: 99, close: 100.5, volume: 1000 },
       ],
     } as never;
-    const adapter = createYahooDataProvider(stubMarketData, {} as never, {
-      capture: { sql: sql as never, blobStorage: blob as never, env: {} as never },
-    } as never);
+    const adapter = createYahooDataProvider(
+      stubMarketData,
+      {} as never,
+      {
+        capture: { sql: sql as never, blobStorage: blob as never, env: {} as never },
+      } as never,
+    );
     const res = await adapter.getHistoricalBars!("AAA", "1D", 60, {
       runId: RUN.runId,
       tenantId: RUN.tenantId,

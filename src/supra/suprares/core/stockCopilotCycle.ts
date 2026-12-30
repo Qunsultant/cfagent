@@ -9,7 +9,7 @@ export { recordCopilotCycleFiringAttempt } from "./stockCopilotCyclePart1";
 export { readCopilotCycleDispatchProbe } from "./stockCopilotCyclePart1";
 export { CopilotCycleExecutionArgs } from "./stockCopilotCyclePart1";
 export { CopilotExecutionStub } from "./stockCopilotCyclePart1";
-export { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart2";
+export { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart1";
 export { runStockCopilotCycleCore } from "./stockCopilotCyclePart2";
 export { runStockCopilotCycleForInstance } from "./stockCopilotCyclePart3";
 export { declareStockCopilotTasks } from "./stockCopilotCyclePart4";

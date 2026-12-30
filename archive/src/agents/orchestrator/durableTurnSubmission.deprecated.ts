@@ -48,7 +48,10 @@ export interface DurableTurnDeps {
   addPortMessages: (messages: UiChatMessage[]) => Promise<void>;
   extractMessageText: (message: unknown) => string;
   /** Think's durable submission surface (the SDK mechanism). */
-  submitMessages: (messages: unknown[], options?: Record<string, unknown>) => Promise<SubmitMessagesResult>;
+  submitMessages: (
+    messages: unknown[],
+    options?: Record<string, unknown>,
+  ) => Promise<SubmitMessagesResult>;
   waitForSubmission: (submissionId: string) => Promise<ThinkSubmissionInspection | null>;
   inspectSubmission: (submissionId: string) => Promise<ThinkSubmissionInspection | null>;
   /** Think's own session (where a submitted turn persists its reply). */
@@ -124,7 +127,7 @@ export async function submitChatTurn(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: DurableTurnDeps,
-  opts: SubmitChatTurnOptions
+  opts: SubmitChatTurnOptions,
 ): Promise<SubmittedTurnHandle> {
   void execution;
   void universal;
@@ -156,7 +159,8 @@ export async function submitChatTurn(
   });
   deps.markSubmittedTurnActive({ submissionId: submission.submissionId, epoch });
   const correlatedRequestId =
-    typeof (submission.metadata as { turnRequestId?: unknown } | undefined)?.turnRequestId === "string"
+    typeof (submission.metadata as { turnRequestId?: unknown } | undefined)?.turnRequestId ===
+    "string"
       ? ((submission.metadata as { turnRequestId: string }).turnRequestId as string)
       : requestId;
   return { submissionId: submission.submissionId, requestId: correlatedRequestId, epoch };
@@ -175,7 +179,7 @@ export async function awaitChatTurnSubmission(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: DurableTurnDeps,
-  handle: SubmittedTurnHandle
+  handle: SubmittedTurnHandle,
 ): Promise<{ result: { text: string }; route: RouteDecision }> {
   void execution;
   void universal;
@@ -215,7 +219,7 @@ export async function awaitChatTurnSubmission(
     if (inspection.messageId) {
       const thinkMessages = await deps.getThinkMessages();
       const assistant = thinkMessages.find(
-        (m: any) => m && typeof m === "object" && m.id === inspection.messageId
+        (m: any) => m && typeof m === "object" && m.id === inspection.messageId,
       );
       if (assistant) {
         text = deps.extractMessageText(assistant);

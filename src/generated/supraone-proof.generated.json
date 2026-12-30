@@ -3,24 +3,23 @@
   "generator": "supraone-proof",
   "verdict": "FAIL",
   "counts": {
-    "successorLess": 527,
-    "unmarked": 502,
-    "missingSuccessor": 25,
+    "successorLess": 515,
+    "unmarked": 500,
+    "missingSuccessor": 15,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 1,
     "archiveEqualsLive": 0
   },
   "deltaVsPrior": {
-    "successorLess": -7,
-    "unmarked": -16,
-    "missingSuccessor": 9,
+    "successorLess": 0,
+    "unmarked": 0,
+    "missingSuccessor": 0,
     "deprecatedSuccessor": 0,
     "duplicateExtra": 0,
     "archiveEqualsLive": 0
   },
   "failures": [
-    "successor-less archive entries: 527 (unnamed survivor fails the proof)",
-    "duplicate archive copies: 1 extra",
-    "gap count rose vs prior artifact: missingSuccessor +9"
+    "successor-less archive entries: 515 (unnamed survivor fails the proof)",
+    "duplicate archive copies: 1 extra"
   ]
 }

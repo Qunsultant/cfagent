@@ -34,15 +34,8 @@ import {
   resolveScheduleChannelState,
   validateScheduleChannelState,
 } from "../src/features/scheduleChannelFlags";
-import {
-  dispatchA2A,
-  a2aOutcome,
-} from "../src/supra/supravia/core/a2aDispatch";
-import {
-  executeNLQQueryAsync,
-  type NLQPlan,
-  type NLQSchedulingPort,
-} from "../src/agents/nlq";
+import { dispatchA2A, a2aOutcome } from "../src/supra/supravia/core/a2aDispatch";
+import { executeNLQQueryAsync, type NLQPlan, type NLQSchedulingPort } from "../src/agents/nlq";
 import type { AgentScheduleItem, Env } from "../src/types";
 
 const ENV = {} as never;
@@ -204,7 +197,11 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
       flagPort,
       agentScheduleExecute: async (request: Record<string, unknown>) => {
         requests.push(request);
-        return { ok: true, scheduleId: "sdk-1", schedule: { id: "sdk-1", callback: request.callback } };
+        return {
+          ok: true,
+          scheduleId: "sdk-1",
+          schedule: { id: "sdk-1", callback: request.callback },
+        };
       },
       schedulePrincipal: principal,
     };
@@ -217,7 +214,11 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
     );
     const data = await dispatchA2A(
       ENV,
-      { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval", intervalSeconds: 3600 } },
+      {
+        operation: "schedule.create",
+        callback: "autonomousMarketScreen",
+        timing: { type: "interval", intervalSeconds: 3600 },
+      },
       deps as never,
     );
     expect(data.ok).toBe(false);
@@ -233,11 +234,7 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
     const { deps, requests } = makeScheduleDeps(
       new InMemoryFeatureFlagAdapter({ schedule_chat: false, schedule_nlq: false }),
     );
-    const data = await dispatchA2A(
-      ENV,
-      { operation: "schedule.list" },
-      deps as never,
-    );
+    const data = await dispatchA2A(ENV, { operation: "schedule.list" }, deps as never);
     expect(data.ok).toBe(false);
     expect(data.code).toBe("feature_disabled");
     expect(data.error).toContain("SCHEDULE_CHANNELS_BOTH_OFF");
@@ -248,7 +245,11 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
     const { deps, requests } = makeScheduleDeps(new InMemoryFeatureFlagAdapter());
     const data = await dispatchA2A(
       ENV,
-      { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval", intervalSeconds: 3600 } },
+      {
+        operation: "schedule.create",
+        callback: "autonomousMarketScreen",
+        timing: { type: "interval", intervalSeconds: 3600 },
+      },
       deps as never,
     );
     expect(data.ok).toBe(true);
@@ -267,7 +268,11 @@ describe("chat entry point: schedule.* A2A ops are gated on schedule_chat (#4249
       rememberFact: { execute: async () => ({}) },
       recallFacts: { execute: async () => ({ count: 1, facts: [] }) },
     });
-    const data = await dispatchA2A(ENV, { operation: "memory.recall", filter: "tone" }, deps as never);
+    const data = await dispatchA2A(
+      ENV,
+      { operation: "memory.recall", filter: "tone" },
+      deps as never,
+    );
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("memory.recall");
   });
@@ -293,15 +298,37 @@ describe("NLQ entry point: NLQ schedule intents are gated on schedule_nlq (#4249
   class FakeSchedulingPort implements NLQSchedulingPort {
     calls: Array<{ method: string; args: unknown[] }> = [];
     items: AgentScheduleItem[] = [];
-    async schedule(when: Date | string | number, callback: string, payload?: unknown, options?: { idempotent?: boolean }): Promise<AgentScheduleItem> {
+    async schedule(
+      when: Date | string | number,
+      callback: string,
+      payload?: unknown,
+      options?: { idempotent?: boolean },
+    ): Promise<AgentScheduleItem> {
       this.calls.push({ method: "schedule", args: [when, callback, payload, options] });
-      const item: AgentScheduleItem = { id: "fake-port-id-1", callback, payload, type: "delayed", time: Math.floor(Date.now() / 1000) + 900 };
+      const item: AgentScheduleItem = {
+        id: "fake-port-id-1",
+        callback,
+        payload,
+        type: "delayed",
+        time: Math.floor(Date.now() / 1000) + 900,
+      };
       this.items.push(item);
       return item;
     }
-    async scheduleEvery(intervalSeconds: number, callback: string, payload?: unknown): Promise<AgentScheduleItem> {
+    async scheduleEvery(
+      intervalSeconds: number,
+      callback: string,
+      payload?: unknown,
+    ): Promise<AgentScheduleItem> {
       this.calls.push({ method: "scheduleEvery", args: [intervalSeconds, callback, payload] });
-      const item: AgentScheduleItem = { id: "fake-port-id-1", callback, payload, type: "interval", intervalSeconds, time: Math.floor(Date.now() / 1000) + intervalSeconds };
+      const item: AgentScheduleItem = {
+        id: "fake-port-id-1",
+        callback,
+        payload,
+        type: "interval",
+        intervalSeconds,
+        time: Math.floor(Date.now() / 1000) + intervalSeconds,
+      };
       this.items.push(item);
       return item;
     }
@@ -338,10 +365,18 @@ describe("NLQ entry point: NLQ schedule intents are gated on schedule_nlq (#4249
   it("NLQ flag OFF (default): a scheduling plan refuses FEATURE_DISABLED and arms nothing", async () => {
     const { orm, env } = makeOrmEnv();
     const port = new FakeSchedulingPort();
-    const result = await executeNLQQueryAsync(orm, "nlq-4249-user", schedulePlan(), env, "nlq-4249-user", undefined, {
-      schedulingPort: port,
-      flagPort: new InMemoryFeatureFlagAdapter(),
-    });
+    const result = await executeNLQQueryAsync(
+      orm,
+      "nlq-4249-user",
+      schedulePlan(),
+      env,
+      "nlq-4249-user",
+      undefined,
+      {
+        schedulingPort: port,
+        flagPort: new InMemoryFeatureFlagAdapter(),
+      },
+    );
     expect(result.status).toBe("error");
     expect(result.summary).toContain("FEATURE_DISABLED");
     expect(result.summary).toContain("schedule_nlq");
@@ -352,10 +387,18 @@ describe("NLQ entry point: NLQ schedule intents are gated on schedule_nlq (#4249
   it("both channels OFF: an NLQ scheduling plan refuses with the both-off code", async () => {
     const { orm, env } = makeOrmEnv();
     const port = new FakeSchedulingPort();
-    const result = await executeNLQQueryAsync(orm, "nlq-4249-user", schedulePlan(), env, "nlq-4249-user", undefined, {
-      schedulingPort: port,
-      flagPort: new InMemoryFeatureFlagAdapter({ schedule_chat: false, schedule_nlq: false }),
-    });
+    const result = await executeNLQQueryAsync(
+      orm,
+      "nlq-4249-user",
+      schedulePlan(),
+      env,
+      "nlq-4249-user",
+      undefined,
+      {
+        schedulingPort: port,
+        flagPort: new InMemoryFeatureFlagAdapter({ schedule_chat: false, schedule_nlq: false }),
+      },
+    );
     expect(result.status).toBe("error");
     expect(result.summary).toContain("SCHEDULE_CHANNELS_BOTH_OFF");
     expect(port.calls).toHaveLength(0);
@@ -364,10 +407,18 @@ describe("NLQ entry point: NLQ schedule intents are gated on schedule_nlq (#4249
   it("NLQ flag ON: the scheduling plan executes through the port", async () => {
     const { orm, env } = makeOrmEnv();
     const port = new FakeSchedulingPort();
-    const result = await executeNLQQueryAsync(orm, "nlq-4249-user", schedulePlan(), env, "nlq-4249-user", undefined, {
-      schedulingPort: port,
-      flagPort: new InMemoryFeatureFlagAdapter({ schedule_nlq: true }),
-    });
+    const result = await executeNLQQueryAsync(
+      orm,
+      "nlq-4249-user",
+      schedulePlan(),
+      env,
+      "nlq-4249-user",
+      undefined,
+      {
+        schedulingPort: port,
+        flagPort: new InMemoryFeatureFlagAdapter({ schedule_nlq: true }),
+      },
+    );
     expect(result.status).toBe("scheduled");
     expect(port.calls).toHaveLength(1);
   });

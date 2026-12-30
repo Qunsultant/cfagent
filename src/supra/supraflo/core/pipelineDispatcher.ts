@@ -69,33 +69,33 @@ import {
   type PipelineCompletionNote,
   type PipelineRunOutcome,
   type ScheduledTasksPipelineDeps,
-} from "../core/scheduledTasksPipeline";
+} from "./scheduledTasksPipeline";
 
 import type { JobDefinition, JobInstanceRecord } from "../../../data/jobPipelinePorts";
 
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import type { FeedJobSurfaceView } from "@supra/tap";
+import {
+  type FeedJobSurfaceView,
+  loadFeedJobConfigSnapshotOrDefaults,
+  type ResolvedFeedJobConfig,
+} from "@supra/tap";
 import type { EnrichJobSurfaceView } from "../adapters/enrichPipelineJobs";
 
 import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 
-import type { JobPipelineControl } from "../core/jobPipelineEngine";
-import type { JobStatusView } from "../core/jobPipelineEngine";
-import type { JobStagesRead } from "../core/jobPipelineEngine";
+import type { JobPipelineControl } from "./jobPipelineEngine";
+import type { JobStatusView } from "./jobPipelineEngine";
+import type { JobStagesRead } from "./jobPipelineEngine";
 import type { AnalyzeJobSurfaceView } from "../adapters/analyzePipelineJobs";
 import type { GenerateJobSurfaceView } from "../adapters/generatePipelineJobs";
 import type { PipelineChainSurfaceView } from "../adapters/chainPipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type { Env } from "../../../types";
-import {
-  loadFeedJobConfigSnapshotOrDefaults,
-  type ResolvedFeedJobConfig,
-} from "@supra/tap";
 import type {
   PipelineDispatchStart,
   PipelineWorkflowDispatchOutcome,
-} from "../core/scheduledTasksPipeline";
+} from "./scheduledTasksPipeline";
 
 /** The test-only seams, carried on env (never set in production). */
 export interface PipelineDispatcherSeams {
@@ -110,10 +110,9 @@ export const PIPELINE_DISPATCHER_SEAMS_ENV = "PIPELINE_DISPATCHER_SEAMS";
 
 function readSeams(env: Env): PipelineDispatcherSeams {
   return (
-    (env as unknown as Record<string, unknown>)[PIPELINE_DISPATCHER_SEAMS_ENV] as
-      | PipelineDispatcherSeams
-      | undefined
-  ) ?? {};
+    ((env as unknown as Record<string, unknown>)[PIPELINE_DISPATCHER_SEAMS_ENV] as
+      PipelineDispatcherSeams | undefined) ?? {}
+  );
 }
 
 /**
@@ -261,12 +260,10 @@ export function getPipelineDispatcher(env: Env): PipelineDispatcher {
   // store itself.
   let feedJobConfigPromise: Promise<ResolvedFeedJobConfig> | null = null;
   const ensureFeedJobConfig = (): Promise<ResolvedFeedJobConfig> => {
-    feedJobConfigPromise ??= loadFeedJobConfigSnapshotOrDefaults(env).then(
-      (config) => {
-        ctx.feedJobConfig = config;
-        return config;
-      },
-    );
+    feedJobConfigPromise ??= loadFeedJobConfigSnapshotOrDefaults(env).then((config) => {
+      ctx.feedJobConfig = config;
+      return config;
+    });
     return feedJobConfigPromise;
   };
   const withFeedJobConfig = <Args extends unknown[], R>(

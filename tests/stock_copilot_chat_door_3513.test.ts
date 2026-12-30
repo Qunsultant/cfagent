@@ -24,11 +24,7 @@ import {
   stockCopilotDoorContextFromMcp,
   STOCK_COPILOT_OPERATIONS,
 } from "../src/supra/suprares/doors/stockCopilotMcpTools";
-import {
-  DEFAULT_COPILOTS,
-  findCopilot,
-  registerCopilot,
-} from "../src/client/chat/copilotRegistry";
+import { DEFAULT_COPILOTS, findCopilot, registerCopilot } from "../src/client/chat/copilotRegistry";
 import { MeshDoorError } from "@supra/via/door-identity";
 import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 
@@ -89,17 +85,25 @@ class MockSqlExecutor {
       return [];
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'OPEN'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'OPEN'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "open"
+        (r) => r.user_login === user && r.status === "open",
       );
     }
 
-    if (q.startsWith("SELECT") && q.includes("COPILOT_POSITIONS") && q.includes("STATUS = 'CLOSED'")) {
+    if (
+      q.startsWith("SELECT") &&
+      q.includes("COPILOT_POSITIONS") &&
+      q.includes("STATUS = 'CLOSED'")
+    ) {
       const user = params[0];
       return this.tables.copilot_positions.filter(
-        (r) => r.user_login === user && r.status === "closed"
+        (r) => r.user_login === user && r.status === "closed",
       );
     }
 
@@ -143,7 +147,10 @@ class MockSqlExecutor {
   }
 }
 
-function createTestDoorContext(sql: MockSqlExecutor, overrides?: Partial<StockCopilotDoorDeps>): StockCopilotDoorDeps {
+function createTestDoorContext(
+  sql: MockSqlExecutor,
+  overrides?: Partial<StockCopilotDoorDeps>,
+): StockCopilotDoorDeps {
   const settingsStore = new Map<string, string>();
   return {
     env: {
@@ -167,9 +174,15 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const sql = new MockSqlExecutor();
     const ctx = createTestDoorContext(sql);
 
-    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(MeshDoorError);
-    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, "")).rejects.toThrow(MeshDoorError);
-    await expect(controlStockCopilotViaGateway(undefined, undefined, ctx, undefined, { paused: true })).rejects.toThrow(MeshDoorError);
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, null)).rejects.toThrow(
+      MeshDoorError,
+    );
+    await expect(getStockCopilotStatusViaGateway(undefined, undefined, ctx, "")).rejects.toThrow(
+      MeshDoorError,
+    );
+    await expect(
+      controlStockCopilotViaGateway(undefined, undefined, ctx, undefined, { paused: true }),
+    ).rejects.toThrow(MeshDoorError);
   });
 
   it("reads loop status, positions, and cycle activity via getStockCopilotStatusViaGateway", async () => {
@@ -254,7 +267,9 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const ctx = createTestDoorContext(sql);
 
     // 1. Pause loop
-    const pauseRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", { paused: true });
+    const pauseRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", {
+      paused: true,
+    });
     expect(pauseRes.success).toBe(true);
     expect(pauseRes.paused).toBe(true);
     expect(ctx.audit).toHaveBeenCalledWith(
@@ -264,19 +279,32 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     );
 
     // Verify status reflects paused
-    const statusAfterPause = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader_bob");
+    const statusAfterPause = await getStockCopilotStatusViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader_bob",
+    );
     expect(statusAfterPause.paused).toBe(true);
     expect(statusAfterPause.status).toBe("paused");
 
     // 2. Resume loop
-    const resumeRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", { paused: false });
+    const resumeRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", {
+      paused: false,
+    });
     expect(resumeRes.success).toBe(true);
     expect(resumeRes.paused).toBe(false);
 
     // 3. Update sessions
-    const sessionRes = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_bob", {
-      sessions: ["regular", "after_hours"],
-    });
+    const sessionRes = await controlStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader_bob",
+      {
+        sessions: ["regular", "after_hours"],
+      },
+    );
     expect(sessionRes.success).toBe(true);
     expect(sessionRes.enabledSessions).toEqual(["regular", "after_hours"]);
   });
@@ -286,7 +314,9 @@ describe("Issue #3513 Stock Copilot Chat Door", () => {
     const ctx = createTestDoorContext(sql, { writeSetting: undefined });
 
     await expect(
-      controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_carol", { sessions: ["regular"] }),
+      controlStockCopilotViaGateway(undefined, undefined, ctx, "trader_carol", {
+        sessions: ["regular"],
+      }),
     ).rejects.toThrow(/writeSetting is not configured/);
   });
 });
@@ -306,14 +336,8 @@ describe("Issue #3513 direct MCP doors (#8129 6d-1)", () => {
       recordCallMetric: vi.fn(),
     };
 
-    expect(
-      STOCK_COPILOT_OPERATIONS.map((op) => op.name),
-    ).toContain("stock_copilot_status");
-    const statusResult: any = await executeStockCopilotTool(
-      "stock_copilot_status",
-      {},
-      mcpContext,
-    );
+    expect(STOCK_COPILOT_OPERATIONS.map((op) => op.name)).toContain("stock_copilot_status");
+    const statusResult: any = await executeStockCopilotTool("stock_copilot_status", {}, mcpContext);
     expect(statusResult.userLogin).toBe("agent_dev");
     // Issue #3899: the MCP door context carries no commercial store
     // and this harness binds no AGENT_DB, so the selection is
@@ -339,9 +363,7 @@ describe("Issue #3513 direct MCP doors (#8129 6d-1)", () => {
       storage: {},
       actingLogin: () => "user",
     };
-    expect(() => stockCopilotDoorContextFromMcp(badContext)).toThrow(
-      /AGENT_DB/,
-    );
+    expect(() => stockCopilotDoorContextFromMcp(badContext)).toThrow(/AGENT_DB/);
   });
 });
 

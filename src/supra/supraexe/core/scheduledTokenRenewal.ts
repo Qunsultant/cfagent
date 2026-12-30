@@ -1,38 +1,19 @@
 /** One-home extraction #7614: scheduledCallbacks -> src/supra/supratik/core/scheduledCallbackHandlers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
-import { appBaseUrl } from "../../../config/envBindings";
 import type { TradingMode } from "../../../config/modeSwitch";
-import {
-  ScheduledTasksService,
-  type AutonomousOptionsAnalysisOptions,
-  type AutonomousStrategyDiscoveryOptions,
-} from "../../../services/scheduledTasks";
+import { ScheduledTasksService } from "../../../services/scheduledTasks";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { defaultStockScreenProvider } from "../../../trading";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { ScheduleWatchdogSweepResult } from "../../supratik/core/scheduleWatchdog";
-import { resolveScheduledLogin } from "../../suprares/core/screenerBaselineBinding";
-import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
-import { workflowStageId } from "../../supraflo/core/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "@supra/aud";
-import type { JobRunOutcome, JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { EffectiveModeSource } from "../../../services/scheduledEffectiveMode";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type {
-  ScheduledCallbackBroker,
-  ScheduledCallbackOutcome,
-} from "../../supratik/core/scheduleCallbackTypes";
 import {
   auditCallbackDenial,
   resolveCallbackDispatch,
-} from "../../supratik/core/callbackDispatch";
-import type { ScheduledCallbacksDeps } from "../../supratik/ports/scheduledCallbackDeps";
+  type ScheduledCallbacksDeps,
+} from "@supra/tik/callbacks";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 export const structuredLog = createStructuredLogger(createObservabilitySink({}), {

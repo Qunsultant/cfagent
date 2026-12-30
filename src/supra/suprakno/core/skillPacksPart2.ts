@@ -2,7 +2,11 @@
 import { manifest, parseSkill } from "agents/skills";
 import type { SkillManifestEntry } from "agents/skills";
 import type { SkillSource } from "../../../actors/thinkAdapter";
-import { CHAT_SCREENING_SKILLS_SOURCE_ID, CHAT_SCREENING_PACK_NAME, CHAT_SCREENING_SKILL_MD } from "./skillPacksPart1";
+import {
+  CHAT_SCREENING_SKILLS_SOURCE_ID,
+  CHAT_SCREENING_PACK_NAME,
+  CHAT_SCREENING_SKILL_MD,
+} from "./skillPacksPart1";
 /** The pack's bundled resource — skills/chat-screening/examples.md, verbatim. */
 export const CHAT_SCREENING_EXAMPLES_MD = `# Worked examples — chat screening doors
 

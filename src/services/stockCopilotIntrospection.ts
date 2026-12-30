@@ -683,7 +683,8 @@ export async function remediatePlatformGaps(params: {
   let pipelineStatus = "not_run";
   try {
     if (params.env?.AGENT_DB) {
-      const { runPipelineChainViaGateway } = await import("../supra/supraflo/core/pipelineGatewayOperations");
+      const { runPipelineChainViaGateway } =
+        await import("../supra/supraflo/core/pipelineGatewayOperations");
       const chainResult = await runPipelineChainViaGateway(
         params.env,
         params.userLogin ?? "owner",

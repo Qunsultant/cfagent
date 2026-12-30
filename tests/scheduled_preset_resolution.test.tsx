@@ -33,15 +33,15 @@ import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 
 // #7893: presets resolve from D1 mas_screener_presets only.
-function fakePresetSql(
-  rows: Record<string, { asset_class: string; criteria_json: string }>
-) {
+function fakePresetSql(rows: Record<string, { asset_class: string; criteria_json: string }>) {
   const d1 = new MockD1Database();
   const now = new Date().toISOString();
   for (const [key, row] of Object.entries(rows)) {
     const [id, userLogin] = key.split(":");
     d1.sqlite
-      .prepare("INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
       .run(id, userLogin, id, row.asset_class, row.criteria_json, now, now);
   }
   return { AGENT_DB: d1 };
@@ -111,7 +111,13 @@ describe("Issue #1499 — resolvePresetFilter", () => {
       ok: false,
       error: "Preset has an unknown asset class.",
     });
-    const throwing = { AGENT_DB: { prepare: () => { throw new Error("boom"); } } };
+    const throwing = {
+      AGENT_DB: {
+        prepare: () => {
+          throw new Error("boom");
+        },
+      },
+    };
     expect(await resolvePresetFilter(throwing as any, "alice", "p1")).toEqual({
       ok: false,
       error: "Failed to load preset.",
@@ -132,7 +138,7 @@ describe("Issue #1499 — schedule payload carries presetId", () => {
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", presetId: "p1" },
-      { userLogin: "alice", environment: "TEST", trigger: "scheduled" }
+      { userLogin: "alice", environment: "TEST", trigger: "scheduled" },
     );
     expect(built.ok).toBe(true);
     if (built.ok) expect(built.value.presetId).toBe("p1");
@@ -243,9 +249,7 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
     };
   });
 
-  async function makeService(
-    rows: Record<string, { asset_class: string; criteria_json: string }>,
-  ) {
+  async function makeService(rows: Record<string, { asset_class: string; criteria_json: string }>) {
     const agentDb = new MockD1Database();
     for (const [key, row] of Object.entries(rows)) {
       const [id, userLogin] = key.split(":");

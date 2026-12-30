@@ -35,8 +35,14 @@ class FakeSql {
     const tableMatch = q.match(/(?:FROM|INTO|UPDATE)\s+(\w+)/i);
     const table = tableMatch?.[1] ?? "";
     if (/^INSERT (?:OR REPLACE )?INTO/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Row = {};
       let ai = 0;
       for (let i = 0; i < cols.length; i++) {
@@ -90,8 +96,10 @@ class FakeSql {
           rows = rows.filter((r) => r[m[1]] === val);
         }
       }
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-      if (/ORDER BY created_at ASC/i.test(q)) rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at ASC/i.test(q))
+        rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       const limitMatch = q.match(/LIMIT (\?|\d+)/i);
       if (limitMatch) {
         const n = limitMatch[1] === "?" ? Number(args[ai++]) : Number(limitMatch[1]);
@@ -104,11 +112,13 @@ class FakeSql {
         const alias = cols[0].match(/ AS (\w+)/i)?.[1] ?? "count";
         return wrap([{ [alias]: rows.length }]);
       }
-      return wrap(rows.map((row) => {
-        const out: Row = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Row = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`FakeSql: unsupported: ${q.slice(0, 90)}`);
   }
@@ -134,12 +144,18 @@ function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsDeps {
   const canonicalRows = captures?.canonical ?? [];
   return {
     // #6101: the serve record folds its outcome onto D1.
-    env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
+    env: {
+      SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+      SCREENER_EMAIL_TO: "ops@example.com",
+      AGENT_DB: asyncJobTestDb(sql),
+    },
     agentCtx: {
       storage: {
         sql: storage,
         get: async (key: string) => historyStore.get(key),
-        put: async (key: string, value: unknown) => { historyStore.set(key, value); },
+        put: async (key: string, value: unknown) => {
+          historyStore.set(key, value);
+        },
       },
     },
     ensureTables: () => storage,
@@ -155,10 +171,15 @@ function makeCtx(sql: FakeSql, captures?: ServeCaptures): AsyncJobsDeps {
       getSql: () => storage,
     }),
     routeRequest: async () => new Response("{}", { status: 200 }),
-    nlqSchedulingPort: () => { throw new Error("unused"); },
-    copilotStockScreenPort: () => { throw new Error("unused"); },
+    nlqSchedulingPort: () => {
+      throw new Error("unused");
+    },
+    copilotStockScreenPort: () => {
+      throw new Error("unused");
+    },
     followupReportPort: () => ({
-      getStockPdf: async (_u: string, key: string) => (key === "k1" ? { fileName: "screen.pdf" } : null),
+      getStockPdf: async (_u: string, key: string) =>
+        key === "k1" ? { fileName: "screen.pdf" } : null,
       getOptionsPdf: async () => null,
     }),
     followupDeliveryPort: () => ({
@@ -199,29 +220,38 @@ async function runServe(outcome: ScreenerRunOutcome): Promise<{
   } as never);
   await executeAsyncJob(undefined, undefined, ctx, { jobId });
   return {
-    serve: (await getAsyncJob(undefined, undefined, ctx, jobId)),
+    serve: await getAsyncJob(undefined, undefined, ctx, jobId),
     deliveries: sql.rows("mas_async_jobs").filter((r) => r.capability === "followup.deliver"),
     canonical: captures.canonical,
     // #6101: the outcome row lives in D1 now (the same d1 the
     // ctx folds onto — the serve record shares the ctx env).
-    outcomes: await createJobRunRecordAdapter({ AGENT_DB: (ctx.env as { AGENT_DB: unknown }).AGENT_DB })!.listRecent(10),
+    outcomes: await createJobRunRecordAdapter({
+      AGENT_DB: (ctx.env as { AGENT_DB: unknown }).AGENT_DB,
+    })!.listRecent(10),
     history: captures.history,
   };
 }
 
 describe("F4 per-format serve (#2599)", () => {
   it("failed PDF + generated XLSX/CSV serves ready with tabular artifacts and a coded pdfNote", async () => {
-    const { serve, deliveries } = await runServe(optionsOutcome({
-      pdfKeys: [],
-      pdfStatus: "failed",
-      pdfError: "PDF renderer boom",
-      xlsxKey: "options:xlsx:1",
-      xlsxStatus: "generated",
-      csvKey: "options:csv:1",
-      csvStatus: "generated",
-    }));
+    const { serve, deliveries } = await runServe(
+      optionsOutcome({
+        pdfKeys: [],
+        pdfStatus: "failed",
+        pdfError: "PDF renderer boom",
+        xlsxKey: "options:xlsx:1",
+        xlsxStatus: "generated",
+        csvKey: "options:csv:1",
+        csvStatus: "generated",
+      }),
+    );
     expect(serve?.status).toBe("completed");
-    const result = serve?.result as { status?: string; artifacts?: Array<{ kind?: string }>; perFormat?: Record<string, string>; pdfNote?: string };
+    const result = serve?.result as {
+      status?: string;
+      artifacts?: Array<{ kind?: string }>;
+      perFormat?: Record<string, string>;
+      pdfNote?: string;
+    };
     expect(result.status).toBe("ready");
     expect((result.artifacts ?? []).map((a) => a.kind).sort()).toEqual(["csv", "xlsx"]);
     expect(result.perFormat?.pdf).toBe("failed");
@@ -233,36 +263,47 @@ describe("F4 per-format serve (#2599)", () => {
     for (const d of deliveries) {
       const payload = JSON.parse(String(d.payload_json));
       expect(payload.skipReason).toBeUndefined();
-      expect((payload.artifacts as Array<{ kind?: string }>).map((a) => a.kind).sort()).toEqual(["csv", "xlsx"]);
+      expect((payload.artifacts as Array<{ kind?: string }>).map((a) => a.kind).sort()).toEqual([
+        "csv",
+        "xlsx",
+      ]);
     }
   });
 
   it("failed PDF + generated XLSX only still serves (CSV failed stays coded, not blocking)", async () => {
-    const { serve } = await runServe(optionsOutcome({
-      pdfKeys: [],
-      pdfStatus: "failed",
-      pdfError: "PDF renderer boom",
-      xlsxKey: "options:xlsx:1",
-      xlsxStatus: "generated",
-      csvStatus: "failed",
-      csvError: "CSV boom",
-    }));
-    const result = serve?.result as { status?: string; artifacts?: Array<{ kind?: string }>; csvNote?: string };
+    const { serve } = await runServe(
+      optionsOutcome({
+        pdfKeys: [],
+        pdfStatus: "failed",
+        pdfError: "PDF renderer boom",
+        xlsxKey: "options:xlsx:1",
+        xlsxStatus: "generated",
+        csvStatus: "failed",
+        csvError: "CSV boom",
+      }),
+    );
+    const result = serve?.result as {
+      status?: string;
+      artifacts?: Array<{ kind?: string }>;
+      csvNote?: string;
+    };
     expect(result.status).toBe("ready");
     expect((result.artifacts ?? []).map((a) => a.kind)).toEqual(["xlsx"]);
     expect(result.csvNote).toContain("FAILURE_REPORT_CSV_GENERATION");
   });
 
   it("all formats failed still skips with the coded PDF reason (no ready, no fabricated delivery)", async () => {
-    const { serve, deliveries } = await runServe(optionsOutcome({
-      pdfKeys: [],
-      pdfStatus: "failed",
-      pdfError: "PDF renderer boom",
-      xlsxStatus: "failed",
-      xlsxError: "XLSX boom",
-      csvStatus: "failed",
-      csvError: "CSV boom",
-    }));
+    const { serve, deliveries } = await runServe(
+      optionsOutcome({
+        pdfKeys: [],
+        pdfStatus: "failed",
+        pdfError: "PDF renderer boom",
+        xlsxStatus: "failed",
+        xlsxError: "XLSX boom",
+        csvStatus: "failed",
+        csvError: "CSV boom",
+      }),
+    );
     const result = serve?.result as { status?: string; reason?: string };
     expect(result.status).toBe("skipped");
     expect(result.reason).toContain("FAILURE_REPORT_PDF_GENERATION");
@@ -276,16 +317,18 @@ describe("F4 per-format serve (#2599)", () => {
 
 describe("Keyless options serve records the run (#3264)", () => {
   it("all formats failed still records canonical + history + outcome rows with failed statuses", async () => {
-    const { serve, canonical, outcomes, history } = await runServe(optionsOutcome({
-      pdfKeys: [],
-      pdfStatus: "failed",
-      pdfError: "PDF renderer boom",
-      xlsxStatus: "failed",
-      xlsxError: "XLSX boom",
-      csvStatus: "failed",
-      csvError: "CSV boom",
-      deliveryId: "scheduled:options:chain-1",
-    }));
+    const { serve, canonical, outcomes, history } = await runServe(
+      optionsOutcome({
+        pdfKeys: [],
+        pdfStatus: "failed",
+        pdfError: "PDF renderer boom",
+        xlsxStatus: "failed",
+        xlsxError: "XLSX boom",
+        csvStatus: "failed",
+        csvError: "CSV boom",
+        deliveryId: "scheduled:options:chain-1",
+      }),
+    );
     const result = serve?.result as { status?: string; reason?: string };
     expect(result.status).toBe("skipped");
     expect(result.reason).toContain("FAILURE_REPORT_PDF_GENERATION");
@@ -313,10 +356,12 @@ describe("Keyless options serve records the run (#3264)", () => {
   });
 
   it("no keys and no carried statuses still records failed legs (never a silent absence)", async () => {
-    const { serve, canonical, outcomes } = await runServe(optionsOutcome({
-      pdfKeys: [],
-      deliveryId: "scheduled:options:chain-2",
-    }));
+    const { serve, canonical, outcomes } = await runServe(
+      optionsOutcome({
+        pdfKeys: [],
+        deliveryId: "scheduled:options:chain-2",
+      }),
+    );
     const result = serve?.result as { status?: string; reason?: string };
     expect(result.status).toBe("skipped");
     expect(result.reason).toContain("FAILURE_REPORT_ARTIFACT_MISSING");

@@ -76,16 +76,13 @@ export const MAX_CHAT_AWAIT_POLL_MS = 30_000;
  * [{@link MIN_CHAT_AWAIT_DEADLINE_MS}, {@link MAX_CHAT_AWAIT_DEADLINE_MS}], so
  * the loop's bound never depends on a caller remembering to pass one.
  */
-export function resolveChatAwaitDeadlineMs(
-  env?: ChatAwaitBudgetEnv | null,
-): number {
+export function resolveChatAwaitDeadlineMs(env?: ChatAwaitBudgetEnv | null): number {
   const raw = env?.[CHAT_AWAIT_BUDGET_ENV_KEY];
   // An empty or whitespace-only value means "unset", not zero: Number("") is 0,
   // and reading a blank var as "wait 0ms" would turn every chat screen into an
   // instant "still running" answer.
   if (typeof raw === "string" && raw.trim() === "") return DEFAULT_CHAT_AWAIT_DEADLINE_MS;
-  const value =
-    typeof raw === "number" ? raw : raw == null ? Number.NaN : Number(raw);
+  const value = typeof raw === "number" ? raw : raw == null ? Number.NaN : Number(raw);
   if (!Number.isFinite(value) || value <= 0) return DEFAULT_CHAT_AWAIT_DEADLINE_MS;
   return Math.min(MAX_CHAT_AWAIT_DEADLINE_MS, Math.max(MIN_CHAT_AWAIT_DEADLINE_MS, value));
 }
@@ -97,13 +94,10 @@ export function resolveChatAwaitDeadlineMs(
  * [{@link MIN_CHAT_AWAIT_POLL_MS}, {@link MAX_CHAT_AWAIT_POLL_MS}],
  * so the cadence never depends on a caller remembering to pass one.
  */
-export function resolveChatAwaitPollMs(
-  env?: ChatAwaitBudgetEnv | null,
-): number {
+export function resolveChatAwaitPollMs(env?: ChatAwaitBudgetEnv | null): number {
   const raw = env?.[CHAT_AWAIT_POLL_ENV_KEY];
   if (typeof raw === "string" && raw.trim() === "") return DEFAULT_CHAT_AWAIT_POLL_MS;
-  const value =
-    typeof raw === "number" ? raw : raw == null ? Number.NaN : Number(raw);
+  const value = typeof raw === "number" ? raw : raw == null ? Number.NaN : Number(raw);
   if (!Number.isFinite(value) || value <= 0) return DEFAULT_CHAT_AWAIT_POLL_MS;
   return Math.min(MAX_CHAT_AWAIT_POLL_MS, Math.max(MIN_CHAT_AWAIT_POLL_MS, value));
 }

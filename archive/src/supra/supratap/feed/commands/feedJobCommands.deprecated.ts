@@ -166,7 +166,11 @@ export class ListFeedJobsCommand implements IMcpToolCommand<{}> {
 
   async execute(_input: {}, context: McpToolContext) {
     const actingLogin = context.actingLogin?.();
-    const result = await listFeedJobsViaGateway(context.env, actingLogin, dispatchBridgeOpts(context));
+    const result = await listFeedJobsViaGateway(
+      context.env,
+      actingLogin,
+      dispatchBridgeOpts(context),
+    );
     context.audit("mcp.tool_called", "orchestrator", {
       tool: this.name,
       count: result.jobs.length,

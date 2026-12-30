@@ -1,20 +1,7 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { createMAS, type MASOptions } from "../../../agents/mas";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
-import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
-import {
-  authorizeScheduleChannel,
-  type ScheduleChannelRefusalCode,
-} from "../../../features/scheduleChannelFlags";
-import {
-  type AgentScheduleActionRequest,
-  type AgentScheduleActionResult,
-  type AgentSchedulePrincipal,
-  type AgentSdkTiming,
-} from "../../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { createMAS } from "../../../agents/mas";
+import { type ScheduleChannelRefusalCode } from "../../../features/scheduleChannelFlags";
+import { type AgentSdkTiming } from "../../../services/agentScheduleCapability";
 import { A2AInputError } from "./a2aDispatchPart1";
 /**
  * Issue #4249: a schedule.* request refused by the chat-channel
@@ -103,6 +90,8 @@ export function scheduleTimingArg(args: Record<string, unknown>): AgentSdkTiming
   );
 }
 
-export function scheduleTimingArgOptional(args: Record<string, unknown>): AgentSdkTiming | undefined {
+export function scheduleTimingArgOptional(
+  args: Record<string, unknown>,
+): AgentSdkTiming | undefined {
   return args.timing === undefined ? undefined : scheduleTimingArg(args);
 }

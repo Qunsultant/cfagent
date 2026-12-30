@@ -79,6 +79,38 @@ export default defineConfig({
         replacement: configPath("./src/supra/supravia/gateway/defineOperation.ts"),
       },
       {
+        find: "@supra/via/copilot-ports",
+        replacement: configPath("./src/supra/supravia/core/copilotPorts.ts"),
+      },
+      {
+        find: "@supra/tik/callbacks",
+        replacement: configPath("./src/supra/supratik/core/callbackSurface.ts"),
+      },
+      {
+        find: "@supra/res/scheduled",
+        replacement: configPath("./src/supra/suprares/core/scheduledSurface.ts"),
+      },
+      {
+        find: "@supra/res/scheduled-handlers",
+        replacement: configPath("./src/supra/suprares/core/scheduledHandlersSurface.ts"),
+      },
+      {
+        find: "@supra/flo/gateway-operations",
+        replacement: configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
+      },
+      {
+        find: "@supra/exe/scheduled",
+        replacement: configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
+      },
+      {
+        find: "@supra/exp/reply-completeness",
+        replacement: configPath("./src/supra/supraexp/core/replyCompleteness.ts"),
+      },
+      {
+        find: "@supra/kno/skill-packs",
+        replacement: configPath("./src/supra/suprakno/core/skillPacks.ts"),
+      },
+      {
         find: "@supra/via",
         replacement: configPath("./src/supra/supravia/index.ts"),
       },
@@ -1009,6 +1041,16 @@ export default defineConfig({
     alias: {
       "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
       "@supra/via/door-identity": configPath("./src/supra/supravia/core/doorIdentity.ts"),
+      "@supra/via/copilot-ports": configPath("./src/supra/supravia/core/copilotPorts.ts"),
+      "@supra/tik/callbacks": configPath("./src/supra/supratik/core/callbackSurface.ts"),
+      "@supra/res/scheduled": configPath("./src/supra/suprares/core/scheduledSurface.ts"),
+      "@supra/res/scheduled-handlers": configPath(
+        "./src/supra/suprares/core/scheduledHandlersSurface.ts",
+      ),
+      "@supra/flo/gateway-operations": configPath("./src/supra/supraflo/core/gatewaySurface.ts"),
+      "@supra/exe/scheduled": configPath("./src/supra/supraexe/core/scheduledTokenRenewal.ts"),
+      "@supra/exp/reply-completeness": configPath("./src/supra/supraexp/core/replyCompleteness.ts"),
+      "@supra/kno/skill-packs": configPath("./src/supra/suprakno/core/skillPacks.ts"),
       "@supra/via/gateway": configPath("./src/supra/supravia/gateway/index.ts"),
       "@supra/via/path-grammar": configPath("./src/supra/supravia/gateway/pathGrammar.ts"),
       "@supra/via/define-operation": configPath("./src/supra/supravia/gateway/defineOperation.ts"),

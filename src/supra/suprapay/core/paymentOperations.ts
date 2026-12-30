@@ -48,7 +48,7 @@ import {
   getPaymentsOverviewViaGateway,
   type PaymentBudgetGatewayResult,
   type PaymentsOverviewGatewayResult,
-} from "../../supraflo/core/pipelineGatewayOperations";
+} from "@supra/flo/gateway-operations";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import {

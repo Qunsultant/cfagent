@@ -74,7 +74,11 @@ describe("issue #2496 — self-registration: a new factory command reaches the t
       audit: () => {},
       submitJob: async (job: AsyncJobSubmission) => {
         submitted.push(job);
-        return { jobId: "job-probe-1", status: "queued" as const, statusUrl: "/api/jobs/job-probe-1" };
+        return {
+          jobId: "job-probe-1",
+          status: "queued" as const,
+          statusUrl: "/api/jobs/job-probe-1",
+        };
       },
       getJob: () => undefined,
       listJobs: () => [],

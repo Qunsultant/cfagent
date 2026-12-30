@@ -113,7 +113,12 @@ describe("3122-P02..P09 classifier", () => {
   });
 
   it("P03 internal-only callback is denied and names the callback", () => {
-    for (const cb of ["autoRenewETradeTokens", "executeAsyncJob", "expireStaleOrderDraft", "collectIvHistory"]) {
+    for (const cb of [
+      "autoRenewETradeTokens",
+      "executeAsyncJob",
+      "expireStaleOrderDraft",
+      "collectIvHistory",
+    ]) {
       const out = classifyAgentScheduleRequest({ kind: "sdk-callback", callback: cb }, CONFIG);
       expect(out.schedulable).toBe(false);
       if (!out.schedulable) expect(out.denialReason).toContain(cb);
@@ -121,7 +126,13 @@ describe("3122-P02..P09 classifier", () => {
   });
 
   it("P04 descriptor-only goal operation is denied and names F2", () => {
-    for (const op of ["search.query", "qa.run_sweep", "trading.screen_stocks", "trading.trade_stock", "nlq.execute"]) {
+    for (const op of [
+      "search.query",
+      "qa.run_sweep",
+      "trading.screen_stocks",
+      "trading.trade_stock",
+      "nlq.execute",
+    ]) {
       const out = classifyAgentScheduleRequest({ kind: "goal-operation", operation: op }, CONFIG);
       expect(out.schedulable).toBe(false);
       if (!out.schedulable) {
@@ -132,7 +143,10 @@ describe("3122-P02..P09 classifier", () => {
   });
 
   it("P05 social.publish is schedulable but approval-bound (external send)", () => {
-    const out = classifyAgentScheduleRequest({ kind: "goal-operation", operation: "social.publish" }, CONFIG);
+    const out = classifyAgentScheduleRequest(
+      { kind: "goal-operation", operation: "social.publish" },
+      CONFIG,
+    );
     expect(out.schedulable).toBe(true);
     if (out.schedulable) {
       expect(out.requiresApproval).toBe(true);
@@ -211,7 +225,8 @@ describe("3122-P02..P09 classifier", () => {
       CONFIG,
     );
     expect(frequent.schedulable).toBe(false);
-    if (!frequent.schedulable) expect(frequent.denialReason).toContain("SCHEDULE_BELOW_FREQUENCY_FLOOR");
+    if (!frequent.schedulable)
+      expect(frequent.denialReason).toContain("SCHEDULE_BELOW_FREQUENCY_FLOOR");
     const daily = classifyAgentScheduleRequest(
       { kind: "sdk-callback", callback: "autonomousMarketScreen", cron: "0 9 * * 1-5" },
       CONFIG,
@@ -225,13 +240,22 @@ describe("3122-P02..P09 classifier", () => {
   });
 
   it("P09 trading operation is denied outright (exclusion wins over approval-binding)", () => {
-    const out = classifyAgentScheduleRequest({ kind: "goal-operation", operation: "trading.trade_stock" }, CONFIG);
+    const out = classifyAgentScheduleRequest(
+      { kind: "goal-operation", operation: "trading.trade_stock" },
+      CONFIG,
+    );
     expect(out.schedulable).toBe(false);
   });
 
   it("P09b unknown callback and unknown operation are denied, never armed", () => {
-    expect(classifyAgentScheduleRequest({ kind: "sdk-callback", callback: "noSuchCallback" }, CONFIG).schedulable).toBe(false);
-    expect(classifyAgentScheduleRequest({ kind: "goal-operation", operation: "no.such_op" }, CONFIG).schedulable).toBe(false);
+    expect(
+      classifyAgentScheduleRequest({ kind: "sdk-callback", callback: "noSuchCallback" }, CONFIG)
+        .schedulable,
+    ).toBe(false);
+    expect(
+      classifyAgentScheduleRequest({ kind: "goal-operation", operation: "no.such_op" }, CONFIG)
+        .schedulable,
+    ).toBe(false);
     expect(classifyAgentScheduleRequest({ kind: "sdk-callback" }, CONFIG).schedulable).toBe(false);
   });
 });
@@ -264,7 +288,16 @@ describe("3122-P10 F1 NLQ allow-list", () => {
 
 describe("3122-P11 PDP action-to-permission map", () => {
   it("covers all seven actions plus approve with existing permissions only", () => {
-    const actions: AgentScheduleAction[] = ["create", "update", "pause", "resume", "trigger", "delete", "list", "approve"];
+    const actions: AgentScheduleAction[] = [
+      "create",
+      "update",
+      "pause",
+      "resume",
+      "trigger",
+      "delete",
+      "list",
+      "approve",
+    ];
     for (const action of actions) {
       expect(AGENT_SCHEDULE_ACTION_PERMISSIONS[action]).toBeTruthy();
     }
@@ -282,8 +315,7 @@ describe("3122-P11 PDP action-to-permission map", () => {
 describe("3122-P12 PDP evaluation", () => {
   const baseDeps = (overrides: Partial<AgentSchedulePdpDeps> = {}): AgentSchedulePdpDeps => ({
     env: { IAAA_PDP_ENABLED: "1" },
-    isPdpEnabled: (env: unknown) =>
-      (env as Record<string, unknown>)?.IAAA_PDP_ENABLED === "1",
+    isPdpEnabled: (env: unknown) => (env as Record<string, unknown>)?.IAAA_PDP_ENABLED === "1",
     resolvePrincipalInternalUserId: async (login: string) =>
       login === "OpenAIMP" ? "user-1" : null,
     authorize: async ({ actorInternalUserId }: { actorInternalUserId: string }) => ({
@@ -346,7 +378,14 @@ describe("3122-P13..P15 executor", () => {
     const ledger: unknown[] = [];
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     let pending: PendingScheduleApproval[] = [];
-    const sdkItems: Array<{ id: string; callback: string; payload?: unknown; type: string; intervalSeconds?: number; cron?: string }> = [];
+    const sdkItems: Array<{
+      id: string;
+      callback: string;
+      payload?: unknown;
+      type: string;
+      intervalSeconds?: number;
+      cron?: string;
+    }> = [];
     // Issue #6482 — the goals fake is stateful (list/add/remove share
     // this list) so an update test can seed a goal, then watch the
     // remove + re-add land under the same id.
@@ -389,8 +428,17 @@ describe("3122-P13..P15 executor", () => {
         sdk: {
           list: async () => sdkItems,
           get: async (id: string) => sdkItems.find((item) => item.id === id),
-          create: async (input: { callback: string; payload?: unknown; timing: { type: string; cron?: string; intervalSeconds?: number } }) => {
-            const item = { id: `sdk-${++seq}`, callback: input.callback, payload: input.payload, type: input.timing.type };
+          create: async (input: {
+            callback: string;
+            payload?: unknown;
+            timing: { type: string; cron?: string; intervalSeconds?: number };
+          }) => {
+            const item = {
+              id: `sdk-${++seq}`,
+              callback: input.callback,
+              payload: input.payload,
+              type: input.timing.type,
+            };
             sdkItems.push(item);
             return item;
           },
@@ -570,7 +618,11 @@ describe("3122-P13..P15 executor", () => {
 
   it("P13b PDP denial blocks the action and audits the denial", async () => {
     const { deps, ledger, sdkItems } = harness({
-      pdp: async () => ({ enforced: true as const, allowed: false as const, reason: "NO_MEMBERSHIP" }),
+      pdp: async () => ({
+        enforced: true as const,
+        allowed: false as const,
+        reason: "NO_MEMBERSHIP",
+      }),
     });
     const out = await executeAgentScheduleAction(deps as never, {
       action: "create",
@@ -609,9 +661,7 @@ describe("3122-P13..P15 executor", () => {
     expect(sdkItems).toHaveLength(0);
     expect(ledger).toHaveLength(1);
     expect((ledger[0] as Record<string, unknown>).outcome).toBe("skipped");
-    expect(audits).toContainEqual(
-      expect.objectContaining({ type: "agent.schedule.denied" }),
-    );
+    expect(audits).toContainEqual(expect.objectContaining({ type: "agent.schedule.denied" }));
   });
 
   it("P14 consequential schedule without approval is refused and a pending record is created", async () => {
@@ -622,7 +672,13 @@ describe("3122-P13..P15 executor", () => {
       principal,
       tenantId: "primary",
       operation: "social.publish",
-      goal: { id: "g1", name: "Daily post", cron: "0 9 * * *", operation: "social.publish", budgetCents: 100 },
+      goal: {
+        id: "g1",
+        name: "Daily post",
+        cron: "0 9 * * *",
+        operation: "social.publish",
+        budgetCents: 100,
+      },
     });
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.code).toBe("approval-required");
@@ -638,7 +694,13 @@ describe("3122-P13..P15 executor", () => {
       id: "sdk-9",
       callback: "autonomousMarketScreen",
       type: "cron",
-      payload: { provenance: { origin: "user", createdBy: "someone-else", createdAt: "2026-11-11T00:00:00.000Z" } },
+      payload: {
+        provenance: {
+          origin: "user",
+          createdBy: "someone-else",
+          createdAt: "2026-11-11T00:00:00.000Z",
+        },
+      },
     });
     const out = await executeAgentScheduleAction(deps as never, {
       action: "delete",
@@ -676,13 +738,24 @@ describe("3122-P13..P15 executor", () => {
     expect(getPending()).toHaveLength(1);
 
     // Unknown approval id: honest error, nothing armed.
-    const unknown = await executeAgentScheduleAction(deps as never, { ...create, approvedPendingId: "pending-nope" });
+    const unknown = await executeAgentScheduleAction(deps as never, {
+      ...create,
+      approvedPendingId: "pending-nope",
+    });
     expect(unknown).toMatchObject({ ok: false, code: "error" });
     expect(sdkItems).toHaveLength(0);
 
     // The recorded approval, once approved, arms the schedule.
-    await deps.pendingApprovals.decide(pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z");
-    const armed = await executeAgentScheduleAction(deps as never, { ...create, approvedPendingId: pendingId });
+    await deps.pendingApprovals.decide(
+      pendingId!,
+      "approved",
+      "approver",
+      "2026-11-11T13:00:00.000Z",
+    );
+    const armed = await executeAgentScheduleAction(deps as never, {
+      ...create,
+      approvedPendingId: pendingId,
+    });
     expect(armed.ok).toBe(true);
     expect(sdkItems).toHaveLength(1);
   });
@@ -708,15 +781,28 @@ describe("3122-P13..P15 executor", () => {
       principal,
       tenantId: "primary",
       scheduleId: "g1",
-      goal: { id: "g1", name: "Daily rollup", operation: "resource.rollup_daily", budgetCents: 10_001 },
+      goal: {
+        id: "g1",
+        name: "Daily rollup",
+        operation: "resource.rollup_daily",
+        budgetCents: 10_001,
+      },
     } as const;
     const refused = await executeAgentScheduleAction(deps as never, update);
     expect(refused.ok).toBe(false);
     if (!refused.ok) expect(refused.code).toBe("approval-required");
     const pendingId = !refused.ok ? refused.pendingApprovalId : undefined;
     expect(pendingId).toBeTruthy();
-    await deps.pendingApprovals.decide(pendingId!, "approved", "approver", "2026-11-11T13:00:00.000Z");
-    const armed = await executeAgentScheduleAction(deps as never, { ...update, approvedPendingId: pendingId });
+    await deps.pendingApprovals.decide(
+      pendingId!,
+      "approved",
+      "approver",
+      "2026-11-11T13:00:00.000Z",
+    );
+    const armed = await executeAgentScheduleAction(deps as never, {
+      ...update,
+      approvedPendingId: pendingId,
+    });
     expect(armed.ok).toBe(true);
     // Remove + re-add: exactly one row remains, with the new budget
     // and agent provenance (not the seeded row).
@@ -737,7 +823,10 @@ describe("3122-P16 pending approvals", () => {
     requestedBy: "OpenAIMP",
     agentId: "agent-1",
     requestedAt: "2026-11-11T12:00:00.000Z",
-    definition: { callback: "autonomousMarketScreen", timing: { type: "cron", cron: "0 9 * * 1-5" } },
+    definition: {
+      callback: "autonomousMarketScreen",
+      timing: { type: "cron", cron: "0 9 * * 1-5" },
+    },
     approvalReasons: ["external send"],
     status: "pending",
   };
@@ -748,13 +837,31 @@ describe("3122-P16 pending approvals", () => {
     expect(list).toHaveLength(1);
     expect(resolvePendingScheduleApproval(list, "pending-1")?.status).toBe("pending");
     expect(resolvePendingScheduleApproval(list, "nope")).toBeUndefined();
-    list = decidePendingScheduleApproval(list, "pending-1", "approved", "approver-1", "2026-11-11T13:00:00.000Z");
+    list = decidePendingScheduleApproval(
+      list,
+      "pending-1",
+      "approved",
+      "approver-1",
+      "2026-11-11T13:00:00.000Z",
+    );
     expect(resolvePendingScheduleApproval(list, "pending-1")?.status).toBe("approved");
     expect(() =>
-      decidePendingScheduleApproval(list, "pending-1", "approved", "approver-1", "2026-11-11T13:00:00.000Z"),
+      decidePendingScheduleApproval(
+        list,
+        "pending-1",
+        "approved",
+        "approver-1",
+        "2026-11-11T13:00:00.000Z",
+      ),
     ).toThrow(/already decided/i);
     expect(() =>
-      decidePendingScheduleApproval(list, "missing", "approved", "approver-1", "2026-11-11T13:00:00.000Z"),
+      decidePendingScheduleApproval(
+        list,
+        "missing",
+        "approved",
+        "approver-1",
+        "2026-11-11T13:00:00.000Z",
+      ),
     ).toThrow(/no pending approval/i);
   });
 });
@@ -778,17 +885,19 @@ describe("3122 direct Think scheduling tool", () => {
       undefined,
       {
         env: { IAAA_TENANT_ID: "tenant-from-env" },
-      getOrm: () => ({} as never),
-      sessionKey: () => "schedule-chat-test",
-      turnUserLogin: () => "trusted-login",
-      agentScheduleExecute: execute,
-      ensureTables: vi.fn(),
-      audit: vi.fn(),
-      submitAsyncJob: vi.fn(),
-      getAsyncJob: vi.fn(),
-      listAsyncJobs: vi.fn(() => []),
-      getMessages: vi.fn(async () => []),
-    } as never, "schedule-chat-test");
+        getOrm: () => ({}) as never,
+        sessionKey: () => "schedule-chat-test",
+        turnUserLogin: () => "trusted-login",
+        agentScheduleExecute: execute,
+        ensureTables: vi.fn(),
+        audit: vi.fn(),
+        submitAsyncJob: vi.fn(),
+        getAsyncJob: vi.fn(),
+        listAsyncJobs: vi.fn(() => []),
+        getMessages: vi.fn(async () => []),
+      } as never,
+      "schedule-chat-test",
+    );
     const tool = tools["manage_agent_schedule"];
 
     expect(tool).toBeDefined();

@@ -249,9 +249,7 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
       derivedFromHoldings: false,
     });
 
-    const settings = new Map<string, string>([
-      ["stock_copilot:universe", "SP500"],
-    ]);
+    const settings = new Map<string, string>([["stock_copilot:universe", "SP500"]]);
     const ctx = {
       env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: d1 } as unknown as Env,
       sql: sql as never,
@@ -278,7 +276,10 @@ describe("Issue #3936 — index presets resolve stored membership", () => {
     const sql = new SqliteTestStorage();
     const settings = new Map<string, string>([["stock_copilot:universe", "DOW"]]);
     const ctx = {
-      env: { STOCK_COPILOT_PAPER_ENABLED: "true", AGENT_DB: new MockD1Database() } as unknown as Env,
+      env: {
+        STOCK_COPILOT_PAPER_ENABLED: "true",
+        AGENT_DB: new MockD1Database(),
+      } as unknown as Env,
       sql: sql as never,
       readSettingRaw: (key: string) => settings.get(key) ?? null,
       writeSetting: (key: string, value: string) => {

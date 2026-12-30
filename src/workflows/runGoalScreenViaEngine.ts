@@ -141,7 +141,10 @@ export async function runGoalScreenViaEngine(
   const sleep =
     input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const pollIntervalMs = input.pollIntervalMs ?? resolveChatAwaitPollMs(env);
-  const deadline = nowMs() + (input.awaitDeadlineMs ?? resolveGoalScreenAwaitDeadlineMs(input.env as unknown as Record<string, unknown>));
+  const deadline =
+    nowMs() +
+    (input.awaitDeadlineMs ??
+      resolveGoalScreenAwaitDeadlineMs(input.env as unknown as Record<string, unknown>));
   let terminalPolls = 0;
   for (;;) {
     const rows = await readHistory(tenantId, command.jobId).catch(() => null);
@@ -152,7 +155,9 @@ export async function runGoalScreenViaEngine(
     const status = ports ? await ports.status(handle.workflowId).catch(() => null) : null;
     const terminal =
       status !== null &&
-      (status.status === "complete" || status.status === "errored" || status.status === "terminated");
+      (status.status === "complete" ||
+        status.status === "errored" ||
+        status.status === "terminated");
     if (terminal) {
       terminalPolls += 1;
       if (terminalPolls >= 3) {
@@ -192,7 +197,12 @@ async function readOutcome(
   let result: GoalDrivenScreenResult | undefined;
   try {
     const parsed = bodyText ? (JSON.parse(bodyText) as { result?: unknown }) : null;
-    if (parsed && typeof parsed === "object" && parsed.result && typeof parsed.result === "object") {
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      parsed.result &&
+      typeof parsed.result === "object"
+    ) {
       result = parsed.result as GoalDrivenScreenResult;
     }
   } catch {

@@ -7,19 +7,10 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
-import type {
-  ScheduledAgentRuntime,
-  ScheduledAgentServiceSurface,
-} from "../ports/host";
-import type {
-  NLQSchedulingPort,
-  NLQStockScreenPort,
-} from "../../../agents/nlq";
+import type { ScheduledAgentRuntime, ScheduledAgentServiceSurface } from "../ports/host";
+import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../core/agentScheduleExecutor";
-import {
-  copilotStockScreenPort,
-  type CopilotPortsDeps,
-} from "../../supravia/core/copilotPorts";
+import { copilotStockScreenPort, type CopilotPortsDeps } from "@supra/via/copilot-ports";
 import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import { getPipelineJobStatus } from "../../supraflo/core/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../suprapub/adapters/d1SocialAdapter";
@@ -48,8 +39,7 @@ export const scheduledAgentNlqService = {
     // #7838 — NLQ arms are D1 records (one-shots included), fired
     // by the Worker firer; no SDK alarm.
     const scheduling = createD1SchedulingPort(
-      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
-        .unifiedSchedules,
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules,
       {
         resolveFloor: async () =>
           (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
@@ -116,7 +106,9 @@ export const scheduledAgentNlqService = {
    * goals-only deps the loop tool uses); unifying the two is a
    * D5 follow-up.
    */
-  async agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): Promise<AgentScheduleExecutorDeps> {
+  async agentScheduleExecutorDepsForDo(
+    this: ScheduledAgentRuntime,
+  ): Promise<AgentScheduleExecutorDeps> {
     return createOrchestratorAgentScheduleExecutorDeps({
       env: this.host.workerEnv(),
       audit: (type, payload) => {
@@ -130,8 +122,7 @@ export const scheduledAgentNlqService = {
       },
       schedulingPort: this.nlqSchedulingPort(),
       alarms: createD1ScheduleAlarms(
-        createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
-          .unifiedSchedules,
+        createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules,
         {
           resolveFloor: async () =>
             (await resolveEffectiveScheduleFloor(this.host.workerEnv())).seconds,
@@ -148,7 +139,8 @@ export const scheduledAgentNlqService = {
   agentScheduleExecutorDeps(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {
     const goalsAdapter = this.goalScheduleAdapter();
     return {
-      pdp: (input) => evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(this.host.workerEnv()), input),
+      pdp: (input) =>
+        evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(this.host.workerEnv()), input),
       config: resolveEnvironmentConfig(this.host.workerEnv()).agentSchedule,
       resolveAgentScheduleLoopSettings: async (login) =>
         (await this.getAgentScheduleLoopSettingsForLogin(login)).settings,

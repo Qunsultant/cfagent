@@ -23,10 +23,7 @@ import {
   STOCK_COPILOT_TASK_ID,
   type ScheduledTasksCopilotDeps,
 } from "../src/supra/suprares/core/stockCopilotCycle";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
 class MockD1Database {
@@ -81,7 +78,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** SqlStorage-shaped executor over node:sqlite (same shim as #3784). */
@@ -142,7 +138,10 @@ describe("copilot non-declaration signal (#3788)", () => {
       // environment.config.json (ON in production), so a bare env
       // no longer means the flag is off.
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     expect(await declareStockCopilotTasks(undefined, undefined, ctx)).toEqual({});
     expect(audits).toHaveLength(1);
@@ -179,7 +178,10 @@ describe("copilot non-declaration signal (#3788)", () => {
       // environment.config.json (ON in production), so a bare env
       // no longer means the flag is off.
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     await declareStockCopilotTasks(undefined, undefined, ctx);
     await declareStockCopilotTasks(undefined, undefined, ctx);
@@ -192,7 +194,10 @@ describe("copilot non-declaration signal (#3788)", () => {
       // environment.config.json (ON in production), so a bare env
       // no longer means the flag is off.
       env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(audits).toHaveLength(1);
@@ -207,7 +212,10 @@ describe("copilot non-declaration signal (#3788)", () => {
 
   it("emits no signal when the task is declared", async () => {
     const { ctx, audits } = baseCtx({
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     expect(Object.keys(tasks)).toHaveLength(1);
@@ -219,7 +227,9 @@ describe("copilot early-return signal (#3788)", () => {
   it("audits no_sql_storage when there is no SQL storage", async () => {
     const { ctx, audits } = baseCtx();
     await runStockCopilotCycleForInstance(
-      undefined, undefined, ctx,
+      undefined,
+      undefined,
+      ctx,
       { userLogin: "owner", environment: "TEST" } as any,
       { taskId: STOCK_COPILOT_TASK_ID } as any,
     );
@@ -242,7 +252,10 @@ describe("copilot handler failure + firing ledger record (#3788)", () => {
       getOrm: () => {
         throw new Error("orm unavailable");
       },
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     const tasks = await declareStockCopilotTasks(undefined, undefined, ctx);
     const handler = tasks[STOCK_COPILOT_TASK_ID].handler;
@@ -267,12 +280,24 @@ describe("copilot handler failure + firing ledger record (#3788)", () => {
       // no longer means the flag is off.
       env: { AGENT_DB: d1, STOCK_COPILOT_PAPER_ENABLED: "0" } as any,
       agentCtx: { storage: { sql } } as any,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
     });
     await runStockCopilotCycleForInstance(
-      undefined, undefined, ctx,
+      undefined,
+      undefined,
+      ctx,
       { userLogin: "owner", environment: "TEST" } as any,
-      { taskId: STOCK_COPILOT_TASK_ID, scheduledFor: Date.now(), occurrenceKey: "occ-1", idempotencyKey: "idem-1", schedule: "every 30 minutes", scheduleKind: "interval" } as any,
+      {
+        taskId: STOCK_COPILOT_TASK_ID,
+        scheduledFor: Date.now(),
+        occurrenceKey: "occ-1",
+        idempotencyKey: "idem-1",
+        schedule: "every 30 minutes",
+        scheduleKind: "interval",
+      } as any,
     );
     // Issue #6101 — the firing lands in the D1 ledger now.
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as unknown as D1Database));

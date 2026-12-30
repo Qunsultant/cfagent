@@ -9,7 +9,7 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { copilotStockScreenPort } from "../../supravia/core/copilotPorts";
+import { copilotStockScreenPort } from "@supra/via/copilot-ports";
 import { nlqSchedulingPort } from "../ports/nlqScheduling";
 import type { AsyncJobSubmission } from "../../../types";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
@@ -51,8 +51,7 @@ export const scheduledAgentAsyncJobsService = {
       // Worker firer; no SDK alarm.
       schedule: (when, callback, payload, options) =>
         createD1SchedulingPort(
-          createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
-            .unifiedSchedules,
+          createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules,
         ).schedule(when, callback, payload, options) as never,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       getOrm: () => this.getOrm(),
@@ -85,7 +84,8 @@ export const scheduledAgentAsyncJobsService = {
   },
 
   /** Issue #3121 (SupraTik phase 1, item 5) — submit an async job against this host's store (the feed-snapshot route's minting). */
-  async submitAsyncJob(this: ScheduledAgentRuntime, 
+  async submitAsyncJob(
+    this: ScheduledAgentRuntime,
     job: AsyncJobSubmission,
   ): Promise<{ jobId: string; status: "queued"; statusUrl: string }> {
     return submitAsyncJobModule(undefined, undefined, this.asyncJobsContext(), job);
@@ -99,7 +99,9 @@ export const scheduledAgentAsyncJobsService = {
   },
 
   /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (service-trigger recovery, same leg as the orchestrator's). */
-  async recoverStaleRunningAsyncJobs(this: ScheduledAgentRuntime): Promise<{ examined: number; failed: number }> {
+  async recoverStaleRunningAsyncJobs(
+    this: ScheduledAgentRuntime,
+  ): Promise<{ examined: number; failed: number }> {
     return recoverStaleRunningAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   },
 };

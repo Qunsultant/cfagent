@@ -64,10 +64,7 @@ import {
   optionsArtifactKey,
   type OptionsStageStorage,
 } from "../src/workflows/optionsScreenPorts";
-import {
-  memoryStageClaims,
-  memoryStageStorage,
-} from "../src/workflows/optionsScreenWorkflow";
+import { memoryStageClaims, memoryStageStorage } from "../src/workflows/optionsScreenWorkflow";
 import {
   controlOptionsStage,
   OptionsStageControlError,
@@ -185,7 +182,18 @@ function stampedGoalRequest(
 /** A journal that executes the handler (the #4290 recording-journal idiom, without recording). */
 const passthroughJournal = {
   step: {
-    do: async <T>(_name: string, configOrFn: unknown, maybeFn?: (ctx: never) => Promise<T>): Promise<T> => (typeof configOrFn === "function" ? (configOrFn as () => Promise<T>)() : (maybeFn as (ctx: never) => Promise<T>)({ step: { name: _name, count: 1 }, attempt: 1, config: configOrFn } as never)),
+    do: async <T>(
+      _name: string,
+      configOrFn: unknown,
+      maybeFn?: (ctx: never) => Promise<T>,
+    ): Promise<T> =>
+      typeof configOrFn === "function"
+        ? (configOrFn as () => Promise<T>)()
+        : (maybeFn as (ctx: never) => Promise<T>)({
+            step: { name: _name, count: 1 },
+            attempt: 1,
+            config: configOrFn,
+          } as never),
   },
 };
 
@@ -282,7 +290,9 @@ describe("chat stage control over D1 stores (#4859)", () => {
     const bundle = optionsEngineStoresInMemory();
     const seen: Array<Record<string, unknown>> = [];
     const result = await controlOptionsStageViaGateway(
-      undefined, undefined, {
+      undefined,
+      undefined,
+      {
         env: { AGENT_DB: {} } as unknown as Env,
         d1Stores: bundle,
         controlStage: async (input) => {
@@ -525,9 +535,9 @@ describe("broker descriptor resolution + concurrency + #5194 non-reachability (#
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[0]).toBe("tester");
     expect(calls[0]?.[2]).toBe(runId);
-    expect(
-      (calls[0]?.[1] as { classInput?: { broker?: unknown } })?.classInput?.broker,
-    ).toEqual(BROKER_DESCRIPTOR);
+    expect((calls[0]?.[1] as { classInput?: { broker?: unknown } })?.classInput?.broker).toEqual(
+      BROKER_DESCRIPTOR,
+    );
     // The stage completed "partial": the marker source's error landed
     // in the chainFetch artifact's fetchErrors — the resolved source
     // was the one consulted, not the turn's default client.
@@ -536,9 +546,9 @@ describe("broker descriptor resolution + concurrency + #5194 non-reachability (#
     const fetched = await storage.get<{
       fetchErrors?: Array<{ reason?: string }>;
     }>(optionsArtifactKey(runId, "chainFetch"));
-    expect(fetched?.fetchErrors?.some((entry) => entry.reason === "marker-chain-source-invoked")).toBe(
-      true,
-    );
+    expect(
+      fetched?.fetchErrors?.some((entry) => entry.reason === "marker-chain-source-invoked"),
+    ).toBe(true);
   });
 
   it("a broker descriptor with no factory bound refuses by name (never the default client)", async () => {
@@ -604,10 +614,7 @@ describe("broker descriptor resolution + concurrency + #5194 non-reachability (#
       const { sql, storage } = makeDoStorage();
       const runId = "d1-goal:stringbroker";
       const d1 = new MockD1Database();
-      const engineStores = optionsEngineStoresFromD1(
-        d1 as unknown as D1Database,
-        { AGENT_DB: d1 },
-      );
+      const engineStores = optionsEngineStoresFromD1(d1 as unknown as D1Database, { AGENT_DB: d1 });
       const stageStorageScope = {};
       const stageStorage = optionsStageStorageFromArtifactsDeferred(
         engineStores.stores.artifacts,

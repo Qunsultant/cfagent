@@ -141,7 +141,10 @@ describe("schedule callback dispatch enforcement (#2331 slice 2)", () => {
 
   it("order-draft expiry: denies a service login (order state is owner-attached)", async () => {
     const { ctx, audit, getOrm } = makeCtx({});
-    await expireStaleOrderDraft(undefined, undefined, ctx, { orderId: "order-1", userLogin: SERVICE_LOGIN });
+    await expireStaleOrderDraft(undefined, undefined, ctx, {
+      orderId: "order-1",
+      userLogin: SERVICE_LOGIN,
+    });
     denialAudit(audit, "BROKER_REQUIRED");
     expect(getOrm).not.toHaveBeenCalled();
   });

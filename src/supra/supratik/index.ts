@@ -194,3 +194,7 @@ export * from "./doors/operations";
 export { getBuiltinScheduledGoals } from "./config/builtinScheduledGoals";
 /** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
 export { SEED_AREAS as SUPRATIK_SEED_AREAS } from "./seeds/index";
+// Callback dispatch (#7614 architecture conformance): cross-capability
+// scheduled handlers resolve dispatch through this barrel, never a deep
+// core import.
+export { auditCallbackDenial, resolveCallbackDispatch } from "./core/callbackDispatch";

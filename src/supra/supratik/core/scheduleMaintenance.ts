@@ -95,11 +95,7 @@ export type BaselineBindingResolution =
   | { ok: false; stage: "selection" | "binding"; error?: string; code?: string };
 
 export interface BaselineBindingStrategy {
-  bindingFor(
-    env: Env,
-    userLogin: string,
-    callback: string,
-  ): Promise<BaselineBindingResolution>;
+  bindingFor(env: Env, userLogin: string, callback: string): Promise<BaselineBindingResolution>;
   /** Build the armed baseline payload (provenance-stamped). */
   buildArmedPayload(input: {
     userLogin: string;
@@ -147,9 +143,18 @@ export interface ScheduleMaintenanceDeps {
   env?: Env;
   listSchedules: () => Promise<Schedule<unknown>[]>;
   cancelSchedule: (id: string) => Promise<boolean>;
-  schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
+  schedule: (
+    when: Date | number | string,
+    callback: string,
+    payload?: unknown,
+    options?: ScheduleOptions,
+  ) => Promise<unknown>;
   /** GoF Observer sink: maintenance publishes, the host observes. */
-  audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
+  audit: (
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ) => void;
 }
 
 export async function getStoredExecutionContext(
@@ -225,9 +230,12 @@ export async function migrateLegacyScreenSchedules(
     const item = schedule as any;
     const payload = item.payload || {};
     const callback = item.callback;
-    const isLegacyTokenRenewal = callback === "autoRenewETradeTokens" && payload.userLogin === context.userLogin;
+    const isLegacyTokenRenewal =
+      callback === "autoRenewETradeTokens" && payload.userLogin === context.userLogin;
     const isLegacyIvCollection =
-      callback === "collectIvHistory" && payload.userLogin === context.userLogin && item.cron === "15 22 * * 1-5";
+      callback === "collectIvHistory" &&
+      payload.userLogin === context.userLogin &&
+      item.cron === "15 22 * * 1-5";
     if (isLegacyTokenRenewal || isLegacyIvCollection) {
       structuredLog.warn("scheduleMaintenance.legacy_schedule_remove", {
         message: `[OrchestratorAgent] Removing app-created legacy schedule ${item.id} (${callback})`,
@@ -247,7 +255,11 @@ export async function migrateLegacyScreenSchedules(
     }
   }
   if (cleanupComplete) {
-    await storage.put(migrationKey, { userLogin: context.userLogin, environment, migratedAt: new Date().toISOString() });
+    await storage.put(migrationKey, {
+      userLogin: context.userLogin,
+      environment,
+      migratedAt: new Date().toISOString(),
+    });
   }
 }
 
@@ -265,7 +277,14 @@ export async function removeUnownedBaselineSchedules(
     const payload = item.payload || {};
     const callback = item.callback;
     const orphanedBaseline =
-      (["autonomousMarketScreen", "autonomousOptionsAnalysis", "autonomousStrategyDiscovery", "autonomousGoalScreen", "autoRenewETradeTokens", "collectIvHistory"].includes(callback) && !payload.userLogin);
+      [
+        "autonomousMarketScreen",
+        "autonomousOptionsAnalysis",
+        "autonomousStrategyDiscovery",
+        "autonomousGoalScreen",
+        "autoRenewETradeTokens",
+        "collectIvHistory",
+      ].includes(callback) && !payload.userLogin;
     if (orphanedBaseline) {
       structuredLog.warn("scheduleMaintenance.unowned_baseline_schedule_remove", {
         message: `[OrchestratorAgent] Removing unowned baseline schedule ${item.id} (${callback})`,
@@ -297,8 +316,7 @@ async function unifiedScheduleStore(
   void execution;
   void universal;
   try {
-    return createD1UnifiedSchedulePortsFromEnv(deps.env ?? {})
-      .unifiedSchedules;
+    return createD1UnifiedSchedulePortsFromEnv(deps.env ?? {}).unifiedSchedules;
   } catch {
     return null;
   }
@@ -474,8 +492,7 @@ async function adoptIvHistoryCollectionRecord(
     );
   } catch (error) {
     structuredLog.warn("scheduleMaintenance.iv_history_collection_record_adopt_failed", {
-      message:
-        "[OrchestratorAgent] Could not adopt IV history collection into the unified store:",
+      message: "[OrchestratorAgent] Could not adopt IV history collection into the unified store:",
       error: error instanceof Error ? error.message : String(error),
     });
   }
@@ -882,13 +899,14 @@ export async function ensureStrategyScanSchedule(
   // missed check can never resurrect a job the user deleted.
   if (hasUnifiedScheduleStoreBinding(deps.env)) {
     try {
-      const marker = await createD1UnifiedSchedulePortsFromEnv(
-        deps.env ?? {},
-      ).unifiedSchedules.get(strategyScanBaselineSuppressionId(userLogin));
+      const marker = await createD1UnifiedSchedulePortsFromEnv(deps.env ?? {}).unifiedSchedules.get(
+        strategyScanBaselineSuppressionId(userLogin),
+      );
       if (marker) return;
     } catch {
       structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_suppression_unreadable", {
-        message: "[OrchestratorAgent] Strategy-scan baseline NOT armed: the suppression check could not read the store.",
+        message:
+          "[OrchestratorAgent] Strategy-scan baseline NOT armed: the suppression check could not read the store.",
       });
       return;
     }
@@ -899,21 +917,37 @@ export async function ensureStrategyScanSchedule(
   // being adopted as-is forever. The returned list is the
   // post-repair list, so the alreadyAlarm lookup below cannot adopt
   // a cancelled alarm.
-  const current = await repairBlankBrokerSchedules(execution, universal, deps, context, existing, bindingStrategy);
+  const current = await repairBlankBrokerSchedules(
+    execution,
+    universal,
+    deps,
+    context,
+    existing,
+    bindingStrategy,
+  );
   const alreadyAlarm = current.find((s) => {
     const item = s as any;
     return item.callback === "autonomousOptionsAnalysis" && item.payload?.userLogin === userLogin;
   });
   if (alreadyAlarm) {
-    await adoptStrategyScanBaselineRecord(execution, universal, deps, strategyScanCron, alreadyAlarm, context);
+    await adoptStrategyScanBaselineRecord(
+      execution,
+      universal,
+      deps,
+      strategyScanCron,
+      alreadyAlarm,
+      context,
+    );
     return;
   }
   try {
-    const paused = await createD1UnifiedSchedulePortsFromEnv(deps.env ?? {}).unifiedSchedules.listByState("paused");
+    const paused = await createD1UnifiedSchedulePortsFromEnv(
+      deps.env ?? {},
+    ).unifiedSchedules.listByState("paused");
     const pausedForUser = paused.some(
       (r) =>
         r.callback === "autonomousOptionsAnalysis" &&
-        (r.definition.payload as { userLogin?: string } | undefined)?.userLogin === userLogin
+        (r.definition.payload as { userLogin?: string } | undefined)?.userLogin === userLogin,
     );
     if (pausedForUser) return;
   } catch {
@@ -929,7 +963,8 @@ export async function ensureStrategyScanSchedule(
   // the onStart caller already try/catches).
   if (!deps.env) {
     structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_binding_unresolved", {
-      message: "[OrchestratorAgent] Strategy-scan baseline NOT armed: no execution environment is available to resolve the bound account.",
+      message:
+        "[OrchestratorAgent] Strategy-scan baseline NOT armed: no execution environment is available to resolve the bound account.",
     });
     return;
   }
@@ -978,5 +1013,13 @@ export async function ensureStrategyScanSchedule(
   // Issue #3121 #4236 — the arm saves the unified-store record
   // (id = alarm id, the #3123 screen precedent). A store failure
   // never fails the arm.
-  await saveStrategyScanBaselineRecord(execution, universal, deps, strategyScanCron, armed, context, armedPayload);
+  await saveStrategyScanBaselineRecord(
+    execution,
+    universal,
+    deps,
+    strategyScanCron,
+    armed,
+    context,
+    armedPayload,
+  );
 }

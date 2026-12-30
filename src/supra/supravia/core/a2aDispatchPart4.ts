@@ -1,21 +1,15 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { createMAS, type MASOptions } from "../../../agents/mas";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
 import {
-  authorizeScheduleChannel,
-  type ScheduleChannelRefusalCode,
-} from "../../../features/scheduleChannelFlags";
-import {
-  type AgentScheduleActionRequest,
-  type AgentScheduleActionResult,
-  type AgentSchedulePrincipal,
-  type AgentSdkTiming,
-} from "../../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { A2A_ACTIONS, A2AOperation, orchestratorErrorCatalogCode, A2ADataResult, A2ADeps, defaultMasFactory, extractA2AOperation, A2AInputError } from "./a2aDispatchPart1";
+  A2A_ACTIONS,
+  A2AOperation,
+  orchestratorErrorCatalogCode,
+  A2ADataResult,
+  A2ADeps,
+  defaultMasFactory,
+  extractA2AOperation,
+  A2AInputError,
+} from "./a2aDispatchPart1";
 import { A2AFeatureDisabledError, executeMasTool, stringArg } from "./a2aDispatchPart2";
 import { executeScheduleOperation } from "./a2aDispatchPart3";
 export async function executeOperation(
@@ -82,11 +76,7 @@ export async function executeOperation(
 }
 
 /** Dispatch one A2A body through the orchestrator's operations. Never throws. */
-export async function dispatchA2A(
-  env: Env,
-  body: unknown,
-  deps: A2ADeps,
-): Promise<A2ADataResult> {
+export async function dispatchA2A(env: Env, body: unknown, deps: A2ADeps): Promise<A2ADataResult> {
   const correlationId = crypto.randomUUID();
   const extracted = extractA2AOperation(body);
   if (!extracted) {
@@ -110,12 +100,7 @@ export async function dispatchA2A(
     };
   }
   try {
-    const result = await executeOperation(
-      env,
-      operation as A2AOperation,
-      args,
-      deps,
-    );
+    const result = await executeOperation(env, operation as A2AOperation, args, deps);
     return { ok: true, operation, correlationId, result };
   } catch (err) {
     // Issue #4249: a disabled scheduling channel reports the coded

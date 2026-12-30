@@ -19,7 +19,7 @@ const cookie = process.env.LIVE_PROOF_COOKIE;
 const nav = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8")) as {
   routes: Array<{ id: string; url?: string; tab?: string }>;
 };
-const gates = JSON.parse(readFileSync("config/quality-gates.json", "utf8")) as {
+const gates = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")) as {
   ci: { ivv: { surfaces: string[]; healthPath: string } };
 };
 

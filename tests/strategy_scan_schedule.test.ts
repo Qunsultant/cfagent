@@ -76,7 +76,9 @@ vi.mock("../src/services/accountBindings", async (importOriginal) => {
 
 const mockedResolveScreenSelection = vi.mocked(resolveScreenSelection);
 const mockedResolveTenantProviders = vi.mocked(resolveTenantProviders);
-const mockedResolveValidatedExecutionAccountContext = vi.mocked(resolveValidatedExecutionAccountContext);
+const mockedResolveValidatedExecutionAccountContext = vi.mocked(
+  resolveValidatedExecutionAccountContext,
+);
 
 /**
  * Issue #6503 — the paused record lives in D1 now (the unified
@@ -96,7 +98,10 @@ async function armedRecords(): Promise<UnifiedScheduleRecord[]> {
   const store = createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
   const records = await store.list();
   return records.filter(
-    (r) => r.state === "active" && r.callback === "autonomousOptionsAnalysis" && r.definition?.d1Alarm === true,
+    (r) =>
+      r.state === "active" &&
+      r.callback === "autonomousOptionsAnalysis" &&
+      r.definition?.d1Alarm === true,
   );
 }
 
@@ -111,7 +116,16 @@ async function seedExistingScan(userLogin: string): Promise<void> {
       type: "cron",
       callback: "autonomousOptionsAnalysis",
       cron: "35 * * * *",
-      payload: { userLogin, brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled" },
+      payload: {
+        userLogin,
+        brokerId: "alpaca",
+        mode: "paper",
+        accountType: "options",
+        accountId: "acct-venus-1",
+        environment: "PROD",
+        universe: "NASDAQ100",
+        trigger: "scheduled",
+      },
       d1Alarm: true,
     },
     alarmId: "existing-scan",
@@ -238,7 +252,12 @@ describe("ensureStrategyScanSchedule (#275)", () => {
       definition: {
         type: "cron",
         callback: "autonomousOptionsAnalysis",
-        payload: { userLogin: "venus", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled" },
+        payload: {
+          userLogin: "venus",
+          environment: "PROD",
+          universe: "NASDAQ100",
+          trigger: "scheduled",
+        },
         cron: "35 * * * *",
       },
       alarmId: "paused-scan",

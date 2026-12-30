@@ -1,55 +1,23 @@
 /** One-home extraction #7614: nlqPorts -> src/supra/supravia/core/copilotPorts (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { ScheduleOptions } from "agents";
-import { paymentWorkflowBinding } from "../../../config/envBindings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { Env, StockScreenerFilter } from "../../../types";
-import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../../../agents/nlq";
-import type { ScreenerRunRequest } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "@supra/pub/delivery";
-import { buildParentScreenCommand } from "../../../workflows/screenExecutionBroker";
-import { shardsForUniverse } from "../../../trading/universes";
-import { createWorkflowPorts } from "../../supraflo/adapters/createWorkflowPorts";
-import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
 import {
-  assertWorkflowJobCommand,
-  WorkflowError,
-  workflowStatusUrl,
-  type WorkflowCollation,
-  type WorkflowJobCommand,
-  type WorkflowPort,
-} from "../../supraflo/ports/workflowPorts";
-import { readJobHistory } from "../../../data/createShardJobPorts";
-import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
-import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
-import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
+  checkPaymentBudgetViaGateway,
+  paymentWorkflowInstanceId,
+} from "@supra/flo/gateway-operations";
+import { type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
 import {
-  listScheduledReports,
-  resolveCanonicalReportBody,
-  type ScheduledReportHit,
-} from "../../../services/scheduledReports";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaGateway } from "../../supraflo/core/pipelineGatewayOperations";
-import { submitPaidScreen, type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supraflo/ports/paymentWorkflowSubmission";
-import {
-  createPriceCatalogueAdapter,
-  ensurePriceCatalogueSchema,
-} from "../../../data/createPriceCataloguePorts";
-import { createCommercialAdapter, ensureCommercialSchema } from "../../../data/createCommercialPorts";
+  createCommercialAdapter,
+  ensureCommercialSchema,
+} from "../../../data/createCommercialPorts";
 import {
   createSubscriptionAdapter,
   ensureSubscriptionSchema,
 } from "../../../data/createSubscriptionPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
+import {
+  createPriceCatalogueAdapter,
+  ensurePriceCatalogueSchema,
+} from "../../../data/createPriceCataloguePorts";
 import { CopilotPortsDeps } from "./copilotPortsPart1";
 /** Production budget check: the S5 door (check_payment_budget's machinery, in-process). */
 export async function defaultPaidBudgetCheck(
@@ -109,4 +77,64 @@ export async function defaultPaymentWorkflowStatus(
     status: st.status,
     ...(st.output !== undefined ? { output: st.output } : {}),
   };
+}
+
+/**
+ * The budget-guard operation a chat screen is charged
+ * against. It is on PaymentsAgent's GUARD_ALLOWLIST, so the
+ * guard evaluates the NLQ surface's spend limits. The amount
+ * is the stored catalogue price for the stock family, in
+ * cents; spend attribution is the door's (the orchestrator
+ * agentic-spend bucket), the acting login its requester.
+ */
+export const CHAT_PAID_BUDGET_OPERATION = "nlq.execute";
+
+/** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
+export async function defaultPaidScreenPriceUSD(
+  env: CopilotPortsDeps["env"],
+): Promise<number | null> {
+  const adapter = createPriceCatalogueAdapter(env as { AGENT_DB?: unknown });
+  if (!adapter) return null;
+  await ensurePriceCatalogueSchema(adapter.db);
+  return adapter.getPrice("stock");
+}
+
+/** The PaymentWorkflowOutcome status out of an instance status output, when present. */
+export function paymentOutcomeStatus(output: unknown): string | null {
+  if (output && typeof output === "object" && "status" in output) {
+    const s = (output as { status?: unknown }).status;
+    return typeof s === "string" ? s : null;
+  }
+  return null;
+}
+
+/**
+ * The honest terminal note for a payment run that ended
+ * without starting the screen. Wording states what happened
+ * and what did NOT happen (no screen, no confirmed charge);
+ * the failure-compensation rule (automatic compensation is a
+ * one-time replacement-run credit, never an automatic cash
+ * refund, #2549) is named where it applies.
+ */
+export function paymentTerminalNote(
+  outcome: string | null,
+  instanceStatus: string,
+  runRequestId: string,
+): string {
+  switch (outcome) {
+    case "payment_required":
+      return `payment run ${runRequestId} is still awaiting payment (checkout outstanding) — no screen was started and no charge was confirmed`;
+    case "coverage_required":
+      return `payment run ${runRequestId} requires subscription or credit coverage before it can start — no screen was started`;
+    case "approval_rejected":
+      return `payment run ${runRequestId} was rejected at approval — no screen was started and no charge was made`;
+    case "expired":
+      return `payment run ${runRequestId} expired before payment completed — no screen was started and no charge was confirmed`;
+    case "screener_failed_credit_issued":
+      return `payment run ${runRequestId} was covered/paid but the screener failed to start — a one-time replacement-run credit was issued for it (automatic compensation is a credit, not a cash refund)`;
+    case "screener_failed_no_credit":
+      return `payment run ${runRequestId} was covered by free code runs but the screener failed to start — no replacement credit was issued, because the run was free (a code run is not a purchase)`;
+    default:
+      return `payment run ${runRequestId} ended (workflow status "${instanceStatus}"${outcome ? `, outcome "${outcome}"` : ""}) without starting the screen`;
+  }
 }

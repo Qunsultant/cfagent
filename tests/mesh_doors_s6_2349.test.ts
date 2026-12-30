@@ -464,7 +464,9 @@ describe("mesh doors: TradingAgent door (#2349)", () => {
     await expect(
       getTradingPositionsViaGateway(env, "alice", { accountKey: "acc-1" }),
     ).resolves.toEqual(POSITIONS);
-    await expect(getTradingQuoteViaGateway(env, "alice", { symbol: "AAPL" })).resolves.toEqual(QUOTE);
+    await expect(getTradingQuoteViaGateway(env, "alice", { symbol: "AAPL" })).resolves.toEqual(
+      QUOTE,
+    );
     expect(trading.calls.map((c) => c.method)).toEqual(["getAccounts", "getPositions", "getQuote"]);
     expect(trading.calls[1].args).toEqual(["acc-1"]);
     expect(trading.calls[2].args).toEqual(["AAPL"]);

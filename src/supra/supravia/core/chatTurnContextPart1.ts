@@ -1,50 +1,8 @@
 /** One-home extraction #7614: chatTurnContext -> src/supra/supravia/core/chatTurnContext (Facade/Adapter/Strategy seams preserved, deps injected). */
 import type { ToolSet } from "ai";
-import type {
-  ActorTurnHooks,
-  ChatResponseResult,
-  TurnConfig,
-  TurnContext,
-} from "../../../actors/actorPorts";
+import type { TurnContext } from "../../../actors/actorPorts";
 import type { AgentName, Env, RouteDecision } from "../../../types";
-import { LLMJudge } from "../../../agents/judge";
 import { getWorkersAIModel } from "../../../agents/model";
-import {
-  buildOrchestratorSystemPrompt,
-  withFinalReplyContract,
-  type StockCopilotPromptCapability,
-} from "../../../agents/chatPrompt";
-import { copilotRegistrationForSourceTab } from "../../../services/copilotChannels";
-import {
-  chatNlqTurnGate,
-  computeStockCopilotMcpActivation,
-  STOCK_COPILOT_SOURCE_TAB,
-  type ChatNlqTurnGateResult,
-} from "../../../services/platformTurnTools";
-import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../../../services/autopilotPolicy";
-import { resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
-import {
-  BROKER_CATALOG,
-  brokerCopilotCapability,
-  isCopilotBroker,
-  type AccountBindingTuple,
-} from "../../../trading";
-import {
-  accountBindingAuditFields,
-  resolveValidatedExecutionAccountContext,
-} from "../../../services/accountBindings";
-import { maskAccountId } from "../../../config/accountBindings";
-import { auditReplyCompleteness } from "./replyCompleteness";
-import { extractMessageText } from "./messageText";
-import { recordTurnEvaluation } from "../../../services/judgeScoreFeedback";
-import { rememberTurnOutcome } from "../../../services/vectorTurnMemory";
-import { runDailyMemoryConsolidation } from "../../../services/memoryConsolidation";
-import { createOrmPorts } from "../../../data/createOrmPorts";
-import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { resolveErrorAspect } from "../../../aspects/errorCodes";
-import { logAspectEvent } from "../../../aspects/loggingAspect";
-import { formatTraceparent, newTraceContext } from "../../../observability/observabilityPorts";
-import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 
 export interface PendingChatTurn {
   userText: string;

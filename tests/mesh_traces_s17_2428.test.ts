@@ -16,7 +16,10 @@
  * deliberately broken chain as partial with the break named.
  */
 import { describe, expect, it } from "vitest";
-import { copilotStockScreenPort, type CopilotPortsDeps } from "../src/supra/supravia/core/copilotPorts";
+import {
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";

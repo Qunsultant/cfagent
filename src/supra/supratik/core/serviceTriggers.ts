@@ -9,14 +9,16 @@
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type { ThinkScheduledTasks } from "../../../actors/thinkAdapter";
-import { declareStockCopilotTasks } from "../../suprares/core/stockCopilotCycle";
-import { declareStrategyScanObserveTasks } from "../../suprares/core/strategyScanObserve";
+import {
+  declareStockCopilotTasks,
+  declareStrategyScanObserveTasks,
+  ensureStrategyScanSchedule,
+} from "@supra/res/scheduled";
 import {
   getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
 } from "./scheduleMaintenance";
 // Product entry (#7406): broker binding stays orchestrator-owned.
-import { ensureStrategyScanSchedule } from "../../suprares/core/screenerBaselineBinding";
 import { watchdogMissedSchedules } from "./scheduleWatchdog";
 import { settleOrphanedPipelineRuns } from "../../supraflo/core/scheduledTasksPipeline";
 import { createD1UnifiedSchedulePorts } from "../adapters/createUnifiedSchedulePorts";
@@ -24,10 +26,7 @@ import { ensureFrameworkQueueIndexes } from "../../../data/frameworkQueueIndexSc
 import { createD1ScheduleAlarms } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import { reconcileSystemScheduleRecords } from "../../../services/unifiedScheduleManagement";
-import {
-  boundedPipelineHostStartupLeg,
-  structuredLog,
-} from "../config/host";
+import { boundedPipelineHostStartupLeg, structuredLog } from "../config/host";
 
 export const scheduledAgentServiceTriggerService = {
   /**
@@ -42,10 +41,14 @@ export const scheduledAgentServiceTriggerService = {
    * double-fire.
    */
   async getScheduledTasks(this: ScheduledAgentRuntime): Promise<ThinkScheduledTasks> {
-    const observeTasks = await declareStrategyScanObserveTasks(undefined, undefined, 
+    const observeTasks = await declareStrategyScanObserveTasks(
+      undefined,
+      undefined,
       this.scheduledTasksObserveContext(),
     );
-    const copilotTasks = await declareStockCopilotTasks(undefined, undefined, 
+    const copilotTasks = await declareStockCopilotTasks(
+      undefined,
+      undefined,
       this.scheduledTasksCopilotContext(),
     );
     // Issue #7838 — declared tasks fire from their seeded D1
@@ -69,11 +72,14 @@ export const scheduledAgentServiceTriggerService = {
    * Orchestrator's service-trigger recoveries: a settle failure is
    * logged and never fails startup.
    */
-  async runServiceTriggers(this: ScheduledAgentRuntime, trigger: string = "service-schedule"): Promise<void> { void trigger;
+  async runServiceTriggers(
+    this: ScheduledAgentRuntime,
+    trigger: string = "service-schedule",
+  ): Promise<void> {
+    void trigger;
     try {
-      const { settled } = await boundedPipelineHostStartupLeg(
-        this.feedEnvStrings(),
-        () => settleOrphanedPipelineRuns(undefined, undefined, this.pipelineContext()),
+      const { settled } = await boundedPipelineHostStartupLeg(this.feedEnvStrings(), () =>
+        settleOrphanedPipelineRuns(undefined, undefined, this.pipelineContext()),
       );
       if (settled.length > 0) {
         structuredLog.info("scheduledAgent.on_start_orphaned_pipeline_runs_settled", {
@@ -96,10 +102,7 @@ export const scheduledAgentServiceTriggerService = {
       const alarms = await this.host.listSchedules();
       const retired: string[] = [];
       for (const alarm of alarms as Array<{ id: string; callback: string }>) {
-        if (
-          alarm.callback === "onCron" ||
-          alarm.callback === "_runDeclaredScheduledTask"
-        ) {
+        if (alarm.callback === "onCron" || alarm.callback === "_runDeclaredScheduledTask") {
           if (await this.host.cancelSchedule(alarm.id)) retired.push(alarm.id);
         }
       }
@@ -203,7 +206,8 @@ export const scheduledAgentServiceTriggerService = {
       await this.host.reconcileScheduledTasks();
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_declared_tasks_reconcile_failed", {
-        message: "[ScheduledAgent][service-trigger] Could not reconcile the declared scheduled tasks:",
+        message:
+          "[ScheduledAgent][service-trigger] Could not reconcile the declared scheduled tasks:",
         error: error instanceof Error ? error.message : String(error),
       });
     }

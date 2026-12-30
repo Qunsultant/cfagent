@@ -35,9 +35,7 @@ import {
   findMissedDurableSchedule,
   SCHEDULE_WATCHDOG_FIRST_SEEN_KEY,
 } from "../src/services/scheduleWatchdog";
-import {
-  decideScheduleWatchdogHeartbeat,
-} from "../src/services/heartbeatWatchdog";
+import { decideScheduleWatchdogHeartbeat } from "../src/services/heartbeatWatchdog";
 import {
   SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
   SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
@@ -51,19 +49,17 @@ import {
 } from "../src/services/consolidatedCronEntries";
 import { watchdogMissedSchedules } from "../src/supra/supratik/core/scheduleWatchdog";
 import { recordScheduleCallbackRun } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { handleMarketQuotesWebSocket, liveMarketCache } from "../src/services/marketStream";
-import { agentScheduleProvenance, createPausedAgentSdkScheduleRecord } from "../src/services/agentScheduleCapability";
+import {
+  agentScheduleProvenance,
+  createPausedAgentSdkScheduleRecord,
+} from "../src/services/agentScheduleCapability";
 import { refuseBelowFloorTiming } from "../src/services/scheduleFrequencyFloor";
 import type { UnifiedScheduleRecord } from "../src/supra/supratik/ports/unifiedSchedulePorts";
 import { InMemoryUnifiedScheduleStore } from "../src/supra/supratik/adapters/inMemoryUnifiedScheduleAdapter";
 import { jobCatalogueEntryForId } from "@supra/tik/config/catalogue";
-import {
-  resolveScheduleControlsView,
-} from "../src/services/scheduleControls";
+import { resolveScheduleControlsView } from "../src/services/scheduleControls";
 import { createSettingsPort } from "../src/data/createSettingsPorts";
 import { createD1UnifiedSchedulePorts } from "../src/supra/supratik/adapters/createUnifiedSchedulePorts";
 import {
@@ -220,9 +216,7 @@ describe("6503 catalogue: the six are stored, not derived; iv-history-collection
   });
 
   it("retires iv-history-collection's derived-record source (no stored schedule; collection stops at cutover, #6544)", () => {
-    expect(jobCatalogueEntryForId("iv-history-collection")?.source).toBe(
-      "internal-callback",
-    );
+    expect(jobCatalogueEntryForId("iv-history-collection")?.source).toBe("internal-callback");
   });
 
   it("leaves ticker-push derived-record (a live feed, not a schedule)", () => {
@@ -281,11 +275,9 @@ describe("6503 service verbs work on stored system rows (no derived refusal)", (
     const tombstone = await store.get("nightly-research");
     expect(tombstone?.state).toBe("deleted");
     expect((tombstone?.definition as Record<string, unknown>).deletedBy).toBe("operator");
-    const reconciled = await reconcileSystemScheduleRecords(
-      { store, alarms: alarmsStub() },
-      NOW,
-      { userLogin: "mars" },
-    );
+    const reconciled = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     expect(reconciled.seeded).not.toContain("nightly-research");
     expect((await store.get("nightly-research"))?.state).toBe("deleted");
   });
@@ -338,11 +330,7 @@ describe("6503 service verbs work on stored system rows (no derived refusal)", (
     for (const id of SIX_IDS) {
       const store = new InMemoryUnifiedScheduleStore();
       await store.save(storedSystemRecord(id, "active"));
-      const result = await pauseUnifiedSchedule(
-        { store, alarms: alarmsStub() },
-        id,
-        NOW,
-      );
+      const result = await pauseUnifiedSchedule({ store, alarms: alarmsStub() }, id, NOW);
       expect(result.ok).toBe(true);
     }
   });
@@ -378,7 +366,15 @@ describe("6503 list route reads the store only (no synthesis)", () => {
 
   async function list() {
     const req = new Request("https://example.test/api/schedules", { method: "GET" });
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/schedules", "sess");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      new URL(req.url),
+      "/api/schedules",
+      "sess",
+    );
     expect(res?.status).toBe(200);
     return (await res!.json()) as { schedules: Array<Record<string, unknown>> };
   }
@@ -397,7 +393,15 @@ describe("6503 list route reads the store only (no synthesis)", () => {
 
   it("detail 404s a derived id with no stored row", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "GET" }), new URL(`https://agent.internal${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, { method: "GET" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(404);
   });
 });
@@ -438,35 +442,75 @@ describe("6503 control routes authorize the caller (G1)", () => {
 
   it("pause without any caller identity is 401, not a service error", async () => {
     const path = "/api/schedules/token-renewal/pause";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, { method: "POST" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(401);
   });
 
   it("resume without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal/resume";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, { method: "POST" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(401);
   });
 
   it("trigger without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal/trigger";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "POST" }), new URL(`https://agent.internal${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, { method: "POST" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(401);
   });
 
   it("update without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ intervalSeconds: MONTHLY_SECONDS }),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(401);
   });
 
   it("cancel without any caller identity is 401", async () => {
     const path = "/api/schedules/token-renewal";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, { method: "DELETE" }), new URL(`https://agent.internal${path}`), path, "session-1");
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, { method: "DELETE" }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res?.status).toBe(401);
   });
 });
@@ -589,10 +633,18 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
     login: string,
   ): Promise<number> {
     const path = `/api/schedules/${scheduleId}/pause`;
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "x-user-login": login },
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -630,11 +682,19 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
     login: string,
   ): Promise<number> {
     const path = "/api/schedules/pause";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": login },
         body: JSON.stringify({ scope }),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -645,20 +705,29 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
     login: string,
   ): Promise<number> {
     const path = `/api/schedules/${scheduleId}/trigger`;
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "x-user-login": login },
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!.status;
   }
 
-  async function createAs(
-    ctx: SchedulesRouteDeps,
-    login?: string,
-  ): Promise<number> {
+  async function createAs(ctx: SchedulesRouteDeps, login?: string): Promise<number> {
     const path = "/api/schedules";
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -669,7 +738,11 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
           scheduleType: "interval",
           intervalSeconds: MONTHLY_SECONDS,
         }),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -696,11 +769,19 @@ describe("6503 control routes enforce the level rule (G1 matrix)", () => {
     login: string,
   ): Promise<number> {
     const path = "/api/maintenance/clear-table";
-    const res = await handleMaintenanceRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleMaintenanceRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": login },
         body: JSON.stringify({ table }),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!.status;
   }
@@ -814,11 +895,19 @@ describe("6503 start-paused control is honored at creation", () => {
     body: Record<string, unknown>,
   ): Promise<{ status: number; json: Record<string, any> }> {
     const path = "/api/schedules/create";
-    const res = await handleSchedulesRoutes(undefined, undefined, createCtx(sql), new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      createCtx(sql),
+      new Request(`https://agent.internal${path}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-user-login": "venus" },
         body: JSON.stringify(body),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return { status: res!.status, json: (await res!.json()) as Record<string, any> };
   }
@@ -953,11 +1042,9 @@ describe("6503 start-paused control is honored at creation", () => {
 describe("6503 seeding: reconcile creates the six as stored paused rows (nightly-research seeded active/nightly from config, #7420)", () => {
   it("seeds all six paused on a monthly interval with no alarm — except nightly-research, seeded active/nightly from config (#7420)", async () => {
     const store = new InMemoryUnifiedScheduleStore();
-    const result = await reconcileSystemScheduleRecords(
-      { store, alarms: alarmsStub() },
-      NOW,
-      { userLogin: "mars" },
-    );
+    const result = await reconcileSystemScheduleRecords({ store, alarms: alarmsStub() }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.seeded).toEqual([...SIX_IDS]);
     // Issue #7420 — the seed plants the config entry's state and
     // cadence directly (nightly active/nightly, the other five
@@ -978,7 +1065,10 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
       expect(record?.state).toBe("paused");
       expect(record?.kind).toBe("internal");
       expect(record?.callback).toBe(CALLBACKS[id]);
-      expect(record?.definition).toMatchObject({ type: "interval", intervalSeconds: MONTHLY_SECONDS });
+      expect(record?.definition).toMatchObject({
+        type: "interval",
+        intervalSeconds: MONTHLY_SECONDS,
+      });
       expect(record?.alarmId).toBeNull();
     }
     const ledger = await store.get("sweep-stale-ledger-tasks");
@@ -995,7 +1085,9 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
         return { id: "alarm-nightly", callback: "runResearchSchedule" };
       },
     });
-    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.reconciledNightlyResearch).toBe(true);
     expect(result.armed).toEqual(["nightly-research"]);
     const record = await store.get("nightly-research");
@@ -1011,9 +1103,17 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
     const operatorPaused = storedSystemRecord("nightly-research", "paused");
     await store2.save({
       ...operatorPaused,
-      definition: { type: "interval", intervalSeconds: 3600, callback: CALLBACKS["nightly-research"] },
+      definition: {
+        type: "interval",
+        intervalSeconds: 3600,
+        callback: CALLBACKS["nightly-research"],
+      },
     });
-    const result2 = await reconcileSystemScheduleRecords({ store: store2, alarms: alarmsStub() }, NOW, { userLogin: "mars" });
+    const result2 = await reconcileSystemScheduleRecords(
+      { store: store2, alarms: alarmsStub() },
+      NOW,
+      { userLogin: "mars" },
+    );
     expect(result2.reconciledNightlyResearch).toBe(false);
     expect(result2.armed).toEqual([]);
     const kept = await store2.get("nightly-research");
@@ -1032,9 +1132,18 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
   it("never overwrites an existing record", async () => {
     const store = new InMemoryUnifiedScheduleStore();
     const existing = storedSystemRecord("token-renewal", "active", "alarm-9");
-    await store.save({ ...existing, definition: { type: "interval", intervalSeconds: 123, callback: CALLBACKS["token-renewal"] } });
-    const alarms = alarmsStub({ list: async () => [{ id: "alarm-9", callback: "autoRenewETradeTokens", intervalSeconds: 123 }] });
-    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    await store.save({
+      ...existing,
+      definition: { type: "interval", intervalSeconds: 123, callback: CALLBACKS["token-renewal"] },
+    });
+    const alarms = alarmsStub({
+      list: async () => [
+        { id: "alarm-9", callback: "autoRenewETradeTokens", intervalSeconds: 123 },
+      ],
+    });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.seeded).not.toContain("token-renewal");
     const record = await store.get("token-renewal");
     expect((record?.definition as Record<string, unknown>).intervalSeconds).toBe(123);
@@ -1052,7 +1161,9 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
         return { id: "alarm-new", callback: "watchdogMissedSchedules" };
       },
     });
-    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+      userLogin: "mars",
+    });
     // Issue #6798 (D5) — the empty store also seeds nightly-research,
     // which the one-time correction resumes to active/nightly and
     // arms in the same pass (spec order: nightly before watchdog).
@@ -1077,7 +1188,9 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
         return true;
       },
     });
-    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.cancelledStaleAlarms).toEqual(["stale-1", "stale-2"]);
     expect(cancelled).not.toContain("keep-1");
   });
@@ -1093,7 +1206,9 @@ describe("6503 seeding: reconcile creates the six as stored paused rows (nightly
         return true;
       },
     });
-    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, { userLogin: "mars" });
+    const result = await reconcileSystemScheduleRecords({ store, alarms }, NOW, {
+      userLogin: "mars",
+    });
     expect(result.cancelledStaleAlarms).toEqual([]);
     expect(cancelled).toEqual([]);
     // Issue #6798 (D5) — the empty store also seeds nightly-research,
@@ -1210,14 +1325,22 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
     login?: string,
     body?: unknown,
   ) {
-    const res = await handleSchedulesRoutes(undefined, undefined, ctx, new Request(`https://agent.internal${path}`, {
+    const res = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      ctx,
+      new Request(`https://agent.internal${path}`, {
         method,
         headers: {
           ...(login ? { "x-user-login": login } : {}),
           ...(body !== undefined ? { "content-type": "application/json" } : {}),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      }), new URL(`https://agent.internal${path}`), path, "session-1");
+      }),
+      new URL(`https://agent.internal${path}`),
+      path,
+      "session-1",
+    );
     expect(res).not.toBeNull();
     return res!;
   }
@@ -1256,7 +1379,13 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
         fromState: "active",
       }),
     );
-    expect((await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get("token-renewal"))?.state).toBe("paused");
+    expect(
+      (
+        await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get(
+          "token-renewal",
+        )
+      )?.state,
+    ).toBe("paused");
   });
 
   it("a refused pause (tenant-admin on a system schedule) writes a refusal audit naming the action, id, and reason", async () => {
@@ -1284,12 +1413,18 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
         callerLevel: "tenant-admin",
       }),
     );
-    const refusal = (audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }).mock.calls.find(
-      (c) => c[0] === "schedule.control-refused",
-    );
+    const refusal = (
+      audit as unknown as { mock: { calls: Array<[string, string, Record<string, unknown>]> } }
+    ).mock.calls.find((c) => c[0] === "schedule.control-refused");
     expect(String(refusal?.[2].reason)).toContain("platform-admin only");
     // Nothing was mutated by the refused op.
-    expect((await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get("token-renewal"))?.state).toBe("active");
+    expect(
+      (
+        await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get(
+          "token-renewal",
+        )
+      )?.state,
+    ).toBe("active");
   });
 
   it("a pause with a down audit store is a coded 503 and the store row is unchanged", async () => {
@@ -1301,7 +1436,13 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.code).toBe("FAILURE_COMMERCIAL_AUDIT_REQUIRED");
     expect(body.action).toBe("schedule.paused");
-    expect((await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get("token-renewal"))?.state).toBe("active");
+    expect(
+      (
+        await createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules.get(
+          "token-renewal",
+        )
+      )?.state,
+    ).toBe("active");
     expect(audit).not.toHaveBeenCalled();
   });
 
@@ -1324,7 +1465,11 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
     expect(audit).toHaveBeenCalledWith(
       "schedule.created",
       "orchestrator",
-      expect.objectContaining({ scheduleId: body.schedule.id, changedBy: "venus", callerLevel: "user" }),
+      expect.objectContaining({
+        scheduleId: body.schedule.id,
+        changedBy: "venus",
+        callerLevel: "user",
+      }),
     );
   });
 
@@ -1342,7 +1487,11 @@ describe("6503 audit-before-write on the schedule control plane (G2)", () => {
     expect(audit).toHaveBeenCalledWith(
       "schedule.control-refused",
       "orchestrator",
-      expect.objectContaining({ action: "schedule.paused", scheduleId: "token-renewal", callerLogin: "anonymous" }),
+      expect.objectContaining({
+        action: "schedule.paused",
+        scheduleId: "token-renewal",
+        callerLogin: "anonymous",
+      }),
     );
   });
 
@@ -1409,9 +1558,9 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     // Zoned branch: 11:30 UTC is 06:30 in America/New_York, so the cron is due there.
     const dueZoned = new Date("2026-11-25T11:30:00.000Z");
     expect(isDue("0 6 * * *", undefined, dueZoned, "America/New_York")).toBe(true);
-    expect(
-      isDue("0 6 * * *", undefined, dueZoned, "America/New_York", { paused: true }),
-    ).toBe(false);
+    expect(isDue("0 6 * * *", undefined, dueZoned, "America/New_York", { paused: true })).toBe(
+      false,
+    );
   });
 
   it("(a) the firing-path resolver finds a system row by its stale alarm id", async () => {
@@ -1421,14 +1570,27 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     // Direct get by catalogue id hits; the alarm-id scan is the hit
     // for an SDK firing, whose schedule.id is the alarm id, not the
     // record id.
-    expect((await findStoredRecordForFiring(store, { scheduleId: "retention", alarmId: "alarm-stale-1" }))?.id).toBe(
-      "retention",
-    );
     expect(
-      (await findStoredRecordForFiring(store, { scheduleId: "alarm-stale-1", alarmId: "alarm-stale-1" }))?.id,
+      (
+        await findStoredRecordForFiring(store, {
+          scheduleId: "retention",
+          alarmId: "alarm-stale-1",
+        })
+      )?.id,
     ).toBe("retention");
     expect(
-      await findStoredRecordForFiring(store, { scheduleId: "alarm-unknown", alarmId: "alarm-unknown" }),
+      (
+        await findStoredRecordForFiring(store, {
+          scheduleId: "alarm-stale-1",
+          alarmId: "alarm-stale-1",
+        })
+      )?.id,
+    ).toBe("retention");
+    expect(
+      await findStoredRecordForFiring(store, {
+        scheduleId: "alarm-unknown",
+        alarmId: "alarm-unknown",
+      }),
     ).toBeUndefined();
   });
 
@@ -1436,15 +1598,15 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const mockD1 = new MockD1Database();
     await seed(mockD1, storedSystemRecord("retention", "paused", "alarm-stale-1"));
     const storage = new SqliteTestStorage();
-    const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "retention ran" }));
+    const delegate = vi.fn(async () => ({
+      outcome: "success" as const,
+      descriptor: "retention ran",
+    }));
     const audit = vi.fn();
-    await recordScheduleCallbackRun(
-      "retention",
-      {},
-      staleAlarm("alarm-stale-1"),
-      delegate,
-      { env: { AGENT_DB: mockD1 }, audit: audit as never },
-    );
+    await recordScheduleCallbackRun("retention", {}, staleAlarm("alarm-stale-1"), delegate, {
+      env: { AGENT_DB: mockD1 },
+      audit: audit as never,
+    });
     expect(delegate).not.toHaveBeenCalled();
     // Issue #6101 — the paused-skip row lands in the D1 ledger.
     const runs = await new D1JobRunRecordStore(
@@ -1464,14 +1626,13 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const mockD1 = new MockD1Database();
     await seed(mockD1, storedSystemRecord("retention", "active", "alarm-live-1"));
     const storage = new SqliteTestStorage();
-    const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "retention ran" }));
-    await recordScheduleCallbackRun(
-      "retention",
-      {},
-      staleAlarm("alarm-live-1"),
-      delegate,
-      { env: { AGENT_DB: mockD1 } },
-    );
+    const delegate = vi.fn(async () => ({
+      outcome: "success" as const,
+      descriptor: "retention ran",
+    }));
+    await recordScheduleCallbackRun("retention", {}, staleAlarm("alarm-live-1"), delegate, {
+      env: { AGENT_DB: mockD1 },
+    });
     expect(delegate).toHaveBeenCalledTimes(1);
     // Issue #6101 — the firing lands in the D1 ledger.
     const runs = await new D1JobRunRecordStore(
@@ -1483,17 +1644,16 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
 
   it("(b) a deleted row with a stale live alarm does not fire either", async () => {
     const mockD1 = new MockD1Database();
-    const deleted = { ...storedSystemRecord("retention", "paused", "alarm-stale-2"), state: "deleted" as const };
+    const deleted = {
+      ...storedSystemRecord("retention", "paused", "alarm-stale-2"),
+      state: "deleted" as const,
+    };
     await seed(mockD1, deleted);
     const storage = new SqliteTestStorage();
     const delegate = vi.fn(async () => ({ outcome: "success" as const }));
-    await recordScheduleCallbackRun(
-      "retention",
-      {},
-      staleAlarm("alarm-stale-2"),
-      delegate,
-      { env: { AGENT_DB: mockD1 } },
-    );
+    await recordScheduleCallbackRun("retention", {}, staleAlarm("alarm-stale-2"), delegate, {
+      env: { AGENT_DB: mockD1 },
+    });
     expect(delegate).not.toHaveBeenCalled();
   });
 
@@ -1501,7 +1661,10 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const mockD1 = new MockD1Database();
     await seed(mockD1, storedSystemRecord("nightly-research", "paused", "alarm-stale-3"));
     const storage = new SqliteTestStorage();
-    const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "research ran" }));
+    const delegate = vi.fn(async () => ({
+      outcome: "success" as const,
+      descriptor: "research ran",
+    }));
     await recordScheduleCallbackRun(
       "runResearchSchedule",
       { trigger: "triggered", scheduleId: "nightly-research" },
@@ -1528,7 +1691,10 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const mockD1 = new MockD1Database();
     await seed(mockD1, storedSystemRecord("nightly-research", "paused", "alarm-research-stale"));
     const storage = new SqliteTestStorage();
-    const delegate = vi.fn(async () => ({ outcome: "success" as const, descriptor: "research ran" }));
+    const delegate = vi.fn(async () => ({
+      outcome: "success" as const,
+      descriptor: "research ran",
+    }));
     await recordScheduleCallbackRun(
       "runResearchSchedule",
       {},
@@ -1640,7 +1806,9 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const alerts: unknown[] = [];
     const result = await watchdogMissedSchedules(
-      undefined, undefined, {
+      undefined,
+      undefined,
+      {
         env: { AGENT_DB: mockD1 },
         sql: sql as never,
         storage: {
@@ -1691,7 +1859,9 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
       "alarm-stale-1": "2026-10-20T13:00:00.000Z",
     });
     const result = await watchdogMissedSchedules(
-      undefined, undefined, {
+      undefined,
+      undefined,
+      {
         env: { AGENT_DB: mockD1 },
         sql: sql as never,
         storage: {
@@ -1753,10 +1923,13 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
     try {
-      await handleMarketQuotesWebSocket(ws as any, {
-        AGENT_DB: mockD1,
-        TICKER_PUSH_INTERVAL_S: "5",
-      } as any);
+      await handleMarketQuotesWebSocket(
+        ws as any,
+        {
+          AGENT_DB: mockD1,
+          TICKER_PUSH_INTERVAL_S: "5",
+        } as any,
+      );
       await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
       await vi.advanceTimersByTimeAsync(5050);
     } finally {
@@ -1805,10 +1978,13 @@ describe("6503 paused is enforced on every scheduled firing path (G3)", () => {
     vi.useFakeTimers();
     vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
     try {
-      await handleMarketQuotesWebSocket(ws as any, {
-        AGENT_DB: mockD1,
-        TICKER_PUSH_INTERVAL_S: "5",
-      } as any);
+      await handleMarketQuotesWebSocket(
+        ws as any,
+        {
+          AGENT_DB: mockD1,
+          TICKER_PUSH_INTERVAL_S: "5",
+        } as any,
+      );
       await ws.emitClientMessage({ type: "subscribe", symbols: ["NVDA"] });
       await vi.advanceTimersByTimeAsync(5050);
     } finally {
@@ -1872,7 +2048,10 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
         AGENT_DB: mockD1,
       } as never,
       agentCtx: {} as never,
-      getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
+      getScreenerExecutionContext: async () => ({
+        userLogin: "owner",
+        environment: "TEST" as const,
+      }),
       getOrm: () => undefined,
       readSettingRaw: () => null,
       audit: () => {},
@@ -1883,9 +2062,17 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
     const mockD1 = new MockD1Database();
     await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
-    const first = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
+    const first = await declareStrategyScanObserveTasks(
+      undefined,
+      undefined,
+      observeCtx(mockD1, "venus"),
+    );
     expect(Object.keys(first)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
-    const second = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
+    const second = await declareStrategyScanObserveTasks(
+      undefined,
+      undefined,
+      observeCtx(mockD1, "venus"),
+    );
     expect(Object.keys(second)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -1969,7 +2156,11 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
       NOW,
     );
     expect(paused.ok).toBe(true);
-    const after = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"));
+    const after = await declareStrategyScanObserveTasks(
+      undefined,
+      undefined,
+      observeCtx(mockD1, "venus"),
+    );
     expect(after).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
@@ -2007,8 +2198,12 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
     );
     expect(deleted.ok).toBe(true);
     // Two further reconciles (reboots): no resurrection, no duplicate.
-    expect(await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"))).toEqual({});
-    expect(await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus"))).toEqual({});
+    expect(
+      await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus")),
+    ).toEqual({});
+    expect(
+      await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, "venus")),
+    ).toEqual({});
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.id).toBe(STRATEGY_SCAN_OBSERVE_TASK_ID);
@@ -2025,8 +2220,12 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
       STOCK_COPILOT_TASK_ID,
     );
     expect(deleted.ok).toBe(true);
-    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual({});
-    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual({});
+    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual(
+      {},
+    );
+    expect(await declareStockCopilotTasks(undefined, undefined, copilotCtx(mockD1, true))).toEqual(
+      {},
+    );
     const rows = await store.listByKind("screen");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.state).toBe("deleted");
@@ -2046,7 +2245,11 @@ describe("6503 step 11: declared tasks seed exactly one stored row", () => {
     const mockD1 = new MockD1Database();
     await clearSeededScreenRows(mockD1);
     const store = d1Store(mockD1);
-    const tasks = await declareStrategyScanObserveTasks(undefined, undefined, observeCtx(mockD1, undefined));
+    const tasks = await declareStrategyScanObserveTasks(
+      undefined,
+      undefined,
+      observeCtx(mockD1, undefined),
+    );
     expect(tasks).toEqual({});
     expect(await store.get(STRATEGY_SCAN_OBSERVE_TASK_ID)).toBeUndefined();
     expect(await store.listByKind("screen")).toEqual([]);
@@ -2098,10 +2301,12 @@ describe("6503 step 12: outer observation watches the schedule-watchdog heartbea
     };
   }
 
-  function makeStep12Deps(overrides: {
-    rows?: Array<{ jobId: string; operation: string; started: string }> | Error;
-    alarm?: "healthy" | "missing";
-  } = {}) {
+  function makeStep12Deps(
+    overrides: {
+      rows?: Array<{ jobId: string; operation: string; started: string }> | Error;
+      alarm?: "healthy" | "missing";
+    } = {},
+  ) {
     const records: CronDispatchRecordInput[] = [];
     const rearms: Array<{ intervalSeconds: number; force?: boolean }> = [];
     const slackTexts: string[] = [];
@@ -2114,16 +2319,9 @@ describe("6503 step 12: outer observation watches the schedule-watchdog heartbea
     const scheduledAgent = {
       onCron: async () => undefined,
       listSchedules: async () =>
-        overrides.alarm === "missing"
-          ? []
-          : [{ id: "s1", callback: "onCron" }],
-      getTickHistory: async () => [
-        { timestamp: new Date(NOW_MS - 10 * MIN).toISOString() },
-      ],
-      ensureHeartbeatAlarm: async (
-        intervalSeconds: number,
-        opts?: { force?: boolean },
-      ) => {
+        overrides.alarm === "missing" ? [] : [{ id: "s1", callback: "onCron" }],
+      getTickHistory: async () => [{ timestamp: new Date(NOW_MS - 10 * MIN).toISOString() }],
+      ensureHeartbeatAlarm: async (intervalSeconds: number, opts?: { force?: boolean }) => {
         rearms.push({ intervalSeconds, ...opts });
         return { armed: true, alreadyArmed: false };
       },
@@ -2193,12 +2391,8 @@ describe("6503 step 12: outer observation watches the schedule-watchdog heartbea
     expect(auditPosts).toHaveLength(1);
     expect(auditPosts[0].type).toBe("schedule.missed_fire");
     expect(auditPosts[0].agent).toBe("orchestrator");
-    expect(auditPosts[0].payload.scheduleId).toBe(
-      SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID,
-    );
-    expect(auditPosts[0].payload.callback).toBe(
-      SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
-    );
+    expect(auditPosts[0].payload.scheduleId).toBe(SCHEDULE_WATCHDOG_HEARTBEAT_JOB_ID);
+    expect(auditPosts[0].payload.callback).toBe(SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION);
     expect(auditPosts[0].payload.code).toBe("missed_fire");
     expect(auditPosts[0].payload.lastRun).toBeNull();
   });
@@ -2257,17 +2451,14 @@ describe("6503 step 12: outer observation watches the schedule-watchdog heartbea
     expect(slackTexts[0]).toContain(staleIso);
     expect(auditPosts).toHaveLength(1);
     expect(auditPosts[0].payload.lastRun).toBe(staleIso);
-    expect(auditPosts[0].payload.callback).toBe(
-      SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION,
-    );
+    expect(auditPosts[0].payload.callback).toBe(SCHEDULE_WATCHDOG_HEARTBEAT_OPERATION);
   });
 
   it("(e) a ledger read failure does not fail the cron run (re-arm check still runs)", async () => {
-    const { deps, records, rearms, slackTexts, auditPosts, logErrors } =
-      makeStep12Deps({
-        rows: new Error("DO storage unavailable"),
-        alarm: "missing",
-      });
+    const { deps, records, rearms, slackTexts, auditPosts, logErrors } = makeStep12Deps({
+      rows: new Error("DO storage unavailable"),
+      alarm: "missing",
+    });
     await expect(runWatchdogEntryPoint(deps)).resolves.toBeUndefined();
     expect(rearms).toHaveLength(1);
     expect(rearms[0]).toEqual({ intervalSeconds: 1800, force: false });
@@ -2295,9 +2486,7 @@ describe("6503 step 12: outer observation watches the schedule-watchdog heartbea
       intervalSeconds: 1800,
     });
     expect(stale.finding).toBe("stale");
-    expect(stale.expectedTickIso).toBe(
-      new Date(NOW_MS - 200 * MIN + 1800 * 1000).toISOString(),
-    );
+    expect(stale.expectedTickIso).toBe(new Date(NOW_MS - 200 * MIN + 1800 * 1000).toISOString());
     expect(
       decideScheduleWatchdogHeartbeat({
         lastHeartbeatAtMs: NOW_MS - 10 * MIN,

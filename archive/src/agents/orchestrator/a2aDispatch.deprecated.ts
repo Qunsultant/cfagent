@@ -434,16 +434,40 @@ async function executeScheduleOperation(
       };
       break;
     case "schedule.pause":
-      request = { action: "pause", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "pause",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.resume":
-      request = { action: "resume", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "resume",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.trigger":
-      request = { action: "trigger", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "trigger",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.delete":
-      request = { action: "delete", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "delete",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     default:
       throw new OrchestratorA2AInputError(`Unknown schedule operation: "${operation}".`);
@@ -545,12 +569,7 @@ export async function dispatchOrchestratorA2A(
     };
   }
   try {
-    const result = await executeOperation(
-      env,
-      operation as OrchestratorA2AOperation,
-      args,
-      deps,
-    );
+    const result = await executeOperation(env, operation as OrchestratorA2AOperation, args, deps);
     return { ok: true, operation, correlationId, result };
   } catch (err) {
     // Issue #4249: a disabled scheduling channel reports the coded
@@ -630,9 +649,7 @@ function successText(data: OrchestratorA2ADataResult): string {
 }
 
 /** Wrap a dispatch result in the collected { text, data } outcome. */
-export function orchestratorA2AOutcome(
-  data: OrchestratorA2ADataResult,
-): OrchestratorA2AOutcome {
+export function orchestratorA2AOutcome(data: OrchestratorA2ADataResult): OrchestratorA2AOutcome {
   if (!data.ok) {
     return {
       text: `${data.operation ?? "orchestrator operation"} failed: ${data.error ?? "unknown error"}`,

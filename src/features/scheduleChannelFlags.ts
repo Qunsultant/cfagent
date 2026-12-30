@@ -97,9 +97,7 @@ export async function resolveScheduleChannelState(
  */
 export function validateScheduleChannelState(
   state: ScheduleChannelState,
-):
-  | { ok: true }
-  | { ok: false; code: "SCHEDULE_CHANNELS_BOTH_OFF"; message: string } {
+): { ok: true } | { ok: false; code: "SCHEDULE_CHANNELS_BOTH_OFF"; message: string } {
   if (!state.chatEnabled && !state.nlqEnabled) {
     return {
       ok: false,

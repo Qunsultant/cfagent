@@ -97,8 +97,7 @@ vi.mock("ai", async (importOriginal) => {
 // stays real — so the host runs the real cycle with empty bars (no
 // signals, no platform calls) instead of hitting the network.
 vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/marketDataResearch")>();
+  const actual = await importOriginal<typeof import("../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -116,10 +115,7 @@ import {
 } from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
@@ -175,7 +171,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** The D1 run-ledger store over one mock binding (#6101). */
@@ -255,13 +250,10 @@ describe("Issue #4001 — a firing whose setup throws still leaves a trace", () 
   it("a platform-construction throw records a failure ledger row for the cycle", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
-    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockImplementation(
-      () => {
-        throw new Error("Trading platform [alpaca] is not registered.");
-      },
-    );
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
+    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockImplementation(() => {
+      throw new Error("Trading platform [alpaca] is not registered.");
+    });
     // The handler catches internally (it never throws out), so the
     // firing "completes" — the question is only whether it left a
     // trace.
@@ -272,23 +264,18 @@ describe("Issue #4001 — a firing whose setup throws still leaves a trace", () 
     expect(rows[0].outcome).toBe("failure");
     expect(rows[0].error).toMatch(/not registered/);
     // The backup signal still fires too.
-    expect(
-      audits.find((a) => a.type === "stock_copilot.cycle_failed"),
-    ).toBeDefined();
+    expect(audits.find((a) => a.type === "stock_copilot.cycle_failed")).toBeDefined();
   });
 
   it("a successful firing records exactly one ledger row (no double-recording)", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await runDeclaredHandler(sql, audits, d1);
     const store = ledgerD1(d1);
     const rows = await store.listByJob(STOCK_COPILOT_TASK_ID);
     expect(rows.length).toBe(1);
     expect(rows[0].outcome).not.toBe("failure");
-    expect(
-      audits.find((a) => a.type === "stock_copilot.cycle"),
-    ).toBeDefined();
+    expect(audits.find((a) => a.type === "stock_copilot.cycle")).toBeDefined();
   });
 });

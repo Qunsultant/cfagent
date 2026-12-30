@@ -22,3 +22,7 @@ export {
   registerTradingMcpTools,
 } from "./doors/tradingMcpTools";
 export { sendPreTradeApprovalTicketViaGateway } from "./doors/approvalTicketDoor";
+// Scheduled token renewal is NOT barrel-exported (#7614 cycle
+// evidence): the handler graph reaches the screener workflow and
+// TDZ-fails leaf entries through trading -> this barrel. Scheduled
+// consumers use the narrow @supra/exe/scheduled entry.

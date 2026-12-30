@@ -17,7 +17,7 @@ import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
-import type { ScreenerExecutionContext } from "../../suprares/core/screenerBaselineBinding";
+import type { ScreenerExecutionContext } from "@supra/res/scheduled";
 
 /**
  * Ports the scheduled-callback functions receive from the class. The
@@ -47,11 +47,7 @@ export interface ScheduledCallbacksDeps {
    *  so existing test contexts without it still compile; the
    *  orchestrator builder always supplies it, and a denial without an
    *  audit sink is still a denial (the run does not execute). */
-  audit?: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
   /** #2331 slice 2: the membership store the dispatch guard checks
    *  service identities against. The orchestrator builder supplies the
    *  KV store; a context without one denies every service dispatch

@@ -13,11 +13,7 @@
  * humanApproved flag. Identity
  * first, fail closed; results propagate verbatim.
  */
-import type {
-  Env,
-  TransactionSnapData,
-  BrowserAgentSnapResult,
-} from "../../../types";
+import type { Env, TransactionSnapData, BrowserAgentSnapResult } from "../../../types";
 import { requireActingLogin } from "@supra/via/door-identity";
 
 export interface SlackSnapGatewayStub {
@@ -29,10 +25,10 @@ export interface SlackSnapGatewayStub {
 
 export function getSlackSnapDoor(env: Env): SlackSnapGatewayStub {
   // #8143: Worker executor — SlackAgent DO retired, no binding.
-  const load = async () =>
-    (await import("./slackA2aDispatch")).createSlackWorkerExecutor(env);
+  const load = async () => (await import("./slackA2aDispatch")).createSlackWorkerExecutor(env);
   return {
-    dispatchTransactionSnap: async (tx, options) => (await load()).dispatchTransactionSnap(tx, options),
+    dispatchTransactionSnap: async (tx, options) =>
+      (await load()).dispatchTransactionSnap(tx, options),
   };
 }
 

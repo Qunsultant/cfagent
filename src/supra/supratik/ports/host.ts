@@ -17,25 +17,21 @@
  * swap a wiring change instead of a rewrite.
  */
 import type { AgentContext } from "agents";
-import type {
-  ThinkTurnConfig,
-  ThinkTurnContext,
-} from "../../../actors/thinkAdapter";
+import type { ThinkTurnConfig, ThinkTurnContext } from "../../../actors/thinkAdapter";
 import type { Env } from "../../../types";
 import type { GoalFiringMarker } from "../../../services/goalFiringClaims";
 import type { ActiveAgenticLoop } from "../config/host";
 
-import type {
-  ThinkScheduledTasks,
-  ThinkStepContext,
-} from "../../../actors/thinkAdapter";
+import type { ThinkScheduledTasks, ThinkStepContext } from "../../../actors/thinkAdapter";
 import type { SynthesizedSchedule } from "../../../agentic/jobSynthesis";
 import type {
   ScreenerExecutionContext,
-} from "../../suprares/core/screenerBaselineBinding";
-import type {
-  ScheduleWatchdogSweepResult,
-} from "../core/scheduleWatchdog";
+  ScheduledTasksObserveDeps,
+  CopilotCycleExecutionArgs,
+  ScheduledTasksCopilotDeps,
+  ScreenerDoors,
+} from "@supra/res/scheduled";
+import type { ScheduleWatchdogSweepResult } from "../core/scheduleWatchdog";
 import type { ScheduledA2AOutcome } from "../doors/scheduledA2aDispatch";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import type {
@@ -52,14 +48,8 @@ import type {
 } from "../../../data/jobPipelinePorts";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
-import type {
-  CompiledChain,
-  CompiledChainStep,
-} from "../../../orchestrate";
-import type {
-  ScheduledGoal,
-  ScheduleTick,
-} from "../../../schedule";
+import type { CompiledChain, CompiledChainStep } from "../../../orchestrate";
+import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
 import type {
   AgentScheduleExecutorDeps,
   PendingScheduleApproval,
@@ -70,10 +60,7 @@ import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { EnrichJobSurfaceView } from "../../supraflo/adapters/enrichPipelineJobs";
 import type { GenerateJobSurfaceView } from "../../supraflo/adapters/generatePipelineJobs";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
-import type {
-  JobStagesRead,
-  JobStatusView,
-} from "../../supraflo/core/jobPipelineEngine";
+import type { JobStagesRead, JobStatusView } from "../../supraflo/core/jobPipelineEngine";
 import type { JobRunRecord } from "../../supraflo/core/jobRunRecords";
 import type {
   AutonomousOptionsAnalysisOptions,
@@ -89,11 +76,6 @@ import type { ScheduledTasksPipelineDeps } from "../../supraflo/core/scheduledTa
 import type { SchedulesRouteDeps } from "../doors/schedulesHandler";
 import type { ScheduleMaintenanceDeps } from "../core/scheduleMaintenance";
 import type { ScheduleWatchdogDeps } from "../core/scheduleWatchdog";
-import type { ScheduledTasksObserveDeps } from "../../suprares/core/strategyScanObserve";
-import type {
-  CopilotCycleExecutionArgs,
-  ScheduledTasksCopilotDeps,
-} from "../../suprares/core/stockCopilotCycle";
 import type {
   ScheduleCallbackExecutionResult,
   ScheduledCallbackOutcome,
@@ -109,16 +91,11 @@ import type { ResearchScheduleRunDeps } from "../core/research";
 import type { ScheduleBindingGuardDeps } from "../core/scheduleBindingGuard";
 import type { GoalScheduleAuditEvent } from "../../../services/consolidatedScheduling";
 import type { ChainScheduleTransition } from "../core/chainScheduleProjection";
-import type {
-  AgentScheduleLoopSettingsResolution,
-} from "../config/agentScheduleLoopSettings";
-import type { CopilotPortsDeps } from "../../supravia/core/copilotPorts";
+import type { AgentScheduleLoopSettingsResolution } from "../config/agentScheduleLoopSettings";
+import type { CopilotPortsDeps } from "@supra/via/copilot-ports";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
 import type { AgentGoalScheduleAdapter } from "../../../services/agentScheduleCapability";
-import type {
-  AgenticLoopRunOutcome,
-} from "../config/host";
+import type { AgenticLoopRunOutcome } from "../config/host";
 
 import type { D1ScheduleTickHistoryAdapter } from "../adapters/d1ScheduleTickHistoryAdapter";
 import type { PendingScheduleApprovalPort } from "../adapters/d1PendingScheduleApprovalsAdapter";
@@ -169,9 +146,7 @@ export interface ScheduledAgentHostPort {
   reconcileScheduledTasks(): Promise<void>;
   /** Optional public reconcile hook the schedules routes probe for. */
   reconcileDeclaredTasks?: () => Promise<void>;
-  superBeforeTurn(
-    ctx: ThinkTurnContext,
-  ): Promise<ThinkTurnConfig | void>;
+  superBeforeTurn(ctx: ThinkTurnContext): Promise<ThinkTurnConfig | void>;
   readonly activeTurn?: { requestId?: string } | null;
   lifecycleStart(): Promise<void>;
   runTurn(input: unknown): Promise<{
@@ -324,14 +299,17 @@ export interface ScheduledAgentServiceSurface {
   // Issue #7215: the SDK schedule id rides in payload.scheduleId
   // (the delegate prefers it over the schedule argument) — the
   // delegate runs in-process now, no RPC.
-  runWorkflowStage(payload?: {
-    jobId?: string;
-    nodePath?: string;
-    stageId?: string;
-    scheduleId?: string;
-    trigger?: "manual" | "scheduled";
-    userLogin?: string;
-  }, schedule?: { id?: unknown }): Promise<void>;
+  runWorkflowStage(
+    payload?: {
+      jobId?: string;
+      nodePath?: string;
+      stageId?: string;
+      scheduleId?: string;
+      trigger?: "manual" | "scheduled";
+      userLogin?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autoRenewETradeTokens);
   // Issue #3788: the method records its own run (recordScheduleCallbackRun,
   // mirroring the four creatable callbacks) — before this slice, SDK
@@ -339,7 +317,10 @@ export interface ScheduledAgentServiceSurface {
   // (the #2964 carried gap), so the schedule watchdog could not
   // observe it. The delegate reports no outcome, so a completed
   // invocation records success; a throw records failure and rethrows.
-  autoRenewETradeTokens(payload?: { userLogin?: string; env?: string }, schedule?: { id?: unknown }): Promise<void>;
+  autoRenewETradeTokens(
+    payload?: { userLogin?: string; env?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousMarketScreen);
   // Issue #5100 (F3 of #5094): fire-time binding enforcement — the one
   // enforcement point for the four account-scoped schedule callbacks
@@ -347,57 +328,63 @@ export interface ScheduledAgentServiceSurface {
   // both schedule hosts use). Issue #6301: the guard's resolved binding
   // is stamped onto the outcome so the runs ledger records the run's
   // broker/mode.
-  autonomousMarketScreen(payload?: {
-    sector?: string;
-    universe?: string;
-    maxItems?: number;
-    broadcast?: boolean;
-    trigger?: JobRunTrigger;
-    userLogin?: string;
-    environment?: TradingMode;
-    emailTo?: string;
-    slackChannel?: string;
-    webhookUrl?: string;
-    pushToSlack?: boolean;
-    filters?: import("../../../types").StockScreenerFilter;
-    provider?: import("../../../trading").StockScreenProvider;
-    stageChain?: import("../../../types").StageChainConfig;
-    /** Issue #2373 (slice C): schedule kind + submission
-     *  authorization, forwarded to the scheduled callback. */
-    scheduleKind?: "one_off" | "recurring";
-    authorizedAtSubmission?: boolean;
-    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
-     *  creation; the fire-time guard re-validates it. */
-    brokerId?: string;
-    mode?: "live" | "paper";
-    accountType?: string;
-    accountId?: string;
-  }, schedule?: { id?: unknown }): Promise<void>;
+  autonomousMarketScreen(
+    payload?: {
+      sector?: string;
+      universe?: string;
+      maxItems?: number;
+      broadcast?: boolean;
+      trigger?: JobRunTrigger;
+      userLogin?: string;
+      environment?: TradingMode;
+      emailTo?: string;
+      slackChannel?: string;
+      webhookUrl?: string;
+      pushToSlack?: boolean;
+      filters?: import("../../../types").StockScreenerFilter;
+      provider?: import("../../../trading").StockScreenProvider;
+      stageChain?: import("../../../types").StageChainConfig;
+      /** Issue #2373 (slice C): schedule kind + submission
+       *  authorization, forwarded to the scheduled callback. */
+      scheduleKind?: "one_off" | "recurring";
+      authorizedAtSubmission?: boolean;
+      /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+       *  creation; the fire-time guard re-validates it. */
+      brokerId?: string;
+      mode?: "live" | "paper";
+      accountType?: string;
+      accountId?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Consolidation C1 (issue #1201): extracted to ./orchestrator/scheduledCallbacks.ts (autonomousGoalScreen);
   // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
-  autonomousGoalScreen(payload?: {
-    goalKind?: string;
-    direction?: string;
-    scenarioId?: string;
-    symbols?: string[];
-    assetClasses?: ("stocks" | "options")[];
-    trigger?: "manual" | "scheduled";
-    userLogin?: string;
-    environment?: TradingMode;
-    emailTo?: string;
-    slackChannel?: string;
-    pushToSlack?: boolean;
-    /** Issue #2373 (slice C): schedule kind + submission
-     *  authorization, forwarded to the scheduled callback. */
-    scheduleKind?: "one_off" | "recurring";
-    authorizedAtSubmission?: boolean;
-    /** Issue #5100 (F3 of #5094): the binding tuple stamped at
-     *  creation; the fire-time guard re-validates it. */
-    brokerId?: string;
-    mode?: "live" | "paper";
-    accountType?: string;
-    accountId?: string;
-  }, schedule?: { id?: unknown }): Promise<void>;
+  autonomousGoalScreen(
+    payload?: {
+      goalKind?: string;
+      direction?: string;
+      scenarioId?: string;
+      symbols?: string[];
+      assetClasses?: ("stocks" | "options")[];
+      trigger?: "manual" | "scheduled";
+      userLogin?: string;
+      environment?: TradingMode;
+      emailTo?: string;
+      slackChannel?: string;
+      pushToSlack?: boolean;
+      /** Issue #2373 (slice C): schedule kind + submission
+       *  authorization, forwarded to the scheduled callback. */
+      scheduleKind?: "one_off" | "recurring";
+      authorizedAtSubmission?: boolean;
+      /** Issue #5100 (F3 of #5094): the binding tuple stamped at
+       *  creation; the fire-time guard re-validates it. */
+      brokerId?: string;
+      mode?: "live" | "paper";
+      accountType?: string;
+      accountId?: string;
+    },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   /**
    * Cloudflare Agents Scheduled Callback: Autonomous Options Intelligence
    * Runs cross-symbol options discovery and dispatches omnichannel push alerts
@@ -409,18 +396,30 @@ export interface ScheduledAgentServiceSurface {
    * execute RPC, with the resolved userLogin/environment riding the
    * payload).
    */
-  autonomousOptionsAnalysis(payload?: AutonomousOptionsAnalysisOptions, schedule?: { id?: unknown }): Promise<void>;
+  autonomousOptionsAnalysis(
+    payload?: AutonomousOptionsAnalysisOptions,
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (autonomousStrategyDiscovery);
   // Issue #2964: recording wrapper, same pattern as autonomousMarketScreen.
-  autonomousStrategyDiscovery(payload?: AutonomousStrategyDiscoveryOptions, schedule?: { id?: unknown }): Promise<void>;
+  autonomousStrategyDiscovery(
+    payload?: AutonomousStrategyDiscoveryOptions,
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (collectIvHistory);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
-  collectIvHistory(payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string }, schedule?: { id?: unknown }): Promise<void>;
+  collectIvHistory(
+    payload?: { symbols?: string[]; environment?: TradingMode; userLogin?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (expireStaleOrderDraft);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks).
-  expireStaleOrderDraft(payload: { orderId: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void>;
+  expireStaleOrderDraft(
+    payload: { orderId: string; userLogin?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ./orchestrator/scheduledCallbacks.ts (sendScheduledReminder);
   // Issue #4186: records its own run — see the token-renewal wrapper above
   // (the #3394 carried gap — the NLQ-armed reminder callback).
@@ -429,7 +428,10 @@ export interface ScheduledAgentServiceSurface {
   // the run against schedule.id (manual triggers resolve via the payload's
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
-  sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void>;
+  sendScheduledReminder(
+    payload: { reminderId: string; message: string; userLogin?: string },
+    schedule?: { id?: unknown },
+  ): Promise<void>;
   // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
@@ -453,7 +455,9 @@ export interface ScheduledAgentServiceSurface {
   // shared orchestrator's rows (followup jobs minted there) via the
   // execute RPC. Per-user sessions keep start-time recovery only
   // (their wake-start legs stay — see the item-5 design note).
-  sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }>;
+  sweepStaleAsyncJobs(
+    payload?: unknown,
+  ): Promise<{ examined: number; alerted: number; reaped: number }>;
   // Issue #618 (R4 follow-up): Cloudflare Agents Scheduled Callback
   // that closes stale research and screener task records (#615) for
   // this instance's user. Each ledger is swept in isolation so one
@@ -461,10 +465,14 @@ export interface ScheduledAgentServiceSurface {
   // auto-rerun.
   // Item 2: the execution (`sweepStaleLedgerTasksUnrecorded`) stays on
   // the orchestrator; the arming moves in item 3.
-  sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{ userLogin: string | null; researchSwept: number; screenerSwept: number; researchPruned: number; screenerPruned: number }>;
-  beforeTurn(
-    ctx: ThinkTurnContext,
-  ): Promise<ThinkTurnConfig | void>;
+  sweepStaleLedgerTasks(payload?: { userLogin?: string }): Promise<{
+    userLogin: string | null;
+    researchSwept: number;
+    screenerSwept: number;
+    researchPruned: number;
+    screenerPruned: number;
+  }>;
+  beforeTurn(ctx: ThinkTurnContext): Promise<ThinkTurnConfig | void>;
   onStepEnd(ctx: ThinkStepContext): Promise<void>;
   /** Run one pipeline job now and settle it; returns the outcome view. */
   runPipelineJob(
@@ -633,7 +641,10 @@ export interface ScheduledAgentServiceSurface {
       params?: Record<string, unknown>;
       /** Issue #4466 — per-stage values the flow collected, keyed by stage kind. */
       stageParams?: Record<string, Record<string, unknown>>;
-      stageModes?: Record<string, Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>>;
+      stageModes?: Record<
+        string,
+        Partial<import("../../../data/jobPipelinePorts").JobExecutionMode>
+      >;
       /** Issue #4479 — per-stage cadence: minutes or a cron expression. */
       stageSchedules?: Record<string, { intervalMinutes?: number; cron?: string }>;
       /** Issue #4775 S1 — per-stage per-unit deadline, in milliseconds. */
@@ -672,9 +683,7 @@ export interface ScheduledAgentServiceSurface {
   /** Every deliver job's merged surface status, in catalog order (#3539). */
   listDeliverJobSurfaceStatuses(): Promise<DeliverJobSurfaceView[]>;
   /** One pipeline chain's end-to-end surface status (#3540): per-stage states + the frontier, one query. */
-  getPipelineChainSurfaceStatus(
-    jobId: string,
-  ): Promise<PipelineChainSurfaceView>;
+  getPipelineChainSurfaceStatus(jobId: string): Promise<PipelineChainSurfaceView>;
   /** Every pipeline chain's end-to-end surface status, in catalog order (#3540). */
   listPipelineChainSurfaceStatuses(): Promise<PipelineChainSurfaceView[]>;
   /**
@@ -698,10 +707,7 @@ export interface ScheduledAgentServiceSurface {
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
   /** Stop (pause) one stage of a pipeline chain's run — resumable, never a failure (#3540). */
-  stopPipelineChainStage(
-    jobId: string,
-    stage: string,
-  ): Promise<JobInstanceRecord>;
+  stopPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
   /** Resume the stopped stage of a pipeline chain's run from its checkpoint (#3540). */
   resumePipelineChainStage(
     jobId: string,
@@ -709,10 +715,7 @@ export interface ScheduledAgentServiceSurface {
     opts?: { userLogin?: string },
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }>;
   /** Cancel one stage of a pipeline chain's run — terminal for that stage; its downstream never proceeds (#3540). */
-  cancelPipelineChainStage(
-    jobId: string,
-    stage: string,
-  ): Promise<JobInstanceRecord>;
+  cancelPipelineChainStage(jobId: string, stage: string): Promise<JobInstanceRecord>;
   /**
    * The queue consumer's intake: record one routed completion —
    * then the stage hand-offs: a completed feed job dispatches
@@ -739,9 +742,7 @@ export interface ScheduledAgentServiceSurface {
    */
   fireCompletionSchedules(event: CompletionEvent): Promise<CompletionFiringResult>;
   /** Recorded pipeline completions, newest first. */
-  listPipelineCompletions(
-    jobId?: string,
-  ): Promise<PipelineCompletionNote[]>;
+  listPipelineCompletions(jobId?: string): Promise<PipelineCompletionNote[]>;
   /** Dispatch a run as a JobPipelineWorkflow instance (ids-only payload). */
   startPipelineJobWorkflow(
     jobId: string,
@@ -844,11 +845,7 @@ export interface ScheduledAgentServiceSurface {
    */
   removeGoal(id: string, actor?: string | null): Promise<boolean>;
   /** Enable or disable a goal by ID. Issue #6935 slice 5 — delegates to the goal service. */
-  setGoalEnabled(
-    id: string,
-    enabled: boolean,
-    actor?: string | null,
-  ): Promise<boolean>;
+  setGoalEnabled(id: string, enabled: boolean, actor?: string | null): Promise<boolean>;
   /**
    * Issue #2223 (final slice): A2A door, cfpay signature — the edge
    * dispatcher (src/a2a) resolves the "scheduled" name to this
@@ -891,17 +888,12 @@ export interface ScheduledAgentServiceSurface {
    * audit row (issue #2426); a caller that supplies none is
    * recorded under SCHEDULED_AGENT_AUDIT_ACTOR.
    */
-  reconcileChainScheduleProjection(
-    tenantId?: string,
-    actor?: string,
-  ): Promise<ReconcileReport>;
+  reconcileChainScheduleProjection(tenantId?: string, actor?: string): Promise<ReconcileReport>;
   /**
    * Approve one synthesized record (pending → approved). The ONLY
    * transition to live; unknown ids throw; re-approving is a no-op.
    */
-  approveSynthesizedSchedule(
-    id: string,
-  ): Promise<SynthesizedSchedule>;
+  approveSynthesizedSchedule(id: string): Promise<SynthesizedSchedule>;
   /**
    * Kill one synthesized record (pending/approved → killed). Phase 6
    * (#1468): killed is terminal and the record never fires
@@ -910,9 +902,7 @@ export interface ScheduledAgentServiceSurface {
    * `listSynthesizedSchedules` and auditable. Unknown ids throw;
    * re-killing is a no-op.
    */
-  killSynthesizedSchedule(
-    id: string,
-  ): Promise<SynthesizedSchedule>;
+  killSynthesizedSchedule(id: string): Promise<SynthesizedSchedule>;
   /**
    * Issue #1517 (Lane 1): materialize ONE approved recurring record
    * as a goals-list entry. The ONLY transition from synthesized
@@ -925,9 +915,7 @@ export interface ScheduledAgentServiceSurface {
    * shard job — the goal fires later, through the governed `onCron`
    * branch, when its cron is due.
    */
-  materializeSynthesizedSchedule(
-    id: string,
-  ): Promise<ScheduledGoal>;
+  materializeSynthesizedSchedule(id: string): Promise<ScheduledGoal>;
   /**
    * Issue #1517 (Lane 1) + #1523 (Lane 2): fire ONE one-shot
    * synthesized record directly. Recurring records are refused
@@ -967,11 +955,7 @@ export interface ScheduledAgentServiceSurface {
    *    for this firing, and restores its original enabled state afterwards so
    *    that the daily recurring schedule remains disabled.
    */
-  triggerGoal(
-    id: string,
-    env?: Env,
-    actor?: string | null,
-  ): Promise<ScheduleTick>;
+  triggerGoal(id: string, env?: Env, actor?: string | null): Promise<ScheduleTick>;
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the full-shape agent
    * schedule executor deps, built on this host via the shared
@@ -1020,10 +1004,7 @@ export interface ScheduledAgentInternalSurface {
     goals: ScheduledGoal[];
     records: UnifiedScheduleRecord[];
   }>;
-  saveGoals(
-    goals: ScheduledGoal[],
-    existing?: UnifiedScheduleRecord[],
-  ): Promise<void>;
+  saveGoals(goals: ScheduledGoal[], existing?: UnifiedScheduleRecord[]): Promise<void>;
   goalService(
     agenticLoopGate?: AgentScheduleLoopSettingsResolution | null,
   ): Promise<GoalScheduleService>;
@@ -1050,9 +1031,7 @@ export interface ScheduledAgentInternalSurface {
   readSettingRaw(key: string): Promise<string | null>;
   scheduledTasksObserveContext(): ScheduledTasksObserveDeps;
   scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps;
-  executeCopilotCycleDirect(
-    args: CopilotCycleExecutionArgs,
-  ): Promise<ScheduledCallbackOutcome>;
+  executeCopilotCycleDirect(args: CopilotCycleExecutionArgs): Promise<ScheduledCallbackOutcome>;
   asyncJobsContext(): AsyncJobsDeps;
   submitAsyncJob(
     job: AsyncJobSubmission,
@@ -1136,9 +1115,7 @@ export interface ScheduledAgentInternalSurface {
     actor?: string | null,
   ): Promise<void>;
   getSynthesized(): Promise<SynthesizedSchedule[]>;
-  saveSynthesized(
-    records: SynthesizedSchedule[],
-  ): Promise<void>;
+  saveSynthesized(records: SynthesizedSchedule[]): Promise<void>;
   projectSynthesized(
     record: SynthesizedSchedule,
     transition: ChainScheduleTransition,
@@ -1148,18 +1125,14 @@ export interface ScheduledAgentInternalSurface {
     chainExecutor: (step: CompiledChainStep) => Promise<unknown>,
     project?: { chainId: string; tenantId: string; writer: string },
   ): Promise<ChainRunResult>;
-  getAgentScheduleLoopSettingsForLogin(
-    login: string,
-  ): Promise<AgentScheduleLoopSettingsResolution>;
+  getAgentScheduleLoopSettingsForLogin(login: string): Promise<AgentScheduleLoopSettingsResolution>;
   hasPendingAgenticLoopApproval(scheduleId: string): Promise<boolean>;
   withAgenticLoopTurn<T>(work: () => Promise<T>): Promise<T>;
   requestAgenticLoopContinuationApproval(
     goal: ScheduledGoal,
     active: ActiveAgenticLoop,
   ): Promise<string>;
-  runBoundedAgenticLoop(
-    goal: ScheduledGoal,
-  ): Promise<AgenticLoopRunOutcome>;
+  runBoundedAgenticLoop(goal: ScheduledGoal): Promise<AgenticLoopRunOutcome>;
   nlqPortsContext(): CopilotPortsDeps;
   nlqSchedulingPort(): NLQSchedulingPort;
   copilotStockScreenPort(): NLQStockScreenPort;
@@ -1178,8 +1151,7 @@ export interface ScheduledAgentInternalSurface {
  * keepAliveWhile) resolve through the same facade.
  */
 export interface ScheduledAgentRuntime
-  extends ScheduledAgentServiceSurface,
-    ScheduledAgentInternalSurface {
+  extends ScheduledAgentServiceSurface, ScheduledAgentInternalSurface {
   readonly host: ScheduledAgentHostPort;
   readonly state: ScheduledAgentHostState;
   schedule: ScheduledAgentHostPort["schedule"];

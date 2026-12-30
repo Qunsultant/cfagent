@@ -32,7 +32,11 @@ import {
   jobStageActionEvent,
   type JobStageActionInput,
 } from "../src/supra/supraflo/core/jobPipelineEvents";
-import type { MessageEnvelope, MessagePublisher, PublishReport } from "../src/messaging/messagingPorts";
+import type {
+  MessageEnvelope,
+  MessagePublisher,
+  PublishReport,
+} from "../src/messaging/messagingPorts";
 import {
   createJobPipelineEventsHandler,
   type JobPipelineEventsHandlerDeps,
@@ -115,7 +119,9 @@ function stageEvent(input: Partial<JobStageActionInput> = {}): MessageEnvelope {
   });
 }
 
-function handlerDeps(over: Partial<JobPipelineEventsHandlerDeps> = {}): JobPipelineEventsHandlerDeps {
+function handlerDeps(
+  over: Partial<JobPipelineEventsHandlerDeps> = {},
+): JobPipelineEventsHandlerDeps {
   return {
     routeCompletion: async () => {},
     ...over,
@@ -163,9 +169,7 @@ describe("4360-P02 the engine publishes the start the moment it happens", () => 
       byStage.set(key, [...(byStage.get(key) ?? []), envelope.type]);
     }
     for (const types of byStage.values()) {
-      expect(types.indexOf("job.stage.started")).toBeLessThan(
-        types.indexOf("job.stage.completed"),
-      );
+      expect(types.indexOf("job.stage.started")).toBeLessThan(types.indexOf("job.stage.completed"));
     }
   });
 
@@ -176,9 +180,7 @@ describe("4360-P02 the engine publishes the start the moment it happens", () => 
     expect(completed).toHaveLength(6);
     for (const envelope of completed) {
       const data = envelope.data as Record<string, unknown>;
-      const unit = units.find(
-        (u) => u.stage === data.stageId && u.unitId === data.unitId,
-      );
+      const unit = units.find((u) => u.stage === data.stageId && u.unitId === data.unitId);
       expect(unit).toBeTruthy();
       expect(data.startedAt).toBe(unit!.startedAt);
       expect(data.endedAt).toBe(unit!.endedAt);
@@ -267,7 +269,10 @@ describe("4360-P07 the host exposes the persistence seam", () => {
     const agent = readFileSync(join(here, "..", "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async recordStageEvent(");
     expect(agent).toContain("async listStageEvents(");
-    const door = readFileSync(join(here, "..", "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
+    const door = readFileSync(
+      join(here, "..", "src/supra/supraflo/core/pipelineGatewayOperations.ts"),
+      "utf8",
+    );
     expect(door).toContain("recordStageEvent(event: JobStageEventRecord)");
     expect(door).toContain("listStageEvents(runId: string)");
   });

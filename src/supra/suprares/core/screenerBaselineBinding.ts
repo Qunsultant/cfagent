@@ -4,19 +4,22 @@ import type { Schedule } from "agents";
 import type { Env } from "../../../types";
 import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
 import { resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
-import { stampScheduleProvenance, systemProvenance } from "../../../services/consolidatedScheduling";
+import {
+  stampScheduleProvenance,
+  systemProvenance,
+} from "../../../services/consolidatedScheduling";
 import { getStrategyScanBaseline } from "@supra/tik/config";
 import { STRATEGY_SCAN_BASELINE_ORIGIN } from "../../../services/unifiedScheduleManagement";
 import { buildSchedulePayload } from "../../../trading";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import {
   ensureStrategyScanSchedule as ensureStrategyScanScheduleCore,
   getStoredExecutionContext,
   repairBlankBrokerSchedules as repairBlankBrokerSchedulesCore,
   type BaselineBindingStrategy,
   type ScheduleMaintenanceDeps,
-} from "@supra/tik";
+} from "@supra/tik/callbacks";
 
 /** The screener identity a scheduled run executes as (stored per DO). */
 export type ScreenerExecutionContext = { userLogin: string; environment?: TradingMode };
@@ -44,8 +47,7 @@ export const LEGACY_SCHEDULE_MIGRATION_KEY = "screener:legacy-baseline-migration
  * source of truth; the "35 * * * *" fallback only covers a config
  * read failure, and the #7420 pin test asserts the two agree.
  */
-export const STRATEGY_SCAN_CRON =
-  getStrategyScanBaseline()?.cron ?? "35 * * * *";
+export const STRATEGY_SCAN_CRON = getStrategyScanBaseline()?.cron ?? "35 * * * *";
 
 /**
  * Issue #3121 (SupraTik phase 1, item 6) — the RPC surface the
@@ -120,10 +122,7 @@ export const screenerBaselineBindingStrategy: BaselineBindingStrategy = {
     // known fields, so the extra key is inert at fire time.
     return {
       ok: true,
-      value: stampScheduleProvenance(
-        built.value,
-        systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN),
-      ),
+      value: stampScheduleProvenance(built.value, systemProvenance(STRATEGY_SCAN_BASELINE_ORIGIN)),
     };
   },
 };
@@ -185,4 +184,4 @@ export {
   removeUnownedBaselineSchedules,
   resolveScheduledLogin,
   type ScheduleMaintenanceDeps,
-} from "@supra/tik";
+} from "@supra/tik/callbacks";

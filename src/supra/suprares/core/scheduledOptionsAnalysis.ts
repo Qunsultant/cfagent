@@ -1,39 +1,14 @@
 /** One-home extraction #7614: scheduledCallbacks -> src/supra/supratik/core/scheduledCallbackHandlers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { screenerEventsQueue } from "../../../config/screenerEventsQueue";
-import { appBaseUrl } from "../../../config/envBindings";
-import type { TradingMode } from "../../../config/modeSwitch";
 import {
   ScheduledTasksService,
   type AutonomousOptionsAnalysisOptions,
-  type AutonomousStrategyDiscoveryOptions,
 } from "../../../services/scheduledTasks";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
-import { defaultStockScreenProvider } from "../../../trading";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { ScheduleWatchdogSweepResult } from "../../supratik/core/scheduleWatchdog";
-import { resolveScheduledLogin } from "./screenerBaselineBinding";
-import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
-import { workflowStageId } from "../../supraflo/core/workflowStageSchedule";
-import { deliverGatedSlack } from "@supra/pub";
-import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "@supra/aud";
-import type { JobRunOutcome, JobRunTrigger } from "../../../data/jobRunRecordPorts";
-import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import type { EffectiveModeSource } from "../../../services/scheduledEffectiveMode";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type {
-  ScheduledCallbackBroker,
-  ScheduledCallbackOutcome,
-} from "../../supratik/core/scheduleCallbackTypes";
-import {
-  auditCallbackDenial,
-  resolveCallbackDispatch,
-} from "../../supratik/core/callbackDispatch";
-import type { ScheduledCallbacksDeps } from "../../supratik/ports/scheduledCallbackDeps";
-import { ETradeEnvironment } from "../../supraexe/core/scheduledTokenRenewal";
+import type { ScheduledCallbackOutcome, ScheduledCallbacksDeps } from "@supra/tik/callbacks";
+import { ETradeEnvironment } from "@supra/exe/scheduled";
 /**
  * Issue #8628 (Orchestrator DO exit) — the autonomousOptionsAnalysis
  * execution core, moved verbatim from OrchestratorAgent's private
@@ -98,13 +73,10 @@ export async function autonomousOptionsAnalysis(
   if (res.data?.sharded) {
     return {
       outcome: "success",
-      descriptor:
-        "sharded to the one engine; the chain job's stages carry the outcome",
+      descriptor: "sharded to the one engine; the chain job's stages carry the outcome",
     };
   }
-  const { recordOptionsOrchestratorRun } = await import(
-    "../../../services/optionsServeRecord"
-  );
+  const { recordOptionsOrchestratorRun } = await import("../../../services/optionsServeRecord");
   await recordOptionsOrchestratorRun(
     { orm: deps.getOrm() as never, storage: deps.agentCtx?.storage, env: deps.env },
     {
@@ -122,9 +94,7 @@ export async function autonomousOptionsAnalysis(
       csvKey: res.data?.csvKey ?? null,
       reportUrl: res.data?.reportUrl ?? null,
       canonicalReportId: res.data?.canonicalReportId ?? null,
-      scanRunId:
-        (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ??
-        null,
+      scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
       userLogin: userLogin || undefined,
     },
   );

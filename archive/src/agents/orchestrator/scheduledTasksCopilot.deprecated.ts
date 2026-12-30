@@ -41,10 +41,7 @@ import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { AgentContext } from "agents";
 import type { SettingsReader } from "../../data/settingsReadPorts";
 import type { DatabaseORM } from "../../orm";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../actors/thinkAdapter";
+import type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../actors/thinkAdapter";
 import type { Env } from "../../types";
 import type { ScreenerExecutionContext } from "./scheduleMaintenance";
 import { COPILOT_BROKER_ID, resolveCopilotTradingSelection } from "../copilotTradingMode";
@@ -79,7 +76,10 @@ import {
   copilotCycleLedgerOutcome,
   type CopilotNonDeclarationCause,
 } from "../../services/scheduleWatchdog";
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../supra/supratik/core/scheduleCallbackRunRecords";
+import {
+  nameLedgerWriteFailure,
+  recordScheduleCallbackRun,
+} from "../../supra/supratik/core/scheduleCallbackRunRecords";
 import type { ScheduledCallbackOutcome } from "../../supra/supratik/core/scheduleCallbackTypes";
 import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import {
@@ -226,7 +226,12 @@ async function emitCopilotNotDeclared(
   void universal;
   const storage = (
     deps.agentCtx as unknown as
-      | { storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> } }
+      | {
+          storage?: {
+            get: (key: string) => Promise<unknown>;
+            put: (key: string, value: unknown) => Promise<void>;
+          };
+        }
       | undefined
   )?.storage;
   let last: { cause: CopilotNonDeclarationCause; atMs: number } | null = null;
@@ -296,11 +301,7 @@ export interface ScheduledTasksCopilotDeps {
    * locally (direct callers and the module tests).
    */
   executeCopilotCycle?: (args: CopilotCycleExecutionArgs) => Promise<ScheduledCallbackOutcome>;
-  audit: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }
 
 /**
@@ -322,123 +323,126 @@ export async function runStockCopilotCycleCore(
   void universal;
   // #7530 DO-exit: cycle ports over D1 (AGENT_DB), fail-closed.
   if (!resolveAgentDbBinding(deps.env)) {
-    throw new BusinessError("Stock Copilot cycle execution requires the D1 AGENT_DB binding (#7530)");
+    throw new BusinessError(
+      "Stock Copilot cycle execution requires the D1 AGENT_DB binding (#7530)",
+    );
   }
   const userLogin = executionContext.userLogin;
-      // #3451: resolve the active broker + mode for this login from the
-      // panel menu's selection model. The platform is constructed under
-      // the SELECTED environment, so its own credential pair and base
-      // URL follow the mode; an unresolved selection constructs it
-      // unselected and the cycle refuses before touching it.
-      const selection = await resolveCopilotTradingSelection({
-        env: deps.env,
-        readSettingRaw: deps.readSettingRaw,
-        commercial: deps.commercial,
-      });
-      // Issue #3839: the platform follows the SELECTED broker; the catalog's
-      // copilot capability supplies the bars provider. No broker is hardcoded.
-      const selectedBroker: BrokerId =
-        selection.resolved && isCopilotBroker(selection.selection.brokerId)
-          ? selection.selection.brokerId
-          : COPILOT_BROKER_ID;
-      const copilotCapability = brokerCopilotCapability(selectedBroker);
-      const platform = TradingPlatformRegistry.getPlatform(
-        selectedBroker,
-        deps.env,
-        deps.getOrm(),
-        userLogin,
-        selection.resolved ? selection.selection.environment : undefined,
+  // #3451: resolve the active broker + mode for this login from the
+  // panel menu's selection model. The platform is constructed under
+  // the SELECTED environment, so its own credential pair and base
+  // URL follow the mode; an unresolved selection constructs it
+  // unselected and the cycle refuses before touching it.
+  const selection = await resolveCopilotTradingSelection({
+    env: deps.env,
+    readSettingRaw: deps.readSettingRaw,
+    commercial: deps.commercial,
+  });
+  // Issue #3839: the platform follows the SELECTED broker; the catalog's
+  // copilot capability supplies the bars provider. No broker is hardcoded.
+  const selectedBroker: BrokerId =
+    selection.resolved && isCopilotBroker(selection.selection.brokerId)
+      ? selection.selection.brokerId
+      : COPILOT_BROKER_ID;
+  const copilotCapability = brokerCopilotCapability(selectedBroker);
+  const platform = TradingPlatformRegistry.getPlatform(
+    selectedBroker,
+    deps.env,
+    deps.getOrm(),
+    userLogin,
+    selection.resolved ? selection.selection.environment : undefined,
+  );
+  const marketData = new MarketDataResearchService(deps.env);
+  // #3398: the user's enabled trading sessions, resolved at firing
+  // time from the same settings the status route reports — the
+  // per-login stored choice wins, the deployment env is the
+  // default, regular-only when neither speaks.
+  const enabledSessions = await resolveCopilotSessions({
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+  });
+  // Issue #3899 (RC4): the cycle runs the FULL universe — when the
+  // configured preset is NASDAQ100 the member list resolves from
+  // the stored nasdaq100 membership (weekly refresh), with the
+  // 12-symbol preset as the labelled fallback only. The resolution
+  // (source, symbol count, fallback reason) rides the cycle audit
+  // below, so every firing names the universe it actually ran.
+  const universeResolution = await resolveCopilotUniverseFull({
+    readSettingRaw: deps.readSettingRaw,
+    env: deps.env,
+    indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
+  });
+  const result = await runStockCopilotCycle({
+    env: deps.env,
+    // D1 async stores; runStockCopilotCycle (outside this set) still types sync ports.
+    positions: createStockCopilotPositionPort(resolveAgentDbBinding(deps.env)) as never,
+    // #3422: the chat-tab surface's ports over the same storage —
+    // the pause control the cycle reads at firing, and the
+    // activity log the panel reads back.
+    control: createStockCopilotControlPort(resolveAgentDbBinding(deps.env)) as never,
+    activity: createStockCopilotActivityPort(resolveAgentDbBinding(deps.env)) as never,
+    userLogin,
+    triggerSource: "scheduled_task",
+    taskId: taskCtx.taskId,
+    runId: taskCtx.occurrenceKey,
+    platform,
+    selection,
+    enabledSessions,
+    aroundTheClock: await isAroundTheClock({
+      readSettingRaw: deps.readSettingRaw,
+      env: deps.env,
+    }),
+    universe: universeResolution.symbols,
+    strategies: await resolveCopilotStrategies({
+      readSettingRaw: deps.readSettingRaw,
+      env: deps.env,
+    }),
+    executionMode: await resolveCopilotExecutionMode({
+      readSettingRaw: deps.readSettingRaw,
+      env: deps.env,
+    }),
+    memory: createStockCopilotMemoryPort(resolveAgentDbBinding(deps.env)) as never,
+    loadBars: async (symbol: string) => {
+      // The facade's provider order with explicit-unavailable failure
+      // (#923): no synthetic bars are ever substituted, so a data
+      // outage surfaces as a cycle error entry, never a trade on
+      // invented prices. The provider is the broker catalog's
+      // declared copilot bars provider (#3839).
+      const bars = await marketData.getHistoricalBars(
+        symbol,
+        "1D",
+        60,
+        copilotCapability.barsProvider,
       );
-      const marketData = new MarketDataResearchService(deps.env);
-      // #3398: the user's enabled trading sessions, resolved at firing
-      // time from the same settings the status route reports — the
-      // per-login stored choice wins, the deployment env is the
-      // default, regular-only when neither speaks.
-      const enabledSessions = await resolveCopilotSessions({
-        readSettingRaw: deps.readSettingRaw,
-        env: deps.env,
-      });
-      // Issue #3899 (RC4): the cycle runs the FULL universe — when the
-      // configured preset is NASDAQ100 the member list resolves from
-      // the stored nasdaq100 membership (weekly refresh), with the
-      // 12-symbol preset as the labelled fallback only. The resolution
-      // (source, symbol count, fallback reason) rides the cycle audit
-      // below, so every firing names the universe it actually ran.
-      const universeResolution = await resolveCopilotUniverseFull({
-        readSettingRaw: deps.readSettingRaw,
-        env: deps.env,
-        indexListStore: deps.env?.AGENT_DB ? createD1IndexListStore(deps.env.AGENT_DB) : null,
-      });
-      const result = await runStockCopilotCycle({
-        env: deps.env,
-        // D1 async stores; runStockCopilotCycle (outside this set) still types sync ports.
-        positions: createStockCopilotPositionPort(resolveAgentDbBinding(deps.env)) as never,
-        // #3422: the chat-tab surface's ports over the same storage —
-        // the pause control the cycle reads at firing, and the
-        // activity log the panel reads back.
-        control: createStockCopilotControlPort(resolveAgentDbBinding(deps.env)) as never,
-        activity: createStockCopilotActivityPort(resolveAgentDbBinding(deps.env)) as never,
-        userLogin,
-        triggerSource: "scheduled_task",
-        taskId: taskCtx.taskId,
-        runId: taskCtx.occurrenceKey,
-        platform,
-        selection,
-        enabledSessions,
-        aroundTheClock: await isAroundTheClock({
-          readSettingRaw: deps.readSettingRaw,
-          env: deps.env,
-        }),
-        universe: universeResolution.symbols,
-        strategies: await resolveCopilotStrategies({
-          readSettingRaw: deps.readSettingRaw,
-          env: deps.env,
-        }),
-        executionMode: await resolveCopilotExecutionMode({
-          readSettingRaw: deps.readSettingRaw,
-          env: deps.env,
-        }),
-        memory: createStockCopilotMemoryPort(resolveAgentDbBinding(deps.env)) as never,
-        loadBars: async (symbol: string) => {
-          // The facade's provider order with explicit-unavailable failure
-          // (#923): no synthetic bars are ever substituted, so a data
-          // outage surfaces as a cycle error entry, never a trade on
-          // invented prices. The provider is the broker catalog's
-          // declared copilot bars provider (#3839).
-          const bars = await marketData.getHistoricalBars(symbol, "1D", 60, copilotCapability.barsProvider);
-          return bars
-            .map((b) => b.close)
-            .filter((c) => Number.isFinite(c) && c > 0);
-        },
-      });
-      deps.audit("stock_copilot.cycle", "orchestrator", {
-        taskId: taskCtx.taskId,
-        userLogin,
-        // Issue #5191: the broker context this firing executed under, recorded
-        // beside the outcome so a replay/retry can be compared with what ran.
-        broker: selectedBroker,
-        mode: selection.resolved ? selection.selection.environment ?? "resolved" : "unresolved",
-        status: result.status,
-        session: result.session,
-        enabledSessions: result.enabledSessions,
-        entriesPlaced: result.entriesPlaced,
-        exitsPlaced: result.exitsPlaced,
-        rejections: result.rejections.length,
-        errors: result.errors.length,
-        // Issue #3899 (RC4): the universe this firing actually ran.
-        universeSource: universeResolution.source,
-        universeSymbols: universeResolution.symbols.length,
-        ...(universeResolution.reason
-          ? { universeFallbackReason: universeResolution.reason }
-          : {}),
-      });
-      // Issue #5085 (S6): the outcome class rides the ledger row —
-      // the descriptor names traded vs no trade so the Loop status
-      // can render the panel badge from the ledger row alone.
-      return copilotCycleLedgerOutcome(result.status, result.refusal, {
-        entriesPlaced: result.entriesPlaced,
-        exitsPlaced: result.exitsPlaced,
-      });
+      return bars.map((b) => b.close).filter((c) => Number.isFinite(c) && c > 0);
+    },
+  });
+  deps.audit("stock_copilot.cycle", "orchestrator", {
+    taskId: taskCtx.taskId,
+    userLogin,
+    // Issue #5191: the broker context this firing executed under, recorded
+    // beside the outcome so a replay/retry can be compared with what ran.
+    broker: selectedBroker,
+    mode: selection.resolved ? (selection.selection.environment ?? "resolved") : "unresolved",
+    status: result.status,
+    session: result.session,
+    enabledSessions: result.enabledSessions,
+    entriesPlaced: result.entriesPlaced,
+    exitsPlaced: result.exitsPlaced,
+    rejections: result.rejections.length,
+    errors: result.errors.length,
+    // Issue #3899 (RC4): the universe this firing actually ran.
+    universeSource: universeResolution.source,
+    universeSymbols: universeResolution.symbols.length,
+    ...(universeResolution.reason ? { universeFallbackReason: universeResolution.reason } : {}),
+  });
+  // Issue #5085 (S6): the outcome class rides the ledger row —
+  // the descriptor names traded vs no trade so the Loop status
+  // can render the panel badge from the ledger row alone.
+  return copilotCycleLedgerOutcome(result.status, result.refusal, {
+    entriesPlaced: result.entriesPlaced,
+    exitsPlaced: result.exitsPlaced,
+  });
 }
 
 /**
@@ -504,11 +508,9 @@ export async function runStockCopilotCycleForInstance(
       // Issue #5085 (S6): the shared namer replaces the inline
       // audit-only hook — same event name and payload shape (taskId
       // included), plus the coded OBS-1020 log line.
-      onRecordFailure: nameLedgerWriteFailure(
-        deps.audit,
-        "stock_copilot.ledger_write_failed",
-        { taskId: taskCtx.taskId },
-      ),
+      onRecordFailure: nameLedgerWriteFailure(deps.audit, "stock_copilot.ledger_write_failed", {
+        taskId: taskCtx.taskId,
+      }),
       // Issue #6482 — the Worker env for the kill-switch + firing-rate
       // resolution at the one choke point.
       env: deps.env,
@@ -587,18 +589,22 @@ export async function declareStockCopilotTasks(
             receivedAt: new Date().toISOString(),
           },
         );
-        await runStockCopilotCycleForInstance(execution, universal, deps, executionContext, taskCtx).catch(
-          (err: unknown) => {
-            // Issue #3788: best-effort still — a throw here would invite
-            // a retry double-fire — but no longer silent: the failure
-            // is audited with an error CODE, never a swallowed message.
-            deps.audit("stock_copilot.cycle_failed", "orchestrator", {
-              code: copilotCycleErrorCode(err),
-              taskId: taskCtx.taskId,
-              userLogin: executionContext!.userLogin,
-            });
-          },
-        );
+        await runStockCopilotCycleForInstance(
+          execution,
+          universal,
+          deps,
+          executionContext,
+          taskCtx,
+        ).catch((err: unknown) => {
+          // Issue #3788: best-effort still — a throw here would invite
+          // a retry double-fire — but no longer silent: the failure
+          // is audited with an error CODE, never a swallowed message.
+          deps.audit("stock_copilot.cycle_failed", "orchestrator", {
+            code: copilotCycleErrorCode(err),
+            taskId: taskCtx.taskId,
+            userLogin: executionContext!.userLogin,
+          });
+        });
       },
     },
   };

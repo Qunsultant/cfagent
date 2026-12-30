@@ -124,9 +124,7 @@ function walkSrc(dir: string, acc: string[] = []): string[] {
 }
 
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
 }
 
 interface ScannedFile {
@@ -134,12 +132,11 @@ interface ScannedFile {
   source: string;
 }
 
-const ALL_FILES = walkSrc(SRC_ROOT).map((full) =>
-  relative(repo, full).split(sep).join("/"),
-);
-const SCAN: ScannedFile[] = ALL_FILES.filter((rel) => rel !== LEAF_REL).map(
-  (rel) => ({ rel, source: stripComments(readFileSync(join(repo, rel), "utf8")) }),
-);
+const ALL_FILES = walkSrc(SRC_ROOT).map((full) => relative(repo, full).split(sep).join("/"));
+const SCAN: ScannedFile[] = ALL_FILES.filter((rel) => rel !== LEAF_REL).map((rel) => ({
+  rel,
+  source: stripComments(readFileSync(join(repo, rel), "utf8")),
+}));
 
 function countAll(pattern: RegExp): number {
   let total = 0;

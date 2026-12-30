@@ -137,17 +137,17 @@ describe("5739-P03 each operation reaches its engine RPC", () => {
 describe("5739-P04 control is never anonymous", () => {
   it("refuses a missing identity before the door is touched", async () => {
     const { env, calls } = recordedEnv();
-    await expect(controlPipelineJobViaGateway(env as never, undefined, JOB, "start")).rejects.toThrow(
-      /acting identity/i,
-    );
+    await expect(
+      controlPipelineJobViaGateway(env as never, undefined, JOB, "start"),
+    ).rejects.toThrow(/acting identity/i);
     expect(calls).toEqual([]);
   });
 
   it("refuses the retired synthetic identity", async () => {
     const { env, calls } = recordedEnv();
-    await expect(controlPipelineJobViaGateway(env as never, "default", JOB, "cancel")).rejects.toThrow(
-      /identity/i,
-    );
+    await expect(
+      controlPipelineJobViaGateway(env as never, "default", JOB, "cancel"),
+    ).rejects.toThrow(/identity/i);
     expect(calls).toEqual([]);
   });
 });

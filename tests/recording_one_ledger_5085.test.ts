@@ -116,8 +116,7 @@ vi.mock("ai", async (importOriginal) => {
   };
 });
 vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/marketDataResearch")>();
+  const actual = await importOriginal<typeof import("../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -129,17 +128,17 @@ vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
   };
 });
 
-import { recordScheduleCallbackRun, nameLedgerWriteFailure } from "../src/supra/supratik/core/scheduleCallbackRunRecords";
+import {
+  recordScheduleCallbackRun,
+  nameLedgerWriteFailure,
+} from "../src/supra/supratik/core/scheduleCallbackRunRecords";
 import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
 } from "../src/services/stockCopilotLedger";
 import { copilotCycleLedgerOutcome } from "../src/services/scheduleWatchdog";
 import { OBS_LEDGER_WRITE_FAILED } from "../src/observability/otelMessages";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import {
   getStockCopilotStatusViaGateway,
@@ -375,23 +374,31 @@ describe("Issue #5085 — the Loop status reads the ledger (REST route + introsp
     const req = new Request("http://localhost/api/stock-copilot/status", {
       method: "GET",
     });
-    const res = await handleStockCopilotRoutes(undefined, undefined, {
-      env: {
-        STOCK_COPILOT_PAPER_ENABLED: "1",
-        STOCK_COPILOT_AROUND_THE_CLOCK: "true",
-        // Issue #6101 — the route reads the D1 ledger.
-        AGENT_DB: d1,
-      } as any,
-      sql: sql as any,
-      getScreenerExecutionContext: async () => ({
-        userLogin: "owner",
-        environment: "TEST" as const,
-      }),
-      readSettingRaw: (key: string) =>
-        key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
-      commercial: await emptyCommercial(),
-      audit: vi.fn(),
-    }, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      {
+        env: {
+          STOCK_COPILOT_PAPER_ENABLED: "1",
+          STOCK_COPILOT_AROUND_THE_CLOCK: "true",
+          // Issue #6101 — the route reads the D1 ledger.
+          AGENT_DB: d1,
+        } as any,
+        sql: sql as any,
+        getScreenerExecutionContext: async () => ({
+          userLogin: "owner",
+          environment: "TEST" as const,
+        }),
+        readSettingRaw: (key: string) =>
+          key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
+        commercial: await emptyCommercial(),
+        audit: vi.fn(),
+      },
+      req,
+      new URL(req.url),
+      "/api/stock-copilot/status",
+      "session-1",
+    );
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -651,7 +658,11 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
 
   it("a failing store wired through the namer names the failure and never breaks the callback", async () => {
     const audit = vi.fn();
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     await expect(
       recordScheduleCallbackRun(
         "autonomousMarketScreen",
@@ -670,7 +681,11 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
 
   it("the audit option applies the shared namer by default (no explicit hook)", async () => {
     const audit = vi.fn();
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     await expect(
       recordScheduleCallbackRun(
         "autonomousMarketScreen",
@@ -689,7 +704,11 @@ describe("Issue #5085 — a failed ledger write is named through one shared name
 
   it("a site with no hook and no audit still logs coded OBS-1020 (the floor)", async () => {
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const sql = { exec: () => { throw new Error("DO SQLite unavailable"); } };
+    const sql = {
+      exec: () => {
+        throw new Error("DO SQLite unavailable");
+      },
+    };
     await expect(
       recordScheduleCallbackRun(
         "autonomousMarketScreen",
@@ -724,9 +743,8 @@ describe("Issue #5085 — every job/run writes through the one entry", () => {
   it("agent-schedule action rows land in the one ledger via the DO deps", async () => {
     const sql = new SqliteTestStorage();
     const { d1, store } = ledgerD1();
-    const { createAgentScheduleExecutorDepsForDo } = await import(
-      "../src/services/agentScheduleCapability"
-    );
+    const { createAgentScheduleExecutorDepsForDo } =
+      await import("../src/services/agentScheduleCapability");
     const deps = createAgentScheduleExecutorDepsForDo(
       // Issue #6101 — the deps' recordLedger writes the D1 ledger.
       { AGENT_DB: d1 } as any,

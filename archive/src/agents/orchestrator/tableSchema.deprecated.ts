@@ -12,7 +12,11 @@
  * load-bearing (retention indexes need mas_messages/mas_events first).
  */
 import { resolveAgentDbBinding } from "../../data/d1RetentionAdapters";
-import { ensureSharedTable, ensurePromotionsIndex, ensureTransactionTenantColumn } from "../../orm/schema";
+import {
+  ensureSharedTable,
+  ensurePromotionsIndex,
+  ensureTransactionTenantColumn,
+} from "../../orm/schema";
 import { ensureAsyncJobTables } from "../../supra/supraflo/index";
 import { createD1RunRegistryPorts } from "../../data/createRunRegistryPorts";
 import type { Env } from "../../types";

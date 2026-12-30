@@ -26,8 +26,7 @@ import type { StockCopilotDoorDeps } from "../src/supra/suprares/doors/stockCopi
 
 describe("Issue #5056 — self-RSI mode gate", () => {
   it("states the §7 pipeline as specified-only, with what is missing", () => {
-    const capability =
-      STOCK_COPILOT_RSI_CAPABILITIES[SELF_RSI_PIPELINE_CAPABILITY];
+    const capability = STOCK_COPILOT_RSI_CAPABILITIES[SELF_RSI_PIPELINE_CAPABILITY];
     expect(capability).toBeDefined();
     expect(capability.status).toBe("specified_only");
     expect(capability.missing?.join(" ")).toContain("synthesizeStrategy");
@@ -37,8 +36,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
 
   it("gates a stored `self` request to governed, with the notice", async () => {
     const state = await resolveStockCopilotRsiModeState({
-      readSettingRaw: (key) =>
-        key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null,
+      readSettingRaw: (key) => (key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null),
     });
     expect(state.requested).toBe("self");
     expect(state.effective).toBe("governed");
@@ -48,8 +46,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
     // The legacy accessor reports the mode in effect, never the request.
     expect(
       await resolveStockCopilotRsiMode({
-        readSettingRaw: (key) =>
-          key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null,
+        readSettingRaw: (key) => (key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null),
       }),
     ).toBe("governed");
   });
@@ -80,8 +77,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
       user: { login: "trader_gate", email: "trader@example.com" },
       readSettingRaw: (key: string) => settings.get(key) ?? null,
       writeSetting: (key: string, value: string) => settings.set(key, value),
-      audit: (event: string, _actor: string, detail: unknown) =>
-        audits.push({ event, detail }),
+      audit: (event: string, _actor: string, detail: unknown) => audits.push({ event, detail }),
       env: {} as any,
       sql: { exec: () => [] } as any,
     } as unknown as StockCopilotDoorDeps;
@@ -95,9 +91,7 @@ describe("Issue #5056 — self-RSI mode gate", () => {
     expect(result.rsiModeNotice).toBe(selfRsiModeNotice());
     // The switch did not move: no `self` was persisted.
     expect(settings.get(COPILOT_RSI_MODE_SETTING_KEY)).toBeUndefined();
-    expect(
-      audits.some((a) => a.event === "stock_copilot.control_rsi_mode_rejected"),
-    ).toBe(true);
+    expect(audits.some((a) => a.event === "stock_copilot.control_rsi_mode_rejected")).toBe(true);
   });
 
   it("still persists an explicit governed selection", async () => {

@@ -1,57 +1,14 @@
 /** One-home extraction #7614: scheduledTasksCopilot -> src/supra/suprares/core/stockCopilotCycle (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { DEFAULT_STOCK_COPILOT_SCHEDULE } from "../../../services/stockCopilotCadence";
+import { type CopilotNonDeclarationCause } from "../../../services/scheduleWatchdog";
+import type { ScheduledCallbackOutcome } from "@supra/tik/callbacks";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { AgentContext } from "agents";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
 import type { DatabaseORM } from "../../../orm";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../../actors/thinkAdapter";
 import type { Env } from "../../../types";
 import type { ScreenerExecutionContext } from "./screenerBaselineBinding";
-import { COPILOT_BROKER_ID, resolveCopilotTradingSelection } from "../../../agents/copilotTradingMode";
-import { brokerCopilotCapability, isCopilotBroker, type BrokerId } from "../../../trading";
 import type { CommercialStore } from "../../../data/commercialPorts";
-import {
-  createStockCopilotActivityPort,
-  createStockCopilotControlPort,
-  createStockCopilotMemoryPort,
-  createStockCopilotPositionPort,
-} from "../../../data/createStockCopilotStorePorts";
-import { MarketDataResearchService } from "../../../services/marketDataResearch";
-import {
-  copilotUniverseFromEnv,
-  isStockCopilotPaperEnabled,
-  runStockCopilotCycle,
-} from "../../../services/stockCopilot";
-import { isAroundTheClock, resolveCopilotSessions } from "../../../services/stockCopilotSessions";
-import {
-  DEFAULT_STOCK_COPILOT_SCHEDULE,
-  resolveCopilotCadence,
-} from "../../../services/stockCopilotCadence";
-import { resolveCopilotExecutionMode } from "../../../services/stockCopilotExecutionMode";
-import {
-  resolveCopilotUniverseFull,
-  resolveCopilotStrategies,
-} from "../../../services/stockCopilotConfiguration";
-import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
-import {
-  classifyCopilotNonDeclaration,
-  copilotCycleErrorCode,
-  copilotCycleLedgerOutcome,
-  type CopilotNonDeclarationCause,
-} from "../../../services/scheduleWatchdog";
-import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../supratik/core/scheduleCallbackRunRecords";
-import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
-import { createD1UnifiedSchedulePorts } from "@supra/tik";
-import {
-  filterUndeclaredTasks,
-  seedDeclaredTaskRecords,
-} from "../../../services/unifiedScheduleManagement";
-import { TradingPlatformRegistry } from "../../../trading";
-import type { UniversalEnvContext } from "../../../config/environment";
-import { ScheduledTasksCopilotDeps } from "./stockCopilotCyclePart2";
 /** The one code-declared task this slice arms. */
 export const STOCK_COPILOT_TASK_ID = "stock-copilot-paper-cycle";
 
@@ -192,7 +149,12 @@ export async function emitCopilotNotDeclared(
   void universal;
   const storage = (
     deps.agentCtx as unknown as
-      | { storage?: { get: (key: string) => Promise<unknown>; put: (key: string, value: unknown) => Promise<void> } }
+      | {
+          storage?: {
+            get: (key: string) => Promise<unknown>;
+            put: (key: string, value: unknown) => Promise<void>;
+          };
+        }
       | undefined
   )?.storage;
   let last: { cause: CopilotNonDeclarationCause; atMs: number } | null = null;
@@ -234,4 +196,33 @@ export interface CopilotCycleExecutionArgs {
 /** Issue #3121 (SupraTik phase 1, item 4) — the typed RPC stub for the orchestrator's copilot-cycle execution entry point (`executeCopilotCycle`). */
 export interface CopilotExecutionStub {
   executeCopilotCycle(args: CopilotCycleExecutionArgs): Promise<ScheduledCallbackOutcome>;
+}
+
+/**
+ * Ports the copilot declaration receives from the class. Storage, ORM
+ * and audit ownership stay in OrchestratorAgent; these are bound
+ * views of the class's own members.
+ */
+export interface ScheduledTasksCopilotDeps {
+  env: Env;
+  agentCtx: AgentContext;
+  getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
+  getOrm: () => DatabaseORM | undefined;
+  /** The instance's settings reader (#3451: the stored trade
+   *  environment the mode selection reads, #2482/#3382). */
+  readSettingRaw: SettingsReader;
+  /** #3451 composition seam for the broker-selection read: when
+   *  omitted, the resolver composes the commercial store from env;
+   *  tests inject the store directly. */
+  commercial?: CommercialStore | null;
+  /**
+   * Issue #3121 (SupraTik phase 1, item 4) — dispatch seam: when
+   * present, the cycle execution runs through this port instead of
+   * locally — ScheduledAgent's handler supplies the RPC to the
+   * orchestrator's `executeCopilotCycle` entry point, where the
+   * cycle state lives. When absent, the wrapper runs the core
+   * locally (direct callers and the module tests).
+   */
+  executeCopilotCycle?: (args: CopilotCycleExecutionArgs) => Promise<ScheduledCallbackOutcome>;
+  audit: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }

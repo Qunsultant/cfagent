@@ -29,10 +29,7 @@ import {
   type JobScheduleHost,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
-import {
-  createFeedStepRegistry,
-  ensureFeedPipelineJobs,
-} from "@supra/tap";
+import { createFeedStepRegistry, ensureFeedPipelineJobs } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import {
   ENRICH_PIPELINE_CATALOG,
@@ -40,9 +37,7 @@ import {
   ensureEnrichPipelineJobs,
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
-import {
-  configureFeedJobScheduleViaGateway,
-} from "../src/supra/supraflo/core/pipelineGatewayOperations";
+import { configureFeedJobScheduleViaGateway } from "../src/supra/supraflo/core/pipelineGatewayOperations";
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 import type { Env } from "../src/types";
 
@@ -100,7 +95,9 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
     expect(v1.config.schedule).toEqual({ enabled: true, interval: "every 43200 minutes" });
 
     // The operator configures a 15-minute cadence through the engine.
-    await control.configureJob(JOB, { root: { schedule: { enabled: true, interval: "every 15 minutes" } } });
+    await control.configureJob(JOB, {
+      root: { schedule: { enabled: true, interval: "every 15 minutes" } },
+    });
     const v2 = await storedDefinition(stores, JOB);
     expect(v2.config.schedule.interval).toBe("every 15 minutes");
 
@@ -119,7 +116,9 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
     const stores = createInMemoryJobPipelineStores();
     const control = makeControl(stores);
     await ensureFeedPipelineJobs(control, stores, {});
-    await control.configureJob(JOB, { root: { schedule: { enabled: false, interval: "every 15 minutes" } } });
+    await control.configureJob(JOB, {
+      root: { schedule: { enabled: false, interval: "every 15 minutes" } },
+    });
     const builtName = (await storedDefinition(stores, JOB)).name;
     const planted = await plantStaleName(stores, JOB);
     await ensureFeedPipelineJobs(control, stores, {});
@@ -181,7 +180,9 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
     // Configure 25 minutes, then run an ensure cycle whose env builds
     // 15 (ENV15) — without preservation the ensure would revert the
     // stored schedule to the env's 15 and registration would fire 15.
-    await control.configureJob(JOB, { root: { schedule: { enabled: true, interval: "every 25 minutes" } } });
+    await control.configureJob(JOB, {
+      root: { schedule: { enabled: true, interval: "every 25 minutes" } },
+    });
     await ensureFeedPipelineJobs(control, stores, ENV15);
     const specs: Array<{ jobId: string; interval?: string; cron?: string }> = [];
     const host: JobScheduleHost = {
@@ -198,7 +199,10 @@ describe("ensure preserves the stored schedule (#3530 scheduling-config)", () =>
 });
 
 describe("configureFeedJobScheduleViaGateway (#3530 scheduling-config)", () => {
-  function fakeDoorEnv(control: JobPipelineControl, stores: ReturnType<typeof createInMemoryJobPipelineStores>) {
+  function fakeDoorEnv(
+    control: JobPipelineControl,
+    stores: ReturnType<typeof createInMemoryJobPipelineStores>,
+  ) {
     // #6796 pin update (§7): the door is the Worker-side
     // dispatcher now — the test injects its in-memory control
     // through the PIPELINE_DISPATCHER_SEAMS env seam instead of
@@ -225,7 +229,9 @@ describe("configureFeedJobScheduleViaGateway (#3530 scheduling-config)", () => {
     expect(stored.config.schedule.interval).toBe("every 20 minutes");
 
     // A disable patch keeps the stored interval (merge, not replace).
-    const disabled = await configureFeedJobScheduleViaGateway(env, "octocat", "yahoo", { enabled: false });
+    const disabled = await configureFeedJobScheduleViaGateway(env, "octocat", "yahoo", {
+      enabled: false,
+    });
     expect(disabled.schedule).toEqual({ enabled: false, interval: "every 20 minutes", cron: null });
   });
 

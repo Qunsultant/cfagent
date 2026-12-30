@@ -48,7 +48,12 @@ export type ScheduledAgentScheduleStub = Pick<
  * NLQ ports context; only these four members are read.
  */
 export interface NlqSchedulingPortDeps {
-  schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
+  schedule: (
+    when: Date | number | string,
+    callback: string,
+    payload?: unknown,
+    options?: ScheduleOptions,
+  ) => Promise<unknown>;
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
   listSchedules: () => Promise<unknown[]>;

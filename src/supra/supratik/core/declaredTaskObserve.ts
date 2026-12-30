@@ -15,10 +15,7 @@ import {
   filterUndeclaredTasks,
   seedDeclaredTaskRecords,
 } from "../../../services/unifiedScheduleManagement";
-import type {
-  ThinkScheduledTaskContext,
-  ThinkScheduledTasks,
-} from "../../../actors/thinkAdapter";
+import type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../../actors/thinkAdapter";
 
 /** One recorded firing of a declared observe task. */
 export interface DeclaredTaskObserveOccurrence {
@@ -55,8 +52,7 @@ export async function recordDeclaredTaskObserveOccurrence(
   const storage = agentCtx?.storage;
   if (storage && typeof storage.get === "function" && typeof storage.put === "function") {
     try {
-      const existing =
-        (await storage.get<DeclaredTaskObserveOccurrence[]>(ledgerKey)) ?? [];
+      const existing = (await storage.get<DeclaredTaskObserveOccurrence[]>(ledgerKey)) ?? [];
       await storage.put(ledgerKey, [occurrence, ...existing].slice(0, ledgerCap));
     } catch {
       // Ledger write failed: the caller's audit record is the

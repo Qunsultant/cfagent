@@ -1,22 +1,16 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
-import { createMAS, type MASOptions } from "../../../agents/mas";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { Env } from "../../../types";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
-import {
-  authorizeScheduleChannel,
-  type ScheduleChannelRefusalCode,
-} from "../../../features/scheduleChannelFlags";
-import {
-  type AgentScheduleActionRequest,
-  type AgentScheduleActionResult,
-  type AgentSchedulePrincipal,
-  type AgentSdkTiming,
-} from "../../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { authorizeScheduleChannel } from "../../../features/scheduleChannelFlags";
+import { type AgentScheduleActionRequest } from "../../../services/agentScheduleCapability";
+import { resolveIaaaTenant } from "@supra/sec";
 import { A2AOperation, A2ADeps, A2AInputError } from "./a2aDispatchPart1";
-import { A2AFeatureDisabledError, stringArg, scheduleTimingArg, scheduleTimingArgOptional } from "./a2aDispatchPart2";
+import {
+  A2AFeatureDisabledError,
+  stringArg,
+  scheduleTimingArg,
+  scheduleTimingArgOptional,
+} from "./a2aDispatchPart2";
 /**
  * Issue #3122 — one schedule.* operation through the agent schedule
  * capability. The capability owns PDP, classification, the approval
@@ -151,16 +145,40 @@ export async function executeScheduleOperation(
       };
       break;
     case "schedule.pause":
-      request = { action: "pause", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "pause",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.resume":
-      request = { action: "resume", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "resume",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.trigger":
-      request = { action: "trigger", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "trigger",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     case "schedule.delete":
-      request = { action: "delete", kind: kindArg, principal, tenantId, scheduleId: scheduleId(operation) };
+      request = {
+        action: "delete",
+        kind: kindArg,
+        principal,
+        tenantId,
+        scheduleId: scheduleId(operation),
+      };
       break;
     default:
       throw new A2AInputError(`Unknown schedule operation: "${operation}".`);

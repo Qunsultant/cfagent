@@ -18,8 +18,7 @@ const NEW_HOME = "src/supra/suprares/doors/stockCopilotDoor.ts";
 const MCP_HOME = "src/supra/suprares/doors/stockCopilotMcpTools.ts";
 const SCHEMAS_HOME = "src/supra/suprares/core/stockCopilotSchemas.ts";
 const OLD_HOME = "src/agents/orchestrator/meshStockCopilotDoor.ts";
-const ARCHIVED =
-  "archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts";
+const ARCHIVED = "archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

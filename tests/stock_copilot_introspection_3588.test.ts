@@ -3,12 +3,8 @@ import {
   buildPipelineStageCatalog,
   introspectStockCopilot,
 } from "../src/services/stockCopilotIntrospection";
-import {
-  introspectStockCopilotViaGateway,
-} from "../src/supra/suprares/doors/stockCopilotDoor";
-import {
-  StockCopilotIntrospectCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+import { introspectStockCopilotViaGateway } from "../src/supra/suprares/doors/stockCopilotDoor";
+import { StockCopilotIntrospectCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import {
   handleStockCopilotRoutes,
   type StockCopilotRouteDeps,
@@ -197,7 +193,9 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
     const sql = createInMemorySql();
     await expect(
       introspectStockCopilotViaGateway(
-        undefined, undefined, {
+        undefined,
+        undefined,
+        {
           env: {} as any,
           sql,
           readSettingRaw: () => null,
@@ -215,7 +213,9 @@ describe("Issue #3588 — Mesh Door Introspection", () => {
     };
 
     const result = await introspectStockCopilotViaGateway(
-      undefined, undefined, {
+      undefined,
+      undefined,
+      {
         env: { AGENT_DB: undefined, STOCK_COPILOT_PAPER_ENABLED: "true" } as any,
         sql,
         readSettingRaw: () => null,
@@ -267,7 +267,15 @@ describe("Issue #3588 — REST Route GET /stock-copilot/introspect", () => {
 
     const req = new Request("http://localhost/stock-copilot/introspect", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      url.pathname,
+      "session-1",
+    );
     expect(res).toBeDefined();
     expect(res!.status).toBe(401);
   });
@@ -283,7 +291,15 @@ describe("Issue #3588 — REST Route GET /stock-copilot/introspect", () => {
 
     const req = new Request("http://localhost/stock-copilot/introspect", { method: "GET" });
     const url = new URL(req.url);
-    const res = await handleStockCopilotRoutes(undefined, undefined, ctx, req, url, url.pathname, "session-1");
+    const res = await handleStockCopilotRoutes(
+      undefined,
+      undefined,
+      ctx,
+      req,
+      url,
+      url.pathname,
+      "session-1",
+    );
     expect(res).toBeDefined();
     expect(res!.status).toBe(200);
     const data = await res!.json();

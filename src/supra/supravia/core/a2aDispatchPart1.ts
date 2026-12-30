@@ -2,19 +2,12 @@
 import { createMAS, type MASOptions } from "../../../agents/mas";
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { Env } from "../../../types";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import type { FeatureFlagPort } from "../../../features/featureFlagPorts";
-import {
-  authorizeScheduleChannel,
-  type ScheduleChannelRefusalCode,
-} from "../../../features/scheduleChannelFlags";
 import {
   type AgentScheduleActionRequest,
   type AgentScheduleActionResult,
   type AgentSchedulePrincipal,
-  type AgentSdkTiming,
 } from "../../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /**
  * The operations this dispatch serves. This constant is the

@@ -1,24 +1,11 @@
 /** One-home extraction #7614: chatTurnHelpers -> src/supra/supravia/core/chatTurnHelpers (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { resolveAgentDbBinding } from "../../../data/d1RetentionAdapters";
-import type { ToolSet } from "ai";
-import type { DatabaseORM } from "../../../orm";
-import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../../types";
-import type {
-  AgentScheduleActionRequest,
-  AgentScheduleActionResult,
-} from "../../../services/agentScheduleCapability";
 import { createOrmPorts } from "../../../data/createOrmPorts";
 import { VectorMemory, vectorMemoryForEnv } from "../../../memory/vector-memory";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { McpSystemFacade } from "../../../patterns/facade";
-import { createAgentMcpTools } from "../../../agents/mcpAdapter";
-import { createPlatformCatalogTurnTools } from "../../../services/platformTurnTools";
-import type { IMcpToolCommand } from "../../../patterns/interfaces";
 import { extractMessageText } from "./messageText";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
-import { structuredLog, ChatTurnHelpersDeps, createTurnTools, isStockCopilotIntent } from "./chatTurnHelpersPart1";
+import type { ExecutionContext } from "@supra/sec";
+import { structuredLog, ChatTurnHelpersDeps, isStockCopilotIntent } from "./chatTurnHelpersPart1";
 /**
  * Issue #686: derive the turn inputs for a turn Think drives
  * itself (the WebSocket chat protocol, saveMessages admissions) —

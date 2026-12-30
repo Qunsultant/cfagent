@@ -1,55 +1,21 @@
 /** One-home extraction #7614: nlqPorts -> src/supra/supravia/core/copilotPorts (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { ScheduleOptions } from "agents";
-import { paymentWorkflowBinding } from "../../../config/envBindings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
-import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { Env, StockScreenerFilter } from "../../../types";
-import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../../../agents/nlq";
-import type { ScreenerRunRequest } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "@supra/pub/delivery";
-import { buildParentScreenCommand } from "../../../workflows/screenExecutionBroker";
-import { shardsForUniverse } from "../../../trading/universes";
-import { createWorkflowPorts } from "../../supraflo/adapters/createWorkflowPorts";
-import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
+import type { StockScreenerFilter } from "../../../types";
+import type { NLQStockScreenRunResult } from "../../../agents/queryPorts";
 import {
+  createWorkflowPorts,
   assertWorkflowJobCommand,
   WorkflowError,
-  workflowStatusUrl,
-  type WorkflowCollation,
-  type WorkflowJobCommand,
   type WorkflowPort,
-} from "../../supraflo/ports/workflowPorts";
+} from "@supra/flo/gateway-operations";
 import { readJobHistory } from "../../../data/createShardJobPorts";
 import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
-import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
-import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
-import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
-import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
-import { childContextOfTraceparent } from "../../../observability/meshTrace";
-import {
-  listScheduledReports,
-  resolveCanonicalReportBody,
-  type ScheduledReportHit,
-} from "../../../services/scheduledReports";
 import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaGateway } from "../../supraflo/core/pipelineGatewayOperations";
-import { submitPaidScreen, type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supraflo/ports/paymentWorkflowSubmission";
 import {
   createPriceCatalogueAdapter,
   ensurePriceCatalogueSchema,
 } from "../../../data/createPriceCataloguePorts";
-import { createCommercialAdapter, ensureCommercialSchema } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import { structuredLog, CopilotPortsDeps } from "./copilotPortsPart1";
 import { buildChatScreenCommand, recordChatScreenStartHop } from "./copilotPortsPart3";
 import { collationFromRows } from "./copilotPortsPart7";
@@ -195,16 +161,6 @@ export async function runChatScreenViaWorkflow(
 /* nor re-interprets it.                                               */
 /* ------------------------------------------------------------------ */
 
-/**
- * The budget-guard operation a chat screen is charged
- * against. It is on PaymentsAgent's GUARD_ALLOWLIST, so the
- * guard evaluates the NLQ surface's spend limits. The amount
- * is the stored catalogue price for the stock family, in
- * cents; spend attribution is the door's (the orchestrator
- * agentic-spend bucket), the acting login its requester.
- */
-export const CHAT_PAID_BUDGET_OPERATION = "nlq.execute";
-
 /** The monetization flag read for the paid branch (the routes' composition). */
 export async function chatMonetizationOn(
   // #6983: the composed pair leads every handler signature (see nlqSchedulingPort).
@@ -216,12 +172,4 @@ export async function chatMonetizationOn(
   void universal;
   if (deps.monetizationOn) return deps.monetizationOn();
   return createFeatureFlagPort(deps.env).isEnabled("monetization");
-}
-
-/** Production price source: the operator price catalogue (schema ensured, as the routes ensure). */
-export async function defaultPaidScreenPriceUSD(env: CopilotPortsDeps["env"]): Promise<number | null> {
-  const adapter = createPriceCatalogueAdapter(env as { AGENT_DB?: unknown });
-  if (!adapter) return null;
-  await ensurePriceCatalogueSchema(adapter.db);
-  return adapter.getPrice("stock");
 }

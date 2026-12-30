@@ -1,57 +1,19 @@
 /** One-home extraction #7614: nlqPorts -> src/supra/supravia/core/copilotPorts (Facade/Adapter/Strategy seams preserved, deps injected). */
-import type { ScheduleOptions } from "agents";
-import { paymentWorkflowBinding } from "../../../config/envBindings";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
-import type { Env, StockScreenerFilter } from "../../../types";
-import type { NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../../../agents/nlq";
-import type { ScreenerRunRequest } from "../../suprares/ports/screenerPorts";
-import type { ScreenerDoors } from "../../suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "@supra/pub/delivery";
+import type { StockScreenerFilter } from "../../../types";
 import { buildParentScreenCommand } from "../../../workflows/screenExecutionBroker";
 import { shardsForUniverse } from "../../../trading/universes";
-import { createWorkflowPorts } from "../../supraflo/adapters/createWorkflowPorts";
 import { workflowTenantId } from "../../../workflows/screenerWorkflowRoutes";
-import {
-  assertWorkflowJobCommand,
-  WorkflowError,
-  workflowStatusUrl,
-  type WorkflowCollation,
-  type WorkflowJobCommand,
-  type WorkflowPort,
-} from "../../supraflo/ports/workflowPorts";
-import { readJobHistory } from "../../../data/createShardJobPorts";
-import { resolveChatAwaitDeadlineMs, resolveChatAwaitPollMs } from "../config/chatAwaitBudget";
+import { type WorkflowJobCommand } from "@supra/flo/gateway-operations";
 import { resolvePollingConfigFromEnv } from "../../../client/pollingConfig";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import type { ShardJobRow } from "../../../data/shardJobPorts";
 import { meshTraceStoreForEnv } from "../../../data/createMeshTracePorts";
 import { resolveScreenProviderForRun } from "../../../services/tenantProviders";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
-import {
-  listScheduledReports,
-  resolveCanonicalReportBody,
-  type ScheduledReportHit,
-} from "../../../services/scheduledReports";
-import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
-import { checkPaymentBudgetViaGateway } from "../../supraflo/core/pipelineGatewayOperations";
-import { submitPaidScreen, type PaidScreenStorePorts } from "../../../services/paidScreenSubmission";
-import { paymentWorkflowInstanceId, type PaymentWorkflowBinding } from "../../supraflo/ports/paymentWorkflowSubmission";
-import {
-  createPriceCatalogueAdapter,
-  ensurePriceCatalogueSchema,
-} from "../../../data/createPriceCataloguePorts";
-import { createCommercialAdapter, ensureCommercialSchema } from "../../../data/createCommercialPorts";
-import {
-  createSubscriptionAdapter,
-  ensureSubscriptionSchema,
-} from "../../../data/createSubscriptionPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import { CopilotPortsDeps } from "./copilotPortsPart1";
-import { ChatScreenCommandParts } from "./copilotPortsPart2";
+import type { ChatScreenCommandParts } from "./copilotPortsPart1";
 /**
  * Build the parent JobPipelineWorkflow command for one
  * chat screen. Extracted unchanged from the S8 path (#2369)

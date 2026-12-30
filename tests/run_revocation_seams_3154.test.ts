@@ -49,8 +49,14 @@ class FakeSql {
     const table = tableMatch?.[1] ?? "";
     if (/^DELETE FROM/i.test(q)) return wrap([]);
     if (/^INSERT INTO/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Row = {};
       let ai = 0;
       cols.forEach((col, i) => {
@@ -97,18 +103,22 @@ class FakeSql {
           rows = rows.filter((r) => r[m[1]] === val);
         }
       }
-      if (/ORDER BY created_at DESC/i.test(q)) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-      if (/ORDER BY created_at ASC/i.test(q)) rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      if (/ORDER BY created_at DESC/i.test(q))
+        rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (/ORDER BY created_at ASC/i.test(q))
+        rows.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       const limitMatch = q.match(/LIMIT (\?|\d+)/i);
       if (limitMatch) {
         const n = limitMatch[1] === "?" ? Number(args[ai++]) : Number(limitMatch[1]);
         if (Number.isFinite(n)) rows = rows.slice(0, n);
       }
-      return wrap(rows.map((row) => {
-        const out: Row = {};
-        for (const col of cols) out[col] = row[col] ?? null;
-        return out;
-      }));
+      return wrap(
+        rows.map((row) => {
+          const out: Row = {};
+          for (const col of cols) out[col] = row[col] ?? null;
+          return out;
+        }),
+      );
     }
     throw new Error(`FakeSql: unsupported: ${q.slice(0, 90)}`);
   }
@@ -148,7 +158,11 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
     let removed = 0;
     const sql = new FakeSql();
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
+      env: {
+        SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+        SCREENER_EMAIL_TO: "ops@example.com",
+        AGENT_DB: asyncJobTestDb(sql),
+      },
       waitUntilStable: async () => true,
       getScreenerExecutionContext: async () => undefined,
       audit: (type: string, _agent: string, payload: Record<string, unknown>) => {
@@ -156,8 +170,12 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
       },
       serviceMembershipStore: storeFor([revokedMembership()]),
       resolveOwnerInternalUserId: async () => "v1:abc",
-      removeUnownedBaselineSchedules: async () => { removed++; },
-      getOrm: () => { throw new Error("service must not run on a denied dispatch"); },
+      removeUnownedBaselineSchedules: async () => {
+        removed++;
+      },
+      getOrm: () => {
+        throw new Error("service must not run on a denied dispatch");
+      },
       sessionKey: () => "owner",
     } as unknown as ScheduledCallbacksDeps;
 
@@ -182,8 +200,12 @@ describe("scheduled-callback dispatch seam (#3154)", () => {
       },
       serviceMembershipStore: storeFor([expiredMembership()]),
       resolveOwnerInternalUserId: async () => "v1:abc",
-      removeUnownedBaselineSchedules: async () => { removed++; },
-      getOrm: () => { throw new Error("service must not run on a denied dispatch"); },
+      removeUnownedBaselineSchedules: async () => {
+        removed++;
+      },
+      getOrm: () => {
+        throw new Error("service must not run on a denied dispatch");
+      },
       sessionKey: () => "owner",
     } as unknown as ScheduledCallbacksDeps;
 
@@ -205,7 +227,11 @@ describe("async-job execution seam (#3154)", () => {
     const storage = sql as unknown as AsyncJobsDeps["agentCtx"]["storage"]["sql"];
     const routeRequest = vi.fn(async () => new Response("{}", { status: 200 }));
     const ctx = {
-      env: { SLACK_WEBHOOK_URL: "https://hooks.slack.com/x", SCREENER_EMAIL_TO: "ops@example.com", AGENT_DB: asyncJobTestDb(sql) },
+      env: {
+        SLACK_WEBHOOK_URL: "https://hooks.slack.com/x",
+        SCREENER_EMAIL_TO: "ops@example.com",
+        AGENT_DB: asyncJobTestDb(sql),
+      },
       agentCtx: { storage: { sql: storage } },
       ensureTables: () => storage,
       sessionKey: () => "owner",
@@ -215,10 +241,20 @@ describe("async-job execution seam (#3154)", () => {
       },
       getOrm: () => ({ events: { create: () => ({}) } }),
       routeRequest,
-      nlqSchedulingPort: () => { throw new Error("unused"); },
-      copilotStockScreenPort: () => { throw new Error("unused"); },
-      followupReportPort: () => ({ getStockPdf: async () => null, getOptionsPdf: async () => null }),
-      followupDeliveryPort: () => ({ deliver: async () => ({ ok: true }), notify: async () => ({ ok: true }) }),
+      nlqSchedulingPort: () => {
+        throw new Error("unused");
+      },
+      copilotStockScreenPort: () => {
+        throw new Error("unused");
+      },
+      followupReportPort: () => ({
+        getStockPdf: async () => null,
+        getOptionsPdf: async () => null,
+      }),
+      followupDeliveryPort: () => ({
+        deliver: async () => ({ ok: true }),
+        notify: async () => ({ ok: true }),
+      }),
       ...overrides,
     } as unknown as AsyncJobsDeps;
     return { ctx, audits, routeRequest };

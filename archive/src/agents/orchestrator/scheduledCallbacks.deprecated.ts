@@ -1207,13 +1207,10 @@ export async function autonomousOptionsAnalysis(
   if (res.data?.sharded) {
     return {
       outcome: "success",
-      descriptor:
-        "sharded to the one engine; the chain job's stages carry the outcome",
+      descriptor: "sharded to the one engine; the chain job's stages carry the outcome",
     };
   }
-  const { recordOptionsOrchestratorRun } = await import(
-    "../../services/optionsServeRecord"
-  );
+  const { recordOptionsOrchestratorRun } = await import("../../services/optionsServeRecord");
   await recordOptionsOrchestratorRun(
     { orm: deps.getOrm() as never, storage: deps.agentCtx?.storage, env: deps.env },
     {
@@ -1231,9 +1228,7 @@ export async function autonomousOptionsAnalysis(
       csvKey: res.data?.csvKey ?? null,
       reportUrl: res.data?.reportUrl ?? null,
       canonicalReportId: res.data?.canonicalReportId ?? null,
-      scanRunId:
-        (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ??
-        null,
+      scanRunId: (res.data as unknown as { scanRunId?: string } | undefined)?.scanRunId ?? null,
       userLogin: userLogin || undefined,
     },
   );

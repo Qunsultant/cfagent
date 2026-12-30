@@ -476,8 +476,7 @@ const ORCH = "agents/orchestrator.ts";
 const BUDGET_LINES = 4198;
 const BUDGET_BYTES = 194_600;
 
-const count = (haystack: string, needle: string) =>
-  haystack.split(needle).length - 1;
+const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
 const DELEGATED_METHODS = [
   // scheduleMaintenance
@@ -538,8 +537,7 @@ const DELEGATED_METHODS = [
 describe("orchestrator class inventory (#992 standing gate)", () => {
   it("keeps orchestrator.ts within the post-refactor size budget", () => {
     const text = src(ORCH);
-    const lineCount =
-      text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+    const lineCount = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
     expect(lineCount).toBeLessThanOrEqual(BUDGET_LINES);
     const byteCount = Buffer.byteLength(text.replace(/\r\n/g, "\n"), "utf8");
     expect(byteCount).toBeLessThanOrEqual(BUDGET_BYTES);
@@ -601,10 +599,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
   it("keeps every delegated method declared on the class", () => {
     const text = src(ORCH);
     for (const name of DELEGATED_METHODS) {
-      const declared = new RegExp(
-        `^  (private )?(async )?${name}\\(`,
-        "m",
-      ).test(text);
+      const declared = new RegExp(`^  (private )?(async )?${name}\\(`, "m").test(text);
       expect(declared, name).toBe(true);
     }
   });
@@ -617,9 +612,7 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // updates below; the statements live in
     // src/data/d1AsyncJobAdapter.ts. This is an exception
     // change to a #992 shared-gate expectation, not slice work.
-    expect(src("supra/supraflo/core/asyncJobs.ts")).toContain(
-      "createAsyncJobPorts",
-    );
+    expect(src("supra/supraflo/core/asyncJobs.ts")).toContain("createAsyncJobPorts");
     // #2359 (#1976 step 4d) pin update: the extracted modules
     // now serve their tables through the data layer's
     // orchestrator-table ports instead of holding the INSERT
@@ -631,20 +624,14 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // D1-first autopilot root (createAutopilotPorts) instead of
     // the DO-only family root — the marker's intent is unchanged;
     // the composition moved to the D1 home's root.
-    expect(src("services/autopilotPolicy.ts")).toContain(
-      "createAutopilotPorts(",
-    );
-    expect(src("services/autopilotPolicy.ts")).toContain(
-      ".verdicts",
-    );
+    expect(src("services/autopilotPolicy.ts")).toContain("createAutopilotPorts(");
+    expect(src("services/autopilotPolicy.ts")).toContain(".verdicts");
     // #7893: confirmations are D1-only — the DO table ports leg is
     // deleted; the module composes through the D1 confirmation store.
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
       "createReportConfirmationInD1(",
     );
-    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      "reportConfirmationStore",
-    );
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain("reportConfirmationStore");
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).not.toContain(
       "createOrchestratorTablePorts(",
     );
@@ -658,12 +645,8 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
       "buildOptionsDiscoveryPorts(",
     );
-    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
-      ".discoveryRuns",
-    );
-    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(
-      ".ivHistory",
-    );
+    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(".discoveryRuns");
+    expect(src("supra/supratik/core/scheduledCallbackHandlers.ts")).toContain(".ivHistory");
     // #7152 pin update: the publish leg no longer stores the canonical
     // row itself — generation + the canonical row moved to the SupraDoc
     // generate.apply stage, which the leg invokes, and whose writer
@@ -674,15 +657,9 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("services/researchWorkflowStageServices.ts")).toContain(
       "registerSupraDocGenerateStep(",
     );
-    expect(src("services/researchWorkflowStageServices.ts")).toContain(
-      "GENERATE_APPLY_STEP",
-    );
-    expect(src("supra/supradoc/adapters/writer.ts")).toContain(
-      "storeReportAtGeneration",
-    );
-    expect(src("supra/supradoc/adapters/writer.ts")).toContain(
-      "storeReport(storeInput, deps.env)",
-    );
+    expect(src("services/researchWorkflowStageServices.ts")).toContain("GENERATE_APPLY_STEP");
+    expect(src("supra/supradoc/adapters/writer.ts")).toContain("storeReportAtGeneration");
+    expect(src("supra/supradoc/adapters/writer.ts")).toContain("storeReport(storeInput, deps.env)");
   });
 });
 

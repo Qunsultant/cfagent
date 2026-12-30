@@ -18,7 +18,6 @@ import { MeshDoorError, requireActingLogin } from "@supra/via/door-identity";
 import { createGoalScheduleService } from "../core/goalScheduleService";
 import { agentDbBinding } from "../../../config/envBindings";
 
-
 // ---------------------------------------------------------------------------
 // ScheduledAgent door — list/inspect the goal catalogue, trigger one
 // ---------------------------------------------------------------------------
@@ -92,13 +91,7 @@ export async function triggerScheduledGoalViaGateway(
   // (env + D1 + D1 alarms), no ScheduledAgent DO RPC. The mesh
   // door threads the identified chat user as the lifecycle-audit
   // actor (`schedule.goal.triggered` when the goal fires).
-  const { createWorkerScheduledRuntime } = await import(
-    "../adapters/workerHost"
-  );
-  const tick = await createWorkerScheduledRuntime(env).triggerGoal(
-    goalId,
-    undefined,
-    actingLogin,
-  );
+  const { createWorkerScheduledRuntime } = await import("../adapters/workerHost");
+  const tick = await createWorkerScheduledRuntime(env).triggerGoal(goalId, undefined, actingLogin);
   return { goalId, tick };
 }

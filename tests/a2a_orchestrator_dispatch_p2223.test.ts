@@ -15,11 +15,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-import {
-  A2A_ACTIONS,
-  dispatchA2A,
-  a2aOutcome,
-} from "../src/supra/supravia/core/a2aDispatch";
+import { A2A_ACTIONS, dispatchA2A, a2aOutcome } from "../src/supra/supravia/core/a2aDispatch";
 import { getAgentCard } from "../src/a2a/agent-cards";
 
 const CANNED: Record<string, unknown> = {
@@ -52,8 +48,16 @@ const CANNED: Record<string, unknown> = {
     title: "Review Q3 report",
     message: "Task draft created. Awaiting human confirmation via 'confirmDraft'.",
   },
-  rememberFact: { stored: true, key: "preferred_tone", value: "direct", updatedAt: "2026-10-29T00:00:00Z" },
-  recallFacts: { count: 1, facts: [{ key: "preferred_tone", value: "direct", updated_at: "2026-10-29T00:00:00Z" }] },
+  rememberFact: {
+    stored: true,
+    key: "preferred_tone",
+    value: "direct",
+    updatedAt: "2026-10-29T00:00:00Z",
+  },
+  recallFacts: {
+    count: 1,
+    facts: [{ key: "preferred_tone", value: "direct", updated_at: "2026-10-29T00:00:00Z" }],
+  },
 };
 
 function fakeMasFactory(behavior: Record<string, (args: never) => unknown> = {}) {
@@ -77,7 +81,9 @@ function fakeMasFactory(behavior: Record<string, (args: never) => unknown> = {})
   return { factory, calls };
 }
 
-function makeDeps(opts: { masBehavior?: Record<string, (args: never) => unknown>; withNlq?: boolean } = {}) {
+function makeDeps(
+  opts: { masBehavior?: Record<string, (args: never) => unknown>; withNlq?: boolean } = {},
+) {
   const mas = fakeMasFactory(opts.masBehavior);
   const nlqCalls: string[] = [];
   const deps: Record<string, unknown> = {
@@ -100,7 +106,11 @@ const ENV = {} as never;
 describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
   it("search.query routes to MAS searchKnowledge with the production call shape", async () => {
     const { deps, masCalls } = makeDeps();
-    const data = await dispatchA2A(ENV, { operation: "search.query", query: "margin rules" }, deps as never);
+    const data = await dispatchA2A(
+      ENV,
+      { operation: "search.query", query: "margin rules" },
+      deps as never,
+    );
     expect(data.ok).toBe(true);
     expect(data.operation).toBe("search.query");
     expect(typeof data.correlationId).toBe("string");
@@ -119,11 +129,24 @@ describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
 
   it("payments.draft routes to MAS draftPayment and its text says no funds moved", async () => {
     const { deps, masCalls } = makeDeps();
-    const args = { operation: "payments.draft", action: "charge", amount: 25, currency: "USD", customer: "acct-1", gateway: "sandbox" };
+    const args = {
+      operation: "payments.draft",
+      action: "charge",
+      amount: 25,
+      currency: "USD",
+      customer: "acct-1",
+      gateway: "sandbox",
+    };
     const data = await dispatchA2A(ENV, args, deps as never);
     expect(data.ok).toBe(true);
     expect(masCalls[0].tool).toBe("draftPayment");
-    expect(masCalls[0].args).toEqual({ action: "charge", amount: 25, currency: "USD", customer: "acct-1", gateway: "sandbox" });
+    expect(masCalls[0].args).toEqual({
+      action: "charge",
+      amount: 25,
+      currency: "USD",
+      customer: "acct-1",
+      gateway: "sandbox",
+    });
     const { text } = a2aOutcome(data);
     expect(text).toContain("awaiting_confirmation");
     expect(text).toContain("NO FUNDS HAVE BEEN MOVED");
@@ -144,7 +167,11 @@ describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
 
   it("tasks.create routes to MAS createTaskDraft and its text says UNPERSISTED draft", async () => {
     const { deps, masCalls } = makeDeps();
-    const data = await dispatchA2A(ENV, { operation: "tasks.create", title: "Review Q3 report" }, deps as never);
+    const data = await dispatchA2A(
+      ENV,
+      { operation: "tasks.create", title: "Review Q3 report" },
+      deps as never,
+    );
     expect(data.ok).toBe(true);
     expect(masCalls[0].tool).toBe("createTaskDraft");
     expect(masCalls[0].args).toEqual({ title: "Review Q3 report" });
@@ -168,7 +195,11 @@ describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
 
   it("memory.recall routes to MAS recallFacts", async () => {
     const { deps, masCalls } = makeDeps();
-    const data = await dispatchA2A(ENV, { operation: "memory.recall", filter: "tone" }, deps as never);
+    const data = await dispatchA2A(
+      ENV,
+      { operation: "memory.recall", filter: "tone" },
+      deps as never,
+    );
     expect(data.ok).toBe(true);
     expect(masCalls[0].tool).toBe("recallFacts");
     expect(masCalls[0].args).toEqual({ filter: "tone" });
@@ -244,7 +275,11 @@ describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
 
   it("nlq.execute without an injected executor fails honestly (no fabricated plan)", async () => {
     const { deps } = makeDeps({ withNlq: false });
-    const data = await dispatchA2A(ENV, { operation: "nlq.execute", query: "anything" }, deps as never);
+    const data = await dispatchA2A(
+      ENV,
+      { operation: "nlq.execute", query: "anything" },
+      deps as never,
+    );
     expect(data.ok).toBe(false);
     expect(data.code).toBe("internal_error");
     expect(data.error).toMatch(/not configured/i);
@@ -298,7 +333,9 @@ describe("orchestrator A2A dispatch (#2223 slice 1)", () => {
 describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
   const principal = { login: "OpenAIMP", agentId: "a2a-test" };
 
-  function makeScheduleDeps(outcome?: (request: Record<string, unknown>) => Record<string, unknown>) {
+  function makeScheduleDeps(
+    outcome?: (request: Record<string, unknown>) => Record<string, unknown>,
+  ) {
     const requests: Array<Record<string, unknown>> = [];
     const deps: Record<string, unknown> = {
       sessionId: "sess-a2a-schedule",
@@ -307,7 +344,11 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
       agentScheduleExecute: async (request: Record<string, unknown>) => {
         requests.push(request);
         if (outcome) return outcome(request);
-        return { ok: true, scheduleId: "sdk-1", schedule: { id: "sdk-1", callback: request.callback } };
+        return {
+          ok: true,
+          scheduleId: "sdk-1",
+          schedule: { id: "sdk-1", callback: request.callback },
+        };
       },
       schedulePrincipal: principal,
     };
@@ -343,7 +384,11 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
     delete (deps as Record<string, unknown>).schedulePrincipal;
     const data = await dispatchA2A(
       ENV,
-      { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval", intervalSeconds: 3600 } },
+      {
+        operation: "schedule.create",
+        callback: "autonomousMarketScreen",
+        timing: { type: "interval", intervalSeconds: 3600 },
+      },
       deps as never,
     );
     expect(data.ok).toBe(false);
@@ -354,11 +399,7 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
 
   it("3122-A2A3 schedule.* without a bound capability fails honestly", async () => {
     const { deps } = makeDeps();
-    const data = await dispatchA2A(
-      ENV,
-      { operation: "schedule.list" },
-      deps as never,
-    );
+    const data = await dispatchA2A(ENV, { operation: "schedule.list" }, deps as never);
     expect(data.ok).toBe(false);
     expect(data.error).toMatch(/not configured/);
   });
@@ -371,7 +412,11 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
     }));
     const data = await dispatchA2A(
       ENV,
-      { operation: "schedule.create", callback: "executeAsyncJob", timing: { type: "interval", intervalSeconds: 3600 } },
+      {
+        operation: "schedule.create",
+        callback: "executeAsyncJob",
+        timing: { type: "interval", intervalSeconds: 3600 },
+      },
       deps as never,
     );
     expect(data.ok).toBe(false);
@@ -380,7 +425,8 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
 
   it("3122-A2A5 schedule.list / pause / resume / trigger / delete translate to capability actions", async () => {
     const { deps, requests } = makeScheduleDeps((request) => {
-      if (request.action === "list") return { ok: true, schedule: [{ id: "sdk-1" }, { id: "sdk-2" }] };
+      if (request.action === "list")
+        return { ok: true, schedule: [{ id: "sdk-1" }, { id: "sdk-2" }] };
       return { ok: true, scheduleId: "sdk-1" };
     });
     for (const [operation, args, action] of [
@@ -401,7 +447,11 @@ describe("orchestrator A2A schedule.* operations (issue #3122)", () => {
     const { deps, requests } = makeScheduleDeps();
     const data = await dispatchA2A(
       ENV,
-      { operation: "schedule.create", callback: "autonomousMarketScreen", timing: { type: "interval" } },
+      {
+        operation: "schedule.create",
+        callback: "autonomousMarketScreen",
+        timing: { type: "interval" },
+      },
       deps as never,
     );
     expect(data.ok).toBe(false);

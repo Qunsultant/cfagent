@@ -23,15 +23,15 @@
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
-import type { ScreenerExecutionContext } from "../../suprares/core/screenerBaselineBinding";
-import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import {
+  type ScreenerExecutionContext,
   recordCopilotCycleFiringAttempt,
   runStockCopilotCycleCore,
   STOCK_COPILOT_SCHEDULE,
   type CopilotCycleExecutionArgs,
   type ScheduledTasksCopilotDeps,
-} from "../../suprares/core/stockCopilotCycle";
+} from "@supra/res/scheduled";
+import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
 import type { ThinkScheduledTaskContext } from "../../../actors/thinkAdapter";
 
 export type { CopilotCycleExecutionArgs, ScheduledTasksCopilotDeps };
@@ -48,17 +48,11 @@ export interface DirectCopilotCycleHost {
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => Promise<string | null>;
-  audit: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }
 
 /** The core deps without the execute port (the executor builds them; no recursion). */
-function directCopilotCoreDeps(
-  host: DirectCopilotCycleHost,
-): ScheduledTasksCopilotDeps {
+function directCopilotCoreDeps(host: DirectCopilotCycleHost): ScheduledTasksCopilotDeps {
   return {
     env: host.env,
     agentCtx: host.agentCtx,
@@ -128,9 +122,7 @@ export async function executeCopilotCycleDirect(
  * records the firing here and dispatches the cycle through the
  * port; only the port's transport changed.
  */
-export function createDirectCopilotDeps(
-  host: DirectCopilotCycleHost,
-): ScheduledTasksCopilotDeps {
+export function createDirectCopilotDeps(host: DirectCopilotCycleHost): ScheduledTasksCopilotDeps {
   return {
     ...directCopilotCoreDeps(host),
     executeCopilotCycle: (args) => executeCopilotCycleDirect(host, args),
