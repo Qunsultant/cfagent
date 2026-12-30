@@ -36,7 +36,7 @@ const workflow = readFileSync(
 
 describe.skip("5930-P01 a pending head is not an enrollment", () => {
   it("computes pending from the same rollup, excluding its own checks", () => {
-    expect(workflow).toContain("pending=$(echo \"$state\" | jq -r --arg p \"$OWN_CHECK_PREFIX\"");
+    expect(workflow).toContain('pending=$(echo "$state" | jq -r --arg p "$OWN_CHECK_PREFIX"');
     expect(workflow).toContain('any(. == "IN_PROGRESS" or . == "QUEUED"');
   });
 
@@ -72,9 +72,7 @@ describe.skip("5930-P02 an accepted-then-dropped entry is an eviction", () => {
 
 describe.skip("7725-P01 the enqueue race is pending, not failure", () => {
   it("classifies the UNPROCESSABLE in-progress rejection before the generic failure", () => {
-    const notQueued = workflow.slice(
-      workflow.indexOf('if [ "$IN_QUEUE" != "true" ]; then'),
-    );
+    const notQueued = workflow.slice(workflow.indexOf('if [ "$IN_QUEUE" != "true" ]; then'));
     expect(notQueued).toContain('grep -qi "UNPROCESSABLE"');
     expect(notQueued).toContain('grep -qi "is in progress"');
     expect(notQueued).toContain("classified pending, not failure");
