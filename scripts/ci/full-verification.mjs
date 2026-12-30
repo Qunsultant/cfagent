@@ -24,6 +24,16 @@ export function loadConfig(root) {
     throw new Error("FULL_VERIFICATION_FAIL empty steps");
   return cfg;
 }
+/**
+ * Named GitHub annotation for one failing sub-step (#9080): the
+ * SupraOps QA check must name which full-verification sub-step
+ * failed, never one opaque red. One annotation per failing step.
+ */
+export function failureAnnotation(step) {
+  const fix = String(step.fix ?? "").replaceAll("\n", " ");
+  return `::error title=FULL_VERIFICATION_FAIL ${step.id}::full-verification sub-step '${step.id}' failed — fix: ${fix}`;
+}
+
 export function loadSteps(root) {
   return loadConfig(root).steps;
 }
@@ -96,6 +106,7 @@ export function runSteps(
     });
     const ok = r && r.status === 0;
     log(`FULL_VERIFICATION_${ok ? "PASS" : "FAIL"} ${s.id}`);
+    if (!ok && s.required !== false) log(failureAnnotation(s));
     if (!ok) {
       const detail = [r?.stdout, r?.stderr, r?.error ? String(r.error) : ""]
         .filter(Boolean)

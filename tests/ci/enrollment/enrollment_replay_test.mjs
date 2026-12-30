@@ -2,7 +2,10 @@
 // verdicts unchanged. Run: node tests/ci/enrollment/enrollment_replay_test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { evaluateEnrollmentVerdict } from "../../../scripts/ci/enrollment/verdict.mjs";
+import {
+  collectContexts,
+  evaluateEnrollmentVerdict,
+} from "../../../scripts/ci/enrollment/verdict.mjs";
 import { enrollDecision, isRetryableEnqueueError } from "../../../scripts/ci/enrollment/queue.mjs";
 import { eligibleDrafts } from "../../../scripts/ci/enrollment/auto-ready.mjs";
 import { conflictDecision } from "../../../scripts/ci/enrollment/conflict-label.mjs";
@@ -89,5 +92,60 @@ assert.equal(
   playwrightOutputs({ needed: true, routes: ["a", "b"], shardList: [1], shards: 1 })
     .playwright_routes,
   "a,b",
+);
+// Planted (#9080): advisory checks through enrollDecision never block.
+// Failing, pending and cancelled advisory contexts beside green
+// required checks still enroll, named only as advisoryIgnored.
+const advisoryPlanted = [
+  ...green,
+  { name: "Playwright rendered-page tracking (1)", status: "COMPLETED", conclusion: "FAILURE" },
+  { name: "Aggregated coverage ratchet", status: "IN_PROGRESS", conclusion: null },
+  { name: "auto-merge: enroll", status: "COMPLETED", conclusion: "CANCELLED" },
+  { name: "Label PRs with merge conflicts", status: "COMPLETED", conclusion: "FAILURE" },
+];
+const advisoryDecision = enrollDecision(advisoryPlanted, cfg);
+assert.equal(advisoryDecision.action, "enroll");
+assert.equal(advisoryDecision.verdict, "SUCCESS");
+assert.deepEqual(advisoryDecision.failing, []);
+assert.ok(advisoryDecision.advisoryIgnored.includes("Playwright rendered-page tracking (1)"));
+
+// Planted (#9080): pagination past 100 contexts. Page one carries
+// 100 advisory contexts only; every required check is on page two.
+// Truncating at page one read required as MISSING forever.
+const pageSize = cfg.enrollment.contextsPageSize;
+assert.ok(Number.isInteger(pageSize) && pageSize >= 1);
+const advisoryPage = Array.from({ length: pageSize }, (_, i) => ({
+  name: `advisory-${i}`,
+  status: "COMPLETED",
+  conclusion: "FAILURE",
+}));
+const pages = new Map([
+  ["cursor-1", { nodes: green, pageInfo: { hasNextPage: false, endCursor: "cursor-2" } }],
+]);
+const collected = collectContexts(
+  { nodes: advisoryPage, pageInfo: { hasNextPage: true, endCursor: "cursor-1" } },
+  (cursor) => pages.get(cursor),
+);
+assert.equal(collected.length, pageSize + green.length);
+assert.equal(enrollDecision(collected, cfg).action, "enroll");
+// A required failure on page two still blocks, by name.
+const redSecondPage = collectContexts(
+  { nodes: advisoryPage, pageInfo: { hasNextPage: true, endCursor: "cursor-1" } },
+  () => ({
+    nodes: green.map((c, i) => (i === 0 ? { ...c, conclusion: "FAILURE" } : c)),
+    pageInfo: { hasNextPage: false, endCursor: null },
+  }),
+);
+const redDecision = enrollDecision(redSecondPage, cfg);
+assert.equal(redDecision.action, "skip-not-green");
+assert.deepEqual(redDecision.failing, [cfg.requiredChecks[0]]);
+// A cursor that does not advance fails closed, never truncates.
+assert.throws(
+  () =>
+    collectContexts({ nodes: [], pageInfo: { hasNextPage: true, endCursor: "stuck" } }, () => ({
+      nodes: [],
+      pageInfo: { hasNextPage: true, endCursor: "stuck" },
+    })),
+  /did not advance/,
 );
 console.log("enrollment/security/load replay: all assertions passed");

@@ -914,6 +914,21 @@ Relevant documents: <actually relevant docs updated in this PR, docs/…md paths
 
 Out of scope: <none, or [Out-of-Scope] sub-issue links — every item this PR leaves out of scope gets its own sub-issue titled `[Out-of-Scope] <thing>` (issue #4099)>
 
+## Scope definition
+
+Scope-Product: <product, e.g. SupraHub>
+Scope-Feature: <feature slug this PR builds>
+Scope-Capability: <owning capability, e.g. supraops>
+Scope-Paths: <comma-separated allowed path globs beyond the owning capability home>
+Scope-Generated: <generated outputs, or none — reason>
+Scope-Tests: <test paths>
+Scope-Docs: <doc paths>
+Scope-Acceptance: <measurable proof Verify will check>
+
+The same definition is declared in the issue at creation (task template Scope definition block — Plan: product/feature/capability; Design: paths; Build: generated/tests/docs; Verify: acceptance), validated before build by `scripts/supraops/verify/validate_issue_definition.py` against `config/ci/pr-scope.json` (requiredFields/fieldPhases/placeholderValues externalized there), and carried unchanged into the PR body. Policy Gate check (ad) measures the generated changed-file census against this definition (owning capability home + declared paths + `config/ci/pr-scope.json` always-allowed): any changed file outside the declared scope fails by name with the in/out census and conformance %. Census credit (manual-test retirement, residency) only counts inside declared scope — never absorb unrelated files to move a count (owner direction 2026-12-29, issue #9080).
+
+Enrollment judges required checks by name only (`config/ci/enrollment.json` `requiredChecks`): advisory checks never block enrollment, and the status-check rollup is paginated to exhaustion (`enrollment.contextsPageSize`, one mechanism in `scripts/ci/enrollment/verdict.mjs` consumed by queue and auto-ready) so a required check past the first page is seen, never read as missing forever. The format check is line-scoped: a touch fails only when a changed line is itself unformatted, pre-existing whole-file debt on untouched lines is named as baseline debt and does not block. Full verification emits one named annotation per failing sub-step, and the planted CI suites run as its `ci-planted` step (issue #9080).
+
 ## Reuse class
 
 Reuse class: <reuse / enhancement / new> — <mechanism reused or built, with file:line; for new, the search that confirmed nothing exists>
