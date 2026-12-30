@@ -229,10 +229,7 @@ const header = [
 
 if (!process.argv.includes("--check"))
   writeFileSync(
-    join(
-      root,
-      "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
-    ),
+    join(root, "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts"),
     header + body.replace("__REQUIRED__", requiredLiteral),
   );
 
