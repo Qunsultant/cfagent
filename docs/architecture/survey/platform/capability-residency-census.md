@@ -5,6 +5,10 @@ owner: CFO-qunso
 status: proposed
 version: 1.0.0
 date: 2026-12-30
+domains: [platform]
+capabilities: [SupraHub]
+issue: "#7665"
+adr: []
 ---
 
 # Capability Residency Census — File-by-File Home Map (2026-12-30)
