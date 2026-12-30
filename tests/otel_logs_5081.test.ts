@@ -3,8 +3,8 @@
  * logging glue: the thin OTLP/HTTP exporter, the LoggerProvider,
  * the OTel-backed structured-log sink, and the per-domain gate.
  *
- * TDD Red first: the modules (src/observability/otelLogs.ts,
- * src/observability/otelMessages.ts) do not exist yet, so this
+ * TDD Red first: the modules (src/supra/supraobs/core/otelLogs.ts,
+ * src/supra/supraobs/core/otelMessages.ts) do not exist yet, so this
  * file fails at import.
  *
  * Design (recorded in the PR body):
@@ -41,13 +41,13 @@ import {
   otelSeverityForLevel,
   type OtelTransport,
   type OtelLoggingConfig,
-} from "../src/observability/otelLogs";
-import { OBS_EXPORT_FAILED, OBS_SINK_DEGRADED } from "../src/observability/otelMessages";
-import { createStructuredLogger } from "../src/observability/structuredLogger";
+} from "../src/supra/supraobs/core/otelLogs";
+import { OBS_EXPORT_FAILED, OBS_SINK_DEGRADED } from "../src/supra/supraobs/core/otelMessages";
+import { createStructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 
 /** A config where the master is ON, logs exporter is otlp, and j1j7 is ON. */
 function j1j7OnConfig(overrides: Partial<OtelLoggingConfig> = {}): OtelLoggingConfig {

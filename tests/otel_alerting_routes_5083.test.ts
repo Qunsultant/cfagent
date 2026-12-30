@@ -24,7 +24,7 @@ import {
   handleOtelRoutes,
   OTEL_ALERTS_INGESTION_ROUTE,
 } from "../src/server/routes/otel";
-import type { AlertingPort, AlertReport, AlertResult } from "../src/observability/otelAlerting";
+import type { AlertingPort, AlertReport, AlertResult } from "../src/supra/supraobs/core/otelAlerting";
 import type { Env } from "../src/types";
 
 /** A fake alerting port that records reports and succeeds. */

@@ -8,14 +8,14 @@
  * the ScheduledAgent host comment promises) plus an optional `otel`
  * seam on OptionsScreenEngineDeps.
  *
- * TDD Red first: src/observability/otelJobPipelineObservers.ts does
+ * TDD Red first: src/supra/supraobs/core/otelJobPipelineObservers.ts does
  * not exist yet, so this file fails at import.
  */
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { MockD1Database } from "./mock-d1";
 import { TracerProvider, SimpleSpanProcessor, InMemorySpanExporter } from "@opentelemetry/sdk-trace";
-import { ensureOtelContextManager } from "../src/observability/otelTraces";
+import { ensureOtelContextManager } from "../src/supra/supraobs/core/otelTraces";
 
 ensureOtelContextManager();
 import type { SqlStorage } from "../src/orm";
@@ -24,12 +24,12 @@ import {
   createOtelJobPipelineObserverDeps,
   getOtelJobPipelineObservers,
   type OtelJobPipelineObservers,
-} from "../src/observability/otelJobPipelineObservers";
-import { createStructuredLogger, type StructuredLogger } from "../src/observability/structuredLogger";
+} from "../src/supra/supraobs/core/otelJobPipelineObservers";
+import { createStructuredLogger, type StructuredLogger } from "../src/supra/supraobs/core/structuredLogger";
 import type {
   ObservabilityEvent,
   ObservabilitySink,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import type { JobRunSettledInfo, JobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
 import {
   optionsEngineStoresFromSql,

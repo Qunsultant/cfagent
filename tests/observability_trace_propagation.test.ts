@@ -19,7 +19,7 @@ import {
 import {
   envelopeWithTraceparent,
   parseTraceparent,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import {
   assertWorkflowJobCommand,
   type WorkflowJobCommand,

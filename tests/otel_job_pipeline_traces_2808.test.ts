@@ -33,7 +33,7 @@
  * that calls the journal again records a child span.
  *
  * TDD Red first: the module
- * (src/observability/otelJobPipelineTraces.ts) does not exist
+ * (src/supra/supraobs/core/otelJobPipelineTraces.ts) does not exist
  * yet, so this file fails at import.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -43,9 +43,9 @@ import {
   createOtelJobPipelineTracesRunSettledObserver,
   createOtelJobPipelineTracesStepJournal,
   type OtelJobPipelineTracesObserverDeps,
-} from "../src/observability/otelJobPipelineTraces";
+} from "../src/supra/supraobs/core/otelJobPipelineTraces";
 import { identityJobStepJournal } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { ensureOtelContextManager } from "../src/observability/otelTraces";
+import { ensureOtelContextManager } from "../src/supra/supraobs/core/otelTraces";
 
 // The OTel API ships with a no-op context manager; the
 // AsyncLocalStorage manager is what makes nested journal calls

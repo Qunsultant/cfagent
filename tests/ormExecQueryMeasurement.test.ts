@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
-import type { ResourceUsagePort } from "../src/telemetry/resourceUsagePorts";
+import type { ResourceUsagePort } from "../src/supra/supraobs/ports/resourceUsagePorts";
 
 // Issue #2280 (slice 5): execQuery reports platform cursor totals to an
 // optional sink. node:sqlite cannot produce rowsRead/rowsWritten, so the
