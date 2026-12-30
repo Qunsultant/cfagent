@@ -1420,3 +1420,5 @@ in SupraOps generation (`src/supra/supraops/generation/reviewOwners.ts`,
 AB built but OFF), screener presets in SupraRes seeds, tier plans in
 SupraSub seeds. SupraReg holds registry mechanism and derived
 projections only (#9080).
+
+Orchestrator home exit (#7614): server chat/Copilot code lives in SupraVia, client-safe reply completeness in SupraExp; one home per file, gateway only.

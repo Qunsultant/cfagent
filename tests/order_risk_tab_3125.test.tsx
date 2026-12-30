@@ -278,7 +278,7 @@ describe("Risk tab on the Order Ticket page (issue #3125)", () => {
       params: { orderTab: "risk" },
     });
     expect(deepLinkHrefForNavNode("order", "risk-analysis")).toBe(
-      "?tab=order&orderTab=risk",
+      "?tab=order&orderTab=risk&nav=order%3Arisk-analysis",
     );
   });
 
