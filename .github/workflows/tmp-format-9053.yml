@@ -1,5 +1,8 @@
 name: tmp-format-9053
-on: workflow_dispatch
+on:
+  push:
+    branches: [ci/dashboard-archive-commit]
+    paths: [.github/workflows/tmp-format-9053.yml]
 permissions:
   contents: write
 jobs:
