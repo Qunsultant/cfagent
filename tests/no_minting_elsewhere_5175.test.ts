@@ -124,9 +124,7 @@ function walkSrc(dir: string, acc: string[] = []): string[] {
 }
 
 function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'A-Za-z0-9_])\/\/.*$/gm, "$1");
 }
 
 interface ScannedFile {
@@ -134,12 +132,11 @@ interface ScannedFile {
   source: string;
 }
 
-const ALL_FILES = walkSrc(SRC_ROOT).map((full) =>
-  relative(repo, full).split(sep).join("/"),
-);
-const SCAN: ScannedFile[] = ALL_FILES.filter((rel) => rel !== LEAF_REL).map(
-  (rel) => ({ rel, source: stripComments(readFileSync(join(repo, rel), "utf8")) }),
-);
+const ALL_FILES = walkSrc(SRC_ROOT).map((full) => relative(repo, full).split(sep).join("/"));
+const SCAN: ScannedFile[] = ALL_FILES.filter((rel) => rel !== LEAF_REL).map((rel) => ({
+  rel,
+  source: stripComments(readFileSync(join(repo, rel), "utf8")),
+}));
 
 function countAll(pattern: RegExp): number {
   let total = 0;
@@ -253,7 +250,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
     // - src/supra/suprapub/adapters/reportDispatch.ts:344
-    // - src/agents/orchestrator/scheduledCallbacks.ts:516, 517, 543
+    // - src/supra/supratik/core/scheduledCallbackHandlers.ts:516, 517, 543
     // - src/agents/screener-agent.ts:4003
     // - src/services/runSummaries.ts:519
     // - src/services/scheduledTasks.ts:2020, 2135
@@ -287,7 +284,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // src/supra/suprapub/adapters/screenerPublishers.ts — the family stays 30.)
     // KNOWN UNMIGRATED chat job ids (1) — the NLQ chat screen
     // job id, minted with a fresh uuid8 suffix (#7838: mesh door retired):
-    // - src/agents/orchestrator/nlqPorts.ts:351
+    // - src/supra/supravia/core/copilotPorts.ts:351
     // One prose mention (1) — a backtick inside a `"..."` OpenAPI
     // description string, not a template and not a mint:
     // - src/supra/suprasec/doors/openapiSpec.ts:658
@@ -521,7 +518,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
 
   it("P16 discovery: storage and export keys are exactly 4", () => {
     // Not run ids — a storage key and export-file keys, derived:
-    // - src/agents/orchestrator/scheduledCallbacks.ts:802 —
+    // - src/supra/supratik/core/scheduledCallbackHandlers.ts:802 —
     //   `discovery:scheduled:last-slot:${hash36}`
     // - src/supra/supradoc/adapters/discoveryReportPublish.ts:68, 86, 112 —
     //   `discovery:pdf/xlsx/csv:${id}`
@@ -553,7 +550,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/services/agentScheduleCapability.ts:842 —
     //   `agent-schedule-action-${crypto.randomUUID()}` (scheduled-action
     //   job-run record)
-    // - src/agents/orchestrator/meshDoors.ts:1236 —
+    // - src/supra/supraflo/core/pipelineGatewayOperations.ts:1236 —
     //   `chain:${entry.jobId}:${nowIso}:${uuid8}` (mesh-door bridge job id)
     // The `chain:` pattern requires the entropy fragment because the
     // leaf's derived `chain:${family}` builder and the

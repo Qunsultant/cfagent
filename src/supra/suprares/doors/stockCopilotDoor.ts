@@ -466,7 +466,7 @@ export async function resolveStockCopilotActiveBinding(
 /**
  * Reads Stock Copilot status and loop telemetry for the acting user via the data layer ports.
  */
-export async function getStockCopilotStatusViaDoor(
+export async function getStockCopilotStatusViaGateway(
   // #6983: the composed pair leads every handler signature. This
   // function reads no mode values and no identity, so the pair is
   // unused here.
@@ -627,8 +627,8 @@ export async function getStockCopilotStatusViaDoor(
 /**
  * Updates pause state or enabled sessions for the acting user via the control port and settings.
  */
-export async function controlStockCopilotViaDoor(
-  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+export async function controlStockCopilotViaGateway(
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: StockCopilotDoorDeps,
@@ -925,8 +925,8 @@ export async function controlStockCopilotViaDoor(
   };
 }
 
-export async function getLearningsViaDoor(
-  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+export async function getLearningsViaGateway(
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: StockCopilotDoorDeps,
@@ -953,8 +953,8 @@ export async function getLearningsViaDoor(
   };
 }
 
-export async function introspectStockCopilotViaDoor(
-  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+export async function introspectStockCopilotViaGateway(
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: StockCopilotDoorDeps,
@@ -995,8 +995,8 @@ export async function introspectStockCopilotViaDoor(
  * title, lane, and plan become a §5 task issue through the existing filer.
  * Refusals are coded and happen before any network call.
  */
-export async function fileStockCopilotProposalViaDoor(
-  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+export async function fileStockCopilotProposalViaGateway(
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: StockCopilotDoorDeps,
@@ -1015,7 +1015,7 @@ export async function fileStockCopilotProposalViaDoor(
   }
   const available =
     proposals ??
-    (await introspectStockCopilotViaDoor(execution, universal, deps, login)).reflection
+    (await introspectStockCopilotViaGateway(execution, universal, deps, login)).reflection
       .capabilityProposals;
   const proposal = available.find((p) => p.gapId === input.gapId);
   if (!proposal) {
@@ -1047,8 +1047,8 @@ export async function fileStockCopilotProposalViaDoor(
   }
 }
 
-export async function evaluateStockCopilotViaDoor(
-  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaDoor).
+export async function evaluateStockCopilotViaGateway(
+  // #6983: the composed pair leads every handler signature (see getStockCopilotStatusViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: StockCopilotDoorDeps,

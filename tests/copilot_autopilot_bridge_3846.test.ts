@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  buildOrchestratorSystemPrompt,
-  resolvePromptBrokerTools,
-} from "../src/agents/chatPrompt";
+import { buildOrchestratorSystemPrompt, resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import {
   deriveTurn,
   isStockCopilotIntent,
   type ChatTurnHelpersDeps,
-} from "../src/agents/orchestrator/chatTurnHelpers";
+} from "../src/supra/supravia/core/chatTurnHelpers";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
   type StockCopilotDoorDeps,
 } from "../src/supra/suprares/doors/stockCopilotDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
@@ -36,7 +33,10 @@ function makeDoorCtx(): {
   const settings = new Map<string, string>();
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
   const ctx: StockCopilotDoorDeps = {
-    env: { STOCK_COPILOT_PAPER_ENABLED: "1", PROCESSING_IN_MEMORY_ENABLED: "true" } as unknown as Env, // #7893: autopilot state is D1-only; explicit in-memory mode is the test home (no DO fallback)
+    env: {
+      STOCK_COPILOT_PAPER_ENABLED: "1",
+      PROCESSING_IN_MEMORY_ENABLED: "true",
+    } as unknown as Env, // #7893: autopilot state is D1-only; explicit in-memory mode is the test home (no DO fallback)
     sql: sql as never,
     readSettingRaw: (key: string) => settings.get(key) ?? null,
     writeSetting: (key: string, value: string) => {
@@ -98,7 +98,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
         activeBroker: "alpaca",
         activeMode: "live",
       });
-      expect(alpacaLivePrompt).toContain("Stock Copilot Trading & Execution (Alpaca Live — Mode: HITL)");
+      expect(alpacaLivePrompt).toContain(
+        "Stock Copilot Trading & Execution (Alpaca Live — Mode: HITL)",
+      );
       expect(alpacaLivePrompt).toContain("Selected broker is Alpaca (Live mode).");
 
       const etradePaperPrompt = buildOrchestratorSystemPrompt({
@@ -107,7 +109,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
         activeBroker: "etrade",
         activeMode: "paper",
       });
-      expect(etradePaperPrompt).toContain("Stock Copilot Trading & Execution (E*TRADE Paper — Mode: HITL)");
+      expect(etradePaperPrompt).toContain(
+        "Stock Copilot Trading & Execution (E*TRADE Paper — Mode: HITL)",
+      );
       expect(etradePaperPrompt).toContain("tool_openaimp_broker_order_preview");
     });
   });
@@ -120,7 +124,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
         copilotExecutionMode: "autonomous",
       });
       expect(autoCopilotPrompt).toContain("Mode: AUTONOMOUS");
-      expect(autoCopilotPrompt).toContain("Autonomous Execution Mode Active (copilotExecutionMode: 'autonomous')");
+      expect(autoCopilotPrompt).toContain(
+        "Autonomous Execution Mode Active (copilotExecutionMode: 'autonomous')",
+      );
       expect(autoCopilotPrompt).toContain(
         "execute it immediately in ONE call via 'tool_openaimp_alpaca_place_order'",
       );
@@ -140,14 +146,14 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       const { ctx } = makeDoorCtx();
 
       // Initial status: autopilot off, hitl mode
-      const initial = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
+      const initial = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader1");
       expect(initial.copilotExecutionMode).toBe("hitl");
       expect(initial.autopilot.running).toBe(false);
       expect(initial.autopilot.killSwitch).toBe(false);
       expect(initial.autopilot.mode).toBe("hitl");
 
       // Enable 24/7 autopilot, set custom risk limits, and switch chat to autonomous execution mode
-      const updated = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const updated = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         autopilotRunning: true,
         copilotExecutionMode: "autonomous",
         sessions: ["pre_market", "regular", "after_hours", "exto"],
@@ -169,7 +175,7 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       expect(updated.enabledSessions).toEqual(["pre_market", "regular", "after_hours", "exto"]);
 
       // Engage emergency kill-switch via chat control
-      const killed = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const killed = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         killSwitch: true,
         killSwitchReason: "Volatility spike halt requested in chat",
       });
@@ -220,7 +226,9 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
         ],
       };
 
-      const derived = await deriveTurn(undefined, undefined, helperCtx, undefined, { messages: [] });
+      const derived = await deriveTurn(undefined, undefined, helperCtx, undefined, {
+        messages: [],
+      });
       expect(derived.sourceTab).toBe("Stock Copilot");
       expect(derived.userLogin).toBe("trader1");
     });
@@ -228,7 +236,10 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
 
   describe("5. Architecture Documentation (docs/architecture/domains/agentic/copilot-autopilot.md)", () => {
     it("documents the 24/7 autonomous loop, RiskPolicyEngine guardrails, chat control, and autonomous mode", () => {
-      const docPath = path.resolve(__dirname, "../docs/architecture/domains/agentic/copilot-autopilot.md");
+      const docPath = path.resolve(
+        __dirname,
+        "../docs/architecture/domains/agentic/copilot-autopilot.md",
+      );
       expect(fs.existsSync(docPath)).toBe(true);
       const content = fs.readFileSync(docPath, "utf8");
       expect(content).toContain("RiskPolicyEngine");
@@ -238,4 +249,3 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
     });
   });
 });
-

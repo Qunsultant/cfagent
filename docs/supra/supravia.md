@@ -552,3 +552,5 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 `registerGatewayOperations` passes the verified caller to the handler fail-closed and shapes malformed JSON as the exact `invalid_json` envelope, so caller-needing generated operations keep identical gate/audit/session behaviour on REST and MCP (#7793).
 
 QA masking fix (#8109): research heartbeat constant now resident in SupraTik core; SupraVia import updated, behaviour unchanged.
+
+Orchestrator home exit (#7614): chat turn, Copilot ports, durable turn submission and A2A dispatch reside in SupraVia core behind the one gateway; NLQ ports are Copilot ports (Copilot+MCP through gateway).

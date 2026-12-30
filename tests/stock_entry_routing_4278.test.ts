@@ -723,7 +723,7 @@ async function handleMarketDataCompareScreenRoutes(
   );
 }
 
-import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
+import { copilotStockScreenPort } from "../src/supra/supravia/core/copilotPorts";
 import { dispatchScreenerA2A } from "../src/supra/suprares/doors/screenerA2aDoors";
 
 function seamFake(outcome: EngineScreenRunOutcome | Error) {
@@ -1079,14 +1079,14 @@ describe("site: NLQ stock-screen port (#4278)", () => {
   }
 
   it("with no workflow binding the port refuses coded — no direct agent fallback", async () => {
-    const port = nlqStockScreenPort(undefined, undefined, portCtx({ workflowPort: null }));
+    const port = copilotStockScreenPort(undefined, undefined, portCtx({ workflowPort: null }));
     await expect(port.runScreen({ filters: { minPrice: 10 }, userLogin: "alice" })).rejects.toThrow(
       /workflow/i,
     );
   });
 
   it("a workflow start failure refuses coded — no direct agent fallback", async () => {
-    const port = nlqStockScreenPort(
+    const port = copilotStockScreenPort(
       undefined,
       undefined,
       portCtx({
@@ -1194,7 +1194,7 @@ describe("allow list: no direct runScreen/runShardedRetired5828 remains in route
       "server/routes/handlers/etradeBrokerScreen.ts",
       "server/routes/handlers/marketDataResearch.ts",
       "server/routes/handlers/premium.ts",
-      "agents/orchestrator/nlqPorts.ts",
+      "supra/supravia/core/copilotPorts.ts",
       "services/scheduledTasks.ts",
       "supra/suprares/doors/screenerA2aDoors.ts",
     ];

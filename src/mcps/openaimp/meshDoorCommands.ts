@@ -22,7 +22,7 @@
  * Without an identified chat turn the door refuses (fail-closed);
  * external MCP callers reach these agents through the A2A doors
  * (#2223) instead. All behavior lives in the door module
- * (src/agents/orchestrator/meshDoors.ts); these classes validate
+ * (src/supra/supraflo/core/pipelineGatewayOperations.ts); these classes validate
  * input shape, dispatch, and audit.
  *
  * Batch B (#2349) adds seven commands over the TradingAgent and
@@ -90,11 +90,23 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import {
-  checkPaymentBudgetViaDoor,
-  getPaymentsOverviewViaDoor,
-  type PaymentBudgetDoorResult,
-  type PaymentsOverviewDoorResult,
-} from "../../agents/orchestrator/meshDoors";
+  checkPaymentBudgetViaGateway,
+  getPaymentsOverviewViaGateway,
+  type PaymentBudgetGatewayResult,
+  type PaymentsOverviewGatewayResult,
+} from "../../supra/supraflo/core/pipelineGatewayOperations";
+// #8306 slice D: scheduled-goal doors live in SupraTik, consumed
+// through the @supra/tik barrel (capability-barrel-only). The
+// former direct-door import closed the scheduled-goal cycle:
+// the door runtime executes platform tools, so registration
+// roots compose these commands instead of commands.ts importing
+// them at module evaluation.
+import {
+  listScheduledGoalsViaGateway,
+  triggerScheduledGoalViaGateway,
+  type ScheduledGoalsGatewayResult,
+  type ScheduledGoalTriggerGatewayResult,
+} from "@supra/tik";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { readActingLoginSetting } from "@supra/set"; // #7893 D1 settings
@@ -134,11 +146,69 @@ async function recordDoorHop(
   });
 }
 
-/* #7793: list_scheduled_goals / trigger_scheduled_goal command
-   classes retired — mcp_flo_list_scheduled_goals /
-   mcp_flo_trigger_scheduled_goal are generated SupraFlo JOB
-   operations (src/supra/supraflo/operations.ts), no platform
-   command. */
+/* ------------------------------------------------------------------ */
+/* list_scheduled_goals                                                */
+/* ------------------------------------------------------------------ */
+
+export class ListScheduledGoalsCommand implements IMcpToolCommand<{
+  goalId?: string;
+}> {
+  readonly name = "list_scheduled_goals";
+  readonly description =
+    "List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
+  readonly zodSchema = z.object({
+    goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
+  });
+
+  async execute(
+    input: { goalId?: string },
+    context: McpToolContext,
+  ): Promise<ScheduledGoalsGatewayResult> {
+    const actingLogin = context.actingLogin?.();
+    // Issue #6935 slice 5 — the hop target is the D1 goal service,
+    // not the ScheduledAgent door anymore (the list backend moved).
+    await recordDoorHop(context, this.name, "D1GoalService");
+    const result = await listScheduledGoalsViaGateway(context.env, actingLogin, input.goalId);
+    context.audit("list_scheduled_goals", "mcp", {
+      actingLogin: actingLogin ?? null,
+      goalId: input.goalId ?? null,
+      count: result.goals.length,
+    });
+    return result;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* trigger_scheduled_goal                                              */
+/* ------------------------------------------------------------------ */
+
+export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
+  goalId: string;
+}> {
+  readonly name = "trigger_scheduled_goal";
+  readonly description =
+    "Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.";
+  readonly zodSchema = z.object({
+    goalId: z.string().min(1).describe("The scheduled goal id"),
+  });
+
+  async execute(
+    input: { goalId: string },
+    context: McpToolContext,
+  ): Promise<ScheduledGoalTriggerGatewayResult> {
+    const actingLogin = context.actingLogin?.();
+    await recordDoorHop(context, this.name, "ScheduledAgent");
+    const result = await triggerScheduledGoalViaGateway(context.env, actingLogin, input.goalId);
+    context.audit("trigger_scheduled_goal", "mcp", {
+      actingLogin: actingLogin ?? null,
+      goalId: input.goalId,
+      jobsCreated: result.tick.jobsCreated,
+      jobsSkipped: result.tick.jobsSkipped,
+      errors: result.tick.errors.length,
+    });
+    return result;
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* check_payment_budget                                                */

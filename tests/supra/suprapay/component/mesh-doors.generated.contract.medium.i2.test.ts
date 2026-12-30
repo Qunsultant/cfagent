@@ -9,7 +9,7 @@
  *   the instance production callers use) with the acting identity
  *   intact — for the trigger door, which still fires through
  *   ScheduledAgent; the list/inspect door reads D1 now (slice 5 of
- *   #6935: `listScheduledGoalsViaDoor` serves the catalogue from the
+ *   #6935: `listScheduledGoalsViaGateway` serves the catalogue from the
  *   D1 goal service, seeded in a MockD1Database — no stub is
  *   resolved or called for a list);
  * - no acting identity (absent, blank, or the retired "default"
@@ -40,12 +40,12 @@ const payOp = (name: string) => {
   };
 };
 import {
-  checkPaymentBudgetViaDoor,
-  getPaymentsOverviewViaDoor,
-} from "../../../../src/agents/orchestrator/meshDoors";
+  checkPaymentBudgetViaGateway,
+  getPaymentsOverviewViaGateway,
+} from "../../../../src/supra/supraflo/core/pipelineGatewayOperations";
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
+  listScheduledGoalsViaGateway,
+  triggerScheduledGoalViaGateway,
 } from "../../../../src/supra/supratik/doors/scheduledGoalsDoor";
 import { MeshDoorError } from "@supra/via/door-identity";
 import {
@@ -234,7 +234,7 @@ function makePaymentsEnv(spendCentsToday = 0) {
 describe("mesh doors: ScheduledAgent door (#2341)", () => {
   it("lists the goal catalogue from the D1 goal service", async () => {
     const env = await makeD1Env();
-    const result = await listScheduledGoalsViaDoor(env, "alice");
+    const result = await listScheduledGoalsViaGateway(env, "alice");
     // The D1 store carries migration 0092's built-in-goal seed, so
     // the catalogue is all 7 built-ins: the two fixture rows
     // (earlier createdAt, so first) overwrite their migration rows,
@@ -252,11 +252,11 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
 
   it("inspects a single goal by id; an unknown id is an honest typed error", async () => {
     const env = await makeD1Env();
-    const one = await listScheduledGoalsViaDoor(env, "alice", "daily-qa-sweep");
+    const one = await listScheduledGoalsViaGateway(env, "alice", "daily-qa-sweep");
     expect(one.goals).toHaveLength(1);
     expect(one.goals[0].id).toBe("daily-qa-sweep");
 
-    const err = await listScheduledGoalsViaDoor(env, "alice", "no-such-goal").catch((e) => e);
+    const err = await listScheduledGoalsViaGateway(env, "alice", "no-such-goal").catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("goal_not_found");
   });
@@ -266,13 +266,13 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
     // D1, no ScheduledAgent DO RPC. An unknown goal's tick is the
     // runtime's own skipped outcome — never converted to success.
     const env = await makeD1Env();
-    const result = await triggerScheduledGoalViaDoor(env, "alice", "no-such-goal");
+    const result = await triggerScheduledGoalViaGateway(env, "alice", "no-such-goal");
     expect(result.goalId).toBe("no-such-goal");
     expect(result.tick.jobsCreated).toBe(0);
     expect(result.tick.jobsSkipped).toBe(1);
     expect(result.tick.errors[0]).toMatch(/Goal not found: no-such-goal/);
 
-    const err = await triggerScheduledGoalViaDoor({} as any, "alice", "opportunity-hunt").catch(
+    const err = await triggerScheduledGoalViaGateway({} as any, "alice", "opportunity-hunt").catch(
       (e) => e,
     );
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -280,7 +280,7 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
   });
 
   it("an unbound namespace fails honestly (door_unavailable), never a fabricated result", async () => {
-    const err = await listScheduledGoalsViaDoor({} as any, "alice").catch((e) => e);
+    const err = await listScheduledGoalsViaGateway({} as any, "alice").catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("door_unavailable");
   });
@@ -289,7 +289,7 @@ describe("mesh doors: ScheduledAgent door (#2341)", () => {
 describe("mesh doors: PaymentsAgent door (#2341)", () => {
   it("budget check names the orchestrator spend bucket and propagates the verdict", async () => {
     const env = makePaymentsEnv();
-    const result = await checkPaymentBudgetViaDoor(env, "alice", {
+    const result = await checkPaymentBudgetViaGateway(env, "alice", {
       operation: "search.query",
       amountCents: 250,
     });
@@ -303,7 +303,7 @@ describe("mesh doors: PaymentsAgent door (#2341)", () => {
     // Ledger spend today 4850 + proposed 250 exceeds the 5000
     // daily cap — the guard restores from mas_transactions.
     const env = makePaymentsEnv(4850);
-    const result = await checkPaymentBudgetViaDoor(env, "alice", {
+    const result = await checkPaymentBudgetViaGateway(env, "alice", {
       operation: "search.query",
       amountCents: 250,
     });
@@ -313,7 +313,7 @@ describe("mesh doors: PaymentsAgent door (#2341)", () => {
 
   it("overview reads todaySpent + recent payments from the ledger", async () => {
     const env = makePaymentsEnv(4321);
-    const result = await getPaymentsOverviewViaDoor(env, "alice", 5);
+    const result = await getPaymentsOverviewViaGateway(env, "alice", 5);
     expect(result.todaySpentCents).toBe(4321);
     expect(result.recentPayments).toHaveLength(1);
     expect(result.recentPayments[0].id).toBe("pay-1");
@@ -331,14 +331,14 @@ describe("mesh doors: identity fails closed before dispatch (#2341)", () => {
     for (const bad of BAD_IDENTITIES) {
       const { env, scheduled, payments, scheduledSeen, paymentsSeen } = makeDoorEnv();
       const attempts: Array<() => Promise<unknown>> = [
-        () => listScheduledGoalsViaDoor(env, bad),
-        () => triggerScheduledGoalViaDoor(env, bad, "opportunity-hunt"),
+        () => listScheduledGoalsViaGateway(env, bad),
+        () => triggerScheduledGoalViaGateway(env, bad, "opportunity-hunt"),
         () =>
-          checkPaymentBudgetViaDoor(env, bad, {
+          checkPaymentBudgetViaGateway(env, bad, {
             operation: "search.query",
             amountCents: 100,
           }),
-        () => getPaymentsOverviewViaDoor(env, bad),
+        () => getPaymentsOverviewViaGateway(env, bad),
       ];
       for (const attempt of attempts) {
         const err = await attempt().catch((e) => e);
@@ -609,7 +609,7 @@ function makeExecutorCtx(sql: FakeJobSql, env: any): AsyncJobsDeps {
       executePlatformMcpTool(toolName, args, input),
     routeRequest: vi.fn(async () => new Response("{}")),
     nlqSchedulingPort: () => ({}),
-    nlqStockScreenPort: () => ({}),
+    copilotStockScreenPort: () => ({}),
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,

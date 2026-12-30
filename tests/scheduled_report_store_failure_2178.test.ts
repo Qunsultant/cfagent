@@ -28,12 +28,9 @@ vi.mock("../src/services/scheduledTasks", () => ({
   },
 }));
 
-import { autonomousMarketScreen } from "../src/agents/orchestrator/scheduledCallbacks";
+import { autonomousMarketScreen } from "../src/supra/supratik/core/scheduledCallbackHandlers";
 import { MockD1Database } from "./mock-d1";
-import {
-  createD1AuditEventDb,
-  D1AuditEventStore,
-} from "@supra/aud";
+import { createD1AuditEventDb, D1AuditEventStore } from "@supra/aud";
 
 /** A D1 whose every statement throws — the throwing-audit-store seam (#6102). */
 function throwingD1(message: string): unknown {
@@ -54,7 +51,9 @@ function makeCtx(orm: any, d1Mock: unknown) {
     agentCtx: {
       storage: {
         get: async (key: string) => store.get(key),
-        put: async (key: string, value: unknown) => { store.set(key, value); },
+        put: async (key: string, value: unknown) => {
+          store.set(key, value);
+        },
         sql: {},
       },
     },
@@ -75,7 +74,11 @@ describe("scheduled report store failure (#2178 S2)", () => {
     const orm = {
       storeCanonicalReport: () => null,
     };
-    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
+    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), {
+      trigger: "manual",
+      userLogin: "alice",
+      universe: "NASDAQ100",
+    });
     // #6102: the failure record writes to D1 now (payload is JSON text).
     const failures = await d1Store.findMany({ where: { type: "screener.report_store_failed" } });
     expect(failures).toHaveLength(1);
@@ -90,8 +93,14 @@ describe("scheduled report store failure (#2178 S2)", () => {
     const orm = {
       storeCanonicalReport: () => ({ reportId: "r1", created: true }),
     };
-    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
-    expect(await d1Store.findMany({ where: { type: "screener.report_store_failed" } })).toHaveLength(0);
+    await autonomousMarketScreen(undefined, undefined, makeCtx(orm, d1Mock), {
+      trigger: "manual",
+      userLogin: "alice",
+      universe: "NASDAQ100",
+    });
+    expect(
+      await d1Store.findMany({ where: { type: "screener.report_store_failed" } }),
+    ).toHaveLength(0);
   });
 
   it("a failing audit write still never throws out of the callback", async () => {
@@ -109,14 +118,26 @@ describe("scheduled report store failure (#2178 S2)", () => {
       // still resolves, and the audit failure still surfaces via the
       // error path rather than a throw.
       // #6102: the failing audit store is a throwing D1 now.
-      const outcome = await autonomousMarketScreen(undefined, undefined, makeCtx(orm, throwingD1("audit store unavailable")), { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" });
+      const outcome = await autonomousMarketScreen(
+        undefined,
+        undefined,
+        makeCtx(orm, throwingD1("audit store unavailable")),
+        { trigger: "manual", userLogin: "alice", universe: "NASDAQ100" },
+      );
       expect(outcome.outcome).toBe("success");
       const events = info.mock.calls
         .flatMap((args) => args.map(String))
-        .map((line) => { try { return JSON.parse(line); } catch { return null; } })
+        .map((line) => {
+          try {
+            return JSON.parse(line);
+          } catch {
+            return null;
+          }
+        })
         .filter(Boolean);
       const auditFailed = events.find(
-        (e) => e.type === "scheduledCallbacks.report_store_failure_audit_failed" && e.level === "error",
+        (e) =>
+          e.type === "scheduledCallbacks.report_store_failure_audit_failed" && e.level === "error",
       );
       expect(auditFailed).toBeDefined();
       expect(auditFailed.fields.runId).toBe("screener:2026-10-30T12:00:00.000Z");

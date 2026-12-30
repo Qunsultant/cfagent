@@ -27,9 +27,9 @@ import {
   BrowserSnapTransactionInputSchema,
 } from "../core/browserToolSchemas";
 import {
-  capturePageSnapshotViaDoor,
-  scrapePageTablesViaDoor,
-  sendTransactionSnapViaDoor,
+  capturePageSnapshotViaGateway,
+  scrapePageTablesViaGateway,
+  sendTransactionSnapViaGateway,
 } from "./browserToolDoor";
 
 async function recordDoorHop(context: McpToolContext, toolName: string): Promise<void> {
@@ -70,7 +70,7 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_rsi_browser_snap_transaction");
-        const result = await sendTransactionSnapViaDoor(context.env, actingLogin, input);
+        const result = await sendTransactionSnapViaGateway(context.env, actingLogin, input);
         context.audit("mcp_rsi_browser_snap_transaction", "mcp", {
           actingLogin: actingLogin ?? null,
           transactionId: input.transaction.transactionId,
@@ -96,7 +96,7 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_rsi_browser_capture_page");
-        const result = await capturePageSnapshotViaDoor(context.env, actingLogin, input);
+        const result = await capturePageSnapshotViaGateway(context.env, actingLogin, input);
         context.audit("mcp_rsi_browser_capture_page", "mcp", {
           actingLogin: actingLogin ?? null,
           url: input.url,
@@ -121,7 +121,7 @@ export const SUPRARSI_BROWSER_DOORS: readonly AnyOperationDeclaration[] = [
       execute: async (input, context) => {
         const actingLogin = context.actingLogin?.();
         await recordDoorHop(context, "mcp_rsi_browser_scrape_tables");
-        const result = await scrapePageTablesViaDoor(context.env, actingLogin, input.url);
+        const result = await scrapePageTablesViaGateway(context.env, actingLogin, input.url);
         context.audit("mcp_rsi_browser_scrape_tables", "mcp", {
           actingLogin: actingLogin ?? null,
           url: input.url,

@@ -84,8 +84,8 @@ const DIRECT_REGISTRATION_BASELINE = 0; // #7829: registry deleted, explicit arr
 const REGISTRY_CONSUMER_ALLOWLIST: string[] = []; // #7829: platformCommandRegistry deleted
 
 const AGENT_TURN_TOOLS_ALLOWLIST = [
-  "src/agents/orchestrator/chatTurnContext.ts",
-  "src/agents/orchestrator/chatTurnHelpers.ts",
+  "src/supra/supravia/core/chatTurnContext.ts",
+  "src/supra/supravia/core/chatTurnHelpers.ts",
 ];
 
 /**

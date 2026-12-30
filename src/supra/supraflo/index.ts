@@ -86,7 +86,16 @@ export * from "./adapters/inMemoryWorkflowAdapter";
 export * from "./adapters/createWorkflowPorts";
 export * from "./adapters/workflowInstanceSeam";
 export * from "./adapters/runBridge";
-export * from "./doors/pipelineDispatcher";
+export * from "./core/pipelineDispatcher";
 export * from "./doors/pipelineTick";
 
 export * from "./seeds/index";
+// Scheduled-callback + gateway operations (#7614 architecture
+// conformance): gateway/dispatch consumers use the narrow
+// @supra/flo/gateway-operations entry (cycle evidence: the full
+// barrel seeding graph TDZ-fails scheduled leaf entries).
+export { workflowStageId } from "./core/workflowStageSchedule";
+export {
+  paymentWorkflowInstanceId,
+  type PaymentWorkflowBinding,
+} from "./ports/paymentWorkflowSubmission";

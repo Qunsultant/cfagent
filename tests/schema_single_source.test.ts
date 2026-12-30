@@ -187,7 +187,7 @@ function introspectCreateTables(queries: string[]): Map<string, ColumnInfo[]> {
 /** The whitespace-normalized DDL a path executed for one table. */
 function normalizedDdlFor(queries: string[], table: string): string | null {
   const found = queries.find((q) =>
-    new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q)
+    new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q),
   );
   return found ? found.replace(/\s+/g, " ").trim() : null;
 }
@@ -272,8 +272,8 @@ describe("issue #782: single-source shared mas_* schema", () => {
     // moved into orchestrator/tableSchema.ts; the pin follows it.
     const ormFacade = readFileSync(path.join(srcRoot, "data/ormFacade.ts"), "utf-8");
     const orchestrator = readFileSync(
-      path.join(srcRoot, "agents/orchestrator/tableSchema.ts"),
-      "utf-8"
+      path.join(srcRoot, "supra/supravia/adapters/workerTableSchema.ts"),
+      "utf-8",
     );
     expect(ormFacade).not.toMatch(/\.initializeSchema\s*\(/);
     expect(ormFacade).not.toContain("ensureSharedTable");
@@ -294,7 +294,7 @@ describe("issue #782: single-source shared mas_* schema", () => {
       expect(orchSchema.get(table), `orchestrator ${table}`).toEqual(ormSchema.get(table));
       // Same effective DDL text, modulo whitespace.
       expect(normalizedDdlFor(orchQueries, table), `orchestrator DDL ${table}`).toBe(
-        normalizedDdlFor(ormQueries, table)
+        normalizedDdlFor(ormQueries, table),
       );
     }
     // #7893: marketplace tables are D1-only on the orchestrator path.
@@ -307,15 +307,11 @@ describe("issue #782: single-source shared mas_* schema", () => {
     const ormQueries = ormPathQueries();
     const orchQueries = orchestratorPathQueries();
     for (const table of SHARED_TABLES) {
-      const canonical = String(schema.SHARED_TABLE_DDL[table])
-        .replace(/\s+/g, " ")
-        .trim();
+      const canonical = String(schema.SHARED_TABLE_DDL[table]).replace(/\s+/g, " ").trim();
       expect(normalizedDdlFor(ormQueries, table), `orm ${table}`).toBe(canonical);
     }
     for (const table of ORCH_SHARED_TABLES) {
-      const canonical = String(schema.SHARED_TABLE_DDL[table])
-        .replace(/\s+/g, " ")
-        .trim();
+      const canonical = String(schema.SHARED_TABLE_DDL[table]).replace(/\s+/g, " ").trim();
       expect(normalizedDdlFor(orchQueries, table), `orchestrator ${table}`).toBe(canonical);
     }
   });
@@ -326,16 +322,23 @@ describe("issue #782: single-source shared mas_* schema", () => {
     for (const table of ORM_ONLY_TABLES) {
       expect(ormSchema.has(table), `orm should create ${table}`).toBe(true);
       expect(orchSchema.has(table), `orchestrator ensureTables should not create ${table}`).toBe(
-        false
+        false,
       );
     }
     // The orchestrator still creates its own private tables.
     // mas_async_jobs left with the D1 ledger cutover (#7505).
     expect(orchSchema.has("mas_async_jobs")).toBe(false);
     // #7530: mas_settings is pre-deployed in D1; no DO ensure creates it.
-    expect(orchSchema.has("mas_settings"), "orchestrator should not create mas_settings").toBe(false);
+    expect(orchSchema.has("mas_settings"), "orchestrator should not create mas_settings").toBe(
+      false,
+    );
     // #7893: autopilot/verdicts are D1-only; no DO ensures remain.
-    for (const table of ["mas_autopilot", "mas_policy_verdicts", "mas_report_confirmations", "mas_screener_presets"]) {
+    for (const table of [
+      "mas_autopilot",
+      "mas_policy_verdicts",
+      "mas_report_confirmations",
+      "mas_screener_presets",
+    ]) {
       expect(orchSchema.has(table), `orchestrator should not create ${table}`).toBe(false);
     }
   });
@@ -343,14 +346,12 @@ describe("issue #782: single-source shared mas_* schema", () => {
   it("idempotency: canonical DDL is stable and pre-deployed in D1; ORM construction runs no DDL", () => {
     const d1 = new FakeD1Database();
     const orm = new DatabaseORM(d1 as never);
-    expect(
-      (orm as unknown as Record<string, unknown>).initializeSchema,
-    ).toBeUndefined();
+    expect((orm as unknown as Record<string, unknown>).initializeSchema).toBeUndefined();
     const d1Tables = new Set(
       (
-        d1.sqlite
-          .prepare("SELECT name FROM sqlite_master WHERE type='table'")
-          .all() as Array<{ name: string }>
+        d1.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{
+          name: string;
+        }>
       ).map((r) => r.name),
     );
     for (const table of [...SHARED_TABLES, ...ORM_ONLY_TABLES]) {
@@ -367,8 +368,10 @@ describe("issue #782: single-source shared mas_* schema", () => {
     for (const table of SHARED_TABLES) {
       const variants = new Set(
         rec.queries
-          .filter((q) => new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q))
-          .map((q) => q.replace(/\s+/g, " ").trim())
+          .filter((q) =>
+            new RegExp(`CREATE TABLE IF NOT EXISTS\\s+[\`"]?${table}[\`"]?\\b`, "i").test(q),
+          )
+          .map((q) => q.replace(/\s+/g, " ").trim()),
       );
       expect(variants.size, `${table} DDL variants`).toBe(1);
     }

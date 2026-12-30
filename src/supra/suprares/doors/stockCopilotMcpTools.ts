@@ -54,12 +54,12 @@ import {
   StockCopilotStatusInputSchema,
 } from "../core/stockCopilotSchemas";
 import {
-  controlStockCopilotViaDoor,
-  evaluateStockCopilotViaDoor,
-  fileStockCopilotProposalViaDoor,
-  getLearningsViaDoor,
-  getStockCopilotStatusViaDoor,
-  introspectStockCopilotViaDoor,
+  controlStockCopilotViaGateway,
+  evaluateStockCopilotViaGateway,
+  fileStockCopilotProposalViaGateway,
+  getLearningsViaGateway,
+  getStockCopilotStatusViaGateway,
+  introspectStockCopilotViaGateway,
   type StockCopilotControlInput,
   type StockCopilotDoorDeps,
 } from "./stockCopilotDoor";
@@ -73,10 +73,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * turn's mesh trace, exactly as the retired command classes did —
  * the hop records the ATTEMPT; no traceparent carrier, no hop.
  */
-async function recordDoorHop(
-  context: McpToolContext,
-  toolName: string,
-): Promise<void> {
+async function recordDoorHop(context: McpToolContext, toolName: string): Promise<void> {
   const child = childContextOfTraceparent(context.traceparent?.());
   if (!child) return;
   await recordTraceHopBestEffort(context.env, {
@@ -97,9 +94,7 @@ async function recordDoorHop(
  * D1 AGENT_DB binding required, fail closed; settings are the
  * SupraSet D1 per-login settings only (#7893).
  */
-export function stockCopilotDoorContextFromMcp(
-  context: McpToolContext,
-): StockCopilotDoorDeps {
+export function stockCopilotDoorContextFromMcp(context: McpToolContext): StockCopilotDoorDeps {
   if (!resolveAgentDbBinding(context.env)) {
     throw new MeshDoorError(
       "door_unavailable",
@@ -112,7 +107,12 @@ export function stockCopilotDoorContextFromMcp(
       readActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key),
     writeSetting: async (key: string, value: string) => {
       try {
-        await writeActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key, value);
+        await writeActingLoginSetting(
+          context.env as never,
+          async () => context.actingLogin?.(),
+          key,
+          value,
+        );
       } catch (e) {
         structuredLog.error("stock_copilot.setting_write_failed", {
           message: "Failed to write setting via MCP door",
@@ -152,14 +152,14 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
     // you know" (`strategies`) and "which broker in which mode"
     // (`activeBroker`, `activeMode`).
     description:
-      "Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to \"how many / which strategies do you know\"), the active broker and mode (`activeBroker`, `activeMode` — the answer to \"which broker in which mode\"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry.",
+      'Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to "how many / which strategies do you know"), the active broker and mode (`activeBroker`, `activeMode` — the answer to "which broker in which mode"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry.',
     scope: "mcp:read",
     executionMode: "sync",
     inputSchema: StockCopilotStatusInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (_input, context) => {
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_status");
-      const result = await getStockCopilotStatusViaDoor(
+      const result = await getStockCopilotStatusViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -183,12 +183,10 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
     executionMode: "sync",
     inputSchema: StockCopilotControlInputSchema as unknown as z.ZodType<Record<string, unknown>>,
     execute: async (input, context) => {
-      const parsed = StockCopilotControlInputSchema.parse(
-        input ?? {},
-      ) as StockCopilotControlInput;
+      const parsed = StockCopilotControlInputSchema.parse(input ?? {}) as StockCopilotControlInput;
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_control");
-      const result = await controlStockCopilotViaDoor(
+      const result = await controlStockCopilotViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -215,7 +213,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const parsed = StockCopilotLearningsInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_learnings");
-      const result = await getLearningsViaDoor(
+      const result = await getLearningsViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -240,7 +238,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const parsed = StockCopilotEvaluateInputSchema.parse(input ?? {});
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_evaluate");
-      const result = await evaluateStockCopilotViaDoor(
+      const result = await evaluateStockCopilotViaGateway(
         undefined,
         undefined,
         stockCopilotDoorContextFromMcp(context),
@@ -268,7 +266,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
       const actingLogin = context.actingLogin?.();
       await recordDoorHop(context, "stock_copilot_introspect");
       const doorContext = stockCopilotDoorContextFromMcp(context);
-      const result = await introspectStockCopilotViaDoor(
+      const result = await introspectStockCopilotViaGateway(
         undefined,
         undefined,
         doorContext,
@@ -281,7 +279,7 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
         stagesCount: result.pipeline.length,
       });
       if (!parsed.fileProposalGapId) return result;
-      const filed = await fileStockCopilotProposalViaDoor(
+      const filed = await fileStockCopilotProposalViaGateway(
         undefined,
         undefined,
         doorContext,
@@ -298,14 +296,12 @@ export const STOCK_COPILOT_OPERATIONS: readonly StockCopilotOperation[] = [
 ];
 
 /** Catalogue metadata derived from the operations registry. */
-export const STOCK_COPILOT_MCP_TOOL_METADATA = STOCK_COPILOT_OPERATIONS.map(
-  (op) => ({
-    name: op.name,
-    scope: op.scope,
-    executionMode: op.executionMode,
-    description: op.description,
-  }),
-);
+export const STOCK_COPILOT_MCP_TOOL_METADATA = STOCK_COPILOT_OPERATIONS.map((op) => ({
+  name: op.name,
+  scope: op.scope,
+  executionMode: op.executionMode,
+  description: op.description,
+}));
 
 export function isStockCopilotTool(name: string): boolean {
   return STOCK_COPILOT_OPERATIONS.some((op) => op.name === name);

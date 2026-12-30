@@ -14,7 +14,7 @@
  * (e.g. the generated screener door); no door registry
  * mechanism exists in src to register into (verified 2026-12-03: no
  * registerDoor/DoorRegistry symbol). The fetch door itself — a
- * `runSupraDocFetchViaDoor`-style mesh door naming this fetch — is
+ * `runSupraDocFetchViaGateway`-style mesh door naming this fetch — is
  * out of this slice's file ownership and is an open item for the
  * coordinator, not invented here.
  *
@@ -33,14 +33,10 @@ import { getReportPdf } from "./reportBlobStore";
 
 const TEXT_ENCODER = new TextEncoder();
 
-export async function computeSupraDocSha256(
-  body: Uint8Array | string,
-): Promise<string> {
+export async function computeSupraDocSha256(body: Uint8Array | string): Promise<string> {
   const bytes = typeof body === "string" ? TEXT_ENCODER.encode(body) : body;
   const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
-  return [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export interface SupraDocFetchDeps {
@@ -48,9 +44,7 @@ export interface SupraDocFetchDeps {
    * R2 byte fetch by key. Defaults to reportBlobStore.getReportPdf
    * with the supplied env + storage. Tests inject a fake.
    */
-  getReport?: (
-    key: string,
-  ) => Promise<{ bytes: Uint8Array; fileName: string } | null>;
+  getReport?: (key: string) => Promise<{ bytes: Uint8Array; fileName: string } | null>;
   env?: { REPORTS_BUCKET?: unknown };
   /** Canonical-row lookup by id (the caller's D1 port). */
   findCanonicalReport?: (id: string) => unknown | null | Promise<unknown | null>;
@@ -69,11 +63,7 @@ export async function fetchSupraDocArtifact(
 ): Promise<SupraDocFetchedArtifact | null> {
   const getReport =
     deps.getReport ??
-    ((k: string) =>
-      getReportPdf(
-        (deps.env ?? {}) as { REPORTS_BUCKET?: never },
-        k,
-      ));
+    ((k: string) => getReportPdf((deps.env ?? {}) as { REPORTS_BUCKET?: never }, k));
   const found = await getReport(key);
   if (!found) return null;
   return {
