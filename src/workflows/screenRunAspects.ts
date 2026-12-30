@@ -39,7 +39,7 @@
  *                        run carries one (funnelTraceIdForRun).
  *   telemetry            NEW (#2860 Factor 14): the funnel's events
  *                        fold into the screen-run metrics accumulator
- *                        (src/telemetry/screenRunStats.ts) at the
+ *                        (src/supra/supraobs/core/screenRunStats.ts) at the
  *                        logScreenRunEvent join point — one fold per
  *                        logged event, never throwing, same loss
  *                        semantics as the retrieval-stats accumulator
@@ -62,10 +62,10 @@
  * execution changes in this slice.
  */
 
-import { parseTraceparent } from "../observability/observabilityPorts";
-import { ingestScreenRunEvent } from "../telemetry/screenRunStats";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { parseTraceparent } from "../supra/supraobs/ports/observabilityPorts";
+import { ingestScreenRunEvent } from "../supra/supraobs/core/screenRunStats";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/screenRunAspects",

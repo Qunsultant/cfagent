@@ -9,8 +9,8 @@
  * business error instead of the raw provider error.
  */
 import { describe, expect, it, vi } from "vitest";
-import { createBreakerRegistry } from "../src/breakers/breakerPorts";
-import { BreakerOpenError } from "../src/breakers/breakerDecorator";
+import { createBreakerRegistry } from "../src/supra/suprabrk/ports/breakerPorts";
+import { BreakerOpenError } from "../src/supra/suprabrk/core/breakerDecorator";
 import {
   createAlpacaDataProvider,
   createYahooDataProvider,

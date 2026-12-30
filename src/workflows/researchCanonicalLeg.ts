@@ -13,8 +13,8 @@ import type { ScheduledReportInput } from "../services/scheduledReports";
 import type { ResearchReport } from "../services/researchTypes";
 import type { ResearchReportArtifactOutcome } from "../trading";
 import { researchEngineJobId } from "./researchDataPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "workflows/researchCanonicalLeg",

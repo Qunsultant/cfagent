@@ -96,12 +96,12 @@ import {
   resolveUserRequestQuota,
   UserRequestQuotaUnavailableError,
 } from "@supra/sec/throttle/userRequestQuota";
-import { createOtelMetrics } from "../observability/otelMetricsProvider";
+import { createOtelMetrics } from "../supra/supraobs/core/otelMetricsProvider";
 import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";
 import { resolveChatAwaitPollMs } from "../supra/supravia/config/chatAwaitBudget";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import {
   aggregateShardResults,
   type EngineScreenCommandOverrides,

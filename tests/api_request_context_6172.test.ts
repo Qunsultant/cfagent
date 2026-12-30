@@ -73,15 +73,15 @@ import { establishApiRequestContext, requestExecutionContext, setRequestExecutio
 import {
   withRequestObservability,
   type ApiRequestObservation,
-} from "../src/observability/aspects";
-import { sessionRefFor } from "../src/observability/observabilityPorts";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
+} from "../src/supra/supraobs/core/aspects";
+import { sessionRefFor } from "../src/supra/supraobs/ports/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
 import {
   createOtelMetricsRecorder,
   type OtelMetricsRecorder,
-} from "../src/observability/otelMetricsRecorder";
-import type { OtelMetricsSettings } from "../src/observability/otelMetrics";
-import { serverOtelMetricsRecorder } from "../src/observability/serverMetrics";
+} from "../src/supra/supraobs/core/otelMetricsRecorder";
+import type { OtelMetricsSettings } from "../src/supra/supraobs/core/otelMetrics";
+import { serverOtelMetricsRecorder } from "../src/supra/supraobs/core/serverMetrics";
 import {
   handleSloRoutes,
   OTEL_SLO_ROUTE,

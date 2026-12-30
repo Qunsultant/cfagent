@@ -17,18 +17,18 @@ import {
   BreakerOpenError,
   type BreakerPolicy,
   type CircuitBreaker,
-} from "../src/breakers/breakerPorts";
-import { InMemoryCircuitBreaker } from "../src/breakers/inMemoryBreakerAdapter";
-import { DurableCircuitBreaker } from "../src/breakers/durableBreakerAdapter";
+} from "../src/supra/suprabrk/ports/breakerPorts";
+import { InMemoryCircuitBreaker } from "../src/supra/suprabrk/adapters/inMemoryBreakerAdapter";
+import { DurableCircuitBreaker } from "../src/supra/suprabrk/adapters/durableBreakerAdapter";
 import { InMemoryBreakerStateStoreAdapter } from "../src/data/inMemoryBreakerStateStoreAdapter";
-import type { BreakerStateStore } from "../src/breakers/breakerStateStorePorts";
+import type { BreakerStateStore } from "../src/supra/suprabrk/ports/breakerStateStorePorts";
 import {
   configureDefaultBreakerDurability,
   createDurableBreakerRegistry,
   defaultBreakerRegistry,
   __resetDefaultBreakerDurability,
   __resetDefaultBreakerRegistry,
-} from "../src/breakers/createBreakerPorts";
+} from "../src/supra/suprabrk/ports/createBreakerPorts";
 
 const policy: BreakerPolicy = {
   failureThreshold: 3,

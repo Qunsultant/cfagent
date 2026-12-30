@@ -35,10 +35,10 @@ import {
   shouldAlertGatherMiss,
   shouldAlertServeFailure,
   type ServeFailureJob,
-} from "../src/observability/alertingList";
+} from "../src/supra/supraobs/core/alertingList";
 import {
   foldEnvelopeToEvent,
-} from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/ports/observabilityPorts";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 import { createGoalGatherEnrichment } from "../src/services/goalGather";
 import type { ETradeQuote } from "../src/types";

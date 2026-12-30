@@ -38,8 +38,8 @@
  * completed.
  */
 import type { TradingMode } from "../config/modeSwitch";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { projectLegOutcomes } from "../data/shardJobProjection";
 import type { LegOutcome, ShardJobStore } from "../data/shardJobPorts";
 import type { GoalDrivenScreenResult } from "../services/goalDrivenScreen";
