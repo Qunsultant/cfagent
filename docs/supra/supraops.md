@@ -1739,7 +1739,7 @@ and evidence enforcement are all disabled, CODEOWNERS requests
 nothing, and Policy Gate check (ab) passes on automatic
 generated proof. Turn on later by config only:
 `MANUAL_APPROVAL_ENABLED` in the one SupraReg definition
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`),
+(`src/supra/supraops/generation/reviewOwners.ts`),
 then regenerate `.github/CODEOWNERS` and
 `config/ci/owner-reviews.json` through the registered
 `codeowners` generator. When enabled, manual approval is
