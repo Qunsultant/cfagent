@@ -20,11 +20,16 @@
  * orchestrator's whole module graph for one pure function.
  */
 import {
+  a2aErrorCatalogCode,
+  a2aOutcome,
+  extractA2aOperation,
+} from "@supra/via/a2a-projection";
+import {
   runAiSearchPaths,
   type AiSearchAgentErrorToken,
   type AiSearchAgentSearchResult,
 } from "./aiSearchPaths";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
+import { AgentErrorCode } from "../aspects/errorCodes";
 import type { Env } from "../types";
 
 /**
@@ -63,14 +68,6 @@ const AISEARCH_A2A_CATALOG_CODES: Record<AiSearchA2AErrorToken, AgentErrorCode> 
   internal_error: AgentErrorCode.TOOL_EXECUTION_FAILED,
 };
 
-/** Resolve a local error token to its AGENT_ERROR_CATALOG token. */
-function aiSearchErrorCatalogCode(token: AiSearchA2AErrorToken): AgentErrorCode {
-  const code = AISEARCH_A2A_CATALOG_CODES[token] ?? AgentErrorCode.UNKNOWN_AGENT_ERROR;
-  // Defensive: the catalog is the authority; never emit a token it
-  // does not define.
-  return AGENT_ERROR_CATALOG[code] ? code : AgentErrorCode.UNKNOWN_AGENT_ERROR;
-}
-
 export interface AiSearchA2ADataResult {
   ok: boolean;
   operation?: string;
@@ -99,33 +96,6 @@ export interface AiSearchA2ADeps {
 const defaultSearch: NonNullable<AiSearchA2ADeps["search"]> = (env, query, opts) =>
   runAiSearchPaths(env, query, opts ?? {});
 
-/**
- * Extract { operation, args } from an A2A request body: either the
- * JSON-RPC message/send envelope (a data part carrying
- * { operation, ...args }) or a bare { operation, ...args } object.
- * Same envelope logic as the orchestrator dispatch (see header).
- */
-function extractA2AOperation(
-  body: unknown,
-): { operation: string; args: Record<string, unknown> } | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, any>;
-  const parts = b.params?.message?.parts;
-  if (Array.isArray(parts)) {
-    for (const part of parts) {
-      if (part?.kind === "data" && part.data && typeof part.data === "object") {
-        const { operation, ...args } = part.data as Record<string, unknown>;
-        if (typeof operation === "string") return { operation, args };
-      }
-    }
-  }
-  if (typeof b.operation === "string") {
-    const { operation, ...args } = b;
-    return { operation: operation as string, args };
-  }
-  return null;
-}
-
 class AiSearchA2AInputError extends Error {}
 
 function stringArg(args: Record<string, unknown>, key: string): string | null {
@@ -140,12 +110,12 @@ export async function dispatchAiSearchA2A(
   deps: AiSearchA2ADeps = {},
 ): Promise<AiSearchA2ADataResult> {
   const correlationId = crypto.randomUUID();
-  const extracted = extractA2AOperation(body);
+  const extracted = extractA2aOperation(body);
   if (!extracted) {
     return {
       ok: false,
       code: "missing_operation",
-      errorToken: aiSearchErrorCatalogCode("missing_operation"),
+      errorToken: a2aErrorCatalogCode(AISEARCH_A2A_CATALOG_CODES, "missing_operation"),
       correlationId,
       error: "No A2A operation found in the request body.",
     };
@@ -156,7 +126,7 @@ export async function dispatchAiSearchA2A(
       ok: false,
       operation,
       code: "unknown_operation",
-      errorToken: aiSearchErrorCatalogCode("unknown_operation"),
+      errorToken: a2aErrorCatalogCode(AISEARCH_A2A_CATALOG_CODES, "unknown_operation"),
       correlationId,
       error: `Unknown operation: "${operation}".`,
     };
@@ -184,7 +154,7 @@ export async function dispatchAiSearchA2A(
         ok: false,
         operation,
         code,
-        errorToken: result.errorToken ?? aiSearchErrorCatalogCode(code),
+        errorToken: result.errorToken ?? a2aErrorCatalogCode(AISEARCH_A2A_CATALOG_CODES, code),
         correlationId: result.correlationId || correlationId,
         error: result.error ?? result.degraded ?? "AiSearchAgent search did not succeed.",
       };
@@ -196,7 +166,7 @@ export async function dispatchAiSearchA2A(
         ok: false,
         operation,
         code: "invalid_input",
-        errorToken: aiSearchErrorCatalogCode("invalid_input"),
+        errorToken: a2aErrorCatalogCode(AISEARCH_A2A_CATALOG_CODES, "invalid_input"),
         correlationId,
         error: err.message,
       };
@@ -205,7 +175,7 @@ export async function dispatchAiSearchA2A(
       ok: false,
       operation,
       code: "internal_error",
-      errorToken: aiSearchErrorCatalogCode("internal_error"),
+      errorToken: a2aErrorCatalogCode(AISEARCH_A2A_CATALOG_CODES, "internal_error"),
       correlationId,
       error: err instanceof Error ? err.message : String(err),
     };
@@ -229,13 +199,7 @@ function successText(data: AiSearchA2ADataResult): string {
 
 /** Wrap a dispatch result in the collected { text, data } outcome. */
 export function aiSearchA2AOutcome(data: AiSearchA2ADataResult): AiSearchA2AOutcome {
-  if (!data.ok) {
-    return {
-      text: `${data.operation ?? "aisearch operation"} failed: ${data.error ?? "unknown error"}`,
-      data,
-    };
-  }
-  return { text: successText(data), data };
+  return a2aOutcome(data, "aisearch operation", successText);
 }
 
 /**

@@ -6,6 +6,18 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineOperation } from "../../../../src/supra/supravia/gateway/defineOperation";
+import {
+  a2aCardOperations,
+  a2aOutcome,
+  dispatchA2aOperations,
+  extractA2aOperation,
+} from "../../../../src/supra/supravia/gateway/registerA2aOperations";
+import { getAgentCard } from "../../../../src/supra/supravia/core/agentCards";
+import { AISEARCH_A2A_OPERATIONS } from "../../../../src/agents/aiSearchDispatch";
+import { BROWSER_A2A_OPERATIONS } from "../../../../src/agents/browserA2aDispatch";
+import { ORCHESTRATOR_A2A_OPERATIONS } from "../../../../src/agents/orchestrator/a2aDispatch";
+import { PAYMENTS_A2A_OPERATIONS } from "../../../../src/agents/payments/a2aDispatch";
+import { SANDBOX_A2A_OPERATIONS } from "../../../../src/agents/sandboxA2aDispatch";
 import { existsSync as existsSync7827, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCREENER_DOOR_DEFINITIONS, SCREENER_OPERATIONS } from "../../../../src/supra/suprares/doors/screenerRoutes";
@@ -203,5 +215,140 @@ describe("supravia seeding conformance (#7827)", () => {
   it("no seed home and no seed-index entry (one seeding place)", () => {
     expect(SEED_INDEX_7827.some((e) => e.owner === "supravia")).toBe(false);
     expect(existsSync7827("src/supra/supravia/seeds/index.ts")).toBe(false);
+  });
+});
+
+/**
+ * Issue #9100 (#8721) — A2A projection of the one definition.
+ * Expected-vs-actual 28/28: aisearch 1, browser 5, orchestrator 14,
+ * payments 4, sandbox 4; card == dispatch per family.
+ */
+const FAMILIES = [
+  ["aisearch", AISEARCH_A2A_OPERATIONS, 1],
+  ["browser", BROWSER_A2A_OPERATIONS, 5],
+  ["orchestrator", ORCHESTRATOR_A2A_OPERATIONS, 14],
+  ["payments", PAYMENTS_A2A_OPERATIONS, 4],
+  ["sandbox", SANDBOX_A2A_OPERATIONS, 4],
+] as const;
+
+describe("A2A projection (#9100)", () => {
+  it("serves 28/28 hand A2A operations: card == dispatch per family", () => {
+    let expected = 0;
+    let actual = 0;
+    for (const [agent, operations, count] of FAMILIES) {
+      expected += count;
+      expect(operations).toHaveLength(count);
+      const card = getAgentCard(agent);
+      expect(card, `card for ${agent}`).toBeDefined();
+      expect([...card!.operations].sort()).toEqual([...operations].sort());
+      actual += card!.operations.length;
+    }
+    expect(expected).toBe(28);
+    expect(actual).toBe(28);
+  });
+
+  it("derives card operations and dispatch from the one definition", async () => {
+    const definition = defineOperation({
+      capability: "suprakno",
+      slug: "aisearch",
+      operation: "search",
+      method: "post",
+      path: "/api/v2/aisearch/search",
+      description: "Search the knowledge instance",
+      schema: {
+        input: { body: z.strictObject({ query: z.string().min(1) }) },
+      },
+      permission: { scope: "mcp:read", mode: "session", hitl: "none" },
+      service: {
+        name: "aiSearchService.search",
+        execute: async (input: { query: string }) => ({
+          ok: true,
+          correlationId: "corr-1",
+          results: [input.query],
+        }),
+      },
+      execution: "sync",
+      audit: { event: "aisearch.search" },
+      source: "suprakno/operations.ts:SUPRAKNO_OPERATIONS",
+      a2a: { agent: "aisearch", operation: "aisearch.search" },
+    });
+    expect(a2aCardOperations([definition], "aisearch")).toEqual([
+      "aisearch.search",
+    ]);
+    expect(a2aCardOperations([definition], "browser")).toEqual([]);
+
+    const bare = await dispatchA2aOperations(
+      [definition],
+      "aisearch",
+      { operation: "aisearch.search", query: "margin rules" },
+      {},
+    );
+    expect(bare.ok).toBe(true);
+    expect(bare.correlationId).toBe("corr-1");
+
+    const envelope = await dispatchA2aOperations(
+      [definition],
+      "aisearch",
+      {
+        params: {
+          message: {
+            parts: [
+              { kind: "data", data: { operation: "aisearch.search", query: "x" } },
+            ],
+          },
+        },
+      },
+      {},
+    );
+    expect(envelope.ok).toBe(true);
+
+    const missing = await dispatchA2aOperations([definition], "aisearch", {}, {});
+    expect(missing).toMatchObject({ ok: false, code: "missing_operation" });
+    const unknown = await dispatchA2aOperations(
+      [definition],
+      "aisearch",
+      { operation: "aisearch.bogus" },
+      {},
+    );
+    expect(unknown).toMatchObject({ ok: false, code: "unknown_operation" });
+    const invalid = await dispatchA2aOperations(
+      [definition],
+      "aisearch",
+      { operation: "aisearch.search" },
+      {},
+    );
+    expect(invalid).toMatchObject({ ok: false, code: "invalid_input" });
+    expect(
+      a2aOutcome(invalid, "aisearch operation", () => "done").text,
+    ).toContain("aisearch.search failed:");
+  });
+
+  it("refuses a malformed a2a projection at definition load", () => {
+    expect(() =>
+      defineOperation({
+        capability: "suprakno",
+        slug: "aisearch",
+        operation: "search",
+        method: "post",
+        path: "/api/v2/aisearch/search",
+        description: "Search",
+        schema: { input: { body: z.strictObject({}) } },
+        permission: { scope: "mcp:read", mode: "session", hitl: "none" },
+        service: { name: "s.search", execute: async () => ({}) },
+        execution: "sync",
+        audit: { event: "aisearch.search" },
+        source: "suprakno/operations.ts:SUPRAKNO_OPERATIONS",
+        a2a: { agent: "aisearch", operation: "search" },
+      }),
+    ).toThrow(/a2a\.operation must be dotted/);
+  });
+
+  it("extracts both envelope shapes identically", () => {
+    expect(extractA2aOperation({ operation: "a.b", x: 1 })).toEqual({
+      operation: "a.b",
+      args: { x: 1 },
+    });
+    expect(extractA2aOperation(null)).toBeNull();
+    expect(extractA2aOperation({})).toBeNull();
   });
 });

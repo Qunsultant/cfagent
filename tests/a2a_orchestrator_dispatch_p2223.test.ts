@@ -20,7 +20,7 @@ import {
   dispatchOrchestratorA2A,
   orchestratorA2AOutcome,
 } from "../src/agents/orchestrator/a2aDispatch";
-import { getAgentCard } from "../src/a2a/agent-cards";
+import { getAgentCard } from "../src/supra/supravia/core/agentCards";
 
 const CANNED: Record<string, unknown> = {
   searchKnowledge: {

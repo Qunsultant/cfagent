@@ -52,7 +52,7 @@ import {
   classesExposedOn,
   getToolFamily,
 } from "../src/agents/registry";
-import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import { AGENT_CARDS, getAgentCard } from "../src/supra/supravia/core/agentCards";
 import {
   SCREENER_OPERATION_NAMES,
   screenerMcpToolName,

@@ -25,8 +25,13 @@
  * moves NO funds (status awaiting_confirmation). The outcome text
  * says both, plainly.
  */
+import {
+  a2aErrorCatalogCode,
+  a2aOutcome,
+  extractA2aOperation,
+} from "@supra/via/a2a-projection";
 import { createMAS, type MASOptions } from "../mas";
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../aspects/errorCodes";
+import { AgentErrorCode } from "../../aspects/errorCodes";
 import type { Env } from "../../types";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import type { FeatureFlagPort } from "../../features/featureFlagPorts";
@@ -103,14 +108,6 @@ const ORCHESTRATOR_A2A_CATALOG_CODES: Record<OrchestratorA2AErrorToken, AgentErr
   feature_disabled: AgentErrorCode.UNKNOWN_AGENT_ERROR,
 };
 
-/** Resolve a local error token to its AGENT_ERROR_CATALOG token. */
-function orchestratorErrorCatalogCode(token: OrchestratorA2AErrorToken): AgentErrorCode {
-  const code = ORCHESTRATOR_A2A_CATALOG_CODES[token] ?? AgentErrorCode.UNKNOWN_AGENT_ERROR;
-  // Defensive: the catalog is the authority; never emit a token it
-  // does not define.
-  return AGENT_ERROR_CATALOG[code] ? code : AgentErrorCode.UNKNOWN_AGENT_ERROR;
-}
-
 export interface OrchestratorA2ADataResult {
   ok: boolean;
   operation?: string;
@@ -179,33 +176,6 @@ const defaultMasFactory: OrchestratorMasFactory = (env, ctx) =>
     requestId: crypto.randomUUID(),
     audit: ctx.audit,
   });
-
-/**
- * Extract { operation, args } from an A2A request body: either the
- * JSON-RPC message/send envelope (a data part carrying
- * { operation, ...args }) or a bare { operation, ...args } object.
- * Same envelope logic as trading's extractA2AOperation (see header).
- */
-function extractA2AOperation(
-  body: unknown,
-): { operation: string; args: Record<string, unknown> } | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, any>;
-  const parts = b.params?.message?.parts;
-  if (Array.isArray(parts)) {
-    for (const part of parts) {
-      if (part?.kind === "data" && part.data && typeof part.data === "object") {
-        const { operation, ...args } = part.data as Record<string, unknown>;
-        if (typeof operation === "string") return { operation, args };
-      }
-    }
-  }
-  if (typeof b.operation === "string") {
-    const { operation, ...args } = b;
-    return { operation: operation as string, args };
-  }
-  return null;
-}
 
 class OrchestratorA2AInputError extends Error {}
 
@@ -522,12 +492,12 @@ export async function dispatchOrchestratorA2A(
   deps: OrchestratorA2ADeps,
 ): Promise<OrchestratorA2ADataResult> {
   const correlationId = crypto.randomUUID();
-  const extracted = extractA2AOperation(body);
+  const extracted = extractA2aOperation(body);
   if (!extracted) {
     return {
       ok: false,
       code: "missing_operation",
-      errorToken: orchestratorErrorCatalogCode("missing_operation"),
+      errorToken: a2aErrorCatalogCode(ORCHESTRATOR_A2A_CATALOG_CODES, "missing_operation"),
       correlationId,
       error: "No A2A operation found in the request body.",
     };
@@ -538,7 +508,7 @@ export async function dispatchOrchestratorA2A(
       ok: false,
       operation,
       code: "unknown_operation",
-      errorToken: orchestratorErrorCatalogCode("unknown_operation"),
+      errorToken: a2aErrorCatalogCode(ORCHESTRATOR_A2A_CATALOG_CODES, "unknown_operation"),
       correlationId,
       error: `Unknown operation: "${operation}".`,
     };
@@ -560,7 +530,7 @@ export async function dispatchOrchestratorA2A(
         ok: false,
         operation,
         code: "feature_disabled",
-        errorToken: orchestratorErrorCatalogCode("feature_disabled"),
+        errorToken: a2aErrorCatalogCode(ORCHESTRATOR_A2A_CATALOG_CODES, "feature_disabled"),
         feature: err.flag,
         correlationId,
         error: err.message,
@@ -571,7 +541,7 @@ export async function dispatchOrchestratorA2A(
         ok: false,
         operation,
         code: "invalid_input",
-        errorToken: orchestratorErrorCatalogCode("invalid_input"),
+        errorToken: a2aErrorCatalogCode(ORCHESTRATOR_A2A_CATALOG_CODES, "invalid_input"),
         correlationId,
         error: err.message,
       };
@@ -580,7 +550,7 @@ export async function dispatchOrchestratorA2A(
       ok: false,
       operation,
       code: "internal_error",
-      errorToken: orchestratorErrorCatalogCode("internal_error"),
+      errorToken: a2aErrorCatalogCode(ORCHESTRATOR_A2A_CATALOG_CODES, "internal_error"),
       correlationId,
       error: err instanceof Error ? err.message : String(err),
     };
@@ -629,14 +599,6 @@ function successText(data: OrchestratorA2ADataResult): string {
 }
 
 /** Wrap a dispatch result in the collected { text, data } outcome. */
-export function orchestratorA2AOutcome(
-  data: OrchestratorA2ADataResult,
-): OrchestratorA2AOutcome {
-  if (!data.ok) {
-    return {
-      text: `${data.operation ?? "orchestrator operation"} failed: ${data.error ?? "unknown error"}`,
-      data,
-    };
-  }
-  return { text: successText(data), data };
+export function orchestratorA2AOutcome(data: OrchestratorA2ADataResult): OrchestratorA2AOutcome {
+  return a2aOutcome(data, "orchestrator operation", successText);
 }

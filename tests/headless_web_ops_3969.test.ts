@@ -43,7 +43,7 @@ class SandboxAgent {
 }
 import { BROWSER_A2A_OPERATIONS } from "../src/agents/browserA2aDispatch";
 import { SANDBOX_A2A_OPERATIONS } from "../src/agents/sandboxA2aDispatch";
-import { getAgentCard } from "../src/a2a/agent-cards";
+import { getAgentCard } from "../src/supra/supravia/core/agentCards";
 import type { Env } from "../src/types";
 
 afterEach(() => {

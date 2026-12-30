@@ -38,7 +38,12 @@
  * class injects its bound methods and the dispatch fails honestly
  * when no executor is configured.
  */
-import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../aspects/errorCodes";
+import {
+  a2aErrorCatalogCode,
+  a2aOutcome,
+  extractA2aOperation,
+} from "@supra/via/a2a-projection";
+import { AgentErrorCode } from "../../aspects/errorCodes";
 import type { PaymentRecord } from "../../payments/ledger";
 import type { Env } from "../../types";
 import type { A2AAttribution } from "@supra/sec";
@@ -84,14 +89,6 @@ const PAYMENTS_A2A_CATALOG_CODES: Record<PaymentsA2AErrorToken, AgentErrorCode> 
   duplicate_idempotency_key: AgentErrorCode.TOOL_EXECUTION_FAILED,
   internal_error: AgentErrorCode.TOOL_EXECUTION_FAILED,
 };
-
-/** Resolve a local error token to its AGENT_ERROR_CATALOG token. */
-function paymentsErrorCatalogCode(token: PaymentsA2AErrorToken): AgentErrorCode {
-  const code = PAYMENTS_A2A_CATALOG_CODES[token] ?? AgentErrorCode.UNKNOWN_AGENT_ERROR;
-  // Defensive: the catalog is the authority; never emit a token it
-  // does not define.
-  return AGENT_ERROR_CATALOG[code] ? code : AgentErrorCode.UNKNOWN_AGENT_ERROR;
-}
 
 export interface PaymentsA2ADataResult {
   ok: boolean;
@@ -165,35 +162,6 @@ export interface PaymentsA2ADeps {
    * (into payments.process's recorded ledger attribution).
    */
   traceparent?: string;
-}
-
-/**
- * Extract { operation, args } from an A2A request body: either the
- * JSON-RPC message/send envelope (a data part carrying
- * { operation, ...args }) or a bare { operation, ...args } object.
- * Same envelope logic as slice 1's orchestrator dispatch (which
- * mirrors trading's extractA2AOperation; kept local for the same
- * reason — no coupling to another agent's module graph).
- */
-function extractA2AOperation(
-  body: unknown,
-): { operation: string; args: Record<string, unknown> } | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, any>;
-  const parts = b.params?.message?.parts;
-  if (Array.isArray(parts)) {
-    for (const part of parts) {
-      if (part?.kind === "data" && part.data && typeof part.data === "object") {
-        const { operation, ...args } = part.data as Record<string, unknown>;
-        if (typeof operation === "string") return { operation, args };
-      }
-    }
-  }
-  if (typeof b.operation === "string") {
-    const { operation, ...args } = b;
-    return { operation: operation as string, args };
-  }
-  return null;
 }
 
 class PaymentsA2AInputError extends Error {}
@@ -311,12 +279,12 @@ export async function dispatchPaymentsA2A(
   void env; // The executor carries the env-bound methods; env is part
   // of the template signature (trading / slice-1 parity).
   const correlationId = crypto.randomUUID();
-  const extracted = extractA2AOperation(body);
+  const extracted = extractA2aOperation(body);
   if (!extracted) {
     return {
       ok: false,
       code: "missing_operation",
-      errorToken: paymentsErrorCatalogCode("missing_operation"),
+      errorToken: a2aErrorCatalogCode(PAYMENTS_A2A_CATALOG_CODES, "missing_operation"),
       correlationId,
       error: "No A2A operation found in the request body.",
     };
@@ -327,7 +295,7 @@ export async function dispatchPaymentsA2A(
       ok: false,
       operation,
       code: "unknown_operation",
-      errorToken: paymentsErrorCatalogCode("unknown_operation"),
+      errorToken: a2aErrorCatalogCode(PAYMENTS_A2A_CATALOG_CODES, "unknown_operation"),
       correlationId,
       error: `Unknown operation: "${operation}".`,
     };
@@ -347,7 +315,7 @@ export async function dispatchPaymentsA2A(
         ok: false,
         operation,
         code: "invalid_input",
-        errorToken: paymentsErrorCatalogCode("invalid_input"),
+        errorToken: a2aErrorCatalogCode(PAYMENTS_A2A_CATALOG_CODES, "invalid_input"),
         correlationId,
         error: err.message,
       };
@@ -358,7 +326,7 @@ export async function dispatchPaymentsA2A(
       ok: false,
       operation,
       code,
-      errorToken: paymentsErrorCatalogCode(code),
+      errorToken: a2aErrorCatalogCode(PAYMENTS_A2A_CATALOG_CODES, code),
       correlationId,
       error: err instanceof Error ? err.message : String(err),
     };
@@ -390,11 +358,5 @@ function successText(data: PaymentsA2ADataResult): string {
 
 /** Wrap a dispatch result in the collected { text, data } outcome. */
 export function paymentsA2AOutcome(data: PaymentsA2ADataResult): PaymentsA2AOutcome {
-  if (!data.ok) {
-    return {
-      text: `${data.operation ?? "payments operation"} failed: ${data.error ?? "unknown error"}`,
-      data,
-    };
-  }
-  return { text: successText(data), data };
+  return a2aOutcome(data, "payments operation", successText);
 }
