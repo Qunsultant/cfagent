@@ -11,9 +11,9 @@
 import React, { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
-import { LeftNavBar } from "../src/client/components/LeftNavBar";
-import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
-import { expandPresetKey } from "../src/client/navPresets";
+import { LeftNavBar } from "../../../../src/client/components/LeftNavBar";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../../../../src/client/navConfig";
+import { expandPresetKey } from "../../../../src/client/navPresets";
 
 let container: HTMLDivElement;
 let root: Root;

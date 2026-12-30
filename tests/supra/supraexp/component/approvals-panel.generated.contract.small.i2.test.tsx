@@ -15,7 +15,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { readFileSync } from "fs";
-import { ApprovalsPanel } from "../src/client/ApprovalsPanel";
+import { ApprovalsPanel } from "../../../../archive/src/client/ApprovalsPanel.deprecated";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -109,7 +109,7 @@ describe("Issue #1705 — Approvals surface composes the existing queues", () =>
   });
 
   it("source pin: the panel composes both queues and nothing else decides", () => {
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain('from "./TradingApprovalsQueue"');
     expect(panel).toContain('from "./PendingReviewQueue"');
     expect(panel).toContain("<TradingApprovalsQueue />");
@@ -119,14 +119,14 @@ describe("Issue #1705 — Approvals surface composes the existing queues", () =>
   });
 
   it("source pin: the panel complies with the UX token architecture with no exemption (ADR-0004)", () => {
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain('from "./components/ui"');
     expect(panel).toContain("<PageShell");
     expect(panel).toContain("<PageSection");
     const gov = JSON.parse(readFileSync("tests/ui_primitives_1337.json", "utf8")) as {
       exemptions: Array<{ path: string; reason: string }>;
     };
-    expect(gov.exemptions.find((e) => e.path === "src/client/ApprovalsPanel.tsx")).toBeUndefined();
+    expect(gov.exemptions.find((e) => e.path === "archive/src/client/ApprovalsPanel.deprecated.tsx")).toBeUndefined();
   });
 
   it("source pin: the Approvals queue lives on the order page, not a standalone tab (#4626)", () => {
@@ -153,7 +153,7 @@ describe("Issue #1705 — Approvals surface composes the existing queues", () =>
   it("source pin: the queue's only home is the order page's approvals tab (#4538, #4626)", () => {
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain("<TradingApprovalsQueue />");
     const reports = readFileSync("src/client/ReportsPanel.tsx", "utf8");
     expect(reports).toContain("PendingReviewQueue");

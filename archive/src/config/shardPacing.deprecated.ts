@@ -1,4 +1,10 @@
 /**
+ * @deprecated superseded-by: src/supra/supraflo/adapters/optionsChainPipelineJobs.ts
+ * Archived path-mirrored per gitops section 22 (#9061 QA leg (w) residency shrink):
+ * zero callers in src/tests at archive time (deprecated since #5833, journaled
+ * workflow steps pace shard chains); never imported, never built.
+ */
+/**
  * @deprecated Issue #5833 (leftover from #4780) — unreferenced in `src/`;
  * superseded by src/supra/supraflo/adapters/optionsChainPipelineJobs.ts (journaled workflow
  * steps). Retained on disk per Policy Gate §22 no-deletion rule.

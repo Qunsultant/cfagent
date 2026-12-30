@@ -35,4 +35,8 @@ def generated_source_entry(ctx, path, hunks, lines_total, successor_trees, main_
 def generated_only_changes(changes):
     """Watchdog leg: every changed file generated+mapped (hash proof
     in successor bundle; here no-successor stale-output leg)."""
-    return bool(changes) and all(is_generated_file(c) and generated_inputs(c) for c in changes)
+    paths = [c.get("path", "") if isinstance(c, dict) else c for c in changes]
+    return bool(paths) and all(
+        isinstance(path, str) and is_generated_file(path) and generated_inputs(path)
+        for path in paths
+    )

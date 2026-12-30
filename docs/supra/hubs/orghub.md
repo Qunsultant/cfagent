@@ -25,7 +25,7 @@ this document defines the hub and links them. Hubs overview:
 
 ## Purpose
 
-OrgHub is the organization and strategy hub of SupraHub: coordination across the federated model — one shared architecture, one control plane, one evidence plane — with each executive lane owning its domain outcomes. It stewards the SupraWay catalogue and owns no capability of its own; it consumes every capability through its doors.
+OrgHub is the organization and strategy hub of SupraHub: coordination across the federated model — one shared architecture, one control plane, one evidence plane — with each executive lane owning its domain outcomes. It stewards the SupraWay catalogue and owns no capability of its own; it consumes every capability through its generated gateway operations.
 
 ## Hub substance (consolidated from the lane platform document)
 
@@ -50,10 +50,10 @@ each lane's piece through ports and duplicating nothing.
 CIO-owned), SupraFlo (execution, consumed), SupraTik (scheduling,
 consumed), SupraPub (delivery, CLO programme), SupraRec (one ledger),
 SupraReg (one registry), SupraSet (one configuration), SupraWho
-(identity), SupraSec (security), SupraVia (doors), SupraExp (experience
+(identity), SupraSec (security), SupraVia (generated gateway operations), SupraExp (experience
 surfaces).
 **Runtime:** deterministic work on Workers/D1/R2 and SupraFlo; no DOs for
-deterministic work. Agents are thin delegation shells over API/MCP doors
+deterministic work. Agents are thin delegation shells over API/MCP generated gateway operations
 (suprahub-SW-15..18).
 **Common capabilities used:** the SupraPod base (17) — substrate, shared,
 and runtime capabilities every consumer gets.
@@ -77,7 +77,7 @@ and runtime capabilities every consumer gets.
 
 | #   | Gap                                                 | Close it                                                                  | Enables                                     |
 | --- | --------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
-| 1   | #5828 build not landed                              | Inventory, then one-PR deprecation with held items                        | No code in the agent; thin shell over doors |
+| 1   | #5828 build not landed                              | Inventory, then one-PR deprecation with held items                        | No code in the agent; thin shell over generated gateway operations |
 | 2   | #7146 feed universe refresh fails (D1 variable cap) | Chunked bulk-insert mechanism, owner ruling A/B                           | Stock screen scans its universe again       |
 | 3   | SupraWay census pins defined, not built             | File-size/layout/capability-home pins ride code PRs (#7048 CPO programme) | Ways verified mechanically                  |
 | 4   | Live proofs + §15 owed on merged work               | Owner signed-in proof, then §15 and close decisions                       | Completion records match landed truth       |
@@ -93,7 +93,7 @@ test) and consumes the register census when it lands:
 2. **One-Way: one delivery path** — SupraPub is the only sender. Value:
    no duplicate sends; delivery evidence in one ledger.
 3. **One-Way: one agent surface per capability** — every agent operation
-   has a deterministic API/MCP door (suprahub-SW-15). Value: anything an
+   has a deterministic API/MCP generated gateway operation (suprahub-SW-15). Value: anything an
    agent can do, done without the agent.
 
 ## 6. Dashboarding, reporting, and organisational performance
@@ -176,7 +176,7 @@ annual comparison. The dashboard template lives in
 `scripts/metrics/scorecard/render.mjs`; collection parity lives in
 `scripts/metrics/scorecard/collect.mjs`; the generated contract test is
 produced by `scripts/metrics/scorecard/generate-dashboard-test.mjs`.
-No second dashboard, script, or workflow.
+No second dashboard, script, or workflow. Daily dashboard inputs — conformance residency percentages, convergence census, generation provenance, optimization before/after, delivery/defects, per-hub template, cadence — are defined once in the [COBIT balanced scorecard](../../operations/cobit-balanced-scorecard.md) "SupraHub Daily Platform Dashboard — inputs" section.
 
 ### 6.7 Model comparison
 
@@ -195,3 +195,36 @@ inform annual/quarterly assessment questions; OKR, SLI/SLO, and DORA
 supply leading operational measures. Every adopted measure enters the
 one registry in section 6.3 with owner, formula, source, baseline,
 target, threshold, and archived series.
+
+### 6.8 Daily optimization trend (owner, 2026-12-28)
+
+The dashboard trend is the daily record of the
+[SupraHub Composable Platform Daily Optimization Plan](../../plans/composable-platform-program.md),
+coordinated daily by CEO-aimp/OrgHub. One trend, in the existing
+scorecard/dashboard mechanism (§6.6) and its immutable archive
+(§6.1); no second dashboard, script, or workflow.
+
+- **Series, daily:** generated census debt by class (successor-less
+  archive, hand doors, non-resident files, manual tests,
+  double-archive), SupraIVV live-proof verdict and asserted counts
+  (definition: [`../supraivv.md`](../supraivv.md), pointer only
+  here), per-lane open PRs against PR-zero, merged PRs with §15
+  completion, phase position P0–P8, and cost/risk measures from
+  §6.3. Every series ratchets in one direction; an increase is a
+  named defect the same day.
+- **Keys:** tracking-register identities from
+  [`../suprahub.md`](../suprahub.md) — platform `PLT-`, product
+  `PRD-`, feature `FEAT-` — plus capability name, so a trend line
+  resolves platform → product → feature → capability and back.
+  Catalogue identities (operation/job/journey) enter only through
+  the SupraReg generated mapping; the dashboard never reads
+  planning state from a listing surface (SupraSku is listing
+  only).
+- **Evidence rule:** machine evidence only — census output,
+  proof verdict artifact, GitHub PR/issue state, scorecard
+  snapshot. Unknown values are reported as not recorded, never
+  estimated (§6.3). Slack posts notify; the archived dashboard
+  snapshot is the record.
+- **Cadence:** daily snapshot and trend; monthly scorecard and
+  quarterly review (§6.4) read the same series, never a parallel
+  rollup.
