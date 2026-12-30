@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { publishScreenerFailed } from "@supra/pub/delivery";
-import { MockD1Database } from "./mock-d1";
+import { MockD1Database } from "../../../../tests/mock-d1";
+
+/** Preserved from tests/screener-failure-notify.test.ts (#9096). */
 
 /**
  * #424: failed screener runs must notify Slack.

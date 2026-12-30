@@ -30,7 +30,7 @@ import {
   mapScreenErrorFromBody,
   readMonetizationState,
   readScreenErrorText,
-} from "../src/client/paidScreenSubmit";
+} from "../../../../src/supra/supraexp/hubs/equityhub/paidScreenSubmit";
 
 describe("paidScreenBody (#3239)", () => {
   it("adds async + email when monetization is ON and an email is present", () => {
