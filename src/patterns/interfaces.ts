@@ -190,7 +190,7 @@ export interface McpToolContext {
    * Never populated from tool arguments or caller headers.
    */
   agentAccess?: import("@supra/sec/authz/mcpPermissionPorts").McpAgentAccessOptions;
-  permissionDecisionSink?: import("../observability/observabilityPorts").ObservabilitySink;
+  permissionDecisionSink?: import("../supra/supraobs/ports/observabilityPorts").ObservabilitySink;
   /**
    * #6173: the call's validated ExecutionContext, resolved once
    * at the MCP entry (mcpChatNlq) and carried unchanged through

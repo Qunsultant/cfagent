@@ -48,9 +48,9 @@ import {
   resolveAgentDbBinding,
 } from "../../../data/d1RetentionAdapters";
 import type { EnrichmentRunRecord } from "../../../enrichment/enrichmentPorts";
-import { defaultBreakerRegistry } from "../../../breakers/createBreakerPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { writeEnvelopeToSink } from "../../../observability/observabilityPorts";
+import { defaultBreakerRegistry } from "../../../supra/suprabrk/ports/createBreakerPorts";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { writeEnvelopeToSink } from "../../../supra/supraobs/ports/observabilityPorts";
 import { isAdaptationHalted } from "../../../services/adaptationAudit";
 import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 // Boundary import: the pre-existing Yahoo/Alpaca provider service.
