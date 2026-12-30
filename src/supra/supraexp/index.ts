@@ -29,5 +29,7 @@ export {
   type SortDirection,
   type TableSort,
 } from "./core/tableSort";
-
 export * from "./hubs/equityhub/paidScreenSubmit";
+// Reply completeness (#7614 architecture conformance): pure detector +
+// closing-summary builder consumed by SupraVia chat turns via this barrel.
+export { auditReplyCompleteness, synthesizeToolTurnSummary } from "./core/replyCompleteness";
