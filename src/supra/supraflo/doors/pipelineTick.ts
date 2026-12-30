@@ -28,7 +28,7 @@ import {
   pipelineScheduleTaskId,
   type ScheduledTasksPipelineDeps,
 } from "../core/scheduledTasksPipeline";
-import { readPipelineDispatcherSeams } from "./pipelineDispatcher";
+import { readPipelineDispatcherSeams } from "../core/pipelineDispatcher";
 import { createD1UnifiedSchedulePorts } from "@supra/tik/data-ports";
 import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../../../data/d1JobRunRecordAdapter";
 import {

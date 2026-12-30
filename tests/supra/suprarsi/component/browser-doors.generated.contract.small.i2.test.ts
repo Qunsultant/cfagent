@@ -93,9 +93,9 @@ describe("snap extraction corrected homes (#8388)", () => {
     }
   });
   it("meshDoors carries no Batch C code", () => {
-    const text = readFileSync(join(process.cwd(), "src/agents/orchestrator/meshDoors.ts"), "utf8");
+    const text = readFileSync(join(process.cwd(), "src/supra/supraflo/core/pipelineGatewayOperations.ts"), "utf8");
     expect(text).not.toMatch(
-      /sendTransactionSnapViaDoor|capturePageSnapshotViaDoor|scrapePageTablesViaDoor|dispatchTransactionSnapViaDoor|sendPreTradeApprovalTicketViaDoor|SlackAgentDoorStub|BrowserAgentDoorStub/,
+      /sendTransactionSnapViaGateway|capturePageSnapshotViaGateway|scrapePageTablesViaGateway|dispatchTransactionSnapViaGateway|sendPreTradeApprovalTicketViaGateway|SlackAgentGatewayStub|BrowserAgentGatewayStub/,
     );
   });
 });

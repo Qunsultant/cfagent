@@ -22,13 +22,10 @@ import {
 } from "../../../services/scheduleControls";
 import type { Env } from "../../../types";
 import { createGoalScheduleService } from "./goalScheduleService";
-import { getPipelineDispatcher } from "../../supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "@supra/flo/gateway-operations";
 import { makeRunScheduleCallback, makeScheduleAlarmsPort } from "../doors/schedulesHandler";
 
-type ScheduleActionAudit = (
-  type: string,
-  payload: Record<string, unknown>,
-) => void;
+type ScheduleActionAudit = (type: string, payload: Record<string, unknown>) => void;
 
 export interface AgentScheduleExecutorInput {
   env: Env;
@@ -36,9 +33,7 @@ export interface AgentScheduleExecutorInput {
   schedulingPort: Parameters<typeof nlqPortToAgentSdkAdapter>[0];
   alarms: ReturnType<typeof makeScheduleAlarmsPort>;
   runCallback: ReturnType<typeof makeRunScheduleCallback>;
-  resolveAgentScheduleLoopSettings?: (
-    login: string,
-  ) => Promise<AgentScheduleLoopSettings | null>;
+  resolveAgentScheduleLoopSettings?: (login: string) => Promise<AgentScheduleLoopSettings | null>;
   /**
    * Issue #3121 (SupraTik phase 1, item 7) — the host's goal adapter
    * and pipeline-status reader, when the caller supplies them
@@ -96,7 +91,8 @@ export async function createOrchestratorAgentScheduleExecutorDeps(
   // `AddGoalInput` is the agent's `addGoal` shape).
   const goalService = () => createGoalScheduleService({ env: context.env });
   const goals: AgentGoalScheduleAdapter = context.goals ?? {
-    list: async () => (await goalService().listGoals()) as unknown as Array<Record<string, unknown>>,
+    list: async () =>
+      (await goalService().listGoals()) as unknown as Array<Record<string, unknown>>,
     add: async (goal, actor) => {
       if (
         typeof goal.id !== "string" ||
@@ -133,58 +129,53 @@ export async function createOrchestratorAgentScheduleExecutorDeps(
       })) as unknown as Record<string, unknown>;
     },
     remove: (id, actor) => goalService().removeGoal(id, actor),
-    setEnabled: (id, enabled, actor) =>
-      goalService().setGoalEnabled(id, enabled, actor),
+    setEnabled: (id, enabled, actor) => goalService().setGoalEnabled(id, enabled, actor),
     trigger: (id, actor) =>
       scheduledRuntime().then((runtime) => runtime.triggerGoal(id, context.env, actor)),
   };
 
-  const deps = await createAgentScheduleExecutorDepsForDo(
-    context.env,
-    context.audit,
-    {
-      sdk: nlqPortToAgentSdkAdapter(
-        context.schedulingPort,
-        unifiedStore.unifiedSchedules,
-        {
-          // Issue #6503 — the start-paused control, resolved here so
-          // a schedule created through chat/NLQ starts active when
-          // the control is off (resume arms it through the NLQ
-          // port's alarms).
-          startPaused: (await resolveEffectiveScheduleStartPaused(context.env)).paused,
-          // Issue #6722 — the paused-trigger switch, resolved here so
-          // a paused record can be triggered through chat/NLQ when
-          // the switch is on (default OFF keeps the 409).
-          allowPausedTrigger:
-            (await resolveEffectiveSchedulePausedTriggerEnabled(context.env)).enabled,
-          alarms: nlqPortToScheduleAlarms(context.schedulingPort, async () =>
-            (await resolveEffectiveScheduleFloor(context.env)).seconds,
-          ),
-        },
-        {
-          alarms: context.alarms,
-          runCallback: context.runCallback,
-          nowIso: () => new Date().toISOString(),
-          nowMs: () => Date.now(),
-        },
-      ),
-      goals,
-      stages: createWorkflowStageScheduleAdapter({
-        // Issue #6503 — the stages adapter reads the same D1 store
-        // the sdk adoptions write (one store, not the DO sync store).
-        store: unifiedStore.unifiedSchedules,
+  const deps = await createAgentScheduleExecutorDepsForDo(context.env, context.audit, {
+    sdk: nlqPortToAgentSdkAdapter(
+      context.schedulingPort,
+      unifiedStore.unifiedSchedules,
+      {
+        // Issue #6503 — the start-paused control, resolved here so
+        // a schedule created through chat/NLQ starts active when
+        // the control is off (resume arms it through the NLQ
+        // port's alarms).
+        startPaused: (await resolveEffectiveScheduleStartPaused(context.env)).paused,
+        // Issue #6722 — the paused-trigger switch, resolved here so
+        // a paused record can be triggered through chat/NLQ when
+        // the switch is on (default OFF keeps the 409).
+        allowPausedTrigger: (await resolveEffectiveSchedulePausedTriggerEnabled(context.env))
+          .enabled,
+        alarms: nlqPortToScheduleAlarms(
+          context.schedulingPort,
+          async () => (await resolveEffectiveScheduleFloor(context.env)).seconds,
+        ),
+      },
+      {
         alarms: context.alarms,
-        registry: stageRegistry,
         runCallback: context.runCallback,
         nowIso: () => new Date().toISOString(),
-        // Issue #6722 — the paused-trigger switch, resolved here so
-        // a paused stage schedule can be triggered when the switch
-        // is on (default OFF keeps the 409).
-        allowPausedTrigger:
-          (await resolveEffectiveSchedulePausedTriggerEnabled(context.env)).enabled,
-      }),
-    },
-  );
+        nowMs: () => Date.now(),
+      },
+    ),
+    goals,
+    stages: createWorkflowStageScheduleAdapter({
+      // Issue #6503 — the stages adapter reads the same D1 store
+      // the sdk adoptions write (one store, not the DO sync store).
+      store: unifiedStore.unifiedSchedules,
+      alarms: context.alarms,
+      registry: stageRegistry,
+      runCallback: context.runCallback,
+      nowIso: () => new Date().toISOString(),
+      // Issue #6722 — the paused-trigger switch, resolved here so
+      // a paused stage schedule can be triggered when the switch
+      // is on (default OFF keeps the 409).
+      allowPausedTrigger: (await resolveEffectiveSchedulePausedTriggerEnabled(context.env)).enabled,
+    }),
+  });
   if (context.resolveAgentScheduleLoopSettings) {
     deps.resolveAgentScheduleLoopSettings = context.resolveAgentScheduleLoopSettings;
   }

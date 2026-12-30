@@ -36,6 +36,8 @@ import {
 import { ScreenerServiceError } from "./screenerServiceError";
 
 export { ScreenerServiceError } from "./screenerServiceError";
+/** Type-only barrel surface (#7614): the doors value stays a direct server import (#5828). */
+export type { ScreenerDoors } from "../doors/screenerDoors";
 export type {
   PresetCreateInput,
   ScreenerPreset,
@@ -203,10 +205,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
      * kind "goal" (goal_screen canonical parents + standalone
      * body.result rows, honest artifact status via SupraDoc).
      */
-    async goalHistory(
-      input: { limit?: number },
-      userLogin: string,
-    ): Promise<D1ScreenRun[]> {
+    async goalHistory(input: { limit?: number }, userLogin: string): Promise<D1ScreenRun[]> {
       try {
         return await latestRunHistoryFromD1(
           env as unknown as Record<string, unknown>,
@@ -225,10 +224,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     },
 
     /** Issue #8033 — options history: the same collation, kind "options". */
-    async optionsHistory(
-      input: { limit?: number },
-      userLogin: string,
-    ): Promise<D1ScreenRun[]> {
+    async optionsHistory(input: { limit?: number }, userLogin: string): Promise<D1ScreenRun[]> {
       try {
         return await latestRunHistoryFromD1(
           env as unknown as Record<string, unknown>,

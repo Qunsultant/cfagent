@@ -121,8 +121,8 @@ describe("#5516 run-level defaults are externalized", () => {
   it("D4 no run-default surface carries a default literal of its own", () => {
     const files = [
       "src/workflows/stockScreenPlanner.ts",
-      "src/agents/orchestrator/nlqPorts.ts",
-      "src/agents/orchestrator/scheduledCallbacks.ts",
+      "src/supra/supravia/core/copilotPorts.ts",
+      "src/supra/supratik/core/scheduledCallbackHandlers.ts",
       "src/supra/suprapub/adapters/reportDispatch.ts",
       "src/supra/suprares/doors/screenerA2aDoors.ts",
       "src/server/routes/handlers/brokerScreen.ts",

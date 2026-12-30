@@ -45,7 +45,7 @@ import {
   OptionsStageControlError,
 } from "../src/supra/supraflo/core/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { runOptionsStrategyScreenViaDoor } from "../src/supra/suprares/doors/optionsStrategyDoor";
+import { runOptionsStrategyScreenViaGateway } from "../src/supra/suprares/doors/optionsStrategyDoor";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { isOptionsCopilotTool } from "../src/mcps/openaimp";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -747,7 +747,7 @@ describe("options copilot stage control (#4066)", () => {
     try {
       const { sql, storage } = makeDoStorage();
       const d1 = new MockD1Database();
-      const result = await runOptionsStrategyScreenViaDoor(
+      const result = await runOptionsStrategyScreenViaGateway(
         undefined,
         undefined,
         {

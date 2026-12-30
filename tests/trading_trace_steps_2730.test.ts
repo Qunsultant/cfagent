@@ -9,7 +9,7 @@
  *
  * Pins:
  *  - carriage end-to-end: door (McpToolContext.traceparent
- *    resolver, server-side only) → startTradeApprovalViaDoor →
+ *    resolver, server-side only) → startTradeApprovalViaGateway →
  *    TradingAgent.startTradeApproval → workflow params;
  *  - a settled run's hops join the door's trace id (operations
  *    await-approval / settle-trade), parented on the carried

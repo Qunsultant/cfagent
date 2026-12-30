@@ -28,7 +28,7 @@
  *   only, SupraWho) — a policy on the job, not a second button.
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/core/pipelineDispatcher";
 import { universeValues } from "../../../supra/supraflo/seeds/vocabulary";
 import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";

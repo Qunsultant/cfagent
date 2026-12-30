@@ -136,7 +136,7 @@ const routeCtx = (overrides: Record<string, any> = {}): McpChatNlqRouteDeps =>
     })),
     buildChatErrorFallback: vi.fn(async () => "fallback"),
     nlqSchedulingPort: () => ({ id: "scheduling" }),
-    nlqSocialBriefPort: () => ({ id: "social" }),
+    copilotSocialBriefPort: () => ({ id: "social" }),
     ...overrides,
   }) as McpChatNlqRouteDeps;
 
@@ -537,7 +537,7 @@ describe("async job nlq.execute: rest vs mcp port contract", () => {
       getOrm: () => ({}) as any,
       routeRequest: vi.fn(async () => new Response("ok")),
       nlqSchedulingPort: () => ({ id: "scheduling" }),
-      nlqStockScreenPort: () => ({ id: "stockScreen" }),
+      copilotStockScreenPort: () => ({ id: "stockScreen" }),
     }) as any;
 
   it("default (rest) passes scheduling + stock screen + stores + discovery runners, no social", async () => {

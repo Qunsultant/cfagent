@@ -64,7 +64,7 @@
 import { createETradeDataProviderFromEnv, verifyETradeDataProvider } from "@supra/tap";
 import { createETradeService } from "../../../services/etrade";
 import type { Env } from "../../../types";
-import { getPipelineDispatcher } from "../../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../supra/supraflo/core/pipelineDispatcher";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import {
   AlpacaMarketDataProvider,
@@ -164,7 +164,7 @@ import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
-} from "../../../agents/orchestrator/meshDoors";
+} from "../../../supra/supraflo/core/pipelineGatewayOperations";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { BusinessError } from "../../../outcomes/outcomeAspects";

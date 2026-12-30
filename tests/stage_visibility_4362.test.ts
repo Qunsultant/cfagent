@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
-import { controlPipelineStageViaDoor } from "../src/agents/orchestrator/meshDoors";
+import { controlPipelineStageViaGateway } from "../src/supra/supraflo/core/pipelineGatewayOperations";
 import { stockCopilotStageControlOperation } from "@supra/flo/operations";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -134,7 +134,13 @@ describe("4362-P02 no control door means a named refusal", () => {
 describe("4362-P03 the chat tool", () => {
   it("requires the acting identity (the operator gate)", async () => {
     await expect(
-      controlPipelineStageViaDoor(fakeEnv() as never, undefined, "screen-4362", "enrich", "rerun"),
+      controlPipelineStageViaGateway(
+        fakeEnv() as never,
+        undefined,
+        "screen-4362",
+        "enrich",
+        "rerun",
+      ),
     ).rejects.toThrow(/identity/i);
   });
 

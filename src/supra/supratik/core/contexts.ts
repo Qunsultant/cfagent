@@ -11,11 +11,15 @@
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type { ScheduleBindingGuardDeps } from "./scheduleBindingGuard";
 import type { ScheduledCallbackOutcome } from "./scheduleCallbackTypes";
-import type {
-  CopilotCycleExecutionArgs,
-  ScheduledTasksCopilotDeps,
-} from "../../../agents/orchestrator/scheduledTasksCopilot";
-import type { ScheduledTasksObserveDeps } from "../../../agents/orchestrator/scheduledTasksObserve";
+import {
+  type CopilotCycleExecutionArgs,
+  type ScheduledTasksCopilotDeps,
+  type ScheduledTasksObserveDeps,
+  ensureStrategyScanSchedule,
+  SCREENER_EXECUTION_CONTEXT_KEY,
+  STRATEGY_SCAN_CRON,
+  type ScreenerExecutionContext,
+} from "@supra/res/scheduled";
 import {
   getStoredExecutionContext as getScreenerExecutionContext,
   removeUnownedBaselineSchedules,
@@ -23,12 +27,6 @@ import {
 // Product entry (#7406): screener context/keys/cron and the
 // broker-binding Strategy stay orchestrator-owned; its
 // ensureStrategyScanSchedule delegates to the SupraTik lifecycle.
-import {
-  ensureStrategyScanSchedule,
-  SCREENER_EXECUTION_CONTEXT_KEY,
-  STRATEGY_SCAN_CRON,
-  type ScreenerExecutionContext,
-} from "../../../agents/orchestrator/scheduleMaintenance";
 import { executeCopilotCycleDirect as executeCopilotCycleDirectCore } from "../core/copilot";
 
 export const scheduledAgentContextsService = {
@@ -62,7 +60,8 @@ export const scheduledAgentContextsService = {
    * host's ports. Deliberately NOT a recording wrapper: the
    * caller already recorded.
    */
-  async executeCopilotCycleDirect(this: ScheduledAgentRuntime, 
+  async executeCopilotCycleDirect(
+    this: ScheduledAgentRuntime,
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome> {
     return executeCopilotCycleDirectCore(
@@ -114,8 +113,17 @@ export const scheduledAgentContextsService = {
   // the hourly strategy-scan baseline arm lives here now, with the
   // dispatch it arms for. The orchestrator keeps a deprecated
   // forwarding shim; the arm is recorded once, on this host.
-  async ensureStrategyScanSchedule(this: ScheduledAgentRuntime, context: ScreenerExecutionContext): Promise<void> {
-    return ensureStrategyScanSchedule(undefined, undefined, this.scheduleMaintenanceContext(), STRATEGY_SCAN_CRON, context);
+  async ensureStrategyScanSchedule(
+    this: ScheduledAgentRuntime,
+    context: ScreenerExecutionContext,
+  ): Promise<void> {
+    return ensureStrategyScanSchedule(
+      undefined,
+      undefined,
+      this.scheduleMaintenanceContext(),
+      STRATEGY_SCAN_CRON,
+      context,
+    );
   },
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (removeUnownedBaselineSchedules);
@@ -124,7 +132,14 @@ export const scheduledAgentContextsService = {
   },
 
   /** The screener identity a scheduled run executes as (stored per host instance). */
-  async getScreenerExecutionContext(this: ScheduledAgentRuntime): Promise<ScreenerExecutionContext | undefined> {
-    return getScreenerExecutionContext(undefined, undefined, this.scheduleMaintenanceContext(), SCREENER_EXECUTION_CONTEXT_KEY) as Promise<ScreenerExecutionContext | undefined>;
+  async getScreenerExecutionContext(
+    this: ScheduledAgentRuntime,
+  ): Promise<ScreenerExecutionContext | undefined> {
+    return getScreenerExecutionContext(
+      undefined,
+      undefined,
+      this.scheduleMaintenanceContext(),
+      SCREENER_EXECUTION_CONTEXT_KEY,
+    ) as Promise<ScreenerExecutionContext | undefined>;
   },
 };

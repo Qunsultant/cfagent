@@ -10,7 +10,7 @@ import {
   isStockCopilotRsiMode,
   COPILOT_RSI_MODE_SETTING_KEY,
 } from "../src/services/stockCopilotRsiMode";
-import { controlStockCopilotViaDoor } from "../src/supra/suprares/doors/stockCopilotDoor";
+import { controlStockCopilotViaGateway } from "../src/supra/suprares/doors/stockCopilotDoor";
 import type { StockCopilotStoreSqlExecutor } from "../src/data/stockCopilotStorePorts";
 import {
   createStockCopilotPositionPort,
@@ -25,7 +25,10 @@ function createInMemorySql(): StockCopilotStoreSqlExecutor {
     exec: (query: string, ...params: unknown[]) => {
       const q = query.trim().toUpperCase();
       if (q.startsWith("CREATE TABLE")) return [];
-      if (q.startsWith("INSERT INTO STOCK_COPILOT_CONTROL") || q.startsWith("UPDATE STOCK_COPILOT_CONTROL")) {
+      if (
+        q.startsWith("INSERT INTO STOCK_COPILOT_CONTROL") ||
+        q.startsWith("UPDATE STOCK_COPILOT_CONTROL")
+      ) {
         const rows = store.get("control") || [];
         const login = String(params[0] ?? "");
         const existingIdx = rows.findIndex((r) => r.user_login === login);
@@ -72,13 +75,19 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
   it("defaults RSI mode to 'governed' and handles validation correctly", async () => {
     expect(await resolveStockCopilotRsiMode()).toBe("governed");
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => null })).toBe("governed");
-    expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "invalid_mode" })).toBe("governed");
+    expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "invalid_mode" })).toBe(
+      "governed",
+    );
     // #5056: `self` parses, but the §7 pipeline is specified-only, so the mode
     // in effect is governed and the request is reported separately.
-    expect((await resolveStockCopilotRsiModeState({ readSettingRaw: () => "self" })).requested).toBe("self");
+    expect(
+      (await resolveStockCopilotRsiModeState({ readSettingRaw: () => "self" })).requested,
+    ).toBe("self");
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "self" })).toBe("governed");
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "governed" })).toBe("governed");
-    expect(await resolveStockCopilotRsiMode({ env: { STOCK_COPILOT_RSI_MODE: "self" } as any })).toBe("governed");
+    expect(
+      await resolveStockCopilotRsiMode({ env: { STOCK_COPILOT_RSI_MODE: "self" } as any }),
+    ).toBe("governed");
 
     expect(parseStockCopilotRsiMode("self")).toBe("self");
     expect(parseStockCopilotRsiMode("autonomous")).toBe("self");
@@ -106,14 +115,18 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(universeProposal).toBeDefined();
     expect(universeProposal?.leveragedTools.domain).toContain("screenerAgent");
     expect(universeProposal?.leveragedTools.platform).toContain("browserAgent");
-    expect(universeProposal?.governedPathway.targetIssueTitle).toContain("Dynamic Universe Ingestion from ScreenerAgent");
+    expect(universeProposal?.governedPathway.targetIssueTitle).toContain(
+      "Dynamic Universe Ingestion from ScreenerAgent",
+    );
     expect(universeProposal?.selfRsiPathway.platformTool).toBe("thinkWorkflow");
 
     // 2. Downside risk options hedge proposal
     const hedgeProposal = proposals.find((p) => p.gapId === "GAP_UNHEDGED_CVAR_EXPOSURE");
     expect(hedgeProposal).toBeDefined();
     expect(hedgeProposal?.leveragedTools.domain).toContain("cvarRiskGate");
-    expect(hedgeProposal?.governedPathway.targetIssueTitle).toContain("Cross-Asset Options Hedging Integration");
+    expect(hedgeProposal?.governedPathway.targetIssueTitle).toContain(
+      "Cross-Asset Options Hedging Integration",
+    );
     expect(hedgeProposal?.selfRsiPathway.platformTool).toBe("a2aMeshDoor");
 
     // 3. Sandbox strategy backtesting proposal
@@ -122,7 +135,9 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(sandboxProposal?.leveragedTools.platform).toContain("sandboxAgent");
     expect(sandboxProposal?.leveragedTools.platform).toContain("browserAgent");
     expect(sandboxProposal?.readiness).toBe("ready_to_synthesize");
-    expect(sandboxProposal?.governedPathway.targetIssueTitle).toContain("Algorithmic Regime Adaptive Trading Patterns");
+    expect(sandboxProposal?.governedPathway.targetIssueTitle).toContain(
+      "Algorithmic Regime Adaptive Trading Patterns",
+    );
     expect(sandboxProposal?.selfRsiPathway.platformTool).toBe("sandboxAgent");
   });
 
@@ -147,11 +162,19 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(result.reflection.capabilityProposals.length).toBeGreaterThan(0);
 
     // Check that explanation markdown includes Section 4 and Governed indicator
-    expect(result.explanationMarkdown).toContain("## 4. Recursive Self-Improvement (RSI) & Capability Gap Proposals");
+    expect(result.explanationMarkdown).toContain(
+      "## 4. Recursive Self-Improvement (RSI) & Capability Gap Proposals",
+    );
     expect(result.explanationMarkdown).toContain("Current Mode: **GOVERNED**");
-    expect(result.explanationMarkdown).toContain("Active Execution Pathway (🏛️ Governed Mode [GitHub Issue])");
-    expect(result.explanationMarkdown).toContain("Dynamic Momentum Universe Expansion (via ScreenerAgent)");
-    expect(result.explanationMarkdown).toContain("Autonomous Strategy Research & Sandboxed Backtesting");
+    expect(result.explanationMarkdown).toContain(
+      "Active Execution Pathway (🏛️ Governed Mode [GitHub Issue])",
+    );
+    expect(result.explanationMarkdown).toContain(
+      "Dynamic Momentum Universe Expansion (via ScreenerAgent)",
+    );
+    expect(result.explanationMarkdown).toContain(
+      "Autonomous Strategy Research & Sandboxed Backtesting",
+    );
   });
 
   it("gates a configured Self-RSI mode to governed and states why (#5056)", async () => {
@@ -160,9 +183,7 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     const activityPort = createStockCopilotActivityPort(sql);
     const controlPort = createStockCopilotControlPort(sql);
 
-    const settings = new Map<string, string>([
-      [COPILOT_RSI_MODE_SETTING_KEY, "self"],
-    ]);
+    const settings = new Map<string, string>([[COPILOT_RSI_MODE_SETTING_KEY, "self"]]);
 
     const result = await introspectStockCopilot({
       env: {} as any,
@@ -184,7 +205,7 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(result.explanationMarkdown).not.toContain("Autonomous Sandbox Action");
   });
 
-  it("switches RSI mode dynamically via controlStockCopilotViaDoor", async () => {
+  it("switches RSI mode dynamically via controlStockCopilotViaGateway", async () => {
     const sql = createInMemorySql();
     const settings = new Map<string, string>();
 
@@ -200,19 +221,37 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     };
 
     // Default status
-    const initialResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", {});
+    const initialResult = await controlStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader_rsi_door",
+      {},
+    );
     expect(initialResult.rsiMode).toBe("governed");
 
     // #5056: self mode is refused while the §7 pipeline is specified-only —
     // the switch must not persist a mode that enables nothing.
-    const switchedResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "self" });
+    const switchedResult = await controlStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader_rsi_door",
+      { rsiMode: "self" },
+    );
     expect(switchedResult.success).toBe(true);
     expect(switchedResult.rsiMode).toBe("governed");
     expect(switchedResult.rsiModeNotice).toBeTruthy();
     expect(settings.get(COPILOT_RSI_MODE_SETTING_KEY)).toBeUndefined();
 
     // Switch back to governed mode
-    const backResult = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader_rsi_door", { rsiMode: "governed" });
+    const backResult = await controlStockCopilotViaGateway(
+      undefined,
+      undefined,
+      ctx,
+      "trader_rsi_door",
+      { rsiMode: "governed" },
+    );
     expect(backResult.success).toBe(true);
     expect(backResult.rsiMode).toBe("governed");
     expect(settings.get(COPILOT_RSI_MODE_SETTING_KEY)).toBe("governed");

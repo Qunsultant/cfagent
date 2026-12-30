@@ -23,16 +23,29 @@ import {
 import { buildJobTree } from "../src/client/AsyncJobsPanel";
 
 const LEGACY_COLUMNS = [
-  "job_id", "session_id", "capability", "display_name", "status",
-  "payload_json", "result_json", "response_status", "error",
-  "created_at", "updated_at", "started_at", "completed_at",
+  "job_id",
+  "session_id",
+  "capability",
+  "display_name",
+  "status",
+  "payload_json",
+  "result_json",
+  "response_status",
+  "error",
+  "created_at",
+  "updated_at",
+  "started_at",
+  "completed_at",
 ];
 
 class FakeAsyncSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rowsWritten = 0) => Object.assign([...this.project(q, args)], { rowsWritten });
     if (/^CREATE TABLE/i.test(q)) {
@@ -51,7 +64,10 @@ class FakeAsyncSql {
     if (/^CREATE INDEX/i.test(q)) return done();
     if (/^DELETE FROM mas_async_jobs/i.test(q)) return done();
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
       const valuesMatch = q.match(/VALUES \(([^)]+)\)/i);
       const valueTokens = valuesMatch![1].split(",").map((c) => c.trim());
       const row: Record<string, unknown> = {};
@@ -116,7 +132,7 @@ function makeCtx(sql: FakeAsyncSql): AsyncJobsDeps {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
   } as unknown as AsyncJobsDeps;
@@ -154,7 +170,7 @@ describe("job graph submissions", () => {
       displayName: "Deliver by Slack",
     });
 
-    const jobs = (await listAsyncJobs(undefined, undefined, ctx));
+    const jobs = await listAsyncJobs(undefined, undefined, ctx);
     const mainRec = jobs.find((j) => j.jobId === main.jobId);
     const childRec = jobs.find((j) => j.jobId === child.jobId);
     expect(mainRec?.jobKind).toBe("main");
@@ -166,7 +182,7 @@ describe("job graph submissions", () => {
     expect(childRec?.channel).toBe("slack");
     expect(childRec?.label).toBe("Deliver by Slack");
 
-    const fetched = (await getAsyncJob(undefined, undefined, ctx, child.jobId));
+    const fetched = await getAsyncJob(undefined, undefined, ctx, child.jobId);
     expect(fetched?.parentJobId).toBe(main.jobId);
     expect(fetched?.jobKind).toBe("delivery");
     expect(fetched?.channel).toBe("slack");
@@ -174,11 +190,7 @@ describe("job graph submissions", () => {
 });
 
 describe("buildJobTree (jobs panel)", () => {
-  const job = (
-    jobId: string,
-    createdAt: string,
-    extra: Record<string, unknown> = {},
-  ) => ({
+  const job = (jobId: string, createdAt: string, extra: Record<string, unknown> = {}) => ({
     jobId,
     capability: "http.request",
     label: jobId,
@@ -194,7 +206,11 @@ describe("buildJobTree (jobs panel)", () => {
       job("report", "2026-10-23T03:00:01Z", { parentJobId: "main", jobKind: "report" }),
       job("main", "2026-10-23T03:00:00Z", { jobKind: "main" }),
       job("orphan", "2026-10-23T02:59:00Z", { parentJobId: "gone", jobKind: "delivery" }),
-      job("email", "2026-10-23T03:00:02Z", { parentJobId: "main", jobKind: "delivery", channel: "email" }),
+      job("email", "2026-10-23T03:00:02Z", {
+        parentJobId: "main",
+        jobKind: "delivery",
+        channel: "email",
+      }),
     ]);
     const mainNode = tree.find((n) => n.job.jobId === "main");
     expect(mainNode?.children.map((c) => c.jobId)).toEqual(["report", "email", "notif"]);
@@ -205,7 +221,7 @@ describe("buildJobTree (jobs panel)", () => {
 describe("wiring pins", () => {
   it("orchestrator.ensureTables runs the graph migration", async () => {
     // #2942: ensureTables moved into orchestrator/tableSchema.ts; the pin follows it.
-    const src = readFileSync("src/agents/orchestrator/tableSchema.ts", "utf8");
+    const src = readFileSync("src/supra/supravia/adapters/workerTableSchema.ts", "utf8");
     // #2358 (#1976 step 4a): the graph migration moved into the
     // async-job queue port's schema ensure; ensureTables runs it
     // via ensureAsyncJobTables (base table + indexes + the probed

@@ -47,13 +47,13 @@ export {
   SUPRAVIA_DISPATCH_TABLE,
   SUPRAVIA_DISPATCH_HANDLERS,
   SUPRAVIA_DISPATCH_GROUPS,
-  supraViaDoorCatalogue,
+  supraViaGatewayCatalogue,
   SUPRAPUB_REGISTRY_ENTRY,
   SUPRAVIA_REGISTRY_ENTRY,
   type RouteRequestDeps,
   type SupraViaDispatchContext,
   type SupraViaDispatchEntry,
 } from "./routeDispatch";
-export { SupraViaDoorCatalogueSchema, type SupraViaDoorCatalogue } from "./dispatchContract";
+export { SupraViaGatewayCatalogueSchema, type SupraViaGatewayCatalogue } from "./dispatchContract";
 export { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "./httpEntry";
 export { MeshDoorError, requireActingLogin, type MeshDoorErrorCode } from "./core/doorIdentity";

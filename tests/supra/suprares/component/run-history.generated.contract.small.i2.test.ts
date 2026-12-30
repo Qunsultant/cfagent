@@ -312,7 +312,7 @@ describe("options run history (#223)", () => {
   it("is wired into the scheduled callback, not re-declared in the orchestrator", () => {
     // Issue #8628 — the execution core moved to scheduledCallbacks
     // (autonomousOptionsAnalysis); the pin reads that home.
-    const src = readFileSync(new URL("../../../../src/agents/orchestrator/scheduledCallbacks.ts", import.meta.url), "utf-8");
+    const src = readFileSync(new URL("../../../../src/supra/supratik/core/scheduledCallbackHandlers.ts", import.meta.url), "utf-8");
     const start = src.indexOf("export async function autonomousOptionsAnalysis(");
     const body = src.slice(start);
     // Issue #2091: the wrapper delegates to the shared recorder

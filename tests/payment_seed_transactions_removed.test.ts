@@ -122,7 +122,7 @@ const seedRow = (
   gateway: string,
   gatewayRef: string,
   amount: number,
-  proof: string
+  proof: string,
 ) =>
   sql.exec(
     INSERT_TX,
@@ -141,7 +141,7 @@ const seedRow = (
     proof,
     "seeded before #175",
     "2026-01-01T00:00:00.000Z",
-    "2026-01-01T00:00:00.000Z"
+    "2026-01-01T00:00:00.000Z",
   );
 
 describe("seed transactions removed (#175)", () => {
@@ -181,7 +181,7 @@ describe("seed transactions removed (#175)", () => {
       "",
       "a genuine payment",
       "2026-01-02T00:00:00.000Z",
-      "2026-01-02T00:00:00.000Z"
+      "2026-01-02T00:00:00.000Z",
     );
     expect(allTx(sql)).toHaveLength(3);
 
@@ -212,7 +212,12 @@ describe("seed transactions removed (#175)", () => {
     const offenders: string[] = [];
     for (const file of walk("src")) {
       const text = readFileSync(file, "utf8");
-      for (const literal of [FABRICATED_SIG_1, FABRICATED_SIG_2, FABRICATED_GATEWAY_REF, "cs_live_seed"]) {
+      for (const literal of [
+        FABRICATED_SIG_1,
+        FABRICATED_SIG_2,
+        FABRICATED_GATEWAY_REF,
+        "cs_live_seed",
+      ]) {
         if (text.includes(literal)) offenders.push(`${file}: ${literal}`);
       }
     }
@@ -221,11 +226,14 @@ describe("seed transactions removed (#175)", () => {
 
   it("the seed ids survive in src/ only as the purge targets in orchestrator.ts", () => {
     // #2942: the purge moved with ensureTables into orchestrator/tableSchema.ts.
-    const orchestrator = readFileSync("src/agents/orchestrator/tableSchema.ts", "utf8");
+    const orchestrator = readFileSync("src/supra/supravia/adapters/workerTableSchema.ts", "utf8");
     expect(orchestrator).not.toContain("Seed default transactions");
     for (const id of [SEED_ID_STRIPE, SEED_ID_PAYPAL]) {
       const occurrences = orchestrator.split(id).length - 1;
-      expect(occurrences, `${id} should appear exactly once (its DELETE) in orchestrator/tableSchema.ts`).toBe(1);
+      expect(
+        occurrences,
+        `${id} should appear exactly once (its DELETE) in orchestrator/tableSchema.ts`,
+      ).toBe(1);
       // #2359 (#1976 step 4d) pin update: the purge serves
       // through step 3a's transactions port now — the seed id
       // survives as the port delete's argument instead of a
