@@ -39,7 +39,7 @@ import {
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeRow,
   type ScheduledJobOutcomeStore,
-} from "../../../observability/scheduledJobOutcomes";
+} from "../../../supra/supraobs/core/scheduledJobOutcomes";
 import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";

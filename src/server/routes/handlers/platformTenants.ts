@@ -96,8 +96,8 @@ import {
   segmentsAfterMarker,
 } from "../../../data/platformUrlCatalog";
 
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
 import { parseTurnStepTimeoutMs } from "../../../config/turnStepTimeout";
 import {
   parseSloP95LatencyMaxMs,

@@ -55,14 +55,14 @@ import {
   OTEL_ARCHIVE_OBJECT_ROUTE,
   listOtelArchive,
   serveOtelArchiveObject,
-} from "../../observability/otelArchive";
+} from "../../supra/supraobs/core/otelArchive";
 
 export { OTEL_ARCHIVE_LIST_ROUTE, OTEL_ARCHIVE_OBJECT_ROUTE };
 import {
   OBS_ARCHIVE_FORBIDDEN,
   OBS_ARCHIVE_UNAVAILABLE,
   formatCatalogMessage,
-} from "../../observability/otelMessages";
+} from "../../supra/supraobs/core/otelMessages";
 
 /** The audit event type for archive reads. */
 export const OTEL_ARCHIVE_AUDIT_TYPE = "observability.archive" as const;

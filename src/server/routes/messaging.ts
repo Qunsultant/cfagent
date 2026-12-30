@@ -39,8 +39,8 @@ import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
 import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
 
 /**
  * Slice 6 of Qunsultant/cfagent#2902 (Messaging & social) — moves only.
@@ -467,7 +467,7 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
       // Best-effort, swallowed: telemetry never fails a search.
       try {
         const { toRetrievalCompletedEnvelope } = await import("../../retrieval/hybridRetrieval");
-        const { ingestRetrievalCompleted } = await import("../../telemetry/retrievalStats");
+        const { ingestRetrievalCompleted } = await import("../../supra/supraobs/core/retrievalStats");
         ingestRetrievalCompleted(
           toRetrievalCompletedEnvelope({
             denseCount: chunks.length,

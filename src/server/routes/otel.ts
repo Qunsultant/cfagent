@@ -22,19 +22,19 @@
 
 import type { Env } from "../../types";
 import { createBlobStore } from "../../services/blobStoreR2Adapter";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../observability/structuredLogger";
+import { createObservabilitySink } from "../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../supra/supraobs/core/structuredLogger";
 import {
   createOtelIngestionLog,
   handleOtelLogsIngestion,
   handleOtelMetricsIngestion,
   handleOtelTracesIngestion,
-} from "../../observability/otelIngestion";
+} from "../../supra/supraobs/core/otelIngestion";
 import {
   createAlertingPort,
   type AlertingPort,
-} from "../../observability/otelAlerting";
-import { OBS_ALERTING_CI_FAILURE } from "../../observability/otelMessages";
+} from "../../supra/supraobs/core/otelAlerting";
+import { OBS_ALERTING_CI_FAILURE } from "../../supra/supraobs/core/otelMessages";
 
 /** The OTLP ingestion route path (logs). */
 export const OTEL_INGESTION_ROUTE = "/api/otel/v1/logs" as const;

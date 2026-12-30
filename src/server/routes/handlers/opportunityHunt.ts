@@ -55,8 +55,8 @@ import {
   type OpportunityHuntResult,
 } from "../../../services/opportunityHunt";
 import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../supra/supraobs/ports/createObservabilityPorts";
+import { createStructuredLogger } from "../../../supra/supraobs/core/structuredLogger";
 import { getReportPdf } from "@supra/doc/storage";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
