@@ -86,7 +86,7 @@ import {
   timestampIsoFor,
   type ObservabilityEvent,
   type ObservabilitySink,
-} from "../../../../observability/observabilityPorts";
+} from "../../../supraobs/ports/observabilityPorts";
 import {
   authorizeAgentInvocation,
   type AgentAccessDeps,

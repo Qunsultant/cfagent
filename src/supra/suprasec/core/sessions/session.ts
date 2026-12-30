@@ -21,7 +21,7 @@ import { POLICY_PROPOSAL_KEY_PREFIX } from "../authz/policyProposals";
 import type {
   ResourceAttribution,
   ResourceUsagePort,
-} from "../../../../telemetry/resourceUsagePorts";
+} from "../../../supraobs/ports/resourceUsagePorts";
 
 /**
  * All durations come from config/session-limits.json (see

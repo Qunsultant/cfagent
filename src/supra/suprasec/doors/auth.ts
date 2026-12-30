@@ -15,15 +15,15 @@ import { resolveIdleTimeoutMs } from "@supra/sec/config/sessionLimits";
 import { getSession, updateSession } from "../core/sessions/session";
 import { resolveWiredFreshnessMs, validateAndTouchWiredSession } from "@supra/sec/sessions/iaaaEnforcement";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import { createResourceUsagePort } from "../../../telemetry/createResourceUsagePorts";
-import type { ResourceAttribution } from "../../../telemetry/resourceUsagePorts";
+import { createResourceUsagePort } from "../../supraobs/ports/createResourceUsagePorts";
+import type { ResourceAttribution } from "../../supraobs/ports/resourceUsagePorts";
 import { isWiringEnabled } from "@supra/sec/identity/providers";
 import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
 import { carriedCaller } from "./callerCarrier";
 import { sechubConfig } from "../../../config/sechubModes";
 import { sessionRemoteVerdict, sechubInternalTokenMatches } from "./sechubClient";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 
 
 

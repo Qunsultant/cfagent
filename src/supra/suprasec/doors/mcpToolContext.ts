@@ -77,9 +77,9 @@
  */
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { newTraceContext } from "../../../observability/observabilityPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
+import { newTraceContext } from "../../supraobs/ports/observabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
 import {
   executionContextMode,
   type ExecutionContext,
