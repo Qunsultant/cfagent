@@ -1536,7 +1536,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionQuotaConfig (deleted)
-  ["src/config/shardPacing.ts", "resolveShardPacing", "standalone", 1, "CANONICAL"],
   ["src/config/sloThresholds.ts", "resolveSloThresholds", "standalone", 1, "CANONICAL"],
   [
     "src/supra/supratik/config/staleAsyncJobReap.ts",

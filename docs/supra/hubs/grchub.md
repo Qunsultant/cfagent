@@ -12,28 +12,28 @@ verdicts (SupraAud), and proves correctness independently
 (SupraIVV) — the three assurance functions that must stay independent
 of the hubs they govern. GRCHub executes nothing and decides no trust;
 it gates, verdicts, and verifies. Every other hub consumes GRCHub
-through doors.
+through generated gateway operations.
 
 ## 1. Capabilities owned
 
 | Capability | Doc | Role in this hub |
 |---|---|---|
-| SupraPre | [`../suprapre.md`](../suprapre.md) | Pre-execution risk gates: limits, circuit breakers, kill switches, refusals. The limits half of the triad — every execution path passes its doors before value moves. |
+| SupraPre | [`../suprapre.md`](../suprapre.md) | Pre-execution risk gates: limits, circuit breakers, kill switches, refusals. The limits half of the triad — every execution path passes its generated gateway operations before value moves. |
 | SupraAud | [`../supraaud.md`](../supraaud.md) | Performance and alpha-decay audit; the verdict over ledger evidence, with audit reporting. The verdicts half of the triad. |
 | SupraIVV | [`../supraivv.md`](../supraivv.md) | Independent verification & validation: selective capability suites, pins/censuses, preflight, nightly verdicts. Deterministic only. The proof half of the triad. |
 
-## 2. Doors (public API / MCP surface)
+## 2. Generated gateway operations (public API / MCP surface)
 
-- **Risk-guard doors** — limit checks, circuit-breaker state, kill
+- **Risk-guard operations** — limit checks, circuit-breaker state, kill
   switch state, and refusal records (SupraPre). Refusals are data:
   every refusal is recorded and readable, never silent.
-- **Audit doors** — audit verdict write/read and audit reporting
+- **Audit operations** — audit verdict write/read and audit reporting
   (SupraAud) over SupraRec ledger evidence; verdicts never mutate
   the evidence they judge.
-- **Verification doors** — suite selection, preflight, and verdict
+- **Verification operations** — suite selection, preflight, and verdict
   reads (SupraIVV); verdicts record through SupraRec/SupraAud ports
   and never write security or execution state.
-- **MCP tools** — the same doors exposed as MCP tools with the same
+- **MCP tools** — the same operations generated as MCP tools with the same
   schemas; no second surface.
 
 ## 3. Deployment
@@ -57,7 +57,7 @@ not restate it.
 - Within GRCHub: SupraPre limits, SupraAud verdicts, SupraIVV proves
   — one assurance boundary, no duplicate logic.
 - SecHub decides trust (SupraSec) and carries context (SupraWho);
-  GRCHub consumes both through doors and writes no security state.
+  GRCHub consumes both through generated gateway operations and writes no security state.
   Security evidence flows into SupraRec; verdicts over it are
   GRCHub's.
 - OpsHub executes (SupraExe) only inside SupraPre's limits — the
@@ -69,20 +69,20 @@ not restate it.
 ## 6. Status
 
 - **Building:** SupraIVV selective-suite mechanism (#7748/PR #7761
-  landed; way suprahub-SW-21); SupraAud verdict doors over the
-  SupraRec run ledger; SupraPre risk-guard doors for the SupraExe
+  landed; way suprahub-SW-21); SupraAud verdict operations over the
+  SupraRec run ledger; SupraPre risk-guard operations for the SupraExe
   path.
 - **Retiring:** audit and verification evidence held outside the
   SupraRec ledger folds into it (#5264 audit-store consolidation);
   verdicts recorded in SecHub-era surfaces move behind SupraAud
-  doors.
+  generated gateway operations.
 
 ## 7. Gaps and prioritized plan
 
 | # | Gap | Close it | Enables |
 |---|-----|----------|---------|
-| 1 | SupraAud verdict doors not yet the single verdict surface | Route all verdict writes/reads through SupraAud | One verdict record, no second verdict path |
-| 2 | SupraPre refusals not yet consumed uniformly by every execution path | Wire risk-guard doors into SupraExe and SupraFlo dispatch | No execution outside limits |
+| 1 | SupraAud verdict operations not yet the single verdict surface | Route all verdict writes/reads through SupraAud | One verdict record, no second verdict path |
+| 2 | SupraPre refusals not yet consumed uniformly by every execution path | Wire risk-guard operations into SupraExe and SupraFlo dispatch | No execution outside limits |
 | 3 | Nightly IVV verdicts not yet a gating input to the merge queue | Publish verdicts as a queue input | Independent proof before merge |
 
 ## 8. References

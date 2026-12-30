@@ -7,6 +7,13 @@
 Status: living document. Owner: AgentX. Author lane: COO-spr9 (`lane:coo-spr9`).
 Paths verified on main `31d0072e4` (2026-12-04).
 
+Daily sequence pointer (owner, 2026-12-28): daily optimization
+execution follows the
+[SupraHub Composable Platform Daily Optimization Plan](composable-platform-program.md)
+(P0–P8, CEO-aimp/OrgHub daily coordination) against the hierarchy
+in `docs/supra/suprahub.md`. This fleet plan points there and does
+not restate the sequence.
+
 ## 1. Name and location
 
 This plan lives at `docs/plans/agentic-fleet-operating-plan.md`, referenced from repo `AGENTS.md` by one pointer line. It is not pasted into `AGENTS.md`, and it is not named `competencies.md`.

@@ -25,7 +25,7 @@ this document defines the hub and links them. Hubs overview:
 
 ## Purpose
 
-TekHub is the technology and engineering hub of SupraHub: the shared runtime every other hub runs on — workflow execution, queues and events, the API and MCP doors, delivery, and report generation, with substrate stewardship of the one registry and the one configuration.
+TekHub is the technology and engineering hub of SupraHub: the shared runtime every other hub runs on — workflow execution, queues and events, the API and MCP generated gateway operations, delivery, and report generation, with substrate stewardship of the one registry and the one configuration. TekHub also owns SupraOps (delivery automation and the one generation pipeline) and SupraKit (reusable kits/scaffolds generated from capability definitions) — count home [`../suprahub.md`](../suprahub.md) §1, 34 ownable capabilities, TekHub 7.
 
 ## Hub substance (consolidated from the lane platform document)
 
@@ -39,7 +39,7 @@ overall plan holds no lane's work.
 
 **The Technology platform.** The owned SupraHub capabilities are **SupraFlo**
 (workflow execution — the only executor), **SupraQue** (queues and events),
-**SupraVia** (ingress — the API and MCP doors), **SupraPub** (delivery and
+**SupraVia** (ingress — the API and MCP generated gateway operations), **SupraPub** (delivery and
 publishing), and **SupraDoc** (report generation): `config/brand.json` names the
 owner **CTO** and the platform **"Technology platform"** for each. This lane also
 holds substrate stewardship of **SupraSet** (one configuration), **SupraReg** (one
@@ -51,7 +51,7 @@ by this lane.
 ## 2. Capabilities, runtime, dependencies
 
 **Capabilities:** SupraFlo (owned — the J-stack, `JobPipelineEngine`, the only
-executor), SupraQue (owned), SupraVia (owned — the Hono door with the schema as
+executor), SupraQue (owned), SupraVia (owned — the Hono generated gateway with the schema as
 its contract), SupraPub (owned — the one delivery seam), SupraDoc (owned).
 SupraSet, SupraReg, SupraWho (substrate stewardship). SupraTik (consumed —
 COO-owned), SupraRec (consumed — the one ledger, WisHub/CDO), SupraSec
@@ -116,7 +116,7 @@ drift inventory. Each sub-issue registers one of this platform's canonical
 one-ways (canonical location, forbidden alternatives, owning lane, enforcing test):
 
 1. **One-Way: one API adapter** — Hono is the only API adapter. Value: no second
-   adapter can be built; every route goes through the one door.
+   adapter can be built; every route goes through the one generated gateway.
 2. **One-Way: one schema** — zod is the only API/MCP schema source. Value: APIs
    and MCPs are generated from one schema and kept in sync automatically.
 3. **One-Way: one docs UI** — Scalar is the only API docs UI. Value: one place

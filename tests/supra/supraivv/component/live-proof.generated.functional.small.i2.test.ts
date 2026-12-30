@@ -344,3 +344,125 @@ describe("pin impact preview", () => {
     expect(formatPinImpact([])).toContain("no pin/census suite");
   });
 });
+
+describe("P0 counts proof (#9061)", () => {
+  const expectedCounts = {
+    legacyTables: 0,
+    journal: 1,
+    seedAreas: 18,
+    definitions: 53,
+    providers: 9,
+    routes: 5,
+    foreignKeyViolations: 0,
+    startupRunCount: 1,
+    referralRulesMin: 1,
+  };
+  const readiness = (overrides: Record<string, unknown> = {}) => ({
+    ok: true,
+    state: "ready",
+    recordedAtIso: "2026-12-28T00:00:00.000Z",
+    appliedMigrations: [1, 2, 3],
+    definitionsTotal: 53,
+    stages: [
+      { stage: "migration", durationMs: 1, counts: { foreignKeyViolations: 0 } },
+      { stage: "seeding", durationMs: 1, counts: { definitions: 53 } },
+    ],
+    areas: [
+      { name: "providers", table: "agent_data_providers", expected: 9, after: 9 },
+      {
+        name: "capabilityRoutes",
+        table: "agent_data_provider_routes",
+        expected: 5,
+        after: 5,
+      },
+      { name: "referralRules", table: "referral_rules", expected: 1, after: 1 },
+      ...Array.from({ length: 15 }, (_, i) => ({
+        name: `area-${i}`,
+        table: `area_${i}`,
+        expected: 1,
+        after: 1,
+      })),
+    ],
+    ...overrides,
+  });
+  const countsFetch = (body: unknown) => async () =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("passes counts leg with expected-vs-actual, leg and gaps in evidence", async () => {
+    const evidence = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: countsFetch(readiness()),
+      suites: ["counts"],
+      leg: "wipe-volume",
+      expectedCounts,
+      gaps: [{ id: "signed-in-ci-session", issue: 8549 }],
+    });
+    expect(evidence.verdict).toBe("pass");
+    expect(evidence.leg).toBe("wipe-volume");
+    expect(evidence.gaps).toEqual([{ id: "signed-in-ci-session", issue: 8549 }]);
+    expect(evidence.counts).toMatchObject({
+      legacyTables: 0,
+      journal: 1,
+      seedAreas: 18,
+      definitions: 53,
+      providers: 9,
+      routes: 5,
+      foreignKeyViolations: 0,
+      startupRunCount: 1,
+      referralRules: 1,
+    });
+  });
+
+  it("fails by name on count mismatch and on unrecorded FK count", async () => {
+    const mismatch = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: countsFetch(readiness({ definitionsTotal: 52 })),
+      suites: ["counts"],
+      expectedCounts,
+    });
+    expect(mismatch.verdict).toBe("fail");
+    expect(
+      mismatch.checks.find((c: { name: string }) => c.name === "count definitions"),
+    ).toMatchObject({ expected: "53", actual: "52", pass: false });
+
+    const unrecorded = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: countsFetch(
+        readiness({
+          stages: [
+            { stage: "migration", durationMs: 1, counts: {} },
+            { stage: "seeding", durationMs: 1, counts: { definitions: 53 } },
+          ],
+        }),
+      ),
+      suites: ["counts"],
+      expectedCounts,
+    });
+    expect(unrecorded.verdict).toBe("fail");
+    expect(JSON.stringify(unrecorded.checks)).toContain(
+      "LIVE_PROOF_COUNTS_NOT_RECORDED",
+    );
+  });
+
+  it("fails closed without configured expected counts or with invalid leg", async () => {
+    const noConfig = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: countsFetch(readiness()),
+      suites: ["counts"],
+    });
+    expect(noConfig.verdict).toBe("fail");
+    expect(JSON.stringify(noConfig.checks)).toContain("expectedCounts");
+    const badLeg = await runLiveProof({
+      baseUrl: "http://localhost:8787",
+      fetchImpl: countsFetch(readiness()),
+      suites: ["counts"],
+      leg: "sideways",
+      expectedCounts,
+    });
+    expect(badLeg.verdict).toBe("fail");
+    expect(JSON.stringify(badLeg.checks)).toContain("LIVE_PROOF_LEG_INVALID");
+  });
+});
