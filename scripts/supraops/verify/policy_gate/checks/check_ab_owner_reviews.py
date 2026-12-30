@@ -24,7 +24,14 @@ Rules, fail closed throughout:
   naming the lane that must register in reviewOwners.ts;
 - a shared account's approval counts only when the approver is
   not the PR author AND the review body carries the lane hashtag
-  (#<lane>), so one shared approval cannot cover every domain.
+  (#<lane>), so one shared approval cannot cover every domain;
+- an approval click alone is not a review (owner 2026-12-29):
+  the approving review body must carry substance evidence — a
+  `Review domain: <domain>` line naming the domain approved and
+  one `pass — <evidence>` line each for Conforming, Converging,
+  Optimizing, Mission and Values, with real evidence text, not a
+  placeholder. A dimension that does not pass is a
+  CHANGES_REQUESTED review, never an approval with a fail line.
 
 No PR context (local run, replay fixtures) skips. PR context with
 an unfetchable review list fails closed. PR_REVIEWS_JSON overrides
@@ -122,6 +129,62 @@ def _login(review: Dict[str, Any]) -> str:
     return ((review.get("user") or {}).get("login") or "").lower()
 
 
+# Owner 2026-12-29: review must evidence the work is conforming,
+# converging, optimizing, advancing SupraLab's mission and aligned
+# with its values. The gate verifies the evidence exists and is
+# structured; the named reviewer is accountable for its truth.
+SUBSTANCE_DIMENSIONS = (
+    "Conforming",
+    "Converging",
+    "Optimizing",
+    "Mission",
+    "Values",
+)
+_PLACEHOLDER_EVIDENCE = {
+    "ok", "okay", "yes", "none", "n/a", "na", "lgtm", "approved",
+    "approve", "pass", "passed", "fine", "good", "done", "checked",
+    "reviewed", "looks good", "no issues", "tbd", "todo", "x", "-",
+}
+_MIN_EVIDENCE_CHARS = 12
+
+
+def substance_failures(domain_name: str, body: str) -> List[str]:
+    """Structured review-substance evidence required in the body."""
+    failures: List[str] = []
+    if not re.search(
+        rf"(?im)^\s*Review domain:\s*{re.escape(domain_name)}\s*$", body
+    ):
+        failures.append(
+            f"(ab) review substance: approval for domain {domain_name} "
+            f"has no 'Review domain: {domain_name}' line — an approval "
+            "click without a named-domain verdict is not a review"
+        )
+    for dimension in SUBSTANCE_DIMENSIONS:
+        match = re.search(
+            rf"(?im)^\s*{dimension}:\s*pass\s*[—–-]\s*(.+?)\s*$", body
+        )
+        if not match:
+            failures.append(
+                f"(ab) review substance: domain {domain_name} approval "
+                f"has no '{dimension}: pass — <evidence>' line; a "
+                "dimension that does not pass requires "
+                "CHANGES_REQUESTED, not approval"
+            )
+            continue
+        evidence = match.group(1).strip().strip(".").lower()
+        if (
+            len(evidence) < _MIN_EVIDENCE_CHARS
+            or evidence in _PLACEHOLDER_EVIDENCE
+        ):
+            failures.append(
+                f"(ab) review substance: domain {domain_name} "
+                f"'{dimension}:' evidence is a placeholder "
+                f"({match.group(1).strip()!r}) — name what was checked "
+                "and what it showed"
+            )
+    return failures
+
+
 def evaluate_owner_reviews(
     domains: List[Dict[str, Any]],
     reviews: List[Dict[str, Any]],
@@ -164,6 +227,7 @@ def evaluate_owner_reviews(
                 f"{head_sha[:12]}; re-review the current head"
             )
             continue
+        failures.extend(substance_failures(name, latest.get("body") or ""))
         if domain.get("sharedAccount"):
             body = latest.get("body") or ""
             if f"#{lane}".lower() not in body.lower():

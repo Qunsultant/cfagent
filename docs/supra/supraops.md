@@ -1735,7 +1735,15 @@ domain's mapped account: stale approvals, self-approvals, and
 latest CHANGES_REQUESTED fail; a touched domain whose lane has
 no registered account fails closed naming the lane; a shared
 account's approval counts only with the lane hashtag in the
-review body. Exactly one check (ab): the #9037
+review body. An approval click alone is not a review (owner
+2026-12-29): the approving body must carry a
+`Review domain: <domain>` verdict line and one
+`pass — <evidence>` line each for Conforming, Converging,
+Optimizing, Mission and Values, with real evidence, never a
+placeholder; a dimension that does not pass is a
+CHANGES_REQUESTED review. The gate verifies the evidence
+exists and is structured; the named reviewer is accountable
+for its truth. Exactly one check (ab): the #9037
 owner-consultation and no-data-migration duties live in this
 same check, consolidated on reconform — never a duplicate (ab).
 Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO

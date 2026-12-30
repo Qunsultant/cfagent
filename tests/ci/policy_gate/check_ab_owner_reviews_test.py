@@ -30,7 +30,20 @@ REGISTRY = [
 ]
 
 
-def review(login, state="APPROVED", commit=HEAD, body=""):
+EVIDENCE = "\n".join([
+    "Review domain: security",
+    "Review domain: investment",
+    "Review domain: operations",
+    "Review domain: org",
+    "Conforming: pass — capability home, Gateway-only, standards checked",
+    "Converging: pass — one mechanism, duplicate removed, census down",
+    "Optimizing: pass — reuses existing pipeline, no new custom code",
+    "Mission: pass — composable capability consumed through the Gateway API",
+    "Values: pass — fail-closed, no exception hidden, evidence recorded",
+])
+
+
+def review(login, state="APPROVED", commit=HEAD, body=EVIDENCE):
     return {"user": {"login": login}, "state": state,
             "commit_id": commit, "body": body}
 
@@ -117,7 +130,7 @@ class CheckAbOwnerReviewsTest(unittest.TestCase):
     def test_shared_account_with_hashtag_passes(self):
         failures = self.run_check(
             ["scripts/supraops/verify/x.py", "docs/supra/supraops.md"],
-            [review("OpenAIMP", body="approved #COO-spr9 #CEO-aimp")],
+            [review("OpenAIMP", body=EVIDENCE + "\n#COO-spr9 #CEO-aimp")],
         )
         self.assertEqual(failures, [])
 
@@ -128,6 +141,46 @@ class CheckAbOwnerReviewsTest(unittest.TestCase):
             pr_author="OpenAIMP",
         )
         self.assertEqual(len(failures), 1)
+
+    def test_click_only_approval_fails_substance(self):
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73", body="")]
+        )
+        self.assertTrue(any("Review domain: security" in f for f in failures))
+        for dimension in ab.SUBSTANCE_DIMENSIONS:
+            self.assertTrue(
+                any(f"'{dimension}: pass" in f for f in failures), dimension
+            )
+
+    def test_placeholder_evidence_fails(self):
+        body = EVIDENCE.replace(
+            "Converging: pass — one mechanism, duplicate removed, census down",
+            "Converging: pass — ok",
+        )
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73", body=body)]
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("placeholder", failures[0])
+
+    def test_fail_verdict_line_is_not_an_approval(self):
+        body = EVIDENCE.replace(
+            "Optimizing: pass — reuses existing pipeline, no new custom code",
+            "Optimizing: fail — adds a parallel custom mechanism",
+        )
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73", body=body)]
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("CHANGES_REQUESTED", failures[0])
+
+    def test_wrong_domain_verdict_fails(self):
+        body = EVIDENCE.replace("Review domain: security\n", "")
+        failures = self.run_check(
+            ["src/supra/suprasec/x.ts"], [review("bdhmrs73", body=body)]
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("Review domain: security", failures[0])
 
     def test_no_pr_context_skips(self):
         failures = ab.check(
