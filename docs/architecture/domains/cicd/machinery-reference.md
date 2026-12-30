@@ -167,7 +167,7 @@ failure files the deduped issue and fails the job).
   logs a notice and exits green, and the in-progress check's completion
   re-fires enrollment. Every other not-queued outcome still fails red
   (#5930: a pending head and an accepted-then-dropped entry are never
-  counted as enrolled). Pinned by `tests/auto_enroll_5930.test.ts`
+  counted as enrolled). Pinned by `tests/supra/supraops/component/cicd-auto-enroll-race.generated.contract.small.i2.test.ts` (retired from flat manual `tests/auto_enroll_5930.test.ts`, #9061)
   (7725-P01).
 - **Grouping.** The protectmain queue groups entries (ALLGREEN) up to the
   ruleset's max group size; grouped entries share one `merge_group` build,
