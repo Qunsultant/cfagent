@@ -19,11 +19,17 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 
 const autoUpdateDeprecated = readFileSync(
-  new URL("../../../../archive/.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
+  new URL(
+    "../../../../archive/.github/workflows/auto-update-prs-app.yml.deprecated",
+    import.meta.url,
+  ),
   "utf-8",
 );
 const autoMergeTrustedYml =
-  readFileSync(new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
+  readFileSync(
+    new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
+    "utf-8",
+  ) +
   readFileSync(new URL("../../../../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
 const autoMergeConfig = JSON.parse(
   readFileSync(new URL("../../../../config/ci/enrollment.json", import.meta.url), "utf-8"),
@@ -65,7 +71,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // repository default (SQUASH here) even when REBASE is requested, so such a
     // request can never merge under a rebase-only ruleset (#4267/#4219/#4244/
     // #4283/#4285/#4297/#4303). The entry is the enrollment.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
+    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     // No auto-merge mutation and no flagless `gh pr merge` may remain.
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).not.toMatch(/^\s+gh pr merge\b[^\n]*--auto/m);
@@ -75,7 +81,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // limit come from config/ci/enrollment.json. `gh pr list --json` exposes `id`
     // (the node id) and has no `nodeId` field — asking for one fails the job
     // (observed on #4316).
-    expect(autoMergeTrustedYml).toContain('"--label", config.label');
+    expect(autoMergeTrustedYml).toContain('"--label",\n        config.label');
     expect(autoMergeTrustedYml).toContain('"number,id,isDraft,labels,author"');
     expect(autoMergeTrustedYml).not.toContain("nodeId");
     expect(autoMergeTrustedYml).toContain('"pr", "view"');
