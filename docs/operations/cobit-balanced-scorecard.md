@@ -67,6 +67,11 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 ### 4. Learning & growth — is the system itself improving
 
+
+## Dashboard archive retention and size bound
+
+Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
+
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
 - Owner lane: CEO-aimp (coordination) + CISO-bhdm (assurance).
