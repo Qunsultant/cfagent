@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { AuditEventRow, AuditReader } from "../src/data/auditReportPorts";
 import { auditRowFromDraft } from "../src/data/auditReportProjection";
-import { buildTenantObservabilityView } from "../src/observability/tenantObservabilityView";
+import { buildTenantObservabilityView } from "../src/supra/supraobs/core/tenantObservabilityView";
 
 function makeInMemoryAuditReader(rows: AuditEventRow[]): AuditReader {
   return {

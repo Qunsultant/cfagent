@@ -39,7 +39,7 @@
  * > DI-container `resolve(name)` methods.
  * >
  * > **Borderline, disclosed:** `const resolveX = deps.x ?? default`
- * > DI-fallback bindings — 3 of these in `src/observability/otelAlerting.ts`
+ * > DI-fallback bindings — 3 of these in `src/supra/supraobs/core/otelAlerting.ts`
  * > *are* in the count … while 4 same-shaped bindings are *not*. So the
  * > headline is **±4–6** depending on where you put that boundary.
  *
@@ -402,7 +402,7 @@
  *   (`brokerChainSourceResidency.ts:104`), `resolveSymbols`
  *   (`optionsStrategyDoor.ts`, moved #8127), `resolveUserLogin`
  *   (`screenerQueueConsumer.ts:44`) — while the 3 in
- *   `src/observability/otelAlerting.ts` ARE counted. A uniform
+ *   `src/supra/supraobs/core/otelAlerting.ts` ARE counted. A uniform
  *   re-adjudication moves the standalone total to 561 (all out) or 568
  *   (all in); this pin keeps the survey's boundary as seeded.
  * - Not functions: `resolveInput` (`mcpToolContext.ts:309`, a `const`
@@ -1032,7 +1032,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ],
   ["src/agents/trading-agent.ts", "resolveTradingPlatform", "standalone", 1, "CANONICAL"],
   ["src/aspects/errorCodes.ts", "resolveErrorAspect", "standalone", 1, "CANONICAL"],
-  ["src/breakers/breakerPorts.ts", "resolveBreakerPolicyFor", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprabrk/ports/breakerPorts.ts", "resolveBreakerPolicyFor", "standalone", 1, "CANONICAL"],
   ["src/client/ScreenersHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/EquityHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
@@ -1769,43 +1769,43 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/observability/otelAlerting.ts", "resolveEmailSender", "standalone", 1, "CANONICAL"],
-  ["src/observability/otelAlerting.ts", "resolveLogger", "standalone", 1, "CANONICAL"],
-  ["src/observability/otelAlerting.ts", "resolveSlackPost", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelAlerting.ts", "resolveEmailSender", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelAlerting.ts", "resolveLogger", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelAlerting.ts", "resolveSlackPost", "standalone", 1, "CANONICAL"],
   [
-    "src/observability/otelBackend.ts",
+    "src/supra/supraobs/core/otelBackend.ts",
     "resolveOtelBackendCredentials",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/observability/otelJobPipelineObservers.ts",
+    "src/supra/supraobs/core/otelJobPipelineObservers.ts",
     "resolveJobPipelineControlObservers",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/observability/otelMessages.ts", "resolveAlertRule", "standalone", 1, "CANONICAL"],
-  ["src/observability/otelMessages.ts", "resolveCatalogMessage", "standalone", 1, "CANONICAL"],
-  ["src/observability/otelMessages.ts", "resolveCatalogSeverity", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelMessages.ts", "resolveAlertRule", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelMessages.ts", "resolveCatalogMessage", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelMessages.ts", "resolveCatalogSeverity", "standalone", 1, "CANONICAL"],
   [
-    "src/observability/otelMetricsProvider.ts",
+    "src/supra/supraobs/core/otelMetricsProvider.ts",
     "resolveOtelMetricsConfig",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/observability/otelProvider.ts", "resolveOtelLoggingConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraobs/core/otelProvider.ts", "resolveOtelLoggingConfig", "standalone", 1, "CANONICAL"],
   [
-    "src/observability/otelTracesProvider.ts",
+    "src/supra/supraobs/core/otelTracesProvider.ts",
     "resolveOtelTracesConfig",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/observability/tenantObservabilityView.ts",
+    "src/supra/supraobs/core/tenantObservabilityView.ts",
     "resolveRecordKind",
     "standalone",
     1,
@@ -1836,7 +1836,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ], // #7631 platform-worker contract resolution
   ["src/patterns/paymentStrategies.ts", "resolveApiKey", "class-method", 1, "CANONICAL"],
   ["src/payments/draftOwners.ts", "resolveDraftOwner", "standalone", 1, "CANONICAL"],
-  ["src/privacy/privacyDsar.ts", "resolvePrivacyDsarMode", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprapri/core/privacyDsar.ts", "resolvePrivacyDsarMode", "standalone", 1, "CANONICAL"],
   ["src/retrieval/d1MarketGraphAdapter.ts", "resolveSymbols", "class-method", 1, "DUPLICATE-NAME"],
   [
     "src/retrieval/inMemoryMarketGraphAdapter.ts",
@@ -3159,7 +3159,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   ["src/services/x402Networks.ts", "resolveX402Network", "standalone", 1, "CANONICAL"],
-  ["src/telemetry/telemetryPorts.ts", "resolveCalibratedPrompt", "class-method", 1, "CANONICAL"],
+  ["src/supra/supraobs/ports/telemetryPorts.ts", "resolveCalibratedPrompt", "class-method", 1, "CANONICAL"],
   ["src/trading/accountBindings.ts", "resolveAccountByLabel", "standalone", 1, "CANONICAL"],
   [
     "src/trading/accountBindings.ts",
