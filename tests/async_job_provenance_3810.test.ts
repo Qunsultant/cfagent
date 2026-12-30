@@ -90,7 +90,7 @@ function makeHarness(session = "sess-3810") {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
     followupReportPort: () => ({

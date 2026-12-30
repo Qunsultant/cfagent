@@ -14,9 +14,19 @@ import { asyncJobTestDb } from "./async-job-test-db";
 import type { AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 export const LEGACY_ASYNC_COLUMNS = [
-  "job_id", "session_id", "capability", "display_name", "status",
-  "payload_json", "result_json", "response_status", "error",
-  "created_at", "updated_at", "started_at", "completed_at",
+  "job_id",
+  "session_id",
+  "capability",
+  "display_name",
+  "status",
+  "payload_json",
+  "result_json",
+  "response_status",
+  "error",
+  "created_at",
+  "updated_at",
+  "started_at",
+  "completed_at",
 ];
 
 /** Purpose-built fake SqlStorage (async_job_graph precedent) + UPDATE support. */
@@ -24,7 +34,10 @@ export class FakeAsyncSql {
   columns: string[] = [];
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
@@ -53,7 +66,10 @@ export class FakeAsyncSql {
       return done([], before - this.rows.length);
     }
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
       const valueTokens = splitTopLevel(q.match(/VALUES \((.+)\)$/i)![1]);
       const row: Record<string, unknown> = {};
       let argIndex = 0;
@@ -72,7 +88,15 @@ export class FakeAsyncSql {
       for (const token of splitTopLevel(setClause)) {
         const m = token.trim().match(/^(\w+) = (\?|'[^']*'|NULL)$/i);
         if (!m) throw new Error(`FakeAsyncSql: unsupported SET token: ${token}`);
-        assignments.push({ col: m[1], value: m[2] === "?" ? args[argIndex++] : m[2].toUpperCase() === "NULL" ? null : m[2].replace(/^'|'$/g, "") });
+        assignments.push({
+          col: m[1],
+          value:
+            m[2] === "?"
+              ? args[argIndex++]
+              : m[2].toUpperCase() === "NULL"
+                ? null
+                : m[2].replace(/^'|'$/g, ""),
+        });
       }
       const conds = parseConditions(whereClause, args.slice(argIndex));
       let written = 0;
@@ -100,7 +124,10 @@ export class FakeAsyncSql {
     const orderMatch = query.match(/ORDER BY (\w+)( DESC| ASC)?/i);
     if (orderMatch) {
       const dir = /DESC/i.test(orderMatch[2] ?? "") ? -1 : 1;
-      rows.sort((a, b) => dir * String(a[orderMatch[1]] ?? "").localeCompare(String(b[orderMatch[1]] ?? "")));
+      rows.sort(
+        (a, b) =>
+          dir * String(a[orderMatch[1]] ?? "").localeCompare(String(b[orderMatch[1]] ?? "")),
+      );
     }
     const limitMatch = query.match(/LIMIT (\?|\d+)/i);
     if (limitMatch) {
@@ -126,31 +153,49 @@ export class FakeAsyncSql {
 
 function splitTopLevel(s: string): string[] {
   const parts: string[] = [];
-  let depth = 0; let cur = ""; let inStr = false;
+  let depth = 0;
+  let cur = "";
+  let inStr = false;
   for (const ch of s) {
     if (ch === "'") inStr = !inStr;
     if (!inStr && ch === "(") depth++;
     if (!inStr && ch === ")") depth--;
-    if (ch === "," && depth === 0 && !inStr) { parts.push(cur); cur = ""; continue; }
+    if (ch === "," && depth === 0 && !inStr) {
+      parts.push(cur);
+      cur = "";
+      continue;
+    }
     cur += ch;
   }
   if (cur.trim()) parts.push(cur);
   return parts;
 }
 
-interface Cond { col: string; op: string; values: unknown[] }
+interface Cond {
+  col: string;
+  op: string;
+  values: unknown[];
+}
 function parseConditions(where: string, args: unknown[]): Cond[] {
   const conds: Cond[] = [];
   let argIndex = 0;
   for (const part of where.split(/ AND /i)) {
     const c = part.trim().replace(/^\(|\)$/g, "");
     let m = c.match(/^(\w+) IS NOT NULL$/i);
-    if (m) { conds.push({ col: m[1], op: "notnull", values: [] }); continue; }
+    if (m) {
+      conds.push({ col: m[1], op: "notnull", values: [] });
+      continue;
+    }
     m = c.match(/^(\w+) IS NULL$/i);
-    if (m) { conds.push({ col: m[1], op: "null", values: [] }); continue; }
+    if (m) {
+      conds.push({ col: m[1], op: "null", values: [] });
+      continue;
+    }
     m = c.match(/^(\w+) IN \(([^)]+)\)$/i);
     if (m) {
-      const values = splitTopLevel(m[2]).map((t) => t.trim() === "?" ? args[argIndex++] : t.trim().replace(/^'|'$/g, ""));
+      const values = splitTopLevel(m[2]).map((t) =>
+        t.trim() === "?" ? args[argIndex++] : t.trim().replace(/^'|'$/g, ""),
+      );
       conds.push({ col: m[1], op: "in", values });
       continue;
     }
@@ -167,16 +212,27 @@ function parseConditions(where: string, args: unknown[]): Cond[] {
 function matchCond(row: Record<string, unknown>, c: Cond): boolean {
   const cell = row[c.col] ?? null;
   switch (c.op) {
-    case "null": return cell === null;
-    case "notnull": return cell !== null;
-    case "in": return c.values.includes(cell);
-    case "=": return cell === c.values[0];
-    case "<>": case "!=": return cell !== c.values[0];
-    case "<": return String(cell ?? "") < String(c.values[0] ?? "");
-    case ">": return String(cell ?? "") > String(c.values[0] ?? "");
-    case "<=": return String(cell ?? "") <= String(c.values[0] ?? "");
-    case ">=": return String(cell ?? "") >= String(c.values[0] ?? "");
-    default: return true;
+    case "null":
+      return cell === null;
+    case "notnull":
+      return cell !== null;
+    case "in":
+      return c.values.includes(cell);
+    case "=":
+      return cell === c.values[0];
+    case "<>":
+    case "!=":
+      return cell !== c.values[0];
+    case "<":
+      return String(cell ?? "") < String(c.values[0] ?? "");
+    case ">":
+      return String(cell ?? "") > String(c.values[0] ?? "");
+    case "<=":
+      return String(cell ?? "") <= String(c.values[0] ?? "");
+    case ">=":
+      return String(cell ?? "") >= String(c.values[0] ?? "");
+    default:
+      return true;
   }
 }
 
@@ -198,7 +254,7 @@ export function makeAsyncCtx(sql: FakeAsyncSql, session = "session-1") {
     getOrm: () => ({}) as any,
     routeRequest: async () => new Response("ok"),
     nlqSchedulingPort: () => undefined as any,
-    nlqStockScreenPort: () => undefined as any,
+    copilotStockScreenPort: () => undefined as any,
     followupReportPort: () => ({}) as any,
     followupDeliveryPort: () => ({}) as any,
   } as unknown as AsyncJobsDeps;

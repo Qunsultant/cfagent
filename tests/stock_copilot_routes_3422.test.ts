@@ -35,12 +35,9 @@ import {
 } from "../src/data/createStockCopilotStorePorts";
 import { StockCopilotPositionStore } from "../src/services/stockCopilotStore";
 import { COPILOT_SESSIONS } from "../src/services/stockCopilotSessions";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { buildJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
-import { STOCK_COPILOT_TASK_ID } from "../src/agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../src/supra/suprares/core/stockCopilotCycle";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 
 /** Minimal D1Database stand-in over node:sqlite (the #6101 double). */
@@ -96,7 +93,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** The D1 run-ledger store over one mock binding (#6101). */
@@ -189,8 +185,7 @@ async function makeCtx(overrides: Partial<StockCopilotRouteDeps> = {}) {
     env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as StockCopilotRouteDeps["env"],
     sql: sql as never,
     getScreenerExecutionContext: async () => ({ userLogin: "owner", environment: "TEST" as const }),
-    readSettingRaw: (key: string) =>
-      key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : null,
+    readSettingRaw: (key: string) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : null),
     commercial: await alpacaCommercial(),
     audit: vi.fn(),
     ...overrides,
@@ -208,7 +203,15 @@ const req = (method: string, path: string, body?: unknown) =>
 
 const call = (ctx: StockCopilotRouteDeps, request: Request) => {
   const url = new URL(request.url);
-  return handleStockCopilotRoutes(undefined, undefined, ctx, request, url, url.pathname, "session-1");
+  return handleStockCopilotRoutes(
+    undefined,
+    undefined,
+    ctx,
+    request,
+    url,
+    url.pathname,
+    "session-1",
+  );
 };
 
 async function seed(sql: SqliteTestStorage, d1: MockD1Database) {
@@ -370,7 +373,9 @@ describe("stock copilot routes (#3422)", () => {
     // Phase 3 (#6550): STOCK_COPILOT_PAPER_ENABLED lives in
     // environment.config.json (ON in production); "unset" no longer
     // means off, so the flag is set off explicitly.
-    const { ctx } = await makeCtx({ env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as StockCopilotRouteDeps["env"] });
+    const { ctx } = await makeCtx({
+      env: { STOCK_COPILOT_PAPER_ENABLED: "0" } as StockCopilotRouteDeps["env"],
+    });
     const res = await call(ctx, req("GET", STATUS_PATH));
     const body = (await res!.json()) as any;
     expect(body.flagEnabled).toBe(false);
@@ -403,10 +408,15 @@ describe("stock copilot routes (#3422)", () => {
     const sql = new SqliteTestStorage();
     const owner = (await makeCtx({ sql: sql as never })).ctx;
     await call(owner, req("POST", CONTROL_PATH, { paused: true }));
-    const other = (await makeCtx({
-      sql: sql as never,
-      getScreenerExecutionContext: async () => ({ userLogin: "other", environment: "TEST" as const }),
-    })).ctx;
+    const other = (
+      await makeCtx({
+        sql: sql as never,
+        getScreenerExecutionContext: async () => ({
+          userLogin: "other",
+          environment: "TEST" as const,
+        }),
+      })
+    ).ctx;
     const body = (await (await call(other, req("GET", STATUS_PATH)))!.json()) as any;
     expect(body.paused).toBe(false);
     expect(body.userLogin).toBe("other");
@@ -414,8 +424,7 @@ describe("stock copilot routes (#3422)", () => {
 
   it("status reports the LIVE selection when the stored trade environment is PROD (#3451)", async () => {
     const { ctx } = await makeCtx({
-      readSettingRaw: (key: string) =>
-        key === BROKER_ENVIRONMENT_SETTING_KEY ? "PROD" : null,
+      readSettingRaw: (key: string) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? "PROD" : null),
     });
     const res = await call(ctx, req("GET", STATUS_PATH));
     const body = (await res!.json()) as any;

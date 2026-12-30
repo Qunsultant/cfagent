@@ -41,7 +41,7 @@ import {
   resolveCopilotStrategies,
 } from "./stockCopilotConfiguration";
 import { resolveCopilotSessions, type CopilotSessionId } from "./stockCopilotSessions";
-import { resolveCopilotCadence } from "./stockCopilotCadence";
+import { resolveCopilotCadence } from "../supra/suprares/core/stockCopilotCadence";
 import { resolveCopilotExecutionMode } from "./stockCopilotExecutionMode";
 import { latestCopilotCycleLedgerRow, parseCopilotCycleOutcome } from "./stockCopilotLedger";
 import {
@@ -683,8 +683,9 @@ export async function remediatePlatformGaps(params: {
   let pipelineStatus = "not_run";
   try {
     if (params.env?.AGENT_DB) {
-      const { runPipelineChainViaDoor } = await import("../agents/orchestrator/meshDoors");
-      const chainResult = await runPipelineChainViaDoor(
+      const { runPipelineChainViaGateway } =
+        await import("../supra/supraflo/core/pipelineGatewayOperations");
+      const chainResult = await runPipelineChainViaGateway(
         params.env,
         params.userLogin ?? "owner",
         pipelineSource,

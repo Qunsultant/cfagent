@@ -435,7 +435,10 @@ describe("handleQAFailure disposition (#2439)", () => {
 /* Golden drivers — chat screen (S8/S17 harness)                       */
 /* ------------------------------------------------------------------ */
 
-import { nlqStockScreenPort, type NlqPortsDeps } from "../src/agents/orchestrator/nlqPorts";
+import {
+  copilotStockScreenPort,
+  type CopilotPortsDeps,
+} from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { runResearchAndPublish } from "@supra/res/research-publish";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
@@ -552,7 +555,7 @@ function makeScreenHarness() {
   };
 
   const tenantRef = { tenantId: "" };
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -567,7 +570,7 @@ function makeScreenHarness() {
     // this harness pins the free workflow-run path, not the paid branch —
     // so the paid gate stays off (the price stub in makePaidHarness serves
     // only the paid tasks, never this one).
-    env: { MONETIZATION_ENABLED: "0", AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { MONETIZATION_ENABLED: "0", AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -969,7 +972,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
   } as unknown as SubscriptionStore;
   const stores: PaidScreenStorePorts = { commercial, subscriptions };
 
-  const ctx: NlqPortsDeps = {
+  const ctx: CopilotPortsDeps = {
     schedule: async () => ({}),
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
@@ -982,7 +985,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
       } as never;
     },
     getSocialBriefStore: () => null,
-    env: { AGENT_DB: d1 } as NlqPortsDeps["env"],
+    env: { AGENT_DB: d1 } as CopilotPortsDeps["env"],
     ensureTables: () => sql as never,
     workflowPort: recordingScreenerPort,
     readWorkflowJobHistory: (tenantId, chainId) => shardStore.listJobsForChain(tenantId, chainId),
@@ -1240,11 +1243,8 @@ function screenExecution(): GoldenTaskExecution {
   return {
     task: goldenTask("chat-screen-run")!,
     drive: async () => {
-      const port = nlqStockScreenPort(undefined, undefined, h.ctx);
-      const result = await port.runScreen({
-        filters: FILTERS,
-        userLogin: LOGIN,
-      });
+      const port = copilotStockScreenPort(undefined, undefined, h.ctx);
+      const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
       h.tenantRef.tenantId = h.startedCommands[0]?.tenantId ?? "";
       return {
         outcome: result.success ? "completed" : "error",
@@ -1277,7 +1277,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
       task: goldenTask("chat-screen-identity-refusal")!,
       drive: async () => {
         const h = makeScreenHarness();
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: "" });
           return {
@@ -1370,11 +1370,8 @@ function remainingExecutions(): GoldenTaskExecution[] {
       task: goldenTask("chat-paid-screen")!,
       drive: async () => {
         const h = makePaidHarness();
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
-        const result = await port.runScreen({
-          filters: FILTERS,
-          userLogin: LOGIN,
-        });
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
+        const result = await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
         return {
           outcome: result.success ? "completed" : "error",
           facts: {
@@ -1395,7 +1392,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
             reason: "daily spend cap reached for this operation",
           },
         });
-        const port = nlqStockScreenPort(undefined, undefined, h.ctx);
+        const port = copilotStockScreenPort(undefined, undefined, h.ctx);
         try {
           await port.runScreen({ filters: FILTERS, userLogin: LOGIN });
           return {

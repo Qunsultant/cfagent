@@ -3,7 +3,7 @@ import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
 import {
   createTurnTools,
   type ChatTurnHelpersDeps,
-} from "../src/agents/orchestrator/chatTurnHelpers";
+} from "../src/supra/supravia/core/chatTurnHelpers";
 import type { Env } from "../src/types";
 import { MockSqlStorage } from "./mock-sql";
 

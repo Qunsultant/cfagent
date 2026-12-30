@@ -166,7 +166,7 @@ function makeCtx(sql: StatefulAsyncSql): AsyncJobsDeps {
     nlqSchedulingPort: () => {
       throw new Error("unused");
     },
-    nlqStockScreenPort: () => {
+    copilotStockScreenPort: () => {
       throw new Error("unused");
     },
     followupReportPort: () => ({

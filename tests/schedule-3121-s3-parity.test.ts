@@ -57,8 +57,7 @@ vi.mock("agents", () => ({
 // "qa.run_sweep", "search.query", "pipeline:social-daily"); only the
 // job minter is stubbed, deterministically by goal id.
 vi.mock("../src/orchestrate", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/orchestrate")>();
+  const actual = await importOriginal<typeof import("../src/orchestrate")>();
   return {
     ...actual,
     createJob: vi.fn(async (_env: any, req: any) => ({
@@ -102,9 +101,7 @@ function source(rel: string): string {
  */
 async function d1AuditEvents(mockD1: MockD1Database, type?: string) {
   const store = new D1AuditEventStore(createD1AuditEventDb(mockD1 as unknown as D1Database));
-  const events = await store.findMany(
-    type ? { where: { type } } : {},
-  );
+  const events = await store.findMany(type ? { where: { type } } : {});
   return events.map((e) => ({
     type: e.type,
     agent: e.agent,
@@ -131,9 +128,7 @@ interface AuditCapture {
   namespace: unknown;
 }
 
-function makeAuditCapture(
-  opts: { status?: number; throws?: boolean } = {},
-): AuditCapture {
+function makeAuditCapture(opts: { status?: number; throws?: boolean } = {}): AuditCapture {
   const posted: { url: string; body: any }[] = [];
   const namespace = {
     idFromName: (name: string) => name,
@@ -147,7 +142,10 @@ function makeAuditCapture(
         if (req.url === "https://agent.internal/audit/event") {
           posted.push({
             url: req.url,
-            body: await req.clone().json().catch(() => null),
+            body: await req
+              .clone()
+              .json()
+              .catch(() => null),
           });
         }
         return { status: opts.status ?? 200 };
@@ -168,8 +166,7 @@ function makeEnv(
     opts.budgetImpl ??
       (async () => ({
         allowed: opts.budgetAllowed ?? true,
-        reason:
-          opts.budgetAllowed ?? true ? undefined : "over budget",
+        reason: (opts.budgetAllowed ?? true) ? undefined : "over budget",
       })),
   );
   // Issue #6503 — the goals tick/mutations read goal records from
@@ -311,9 +308,7 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
     // second isDue from schedule.ts.
     const engine = source("src/supra/supratik/core/tickEngine.ts");
     const engineScheduleImports = [
-      ...engine.matchAll(
-        /import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/schedule"/gs,
-      ),
+      ...engine.matchAll(/import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/schedule"/gs),
     ].map((m) => m[1]);
     expect(engineScheduleImports.join("\n")).not.toContain("isDue");
     const engineConsolidatedImports = [
@@ -327,16 +322,19 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
     // isValidCron; the service validates through the same re-export.
     const service = source("src/supra/supratik/core/goalScheduleService.ts");
     const serviceConsolidatedImports = [
-      ...service.matchAll(
-        /import \{([^}]*)\} from "\.\/consolidatedScheduling"/gs,
-      ),
+      ...service.matchAll(/import \{([^}]*)\} from "\.\/consolidatedScheduling"/gs),
     ].map((m) => m[1]);
     expect(serviceConsolidatedImports.join("\n")).toContain("isValidCron");
   });
 
   it("a step-hour cron fires on its step hours through the consolidated tick (#4235)", async () => {
     const { agent, env, budgetCheck } = await plantedAgent([
-      testGoal({ id: "opportunity-hunt", cron: "0 */6 * * *", operation: "search.query", budgetCents: 1000 }),
+      testGoal({
+        id: "opportunity-hunt",
+        cron: "0 */6 * * *",
+        operation: "search.query",
+        budgetCents: 1000,
+      }),
     ]);
     // 06:00 UTC is a */6 hour. The old never-due quirk (the hour
     // mapped through Number() to NaN) is gone since #4235, so the
@@ -416,14 +414,20 @@ describe("S3-P02 O3 — per-tick budget accounting matches onCron exactly (#3121
     const haltB = makeHaltReader();
     const agentA = a.agent;
     const agentB = b.agent;
-    await agentA.onCron(a.env as never, {
-      tenantId: "tenant-a",
-      haltReader: haltA.reader,
-    } as never);
-    await agentB.onCron(b.env as never, {
-      tenantId: "tenant-b",
-      haltReader: haltB.reader,
-    } as never);
+    await agentA.onCron(
+      a.env as never,
+      {
+        tenantId: "tenant-a",
+        haltReader: haltA.reader,
+      } as never,
+    );
+    await agentB.onCron(
+      b.env as never,
+      {
+        tenantId: "tenant-b",
+        haltReader: haltB.reader,
+      } as never,
+    );
     expect(haltA.tenants).toEqual(["tenant-a"]);
     expect(haltB.tenants).toEqual(["tenant-b"]);
     expect(a.budgetCheck.mock.calls).toEqual(b.budgetCheck.mock.calls);
@@ -637,11 +641,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
     const audit = makeAuditCapture();
     const { agent, mockD1 } = await plantedAgent([testGoal()], { audit });
     const attribution = { caller: "a2a-credential:scheduled" };
-    await agent.handleA2A(
-      { operation: "scheduled.list_goals" },
-      "https://agent.test",
-      attribution,
-    );
+    await agent.handleA2A({ operation: "scheduled.list_goals" }, "https://agent.test", attribution);
     await agent.handleA2A(
       { operation: "scheduled.tick_history" },
       "https://agent.test",
@@ -727,10 +727,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
     // and the event still lands in D1 mas_events.
     const refused = makeAuditCapture({ status: 403 });
     const { env: envRefused, mockD1: d1Refused } = makeEnv({ audit: refused });
-    const agentRefused = new ScheduledAgent(
-      makeCtx() as never,
-      envRefused as never,
-    );
+    const agentRefused = new ScheduledAgent(makeCtx() as never, envRefused as never);
     const created = await agentRefused.addGoal({
       id: "g-refused",
       name: "Refused audit",
@@ -747,10 +744,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
 
     const throwing = makeAuditCapture({ throws: true });
     const { env: envThrowing, mockD1: d1Throwing } = makeEnv({ audit: throwing });
-    const agentThrowing = new ScheduledAgent(
-      makeCtx() as never,
-      envThrowing as never,
-    );
+    const agentThrowing = new ScheduledAgent(makeCtx() as never, envThrowing as never);
     const created2 = await agentThrowing.addGoal({
       id: "g-throwing",
       name: "Throwing audit",
@@ -798,11 +792,7 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
       expect(agent).toContain(`"${event}"`);
     }
     const service = source("src/supra/supratik/core/goalScheduleService.ts");
-    for (const event of [
-      "schedule.goal.added",
-      "schedule.goal.enabled",
-      "schedule.goal.removed",
-    ]) {
+    for (const event of ["schedule.goal.added", "schedule.goal.enabled", "schedule.goal.removed"]) {
       expect(service).toContain(`"${event}"`);
     }
   });
@@ -871,9 +861,7 @@ describe("S3-P07 one of everything — no second audit system, no second read pa
       source("src/supra/supratik/core/goalExecution.ts") +
       source("src/supra/supratik/core/watchdog.ts");
     expect(agent.match(/postScheduleAuditEventDirect\(/g)?.length).toBe(1);
-    expect(source("src/supra/supratik/core/audit.ts")).toContain(
-      "auditEventPort",
-    );
+    expect(source("src/supra/supratik/core/audit.ts")).toContain("auditEventPort");
     const sink = agent.slice(
       agent.indexOf("async auditGoalLifecycle("),
       agent.indexOf("Add a new scheduled goal"),
@@ -882,7 +870,7 @@ describe("S3-P07 one of everything — no second audit system, no second read pa
   });
 
   it("the mesh door threads its identified user as the audit actor", () => {
-    const doors = source("src/agents/orchestrator/meshDoors.ts");
+    const doors = source("src/supra/supraflo/core/pipelineGatewayOperations.ts");
     expect(doors).toContain("door.triggerGoal(goalId, undefined, actingLogin)");
   });
 });
@@ -901,16 +889,18 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
 
   it("the firing callback is internal-only, recorded, and dispatches the scoped run through the door", () => {
     const callbacks = source("src/supra/supratik/core/scheduleCallbacks.ts");
-    expect(callbacks).toContain("\"runWorkflowStage\"");
+    expect(callbacks).toContain('"runWorkflowStage"');
     expect(callbacks).toContain("INTERNAL_RECORDED_SCHEDULE_CALLBACKS");
-    const delegate = source("src/agents/orchestrator/scheduledCallbacks.ts");
+    const delegate = source("src/supra/supratik/core/scheduledCallbackHandlers.ts");
     expect(delegate).toContain("runPipelineStage");
     expect(delegate).toContain("runWorkflowStage");
     // The delegate never throws a stage that cannot run into an
     // alarm retry storm: failures return a failure outcome.
-    expect(delegate).toContain("outcome: \"failure\"");
+    expect(delegate).toContain('outcome: "failure"');
     // The orchestrator class method records its own per-run row.
-    expect(source("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain("runWorkflowStage");
+    expect(source("src/supra/supravia/adapters/orchestratorWorkerHost.ts")).toContain(
+      "runWorkflowStage",
+    );
   });
 
   it("the engine stamps the dispatching schedule id on the terminal record (joinable linkage)", () => {
@@ -925,21 +915,21 @@ describe("S3-P09 #3310 — a stage-schedule fires only its stage, and the run jo
 
   it("the capability serves the workflow-stage kind on the same enforcement path as the sdk kind", () => {
     const capability = source("src/services/agentScheduleCapability.ts");
-    expect(capability).toContain("\"workflow-stage\"");
+    expect(capability).toContain('"workflow-stage"');
     expect(capability).toContain("AgentWorkflowStageScheduleAdapter");
     // The A2A ops take the kind as an argument — no new ops: the
     // seven schedule.* operation names are the whole set.
-    const a2a = source("src/agents/orchestrator/a2aDispatch.ts");
-    expect(a2a).toContain("\"workflow-stage\"");
+    const a2a = source("src/supra/supravia/core/a2aDispatch.ts");
+    expect(a2a).toContain('"workflow-stage"');
     expect(new Set(a2a.match(/"schedule\.[a-z]+"/g))).toEqual(
       new Set([
-        "\"schedule.create\"",
-        "\"schedule.list\"",
-        "\"schedule.update\"",
-        "\"schedule.pause\"",
-        "\"schedule.resume\"",
-        "\"schedule.trigger\"",
-        "\"schedule.delete\"",
+        '"schedule.create"',
+        '"schedule.list"',
+        '"schedule.update"',
+        '"schedule.pause"',
+        '"schedule.resume"',
+        '"schedule.trigger"',
+        '"schedule.delete"',
       ]),
     );
   });

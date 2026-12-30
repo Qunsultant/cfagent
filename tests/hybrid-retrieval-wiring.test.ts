@@ -40,11 +40,34 @@ describe("graph expansion helper", () => {
     await store.upsertNodes([
       { tenantId: "primary", nodeType: "symbol", nodeKey: "NVDA", label: "NVIDIA" },
       { tenantId: "primary", nodeType: "symbol", nodeKey: "AMD", label: "AMD" },
-      { tenantId: "primary", nodeType: "sector", nodeKey: "Semiconductors", label: "Semiconductors" },
+      {
+        tenantId: "primary",
+        nodeType: "sector",
+        nodeKey: "Semiconductors",
+        label: "Semiconductors",
+      },
     ]);
     await store.upsertEdges([
-      { tenantId: "primary", fromType: "symbol", fromKey: "NVDA", relation: "in_sector", toType: "sector", toKey: "Semiconductors", weight: 1, provenance: "test" },
-      { tenantId: "primary", fromType: "symbol", fromKey: "NVDA", relation: "peer_of", toType: "symbol", toKey: "AMD", weight: 0.5, provenance: "test" },
+      {
+        tenantId: "primary",
+        fromType: "symbol",
+        fromKey: "NVDA",
+        relation: "in_sector",
+        toType: "sector",
+        toKey: "Semiconductors",
+        weight: 1,
+        provenance: "test",
+      },
+      {
+        tenantId: "primary",
+        fromType: "symbol",
+        fromKey: "NVDA",
+        relation: "peer_of",
+        toType: "symbol",
+        toKey: "AMD",
+        weight: 0.5,
+        provenance: "test",
+      },
     ]);
     return store;
   }
@@ -59,10 +82,7 @@ describe("graph expansion helper", () => {
       { graphTopK: 10 },
     );
     expect(out.degraded).toBe(false);
-    expect(out.rows.map((r) => r.node.nodeKey)).toEqual([
-      "Semiconductors",
-      "AMD",
-    ]);
+    expect(out.rows.map((r) => r.node.nodeKey)).toEqual(["Semiconductors", "AMD"]);
   });
 
   it("empty expansion formats to an empty string (no prompt change)", async () => {
@@ -116,7 +136,11 @@ describe("retrieval.completed CloudEvents envelope (#1739 envelope, reused)", ()
 describe("populate route (seed-route pattern, platform-admin only)", () => {
   it("refuses non-admin, wrong method, and missing session; allows admin", async () => {
     const run = async () => ({ nodes: 1, edges: 1, symbols: 1 });
-    const base = { session: { internalUserId: "u1" } as any, tenantId: "primary", runPopulate: run };
+    const base = {
+      session: { internalUserId: "u1" } as any,
+      tenantId: "primary",
+      runPopulate: run,
+    };
     const denied = await handlePopulateMarketGraphRoute({
       ...base,
       method: "POST",
@@ -159,7 +183,7 @@ describe("wiring source pins + retention decision (R8)", () => {
   });
 
   it("turn grounding appends the graph section only when rows exist", () => {
-    const helpers = src("agents/orchestrator/chatTurnHelpers.ts");
+    const helpers = src("supra/supravia/core/chatTurnHelpers.ts");
     expect(helpers).toMatch(/expandGraphContext/);
     expect(helpers).toMatch(/formatGraphContext/);
     // The section literal lives in the formatter, not the caller.
@@ -185,13 +209,8 @@ describe("wiring source pins + retention decision (R8)", () => {
   it("boundary: retrieval code does not touch KNOWLEDGE_MODE/MEMORY_READ_MODE surfaces", () => {
     // Strip doc comments: the boundary is documented in prose, but
     // no CODE may read or switch those surfaces.
-    const code = (rel: string) =>
-      src(rel).replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(code("retrieval/retrievalPorts.ts")).not.toMatch(
-      /KNOWLEDGE_MODE|MEMORY_READ_MODE/,
-    );
-    expect(code("retrieval/hybridRetrieval.ts")).not.toMatch(
-      /KNOWLEDGE_MODE|MEMORY_READ_MODE/,
-    );
+    const code = (rel: string) => src(rel).replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code("retrieval/retrievalPorts.ts")).not.toMatch(/KNOWLEDGE_MODE|MEMORY_READ_MODE/);
+    expect(code("retrieval/hybridRetrieval.ts")).not.toMatch(/KNOWLEDGE_MODE|MEMORY_READ_MODE/);
   });
 });

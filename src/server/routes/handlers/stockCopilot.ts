@@ -47,7 +47,7 @@ import {
 } from "../../../agents/copilotTradingMode";
 import { resolveStockCopilotActiveBinding } from "../../../supra/suprares/doors/stockCopilotDoor";
 import { StockCopilotEvaluateInputSchema } from "../../../supra/suprares/core/stockCopilotSchemas";
-import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
+import type { ScreenerExecutionContext } from "../../../supra/suprares/core/screenerBaselineBinding";
 import type { CommercialStore } from "../../../data/commercialPorts";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
 import { createD1IndexListStore } from "../../../data/d1IndexListAdapter";
@@ -60,10 +60,7 @@ import {
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import type { CopilotPositionRecord } from "../../../data/stockCopilotStorePorts";
 import type { Env } from "../../../types";
-import {
-  isStockCopilotPaperEnabled,
-  isUsMarketOpen,
-} from "../../../services/stockCopilot";
+import { isStockCopilotPaperEnabled, isUsMarketOpen } from "../../../services/stockCopilot";
 import {
   copilotSessionAt,
   isAroundTheClock,
@@ -79,7 +76,7 @@ import {
   resolveCopilotCadence,
   parseCadenceMinutes,
   formatCadenceString,
-} from "../../../services/stockCopilotCadence";
+} from "../../../supra/suprares/core/stockCopilotCadence";
 import {
   COPILOT_EXECUTION_MODE_SETTING_KEY,
   resolveCopilotExecutionMode,
@@ -108,7 +105,7 @@ import {
   latestCopilotCycleLedgerRow,
   projectCopilotLedgerRowToLastCycle,
 } from "../../../services/stockCopilotLedger";
-import { readCopilotCycleDispatchProbe } from "../../../agents/orchestrator/scheduledTasksCopilot";
+import { readCopilotCycleDispatchProbe } from "../../../supra/suprares/core/stockCopilotCycle";
 import {
   copilotChannelsSettingKey,
   parseStoredCopilotChannelEntries,
@@ -147,11 +144,7 @@ export interface StockCopilotRouteDeps {
    *  tests inject the store directly. */
   commercial?: CommercialStore | null;
   /** Control changes are audited (optional: read-only hosts omit it). */
-  audit?: (
-    type: string,
-    agent: "orchestrator",
-    payload: Record<string, unknown>,
-  ) => void;
+  audit?: (type: string, agent: "orchestrator", payload: Record<string, unknown>) => void;
 }
 
 /** Recent-history bounds for the status read (the panel's lists). */
@@ -244,7 +237,8 @@ export async function handleStockCopilotRoutes(
     universal instanceof URL &&
     typeof deps === "string" &&
     typeof request === "string" &&
-    url && typeof (url as any) === "object"
+    url &&
+    typeof (url as any) === "object"
   ) {
     const legacyDeps = url as unknown as StockCopilotRouteDeps;
     return handleStockCopilotRoutes(
@@ -281,9 +275,7 @@ export async function handleStockCopilotRoutes(
 
   // Fail closed: without the instance's verified login context
   // there is no "own instance" to read or control.
-  const executionContext = await deps
-    .getScreenerExecutionContext()
-    .catch(() => undefined);
+  const executionContext = await deps.getScreenerExecutionContext().catch(() => undefined);
   const userLogin = executionContext?.userLogin;
   if (!userLogin) {
     return Response.json({ error: "Authentication required" }, { status: 401 });
@@ -344,9 +336,7 @@ export async function handleStockCopilotRoutes(
       // last firing the handler actually entered, and the last reason
       // the task was not declared, so a silent firing is diagnosable
       // from the status read instead of invisible.
-      const dispatchProbe = await readCopilotCycleDispatchProbe(
-        deps.storage ?? null,
-      );
+      const dispatchProbe = await readCopilotCycleDispatchProbe(deps.storage ?? null);
       const status = !flagEnabled
         ? "off"
         : !selection.resolved
@@ -415,7 +405,9 @@ export async function handleStockCopilotRoutes(
         userLogin,
         controlUpdatedAt: controlRecord?.updatedAt ?? null,
         openPositions: (await positions.listOpenPositions(userLogin)).map(projectOpenPosition),
-        closedPositions: (await positions.listClosedPositions(userLogin, CLOSED_POSITION_LIMIT)).map(projectClosedPosition),
+        closedPositions: (
+          await positions.listClosedPositions(userLogin, CLOSED_POSITION_LIMIT)
+        ).map(projectClosedPosition),
         activity: await activity.listActivity(userLogin, ACTIVITY_LIMIT),
         // Issue #3899 (RC3): the panel's liveness proof — null until a
         // cycle actually fires and records.
@@ -487,9 +479,7 @@ export async function handleStockCopilotRoutes(
         controlPort: control as never,
         commercial: deps.commercial,
       });
-      const proposal = introspection.reflection.capabilityProposals.find(
-        (p) => p.gapId === gapId,
-      );
+      const proposal = introspection.reflection.capabilityProposals.find((p) => p.gapId === gapId);
       if (!proposal) {
         return Response.json(
           {
@@ -511,15 +501,13 @@ export async function handleStockCopilotRoutes(
         return Response.json(
           { code: err.code, error: err.message },
           {
-            status:
-              err.code === COPILOT_PROPOSAL_FILER_UNAVAILABLE ? 503 : 400,
+            status: err.code === COPILOT_PROPOSAL_FILER_UNAVAILABLE ? 503 : 400,
           },
         );
       }
       return Response.json(
         {
-          error:
-            err instanceof Error ? err.message : "Failed to file the proposal",
+          error: err instanceof Error ? err.message : "Failed to file the proposal",
         },
         { status: 500 },
       );
@@ -601,7 +589,9 @@ export async function handleStockCopilotRoutes(
     const hasSessions = body !== null && "sessions" in body;
     const hasCadence = body !== null && "cadence" in body;
     const hasExecutionMode =
-      body !== null && typeof body.executionMode === "string" && isCopilotExecutionMode(body.executionMode);
+      body !== null &&
+      typeof body.executionMode === "string" &&
+      isCopilotExecutionMode(body.executionMode);
     const hasUniverse = body !== null && "universe" in body;
     const hasStrategies = body !== null && "strategies" in body;
     const hasChannels = body !== null && "channels" in body;
@@ -624,16 +614,16 @@ export async function handleStockCopilotRoutes(
       );
     }
     if (hasPaused && typeof body.paused !== "boolean") {
-      return Response.json(
-        { error: "paused must be true or false" },
-        { status: 400 },
-      );
+      return Response.json({ error: "paused must be true or false" }, { status: 400 });
     }
     let validatedCadence: string | null = null;
     if (hasCadence) {
       if (typeof body.cadence !== "string" || parseCadenceMinutes(body.cadence) === null) {
         return Response.json(
-          { error: "cadence must be a valid interval string (e.g. 'every 30 minutes', 'every 1 hour', '1h', '60m')" },
+          {
+            error:
+              "cadence must be a valid interval string (e.g. 'every 30 minutes', 'every 1 hour', '1h', '60m')",
+          },
           { status: 400 },
         );
       }
@@ -709,9 +699,7 @@ export async function handleStockCopilotRoutes(
           { status: 500 },
         );
       }
-      channelUpdates = Object.fromEntries(entries) as Partial<
-        Record<string, boolean>
-      >;
+      channelUpdates = Object.fromEntries(entries) as Partial<Record<string, boolean>>;
     }
     if (hasPaused) {
       await control.ensureSchema();
@@ -723,22 +711,13 @@ export async function handleStockCopilotRoutes(
       });
     }
     if (sessions !== null) {
-      await deps.writeSetting!(
-        COPILOT_SESSION_SETTING_KEY,
-        serializeCopilotSessionList(sessions),
-      );
+      await deps.writeSetting!(COPILOT_SESSION_SETTING_KEY, serializeCopilotSessionList(sessions));
     }
     if (validatedCadence !== null) {
-      await deps.writeSetting!(
-        COPILOT_CADENCE_SETTING_KEY,
-        validatedCadence,
-      );
+      await deps.writeSetting!(COPILOT_CADENCE_SETTING_KEY, validatedCadence);
     }
     if (hasExecutionMode) {
-      await deps.writeSetting!(
-        COPILOT_EXECUTION_MODE_SETTING_KEY,
-        body.executionMode as string,
-      );
+      await deps.writeSetting!(COPILOT_EXECUTION_MODE_SETTING_KEY, body.executionMode as string);
     }
     let updatedUniverse: string[] | null = null;
     if (hasUniverse) {
@@ -815,9 +794,7 @@ export async function handleStockCopilotRoutes(
           }
         : {}),
       ...(hasStrategies ? { strategies: resolvedStrategies } : {}),
-      ...(channelUpdates !== null
-        ? { channels: await projectStockCopilotChannels(deps) }
-        : {}),
+      ...(channelUpdates !== null ? { channels: await projectStockCopilotChannels(deps) } : {}),
     });
   } catch (err) {
     return Response.json(

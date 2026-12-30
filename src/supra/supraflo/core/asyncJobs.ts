@@ -1,6 +1,6 @@
 /** #7654 — single implementation in core (§4 layout); cataloged errors, config ports. */
 
-import { getPipelineDispatcher } from "../doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "./pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
 import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry } from "../../../trading";
@@ -214,7 +214,7 @@ export interface AsyncJobsDeps {
   engine?: JobPipelineControl;
   routeRequest: (request: Request) => Promise<Response>;
   nlqSchedulingPort: () => NLQSchedulingPort;
-  nlqStockScreenPort: () => NLQStockScreenPort;
+  copilotStockScreenPort: () => NLQStockScreenPort;
   /** #2331 slice 2: the membership store the dispatch guard checks
    *  service identities against. The orchestrator builder supplies the
    *  KV store; a context without one denies every service dispatch
@@ -3259,7 +3259,7 @@ async function executeNlqExecuteCapability(
                 ),
               },
             ),
-            stockScreenPort: ctx.nlqStockScreenPort(),
+            stockScreenPort: ctx.copilotStockScreenPort(),
             discoveryRunner: createDiscoveryService({
               env: ctx.env,
               userLogin: jobUserLoginForNlq,

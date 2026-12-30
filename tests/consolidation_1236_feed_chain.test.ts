@@ -50,15 +50,24 @@ const VALID_REQUEST: StrategyRequest = {
 class FakeJobSql {
   rows: Array<Record<string, unknown>> = [];
 
-  exec(query: string, ...args: unknown[]): { rowsWritten: number } & Iterable<Record<string, unknown>> {
+  exec(
+    query: string,
+    ...args: unknown[]
+  ): { rowsWritten: number } & Iterable<Record<string, unknown>> {
     const q = query.trim().replace(/\s+/g, " ");
     const done = (rows: Array<Record<string, unknown>>, rowsWritten = 0) =>
       Object.assign([...rows], { rowsWritten });
     if (/^CREATE TABLE/i.test(q) || /^CREATE INDEX/i.test(q) || /^PRAGMA/i.test(q)) return done([]);
     if (/^DELETE FROM/i.test(q)) return done([]);
     if (/^INSERT INTO mas_async_jobs/i.test(q)) {
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const valueTokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const valueTokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Record<string, unknown> = {};
       let argIndex = 0;
       cols.forEach((col, i) => {
@@ -83,7 +92,10 @@ class FakeJobSql {
       const condValues: Array<{ col: string; value: unknown }> = [];
       for (const c of conditions) {
         const [col, token] = c.split("=").map((s) => s.trim());
-        condValues.push({ col, value: token === "?" ? args[argIndex++] : token.replace(/^'|'$/g, "") });
+        condValues.push({
+          col,
+          value: token === "?" ? args[argIndex++] : token.replace(/^'|'$/g, ""),
+        });
       }
       let written = 0;
       for (const row of this.rows) {
@@ -123,21 +135,32 @@ function makeCtx(sql: FakeJobSql): AsyncJobsDeps {
     sessionKey: () => "tester",
     schedule: vi.fn(async () => ({})) as any,
     audit: vi.fn() as any,
-    getOrm: () => ({} as any),
-    routeRequest: vi.fn(async () => { throw new Error("routeRequest unused in feed tests"); }) as any,
-    nlqSchedulingPort: () => ({} as any),
-    nlqStockScreenPort: () => ({} as any),
+    getOrm: () => ({}) as any,
+    routeRequest: vi.fn(async () => {
+      throw new Error("routeRequest unused in feed tests");
+    }) as any,
+    nlqSchedulingPort: () => ({}) as any,
+    copilotStockScreenPort: () => ({}) as any,
     followupReportPort: () => ({ getStockPdf: async () => null, getOptionsPdf: async () => null }),
-    followupDeliveryPort: () => ({ deliver: async () => ({ ok: true }), notify: async () => ({ ok: true }) }),
+    followupDeliveryPort: () => ({
+      deliver: async () => ({ ok: true }),
+      notify: async () => ({ ok: true }),
+    }),
   };
 }
 
 const FEED_RESULT = {
   status: "completed" as const,
-  artifacts: [{
-    artifactId: "feed-1", symbol: "NVDA", asOf: "2026-10-26T05:00:00.000Z",
-    dataSource: "live", contractCount: 3, loadParams: { symbol: "NVDA", minDte: 1, maxDte: 365 },
-  }],
+  artifacts: [
+    {
+      artifactId: "feed-1",
+      symbol: "NVDA",
+      asOf: "2026-10-26T05:00:00.000Z",
+      dataSource: "live",
+      contractCount: 3,
+      loadParams: { symbol: "NVDA", minDte: 1, maxDte: 365 },
+    },
+  ],
   failures: [],
 };
 
@@ -149,7 +172,10 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
   it("plans the generate stage on feed completion, same chain, trigger body carrying the artifacts", async () => {
     const sql = new FakeJobSql();
     const ctx = makeCtx(sql);
-    mockedExecute.mockResolvedValueOnce({ ...FEED_RESULT, chainTo: { requests: [VALID_REQUEST] } } as any);
+    mockedExecute.mockResolvedValueOnce({
+      ...FEED_RESULT,
+      chainTo: { requests: [VALID_REQUEST] },
+    } as any);
     const chainId = "chain-feed-1";
     const submitted = await submitAsyncJob(undefined, undefined, ctx, {
       capability: "feed.snapshot",
@@ -175,7 +201,9 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
     expect(body.snapshotInput).toEqual({ artifacts: { NVDA: "feed-1" } });
     const headers = (JSON.parse(String(generate.payload_json)) as any).headers;
     expect(headers["x-user-login"]).toBe("tester");
-    expect((JSON.parse(String(generate.payload_json)) as any).pathAndQuery).toBe("/api/schedules/trigger-discovery");
+    expect((JSON.parse(String(generate.payload_json)) as any).pathAndQuery).toBe(
+      "/api/schedules/trigger-discovery",
+    );
   });
 
   it("plans nothing when the feed job carries no chainTo (standalone refresh)", async () => {
@@ -232,37 +260,56 @@ describe("feed.snapshot job on the async-job substrate (#1236)", () => {
 });
 
 describe("POST /api/schedules/feed-snapshot route (#1236)", () => {
-  async function callRoute(body: unknown, headers: Record<string, string> = { "x-user-login": "tester" }) {
+  async function callRoute(
+    body: unknown,
+    headers: Record<string, string> = { "x-user-login": "tester" },
+  ) {
     const captured: Array<unknown> = [];
     const request = new Request("https://agent.internal/api/schedules/feed-snapshot", {
       method: "POST",
       headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
-    const response = await handleSchedulesRoutes(undefined, undefined, {
+    const response = await handleSchedulesRoutes(
+      undefined,
+      undefined,
+      {
         getScreenerExecutionContext: async () => ({ userLogin: headers["x-user-login"] }),
         submitAsyncJob: async (spec: unknown) => {
           captured.push(spec);
-          return { jobId: "job-feed-route", status: "queued", statusUrl: "/api/jobs/job-feed-route" };
+          return {
+            jobId: "job-feed-route",
+            status: "queued",
+            statusUrl: "/api/jobs/job-feed-route",
+          };
         },
         audit: () => {},
         env: {},
-      } as any, request, new URL(request.url), "/api/schedules/feed-snapshot", "sess-1");
+      } as any,
+      request,
+      new URL(request.url),
+      "/api/schedules/feed-snapshot",
+      "sess-1",
+    );
     return { response, captured };
   }
 
   it("derives the feed symbols + filters from chainTo.requests and mints a chain", async () => {
-    const { response, captured } = await callRoute({ chainTo: { requests: [VALID_REQUEST], emailTo: "a@example.com" } });
+    const { response, captured } = await callRoute({
+      chainTo: { requests: [VALID_REQUEST], emailTo: "a@example.com" },
+    });
     expect(response?.status).toBe(200);
     const spec = captured[0] as any;
     expect(spec.capability).toBe("feed.snapshot");
     expect(spec.stage).toBe("feed");
     expect(typeof spec.chainId).toBe("string");
     expect(spec.payload.userLogin).toBe("tester");
-    expect(spec.payload.symbols).toEqual([{
-      symbol: "NVDA",
-      loadParams: expect.objectContaining({ symbol: "NVDA", minDte: 1, maxDte: 365 }),
-    }]);
+    expect(spec.payload.symbols).toEqual([
+      {
+        symbol: "NVDA",
+        loadParams: expect.objectContaining({ symbol: "NVDA", minDte: 1, maxDte: 365 }),
+      },
+    ]);
     expect(spec.payload.chainTo.requests).toEqual([VALID_REQUEST]);
     expect(spec.payload.chainTo.emailTo).toBe("a@example.com");
   });

@@ -2,7 +2,7 @@
 // auto-ready, conflict-label and load modules. Bash-free JSON handling.
 import { execFileSync } from "node:child_process";
 export function gh(args, input) {
-  return execFileSync("gh", args, { encoding: "utf-8", input });
+  return execFileSync("gh", args, { encoding: "utf-8", input, maxBuffer: 64 * 1024 * 1024 });
 }
 export function ghJson(args, input) {
   return JSON.parse(gh(args, input));
