@@ -72,6 +72,8 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
 
+Delivery: direct pushes to `main` are rejected by the protectmain ruleset (GH013), so each run lands its dated snapshot through a branch pull request with auto-merge (the workflow-output-archive landing pattern); the snapshot is persistent only once that pull request merges through the merge queue and the dated HTML/JSON are verified in the folder on `main`.
+
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
 - Owner lane: CEO-aimp (coordination) + CISO-bhdm (assurance).

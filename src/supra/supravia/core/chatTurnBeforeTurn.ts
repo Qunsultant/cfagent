@@ -25,7 +25,7 @@ import {
   resolveValidatedExecutionAccountContext,
 } from "../../../services/accountBindings";
 import { maskAccountId } from "../../../config/accountBindings";
-import type { PendingChatTurn, ChatTurnContextDeps } from "./chatTurnContextPart1";
+import type { PendingChatTurn, ChatTurnContextDeps } from "./chatTurnContextTypes";
 import type { RouteDecision } from "../../../types";
 export interface ChatTurnHost {
   deps: ChatTurnContextDeps;
