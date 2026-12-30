@@ -1414,11 +1414,10 @@ mirrored suite replaces the retired flat manual scorecard test, and
 regeneration is byte-stable. Dashboard readings are collected, never
 hand-copied into the template.
 
-**Addition 2026-12-29:** manual definitions live in their owning
-capability, never in the SupraReg catalogue: review-owner registry
-in SupraOps generation (`src/supra/supraops/generation/reviewOwners.ts`,
-AB built but OFF), screener presets in SupraRes seeds, tier plans in
-SupraSub seeds. SupraReg holds registry mechanism and derived
-projections only (#9080).
-
 Orchestrator home exit (#7614): server chat/Copilot code lives in SupraVia, client-safe reply completeness in SupraExp; one home per file, gateway only.
+
+**Addition 2026-12-30 (#9100):** A2A is a generated projection of the
+one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
+`a2a: { agent, operation }` once, `registerA2aOperations` derives card
+operations, envelope dispatch, error-token mapping and outcome text.
+Generate/optimize, never delete a served surface (owner 2026-12-30).
