@@ -37,6 +37,14 @@ trusted-base read): per-family and total never increase, and a
 capability-code PR shrinks the total strictly down until zero.
 Static `.html` assets/entry shell are not capability code and are
 not counted (#8960).
+The SupraOps home barrel (`src/supra/supraops/index.ts`, #9061)
+exports the generation surface; `generation/` and `qa/` are the
+resident surfaces recorded in the one-way register. The same PR
+retires the flat merge-queue auto-enqueue manual test into the
+generated mirrored suite under `tests/supra/supraops/component/`
+(titles preserved) and archives the deprecated, zero-caller
+`src/config/shardPacing.ts` path-mirrored on its named SupraFlo
+successor, shrinking outside-home residency by one.
 SupraOps QA is a required check by name
 (owner direction 2026-12-27): enrollment and auto-ready gate on
 it through `config/ci/enrollment.json` / `config/auto-merge.json`,
