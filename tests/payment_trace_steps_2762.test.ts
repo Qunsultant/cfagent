@@ -42,7 +42,7 @@ import {
   meshTraceStoreForEnv,
   readTraceHops,
 } from "../src/data/createMeshTracePorts";
-import { deterministicSpanId } from "../src/observability/meshTrace";
+import { deterministicSpanId } from "../src/supra/supraobs/core/meshTrace";
 import { MESH_TRACE_SPINE } from "../src/agents/registry";
 import type { CommercialAccount } from "../src/services/cfpayMonetization";
 import type { WorkflowJobCommand } from "../src/supra/supraflo/ports/workflowPorts";

@@ -346,7 +346,7 @@ describe("3123-P03 pause is record state", () => {
       expect(liveSrcContaining(needle)).toEqual([]);
     }
     // The declared exceptions are the retention registry
-    // (src/privacy/privacyDsar.ts): it is keyed by table name, and
+    // (src/supra/suprapri/core/privacyDsar.ts): it is keyed by table name, and
     // the legacy table still exists in deployed instances, so its
     // KEEP rule stays. That rule is a retention decision, not a
     // live read/write path — and, since #4282 P2b, the DO catalogue
@@ -358,7 +358,7 @@ describe("3123-P03 pause is record state", () => {
     // file may name the table.
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/schema/opshub/supratik.ts",
-      "src/privacy/privacyDsar.ts",
+      "src/supra/suprapri/core/privacyDsar.ts",
     ]);
   });
 });
@@ -661,7 +661,7 @@ describe("3123-P10 before/after counts", () => {
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
       "src/data/schema/opshub/supratik.ts",
-      "src/privacy/privacyDsar.ts",
+      "src/supra/suprapri/core/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
       "src/supra/suprareg/core/seedRows.ts",
       "src/supra/supratik/ports/unifiedSchedulePorts.ts",
@@ -676,7 +676,7 @@ describe("3123-P10 before/after counts", () => {
     // home since #4282 P2b.
     expect(liveSrcContaining("paused_schedules")).toEqual([
       "src/data/schema/opshub/supratik.ts",
-      "src/privacy/privacyDsar.ts",
+      "src/supra/suprapri/core/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record").sort()).toEqual([
       "src/services/unifiedLedger.ts",

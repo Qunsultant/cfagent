@@ -22,12 +22,12 @@ import {
   observeInternalDispatch,
   type ScheduledJobOutcomeInput,
   type ScheduledJobOutcomeStore,
-} from "../src/observability/scheduledJobOutcomes";
+} from "../src/supra/supraobs/core/scheduledJobOutcomes";
 import { resolveScheduledJobAlertThreshold } from "@supra/tik/config";
 import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
-import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
-import { newTraceContext } from "../src/observability/observabilityPorts";
+import { InMemoryObservabilityAdapter } from "../src/supra/supraobs/adapters/inMemoryObservabilityAdapter";
+import { newTraceContext } from "../src/supra/supraobs/ports/observabilityPorts";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

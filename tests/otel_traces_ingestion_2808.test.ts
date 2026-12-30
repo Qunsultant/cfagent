@@ -12,11 +12,11 @@
  * payload shape, not by a second prefix.
  *
  * TDD Red first: handleOtelTracesIngestion in
- * src/observability/otelIngestion.ts does not exist yet, so
+ * src/supra/supraobs/core/otelIngestion.ts does not exist yet, so
  * this file fails at import.
  */
 import { describe, it, expect, vi } from "vitest";
-import { handleOtelTracesIngestion } from "../src/observability/otelIngestion";
+import { handleOtelTracesIngestion } from "../src/supra/supraobs/core/otelIngestion";
 import type { BlobStore } from "../src/services/blobStorePorts";
 
 /** An in-memory BlobStore double that records every put. */

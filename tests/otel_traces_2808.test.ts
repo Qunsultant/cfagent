@@ -5,7 +5,7 @@
  * Analytics Engine event conversion, and the free-tier write
  * guard.
  *
- * TDD Red first: the module (src/observability/otelTraces.ts)
+ * TDD Red first: the module (src/supra/supraobs/core/otelTraces.ts)
  * does not exist yet, so this file fails at import.
  *
  * Design (recorded in the PR body):
@@ -61,12 +61,12 @@ import {
   spanEventForReadableSpan,
   type OtelTracesConfig,
   type OtelTransport,
-} from "../src/observability/otelTraces";
+} from "../src/supra/supraobs/core/otelTraces";
 import {
   OBS_TRACES_EXPORT_FAILED,
   OBS_TRACES_FREE_TIER_GUARD,
-} from "../src/observability/otelMessages";
-import type { ObservabilitySink } from "../src/observability/observabilityPorts";
+} from "../src/supra/supraobs/core/otelMessages";
+import type { ObservabilitySink } from "../src/supra/supraobs/ports/observabilityPorts";
 
 /** A config where the master is ON, traces exporter is otlp, and j1j7 is ON. */
 function j1j7OnConfig(overrides: Partial<OtelTracesConfig> = {}): OtelTracesConfig {

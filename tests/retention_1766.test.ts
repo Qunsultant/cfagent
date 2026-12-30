@@ -30,7 +30,7 @@ import {
   retentionRegistry,
   retentionRuleFor,
   retentionRules,
-} from "../src/privacy/privacyDsar";
+} from "../src/supra/suprapri/core/privacyDsar";
 import {
   buildPurgeAuditEventInput,
   buildSnapshotManifest,

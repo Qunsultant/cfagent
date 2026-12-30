@@ -29,14 +29,14 @@ import {
   retentionRuleFor,
   type ErasureLeg,
   type PrivacyPreferences,
-} from "../src/privacy/privacyDsar";
+} from "../src/supra/suprapri/core/privacyDsar";
 import { resolvePrivacyModeScoped } from "../src/config/privacyModes";
 import {
   handlePrivacyErasureRoute,
   handlePrivacyExportRoute,
   handlePrivacyPreferencesRoute,
   handlePrivacyStatusRoute,
-} from "../src/privacy/privacyRoutes";
+} from "../src/supra/suprapri/adapters/privacyRoutes";
 
 const SUBJECT = "subject-1765";
 const OTHER = "other-subject";
