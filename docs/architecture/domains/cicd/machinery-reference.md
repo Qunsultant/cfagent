@@ -167,8 +167,8 @@ failure files the deduped issue and fails the job).
   logs a notice and exits green, and the in-progress check's completion
   re-fires enrollment. Every other not-queued outcome still fails red
   (#5930: a pending head and an accepted-then-dropped entry are never
-  counted as enrolled). Pinned by `tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts`
-  (7725-P01; manual pin retired to archive #8843).
+  counted as enrolled). Pinned by `tests/supra/supraops/component/cicd-auto-enroll-race.generated.contract.small.i2.test.ts` (retired from flat manual `tests/auto_enroll_5930.test.ts`, #9061)
+  (7725-P01).
 - **Grouping.** The protectmain queue groups entries (ALLGREEN) up to the
   ruleset's max group size; grouped entries share one `merge_group` build,
   so a tree conflict between grouped PRs ejects the group. Coordinated
@@ -614,7 +614,7 @@ precedent `config/drizzle.sechub.config.ts`); point
 copied/allowed whole); shrink both residuals out of
 `config/root-layout.json` and update the generated root contract.
 
-Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate.
+Automated Docker live proof (#8614): `npm run proof:live` runs `scripts/ci/deploy/live-proof.mjs` against the rebuilt compose system — generated OpenAPI/Scalar schemes, served MCP catalogue set-equal with MCP protocol listing, auth fail-closed, JSON evidence, issue-ready failure summary for the Docker CI failure loop (#8548/#8549). Selectable suites (#8744): `--suites api,mcp,ux` all/one/some, unknown/empty fails closed, selection recorded in evidence; server-side surface proof only, journeys are IVV-profile scope (surface map in `docs/architecture/solution/supraivv-solution.md`). SupraIVV owns the verdict; no parallel gate. Canonical live-proof specification: `docs/supra/supraivv.md` (P0 #9061) — pointer only here.
 
 ### Zero-approval closure (#8818, Mars 2026-12-26)
 
@@ -623,7 +623,7 @@ PASS, bundle audit record only, discard exceptions fail closed
 until harvested/proven absorbed. Structured Supersedes dispatch
 posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`. Stale-base/composed-delta absorption (#8878): historical-blob on main plus evolved current blob, or successor-touched added-lines covered in successor merge tree; sensitive paths never weakened, remainder fail-closed.
+`scripts/ci/pr_closure/`. Stale-base/composed-delta absorption (#8878): historical-blob on main plus evolved current blob, or successor-touched added-lines covered in successor merge tree; sensitive paths never weakened, remainder fail-closed. The generated-only watchdog leg reads each change record's path (#9061: dict records passed to the path predicate raised AttributeError and the sweep reopened proven closures).
 
 One preflight home in CI (CPO #8827 home, COO differential): `scripts/ci/full-verification.mjs` composes the config-declared steps in `config/full-verification.json` locally and in SupraOps QA. The pr-preflight step (`scripts/ci/pr-preflight.mjs`, the Policy Gate predictor) receives the real PR title/body/labels through config-declared substitution (`{bodyFile}`/`{title}`/`{labels}`/`{base}`/`{head}` from `--body-file/--title/--labels/--base/--head`); a step declaring `skipIfMissing: ["bodyFile"]` is a named skip when no PR body file exists, never a false failure; in CI the exact PR body/title/labels are derived from the pull_request event payload, so policy (Policy Gate directly; typecheck/related/format are separate steps) and pr-preflight run for real on PRs (#8721). The predictor also runs the checks ported from the COO local preflight script into this one home: merge-tree vs current base (the merge the queue performs), outcome-catalog union + pin when the slice touches the catalog, and migration-registry duplicates/lost versions when the slice touches the registry — guards key on slice-touched paths, checks compare against current main. The journeys-dry step runs `live-proof.mjs --suite journeys --dry-run`: dry-run validates suite selection and discovers journey specs (`e2e/*.spec.ts`) from the repo with no base URL or network, failing closed on zero specs or an unknown suite. No second/private preflight home; workflow YAML names the steps, script/config carry the behavior. Format check (`scripts/supraops/format-check.mjs`) reads `config/prettierignore`: pre-existing unformatted files touched only for a narrow fix are named there with the reason and removal slice (#8988), never whole-file reformatted inside an unrelated PR.
 
