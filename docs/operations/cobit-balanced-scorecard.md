@@ -67,6 +67,11 @@ consumer and the decision it feeds (no-field-without-a-consumer).
 
 ### 4. Learning & growth — is the system itself improving
 
+
+## Dashboard archive retention and size bound
+
+Committed path: `docs/operations/artifacts/workflow-output-archive/` — the single non-root folder for all workflow outputs. Bound: one dated HTML+JSON snapshot per day in that folder, permanent archive by owner direction. Size growth is monitored as a dashboard KRI; archive review is triggered when the folder exceeds the stated threshold `archiveReviewThresholdMB=500` (500 MB), at which point owners review retention before further growth.
+
 - COBIT: MEA (monitor/evaluate/assess), BAI08 (knowledge), EDM01 (governance
   framework).
 - Owner lane: CEO-aimp (coordination) + CISO-bhdm (assurance).
@@ -125,12 +130,22 @@ estate, door/NLQ artifacts, capability ownership, canonical terms),
 `core.mjs` (shared helpers; required checks read from
 `config/ci/enrollment.json`). The workflow
 `.github/workflows/cobit-scorecard.yml` archives daily and posts the
-monthly scorecard, uploading `org-dashboard-archive` containing immutable
+monthly scorecard, uploading `docs/operations/artifacts/workflow-output-archive` containing immutable
 `org-dashboard-YYYY-MM-DD.html`, `org-dashboard-YYYY-MM-DD.json`, latest
 `org-dashboard.html`, and `index.html`. OrgHub/CEO owns the dashboard
 definition in `docs/supra/hubs/orghub.md` section 6; terminology lives in
 `docs/architecture/foundations/terminology/README.md`.
 
+## Automation — exact daily trend sources
+
+`.github/workflows/cobit-scorecard.yml` (Governance scorecard) runs daily at 13:00 UTC, monthly on the 1st at 14:00 UTC, and on `workflow_dispatch`. It runs `node scripts/metrics/scorecard/governance-scorecard.mjs --window-days 30 --html-dir docs/operations/artifacts/workflow-output-archive` (dispatch may override `window_days`; `post_comment=true` also posts to epic #1872).
+
+Daily trend sources, exactly:
+
+1. Live collection from the GitHub API via `GH_TOKEN` (epic #1872) over the `--window-days` window.
+2. Prior snapshots already committed in `docs/operations/artifacts/workflow-output-archive/`: `org-dashboard-YYYY-MM-DD.html` plus the sibling `.json`, read as history by `scripts/metrics/scorecard/collect.mjs` and rendered by `render.mjs`.
+
+After generation the workflow uploads `docs/operations/artifacts/workflow-output-archive` as a 90-day artifact and, on `main` only, force-adds and commits the `docs/operations/artifacts/workflow-output-archive/` folder back to `main` (`git add -f`, because the folder is gitignored for local runs), so the next daily run's trend history includes today's snapshot. No second dashboard, script, or workflow is created.
 ## SupraHub Daily Platform Dashboard — purpose, value, inputs, outputs
 
 ### Why it exists, value it provides
