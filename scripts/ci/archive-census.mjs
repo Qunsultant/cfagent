@@ -289,7 +289,8 @@ export function conformanceCensus(root) {
     nonResident: code.filter((f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p))).length,
     manualTest: tests.filter(
       (f) =>
-        !f.split("/").pop().includes(cfg.generatedTestMarker) && !rel(f).includes("/generated/") &&
+        !f.split("/").pop().includes(cfg.generatedTestMarker) &&
+        !rel(f).includes("/generated/") &&
         !rel(f).startsWith("tests/e2e/"),
     ).length,
     duplicateHomeGroups: duplicateGroups,
