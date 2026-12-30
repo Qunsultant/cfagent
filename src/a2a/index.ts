@@ -2,9 +2,9 @@
  * PR #2 — A2A routing (main entry).
  * Re-exports agent cards and the handleOrchestratorA2A dispatcher.
  */
-export * from "./agent-cards";
+export * from "../supra/supravia/core/agentCards";
 
-import { A2A_CARDS, A2A_CARD_PATHS, getAgentCard } from "./agent-cards";
+import { A2A_CARDS, A2A_CARD_PATHS, getAgentCard } from "../supra/supravia/core/agentCards";
 import { resolveA2AAgent, resolveA2AInstanceName } from "./resolution";
 import { authenticateA2A } from "@supra/sec";
 import { dispatchReportAssetA2A, reportAssetA2AOutcome } from "@supra/doc";
