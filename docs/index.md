@@ -323,7 +323,7 @@ Folders: 125. Documents listed in folder indexes: 842.
 | docs/architecture/survey/deprecations/ | 6 | [architecture/survey/deprecations/index.md](architecture/survey/deprecations/index.md) |
 | docs/architecture/survey/integration/ | 6 | [architecture/survey/integration/index.md](architecture/survey/integration/index.md) |
 | docs/architecture/survey/observability/ | 4 | [architecture/survey/observability/index.md](architecture/survey/observability/index.md) |
-| docs/architecture/survey/platform/ | 19 | [architecture/survey/platform/index.md](architecture/survey/platform/index.md) |
+| docs/architecture/survey/platform/ | 20 | [architecture/survey/platform/index.md](architecture/survey/platform/index.md) |
 | docs/architecture/survey/quality/ | 7 | [architecture/survey/quality/index.md](architecture/survey/quality/index.md) |
 | docs/architecture/survey/scheduling/ | 10 | [architecture/survey/scheduling/index.md](architecture/survey/scheduling/index.md) |
 | docs/architecture/survey/security/ | 4 | [architecture/survey/security/index.md](architecture/survey/security/index.md) |
