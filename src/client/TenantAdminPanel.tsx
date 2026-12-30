@@ -59,7 +59,7 @@ import {
 import {
   fetchMemberships,
   type AdminMembershipView,
-} from "./iaaaAdminApi";
+} from "../supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 import { providerOptions } from "./vocabularyOptions";
 
 export function TenantAdminPanel() {

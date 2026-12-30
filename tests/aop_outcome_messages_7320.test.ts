@@ -161,7 +161,7 @@ describe("schedules handler carries the service outcome (#7320)", () => {
 });
 
 describe("iaaaAdminApi failure carries status + body (#7320)", () => {
-  const api = read("../src/client/iaaaAdminApi.ts");
+  const api = read("../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi.ts");
 
   // #7390 slice 7: `send()` became `apiTyped()` when the module moved
   // to the typed client — same ApiFailure contract (status + parsed

@@ -54,7 +54,7 @@ import { AuditVaultPage, AUDIT_VAULT_VIEWS, AUDIT_VAULT_VIEW_LABELS } from "../s
 import { WorkflowCatalogPage, WORKFLOW_CATALOG_VIEWS, WORKFLOW_CATALOG_VIEW_LABELS } from "../src/client/WorkflowCatalogPage";
 import { NavSettingsPage } from "../src/client/NavSettingsPage";
 import { OptionsScreenerPage } from "../src/client/OptionsScreenerPage";
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { DataHubHome } from "../src/client/DataHubHome";
 import { ObservabilityHome } from "../src/client/ObservabilityHome";
 import { SchedulesHome } from "../src/client/SchedulesHome";
@@ -65,7 +65,7 @@ import { DocsAndReportsPanel } from "../src/client/DocsAndReportsPanel";
 import { ORDER_TICKET_TABS } from "../src/client/OrderTicketPanel";
 import { AUTOPILOT_SUB_TABS } from "../src/client/components/AutopilotControlCenter";
 import { OPTIONS_HUB_TAB_ITEMS } from "../src/client/OptionsHub";
-import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/client/securityHubView";
+import { SECURITY_HUB_VIEWS, SECURITY_HUB_VIEW_LABELS } from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import { DATA_HUB_VIEWS, DATA_HUB_VIEW_LABELS } from "../src/client/dataHubView";
 import { OBSERVABILITY_VIEWS, OBSERVABILITY_VIEW_LABELS } from "../src/client/observabilityView";
 import { SCHEDULES_HOME_VIEWS, SCHEDULES_HOME_VIEW_LABELS } from "../src/client/schedulesHomeView";

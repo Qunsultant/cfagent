@@ -113,7 +113,7 @@ const PARTIAL_16 = [
   "src/client/BrokerDynamicMenu.tsx",
   "src/client/TradeHub.tsx",
   "src/client/MarketDataResearchHub.tsx",
-  "src/client/IaaaAdminPanel.tsx",
+  "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
   "src/client/ReportsPanel.tsx",
   // #2896: the stocks surface (and its controls) moved to EquityHub;
   // the trimmed old hub renders no controls and imports no primitive.

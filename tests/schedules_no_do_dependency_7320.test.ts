@@ -115,7 +115,7 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
   });
 
   it("the catalog no longer claims goal CRUD forwards to the DO", () => {
-    const text = readSrc("src/client/iaaaEndpointCatalog.ts");
+    const text = readSrc("src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog.ts");
     expect(text).not.toContain(
       "any signed-in user may list goals. Forwards to the SCHEDULED_AGENT DO.",
     );

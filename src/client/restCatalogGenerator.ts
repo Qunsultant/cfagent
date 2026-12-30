@@ -31,7 +31,7 @@ import { getPlatformOpenApiDocument } from "../api/v2/platformApp";
 import {
   API_ENDPOINT_CATALOG,
   type ApiEndpointEntry,
-} from "./iaaaEndpointCatalog";
+} from "../supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 import {
   REST_ENDPOINT_OVERLAY,
   type RestEndpointOverlayEntry,

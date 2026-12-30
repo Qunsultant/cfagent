@@ -15,7 +15,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -28,15 +28,15 @@ vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
 
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
-import { PdpPanel } from "../src/client/PdpPanel";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
+import { PdpPanel } from "../src/supra/supraexp/hubs/exphub/security/PdpPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
-} from "../src/client/securityHubView";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
 } from "../src/client/navConfig";
@@ -47,13 +47,13 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import { fetchActivePolicy } from "../src/client/policyProposalsApi";
-import { fetchPdpState } from "../src/client/pdpApi";
+import { fetchActivePolicy } from "../src/supra/supraexp/hubs/exphub/security/policyProposalsApi";
+import { fetchPdpState } from "../src/supra/supraexp/hubs/exphub/security/pdpApi";
 
-vi.mock("../src/client/policyProposalsApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/policyProposalsApi", () => ({
   fetchActivePolicy: vi.fn(),
 }));
-vi.mock("../src/client/pdpApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/pdpApi", () => ({
   fetchPdpState: vi.fn(),
 }));
 

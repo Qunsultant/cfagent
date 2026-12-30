@@ -716,7 +716,7 @@ describe("S2-P13 one of everything — one UX, one ledger read path, pure core (
     const admin = read("src/client/PlatformAdminPage.tsx");
     expect(admin).not.toContain("<ScheduledGoalsPanel");
     expect(admin).not.toContain("<JobsPanel");
-    const iaaa = read("src/client/IaaaAdminPanel.tsx");
+    const iaaa = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(iaaa).not.toContain("<AdminQueueWipePanel");
     expect(iaaa).not.toContain('"queue"');
   });

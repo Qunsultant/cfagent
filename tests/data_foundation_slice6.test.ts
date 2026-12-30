@@ -34,7 +34,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,

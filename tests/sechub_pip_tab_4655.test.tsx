@@ -15,7 +15,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -27,22 +27,22 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
-vi.mock("../src/client/PepPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PepPanel", () => ({
   PepPanel: () => <div data-testid="pep-panel">pep</div>,
 }));
 
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
-import { PipPanel } from "../src/client/PipPanel";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
+import { PipPanel } from "../src/supra/supraexp/hubs/exphub/security/PipPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
-} from "../src/client/securityHubView";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
 } from "../src/client/navConfig";
@@ -53,9 +53,9 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import { fetchPipState } from "../src/client/pipApi";
+import { fetchPipState } from "../src/supra/supraexp/hubs/exphub/security/pipApi";
 
-vi.mock("../src/client/pipApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/pipApi", () => ({
   fetchPipState: vi.fn(),
 }));
 

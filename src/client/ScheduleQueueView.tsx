@@ -22,7 +22,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState, Notice, PageSection, Spinner } from "./components/ui";
 import { AdminQueueWipePanel } from "./AdminQueueWipePanel";
-import { fetchAdminOverview } from "./iaaaAdminApi";
+import { fetchAdminOverview } from "../supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 
 /** The same gate test IaaaAdminPanel uses: a 403/Forbidden overview refusal means "not an admin". */
 export function isOverviewGateRefusal(message: string): boolean {

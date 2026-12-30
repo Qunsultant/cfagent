@@ -6,10 +6,10 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { RoleGrantsPanel } from "../../../../src/client/RoleGrantsPanel";
-import { fetchRoleGrants } from "../../../../src/client/roleGrantsApi";
+import { RoleGrantsPanel } from "./RoleGrantsPanel";
+import { fetchRoleGrants } from "../../../../src/supra/supraexp/hubs/exphub/security/roleGrantsApi";
 
-vi.mock("../../../../src/client/roleGrantsApi", () => ({
+vi.mock("../../../../src/supra/supraexp/hubs/exphub/security/roleGrantsApi", () => ({
   fetchRoleGrants: vi.fn(),
   grantRoleGrant: vi.fn(),
   revokeRoleGrant: vi.fn(),

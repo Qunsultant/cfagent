@@ -32,7 +32,7 @@ vi.mock("@supra/exp", async (importOriginal) => ({
 vi.mock("../src/client/DataProvidersPanel", () => ({
   DataProvidersPanel: () => <div data-testid="data-providers-panel">data providers content</div>,
 }));
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin content</div>,
 }));
 vi.mock("../src/client/FreeRunAllowanceSection", () => ({

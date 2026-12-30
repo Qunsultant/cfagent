@@ -62,10 +62,10 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/client/CheckoutPanel.tsx", "getIdentity", 3, "INTEGRATION"],
   ["src/client/FirstRunScreen.tsx", "fetchAccountSelf", 1, "INTEGRATION"],
   ["src/client/FirstRunScreen.tsx", "fetchPlatformIdentity", 3, "INTEGRATION"],
-  ["src/client/IaaaAdminPanel.tsx", "fetchRoleGrants", 1, "ADMIN"],
+  ["src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx", "fetchRoleGrants", 1, "ADMIN"],
   ["src/client/ProductCatalogPanel.tsx", "fetchPlatformIdentity", 5, "INTEGRATION"],
   ["src/client/ReferralCodesSection.tsx", "fetchPlatformIdentity", 1, "INTEGRATION"],
-  ["src/client/RoleGrantsPanel.tsx", "fetchRoleGrants", 1, "ADMIN"],
+  ["src/supra/supraexp/hubs/exphub/security/RoleGrantsPanel.tsx", "fetchRoleGrants", 1, "ADMIN"],
 ];
 
 function stripComments(text: string): string {

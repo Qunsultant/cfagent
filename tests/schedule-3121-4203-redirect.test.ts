@@ -77,7 +77,7 @@ import worker from "../src/server";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
-import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 
 const LOGIN = "octocat-4203";
 const SESSION_ID = "0d9a4203-1c2b-4e3f-8a5b-420300000001";

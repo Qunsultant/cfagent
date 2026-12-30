@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   formatEventTime,
   isAdminOverview,
-} from "../src/client/iaaaAdminApi";
+} from "../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 
 /**
  * #945 IAAA-UI v1 — client-side data-shape helpers (no browser needed).

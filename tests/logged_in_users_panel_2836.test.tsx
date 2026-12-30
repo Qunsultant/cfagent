@@ -16,13 +16,13 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { LoggedInUsersPanel } from "../src/client/LoggedInUsersPanel";
+import { LoggedInUsersPanel } from "../src/supra/supraexp/hubs/exphub/security/LoggedInUsersPanel";
 import {
   fetchLoggedInUsers,
   revokeLoggedInSession,
-} from "../src/client/loggedInUsersApi";
+} from "../src/supra/supraexp/hubs/exphub/security/loggedInUsersApi";
 
-vi.mock("../src/client/loggedInUsersApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/loggedInUsersApi", () => ({
   fetchLoggedInUsers: vi.fn(),
   revokeLoggedInSession: vi.fn(),
   fmtLoggedInTime: (ms: number | null) => (ms === null ? "—" : `t${ms}`),

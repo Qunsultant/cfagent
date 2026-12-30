@@ -50,7 +50,7 @@ vi.mock("../src/client/DataLifecyclePanel", () => ({
 vi.mock("../src/client/DownloadsPanel", () => ({
   DownloadsPanel: () => <div data-testid="downloads-panel">downloads</div>,
 }));
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -62,15 +62,15 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
-vi.mock("../src/client/PepPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PepPanel", () => ({
   PepPanel: () => <div data-testid="pep-panel">pep</div>,
 }));
 
 import { DataHubHome } from "../src/client/DataHubHome";
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   DATA_HUB_VIEWS,
@@ -79,7 +79,7 @@ import {
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
-} from "../src/client/securityHubView";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import { legacyPlatformAdminHubRedirect } from "../src/client/router";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
@@ -219,7 +219,7 @@ describe("4585-P03 each view resolves through the catalog (#4585)", () => {
     expect(surface!.page).toBe("security-hub");
     expect(surface!.param).toBe("view");
     expect([...surface!.values]).toEqual([...SECURITY_HUB_VIEWS_EXPECTED]);
-    const home = read("src/client/SecurityHubHome.tsx");
+    const home = read("src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx");
     for (const view of SECURITY_HUB_VIEWS_EXPECTED) {
       expect(home).toContain(`tabId="${view}"`);
     }
@@ -363,7 +363,7 @@ describe("4585-P05 each moved panel has one live mount (#4585)", () => {
       if (read(`src/client/${file}`).includes("<PolicyProposalsPanel")) pap.push(file);
     }
     expect(pap).toEqual(["SecurityHubHome.tsx"]);
-    const overview = read("src/client/IaaaAdminPanel.tsx");
+    const overview = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(overview).not.toContain("<PolicyProposalsPanel");
   });
 });

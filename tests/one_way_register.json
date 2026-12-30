@@ -1463,7 +1463,7 @@
       {
         "id": "security-hub",
         "surface": "template",
-        "surfaceFile": "src/client/SecurityHubHome.tsx"
+        "surfaceFile": "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx"
       },
       {
         "id": "social",

@@ -1,0 +1,3 @@
+### Changed
+
+- **Security screens/APIs batch residency (#7666/#8602):** 22 files moved from `src/client/` to `src/supra/supraexp/hubs/exphub/security/` (IaaaAdminPanel, LoggedInUsersPanel, PdpPanel, PepPanel, PipPanel, PolicyProposalsPanel, RoleGrantsPanel, SecurityHubHome, IdpProfileConfigPanel, ServiceUserSection + iaaaAdminApi, iaaaAdminSections, iaaaEndpointCatalog, idpProfileAdminApi, loggedInUsersApi, pdpApi, pepApi, pipApi, policyProposalsApi, roleGrantsApi, securityHubView, serviceUserApi). SupraExp is the client, SupraSec is the server, consumption through the Gateway only; zero SupraSec server-barrel imports in the client graph. `src/client` 304 -> 282 files.

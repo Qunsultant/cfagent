@@ -26,11 +26,11 @@ import {
   membershipStatus,
   formatMembershipStatus,
   type AdminMembershipView,
-} from "../src/client/iaaaAdminApi";
+} from "../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 import { TAB_PARAM_OWNERS, legacyPlatformAdminHubRedirect, buildSearchWithTab } from "../src/client/router";
 import { navConfigData } from "@supra/exp";
-import { IaaaAdminPanel } from "../src/client/IaaaAdminPanel";
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
+import { IaaaAdminPanel } from "../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

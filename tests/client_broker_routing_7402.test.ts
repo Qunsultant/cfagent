@@ -77,7 +77,7 @@ const ROUTING_ENDPOINTS = [
 const ALLOWED_FILES = new Set([
   "src/client/brokerEndpoints.ts",
   "src/client/brokerPortfolio.ts",
-  "src/client/iaaaEndpointCatalog.ts",
+  "src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog.ts",
   "archive/src/client/mcpEndpointsData.deprecated.ts",
   "src/client/restEndpointOverlay.ts",
   "src/client/restEndpointsData.ts",

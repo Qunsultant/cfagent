@@ -16,7 +16,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { IaaaAdminPanel } from "../src/client/IaaaAdminPanel";
+import { IaaaAdminPanel } from "../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -212,7 +212,7 @@ describe("IAAA admin overview sub-tabs (#4821)", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(
-      join(process.cwd(), "src/client/IaaaAdminPanel.tsx"),
+      join(process.cwd(), "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx"),
       "utf8",
     );
     // Scope the count to the Overview TabPanel: RoleGrantsPanel and

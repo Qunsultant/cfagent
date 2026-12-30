@@ -56,7 +56,7 @@ vi.mock("../src/client/tenantAdminApi", () => ({
   fetchTenantDetail: (...args: unknown[]) => fetchTenantDetailMock(...args),
   updateTenantSettings: (...args: unknown[]) => updateTenantSettingsMock(...args),
 }));
-vi.mock("../src/client/iaaaAdminApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi", () => ({
   fetchMemberships: (...args: unknown[]) => fetchMembershipsMock(...args),
 }));
 

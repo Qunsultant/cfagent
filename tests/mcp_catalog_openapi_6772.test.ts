@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { API_ENDPOINT_CATALOG, IAAA_CATALOG_GAPS } from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG, IAAA_CATALOG_GAPS } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { buildMcpServerOasfRecord } from "../src/services/oasfRecords";
 

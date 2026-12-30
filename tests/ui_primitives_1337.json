@@ -12,7 +12,7 @@
     "src/client/MarketDataResearchHub.tsx",
     "src/client/GoalScreenPanel.tsx",
     "src/client/GoogleAdUnit.tsx",
-    "src/client/IaaaAdminPanel.tsx",
+    "src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx",
     "src/client/IvHistoryPanel.tsx",
     "src/client/LlmOptionsIdeasPanel.tsx",
     "src/client/McpApiExplorer.tsx",

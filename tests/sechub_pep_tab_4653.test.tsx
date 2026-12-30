@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock("../src/client/IaaaAdminPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel", () => ({
   IaaaAdminPanel: () => <div data-testid="iaaa-admin-panel">iaaa admin</div>,
 }));
 vi.mock("../src/client/UserAdminPanel", () => ({
@@ -26,19 +26,19 @@ vi.mock("../src/client/PlatformAdminPanel", () => ({
 vi.mock("../src/client/ProfileSection", () => ({
   ProfileSection: () => <div data-testid="profile-section">profile</div>,
 }));
-vi.mock("../src/client/PdpPanel", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/PdpPanel", () => ({
   PdpPanel: () => <div data-testid="pdp-panel">pdp</div>,
 }));
 
-import { SecurityHubHome } from "../src/client/SecurityHubHome";
-import { PepPanel } from "../src/client/PepPanel";
+import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
+import { PepPanel } from "../src/supra/supraexp/hubs/exphub/security/PepPanel";
 import { ToastProvider } from "../src/client/components/ui/Toast";
 import {
   SECURITY_HUB_VIEWS,
   SECURITY_HUB_VIEW_LABELS,
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
-} from "../src/client/securityHubView";
+} from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
 } from "../src/client/navConfig";
@@ -49,9 +49,9 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import { fetchPepState } from "../src/client/pepApi";
+import { fetchPepState } from "../src/supra/supraexp/hubs/exphub/security/pepApi";
 
-vi.mock("../src/client/pepApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/pepApi", () => ({
   fetchPepState: vi.fn(),
 }));
 

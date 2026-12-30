@@ -805,7 +805,7 @@ describe("U-P04 URL inventory (§8 U-01): Chat.tsx renders schedules from the sh
 
 describe("U-P05 URL inventory (§8 U-06): the IAAA admin Queue sub-tab is retired to the home in S2", () => {
   it("pins the redirect (not a mount): the queue lives at ?tab=schedules&view=queue", () => {
-    const panel = read("src/client/IaaaAdminPanel.tsx");
+    const panel = read("src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx");
     expect(panel).not.toContain('{ id: "queue", label: "Queue" }');
     expect(panel).not.toContain("<AdminQueueWipePanel />");
     const home = read("src/client/schedulesHomeView.ts");

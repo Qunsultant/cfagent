@@ -458,7 +458,7 @@ describe("3124-P05 one ledger read path (census)", () => {
   it("no client fetches the direct /api/schedule/runs route", () => {
     const callers = liveSrcFiles()
       .filter((f) => f.startsWith("src/client/"))
-      .filter((f) => f !== "src/client/iaaaEndpointCatalog.ts")
+      .filter((f) => f !== "src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog.ts")
       .filter((f) => source(f).includes("/api/schedule/runs"));
     expect(callers).toEqual([]);
   });

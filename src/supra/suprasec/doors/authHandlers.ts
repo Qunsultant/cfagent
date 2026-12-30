@@ -1736,7 +1736,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             { status: 201, ...(grantRotationCookie ? { headers: { "Set-Cookie": grantRotationCookie } } : {}) },
           );
         }
-        // Deprecated: issue #6165 — one admin-creation path. Superseded by the Members-tab revoke in src/client/IaaaAdminPanel.tsx (revokeMembershipApi; POST /api/v2/sec/iaaa/membership/grant is the one grant route); this route is a deprecated alias that stays functional.
+        // Deprecated: issue #6165 — one admin-creation path. Superseded by the Members-tab revoke in src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel.tsx (revokeMembershipApi; POST /api/v2/sec/iaaa/membership/grant is the one grant route); this route is a deprecated alias that stays functional.
         if (path === "/api/v2/sec/iaaa/role-grants/revoke") {
           if (request.method !== "POST") {
             return Response.json({ error: "Method not allowed" }, { status: 405 });

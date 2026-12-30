@@ -21,10 +21,10 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { RoleGrantsPanel } from "../src/client/RoleGrantsPanel";
-import { fetchRoleGrants } from "../src/client/roleGrantsApi";
+import { RoleGrantsPanel } from "../src/supra/supraexp/hubs/exphub/security/RoleGrantsPanel";
+import { fetchRoleGrants } from "../src/supra/supraexp/hubs/exphub/security/roleGrantsApi";
 
-vi.mock("../src/client/roleGrantsApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/roleGrantsApi", () => ({
   fetchRoleGrants: vi.fn(),
   grantRoleGrant: vi.fn(),
   revokeRoleGrant: vi.fn(),
@@ -117,7 +117,7 @@ describe("issue #6165: one admin-creation path", () => {
 
   it("the role-grants client grant/revoke fns are marked @deprecated", () => {
     const api = readFileSync(
-      path.join(repoRoot, "src/client/roleGrantsApi.ts"),
+      path.join(repoRoot, "src/supra/supraexp/hubs/exphub/security/roleGrantsApi.ts"),
       "utf8",
     );
     for (const fn of ["grantRoleGrant", "revokeRoleGrant"]) {

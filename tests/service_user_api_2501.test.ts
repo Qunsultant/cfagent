@@ -7,7 +7,7 @@ import {
   revokeServiceEtradeToken,
   startServiceEtradeAuth,
   ServiceUserApiError,
-} from "../src/client/serviceUserApi";
+} from "../src/supra/supraexp/hubs/exphub/security/serviceUserApi";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });

@@ -83,7 +83,7 @@ import {
   jobCatalogueEntryForCallback,
   jobCatalogueEntryForOperation,
 } from "@supra/tik/config/catalogue";
-import { fetchAdminOverview } from "./iaaaAdminApi";
+import { fetchAdminOverview } from "../supra/supraexp/hubs/exphub/security/iaaaAdminApi";
 import { CadenceModal } from "./scheduledOptionsManager/CadenceModal";
 import { ConfirmModal } from "./scheduledOptionsManager/ConfirmModal";
 import { ScheduleDetailModal } from "./scheduledOptionsManager/ScheduleDetailModal";

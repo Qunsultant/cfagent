@@ -7,7 +7,7 @@ import {
   IAAA_AUDIT_EVENT_CATALOG,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,
-} from "../src/client/iaaaEndpointCatalog";
+} from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 
 /**

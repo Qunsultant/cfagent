@@ -3,16 +3,16 @@ import React from "react";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { ServiceUserSection } from "../src/client/ServiceUserSection";
+import { ServiceUserSection } from "../src/supra/supraexp/hubs/exphub/security/ServiceUserSection";
 import {
   completeServiceEtradeAuth,
   fetchServiceUserStatus,
   provisionPlatformTier,
   revokeServiceEtradeToken,
   startServiceEtradeAuth,
-} from "../src/client/serviceUserApi";
+} from "../src/supra/supraexp/hubs/exphub/security/serviceUserApi";
 
-vi.mock("../src/client/serviceUserApi", () => ({
+vi.mock("../src/supra/supraexp/hubs/exphub/security/serviceUserApi", () => ({
   fetchServiceUserStatus: vi.fn(),
   provisionPlatformTier: vi.fn(),
   startServiceEtradeAuth: vi.fn(),

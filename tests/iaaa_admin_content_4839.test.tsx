@@ -15,7 +15,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { IaaaAdminPanel } from "../src/client/IaaaAdminPanel";
+import { IaaaAdminPanel } from "../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

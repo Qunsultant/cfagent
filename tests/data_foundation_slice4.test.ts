@@ -48,7 +48,7 @@ import {
   reportsToMcpResult,
 } from "../src/mcps/openaimp/agentDbReadCommands";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
-import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
 import {
   createD1ChainScheduleDb,
   D1ChainScheduleAdapter,
