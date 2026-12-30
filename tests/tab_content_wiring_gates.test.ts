@@ -114,7 +114,7 @@ const KNOWN_ORPHANS = [
   // sub-tab `?tab=order&orderTab=approvals`); the Approvals page's
   // last mount (Chat.tsx TAB_CONTENT) was removed with the page.
   // Preserved under the zero-deletions policy gate (§22).
-  "src/client/ApprovalsPanel.tsx",
+  "archive/src/client/ApprovalsPanel.deprecated.tsx",
   // Deprecated in place in #7523 (Feeds page + Schedules run ledger
   // folded into Workflows); preserved under §22.
   "archive/src/client/FeedsPanel.deprecated.tsx",

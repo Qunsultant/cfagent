@@ -25,7 +25,7 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TradeHub } from "../src/client/TradeHub";
 import { ToastProvider } from "../src/client/components/ui/Toast";
-import { ApprovalsPanel } from "../src/client/ApprovalsPanel";
+import { ApprovalsPanel } from "../archive/src/client/ApprovalsPanel.deprecated";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -221,7 +221,7 @@ describe("Approvals consolidation (issue #4538)", () => {
     expect(queues).not.toContain('href="?tab=approvals"');
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain("<TradingApprovalsQueue />");
   });
 });

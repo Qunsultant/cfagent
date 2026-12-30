@@ -29,4 +29,3 @@ export {
   type SortDirection,
   type TableSort,
 } from "./core/tableSort";
-export { searchMemory, type MemoryChunk } from "./core/memoryApi";

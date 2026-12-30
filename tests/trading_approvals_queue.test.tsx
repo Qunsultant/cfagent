@@ -222,7 +222,7 @@ describe("Issue #1327 — TradingApprovalsQueue", () => {
   it("TradeHub no longer wires the queue anywhere (#4538: the Approvals page is its only home)", () => {
     const hub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(hub).not.toContain("TradingApprovalsQueue");
-    const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
+    const panel = readFileSync("archive/src/client/ApprovalsPanel.deprecated.tsx", "utf8");
     expect(panel).toContain("<TradingApprovalsQueue />");
   });
 
