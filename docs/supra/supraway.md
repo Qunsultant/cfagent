@@ -1413,3 +1413,10 @@ the one dashboard template in `scripts/metrics/scorecard/render.mjs` by
 mirrored suite replaces the retired flat manual scorecard test, and
 regeneration is byte-stable. Dashboard readings are collected, never
 hand-copied into the template.
+
+**Addition 2026-12-29:** manual definitions live in their owning
+capability, never in the SupraReg catalogue: review-owner registry
+in SupraOps generation (`src/supra/supraops/generation/reviewOwners.ts`,
+AB built but OFF), screener presets in SupraRes seeds, tier plans in
+SupraSub seeds. SupraReg holds registry mechanism and derived
+projections only (#9080).
