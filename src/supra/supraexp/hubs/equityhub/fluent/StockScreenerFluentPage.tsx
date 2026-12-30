@@ -31,6 +31,7 @@ import {
 import { EQUITY_SCREENER_DELIVERY_DEFAULTS } from "../../../config/equityScreenerDelivery";
 import {
   apiScreenerHistoryList,
+  apiScreenerPresetsList,
   apiScreenerScreenRun,
 } from "../../../../../client/v2/operationClient.generated";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
@@ -273,6 +274,8 @@ export function StockScreenerV2FluentSurface() {
   const [needsCheckout, setNeedsCheckout] = useState(false);
   const [page, setPage] = useState(0);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
+  const [openApiError, setOpenApiError] = useState<string | null>(null);
+  const [presetRows, setPresetRows] = useState<Array<Record<string, unknown>>>([]);
   const [view, setView] = useState(() =>
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("view") === "runs"
@@ -356,9 +359,26 @@ export function StockScreenerV2FluentSurface() {
   // run sections render the fallback form below, never invented fields.
   useEffect(() => {
     let live = true;
+    const timer = setTimeout(() => {
+      if (live)
+        setOpenApiError("[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.");
+    }, 10000);
     fetch("/api/v2/openapi.json")
       .then(async (r) => {
-        if (live && r.ok) setOpenApiDocument(await r.json().catch(() => null));
+        clearTimeout(timer);
+        if (!live) return;
+        if (r.ok) setOpenApiDocument(await r.json().catch(() => null));
+        else setOpenApiError(`[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`);
+      })
+      .catch((cause) => {
+        clearTimeout(timer);
+        if (live) setOpenApiError(`[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`);
+      });
+    apiScreenerPresetsList()
+      .then((out: any) => {
+        const body = out.data ?? {};
+        const list = Array.isArray(body?.result) ? body.result : Array.isArray(body?.presets) ? body.presets : Array.isArray(body) ? body : [];
+        if (live) setPresetRows(list);
       })
       .catch(() => {});
     return () => {
@@ -385,7 +405,13 @@ export function StockScreenerV2FluentSurface() {
         <TabList
           aria-label="Stock Screener v2"
           selectedValue={view}
-          onTabSelect={(_, d) => setView(String(d.value))}
+          onTabSelect={(_, d) => {
+            const v = String(d.value);
+            setView(v);
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", v);
+            window.history.pushState(null, "", url);
+          }}
           style={{ marginTop: tokens.spacingVerticalM }}
         >
           <Tab value="screener">Screener</Tab>
@@ -419,6 +445,9 @@ export function StockScreenerV2FluentSurface() {
                 Record<string, unknown>
               >,
               research: rows,
+              presets: presetRows,
+              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<Record<string, unknown>>,
+              patterns: [],
             }}
             unpublishedFallback={
               deriveRunSchema(openApiDocument) ? (
@@ -431,7 +460,11 @@ export function StockScreenerV2FluentSurface() {
                   disabled={running}
                 />
               ) : (
-                <Spinner label="Loading generated run form…" />
+                openApiError ? (
+                  <MessageBar intent="error"><MessageBarBody>{openApiError}</MessageBarBody></MessageBar>
+                ) : (
+                  <Spinner label="Loading generated run form…" />
+                )
               )
             }
           />

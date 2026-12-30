@@ -61,6 +61,11 @@ export function GeneratedSectionView({
             disabled={running}
             onSubmit={(values) => onRun?.(run, values)}
           />
+        ) : descriptor.operation === null ? (
+          <Text block>
+            This section has no published operation yet, so no form is shown
+            rather than a run form that cannot submit.
+          </Text>
         ) : (
           unpublishedFallback ?? (
             <Text block>
