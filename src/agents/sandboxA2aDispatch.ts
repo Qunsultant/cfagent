@@ -45,17 +45,9 @@
  * The web operations are NOT degraded by the absent container
  * backend — they never touch the sandbox service.
  */
-import {
-  a2aErrorCatalogCode,
-  a2aOutcome,
-  extractA2aOperation,
-} from "@supra/via/a2a-projection";
+import { a2aErrorCatalogCode, a2aOutcome, extractA2aOperation } from "@supra/via/a2a-projection";
 import { AgentErrorCode } from "../aspects/errorCodes";
-import type {
-  Env,
-  SandboxExecutionRequest,
-  SandboxExecutionResult,
-} from "../types";
+import type { Env, SandboxExecutionRequest, SandboxExecutionResult } from "../types";
 import { SandboxService } from "../services/sandboxAgent";
 import { fetchWebPage, WebFetchError } from "../services/webFetch";
 import { executeWebSearch, WebSearchError, type WebSearchEnv } from "../services/webSearch";
@@ -144,11 +136,7 @@ export interface SandboxWebToolFailure {
 }
 
 function isWebToolFailure(result: unknown): result is SandboxWebToolFailure {
-  return (
-    typeof result === "object" &&
-    result !== null &&
-    (result as { ok?: unknown }).ok === false
-  );
+  return typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === false;
 }
 
 /**
@@ -175,10 +163,7 @@ export interface SandboxA2AExecutor {
   sandboxStatus(): SandboxAgentStatus;
   runCommand(request: SandboxExecutionRequest): Promise<SandboxExecutionResult>;
   fetchWeb(url: string): Promise<WebFetchResult | SandboxWebToolFailure>;
-  searchWeb(
-    query: string,
-    count?: number,
-  ): Promise<WebSearchOutcome | SandboxWebToolFailure>;
+  searchWeb(query: string, count?: number): Promise<WebSearchOutcome | SandboxWebToolFailure>;
 }
 
 export interface SandboxA2ADeps {
@@ -195,7 +180,9 @@ class SandboxA2AInputError extends Error {}
 function urlArg(args: Record<string, unknown>, operation: string): string {
   const value = args.url;
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new SandboxA2AInputError(`Operation "${operation}" requires a non-empty string "url" argument.`);
+    throw new SandboxA2AInputError(
+      `Operation "${operation}" requires a non-empty string "url" argument.`,
+    );
   }
   return value;
 }
@@ -203,7 +190,9 @@ function urlArg(args: Record<string, unknown>, operation: string): string {
 function queryArg(args: Record<string, unknown>, operation: string): string {
   const value = args.query;
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new SandboxA2AInputError(`Operation "${operation}" requires a non-empty string "query" argument.`);
+    throw new SandboxA2AInputError(
+      `Operation "${operation}" requires a non-empty string "query" argument.`,
+    );
   }
   return value;
 }
@@ -398,7 +387,14 @@ export function createSandboxWorkerExecutor(env: Env): SandboxA2AExecutor {
     }),
     runCommand: (request) => service.runCommand(request),
     fetchWeb: async (url) => {
-      if (!isSurfaceCapabilityEnabled("SandboxAgent", "SANDBOX_AGENT", "webFetch", env as unknown as Record<string, unknown>)) {
+      if (
+        !isSurfaceCapabilityEnabled(
+          "SandboxAgent",
+          "SANDBOX_AGENT",
+          "webFetch",
+          env as unknown as Record<string, unknown>,
+        )
+      ) {
         throw new SandboxA2ACapabilityDisabledError(
           'Operation "sandbox.web_fetch" refused: capability "webFetch" is disabled by configuration for SandboxAgent (AGENT_CAPABILITIES_DISABLED).',
         );
@@ -413,7 +409,14 @@ export function createSandboxWorkerExecutor(env: Env): SandboxA2AExecutor {
       }
     },
     searchWeb: async (query, count) => {
-      if (!isSurfaceCapabilityEnabled("SandboxAgent", "SANDBOX_AGENT", "webSearch", env as unknown as Record<string, unknown>)) {
+      if (
+        !isSurfaceCapabilityEnabled(
+          "SandboxAgent",
+          "SANDBOX_AGENT",
+          "webSearch",
+          env as unknown as Record<string, unknown>,
+        )
+      ) {
         throw new SandboxA2ACapabilityDisabledError(
           'Operation "sandbox.web_search" refused: capability "webSearch" is disabled by configuration for SandboxAgent (AGENT_CAPABILITIES_DISABLED).',
         );
@@ -464,7 +467,10 @@ export async function handleSandboxHttpRequest(env: Env, request: Request): Prom
       if (!body || typeof body.command !== "string" || body.command === "") {
         return Response.json({ error: "A command string is required." }, { status: 400 });
       }
-      const result = await executor.runCommand({ command: body.command, timeoutMs: body.timeoutMs });
+      const result = await executor.runCommand({
+        command: body.command,
+        timeoutMs: body.timeoutMs,
+      });
       return Response.json(result);
     } catch (err: any) {
       return Response.json({ success: false, error: err.message }, { status: 500 });

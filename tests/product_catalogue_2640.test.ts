@@ -63,10 +63,7 @@ describe("product catalog derivation (#2640)", () => {
       entry("options-scan", 5, "approved"),
     ]);
     const listed = listedProducts(catalog);
-    expect(listed.map((p) => p.id).sort()).toEqual([
-      "options:PayPerUse",
-      "stock:PayPerUse",
-    ]);
+    expect(listed.map((p) => p.id).sort()).toEqual(["options:PayPerUse", "stock:PayPerUse"]);
     const stock = getProduct(catalog, "stock:PayPerUse")!;
     expect(stock.priceUSD).toBe(2);
     expect(stock.priceSource).toBe("catalogue-approved");
@@ -77,9 +74,7 @@ describe("product catalog derivation (#2640)", () => {
     expect(options.priceUSD).toBe(5);
     expect(options.priceSource).toBe("catalogue-approved");
     expect(options.gateEndpoint).toBe("/api/premium/options-scan");
-    expect(options.canonicalName).toBe(
-      "E*TRADE Institutional Options & Greeks Screener",
-    );
+    expect(options.canonicalName).toBe("E*TRADE Institutional Options & Greeks Screener");
     expect(options.servingAgent).toBe("trading");
   });
 
@@ -200,9 +195,7 @@ describe("product naming registry (#2640)", () => {
     for (const row of a) {
       expect(getProduct(b, row.id)!.canonicalName).toBe(row.canonicalName);
     }
-    expect(canonicalProductName("stock", "PayPerUse")).toBe(
-      "Real-Time Quant Anomaly Signals",
-    );
+    expect(canonicalProductName("stock", "PayPerUse")).toBe("Real-Time Quant Anomaly Signals");
   });
 
   it("every listed product's serving agent resolves to a served agent card", () => {
@@ -219,9 +212,7 @@ describe("product naming registry (#2640)", () => {
 describe("A2A publication wire (#2640)", () => {
   it("GET /.well-known/agent-card.json serves the serving agents of listed products", async () => {
     const catalog = buildProductCatalog(PROPOSED_SEEDS);
-    const needed = new Set(
-      listedProducts(catalog).map((p) => p.servingAgent!),
-    );
+    const needed = new Set(listedProducts(catalog).map((p) => p.servingAgent!));
     const res = await handleA2A(
       new Request("https://example.test/.well-known/agent-card.json"),
       {},
@@ -236,10 +227,7 @@ describe("A2A publication wire (#2640)", () => {
   });
 
   it("GET /.well-known/agent.json serves the same cards", async () => {
-    const res = await handleA2A(
-      new Request("https://example.test/.well-known/agent.json"),
-      {},
-    );
+    const res = await handleA2A(new Request("https://example.test/.well-known/agent.json"), {});
     expect(res.status).toBe(200);
     const body = (await res.json()) as { agents: unknown[] };
     expect(body.agents.length).toBeGreaterThan(0);

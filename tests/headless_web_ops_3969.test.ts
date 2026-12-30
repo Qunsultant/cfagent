@@ -19,7 +19,11 @@
  * same capability gate (isPortCapabilityEnabled) as the turn path.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { createBrowserWorkerExecutor, handleBrowserA2A, handleBrowserHttpRequest } from "../src/agents/browserA2aDispatch";
+import {
+  createBrowserWorkerExecutor,
+  handleBrowserA2A,
+  handleBrowserHttpRequest,
+} from "../src/agents/browserA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class BrowserAgent {
   [key: string]: any;
@@ -30,7 +34,11 @@ class BrowserAgent {
     this.handleA2A = (body: unknown) => handleBrowserA2A(env, body);
   }
 }
-import { createSandboxWorkerExecutor, handleSandboxA2A, handleSandboxHttpRequest } from "../src/agents/sandboxA2aDispatch";
+import {
+  createSandboxWorkerExecutor,
+  handleSandboxA2A,
+  handleSandboxHttpRequest,
+} from "../src/agents/sandboxA2aDispatch";
 // #8143: Worker executor adapter (DO class retired).
 class SandboxAgent {
   [key: string]: any;

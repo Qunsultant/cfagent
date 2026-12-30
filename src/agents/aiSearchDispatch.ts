@@ -19,11 +19,7 @@
  * logic locally: importing it would couple this module to the
  * orchestrator's whole module graph for one pure function.
  */
-import {
-  a2aErrorCatalogCode,
-  a2aOutcome,
-  extractA2aOperation,
-} from "@supra/via/a2a-projection";
+import { a2aErrorCatalogCode, a2aOutcome, extractA2aOperation } from "@supra/via/a2a-projection";
 import {
   runAiSearchPaths,
   type AiSearchAgentErrorToken,

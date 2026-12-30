@@ -54,10 +54,7 @@ import {
   liveTradingServices,
   resolveTradingPlatform,
 } from "../src/agents/trading-agent";
-import {
-  TradingPlatformRegistry,
-  type ITradingPlatform,
-} from "../src/trading";
+import { TradingPlatformRegistry, type ITradingPlatform } from "../src/trading";
 import { AGENT_CARDS } from "../src/supra/supravia/core/agentCards";
 import { OPERATION_CATALOG } from "../src/orchestrate";
 import type { Env } from "../src/types";
@@ -141,9 +138,7 @@ describe("TradingAgent surfaces stay in sync (#291 anti-drift)", () => {
     const catalog = OPERATION_CATALOG.find((e) => e.agent === "trading");
     expect(catalog).toBeDefined();
     expect(catalog!.binding).toBe("TRADING_AGENT");
-    const liveOps = liveTradingServices(TRADING_AGENT_CONFIG_BASELINE).map(
-      (s) => s.a2aOperation,
-    );
+    const liveOps = liveTradingServices(TRADING_AGENT_CONFIG_BASELINE).map((s) => s.a2aOperation);
     expect(card!.operations).toEqual(liveOps);
     expect(catalog!.operations).toEqual(liveOps);
   });
@@ -163,7 +158,8 @@ describe("TradingAgent surfaces stay in sync (#291 anti-drift)", () => {
 
 describe("TradingAgent execution path (#291)", () => {
   it("stock screening executes against a fake provider — no broker named", async () => {
-    const result: any = await executeTradingService(env, fakeConfig as any, { userLogin: "alice",
+    const result: any = await executeTradingService(env, fakeConfig as any, {
+      userLogin: "alice",
       serviceId: "stock_screening",
       input: { provider: "fake291", filter: { minPrice: 10 } },
     });
@@ -172,7 +168,8 @@ describe("TradingAgent execution path (#291)", () => {
   });
 
   it("the default provider is used when none is named", async () => {
-    const result: any = await executeTradingService(env, fakeConfig as any, { userLogin: "alice",
+    const result: any = await executeTradingService(env, fakeConfig as any, {
+      userLogin: "alice",
       serviceId: "stock_screening",
       input: {},
     });
@@ -181,7 +178,8 @@ describe("TradingAgent execution path (#291)", () => {
 
   it("a provider that is not enabled is refused before resolution", async () => {
     await expect(
-      executeTradingService(env, TRADING_AGENT_CONFIG_BASELINE, { userLogin: "alice",
+      executeTradingService(env, TRADING_AGENT_CONFIG_BASELINE, {
+        userLogin: "alice",
         serviceId: "stock_screening",
         input: { provider: "fake291" },
       }),
@@ -196,7 +194,8 @@ describe("TradingAgent execution path (#291)", () => {
 
   it("a provider without screening support fails honestly", async () => {
     await expect(
-      executeTradingService(env, fakeConfig as any, { userLogin: "alice",
+      executeTradingService(env, fakeConfig as any, {
+        userLogin: "alice",
         serviceId: "stock_screening",
         input: { provider: "noscreen291" },
       }),
@@ -205,11 +204,11 @@ describe("TradingAgent execution path (#291)", () => {
 
   it("a disabled service is refused on the execution path", async () => {
     await expect(
-      executeTradingService(
-        env,
-        { ...fakeConfig, enabledServices: ["options_screening"] } as any,
-        { userLogin: "alice", serviceId: "stock_screening", input: {} },
-      ),
+      executeTradingService(env, { ...fakeConfig, enabledServices: ["options_screening"] } as any, {
+        userLogin: "alice",
+        serviceId: "stock_screening",
+        input: {},
+      }),
     ).rejects.toThrow(/disabled by configuration/);
   });
 });
@@ -234,19 +233,29 @@ describe("TradingAgent A2A door (#291)", () => {
   });
 
   it("dispatches a structured operation to the service", async () => {
-    const result = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.screen_stocks",
-      provider: "fake291",
-    }, "alice");
+    const result = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.screen_stocks",
+        provider: "fake291",
+      },
+      "alice",
+    );
     expect(result.ok).toBe(true);
     expect(result.service).toBe("stock_screening");
     expect((result.result as any).matchedCount).toBe(1);
   });
 
   it("unknown operations and missing operations return errors, never throw", async () => {
-    const unknown = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.nope",
-    }, "alice");
+    const unknown = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.nope",
+      },
+      "alice",
+    );
     expect(unknown.ok).toBe(false);
     expect(unknown.error).toMatch(/Unknown operation/);
     const empty = await dispatchTradingA2A(env, fakeConfig as any, { hello: 1 }, "alice");
@@ -272,9 +281,7 @@ describe("TradingAgent A2A door (#291)", () => {
 
 describe("TradingAgent A2A outcome + instance unification (#291 A1/A2)", () => {
   it("outcomes always carry a text part next to the data part", async () => {
-    const { tradingA2AOutcome, a2aReplyFromOutcome } = await import(
-      "../src/agents/trading-agent"
-    );
+    const { tradingA2AOutcome, a2aReplyFromOutcome } = await import("../src/agents/trading-agent");
     const ok = tradingA2AOutcome({
       ok: true,
       operation: "trading.screen_stocks",
@@ -318,8 +325,12 @@ describe("TradingAgent A2A outcome + instance unification (#291 A1/A2)", () => {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer test-token-291" },
       body: JSON.stringify({
-        jsonrpc: "2.0", id: "req-1", method: "message/send",
-        params: { message: { parts: [{ kind: "data", data: { operation: "trading.screen_stocks" } }] } },
+        jsonrpc: "2.0",
+        id: "req-1",
+        method: "message/send",
+        params: {
+          message: { parts: [{ kind: "data", data: { operation: "trading.screen_stocks" } }] },
+        },
       }),
     });
     const response = await handleA2A(request, fakeEnv);
@@ -337,31 +348,52 @@ describe("TradingAgent stable error tokens + dispatch logging (#291 A3/A6)", () 
   it("each classified failure carries its stable token on the A2A surface", async () => {
     const missing = await dispatchTradingA2A(env, fakeConfig as any, { hello: 1 }, "alice");
     expect(missing.code).toBe("missing_operation");
-    const unknown = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.nope",
-    }, "alice");
+    const unknown = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.nope",
+      },
+      "alice",
+    );
     expect(unknown.code).toBe("unknown_operation");
-    const notEnabled = await dispatchTradingA2A(env, TRADING_AGENT_CONFIG_BASELINE, {
-      operation: "trading.screen_stocks",
-      provider: "fake291",
-    }, "alice");
+    const notEnabled = await dispatchTradingA2A(
+      env,
+      TRADING_AGENT_CONFIG_BASELINE,
+      {
+        operation: "trading.screen_stocks",
+        provider: "fake291",
+      },
+      "alice",
+    );
     expect(notEnabled.code).toBe("provider_not_enabled");
-    const unsupported = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.screen_stocks",
-      provider: "noscreen291",
-    }, "alice");
+    const unsupported = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.screen_stocks",
+        provider: "noscreen291",
+      },
+      "alice",
+    );
     expect(unsupported.code).toBe("provider_unsupported");
     const disabled = await dispatchTradingA2A(
       env,
       { ...fakeConfig, enabledServices: ["options_screening"] } as any,
       { operation: "trading.screen_stocks", provider: "fake291" },
-    "alice");
+      "alice",
+    );
     expect(disabled.code).toBe("service_disabled");
-    const invalid = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.screen_stocks",
-      provider: "fake291",
-      filter: { minPrice: "not-a-number" },
-    }, "alice");
+    const invalid = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.screen_stocks",
+        provider: "fake291",
+        filter: { minPrice: "not-a-number" },
+      },
+      "alice",
+    );
     expect(invalid.code).toBe("invalid_input");
     // Every dispatch result carries the correlation id.
     for (const r of [missing, unknown, notEnabled, unsupported, disabled, invalid]) {
@@ -372,7 +404,8 @@ describe("TradingAgent stable error tokens + dispatch logging (#291 A3/A6)", () 
 
   it("the execution path throws typed errors with the same tokens", async () => {
     const { TradingServiceError } = await import("../src/agents/trading-agent");
-    const err: any = await executeTradingService(env, fakeConfig as any, { userLogin: "alice",
+    const err: any = await executeTradingService(env, fakeConfig as any, {
+      userLogin: "alice",
       serviceId: "nope",
       input: {},
     }).catch((e) => e);
@@ -398,7 +431,8 @@ describe("TradingAgent stable error tokens + dispatch logging (#291 A3/A6)", () 
         env,
         { ...fakeConfig, enabledServices: [...fakeConfig.enabledServices, "exploding"] } as any,
         { operation: "trading.explode" },
-      "alice");
+        "alice",
+      );
       expect(result.ok).toBe(false);
       expect(result.code).toBe("internal_error");
       expect(result.error).not.toMatch(/hunter2|secret internals/);
@@ -414,7 +448,8 @@ describe("TradingAgent stable error tokens + dispatch logging (#291 A3/A6)", () 
       lines.push(args.map(String).join(" "));
     };
     try {
-      await executeTradingService(env, fakeConfig as any, { userLogin: "alice",
+      await executeTradingService(env, fakeConfig as any, {
+        userLogin: "alice",
         serviceId: "stock_screening",
         input: { provider: "fake291" },
         door: "rpc",
@@ -428,9 +463,17 @@ describe("TradingAgent stable error tokens + dispatch logging (#291 A3/A6)", () 
     // "[TradingAgent] " prefix. Parse the JSON lines and assert on
     // the event's fields.
     const entry = lines
-      .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch {
+          return null;
+        }
+      })
       .filter(Boolean)
-      .find((e) => e.type === "tradingAgent.dispatch" && e.fields?.correlationId === "trace-test-1");
+      .find(
+        (e) => e.type === "tradingAgent.dispatch" && e.fields?.correlationId === "trace-test-1",
+      );
     expect(entry).toBeDefined();
     expect(entry.fields.ok).toBe(true);
     expect(entry.fields.service).toBe("stock_screening");
@@ -505,11 +548,16 @@ describe("TradingAgent options screening service (#291 T2)", () => {
   });
 
   it("gates non-E*TRADE providers with provider_unsupported (pipeline is E*TRADE-backed today)", async () => {
-    const result = await dispatchTradingA2A(env, fakeConfig as any, {
-      operation: "trading.screen_options",
-      provider: "fake291",
-      symbols: ["AAPL"],
-    }, "alice");
+    const result = await dispatchTradingA2A(
+      env,
+      fakeConfig as any,
+      {
+        operation: "trading.screen_options",
+        provider: "fake291",
+        symbols: ["AAPL"],
+      },
+      "alice",
+    );
     expect(result.ok).toBe(false);
     expect(result.code).toBe("provider_unsupported");
   });
@@ -519,22 +567,25 @@ describe("TradingAgent options screening service (#291 T2)", () => {
       env,
       { ...fakeConfig, enabledServices: ["stock_screening"] } as any,
       { operation: "trading.screen_options", provider: "fake291" },
-    "alice");
+      "alice",
+    );
     expect(result.ok).toBe(false);
     expect(result.code).toBe("service_disabled");
   });
 
   it("reaches the unified pipeline for the etrade provider (no gate error)", async () => {
-    TradingPlatformRegistry.register(
-      "etrade",
-      () => ({ platformId: "etrade" }) as any,
-    );
+    TradingPlatformRegistry.register("etrade", () => ({ platformId: "etrade" }) as any);
     try {
       const result = await dispatchTradingA2A(
         env,
-        { enabledProviders: ["etrade"], defaultProvider: "etrade", enabledServices: ["options_screening"] } as any,
+        {
+          enabledProviders: ["etrade"],
+          defaultProvider: "etrade",
+          enabledServices: ["options_screening"],
+        } as any,
         { operation: "trading.screen_options", symbols: ["AAPL"], limit: 5 },
-      "alice");
+        "alice",
+      );
       // The gate passed: the failure mode must NOT be the provider gate.
       // (With an empty test env the pipeline itself answers or fails
       // downstream — either way the service was actually invoked.)
@@ -554,22 +605,30 @@ describe("TradingAgent options screening service (#291 T2)", () => {
 
 describe("TradingAgent stock trading + approval door (#291 T3)", () => {
   const orderCalls: { previews: any[]; executions: any[] } = { previews: [], executions: [] };
-  TradingPlatformRegistry.register("faketrade291" as any, () => ({
-    platformId: "faketrade291",
-    name: "Fake Trade 291",
-    getStatus: async () => ({}),
-    getQuote: async () => ({}),
-    getAccounts: async () => [],
-    getPositions: async () => ({ account: {}, positions: [] }),
-    previewOrder: async (params: any) => {
-      orderCalls.previews.push(params);
-      return { id: "draft-291", ...params, estimatedCost: 100 };
-    },
-    executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
-      orderCalls.executions.push({ orderId, authorizerDid, decision });
-      return { orderId, status: decision === "approved" ? "placed" : "cancelled", authorizerDid };
-    },
-  }) as any);
+  TradingPlatformRegistry.register(
+    "faketrade291" as any,
+    () =>
+      ({
+        platformId: "faketrade291",
+        name: "Fake Trade 291",
+        getStatus: async () => ({}),
+        getQuote: async () => ({}),
+        getAccounts: async () => [],
+        getPositions: async () => ({ account: {}, positions: [] }),
+        previewOrder: async (params: any) => {
+          orderCalls.previews.push(params);
+          return { id: "draft-291", ...params, estimatedCost: 100 };
+        },
+        executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
+          orderCalls.executions.push({ orderId, authorizerDid, decision });
+          return {
+            orderId,
+            status: decision === "approved" ? "placed" : "cancelled",
+            authorizerDid,
+          };
+        },
+      }) as any,
+  );
   const tradeConfig = {
     enabledProviders: ["faketrade291"],
     defaultProvider: "faketrade291",
@@ -581,15 +640,20 @@ describe("TradingAgent stock trading + approval door (#291 T3)", () => {
     orderCalls.executions.length = 0;
     const svc = TRADING_SERVICE_REGISTRY.find((s) => s.id === "stock_trading");
     expect(svc!.access).toBe("action");
-    const result: any = await dispatchTradingA2A(env, tradeConfig as any, {
-      operation: "trading.trade_stock",
-      provider: "faketrade291",
-      symbol: "aapl",
-      action: "BUY",
-      quantity: 3,
-      orderType: "LIMIT",
-      limitPrice: 150,
-    }, "alice");
+    const result: any = await dispatchTradingA2A(
+      env,
+      tradeConfig as any,
+      {
+        operation: "trading.trade_stock",
+        provider: "faketrade291",
+        symbol: "aapl",
+        action: "BUY",
+        quantity: 3,
+        orderType: "LIMIT",
+        limitPrice: 150,
+      },
+      "alice",
+    );
     expect(result.ok).toBe(true);
     expect(result.result.status).toBe("pending_approval");
     expect(result.result.proposal.id).toBe("draft-291");
@@ -601,8 +665,16 @@ describe("TradingAgent stock trading + approval door (#291 T3)", () => {
 
   it("the approval door executes with an explicit authorizer, and refuses without one", async () => {
     const { executeApprovedOrder } = await import("../src/agents/trading-agent");
-    const agentEnv = { ...env, AGENT_DB: new MockD1Database(), TRADING_AGENT_PROVIDERS: "faketrade291", TRADING_AGENT_DEFAULT_PROVIDER: "faketrade291" } as Env;
-    const agent = { executeApprovedOrder: (input: any) => executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }) };
+    const agentEnv = {
+      ...env,
+      AGENT_DB: new MockD1Database(),
+      TRADING_AGENT_PROVIDERS: "faketrade291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "faketrade291",
+    } as Env;
+    const agent = {
+      executeApprovedOrder: (input: any) =>
+        executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }),
+    };
     orderCalls.executions.length = 0;
 
     const placed: any = await agent.executeApprovedOrder({
@@ -617,7 +689,11 @@ describe("TradingAgent stock trading + approval door (#291 T3)", () => {
     ]);
 
     const anon: any = await agent
-      .executeApprovedOrder({ provider: "faketrade291", orderId: "draft-291", decision: "approved" })
+      .executeApprovedOrder({
+        provider: "faketrade291",
+        orderId: "draft-291",
+        decision: "approved",
+      })
       .catch((e: any) => e);
     expect(anon.code).toBe("invalid_input");
     expect(orderCalls.executions).toHaveLength(1);
@@ -642,22 +718,30 @@ describe("TradingAgent stock trading + approval door (#291 T3)", () => {
 
 describe("TradingAgent options trading service (#291 T4)", () => {
   const orderCalls: { previews: any[]; executions: any[] } = { previews: [], executions: [] };
-  TradingPlatformRegistry.register("fakeopt291" as any, () => ({
-    platformId: "fakeopt291",
-    name: "Fake Options 291",
-    getStatus: async () => ({}),
-    getQuote: async () => ({}),
-    getAccounts: async () => [],
-    getPositions: async () => ({ account: {}, positions: [] }),
-    previewOrder: async (params: any) => {
-      orderCalls.previews.push(params);
-      return { id: "opt-draft-291", ...params, estimatedCost: 250 };
-    },
-    executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
-      orderCalls.executions.push({ orderId, authorizerDid, decision });
-      return { orderId, status: decision === "approved" ? "placed" : "cancelled", authorizerDid };
-    },
-  }) as any);
+  TradingPlatformRegistry.register(
+    "fakeopt291" as any,
+    () =>
+      ({
+        platformId: "fakeopt291",
+        name: "Fake Options 291",
+        getStatus: async () => ({}),
+        getQuote: async () => ({}),
+        getAccounts: async () => [],
+        getPositions: async () => ({ account: {}, positions: [] }),
+        previewOrder: async (params: any) => {
+          orderCalls.previews.push(params);
+          return { id: "opt-draft-291", ...params, estimatedCost: 250 };
+        },
+        executeOrder: async (orderId: string, authorizerDid: string, decision: string) => {
+          orderCalls.executions.push({ orderId, authorizerDid, decision });
+          return {
+            orderId,
+            status: decision === "approved" ? "placed" : "cancelled",
+            authorizerDid,
+          };
+        },
+      }) as any,
+  );
   const optConfig = {
     enabledProviders: ["fakeopt291"],
     defaultProvider: "fakeopt291",
@@ -672,8 +756,24 @@ describe("TradingAgent options trading service (#291 T4)", () => {
     orderType: "LIMIT",
     strategyNetDebit: 2.5,
     optionLegs: [
-      { underlyingSymbol: "AAPL", securityType: "OPTN", side: "BUY", quantity: 1, optionType: "CALL", strike: 150, expirationDate: "2027-01-15" },
-      { underlyingSymbol: "AAPL", securityType: "OPTN", side: "SELL", quantity: 1, optionType: "CALL", strike: 160, expirationDate: "2027-01-15" },
+      {
+        underlyingSymbol: "AAPL",
+        securityType: "OPTN",
+        side: "BUY",
+        quantity: 1,
+        optionType: "CALL",
+        strike: 150,
+        expirationDate: "2027-01-15",
+      },
+      {
+        underlyingSymbol: "AAPL",
+        securityType: "OPTN",
+        side: "SELL",
+        quantity: 1,
+        optionType: "CALL",
+        strike: 160,
+        expirationDate: "2027-01-15",
+      },
     ],
   };
 
@@ -703,8 +803,16 @@ describe("TradingAgent options trading service (#291 T4)", () => {
 
   it("the shared approval door places the options draft by id", async () => {
     const { executeApprovedOrder } = await import("../src/agents/trading-agent");
-    const agentEnv = { ...env, AGENT_DB: new MockD1Database(), TRADING_AGENT_PROVIDERS: "fakeopt291", TRADING_AGENT_DEFAULT_PROVIDER: "fakeopt291" } as Env;
-    const agent = { executeApprovedOrder: (input: any) => executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }) };
+    const agentEnv = {
+      ...env,
+      AGENT_DB: new MockD1Database(),
+      TRADING_AGENT_PROVIDERS: "fakeopt291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "fakeopt291",
+    } as Env;
+    const agent = {
+      executeApprovedOrder: (input: any) =>
+        executeApprovedOrder(agentEnv, { userLogin: "alice", ...input }),
+    };
     const placed: any = await agent.executeApprovedOrder({
       provider: "fakeopt291",
       orderId: "opt-draft-291",
@@ -722,22 +830,35 @@ describe("TradingAgent options trading service (#291 T4)", () => {
 
 describe("TradingAgent read surface (#291 T5a)", () => {
   const factoryLogins: string[] = [];
-  TradingPlatformRegistry.register("fakeread291" as any, (_env: any, _orm: any, userLogin?: string) => {
-    factoryLogins.push(userLogin ?? "");
-    return {
-      platformId: "fakeread291",
-      name: "Fake Read 291",
-      getStatus: async () => ({ connected: true, marker: "status" }),
-      getQuote: async (symbol: string) => ({ symbol, lastPrice: 42 }),
-      getAccounts: async () => [{ accountIdKey: "acc-1" }],
-      getPositions: async (accountKey?: string) => ({ account: { accountIdKey: accountKey ?? "acc-1" }, positions: [{ symbol: "AAPL" }] }),
-      getOptionChains: async (params: any) => ({ symbol: params.symbol, underlyingPrice: 150, marker: "chain" }),
-      getOptionExpireDates: async (symbol: string) => [{ year: 2027, month: 1, day: 15, symbol }],
-      getQuoteDetailed: async (symbol: string) => ({ quote: { symbol, lastPrice: 150 }, error: null }),
-      previewOrder: async () => ({}),
-      executeOrder: async () => ({}),
-    };
-  }) as any;
+  TradingPlatformRegistry.register(
+    "fakeread291" as any,
+    (_env: any, _orm: any, userLogin?: string) => {
+      factoryLogins.push(userLogin ?? "");
+      return {
+        platformId: "fakeread291",
+        name: "Fake Read 291",
+        getStatus: async () => ({ connected: true, marker: "status" }),
+        getQuote: async (symbol: string) => ({ symbol, lastPrice: 42 }),
+        getAccounts: async () => [{ accountIdKey: "acc-1" }],
+        getPositions: async (accountKey?: string) => ({
+          account: { accountIdKey: accountKey ?? "acc-1" },
+          positions: [{ symbol: "AAPL" }],
+        }),
+        getOptionChains: async (params: any) => ({
+          symbol: params.symbol,
+          underlyingPrice: 150,
+          marker: "chain",
+        }),
+        getOptionExpireDates: async (symbol: string) => [{ year: 2027, month: 1, day: 15, symbol }],
+        getQuoteDetailed: async (symbol: string) => ({
+          quote: { symbol, lastPrice: 150 },
+          error: null,
+        }),
+        previewOrder: async () => ({}),
+        executeOrder: async () => ({}),
+      };
+    },
+  ) as any;
   const readConfig = {
     enabledProviders: ["fakeread291"],
     defaultProvider: "fakeread291",
@@ -747,7 +868,11 @@ describe("TradingAgent read surface (#291 T5a)", () => {
   async function agentNamed(name: string): Promise<any> {
     const m = await import("../src/agents/trading-agent");
     const login = name.startsWith("trading:") ? name.slice(8) : "svc-trader";
-    const readEnv = { ...env, TRADING_AGENT_PROVIDERS: "fakeread291", TRADING_AGENT_DEFAULT_PROVIDER: "fakeread291" } as Env;
+    const readEnv = {
+      ...env,
+      TRADING_AGENT_PROVIDERS: "fakeread291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "fakeread291",
+    } as Env;
     return {
       getStatus: () => m.getTradingStatus(readEnv, login),
       getQuote: (sym: string) => m.getTradingQuote(readEnv, login, sym),
@@ -781,8 +906,11 @@ describe("TradingAgent read surface (#291 T5a)", () => {
   });
 
   it("tradingAgentUserLogin inverts tradingAgentName", async () => {
-    const { tradingAgentUserLogin, tradingAgentName } = await import("../archive/src/agents/tradingAgentName.deprecated");
-    expect(tradingAgentUserLogin(tradingAgentName("svc-trader", "svc-trader"), "svc-trader")).toBe("svc-trader");
+    const { tradingAgentUserLogin, tradingAgentName } =
+      await import("../archive/src/agents/tradingAgentName.deprecated");
+    expect(tradingAgentUserLogin(tradingAgentName("svc-trader", "svc-trader"), "svc-trader")).toBe(
+      "svc-trader",
+    );
     expect(tradingAgentUserLogin(tradingAgentName("bob", "svc-trader"), "svc-trader")).toBe("bob");
     expect(tradingAgentUserLogin("trading", "svc-trader")).toBe("svc-trader");
     // No service identity configured: the bare name encodes no login.
@@ -801,8 +929,14 @@ describe("TradingAgent read surface (#291 T5a)", () => {
     ]);
     // fake291 (the screening fake) has no options data plane.
     const { getTradingOptionChains } = await import("../src/agents/trading-agent");
-    const plainEnv = { ...env, TRADING_AGENT_PROVIDERS: "fake291", TRADING_AGENT_DEFAULT_PROVIDER: "fake291" } as Env;
-    const err: any = await getTradingOptionChains(plainEnv, "svc-trader", { symbol: "AAPL" }).catch((e: any) => e);
+    const plainEnv = {
+      ...env,
+      TRADING_AGENT_PROVIDERS: "fake291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "fake291",
+    } as Env;
+    const err: any = await getTradingOptionChains(plainEnv, "svc-trader", { symbol: "AAPL" }).catch(
+      (e: any) => e,
+    );
     expect(err.code).toBe("provider_unsupported");
   });
 
@@ -813,8 +947,14 @@ describe("TradingAgent read surface (#291 T5a)", () => {
       error: null,
     });
     const { getTradingQuoteDetailed } = await import("../src/agents/trading-agent");
-    const plainEnv = { ...env, TRADING_AGENT_PROVIDERS: "fake291", TRADING_AGENT_DEFAULT_PROVIDER: "fake291" } as Env;
-    const err: any = await getTradingQuoteDetailed(plainEnv, "svc-trader", "AAPL").catch((e: any) => e);
+    const plainEnv = {
+      ...env,
+      TRADING_AGENT_PROVIDERS: "fake291",
+      TRADING_AGENT_DEFAULT_PROVIDER: "fake291",
+    } as Env;
+    const err: any = await getTradingQuoteDetailed(plainEnv, "svc-trader", "AAPL").catch(
+      (e: any) => e,
+    );
     expect(err.code).toBe("provider_unsupported");
   });
 });
@@ -825,6 +965,8 @@ describe("Trading Worker executor surface (#8470 DO exit)", () => {
     expect((m as any).TradingAgent).toBeUndefined();
     expect(m.tradingSystemPrompt(env)).toContain("provider-neutral trading competency");
     expect(Object.keys(m.buildTradingToolsForUser(env, "alice")).length).toBeGreaterThan(0);
-    await expect(m.executeTradingServiceForUser(env, "", { serviceId: "stock_screening" })).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(
+      m.executeTradingServiceForUser(env, "", { serviceId: "stock_screening" }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
   });
 });

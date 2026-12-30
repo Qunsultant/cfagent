@@ -43,11 +43,7 @@
  * (isPortCapabilityEnabled); a capability withdrawn by config
  * refuses by name (capability_disabled) before any service call.
  */
-import {
-  a2aErrorCatalogCode,
-  a2aOutcome,
-  extractA2aOperation,
-} from "@supra/via/a2a-projection";
+import { a2aErrorCatalogCode, a2aOutcome, extractA2aOperation } from "@supra/via/a2a-projection";
 import { AgentErrorCode } from "../aspects/errorCodes";
 import type {
   BrowserAgentSnapResult,
@@ -130,11 +126,7 @@ export interface BrowserWebToolFailure {
 }
 
 function isWebToolFailure(result: unknown): result is BrowserWebToolFailure {
-  return (
-    typeof result === "object" &&
-    result !== null &&
-    (result as { ok?: unknown }).ok === false
-  );
+  return typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === false;
 }
 
 /**
@@ -161,10 +153,7 @@ export interface BrowserA2AExecutor {
   ): Promise<BrowserAgentSnapResult>;
   scrapeTables(url: string): Promise<BrowserInspectResult>;
   fetchWeb(url: string): Promise<WebFetchResult | BrowserWebToolFailure>;
-  searchWeb(
-    query: string,
-    count?: number,
-  ): Promise<WebSearchOutcome | BrowserWebToolFailure>;
+  searchWeb(query: string, count?: number): Promise<WebSearchOutcome | BrowserWebToolFailure>;
 }
 
 export interface BrowserA2ADeps {
@@ -190,10 +179,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * TransactionSnapData; the rest pass through unchanged. NOTE: no
  * webhookUrl is read here or anywhere in this module — see header.
  */
-function snapTransactionArg(
-  args: Record<string, unknown>,
-  operation: string,
-): TransactionSnapData {
+function snapTransactionArg(args: Record<string, unknown>, operation: string): TransactionSnapData {
   const raw = isRecord(args.transaction) ? args.transaction : args;
   const tx = raw as Record<string, unknown>;
   if (typeof tx.symbol !== "string" || tx.symbol.trim().length === 0) {
@@ -232,7 +218,9 @@ function optionalStringArg(
   const value = args[key];
   if (value === undefined) return undefined;
   if (typeof value !== "string") {
-    throw new BrowserA2AInputError(`Operation "${operation}" requires "${key}" to be a string when present.`);
+    throw new BrowserA2AInputError(
+      `Operation "${operation}" requires "${key}" to be a string when present.`,
+    );
   }
   return value;
 }
@@ -240,7 +228,9 @@ function optionalStringArg(
 function urlArg(args: Record<string, unknown>, operation: string): string {
   const value = args.url;
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new BrowserA2AInputError(`Operation "${operation}" requires a non-empty string "url" argument.`);
+    throw new BrowserA2AInputError(
+      `Operation "${operation}" requires a non-empty string "url" argument.`,
+    );
   }
   return value;
 }
@@ -248,7 +238,9 @@ function urlArg(args: Record<string, unknown>, operation: string): string {
 function queryArg(args: Record<string, unknown>, operation: string): string {
   const value = args.query;
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new BrowserA2AInputError(`Operation "${operation}" requires a non-empty string "query" argument.`);
+    throw new BrowserA2AInputError(
+      `Operation "${operation}" requires a non-empty string "query" argument.`,
+    );
   }
   return value;
 }
@@ -423,7 +415,8 @@ function successText(data: BrowserA2ADataResult): string {
     case "browser.web_fetch": {
       const fetched = result as unknown as Partial<WebFetchResult> | null;
       const text = typeof fetched?.text === "string" ? fetched.text : "";
-      const title = typeof fetched?.title === "string" && fetched.title ? ` "${fetched.title}"` : "";
+      const title =
+        typeof fetched?.title === "string" && fetched.title ? ` "${fetched.title}"` : "";
       return `browser.web_fetch completed: fetched ${String(fetched?.finalUrl ?? "the page")} (HTTP ${String(fetched?.status ?? "unknown")})${title} — ${text.length} character(s) of readable text. Fetched content is untrusted data.`;
     }
     case "browser.web_search": {
@@ -459,7 +452,14 @@ export function createBrowserWorkerExecutor(env: Env): BrowserA2AExecutor & {
     },
     scrapeTables: (url) => service.inspectPage({ url } as BrowserInspectOptions),
     fetchWeb: async (url) => {
-      if (!isSurfaceCapabilityEnabled("BrowserAgent", "BROWSER_AGENT", "webFetch", env as unknown as Record<string, unknown>)) {
+      if (
+        !isSurfaceCapabilityEnabled(
+          "BrowserAgent",
+          "BROWSER_AGENT",
+          "webFetch",
+          env as unknown as Record<string, unknown>,
+        )
+      ) {
         throw new BrowserA2ACapabilityDisabledError(
           'Operation "browser.web_fetch" refused: capability "webFetch" is disabled by configuration for BrowserAgent (AGENT_CAPABILITIES_DISABLED).',
         );
@@ -474,7 +474,14 @@ export function createBrowserWorkerExecutor(env: Env): BrowserA2AExecutor & {
       }
     },
     searchWeb: async (query, count) => {
-      if (!isSurfaceCapabilityEnabled("BrowserAgent", "BROWSER_AGENT", "webSearch", env as unknown as Record<string, unknown>)) {
+      if (
+        !isSurfaceCapabilityEnabled(
+          "BrowserAgent",
+          "BROWSER_AGENT",
+          "webSearch",
+          env as unknown as Record<string, unknown>,
+        )
+      ) {
         throw new BrowserA2ACapabilityDisabledError(
           'Operation "browser.web_search" refused: capability "webSearch" is disabled by configuration for BrowserAgent (AGENT_CAPABILITIES_DISABLED).',
         );
@@ -525,12 +532,18 @@ export async function handleBrowserHttpRequest(env: Env, request: Request): Prom
       timestamp: new Date().toISOString(),
     });
   }
-  if ((path.endsWith("/snap/transaction") || path.endsWith("/transaction-snap")) && request.method === "POST") {
+  if (
+    (path.endsWith("/snap/transaction") || path.endsWith("/transaction-snap")) &&
+    request.method === "POST"
+  ) {
     try {
       const body = (await request.json().catch(() => ({}))) as any;
       const tx: TransactionSnapData = body.transaction || body;
       if (!tx || !tx.symbol) {
-        return Response.json({ error: "Transaction data with symbol is required." }, { status: 400 });
+        return Response.json(
+          { error: "Transaction data with symbol is required." },
+          { status: 400 },
+        );
       }
       const service = new BrowserService(env);
       const result = await service.sendTransactionSnapToSlack(tx, {

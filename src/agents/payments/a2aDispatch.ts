@@ -38,11 +38,7 @@
  * class injects its bound methods and the dispatch fails honestly
  * when no executor is configured.
  */
-import {
-  a2aErrorCatalogCode,
-  a2aOutcome,
-  extractA2aOperation,
-} from "@supra/via/a2a-projection";
+import { a2aErrorCatalogCode, a2aOutcome, extractA2aOperation } from "@supra/via/a2a-projection";
 import { AgentErrorCode } from "../../aspects/errorCodes";
 import type { PaymentRecord } from "../../payments/ledger";
 import type { Env } from "../../types";

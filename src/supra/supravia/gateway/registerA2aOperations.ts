@@ -37,18 +37,12 @@
  * their operation list remains the authored source the card pin
  * checks. No parallel definition shape is introduced.
  */
-import {
-  AGENT_ERROR_CATALOG,
-  AgentErrorCode,
-} from "../../../aspects/errorCodes";
+import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../../../aspects/errorCodes";
 import type { AnyOperationDeclaration } from "./defineOperation";
 
 /** Local A2A error tokens every family shares. */
 export type A2aErrorToken =
-  | "missing_operation"
-  | "unknown_operation"
-  | "invalid_input"
-  | "internal_error";
+  "missing_operation" | "unknown_operation" | "invalid_input" | "internal_error";
 
 /**
  * Map a local error token onto its AGENT_ERROR_CATALOG token.
@@ -191,8 +185,7 @@ export async function dispatchA2aOperations<C>(
   }
   const { operation, args } = extracted;
   const definition = definitions.find(
-    (candidate) =>
-      candidate.a2a?.agent === agent && candidate.a2a.operation === operation,
+    (candidate) => candidate.a2a?.agent === agent && candidate.a2a.operation === operation,
   );
   if (!definition) {
     return {
@@ -212,15 +205,8 @@ export async function dispatchA2aOperations<C>(
         `Operation "${operation}" requires valid input${issue ? `: ${issue.path.join(".")} ${issue.message}` : ""}.`,
       );
     }
-    const result = (await definition.handler(
-      parsed.data as never,
-      context as never,
-    )) as unknown;
-    if (
-      result &&
-      typeof result === "object" &&
-      (result as { ok?: unknown }).ok === false
-    ) {
+    const result = (await definition.handler(parsed.data as never, context as never)) as unknown;
+    if (result && typeof result === "object" && (result as { ok?: unknown }).ok === false) {
       const failure = result as {
         code?: string;
         errorToken?: AgentErrorCode;
