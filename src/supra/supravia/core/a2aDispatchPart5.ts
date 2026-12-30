@@ -1,6 +1,7 @@
 /** One-home extraction #7614: a2aDispatch -> src/supra/supravia/core/a2aDispatch (Facade/Adapter/Strategy seams preserved, deps injected). */
 import { A2ADataResult } from "./a2aDispatchPart1";
 import { A2AOutcome } from "./a2aDispatchPart4";
+import { a2aOutcome as projectionOutcome } from "../gateway/registerA2aOperations";
 export function successText(data: A2ADataResult): string {
   const result = (data.result ?? {}) as Record<string, unknown>;
   switch (data.operation) {
@@ -37,13 +38,7 @@ export function successText(data: A2ADataResult): string {
   }
 }
 
-/** Wrap a dispatch result in the collected { text, data } outcome. */
+/** Wrap a dispatch result via the gateway A2A projection (#9100). */
 export function a2aOutcome(data: A2ADataResult): A2AOutcome {
-  if (!data.ok) {
-    return {
-      text: `${data.operation ?? "orchestrator operation"} failed: ${data.error ?? "unknown error"}`,
-      data,
-    };
-  }
-  return { text: successText(data), data };
+  return projectionOutcome(data, "orchestrator operation", successText);
 }

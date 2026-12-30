@@ -1,4 +1,5 @@
 /**
+ * Moved flat -> mirrored generated suite (#9100, check (r)); titles/assertions preserved, manual census -1.
  * Issue #1763 (parent #1717, scan row F-25) — A2A invocation auth
  * VERIFIED FROM THE ENTRYPOINT.
  *
@@ -40,7 +41,7 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import worker from "../src/server";
+import worker from "../../../../src/server";
 
 function makeEnv(extra: Record<string, unknown> = {}) {
   const calls: unknown[] = [];

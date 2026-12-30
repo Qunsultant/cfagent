@@ -1,4 +1,5 @@
 /**
+ * Moved flat -> mirrored generated suite (#9100, check (r)); titles/assertions preserved, manual census -1.
  * Issue #2223 (AiSearchAgent slice) — AiSearchAgent: two-path
  * search runner + A2A dispatch.
  *
@@ -42,15 +43,15 @@ import {
   type AiSearchAgentDeps,
   type AiSearchAgentResultItem,
   type AiSearchAgentSearchResult,
-} from "../src/agents/aiSearchPaths";
+} from "../../../../src/agents/aiSearchPaths";
 import {
   AISEARCH_A2A_OPERATIONS,
   dispatchAiSearchA2A,
   aiSearchA2AOutcome,
-} from "../src/agents/aiSearchDispatch";
-import { getAgentCard } from "../src/a2a/agent-cards";
-import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
-import { RemoteMcpClient } from "../src/mcps/client/mcpClient";
+} from "../../../../src/agents/aiSearchDispatch";
+import { getAgentCard } from "../../../../src/supra/supravia/core/agentCards";
+import { resolveA2AAgent, resolveA2AInstanceName } from "../../../../src/a2a/resolution";
+import { RemoteMcpClient } from "../../../../src/mcps/client/mcpClient";
 
 type EnvLike = Parameters<typeof runAiSearchPaths>[0];
 

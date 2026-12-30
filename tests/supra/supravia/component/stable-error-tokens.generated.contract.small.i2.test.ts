@@ -1,4 +1,5 @@
 /**
+ * Moved flat -> mirrored generated suite (#9100, check (r)); titles/assertions preserved, manual census -1.
  * Issue #1763 (parent #1717, scan row F-60) — stable error tokens in
  * A2ADataResult from the EXISTING AGENT_ERROR_CATALOG
  * (src/aspects/errorCodes.ts). Consumers judge failures by token, not
@@ -27,8 +28,8 @@ vi.mock("agents", () => {
 import {
   dispatchTradingA2A,
   tradingErrorCatalogCode,
-} from "../src/agents/trading-agent";
-import { AGENT_ERROR_CATALOG } from "../src/aspects/errorCodes";
+} from "../../../../src/agents/trading-agent";
+import { AGENT_ERROR_CATALOG } from "../../../../src/aspects/errorCodes";
 
 const fakeConfig: any = { enabledServices: ["stock_screening"] };
 const fakeEnv: any = {};
