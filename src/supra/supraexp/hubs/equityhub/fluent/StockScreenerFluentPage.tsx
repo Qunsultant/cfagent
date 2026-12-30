@@ -361,23 +361,37 @@ export function StockScreenerV2FluentSurface() {
     let live = true;
     const timer = setTimeout(() => {
       if (live)
-        setOpenApiError("[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.");
+        setOpenApiError(
+          "[FAILURE_OPENAPI_TIMEOUT] Generated form schema request timed out after 10s.",
+        );
     }, 10000);
     fetch("/api/v2/openapi.json")
       .then(async (r) => {
         clearTimeout(timer);
         if (!live) return;
         if (r.ok) setOpenApiDocument(await r.json().catch(() => null));
-        else setOpenApiError(`[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`);
+        else
+          setOpenApiError(
+            `[FAILURE_OPENAPI_HTTP_${r.status}] Generated form schema request failed with HTTP ${r.status}.`,
+          );
       })
       .catch((cause) => {
         clearTimeout(timer);
-        if (live) setOpenApiError(`[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`);
+        if (live)
+          setOpenApiError(
+            `[FAILURE_OPENAPI_NETWORK] Generated form schema request did not complete — ${cause instanceof Error ? cause.message : String(cause)}`,
+          );
       });
     apiScreenerPresetsList()
       .then((out: any) => {
         const body = out.data ?? {};
-        const list = Array.isArray(body?.result) ? body.result : Array.isArray(body?.presets) ? body.presets : Array.isArray(body) ? body : [];
+        const list = Array.isArray(body?.result)
+          ? body.result
+          : Array.isArray(body?.presets)
+            ? body.presets
+            : Array.isArray(body)
+              ? body
+              : [];
         if (live) setPresetRows(list);
       })
       .catch(() => {});
@@ -446,7 +460,9 @@ export function StockScreenerV2FluentSurface() {
               >,
               research: rows,
               presets: presetRows,
-              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<Record<string, unknown>>,
+              "opportunity-hunt": (fullResult?.opportunities ?? []) as unknown as Array<
+                Record<string, unknown>
+              >,
               patterns: [],
             }}
             unpublishedFallback={
@@ -459,12 +475,12 @@ export function StockScreenerV2FluentSurface() {
                   onSubmit={run}
                   disabled={running}
                 />
+              ) : openApiError ? (
+                <MessageBar intent="error">
+                  <MessageBarBody>{openApiError}</MessageBarBody>
+                </MessageBar>
               ) : (
-                openApiError ? (
-                  <MessageBar intent="error"><MessageBarBody>{openApiError}</MessageBarBody></MessageBar>
-                ) : (
-                  <Spinner label="Loading generated run form…" />
-                )
+                <Spinner label="Loading generated run form…" />
               )
             }
           />

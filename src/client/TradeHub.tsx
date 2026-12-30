@@ -6,11 +6,35 @@ import type { GeneratedPlatformPaths } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "@supra/exp";
 import { getDisplayUserDid } from "../agents/did";
 import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
-import { Card, Badge, CardHeader, TextInput, Button, EmptyState, Select, Spinner, Table, Modal, Notice, PageShell, PageSection, FieldShell, Flex, Grid, Stack, useToast } from "./components/ui";
+import {
+  Card,
+  Badge,
+  CardHeader,
+  TextInput,
+  Button,
+  EmptyState,
+  Select,
+  Spinner,
+  Table,
+  Modal,
+  Notice,
+  PageShell,
+  PageSection,
+  FieldShell,
+  Flex,
+  Grid,
+  Stack,
+  useToast,
+} from "./components/ui";
 import { PageChromeContext } from "./components/ui/PageShell";
 import { getRoute } from "./routes";
 import { parseTabFromSearch, subscribeToRouteChanges } from "./router";
-import { readTenantProvidersState, useTenantProviders, labelForBroker, currentBrokerLabel } from "./tenantProviders";
+import {
+  readTenantProvidersState,
+  useTenantProviders,
+  labelForBroker,
+  currentBrokerLabel,
+} from "./tenantProviders";
 import {
   ETradeQuote,
   ScreenedStockItem,
@@ -36,10 +60,7 @@ import {
   type VoiceBackend,
   type VoiceCaptureHandle,
 } from "./voiceBackend";
-import {
-  fetchVoiceSurfaceBackend,
-  TRADING_DESK_VOICE_SURFACE,
-} from "./copilotChannelsApi";
+import { fetchVoiceSurfaceBackend, TRADING_DESK_VOICE_SURFACE } from "./copilotChannelsApi";
 import { brokerModeBadge, brokerPresentation } from "../trading/client";
 import {
   accountsFromPayload,
@@ -157,7 +178,11 @@ const NLQ_ROW_RENDER_LIMIT = 500;
 
 function formatNlqColumn(key: string): string {
   const spaced = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ");
-  return spaced.replace(/\bOi\b/g, "OI").replace(/\bIv\b/g, "IV").replace(/\bDte\b/g, "DTE").toUpperCase();
+  return spaced
+    .replace(/\bOi\b/g, "OI")
+    .replace(/\bIv\b/g, "IV")
+    .replace(/\bDte\b/g, "DTE")
+    .toUpperCase();
 }
 
 /**
@@ -225,7 +250,8 @@ export function TradeHub({
   onSendPrompt,
   activeSubTab,
   onSelectSubTab,
-  onBrokerPropsChange, onUnreadAlertsChange,
+  onBrokerPropsChange,
+  onUnreadAlertsChange,
   pendingOrderContext,
   onConsumePendingOrderContext,
 }: TradeHubProps) {
@@ -250,7 +276,13 @@ export function TradeHub({
   // the shell title/scope follow the active subtab via the route table.
   // iv-history is an inner hub tab with no route entry.
   const shellRoute = getRoute(effectiveSubTab);
-  const shellTitle = shellRoute?.crumb ?? (effectiveSubTab === "iv-history" ? "IV History" : effectiveSubTab === "ooda" ? "OODA Research" : "");
+  const shellTitle =
+    shellRoute?.crumb ??
+    (effectiveSubTab === "iv-history"
+      ? "IV History"
+      : effectiveSubTab === "ooda"
+        ? "OODA Research"
+        : "");
   const shellScopeNote = shellRoute?.description;
 
   const handleNavigateSubTab = (newSubTab: TradingSubTab) => {
@@ -347,16 +379,16 @@ export function TradeHub({
         symbol: "NVDA",
         description: "NVIDIA Corporation - Common Stock",
         quantity: 50,
-        pricePaid: 124.50,
-        costBasis: 6225.00,
+        pricePaid: 124.5,
+        costBasis: 6225.0,
         currentPrice: 138.25,
         marketPrice: 138.25,
-        marketValue: 6912.50,
-        totalGain: 687.50,
-        unrealizedGainLoss: 687.50,
+        marketValue: 6912.5,
+        totalGain: 687.5,
+        unrealizedGainLoss: 687.5,
         totalGainPercent: 11.04,
         unrealizedGainLossPercent: 11.04,
-        daysGain: 84.50,
+        daysGain: 84.5,
         daysGainPercent: 1.24,
         positionType: "LONG",
         securityType: "EQ",
@@ -365,16 +397,16 @@ export function TradeHub({
         symbol: "AAPL",
         description: "Apple Inc. - Common Stock",
         quantity: 40,
-        pricePaid: 215.00,
-        costBasis: 8600.00,
-        currentPrice: 231.40,
-        marketPrice: 231.40,
-        marketValue: 9256.00,
-        totalGain: 656.00,
-        unrealizedGainLoss: 656.00,
+        pricePaid: 215.0,
+        costBasis: 8600.0,
+        currentPrice: 231.4,
+        marketPrice: 231.4,
+        marketValue: 9256.0,
+        totalGain: 656.0,
+        unrealizedGainLoss: 656.0,
         totalGainPercent: 7.63,
         unrealizedGainLossPercent: 7.63,
-        daysGain: -22.80,
+        daysGain: -22.8,
         daysGainPercent: -0.25,
         positionType: "LONG",
         securityType: "EQ",
@@ -383,8 +415,8 @@ export function TradeHub({
         symbol: "MSFT",
         description: "Microsoft Corporation - Common Stock",
         quantity: 25,
-        pricePaid: 410.00,
-        costBasis: 10250.00,
+        pricePaid: 410.0,
+        costBasis: 10250.0,
         currentPrice: 428.15,
         marketPrice: 428.15,
         marketValue: 10703.75,
@@ -401,17 +433,17 @@ export function TradeHub({
         symbol: "SPY",
         description: "SPDR S&P 500 ETF Trust",
         quantity: 30,
-        pricePaid: 560.00,
-        costBasis: 16800.00,
-        currentPrice: 582.60,
-        marketPrice: 582.60,
-        marketValue: 17478.00,
-        totalGain: 678.00,
-        unrealizedGainLoss: 678.00,
+        pricePaid: 560.0,
+        costBasis: 16800.0,
+        currentPrice: 582.6,
+        marketPrice: 582.6,
+        marketValue: 17478.0,
+        totalGain: 678.0,
+        unrealizedGainLoss: 678.0,
         totalGainPercent: 4.04,
         unrealizedGainLossPercent: 4.04,
-        daysGain: 52.20,
-        daysGainPercent: 0.30,
+        daysGain: 52.2,
+        daysGainPercent: 0.3,
         positionType: "LONG",
         securityType: "EQ",
       },
@@ -425,7 +457,7 @@ export function TradeHub({
       accountType: "MARGIN",
       netAccountValue: 69350.25,
       totalAccountValue: 69350.25,
-      cashAvailableForInvestment: 25000.00,
+      cashAvailableForInvestment: 25000.0,
       dayTraderStatus: false,
     });
   };
@@ -444,7 +476,9 @@ export function TradeHub({
 
   // Order Ticket state
   const [orderSymbol, setOrderSymbol] = useState("");
-  const [orderAction, setOrderAction] = useState<"BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT">("BUY");
+  const [orderAction, setOrderAction] = useState<"BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT">(
+    "BUY",
+  );
   const [orderType, setOrderType] = useState<"MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT">("LIMIT");
   // Issue #4573: time-in-force is part of the ticket and the preview body.
   // Which values are offerable comes from config/order-capabilities.json.
@@ -456,7 +490,9 @@ export function TradeHub({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [activeDraft, setActiveDraft] = useState<ETradeOrderDraft | null>(null);
   const [executingDraft, setExecutingDraft] = useState(false);
-  const [lastExecutionResult, setLastExecutionResult] = useState<ETradeOrderExecutionResult | null>(null);
+  const [lastExecutionResult, setLastExecutionResult] = useState<ETradeOrderExecutionResult | null>(
+    null,
+  );
   const [riskSubject, setRiskSubject] = useState<RiskSubject | null>(null);
   const [orderError, setOrderError] = useState("");
   const [orderContext, setOrderContext] = useState<TradeOrderContext | null>(null);
@@ -481,7 +517,9 @@ export function TradeHub({
   // Trust, Reconciliation & Privacy state
   const [maskAccount, setMaskAccount] = useState(true);
   const [scanUniverseCount, setScanUniverseCount] = useState(0);
-  const [scanStatus, setScanStatus] = useState<"not_run" | "no_universe" | "data_unavailable" | "scan_failed" | "no_matches" | "matches_found">("not_run");
+  const [scanStatus, setScanStatus] = useState<
+    "not_run" | "no_universe" | "data_unavailable" | "scan_failed" | "no_matches" | "matches_found"
+  >("not_run");
   const [scanMessage, setScanMessage] = useState("");
 
   // E*TRADE Live Diagnostics state
@@ -501,7 +539,10 @@ export function TradeHub({
   const [oauthLoading, setOauthLoading] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [oauthPin, setOauthPin] = useState("");
-  const [requestTokenInfo, setRequestTokenInfo] = useState<{ requestToken: string; authorizeUrl: string } | null>(null);
+  const [requestTokenInfo, setRequestTokenInfo] = useState<{
+    requestToken: string;
+    authorizeUrl: string;
+  } | null>(null);
   const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [oauthMsg, setOauthMsg] = useState("");
   // #1159: fallback authorize URL when the popup itself is blocked.
@@ -510,11 +551,15 @@ export function TradeHub({
   // Omnichannel Email & Slack Simulator states
   const [emailFrom, setEmailFrom] = useState("trader@example.com");
   const [emailSubject, setEmailSubject] = useState(`${presentation.label} market update`);
-  const [emailBody, setEmailBody] = useState("What is the current market price and technical signal?");
+  const [emailBody, setEmailBody] = useState(
+    "What is the current market price and technical signal?",
+  );
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailResult, setEmailResult] = useState<any>(null);
 
-  const [slackPrompt, setSlackPrompt] = useState(`@${presentation.botName} preview buy <quantity> <symbol> limit <price>`);
+  const [slackPrompt, setSlackPrompt] = useState(
+    `@${presentation.botName} preview buy <quantity> <symbol> limit <price>`,
+  );
   const [slackLoading, setSlackLoading] = useState(false);
   const [slackResult, setSlackResult] = useState<any>(null);
   const [slackActionLoading, setSlackActionLoading] = useState(false);
@@ -538,7 +583,12 @@ export function TradeHub({
         fetchOrders();
       }
     } catch (err: any) {
-      setEmailResult({ success: false, responseSubject: "Error", responseText: err.message, responseHtml: `<p style="color:red">${err.message}</p>` });
+      setEmailResult({
+        success: false,
+        responseSubject: "Error",
+        responseText: err.message,
+        responseHtml: `<p style="color:red">${err.message}</p>`,
+      });
     } finally {
       setEmailLoading(false);
     }
@@ -579,7 +629,10 @@ export function TradeHub({
     try {
       const resp = await fetch("/slack/interactions", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", "x-environment": activeEnv },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "x-environment": activeEnv,
+        },
         body: new URLSearchParams({
           payload: JSON.stringify({
             type: "block_actions",
@@ -588,7 +641,7 @@ export function TradeHub({
           }),
         }),
       });
-      const data = await resp.json() as any;
+      const data = (await resp.json()) as any;
       if (slackResult?.response) {
         setSlackResult({
           ...slackResult,
@@ -611,18 +664,22 @@ export function TradeHub({
   };
 
   // Voice Trading Desk state
-  const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
-  const [voiceTranscript, setVoiceTranscript] = useState<Array<{
-    role: "user" | "assistant";
-    text: string;
-    actionType?: string;
-    orderId?: string;
-    orderDraft?: any;
-    brokerOrderRef?: string;
-    marketQuote?: any;
-    screenedStocks?: any[];
-    timestamp: string;
-  }>>([
+  const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">(
+    "idle",
+  );
+  const [voiceTranscript, setVoiceTranscript] = useState<
+    Array<{
+      role: "user" | "assistant";
+      text: string;
+      actionType?: string;
+      orderId?: string;
+      orderDraft?: any;
+      brokerOrderRef?: string;
+      marketQuote?: any;
+      screenedStocks?: any[];
+      timestamp: string;
+    }>
+  >([
     {
       role: "assistant",
       text: `Welcome to the ${presentation.deskName}. You can ask for real-time market quotes, technical screening, portfolio status, or draft order tickets. How can I assist your portfolio today?`,
@@ -765,7 +822,9 @@ export function TradeHub({
     }
 
     if (!voiceBackend.isSupported()) {
-      toast.warning("Web Speech API is not supported in this browser. You can type in the prompt box or use the quick chips.");
+      toast.warning(
+        "Web Speech API is not supported in this browser. You can type in the prompt box or use the quick chips.",
+      );
       return;
     }
 
@@ -813,7 +872,8 @@ export function TradeHub({
   };
 
   const handleVoiceOrderAction = async (action: "approve" | "cancel", orderId: string) => {
-    const textPrompt = action === "approve" ? `Confirm order ${orderId}` : `Cancel order ${orderId}`;
+    const textPrompt =
+      action === "approve" ? `Confirm order ${orderId}` : `Cancel order ${orderId}`;
     await handleVoiceTurn(textPrompt);
   };
 
@@ -982,8 +1042,7 @@ export function TradeHub({
     // in that case, so this tab could never be navigated (always
     // about:blank) and the failure reclaim was dead code. Severing the
     // opener reference ourselves keeps the handle we need.
-    const authTab =
-      typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
+    const authTab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
     if (authTab) {
       try {
         authTab.opener = null;
@@ -997,17 +1056,20 @@ export function TradeHub({
     // ever running. The timeout forces the failure branch, which
     // reclaims the tab instead of stranding it.
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller
-      ? window.setTimeout(() => controller.abort(), 30000)
-      : undefined;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), 30000) : undefined;
     try {
-      const { data, error, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/start", {
-        headers: { "x-environment": envToUse },
-        signal: controller?.signal,
-      });
+      const { data, error, response } = await platformApiClient.GET(
+        "/api/v2/sec/etrade/oauth/start",
+        {
+          headers: { "x-environment": envToUse },
+          signal: controller?.signal,
+        },
+      );
       const body = (response.ok ? data : error) as { code?: unknown; error?: unknown } | undefined;
       if (response.ok && data?.authorizeUrl) {
-        setRequestTokenInfo(data as unknown as NonNullable<Parameters<typeof setRequestTokenInfo>[0]>);
+        setRequestTokenInfo(
+          data as unknown as NonNullable<Parameters<typeof setRequestTokenInfo>[0]>,
+        );
         setShowPinModal(true);
         if (authTab) {
           authTab.location.href = data.authorizeUrl;
@@ -1021,7 +1083,10 @@ export function TradeHub({
         // visible where the user is looking, not only on the
         // original tab's banner.
         reclaimFailedStartTab(authTab, outcomeCodeForStartFailure(body?.code));
-        setOauthMsg((typeof body?.error === "string" && body.error) || codedMessage("FAILURE_ETRADE_OAUTH_START_FAILED"));
+        setOauthMsg(
+          (typeof body?.error === "string" && body.error) ||
+            codedMessage("FAILURE_ETRADE_OAUTH_START_FAILED"),
+        );
       }
     } catch (err: any) {
       reclaimFailedStartTab(authTab, "FAILURE_ETRADE_OAUTH_START_FAILED");
@@ -1043,15 +1108,21 @@ export function TradeHub({
     setOauthSubmitting(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/verifier", {
-        headers: { "x-environment": activeEnv },
-        body: {
-          verifier: oauthPin.trim(),
-          requestToken: requestTokenInfo?.requestToken,
-          requestTokenSecret: (requestTokenInfo as unknown as { requestTokenSecret?: string } | null)?.requestTokenSecret,
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/v2/sec/etrade/oauth/verifier",
+        {
+          headers: { "x-environment": activeEnv },
+          body: {
+            verifier: oauthPin.trim(),
+            requestToken: requestTokenInfo?.requestToken,
+            requestTokenSecret: (
+              requestTokenInfo as unknown as { requestTokenSecret?: string } | null
+            )?.requestTokenSecret,
+          },
         },
-      });
-      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
+      );
+      const body = (response.ok ? data : error) as
+        { success?: unknown; error?: unknown } | undefined;
       if (response.ok && body?.success) {
         setShowPinModal(false);
         setOauthPin("");
@@ -1061,7 +1132,10 @@ export function TradeHub({
         await fetchSymbolQuote(orderSymbol);
         setOauthMsg("E*TRADE Account Connected! Access token active until midnight Eastern Time.");
       } else {
-        setOauthMsg((typeof body?.error === "string" && body.error) || "Failed to exchange verification code with E*TRADE");
+        setOauthMsg(
+          (typeof body?.error === "string" && body.error) ||
+            "Failed to exchange verification code with E*TRADE",
+        );
       }
     } catch (err: any) {
       setOauthMsg(err.message || "Failed to submit verification code");
@@ -1074,15 +1148,22 @@ export function TradeHub({
     setOauthLoading(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/renew", {
-        headers: { "x-environment": activeEnv },
-      });
-      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/v2/sec/etrade/oauth/renew",
+        {
+          headers: { "x-environment": activeEnv },
+        },
+      );
+      const body = (response.ok ? data : error) as
+        { success?: unknown; error?: unknown } | undefined;
       if (response.ok && body?.success) {
         await fetchOAuthStatus(activeEnv);
         setOauthMsg("Token renewed successfully for today!");
       } else {
-        setOauthMsg((typeof body?.error === "string" && body.error) || "Failed to renew token. Please re-authenticate.");
+        setOauthMsg(
+          (typeof body?.error === "string" && body.error) ||
+            "Failed to renew token. Please re-authenticate.",
+        );
       }
     } catch (err: any) {
       setOauthMsg(err.message || "Failed to renew token");
@@ -1104,15 +1185,19 @@ export function TradeHub({
       // confirmed revoke. A failed revoke leaves the panel exactly
       // as the server reports it — no optimistic flip, no blind
       // refetch snap-back.
-      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/revoke", {
-        headers: { "x-environment": activeEnv },
-      });
-      const body = (response.ok ? data : error) as { success?: unknown; error?: unknown; message?: unknown } | undefined;
+      const { data, error, response } = await platformApiClient.POST(
+        "/api/v2/sec/etrade/oauth/revoke",
+        {
+          headers: { "x-environment": activeEnv },
+        },
+      );
+      const body = (response.ok ? data : error) as
+        { success?: unknown; error?: unknown; message?: unknown } | undefined;
       if (!response.ok || body?.success !== true) {
         setOauthMsg(
           (typeof body?.error === "string" && body.error) ||
             (typeof body?.message === "string" && body.message) ||
-            "Failed to disconnect E*TRADE account. Your connection is unchanged."
+            "Failed to disconnect E*TRADE account. Your connection is unchanged.",
         );
         return;
       }
@@ -1193,7 +1278,11 @@ export function TradeHub({
         }
         if (acct) setAccount(acct);
         const errorText = (body as { error?: unknown })?.error;
-        if (typeof errorText === "string" && errorText && (!acct || acct.accountId === "unconnected")) {
+        if (
+          typeof errorText === "string" &&
+          errorText &&
+          (!acct || acct.accountId === "unconnected")
+        ) {
           setOauthMsg(errorText);
         }
       }
@@ -1220,14 +1309,23 @@ export function TradeHub({
           fetch(`/api/market-data/alpaca/account`, { headers: { "x-environment": envToUse } }),
         ]);
         const latency = Date.now() - startedAt;
-        const connectData = connectResult.status === "fulfilled" && connectResult.value.response.ok ? (connectResult.value.data ?? {}) : {};
-        const accountData = accountResp.status === "fulfilled" && accountResp.value.ok ? ((await accountResp.value.json().catch(() => ({}))) as Record<string, any>) : null;
-        const isConfigured = Boolean((connectData as any)?.configured || (connectData as any)?.signedIn);
+        const connectData =
+          connectResult.status === "fulfilled" && connectResult.value.response.ok
+            ? (connectResult.value.data ?? {})
+            : {};
+        const accountData =
+          accountResp.status === "fulfilled" && accountResp.value.ok
+            ? ((await accountResp.value.json().catch(() => ({}))) as Record<string, any>)
+            : null;
+        const isConfigured = Boolean(
+          (connectData as any)?.configured || (connectData as any)?.signedIn,
+        );
         setDiagnostics({
           broker: "alpaca",
           environment: envToUse,
           status: isConfigured ? "healthy" : "not_configured",
-          apiUrl: envToUse === "live" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets",
+          apiUrl:
+            envToUse === "live" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets",
           ping: `${latency}ms`,
           roundTripMs: latency,
           authenticated: isConfigured,
@@ -1240,24 +1338,30 @@ export function TradeHub({
           },
           upstreamAccounts: {
             count: accountData ? 1 : 0,
-            accounts: accountData ? [{
-              accountId: accountData.account_number || accountData.id || "Alpaca-Account",
-              accountKey: accountData.status || "ACTIVE",
-              accountType: `${envToUse === "live" ? "Live" : "Paper"} (${accountData.currency || "USD"})`,
-              cash: accountData.cash,
-              buyingPower: accountData.buying_power,
-            }] : [],
+            accounts: accountData
+              ? [
+                  {
+                    accountId: accountData.account_number || accountData.id || "Alpaca-Account",
+                    accountKey: accountData.status || "ACTIVE",
+                    accountType: `${envToUse === "live" ? "Live" : "Paper"} (${accountData.currency || "USD"})`,
+                    cash: accountData.cash,
+                    buyingPower: accountData.buying_power,
+                  },
+                ]
+              : [],
           },
-          lastError: !isConfigured ? "Alpaca API keys not yet configured or connected for this mode." : undefined,
+          lastError: !isConfigured
+            ? "Alpaca API keys not yet configured or connected for this mode."
+            : undefined,
         });
         setShowDiagnosticsModal(true);
-        void Promise.allSettled([
-          fetchBrokerStatus(envToUse),
-          fetchPositions(envToUse),
-        ]);
+        void Promise.allSettled([fetchBrokerStatus(envToUse), fetchPositions(envToUse)]);
         return;
       }
-      const diagnosticsUrl = brokerToUse && brokerToUse !== selectedBroker ? diagnosticsEndpoint(brokerToUse) : diagnosticsEndpoint();
+      const diagnosticsUrl =
+        brokerToUse && brokerToUse !== selectedBroker
+          ? diagnosticsEndpoint(brokerToUse)
+          : diagnosticsEndpoint();
       if (!diagnosticsUrl) {
         setDiagnostics({
           broker: brokerToUse,
@@ -1366,11 +1470,19 @@ export function TradeHub({
 
       if (resp.ok) {
         const data = (await resp.json()) as any;
-        const list = Array.isArray(data.stocks) ? data.stocks : Array.isArray(data.results) ? data.results : [];
+        const list = Array.isArray(data.stocks)
+          ? data.stocks
+          : Array.isArray(data.results)
+            ? data.results
+            : [];
         setScreenerStocks(list);
         const total = typeof data.totalScreened === "number" ? data.totalScreened : list.length;
-        const candidateCount = typeof data.discovery?.candidateCount === "number" ? data.discovery.candidateCount : total;
-        const listingCount = typeof data.discovery?.listingCount === "number" ? data.discovery.listingCount : total;
+        const candidateCount =
+          typeof data.discovery?.candidateCount === "number"
+            ? data.discovery.candidateCount
+            : total;
+        const listingCount =
+          typeof data.discovery?.listingCount === "number" ? data.discovery.listingCount : total;
         setScanUniverseCount(candidateCount);
         setScanMessage(data.validationError || data.discovery?.message || "");
         if (data.validationError) {
@@ -1386,7 +1498,7 @@ export function TradeHub({
         }
         setScannedAt(data.scannedAt || new Date().toLocaleTimeString());
       } else {
-        const data = await resp.json().catch(() => ({})) as any;
+        const data = (await resp.json().catch(() => ({}))) as any;
         // Issue #3239: a 402 (and any screen error) surfaces as an
         // outcome-encoded message with remediation, never the raw
         // server code. Full paid-path wiring for this hub is a
@@ -1396,7 +1508,11 @@ export function TradeHub({
         setScanStatus("scan_failed");
       }
     } catch (error) {
-      setScanMessage(error instanceof Error ? error.message : `Unable to reach the ${presentation.label} screening API.`);
+      setScanMessage(
+        error instanceof Error
+          ? error.message
+          : `Unable to reach the ${presentation.label} screening API.`,
+      );
       setScanStatus("scan_failed");
     } finally {
       setScreenerLoading(false);
@@ -1461,13 +1577,30 @@ export function TradeHub({
   };
 
   const handleTradeOrder = (ctx: TradeOrderContext) => {
-    const seededOptionLegs = ctx.assetClass === "options" && !ctx.optionLegs?.length
-      ? [{ securityType: "OPTN" as const, side: ctx.action === "SELL" || ctx.action === "SELL_SHORT" ? "SELL" as const : "BUY" as const, quantity: 1, optionType: "CALL" as const }]
-      : ctx.optionLegs;
+    const seededOptionLegs =
+      ctx.assetClass === "options" && !ctx.optionLegs?.length
+        ? [
+            {
+              securityType: "OPTN" as const,
+              side:
+                ctx.action === "SELL" || ctx.action === "SELL_SHORT"
+                  ? ("SELL" as const)
+                  : ("BUY" as const),
+              quantity: 1,
+              optionType: "CALL" as const,
+            },
+          ]
+        : ctx.optionLegs;
     const preparedContext: TradeOrderContext = {
       ...ctx,
       optionLegs: seededOptionLegs,
-      strategyNetDebit: ctx.strategyNetDebit ?? (ctx.assetClass === "options" ? (ctx.action === "SELL" || ctx.action === "SELL_SHORT" ? -1 : 1) : undefined),
+      strategyNetDebit:
+        ctx.strategyNetDebit ??
+        (ctx.assetClass === "options"
+          ? ctx.action === "SELL" || ctx.action === "SELL_SHORT"
+            ? -1
+            : 1
+          : undefined),
     };
     setOrderContext(preparedContext);
     setOrderAssetClass(ctx.assetClass);
@@ -1476,15 +1609,27 @@ export function TradeHub({
     // generic header action neutral for option strategies; never label a long
     // put structure as a stock short order.
     setOrderAction(preparedContext.assetClass === "options" ? "BUY" : preparedContext.action);
-    setOrderType(preparedContext.assetClass === "options" || preparedContext.optionLegs?.length || preparedContext.underlyingPrice ? "LIMIT" : "MARKET");
+    setOrderType(
+      preparedContext.assetClass === "options" ||
+        preparedContext.optionLegs?.length ||
+        preparedContext.underlyingPrice
+        ? "LIMIT"
+        : "MARKET",
+    );
     setOrderQuantity(preparedContext.quantity);
-    if (preparedContext.assetClass === "options" && preparedContext.strategyNetDebit !== undefined) {
+    if (
+      preparedContext.assetClass === "options" &&
+      preparedContext.strategyNetDebit !== undefined
+    ) {
       const unitMultiplier = preparedContext.optionLegs?.some((leg) => leg.securityType === "OPTN")
         ? 100
         : preparedContext.optionLegs?.reduce((total, leg) => total + leg.quantity, 0) || 1;
-      setOrderLimitPrice(safeNumberFormat(Math.abs(preparedContext.strategyNetDebit) / unitMultiplier));
+      setOrderLimitPrice(
+        safeNumberFormat(Math.abs(preparedContext.strategyNetDebit) / unitMultiplier),
+      );
     } else if (preparedContext.assetClass === "options") setOrderLimitPrice("0.01");
-    else if (preparedContext.underlyingPrice) setOrderLimitPrice(safeNumberFormat(preparedContext.underlyingPrice));
+    else if (preparedContext.underlyingPrice)
+      setOrderLimitPrice(safeNumberFormat(preparedContext.underlyingPrice));
     setActiveDraft(null);
     setLastExecutionResult(null);
     setOrderError("");
@@ -1535,7 +1680,11 @@ export function TradeHub({
       // panel picks the change up through the seeded asset class).
       params.set("orderTab", "options");
       const s = params.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`,
+      );
     };
     seedManualOptionsOrder();
     return subscribeToRouteChanges(seedManualOptionsOrder);
@@ -1556,10 +1705,15 @@ export function TradeHub({
     onConsumePendingOrderContext?.();
   }, [pendingOrderContext, effectiveSubTab]);
 
-  const updateOptionLeg = (index: number, patch: Partial<NonNullable<TradeOrderContext["optionLegs"]>[number]>) => {
+  const updateOptionLeg = (
+    index: number,
+    patch: Partial<NonNullable<TradeOrderContext["optionLegs"]>[number]>,
+  ) => {
     setOrderContext((current) => {
       if (!current?.optionLegs) return current;
-      const optionLegs = current.optionLegs.map((leg, legIndex) => legIndex === index ? { ...leg, ...patch } : leg);
+      const optionLegs = current.optionLegs.map((leg, legIndex) =>
+        legIndex === index ? { ...leg, ...patch } : leg,
+      );
       return { ...current, optionLegs };
     });
     setActiveDraft(null);
@@ -1573,14 +1727,17 @@ export function TradeHub({
       const firstOption = current.optionLegs.find((leg) => leg.securityType === "OPTN");
       return {
         ...current,
-        optionLegs: [...current.optionLegs, {
-          securityType: "OPTN",
-          side: "BUY",
-          quantity: 1,
-          optionType: firstOption?.optionType || "CALL",
-          strike: firstOption?.strike,
-          expirationDate: firstOption?.expirationDate,
-        }],
+        optionLegs: [
+          ...current.optionLegs,
+          {
+            securityType: "OPTN",
+            side: "BUY",
+            quantity: 1,
+            optionType: firstOption?.optionType || "CALL",
+            strike: firstOption?.strike,
+            expirationDate: firstOption?.expirationDate,
+          },
+        ],
       };
     });
     setActiveDraft(null);
@@ -1589,9 +1746,11 @@ export function TradeHub({
   };
 
   const removeOptionLeg = (index: number) => {
-    setOrderContext((current) => current?.optionLegs
-      ? { ...current, optionLegs: current.optionLegs.filter((_, legIndex) => legIndex !== index) }
-      : current);
+    setOrderContext((current) =>
+      current?.optionLegs
+        ? { ...current, optionLegs: current.optionLegs.filter((_, legIndex) => legIndex !== index) }
+        : current,
+    );
     setActiveDraft(null);
     setLastExecutionResult(null);
     setOrderError("");
@@ -1609,25 +1768,35 @@ export function TradeHub({
     label: string,
     legsText: string[],
   ) => {
-    setOrderContext((current) => current
-      ? { ...current, optionLegs: legs, label, legs: legsText, strategyNetDebit: undefined }
-      : current);
+    setOrderContext((current) =>
+      current
+        ? { ...current, optionLegs: legs, label, legs: legsText, strategyNetDebit: undefined }
+        : current,
+    );
     setActiveDraft(null);
     setLastExecutionResult(null);
     setOrderError("");
   };
 
   const setOptionNetOrderDirection = (credit: boolean) => {
-    setOrderContext((current) => current ? {
-      ...current,
-      strategyNetDebit: (credit ? -1 : 1) * Math.abs(Number.parseFloat(orderLimitPrice) || 0) * 100,
-    } : current);
+    setOrderContext((current) =>
+      current
+        ? {
+            ...current,
+            strategyNetDebit:
+              (credit ? -1 : 1) * Math.abs(Number.parseFloat(orderLimitPrice) || 0) * 100,
+          }
+        : current,
+    );
     setActiveDraft(null);
     setLastExecutionResult(null);
     setOrderError("");
   };
 
-  const handleQuickTrade = (stock: ScreenedStockItem | ETradePosition | ETradeQuote, defaultAction: "BUY" | "SELL" = "BUY") => {
+  const handleQuickTrade = (
+    stock: ScreenedStockItem | ETradePosition | ETradeQuote,
+    defaultAction: "BUY" | "SELL" = "BUY",
+  ) => {
     setOrderContext(null);
     setOrderAssetClass("equity");
     setOrderSymbol(stock.symbol);
@@ -1651,22 +1820,28 @@ export function TradeHub({
   const handleCloseOptionPosition = (position: ETradePosition) => {
     if (!position.optionType || !position.strikePrice || !position.expirationDate) return;
     const closingSide = position.positionType === "SHORT" ? "BUY" : "SELL";
-    const contractPrice = Number(position.currentPrice || position.marketPrice || position.pricePaid || 0);
+    const contractPrice = Number(
+      position.currentPrice || position.marketPrice || position.pricePaid || 0,
+    );
     handleTradeOrder({
       assetClass: "options",
       symbol: position.symbol,
       action: closingSide === "BUY" ? "BUY_TO_COVER" : "SELL",
       quantity: Math.max(1, Math.floor(Math.abs(position.quantity))),
       label: `Close ${position.positionType === "SHORT" ? "short" : "long"} ${position.optionType.toLowerCase()} position · ${position.expirationDate} $${position.strikePrice}`,
-      legs: [`${closingSide} ${Math.abs(position.quantity)} ${position.optionType} ${position.symbol} $${position.strikePrice} exp ${position.expirationDate}`],
-      optionLegs: [{
-        securityType: "OPTN",
-        side: closingSide,
-        quantity: 1,
-        optionType: position.optionType,
-        strike: position.strikePrice,
-        expirationDate: position.expirationDate,
-      }],
+      legs: [
+        `${closingSide} ${Math.abs(position.quantity)} ${position.optionType} ${position.symbol} $${position.strikePrice} exp ${position.expirationDate}`,
+      ],
+      optionLegs: [
+        {
+          securityType: "OPTN",
+          side: closingSide,
+          quantity: 1,
+          optionType: position.optionType,
+          strike: position.strikePrice,
+          expirationDate: position.expirationDate,
+        },
+      ],
       // Option positions are quoted per share; strategy prices are per contract.
       strategyNetDebit: (closingSide === "BUY" ? 1 : -1) * contractPrice * 100,
     });
@@ -1680,10 +1855,19 @@ export function TradeHub({
     setLastExecutionResult(null);
 
     if (orderAssetClass === "options") {
-      const optionLegs = orderContext?.optionLegs?.filter((leg) => leg.securityType === "OPTN") || [];
-      const hasIncompleteLeg = optionLegs.some((leg) => !leg.optionType || !Number.isFinite(leg.strike) || Number(leg.strike) <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(leg.expirationDate || ""));
+      const optionLegs =
+        orderContext?.optionLegs?.filter((leg) => leg.securityType === "OPTN") || [];
+      const hasIncompleteLeg = optionLegs.some(
+        (leg) =>
+          !leg.optionType ||
+          !Number.isFinite(leg.strike) ||
+          Number(leg.strike) <= 0 ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(leg.expirationDate || ""),
+      );
       if (!optionLegs.length || hasIncompleteLeg) {
-        setOrderError("Complete each option leg with a call or put, positive strike, expiration date, and contract count before requesting broker preview.");
+        setOrderError(
+          "Complete each option leg with a call or put, positive strike, expiration date, and contract count before requesting broker preview.",
+        );
         setPreviewLoading(false);
         return;
       }
@@ -1722,8 +1906,7 @@ export function TradeHub({
         timeInForce: orderTif,
         limitPrice: orderType === "LIMIT" ? String(price) : undefined,
         // Issue #4654: the stop price the ticket typed, for a stop type only.
-        stopPrice:
-          orderType === "STOP" || orderType === "STOP_LIMIT" ? String(price) : undefined,
+        stopPrice: orderType === "STOP" || orderType === "STOP_LIMIT" ? String(price) : undefined,
         optionLegs: orderContext?.optionLegs,
         strategyNetDebit: orderContext?.strategyNetDebit,
       });
@@ -1759,7 +1942,7 @@ export function TradeHub({
   const handleExecuteDraft = async (
     draftId: string,
     decision: "approved" | "rejected",
-    draftOverride?: any
+    draftOverride?: any,
   ) => {
     const draft = draftOverride || activeDraft;
     setExecutingDraft(true);
@@ -1812,7 +1995,9 @@ export function TradeHub({
         headers: { "x-environment": activeEnv },
         body: {
           broker: readTenantProvidersState().brokerId,
-          assetClass: activeDraft.optionLegs?.some((leg) => leg.securityType === "OPTN") ? "options" : "equity",
+          assetClass: activeDraft.optionLegs?.some((leg) => leg.securityType === "OPTN")
+            ? "options"
+            : "equity",
           symbol: activeDraft.symbol,
           orderAction: activeDraft.action,
           action: activeDraft.action,
@@ -1833,10 +2018,14 @@ export function TradeHub({
       if (response.ok && freshDraft.orderId) {
         setActiveDraft(freshDraft);
         setLastExecutionResult(null);
-        setOrderError("Fresh preview ready — review the updated execution preview above, then approve to submit. Nothing has been executed.");
+        setOrderError(
+          "Fresh preview ready — review the updated execution preview above, then approve to submit. Nothing has been executed.",
+        );
       } else {
         const previewBrokerLabel = currentBrokerLabel(readTenantProvidersState().brokerId);
-        setOrderError(freshDraft.error || `Failed to generate fresh preview on ${previewBrokerLabel}`);
+        setOrderError(
+          freshDraft.error || `Failed to generate fresh preview on ${previewBrokerLabel}`,
+        );
       }
     } catch (err: any) {
       setOrderError(err.message || "Failed to refresh preview");
@@ -1855,7 +2044,9 @@ export function TradeHub({
   // Issue #1759: provider-neutral display DID; no-login fallback is
   // unknown (not another provider's prefix), legacy no-provider
   // sessions fall back to the GitHub derivation inside the helper.
-  const userDid = user?.login ? getDisplayUserDid(user.login, user.providerId) : "did:user:unknown:authorized_trader";
+  const userDid = user?.login
+    ? getDisplayUserDid(user.login, user.providerId)
+    : "did:user:unknown:authorized_trader";
 
   const getRsiBadgeClass = (rsi?: number) => {
     if (rsi === undefined) return "rsi-neutral";
@@ -1970,7 +2161,9 @@ export function TradeHub({
           tone={
             oauthMsg.startsWith("Switched to") || oauthMsg.includes("disconnected.")
               ? "info"
-              : oauthMsg.includes("established") || oauthMsg.includes("Connected!") || oauthMsg.includes("renewed successfully")
+              : oauthMsg.includes("established") ||
+                  oauthMsg.includes("Connected!") ||
+                  oauthMsg.includes("renewed successfully")
                 ? "success"
                 : "danger"
           }
@@ -1984,7 +2177,12 @@ export function TradeHub({
           {oauthMsg}
           {(oauthMsg.includes("SANDBOX") || oauthMsg.includes("switch environment to TEST")) && (
             <div>
-              <Button type="button" variant="primary" size="sm" onClick={() => void handleSwitchAndConnect("paper")}>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void handleSwitchAndConnect("paper")}
+              >
                 Switch to Paper &amp; Connect
               </Button>
             </div>
@@ -2005,7 +2203,8 @@ export function TradeHub({
           title="E*TRADE connection"
           onDismiss={() => setBlockedAuthUrl(null)}
         >
-          Your browser blocked the E*TRADE authorization tab. Reopen the PIN form to open it from there:
+          Your browser blocked the E*TRADE authorization tab. Reopen the PIN form to open it from
+          there:
           <div>
             <Button type="button" variant="primary" size="sm" onClick={() => setShowPinModal(true)}>
               Reopen PIN form →
@@ -2029,7 +2228,11 @@ export function TradeHub({
             >
               Disconnect
             </Button>{" "}
-            <Button type="button" variant="secondary" onClick={() => setDisconnectConfirmOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDisconnectConfirmOpen(false)}
+            >
               Cancel
             </Button>
           </>
@@ -2039,57 +2242,60 @@ export function TradeHub({
       </Modal>
       {/* OAuth PIN Verification Modal */}
       {showPinModal && (
-        <Modal open size="none" panelClassName="trade-pin-modal" title="Authorize E*TRADE Application" onClose={() => setShowPinModal(false)}>
-              <p className="ui-meta">
-                An E*TRADE authorization window has opened in a new tab. Log in, authorize application access, and enter the verification PIN provided by E*TRADE.
-              </p>
-              <Flex gap="2" align="center">
-                <Badge tone="neutral">1</Badge>
-                <span>If the tab did not open, click the button below:</span>
-              </Flex>
-              {requestTokenInfo?.authorizeUrl && (
-                <Button
-                  href={requestTokenInfo.authorizeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant="secondary"
-                >
-                  ↗ Open E*TRADE Login &amp; Authorization
-                </Button>
-              )}
-              <Flex gap="2" align="center">
-                <Badge tone="neutral">2</Badge>
-                <span>Copy the verification code (PIN) displayed by E*TRADE and paste it here:</span>
-              </Flex>
-              <form onSubmit={handleSubmitPin}>
-                <TextInput
-                  type="text"
-                  placeholder="Enter E*TRADE Verification Code (e.g. ABC1234)"
-                  value={oauthPin}
-                  onChange={(e) => setOauthPin(e.target.value)}
-                  autoFocus
-                />
-                {oauthMsg && <Notice tone="danger">⚠️ {oauthMsg}</Notice>}
-                <Flex gap="2" align="center">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={oauthSubmitting || !oauthPin.trim()}
-                   loading={oauthSubmitting}>
-                    {"✓ Complete Authorization & Store Token"}
-                  </Button>
-                  <Button
-                   
-                    variant="secondary"
-                    onClick={() => setShowPinModal(false)}
-                  >
-                    Cancel
-                  </Button>
-                </Flex>
-              </form>
-      </Modal>
+        <Modal
+          open
+          size="none"
+          panelClassName="trade-pin-modal"
+          title="Authorize E*TRADE Application"
+          onClose={() => setShowPinModal(false)}
+        >
+          <p className="ui-meta">
+            An E*TRADE authorization window has opened in a new tab. Log in, authorize application
+            access, and enter the verification PIN provided by E*TRADE.
+          </p>
+          <Flex gap="2" align="center">
+            <Badge tone="neutral">1</Badge>
+            <span>If the tab did not open, click the button below:</span>
+          </Flex>
+          {requestTokenInfo?.authorizeUrl && (
+            <Button
+              href={requestTokenInfo.authorizeUrl}
+              target="_blank"
+              rel="noreferrer"
+              variant="secondary"
+            >
+              ↗ Open E*TRADE Login &amp; Authorization
+            </Button>
+          )}
+          <Flex gap="2" align="center">
+            <Badge tone="neutral">2</Badge>
+            <span>Copy the verification code (PIN) displayed by E*TRADE and paste it here:</span>
+          </Flex>
+          <form onSubmit={handleSubmitPin}>
+            <TextInput
+              type="text"
+              placeholder="Enter E*TRADE Verification Code (e.g. ABC1234)"
+              value={oauthPin}
+              onChange={(e) => setOauthPin(e.target.value)}
+              autoFocus
+            />
+            {oauthMsg && <Notice tone="danger">⚠️ {oauthMsg}</Notice>}
+            <Flex gap="2" align="center">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={oauthSubmitting || !oauthPin.trim()}
+                loading={oauthSubmitting}
+              >
+                {"✓ Complete Authorization & Store Token"}
+              </Button>
+              <Button variant="secondary" onClick={() => setShowPinModal(false)}>
+                Cancel
+              </Button>
+            </Flex>
+          </form>
+        </Modal>
       )}
-
 
       {/* Active HITL Safety Preview Banner (Always visible when a draft is active) */}
       {activeDraft && (
@@ -2099,14 +2305,26 @@ export function TradeHub({
               <span aria-hidden="true">🛡️</span>
               <CardHeader title="HUMAN-IN-THE-LOOP ORDER PREVIEW AWAITING APPROVAL" />
             </Flex>
-            <span className="ui-meta-sm">ID: <code className="ui-warning">{activeDraft.orderId}</code></span>
+            <span className="ui-meta-sm">
+              ID: <code className="ui-warning">{activeDraft.orderId}</code>
+            </span>
           </Flex>
 
           <Stack gap="2">
             <Grid autoFit minColumnWidth="xs" gap="2">
               <Stack gap="1">
                 <span className="ui-meta-sm">Action</span>
-                <Badge tone={activeDraft.optionLegs?.length ? "accent" : activeDraft.action.toLowerCase() === "buy" ? "success" : activeDraft.action.toLowerCase() === "sell" ? "danger" : "neutral"}>
+                <Badge
+                  tone={
+                    activeDraft.optionLegs?.length
+                      ? "accent"
+                      : activeDraft.action.toLowerCase() === "buy"
+                        ? "success"
+                        : activeDraft.action.toLowerCase() === "sell"
+                          ? "danger"
+                          : "neutral"
+                  }
+                >
                   {activeDraft.optionLegs?.length ? "STRATEGY" : activeDraft.action}
                 </Badge>
               </Stack>
@@ -2116,30 +2334,61 @@ export function TradeHub({
               </Stack>
               <Stack gap="1">
                 <span className="ui-meta-sm">Quantity</span>
-                <strong>{activeDraft.quantity} {activeDraft.optionLegs?.length ? "strategy units" : "shares"}</strong>
+                <strong>
+                  {activeDraft.quantity}{" "}
+                  {activeDraft.optionLegs?.length ? "strategy units" : "shares"}
+                </strong>
               </Stack>
               <Stack gap="1">
                 <span className="ui-meta-sm">Order Type</span>
-                <strong>{activeDraft.brokerOrderType && activeDraft.brokerOrderType !== "EQ" ? `${activeDraft.brokerOrderType} · ${activeDraft.orderType}` : activeDraft.orderType}</strong>
+                <strong>
+                  {activeDraft.brokerOrderType && activeDraft.brokerOrderType !== "EQ"
+                    ? `${activeDraft.brokerOrderType} · ${activeDraft.orderType}`
+                    : activeDraft.orderType}
+                </strong>
               </Stack>
               <Stack gap="1">
-                <span className="ui-meta-sm">{activeDraft.optionLegs?.length ? "Net limit / unit" : "Limit / Est Price"}</span>
-                <strong>{safePriceFormat(activeDraft.limitPrice || activeDraft.estimatedPrice, 2, "Market price")}</strong>
+                <span className="ui-meta-sm">
+                  {activeDraft.optionLegs?.length ? "Net limit / unit" : "Limit / Est Price"}
+                </span>
+                <strong>
+                  {safePriceFormat(
+                    activeDraft.limitPrice || activeDraft.estimatedPrice,
+                    2,
+                    "Market price",
+                  )}
+                </strong>
               </Stack>
               <Stack gap="1">
-                <span className="ui-meta-sm">{activeDraft.strategyNetDebit !== undefined && activeDraft.strategyNetDebit < 0 ? "Estimated Credit" : "Estimated Total"}</span>
-                <strong className="ui-success">{activeDraft.estimatedTotal != null && Number.isFinite(Number(activeDraft.estimatedTotal)) ? `$${Number(activeDraft.estimatedTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : "—"}</strong>
+                <span className="ui-meta-sm">
+                  {activeDraft.strategyNetDebit !== undefined && activeDraft.strategyNetDebit < 0
+                    ? "Estimated Credit"
+                    : "Estimated Total"}
+                </span>
+                <strong className="ui-success">
+                  {activeDraft.estimatedTotal != null &&
+                  Number.isFinite(Number(activeDraft.estimatedTotal))
+                    ? `$${Number(activeDraft.estimatedTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                    : "—"}
+                </strong>
               </Stack>
             </Grid>
 
             {activeDraft.optionLegs?.length ? (
               <Stack gap="1" aria-label="Exact broker order legs">
                 <strong>Legs sent to {presentation.label}</strong>
-                <ul>{activeDraft.optionLegs.map((leg, index) => (
-                  <li key={`${leg.securityType}-${leg.optionType || "stock"}-${leg.strike || 0}-${leg.expirationDate || "equity"}-${index}`}>
-                    {leg.side} {leg.quantity} {leg.securityType === "EQ" ? `${leg.underlyingSymbol} shares` : `${leg.underlyingSymbol} ${leg.optionType} $${leg.strike} ${leg.expirationDate}`}
-                  </li>
-                ))}</ul>
+                <ul>
+                  {activeDraft.optionLegs.map((leg, index) => (
+                    <li
+                      key={`${leg.securityType}-${leg.optionType || "stock"}-${leg.strike || 0}-${leg.expirationDate || "equity"}-${index}`}
+                    >
+                      {leg.side} {leg.quantity}{" "}
+                      {leg.securityType === "EQ"
+                        ? `${leg.underlyingSymbol} shares`
+                        : `${leg.underlyingSymbol} ${leg.optionType} $${leg.strike} ${leg.expirationDate}`}
+                    </li>
+                  ))}
+                </ul>
               </Stack>
             ) : null}
 
@@ -2147,7 +2396,9 @@ export function TradeHub({
               {activeDraft.previewId && (
                 <Flex gap="1" align="center" wrap>
                   <span className="ui-meta-sm">{presentation.label} Upstream Session:</span>
-                  <strong className="ui-success">Preview #{activeDraft.previewId} (Verified)</strong>
+                  <strong className="ui-success">
+                    Preview #{activeDraft.previewId} (Verified)
+                  </strong>
                 </Flex>
               )}
               {activeDraft.previewNotes && (
@@ -2165,12 +2416,20 @@ export function TradeHub({
               </Flex>
               <Flex gap="1" align="center" wrap>
                 <span className="ui-meta-sm">Commission:</span>
-                <span>{activeDraft.estimatedCommission != null && Number(activeDraft.estimatedCommission) > 0 ? `${safePriceFormat(activeDraft.estimatedCommission)} broker estimate` : activeDraft.optionLegs?.length ? `See ${presentation.label} account disclosure` : `$0.00 (${presentation.label} online)`}</span>
+                <span>
+                  {activeDraft.estimatedCommission != null &&
+                  Number(activeDraft.estimatedCommission) > 0
+                    ? `${safePriceFormat(activeDraft.estimatedCommission)} broker estimate`
+                    : activeDraft.optionLegs?.length
+                      ? `See ${presentation.label} account disclosure`
+                      : `$0.00 (${presentation.label} online)`}
+                </span>
               </Flex>
             </Flex>
 
             <Notice tone="warning">
-              🛡️ <strong>Safety Guarantee:</strong> No trade will be executed without your explicit authorization. Funds remain untouched until you approve.
+              🛡️ <strong>Safety Guarantee:</strong> No trade will be executed without your explicit
+              authorization. Funds remain untouched until you approve.
             </Notice>
 
             {/* Issue #4649 (matrix gap 1): the same standing disclosure as the
@@ -2196,13 +2455,20 @@ export function TradeHub({
             <TradeExecutionPreview draft={activeDraft} />
 
             <Flex gap="2" align="center" wrap>
-              {(orderError.includes("timed out") || orderError.includes("resubmit") || lastExecutionResult?.message?.includes("timed out") || lastExecutionResult?.message?.includes("resubmit")) ? (
+              {orderError.includes("timed out") ||
+              orderError.includes("resubmit") ||
+              lastExecutionResult?.message?.includes("timed out") ||
+              lastExecutionResult?.message?.includes("resubmit") ? (
                 <Button
                   variant="primary"
-                  style={{ background: "var(--color-accent)", borderColor: "var(--color-border-focus)" }}
+                  style={{
+                    background: "var(--color-accent)",
+                    borderColor: "var(--color-border-focus)",
+                  }}
                   disabled={executingDraft}
                   onClick={handleRefreshPreview}
-                 loading={executingDraft}>
+                  loading={executingDraft}
+                >
                   {"↻ Re-preview order (no execution)"}
                 </Button>
               ) : (
@@ -2210,13 +2476,18 @@ export function TradeHub({
                   variant="primary"
                   disabled={executingDraft}
                   onClick={() => handleExecuteDraft(activeDraft.orderId, "approved")}
-                 loading={executingDraft}>
+                  loading={executingDraft}
+                >
                   {`✅ Approve & Submit Trade to ${presentation.label}`}
                 </Button>
               )}
-              <Button variant="primary"
+              <Button
+                variant="primary"
                 type="button"
-                style={{ padding: "var(--space-2-5) var(--space-4)", fontSize: "var(--font-size-body)" }}
+                style={{
+                  padding: "var(--space-2-5) var(--space-4)",
+                  fontSize: "var(--font-size-body)",
+                }}
                 onClick={() => {
                   const price = activeDraft.limitPrice || activeDraft.estimatedPrice || 100;
                   setRiskSubject({
@@ -2224,7 +2495,9 @@ export function TradeHub({
                     underlyingSymbol: activeDraft.symbol,
                     underlyingPrice: price,
                     strategyType: `${activeDraft.action} ${activeDraft.orderType} Order`,
-                    sentiment: activeDraft.action.toLowerCase().includes("buy") ? "bullish" : "bearish",
+                    sentiment: activeDraft.action.toLowerCase().includes("buy")
+                      ? "bullish"
+                      : "bearish",
                     quantity: activeDraft.quantity,
                     maxLoss: activeDraft.estimatedTotal,
                     breakevens: [price],
@@ -2262,28 +2535,33 @@ export function TradeHub({
               <strong>{lastExecutionResult.message}</strong>
             </div>
             <div className="ui-meta-sm">
-              Ref: <code>{lastExecutionResult.brokerOrderRef}</code> •
-              Status: <strong>{lastExecutionResult.status.toUpperCase()}</strong> •
-              Authorizer: <code>{lastExecutionResult.authorizerDid || userDid}</code>
+              Ref: <code>{lastExecutionResult.brokerOrderRef}</code> • Status:{" "}
+              <strong>{lastExecutionResult.status.toUpperCase()}</strong> • Authorizer:{" "}
+              <code>{lastExecutionResult.authorizerDid || userDid}</code>
             </div>
-            {(!lastExecutionResult.success && (lastExecutionResult.message?.includes("timed out") || lastExecutionResult.message?.includes("resubmit"))) && activeDraft && (
-              <div>
-                <Button variant="secondary"
-                  type="button"
-                  disabled={executingDraft}
-                  onClick={handleRefreshPreview}
-                 loading={executingDraft}>
-                  {"↻ Re-preview order (no execution)"}
-                </Button>
-              </div>
-            )}
+            {!lastExecutionResult.success &&
+              (lastExecutionResult.message?.includes("timed out") ||
+                lastExecutionResult.message?.includes("resubmit")) &&
+              activeDraft && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    disabled={executingDraft}
+                    onClick={handleRefreshPreview}
+                    loading={executingDraft}
+                  >
+                    {"↻ Re-preview order (no execution)"}
+                  </Button>
+                </div>
+              )}
           </Stack>
         </Notice>
       )}
 
       {/* SUBTAB 0: AUTOPILOT CONTROL CENTER */}
       <PageShell title={shellTitle} scopeNote={shellScopeNote}>
-      {/* Issue #4167: the hub host applies "tab" chrome to every
+        {/* Issue #4167: the hub host applies "tab" chrome to every
           sub-tab branch, so each inner PageShell renders body-only
           and the page carries exactly one h1 — the hub shell's route
           crumb. Without this, every panel with its own PageShell
@@ -2294,434 +2572,545 @@ export function TradeHub({
           "page" mode; panels rendered outside the hub are untouched,
           and OrderTicketPanel's own nested "tab" provider (its risk
           tab) keeps working unchanged. */}
-      <PageChromeContext.Provider value="tab">
-      {effectiveSubTab === "autopilot" && (
-        <AutopilotControlCenter
-          user={user}
-          isLiveAccount={isLive}
-          onSendPrompt={onSendPrompt}
-          onNavigateOrder={(sym) => {
-            setOrderSymbol(sym);
-            handleNavigateSubTab("order");
-          }}
-        />
-      )}
+        <PageChromeContext.Provider value="tab">
+          {effectiveSubTab === "autopilot" && (
+            <AutopilotControlCenter
+              user={user}
+              isLiveAccount={isLive}
+              onSendPrompt={onSendPrompt}
+              onNavigateOrder={(sym) => {
+                setOrderSymbol(sym);
+                handleNavigateSubTab("order");
+              }}
+            />
+          )}
 
-      {/* C2: the screening subtabs render the one hub directly on
+          {/* C2: the screening subtabs render the one hub directly on
           the equivalent tab — no redirect notices. */}
-      {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
+          {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
 
-      {effectiveSubTab === "assets-hub" && renderScreenersHub()}
-      {effectiveSubTab === "stock-hub" && renderEquityHub()}
-      {effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}
+          {effectiveSubTab === "assets-hub" && renderScreenersHub()}
+          {effectiveSubTab === "stock-hub" && renderEquityHub()}
+          {effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}
 
-      {/* Issue #2970: reports, schedules, goal-screen, review, and
+          {/* Issue #2970: reports, schedules, goal-screen, review, and
           track-record render their panels directly — the same props
           the hub passed them. Issue #2971 removed them from the hub,
           so these branches are now the only home for those panels. */}
-      {effectiveSubTab === "reports" && <ReportsPanel />}
+          {effectiveSubTab === "reports" && <ReportsPanel />}
 
-      {/* Issue #3121 S2: the schedules branch is gone — the
+          {/* Issue #3121 S2: the schedules branch is gone — the
           consolidated home renders from the shell (Chat.tsx
           TAB_CONTENT), not through this hub. */}
 
-      {effectiveSubTab === "goal-screen" && <GoalScreenPanel activeEnv={activeEnv} userLogin={user?.login} />}
+          {effectiveSubTab === "goal-screen" && (
+            <GoalScreenPanel activeEnv={activeEnv} userLogin={user?.login} />
+          )}
 
-      {effectiveSubTab === "ooda" && <OodaResearchPage activeEnv={activeEnv} userLogin={user?.login} />}
+          {effectiveSubTab === "ooda" && (
+            <OodaResearchPage activeEnv={activeEnv} userLogin={user?.login} />
+          )}
 
-      {effectiveSubTab === "review" && <ScreeningReviewPanel userLogin={user?.login} />}
+          {effectiveSubTab === "review" && <ScreeningReviewPanel userLogin={user?.login} />}
 
-      {effectiveSubTab === "track-record" && (
-        <TrackRecordPanel userLogin={user?.login} />
-      )}
+          {effectiveSubTab === "track-record" && <TrackRecordPanel userLogin={user?.login} />}
 
-      {/* SUBTAB 1: MARKET SCREENER & SCANNER — folded into the hub. */}
-      {effectiveSubTab === "scanner" && renderOptionsHub("strategy-scanner")}
+          {/* SUBTAB 1: MARKET SCREENER & SCANNER — folded into the hub. */}
+          {effectiveSubTab === "scanner" && renderOptionsHub("strategy-scanner")}
 
-      {effectiveSubTab === "options" && renderOptionsHub()}
+          {effectiveSubTab === "options" && renderOptionsHub()}
 
-      {/* SUBTAB 2: ORDER TICKET & HITL PREVIEW */}
-      {effectiveSubTab === "order" && (
-        <OrderTicketPanel
-          ticket={{
-            orderSymbol,
-            orderAction,
-            orderType,
-            orderTif,
-            orderQuantity,
-            orderLimitPrice,
-            orderQuote,
-            quoteLoading,
-            previewLoading,
-            orderError,
-            orderContext,
-            orderAssetClass,
-            orderLegs,
-            activeDraft,
-            // Issue #3669: the order branch receives the broker-neutral
-            // connection model, not the raw E*TRADE OAuth object — the
-            // panel never sees another broker's connect flow.
-            brokerId: selectedBroker,
-            tradingType: orderTradingType,
-            brokerConnected: orderBrokerConnected,
-            activeEnv,
-            onConnectBroker: handleStartOAuth,
-            setOrderSymbol,
-            setOrderAction,
-            setOrderType,
-            setOrderTif,
-            setOrderQuantity,
-            setOrderLimitPrice,
-            setOrderContext,
-            setActiveDraft,
-            setLastExecutionResult,
-            setOrderError,
-            setOrderAssetClass,
-            fetchSymbolQuote,
-            updateOptionLeg,
-            addOptionLeg,
-            removeOptionLeg,
-            setOptionLegs,
-            setOptionNetOrderDirection,
-            handlePreviewOrder,
-            sendNlqToChat,
-            setRiskSubject,
-            seedManualOptions,
-          }}
-        />
-      )}
+          {/* SUBTAB 2: ORDER TICKET & HITL PREVIEW */}
+          {effectiveSubTab === "order" && (
+            <OrderTicketPanel
+              ticket={{
+                orderSymbol,
+                orderAction,
+                orderType,
+                orderTif,
+                orderQuantity,
+                orderLimitPrice,
+                orderQuote,
+                quoteLoading,
+                previewLoading,
+                orderError,
+                orderContext,
+                orderAssetClass,
+                orderLegs,
+                activeDraft,
+                // Issue #3669: the order branch receives the broker-neutral
+                // connection model, not the raw E*TRADE OAuth object — the
+                // panel never sees another broker's connect flow.
+                brokerId: selectedBroker,
+                tradingType: orderTradingType,
+                brokerConnected: orderBrokerConnected,
+                activeEnv,
+                onConnectBroker: handleStartOAuth,
+                setOrderSymbol,
+                setOrderAction,
+                setOrderType,
+                setOrderTif,
+                setOrderQuantity,
+                setOrderLimitPrice,
+                setOrderContext,
+                setActiveDraft,
+                setLastExecutionResult,
+                setOrderError,
+                setOrderAssetClass,
+                fetchSymbolQuote,
+                updateOptionLeg,
+                addOptionLeg,
+                removeOptionLeg,
+                setOptionLegs,
+                setOptionNetOrderDirection,
+                handlePreviewOrder,
+                sendNlqToChat,
+                setRiskSubject,
+                seedManualOptions,
+              }}
+            />
+          )}
 
-      {/* SUBTAB 3: PORTFOLIO & POSITIONS */}
-      {effectiveSubTab === "portfolio" && (
-        <PortfolioPanel
-          activeEnv={activeEnv}
-          account={account}
-          positions={positions}
-          positionsLoading={positionsLoading}
-          fetchPositions={fetchPositions}
-          presentation={presentation}
-          brokerLabel={brokerLabel}
-          selectedBroker={selectedBroker}
-          isLive={isLive}
-          onUnreadAlertsChange={onUnreadAlertsChange}
-          riskBroker={riskBroker}
-          onTradeOrder={handleTradeOrder}
-          onNavigateOrder={() => handleNavigateSubTab("order")}
-          handleSeedDemoPortfolio={handleSeedDemoPortfolio}
-          handleQuickTrade={handleQuickTrade}
-          handleCloseOptionPosition={handleCloseOptionPosition}
-          setRiskSubject={setRiskSubject}
-        />
-      )}
+          {/* SUBTAB 3: PORTFOLIO & POSITIONS */}
+          {effectiveSubTab === "portfolio" && (
+            <PortfolioPanel
+              activeEnv={activeEnv}
+              account={account}
+              positions={positions}
+              positionsLoading={positionsLoading}
+              fetchPositions={fetchPositions}
+              presentation={presentation}
+              brokerLabel={brokerLabel}
+              selectedBroker={selectedBroker}
+              isLive={isLive}
+              onUnreadAlertsChange={onUnreadAlertsChange}
+              riskBroker={riskBroker}
+              onTradeOrder={handleTradeOrder}
+              onNavigateOrder={() => handleNavigateSubTab("order")}
+              handleSeedDemoPortfolio={handleSeedDemoPortfolio}
+              handleQuickTrade={handleQuickTrade}
+              handleCloseOptionPosition={handleCloseOptionPosition}
+              setRiskSubject={setRiskSubject}
+            />
+          )}
 
-      {/* SUBTAB 4: ORDER HISTORY LEDGER */}
-      {effectiveSubTab === "ledger" && (
-        <LedgerPanel
-          orders={orders}
-          ordersLoading={ordersLoading}
-          fetchOrders={fetchOrders}
-          setRiskSubject={setRiskSubject}
-        />
-      )}
+          {/* SUBTAB 4: ORDER HISTORY LEDGER */}
+          {effectiveSubTab === "ledger" && (
+            <LedgerPanel
+              orders={orders}
+              ordersLoading={ordersLoading}
+              fetchOrders={fetchOrders}
+              setRiskSubject={setRiskSubject}
+            />
+          )}
 
-      {/* Omnichannel Trading Desks (Autonomous Email & Slack Desks) */}
-      {effectiveSubTab === "omnichannel" && (
-        <OmnichannelPanel
-          presentation={presentation}
-          selectedBroker={selectedBroker}
-          isLive={isLive}
-          emailFrom={emailFrom}
-          setEmailFrom={setEmailFrom}
-          emailSubject={emailSubject}
-          setEmailSubject={setEmailSubject}
-          emailBody={emailBody}
-          setEmailBody={setEmailBody}
-          emailLoading={emailLoading}
-          emailResult={emailResult}
-          handleSimulateEmail={handleSimulateEmail}
-          activeDraft={activeDraft}
-          slackPrompt={slackPrompt}
-          setSlackPrompt={setSlackPrompt}
-          slackLoading={slackLoading}
-          slackResult={slackResult}
-          handleSimulateSlack={handleSimulateSlack}
-          handleSlackActionButton={handleSlackActionButton}
-          slackActionLoading={slackActionLoading}
-        />
-      )}
+          {/* Omnichannel Trading Desks (Autonomous Email & Slack Desks) */}
+          {effectiveSubTab === "omnichannel" && (
+            <OmnichannelPanel
+              presentation={presentation}
+              selectedBroker={selectedBroker}
+              isLive={isLive}
+              emailFrom={emailFrom}
+              setEmailFrom={setEmailFrom}
+              emailSubject={emailSubject}
+              setEmailSubject={setEmailSubject}
+              emailBody={emailBody}
+              setEmailBody={setEmailBody}
+              emailLoading={emailLoading}
+              emailResult={emailResult}
+              handleSimulateEmail={handleSimulateEmail}
+              activeDraft={activeDraft}
+              slackPrompt={slackPrompt}
+              setSlackPrompt={setSlackPrompt}
+              slackLoading={slackLoading}
+              slackResult={slackResult}
+              handleSimulateSlack={handleSimulateSlack}
+              handleSlackActionButton={handleSlackActionButton}
+              slackActionLoading={slackActionLoading}
+            />
+          )}
 
-      {/* Autonomous Voice Trading Desk */}
-      {effectiveSubTab === "voice" && (
-        <VoicePanel
-          presentation={presentation}
-          selectedBroker={selectedBroker}
-          voiceStatus={voiceStatus}
-          speechRecognitionActive={speechRecognitionActive}
-          handleToggleVoiceRecording={handleToggleVoiceRecording}
-          voiceIsMuted={voiceIsMuted}
-          setVoiceIsMuted={setVoiceIsMuted}
-          voiceFailureCode={voiceFailureCode}
-          voiceInterim={voiceInterim}
-          handleVoiceTurn={handleVoiceTurn}
-          activeDraft={activeDraft}
-          voiceInputText={voiceInputText}
-          setVoiceInputText={setVoiceInputText}
-          voiceLoading={voiceLoading}
-          voiceTranscript={voiceTranscript}
-          handleVoiceOrderAction={handleVoiceOrderAction}
-        />
-      )}
-      </PageChromeContext.Provider>
+          {/* Autonomous Voice Trading Desk */}
+          {effectiveSubTab === "voice" && (
+            <VoicePanel
+              presentation={presentation}
+              selectedBroker={selectedBroker}
+              voiceStatus={voiceStatus}
+              speechRecognitionActive={speechRecognitionActive}
+              handleToggleVoiceRecording={handleToggleVoiceRecording}
+              voiceIsMuted={voiceIsMuted}
+              setVoiceIsMuted={setVoiceIsMuted}
+              voiceFailureCode={voiceFailureCode}
+              voiceInterim={voiceInterim}
+              handleVoiceTurn={handleVoiceTurn}
+              activeDraft={activeDraft}
+              voiceInputText={voiceInputText}
+              setVoiceInputText={setVoiceInputText}
+              voiceLoading={voiceLoading}
+              voiceTranscript={voiceTranscript}
+              handleVoiceOrderAction={handleVoiceOrderAction}
+            />
+          )}
+        </PageChromeContext.Provider>
       </PageShell>
 
       {/* Quote Inspection Modal */}
       {inspectSymbol && (
-        <Modal open size="none" panelClassName="quote-modal-content" onClose={() => setInspectSymbol(null)}
-          title={<Flex gap="2" align="center">
-            <strong>{inspectSymbol}</strong>
-            <span className="ui-meta-sm">{inspectQuote?.companyName || "Loading…"}</span>
-          </Flex>}>
+        <Modal
+          open
+          size="none"
+          panelClassName="quote-modal-content"
+          onClose={() => setInspectSymbol(null)}
+          title={
+            <Flex gap="2" align="center">
+              <strong>{inspectSymbol}</strong>
+              <span className="ui-meta-sm">{inspectQuote?.companyName || "Loading…"}</span>
+            </Flex>
+          }
+        >
+          {inspectLoading ? (
+            <Flex gap="2" align="center">
+              <Spinner />
+              Fetching real-time Level 1 Quote…
+            </Flex>
+          ) : inspectQuote ? (
+            <>
+              <Flex gap="2" align="center">
+                <strong style={{ fontSize: "var(--font-size-display)", fontWeight: 800 }}>
+                  {safePriceFormat(inspectQuote.lastPrice)}
+                </strong>
+                {inspectQuote.change !== undefined && inspectQuote.change !== null ? (
+                  <strong className={Number(inspectQuote.change) >= 0 ? "ui-success" : "ui-danger"}>
+                    {Number(inspectQuote.change) >= 0 ? "+" : ""}
+                    {safeNumberFormat(inspectQuote.change)} (
+                    {safeNumberFormat(inspectQuote.changePercent)}%)
+                  </strong>
+                ) : (
+                  <span className="ui-meta-sm">—</span>
+                )}
+              </Flex>
 
-            {inspectLoading ? (
-              <Flex gap="2" align="center"><Spinner />Fetching real-time Level 1 Quote…</Flex>
-            ) : inspectQuote ? (<>
-
-                <Flex gap="2" align="center">
-                  <strong style={{ fontSize: "var(--font-size-display)", fontWeight: 800 }}>{safePriceFormat(inspectQuote.lastPrice)}</strong>
-                  {inspectQuote.change !== undefined && inspectQuote.change !== null ? (
-                    <strong className={Number(inspectQuote.change) >= 0 ? "ui-success" : "ui-danger"}>
-                      {Number(inspectQuote.change) >= 0 ? "+" : ""}{safeNumberFormat(inspectQuote.change)} ({safeNumberFormat(inspectQuote.changePercent)}%)
-                    </strong>
-                  ) : (
-                    <span className="ui-meta-sm">—</span>
-                  )}
-                </Flex>
-
-                <Grid columns={3} gap="2">
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Bid</span>
-                    <strong>{safePriceFormat(inspectQuote.bid)}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Ask</span>
-                    <strong>{safePriceFormat(inspectQuote.ask)}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Spread</span>
-                    <strong>{inspectQuote.ask != null && inspectQuote.bid != null ? safePriceFormat(Number(inspectQuote.ask) - Number(inspectQuote.bid)) : "—"}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Open</span>
-                    <strong>{safePriceFormat(inspectQuote.open)}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Day High</span>
-                    <strong>{safePriceFormat(inspectQuote.high)}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Day Low</span>
-                    <strong>{safePriceFormat(inspectQuote.low)}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">52-Week High</span>
-                    <strong>{inspectQuote.week52High !== undefined ? safePriceFormat(inspectQuote.week52High) : "—"}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">52-Week Low</span>
-                    <strong>{inspectQuote.week52Low !== undefined ? safePriceFormat(inspectQuote.week52Low) : "—"}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Volume</span>
-                    <strong>{inspectQuote.volume != null ? `${safeNumberFormat(Number(inspectQuote.volume) / 1e6)}M` : "—"}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">P/E Ratio</span>
-                    <strong>{inspectQuote.peRatio || "N/A"}</strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">Market Cap</span>
-                    <strong>
-                      {inspectQuote.marketCap ? `$${safeNumberFormat(Number(inspectQuote.marketCap) / 1e9, 1)}B` : "N/A"}
-                    </strong>
-                  </Stack>
-                  <Stack gap="1">
-                    <span className="ui-meta-sm">RSI (14)</span>
-                    <Badge tone={inspectQuote.rsi === undefined ? "neutral" : inspectQuote.rsi <= 35 ? "success" : inspectQuote.rsi >= 70 ? "danger" : "neutral"}>
-                      {safeNumberFormat(inspectQuote.rsi, 1, "N/A")}
-                    </Badge>
-                  </Stack>
-                </Grid>
-
-                <Flex gap="2" align="center">
-                  <Button
-                    variant="primary"
-                    onClick={() => {
-                      handleQuickTrade(inspectQuote, "BUY");
-                      setInspectSymbol(null);
-                    }}
+              <Grid columns={3} gap="2">
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Bid</span>
+                  <strong>{safePriceFormat(inspectQuote.bid)}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Ask</span>
+                  <strong>{safePriceFormat(inspectQuote.ask)}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Spread</span>
+                  <strong>
+                    {inspectQuote.ask != null && inspectQuote.bid != null
+                      ? safePriceFormat(Number(inspectQuote.ask) - Number(inspectQuote.bid))
+                      : "—"}
+                  </strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Open</span>
+                  <strong>{safePriceFormat(inspectQuote.open)}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Day High</span>
+                  <strong>{safePriceFormat(inspectQuote.high)}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Day Low</span>
+                  <strong>{safePriceFormat(inspectQuote.low)}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">52-Week High</span>
+                  <strong>
+                    {inspectQuote.week52High !== undefined
+                      ? safePriceFormat(inspectQuote.week52High)
+                      : "—"}
+                  </strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">52-Week Low</span>
+                  <strong>
+                    {inspectQuote.week52Low !== undefined
+                      ? safePriceFormat(inspectQuote.week52Low)
+                      : "—"}
+                  </strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Volume</span>
+                  <strong>
+                    {inspectQuote.volume != null
+                      ? `${safeNumberFormat(Number(inspectQuote.volume) / 1e6)}M`
+                      : "—"}
+                  </strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">P/E Ratio</span>
+                  <strong>{inspectQuote.peRatio || "N/A"}</strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">Market Cap</span>
+                  <strong>
+                    {inspectQuote.marketCap
+                      ? `$${safeNumberFormat(Number(inspectQuote.marketCap) / 1e9, 1)}B`
+                      : "N/A"}
+                  </strong>
+                </Stack>
+                <Stack gap="1">
+                  <span className="ui-meta-sm">RSI (14)</span>
+                  <Badge
+                    tone={
+                      inspectQuote.rsi === undefined
+                        ? "neutral"
+                        : inspectQuote.rsi <= 35
+                          ? "success"
+                          : inspectQuote.rsi >= 70
+                            ? "danger"
+                            : "neutral"
+                    }
                   >
-                    ⚡ Trade {inspectQuote.symbol}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setInspectSymbol(null)}
-                  >
-                    Close
-                  </Button>
-                </Flex>
-              </>
-            ) : (
-              <Notice tone="danger">Could not retrieve quote details.</Notice>
-            )}
-      </Modal>
+                    {safeNumberFormat(inspectQuote.rsi, 1, "N/A")}
+                  </Badge>
+                </Stack>
+              </Grid>
+
+              <Flex gap="2" align="center">
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    handleQuickTrade(inspectQuote, "BUY");
+                    setInspectSymbol(null);
+                  }}
+                >
+                  ⚡ Trade {inspectQuote.symbol}
+                </Button>
+                <Button variant="secondary" onClick={() => setInspectSymbol(null)}>
+                  Close
+                </Button>
+              </Flex>
+            </>
+          ) : (
+            <Notice tone="danger">Could not retrieve quote details.</Notice>
+          )}
+        </Modal>
       )}
       {/* Live REST Diagnostics Modal */}
       {showDiagnosticsModal && (
-        <Modal open size="none" panelClassName="trade-pin-modal diagnostics-modal" title={(diagnostics?.broker || selectedBroker) === "alpaca" ? `🦙 Alpaca Diagnostics [${diagnostics?.environment || activeEnv}]` : `⚡ E*TRADE Live REST Diagnostics [${diagnostics?.environment || activeEnv}]`} onClose={() => setShowDiagnosticsModal(false)}>
-              {diagnostics ? (
-                <>
-                  <Flex gap="2" align="center" justify="between" wrap>
-                    <Badge tone={diagnostics.status === "healthy" ? "success" : diagnostics.status === "auth_required" || diagnostics.status === "not_configured" ? "warning" : "danger"}>
-                      {diagnostics.status === "healthy" ? "🟢 Live REST Upstream Connected & Verified" : (diagnostics.status === "auth_required" ? "🟡 Authentication / Session Required" : (diagnostics.status === "not_configured" ? "🟡 Unconfigured / Sign-in Required" : "🔴 Upstream Gateway Error"))}
-                    </Badge>
-                    <span className="ui-meta-sm">
-                      Gateway: <code>{diagnostics.apiUrl || (diagnostics.broker === "alpaca" ? (diagnostics.environment === "live" ? "https://api.alpaca.markets" : "https://paper-api.alpaca.markets") : "Unknown")}</code>
-                    </span>
-                  </Flex>
+        <Modal
+          open
+          size="none"
+          panelClassName="trade-pin-modal diagnostics-modal"
+          title={
+            (diagnostics?.broker || selectedBroker) === "alpaca"
+              ? `🦙 Alpaca Diagnostics [${diagnostics?.environment || activeEnv}]`
+              : `⚡ E*TRADE Live REST Diagnostics [${diagnostics?.environment || activeEnv}]`
+          }
+          onClose={() => setShowDiagnosticsModal(false)}
+        >
+          {diagnostics ? (
+            <>
+              <Flex gap="2" align="center" justify="between" wrap>
+                <Badge
+                  tone={
+                    diagnostics.status === "healthy"
+                      ? "success"
+                      : diagnostics.status === "auth_required" ||
+                          diagnostics.status === "not_configured"
+                        ? "warning"
+                        : "danger"
+                  }
+                >
+                  {diagnostics.status === "healthy"
+                    ? "🟢 Live REST Upstream Connected & Verified"
+                    : diagnostics.status === "auth_required"
+                      ? "🟡 Authentication / Session Required"
+                      : diagnostics.status === "not_configured"
+                        ? "🟡 Unconfigured / Sign-in Required"
+                        : "🔴 Upstream Gateway Error"}
+                </Badge>
+                <span className="ui-meta-sm">
+                  Gateway:{" "}
+                  <code>
+                    {diagnostics.apiUrl ||
+                      (diagnostics.broker === "alpaca"
+                        ? diagnostics.environment === "live"
+                          ? "https://api.alpaca.markets"
+                          : "https://paper-api.alpaca.markets"
+                        : "Unknown")}
+                  </code>
+                </span>
+              </Flex>
 
-                  {diagnostics.lastError && (
-                    <Notice tone="danger">
-                      <strong>Upstream Message / Error:</strong>
-                      <div>
-                        {diagnostics.lastError}
-                      </div>
-                      {diagnostics.lastError.includes("only in SANDBOX environment") && (
-                        <Flex gap="2" align="center" wrap>
-                          <span className="ui-meta-sm">
-                            💡 This Consumer Key belongs to E*TRADE Sandbox (apisb.etrade.com). Switch to TEST to test with this key!
-                          </span>
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={async () => {
-                              setShowDiagnosticsModal(false);
-                              await handleSwitchEnvironment("paper");
-                              await runDiagnostics(diagnostics?.broker, "paper");
-                            }}
-                          >
-                            🧪 Switch to TEST &amp; Re-run
-                          </Button>
-                        </Flex>
-                      )}
-                    </Notice>
-                  )}
-
-                  <Grid autoFit minColumnWidth="xs" gap="2">
-                    <Card padding="sm">
-                      <div className="ui-meta-sm">{diagnostics.broker === "alpaca" ? "API Key ID" : "Consumer Key"}</div>
-                      <div>
-                        {diagnostics.credentials?.apiKeyMasked || (diagnostics.credentials?.apiKeyConfigured ? "✓ Configured" : "MISSING")}
-                      </div>
-                    </Card>
-                    <Card padding="sm">
-                      <div className="ui-meta-sm">{diagnostics.broker === "alpaca" ? "API Secret Key" : "Consumer Secret"}</div>
-                      <div>
-                        {diagnostics.credentials?.apiSecretConfigured ? "✓ Securely Configured" : "MISSING"}
-                      </div>
-                    </Card>
-                    <Card padding="sm">
-                      <div className="ui-meta-sm">{diagnostics.broker === "alpaca" ? "Key Source / Session" : "Session Token Vault"}</div>
-                      <div className={diagnostics.oauthToken?.present ? "ui-success" : "ui-danger"}>
-                        {diagnostics.broker === "alpaca"
-                          ? (diagnostics.oauthToken?.present ? "✓ Configured & Active" : "No Active Key")
-                          : (diagnostics.oauthToken?.present ? "✓ Present & Active" : "No Active Token")}
-                      </div>
-                    </Card>
-                    <Card padding="sm">
-                      <div className="ui-meta-sm">Upstream Accounts</div>
-                      <div>
-                        {diagnostics.upstreamAccounts?.count ?? 0} account(s) detected
-                      </div>
-                    </Card>
-                  </Grid>
-
-                  {diagnostics.upstreamAccounts?.accounts && diagnostics.upstreamAccounts.accounts.length > 0 && (
-                    <Stack gap="1">
-                      <strong>
-                        Live Account Details:
-                      </strong>
-                      {diagnostics.upstreamAccounts.accounts.map((acct: any, idx: number) => (
-                        <div key={idx}>
-                          • ID: <code>{acct.accountId}</code> | Key: <code>{acct.accountKey}</code> | Type: <strong>{acct.accountType || acct.accountDesc}</strong>
-                        </div>
-                      ))}
-                      {diagnostics.upstreamBalance && (
-                        <div>
-                          • Live Balance Fetched: Net Value: <strong>{safePriceFormat(diagnostics.upstreamBalance.netAccountValue || diagnostics.upstreamBalance.computed?.realTimeValues?.totalAccountValue, 2, "$0.00")}</strong> | Cash: <strong>{safePriceFormat(diagnostics.upstreamBalance.cashAvailableForInvestment || diagnostics.upstreamBalance.computed?.cashAvailableForInvestment, 2, "$0.00")}</strong>
-                        </div>
-                      )}
-                    </Stack>
-                  )}
-
-                  <details>
-                    <summary>
-                      🔍 View Raw Upstream Diagnostic Payload (JSON)
-                    </summary>
-                    <pre>
-                      {JSON.stringify(diagnostics, null, 2)}
-                    </pre>
-                  </details>
-
-                  <details>
-                    <summary>
-                      ⚙️ Technical Diagnostics &amp; Audit Metadata (Agent DID &amp; Microservice Provenance)
-                    </summary>
-                    <Stack gap="1">
-                      <div><strong>Trading Agent DID:</strong> <code>{tradingAgentDid}</code></div>
-                      <div><strong>Microservice Architecture:</strong> Model Context Protocol (MCP) &amp; OAuth 1.0a REST Client</div>
-                      <div><strong>Attestation Mechanism:</strong> Internal W3C DID cryptographic stamping for microservice audit logs (not a third-party brokerage guarantee)</div>
-                      <div><strong>Transactional Ledger:</strong> Institutional Execution Ledger (Audited Trades &amp; System Events)</div>
-                    </Stack>
-                  </details>
-
-                  <Flex gap="2" align="center">
-                    {(!diagnostics.oauthToken?.present || diagnostics.status === "auth_required" || diagnostics.status === "not_configured") && (
+              {diagnostics.lastError && (
+                <Notice tone="danger">
+                  <strong>Upstream Message / Error:</strong>
+                  <div>{diagnostics.lastError}</div>
+                  {diagnostics.lastError.includes("only in SANDBOX environment") && (
+                    <Flex gap="2" align="center" wrap>
+                      <span className="ui-meta-sm">
+                        💡 This Consumer Key belongs to E*TRADE Sandbox (apisb.etrade.com). Switch
+                        to TEST to test with this key!
+                      </span>
                       <Button
                         variant="primary"
-                        onClick={() => {
+                        size="sm"
+                        onClick={async () => {
                           setShowDiagnosticsModal(false);
-                          if (diagnostics.broker === "alpaca") {
-                            setShowAlpacaSignInModal(true);
-                          } else {
-                            handleStartOAuth();
-                          }
+                          await handleSwitchEnvironment("paper");
+                          await runDiagnostics(diagnostics?.broker, "paper");
                         }}
                       >
-                        {diagnostics.broker === "alpaca" ? "🦙 Connect / Configure Alpaca Account" : "⚡ Connect E*TRADE Account"}
+                        🧪 Switch to TEST &amp; Re-run
                       </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      disabled={diagnosticsLoading}
-                      onClick={() => runDiagnostics(diagnostics?.broker, diagnostics?.environment || activeEnv)}
-                    >
-                      {diagnosticsLoading ? "⏳ Testing..." : "🔄 Re-run Diagnostics"}
-                    </Button>
-                    <Button
-                     
-                      variant="secondary"
-                      onClick={() => setShowDiagnosticsModal(false)}
-                    >
-                      Close
-                    </Button>
-                  </Flex>
-                </>
-              ) : (
-                <p className="ui-meta">
-                  Running diagnostics against E*TRADE upstream API...
-                </p>
+                    </Flex>
+                  )}
+                </Notice>
               )}
-      </Modal>
+
+              <Grid autoFit minColumnWidth="xs" gap="2">
+                <Card padding="sm">
+                  <div className="ui-meta-sm">
+                    {diagnostics.broker === "alpaca" ? "API Key ID" : "Consumer Key"}
+                  </div>
+                  <div>
+                    {diagnostics.credentials?.apiKeyMasked ||
+                      (diagnostics.credentials?.apiKeyConfigured ? "✓ Configured" : "MISSING")}
+                  </div>
+                </Card>
+                <Card padding="sm">
+                  <div className="ui-meta-sm">
+                    {diagnostics.broker === "alpaca" ? "API Secret Key" : "Consumer Secret"}
+                  </div>
+                  <div>
+                    {diagnostics.credentials?.apiSecretConfigured
+                      ? "✓ Securely Configured"
+                      : "MISSING"}
+                  </div>
+                </Card>
+                <Card padding="sm">
+                  <div className="ui-meta-sm">
+                    {diagnostics.broker === "alpaca"
+                      ? "Key Source / Session"
+                      : "Session Token Vault"}
+                  </div>
+                  <div className={diagnostics.oauthToken?.present ? "ui-success" : "ui-danger"}>
+                    {diagnostics.broker === "alpaca"
+                      ? diagnostics.oauthToken?.present
+                        ? "✓ Configured & Active"
+                        : "No Active Key"
+                      : diagnostics.oauthToken?.present
+                        ? "✓ Present & Active"
+                        : "No Active Token"}
+                  </div>
+                </Card>
+                <Card padding="sm">
+                  <div className="ui-meta-sm">Upstream Accounts</div>
+                  <div>{diagnostics.upstreamAccounts?.count ?? 0} account(s) detected</div>
+                </Card>
+              </Grid>
+
+              {diagnostics.upstreamAccounts?.accounts &&
+                diagnostics.upstreamAccounts.accounts.length > 0 && (
+                  <Stack gap="1">
+                    <strong>Live Account Details:</strong>
+                    {diagnostics.upstreamAccounts.accounts.map((acct: any, idx: number) => (
+                      <div key={idx}>
+                        • ID: <code>{acct.accountId}</code> | Key: <code>{acct.accountKey}</code> |
+                        Type: <strong>{acct.accountType || acct.accountDesc}</strong>
+                      </div>
+                    ))}
+                    {diagnostics.upstreamBalance && (
+                      <div>
+                        • Live Balance Fetched: Net Value:{" "}
+                        <strong>
+                          {safePriceFormat(
+                            diagnostics.upstreamBalance.netAccountValue ||
+                              diagnostics.upstreamBalance.computed?.realTimeValues
+                                ?.totalAccountValue,
+                            2,
+                            "$0.00",
+                          )}
+                        </strong>{" "}
+                        | Cash:{" "}
+                        <strong>
+                          {safePriceFormat(
+                            diagnostics.upstreamBalance.cashAvailableForInvestment ||
+                              diagnostics.upstreamBalance.computed?.cashAvailableForInvestment,
+                            2,
+                            "$0.00",
+                          )}
+                        </strong>
+                      </div>
+                    )}
+                  </Stack>
+                )}
+
+              <details>
+                <summary>🔍 View Raw Upstream Diagnostic Payload (JSON)</summary>
+                <pre>{JSON.stringify(diagnostics, null, 2)}</pre>
+              </details>
+
+              <details>
+                <summary>
+                  ⚙️ Technical Diagnostics &amp; Audit Metadata (Agent DID &amp; Microservice
+                  Provenance)
+                </summary>
+                <Stack gap="1">
+                  <div>
+                    <strong>Trading Agent DID:</strong> <code>{tradingAgentDid}</code>
+                  </div>
+                  <div>
+                    <strong>Microservice Architecture:</strong> Model Context Protocol (MCP) &amp;
+                    OAuth 1.0a REST Client
+                  </div>
+                  <div>
+                    <strong>Attestation Mechanism:</strong> Internal W3C DID cryptographic stamping
+                    for microservice audit logs (not a third-party brokerage guarantee)
+                  </div>
+                  <div>
+                    <strong>Transactional Ledger:</strong> Institutional Execution Ledger (Audited
+                    Trades &amp; System Events)
+                  </div>
+                </Stack>
+              </details>
+
+              <Flex gap="2" align="center">
+                {(!diagnostics.oauthToken?.present ||
+                  diagnostics.status === "auth_required" ||
+                  diagnostics.status === "not_configured") && (
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setShowDiagnosticsModal(false);
+                      if (diagnostics.broker === "alpaca") {
+                        setShowAlpacaSignInModal(true);
+                      } else {
+                        handleStartOAuth();
+                      }
+                    }}
+                  >
+                    {diagnostics.broker === "alpaca"
+                      ? "🦙 Connect / Configure Alpaca Account"
+                      : "⚡ Connect E*TRADE Account"}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  disabled={diagnosticsLoading}
+                  onClick={() =>
+                    runDiagnostics(diagnostics?.broker, diagnostics?.environment || activeEnv)
+                  }
+                >
+                  {diagnosticsLoading ? "⏳ Testing..." : "🔄 Re-run Diagnostics"}
+                </Button>
+                <Button variant="secondary" onClick={() => setShowDiagnosticsModal(false)}>
+                  Close
+                </Button>
+              </Flex>
+            </>
+          ) : (
+            <p className="ui-meta">Running diagnostics against E*TRADE upstream API...</p>
+          )}
+        </Modal>
       )}
 
       {showAlpacaSignInModal && (

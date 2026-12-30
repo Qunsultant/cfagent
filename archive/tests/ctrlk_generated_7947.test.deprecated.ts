@@ -57,7 +57,11 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     const regIds = NAV_SURFACES.map((e) => e.id).sort();
     const ctrlkIds = CTRL_K_NAV_INDEX.map((e) => e.id).sort();
     expect(ctrlkIds).toEqual(regIds);
-    expect(pickerEntries("navSurface").map((e) => e.id).sort()).toEqual(regIds);
+    expect(
+      pickerEntries("navSurface")
+        .map((e) => e.id)
+        .sort(),
+    ).toEqual(regIds);
     // Derived from the registry itself: nav routes + unique synthetics.
     expect(NAV_SURFACES).toHaveLength(navSurfaceEntries(navConfig).length);
     expect(new Set(regIds).size).toBe(regIds.length);
@@ -77,10 +81,16 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
       CTRL_K_NAV_INDEX.map((e) => `${e.tab}|${e.view ?? ""}|${JSON.stringify(e.params ?? {})}`),
     );
     // Every sub-menu item address from the registry.
-    for (const [parentId, items] of Object.entries(navConfig.subMenus) as [string, { url: string }[]][]) {
+    for (const [parentId, items] of Object.entries(navConfig.subMenus) as [
+      string,
+      { url: string }[],
+    ][]) {
       for (const item of items) {
         if (!item.url.startsWith("?")) {
-          expect(addresses.has(`${parentId}||${JSON.stringify({ href: item.url })}`), `sub-menu ${item.url}`).toBe(true);
+          expect(
+            addresses.has(`${parentId}||${JSON.stringify({ href: item.url })}`),
+            `sub-menu ${item.url}`,
+          ).toBe(true);
           continue;
         }
         const params = new URLSearchParams(item.url.slice(1));
@@ -94,9 +104,10 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     for (const surface of navConfig.deepLinkSurfaces) {
       for (const value of surface.values) {
         const tab = surface.page ?? surface.surface;
-        const key = surface.param === "view"
-          ? `${tab}|${value}|{}`
-          : `${tab}|${surface.pageView ?? ""}|${JSON.stringify({ [surface.param]: value })}`;
+        const key =
+          surface.param === "view"
+            ? `${tab}|${value}|{}`
+            : `${tab}|${surface.pageView ?? ""}|${JSON.stringify({ [surface.param]: value })}`;
         expect(addresses.has(key), `deep ${surface.surface}:${value}`).toBe(true);
       }
     }
