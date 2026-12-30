@@ -1,3 +1,8 @@
+/**
+ * Generated mirrored contract (#9061 QA leg (r)):
+ * retired from flat manual tests/auto_enroll_5930.test.ts into this truly-added
+ * generated family with every title and assertion preserved; manual census -1.
+ */
 // #8618: shell-text pins superseded by generated-workflow drift + behavior tests
 // (tests/supra/supraops/component/enrollment-automation.contract.small.i2.test.ts); suites commented via skip, not archived.
 /**
@@ -29,7 +34,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const workflow = readFileSync(
-  new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
+  new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url),
   "utf8",
 );
 

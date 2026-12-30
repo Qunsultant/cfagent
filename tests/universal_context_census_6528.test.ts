@@ -815,7 +815,6 @@ const MISC_CONFIG: Array<[string, string]> = [
   ["src/config/channelBrokers.ts", "ChannelBrokersConfig"],
   ["src/config/idpProfile.ts", "IdpProfileConfigShape"],
   ["src/config/orderCapabilities.ts", "OrderCapabilities"],
-  ["src/config/shardPacing.ts", "ShardPacing"],
   ["src/config/sloThresholds.ts", "SloThresholds"],
   ["src/config/analyticsLakeConfig.ts", "AnalyticsLakeConfig"],
   ["src/config/opportunityHuntLevels.ts", "OpportunityHuntLevelConfig"],
