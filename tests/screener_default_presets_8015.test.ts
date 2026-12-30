@@ -7,7 +7,7 @@
  * (strict parsers) as user presets and runs.
  */
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprareg/catalogue/screenerPresets";
+import { DEFAULT_SCREENER_PRESETS } from "../src/supra/suprares/seeds/screenerPresets";
 import { createScreenerPresetService } from "../src/supra/suprares/core/screenerPresetService";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
