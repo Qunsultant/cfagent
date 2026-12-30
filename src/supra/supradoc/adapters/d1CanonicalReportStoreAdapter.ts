@@ -27,11 +27,11 @@ import type {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../../../observability/structuredLogger";
+} from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 const TABLE = "mas_reports";
 const HIT_COLUMNS =

@@ -15,8 +15,8 @@
  * retry, in which case the mirror's INSERT OR IGNORE makes the
  * re-projection a no-op), so the in-hand row IS what landed.
  */
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { postUsageEventBestEffort, type PostUsageEventResult } from "./usageEventProjectionPosting";
 import type { UsageEventProjectionInput } from "../data/usageEventProjection";
 import type { Env } from "../types";

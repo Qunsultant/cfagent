@@ -35,12 +35,12 @@ import {
   type AuditGateDecision,
   type AuditPolicyPort,
 } from "../ports/auditPolicyPorts";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import {
   formatCatalogMessage,
   OBS_AUDIT_CHAIN_APPEND_FAILED,
-} from "../../../observability/otelMessages";
+} from "../../supraobs/core/otelMessages";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
