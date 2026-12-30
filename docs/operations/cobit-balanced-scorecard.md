@@ -279,3 +279,44 @@ existing Balanced Scorecard and COBIT layers above, plus:
   single accountable owner per measure, fixed review cadence, and
   exceptions/root-cause recorded the same cycle. A dashboard output
   without a decision it informs is removed.
+
+### Leading versus lagging indicators
+
+Leading indicators move before the outcome and are controllable this
+cycle; lagging indicators confirm the outcome after it happens. Every
+goal carries at least one of each, reviewed together: leading movement
+without lagging confirmation is activity, lagging movement without
+leading drivers is luck.
+
+| Goal | Leading indicator | Lagging indicator |
+|---|---|---|
+| One home per capability | Files moved to owning folder per day, nonResident delta | Residency conformance % at 100, duplicateHome zero |
+| Generated surfaces | Definitions joined, hand surfaces retired per cycle | Hand surface census zero, drift gate green |
+| Delivery quality | First-attempt merge rate, owner review on final head | Escaped defects, reopened closures |
+| Optimization | Bottleneck measured, before baseline recorded | Cost/latency/size delta achieved |
+| Customer value | Journey coverage of merged work | Live proof green, user outcome recorded |
+
+### Residency conformance — formula and denominator
+
+Residency conformance % = files resident in the owning capability
+folder / total files owned by that capability, where total = resident
+files + owned files outside the folder (services, client, server routes,
+data, agents, shared). Code outside the capability folder is the
+non-resident numerator of the gap: gap % = owned files outside / total.
+Reported per capability, rolled to hub and platform with the same
+formula and named denominator on every publication; a percentage
+without its denominator does not ship. Generated files count by their
+source definition home, never by output location.
+
+### Per-capability measures template — every capability
+
+One template, every capability in `docs/supra/suprahub.md` section 1,
+no capability exempt: identity (name, owner, hub, definition home);
+residency conformance % and non-resident count; definition joined
+(registry/schema/gateway) yes/no with evidence; generated versus
+hand-written surfaces and tests; census counts owned, delta, target
+zero; leading indicator, lagging indicator, goal, distance to goal;
+optimization before/after; delivery (open pull requests, cycle time,
+first-attempt merge); quality (escaped defects, reopened closures);
+reliability SLI/SLO/error budget; risk/compliance; cost recorded or not
+recorded; live proof state; next vehicle and accountable owner.
