@@ -16,7 +16,7 @@ capabilities from file name/title; `issue: null` means no commissioning
 issue was stated in the file name, title, or opening. A bare ADR number
 (for example `0004`) is ambiguous across ADR domains and is kept as written.
 
-Documents: 145. UX 6, agentic 22, application 36, business 10, data 22, deprecations 5, integration 5, observability 3, platform 18, quality 6, scheduling 9, security 3.
+Documents: 146. UX 6, agentic 22, application 36, business 10, data 22, deprecations 5, integration 5, observability 3, platform 19, quality 6, scheduling 9, security 3.
 
 | Old path | New path | Domains | Capabilities | Issue | ADR |
 |---|---|---|---|---|---|
@@ -94,6 +94,7 @@ Documents: 145. UX 6, agentic 22, application 36, business 10, data 22, deprecat
 | `docs/architecture/survey/assessment-scope-audit.md` | [quality/assessment-scope-audit.md](quality/assessment-scope-audit.md) | quality | — | — | — |
 | `docs/architecture/survey/bizcopilot-mcp-mechanism-survey.md` | [agentic/bizcopilot-mcp-mechanism-survey.md](agentic/bizcopilot-mcp-mechanism-survey.md) | agentic | SupraRSI | — | — |
 | `docs/architecture/survey/breaker-platform-wide-survey.md` | [integration/breaker-platform-wide-survey.md](integration/breaker-platform-wide-survey.md) | integration, platform, data | SupraVia | #6926 | — |
+| `docs/architecture/survey/capability-residency-census.md` | [platform/capability-residency-census.md](platform/capability-residency-census.md) | platform | SupraHub | #7665 | — |
 | `docs/architecture/survey/capability-survey.md` | [platform/capability-survey.md](platform/capability-survey.md) | platform, agentic, scheduling | SupraExe, SupraQue, SupraRes, SupraRev, SupraStack, SupraSub, SupraSyn, SupraWay | — | scheduling/0042 |
 | `docs/architecture/survey/cbo-audit-2026-11-18.md` | [quality/cbo-audit-2026-11-18.md](quality/cbo-audit-2026-11-18.md) | quality | — | — | — |
 | `docs/architecture/survey/compliance.md` | [business/compliance.md](business/compliance.md) | business, security, application, data | SupraVia | — | data/0002, data/0022, data/0032, data/0033 |
