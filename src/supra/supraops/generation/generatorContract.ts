@@ -68,6 +68,8 @@ export interface GenerationContext {
   reviewOwners?: readonly ReviewOwnerEntry[];
   /** Duty-roster definition (#9080), injected with reviewOwners. */
   dutyRoster?: DutyRoster;
+  /** Manual-approval gate switch; default OFF (owner 2026-12-29). */
+  manualApprovalEnabled?: boolean;
   options: GenerationOptions;
 }
 

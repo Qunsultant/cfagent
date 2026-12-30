@@ -1720,36 +1720,23 @@ named shrink-only residue, not gates.
 
 ## Owner-review enforcement (#9007)
 
-Review comes from ALL relevant owners (owner correction
-2026-12-28). The registered `codeowners` generator in the one
-generation pipeline derives two artifacts from the one
-review-owner definition owned by SupraReg
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`):
-`.github/CODEOWNERS` for GitHub-native review requests on the
-sensitive surface only, and `config/ci/owner-reviews.json`, the
-full registry with sensitive paths and duty roster that Policy
-Gate check (ab) reads from the trusted tree. Automatic
-verification is the default (owner 2026-12-29 autonomous
-adaptive agentic SDLC): non-sensitive touched domains pass
-check (ab) on automatic generated proof with no manual
-approval, costing no waiting cycles. Sensitive files
-(security/auth, workflows/CI gate, schema/data, payments, live
-execution) require a latest-state APPROVED review on the
-current head commit from the domain owner or the duty roster
-lead/co-lead 1/co-lead 2, author excluded: stale approvals,
-self-approvals, and latest CHANGES_REQUESTED fail closed; a
-shared account's approval counts only with the lane hashtag in
-the review body. An approval click alone is not a review (owner
-2026-12-29): the approving body must carry a
-`Review domain: <domain>` verdict line and one
-`pass — <evidence>` line each for Conforming, Converging,
-Optimizing, Mission and Values, with real evidence, never a
-placeholder; a dimension that does not pass is a
-CHANGES_REQUESTED review. The gate verifies the evidence
-exists and is structured; the named reviewer is accountable
-for its truth. Exactly one check (ab): the #9037
-owner-consultation and no-data-migration duties live in this
-same check, consolidated on reconform — never a duplicate (ab).
+Gate built but OFF by default (owner 2026-12-29): paths, roster
+and evidence enforcement are all disabled, CODEOWNERS requests
+nothing, and Policy Gate check (ab) passes on automatic
+generated proof. Turn on later by config only:
+`MANUAL_APPROVAL_ENABLED` in the one SupraReg definition
+(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`),
+then regenerate `.github/CODEOWNERS` and
+`config/ci/owner-reviews.json` through the registered
+`codeowners` generator. When enabled, manual approval is
+must-have only: security/auth, workflows/CI gate, payments,
+live execution, and destructive/data-loss schema changes in
+the owning capability (schema belongs to each capability;
+additive schema is automatic, never blanket-sensitive).
+Approval then requires current-head APPROVED from domain owner
+or duty roster lead/co-lead 1/co-lead 2, author excluded, with
+`Review domain:` plus Conforming/Converging/Optimizing/
+Mission/Values evidence. Exactly one check (ab).
 Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
 @bashree-sys, COO @coo-spr9; distinct logins owed fail-closed:
 CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`

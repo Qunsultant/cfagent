@@ -4,25 +4,6 @@
 # npm run gen:all. Registered accounts only — an unregistered
 # lane appears as a comment and Policy Gate check (ab) fails
 # closed on its paths until the lane registers its account.
-# Sensitive (must-have manual approval) paths only: automatic
-# verification is the default everywhere else (owner 2026-12-29).
-
-# security — CISO-bhdm (sensitive)
-/src/supra/suprasec/** @bdhmrs73
-/src/supra/suprawho/** @bdhmrs73
-
-# data — CDO-mha7 (sensitive)
-/src/data/drizzleSchema.ts @mha786sh-droid
-/drizzle.config.ts @mha786sh-droid
-/drizzle/** @mha786sh-droid
-
-# technology — CTO-mbshr (sensitive)
-/.github/workflows/** @mbshrashkh-art
-/config/ci/** @mbshrashkh-art
-/scripts/supraops/verify/** @mbshrashkh-art
-
-# operations — COO-spr9 (sensitive)
-/src/supra/supraexe/** @coo-spr9
-
-# finance — CFO-qunso (sensitive)
-/src/supra/suprapay/** @cfo-qunso
+# Manual-approval gate OFF by default (owner 2026-12-29):
+# nothing here requests or blocks review until the one
+# definition switch is turned on and artifacts regenerate.

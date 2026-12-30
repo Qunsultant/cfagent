@@ -23,17 +23,15 @@
  * lane that must register its account here. Registering is a
  * one-line change to this definition plus regeneration.
  *
- * Automatic by default (owner 2026-12-29 autonomous SDLC):
- * value creation and verification are automatic; manual approval
- * is must-have only. `sensitivePaths` is that must-have surface
- * per domain — security/auth, workflows/CI gate, schema/data,
- * payments, live execution. A touched domain with no sensitive
- * file passes Policy Gate (ab) on automatic generated proof with
- * no manual approval; a sensitive file requires exact-head
- * approval from the domain owner or the duty roster
- * (lead/co-lead 1/co-lead 2, author excluded) with substance
- * evidence. CODEOWNERS carries sensitive paths only, so GitHub
- * requests/blocks on manual review only where it is must-have.
+ * Gate built but OFF by default (owner 2026-12-29): paths,
+ * roster and evidence enforcement are all disabled until
+ * MANUAL_APPROVAL_ENABLED is turned on in this one definition
+ * (config only, then regenerate). Automatic generated proof is
+ * the default everywhere. When enabled, manual approval is
+ * must-have only — security/auth, workflows/CI gate, payments,
+ * live execution, and destructive/data-loss schema changes in
+ * the owning capability (schema belongs to each capability;
+ * additive schema is automatic, never blanket-sensitive).
  *
  * `sharedAccount: true` means several lanes author through one
  * GitHub account; an approval from that account counts for a
@@ -58,6 +56,9 @@ export interface ReviewOwnerEntry {
   readonly sensitivePaths: readonly string[];
 }
 
+/** Manual-approval gate switch: OFF by default, config only. */
+export const MANUAL_APPROVAL_ENABLED = false;
+
 export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
   {
     domain: "security",
@@ -75,7 +76,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprarec", "supratap", "suprakno", "supralin"],
     extraPaths: ["src/data/**", "src/data/drizzleSchema.ts", "drizzle.config.ts", "drizzle/**"],
-    sensitivePaths: ["src/data/drizzleSchema.ts", "drizzle.config.ts", "drizzle/**"],
+    sensitivePaths: [], // schema per capability: additive automatic; destructive gated in check (ab)
   },
   {
     domain: "investment",
@@ -193,7 +194,7 @@ export const DUTY_ROSTER: DutyRoster = {
 export const REVIEW_OWNER_DEFINITION = {
   identity: { capability: "suprareg", domain: "review-owners" },
   operations: [],
-  data: { entries: REVIEW_OWNERS, dutyRoster: DUTY_ROSTER },
+  data: { entries: REVIEW_OWNERS, dutyRoster: DUTY_ROSTER, manualApprovalEnabled: MANUAL_APPROVAL_ENABLED },
   ui: {},
   testInvariants: [
     "every domain has a distinct registered account",

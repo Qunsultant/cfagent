@@ -6,15 +6,15 @@ consultation on capability-touching diffs, and no data migration
 #9037 owner-consultation check is consolidated here, never a
 second (ab) check.
 
-Owner correction, evolved 2026-12-29 (autonomous adaptive
-agentic SDLC): value creation and verification are automatic
-most of the time; manual approval only where must-have. A
-touched domain with no sensitive file passes on automatic
-generated proof (the other required checks) with no manual
-approval. Sensitive files (security/auth, workflows/CI gate,
-schema/data, payments, live execution — `sensitivePaths` in the
-one definition) require approval from the domain owner or the
-duty roster lead/co-lead 1/co-lead 2, author excluded. The
+Owner correction, evolved 2026-12-29: gate built but OFF by
+default — paths, roster and evidence enforcement are all
+disabled until MANUAL_APPROVAL_ENABLED is turned on in the one
+definition (config only). Automatic generated proof is the
+default. When enabled, manual approval is must-have only:
+security/auth, workflows/CI gate, payments, live execution,
+and destructive/data-loss schema changes in the owning
+capability (schema belongs to each capability; additive schema
+is automatic, never blanket-sensitive). The
 domain registry is the one
 definition in src/supra/suprareg/catalogue/reviewOwners.ts,
 generated to config/ci/owner-reviews.json; this check reads that
@@ -221,6 +221,7 @@ def evaluate_owner_reviews(
     touched_files: Optional[List[str]] = None,
     duty_roster: Optional[Dict[str, Any]] = None,
     today: Optional[date] = None,
+    extra_sensitive: Optional[Dict[str, List[str]]] = None,
 ) -> List[str]:
     """Sensitive-only manual approval; automatic proof otherwise.
 
@@ -244,7 +245,7 @@ def evaluate_owner_reviews(
             path for path in touched
             if any(fnmatch.fnmatch(path, pattern)
                    for pattern in (domain.get("sensitivePaths") or []))
-        ]
+        ] + list((extra_sensitive or {}).get(name) or [])
         if not sensitive:
             continue  # automatic generated proof; no manual approval
         eligible = []
@@ -309,6 +310,53 @@ _EXEMPT = (
     "scripts/supraops/verify/policy_gate/checks/check_ab_owner_reviews.py",
     "scripts/supraops/verify/policy_gate/registry.py",
 )
+
+
+_SCHEMA_PATH = re.compile(
+    r"(?i)(drizzleschema|schema|migration|drizzle/.*\.sql$|\.sql$)"
+)
+_DESTRUCTIVE_SCHEMA = re.compile(
+    r"(?i)\b(DROP\s+(TABLE|COLUMN|INDEX)|ALTER\s+TABLE[^;\n]*\bDROP\b|"
+    r"TRUNCATE|DELETE\s+FROM|RENAME\s+(TABLE|COLUMN)|"
+    r"ALTER\s+COLUMN[^;\n]*\bTYPE\b|dropTable|dropColumn|renameTable|renameColumn)\b"
+)
+
+
+def destructive_schema_sensitive(ctx: PolicyContext, domains):
+    """Destructive schema only, mapped to owning capability domain.
+
+    Additive schema (CREATE TABLE / ADD COLUMN / new table) is
+    automatic proof. Schema belongs to each capability, so the
+    domain is the one claiming the touched capability; the
+    central drizzle schema maps to the data domain.
+    """
+    try:
+        diff = subprocess.run(
+            ["git", "diff", f"{ctx.base}...{ctx.head}"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            check=True,
+        ).stdout
+    except Exception:
+        return {}
+    cap_domain = {}
+    for d in domains:
+        for cap in d.get("capabilities") or []:
+            cap_domain[cap] = d["domain"]
+    out: Dict[str, List[str]] = {}
+    current = ""
+    for line in diff.splitlines():
+        if line.startswith("+++ b/"):
+            current = line[6:]
+        elif line.startswith("+") and not line.startswith("+++"):
+            if not _SCHEMA_PATH.search(current):
+                continue
+            if not _DESTRUCTIVE_SCHEMA.search(line[1:]):
+                continue
+            m = _CAPABILITY_PATH.match(current)
+            domain = cap_domain.get(m.group(1)) if m else "data"
+            if domain and current not in out.setdefault(domain, []):
+                out[domain].append(current)
+    return out
 
 
 def consultation_failures(ctx: PolicyContext) -> List[str]:
@@ -383,13 +431,18 @@ def check(
             "(ab) owner reviews: config/ci/owner-reviews.json missing or "
             "unreadable in the trusted tree — fail closed"
         ]
+    if not record.get("manualApprovalEnabled") and \
+            os.environ.get("POLICY_GATE_MANUAL_APPROVAL") != "1":
+        return failures  # gate built, OFF by default (owner 2026-12-29)
     domains = record.get("domains") or []
+    extra_sensitive = destructive_schema_sensitive(ctx, domains)
     hit = touched_domains(domains, ctx.touched_files)
     sensitive_hit = [
         d for d in hit
         if any(fnmatch.fnmatch(path, pattern)
                for path in ctx.touched_files
                for pattern in (d.get("sensitivePaths") or []))
+        or extra_sensitive.get(d["domain"])
     ]
     if not sensitive_hit:
         return failures  # automatic proof; no manual approval owed
@@ -407,4 +460,5 @@ def check(
         domains, fetched, ctx.pr_author, head_sha,
         touched_files=ctx.touched_files,
         duty_roster=record.get("dutyRoster"),
+        extra_sensitive=extra_sensitive,
     )

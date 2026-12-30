@@ -17,6 +17,7 @@ HEAD = "a" * 40
 STALE = "b" * 40
 
 REGISTRY = {
+    "manualApprovalEnabled": True,
     "dutyRoster": {
         "anchorDate": "2026-12-14",
         "sequence": ["CLO-arsi", "CTO-mbshr", "CEO-aimp", "CDO-mha7",
@@ -226,6 +227,24 @@ class CheckAbOwnerReviewsTest(unittest.TestCase):
         )
         self.assertEqual(len(failures), 1)
         self.assertIn("Review domain: security", failures[0])
+
+    def test_gate_off_by_default_no_manual_approval(self):
+        # Owner 2026-12-29: built but OFF; paths/roster/evidence
+        # all disabled until config switch turned on.
+        registry = dict(REGISTRY, manualApprovalEnabled=False)
+        failures = ab.check(
+            ctx(["src/supra/suprasec/x.ts"]), registry=registry, reviews=[]
+        )
+        self.assertEqual(failures, [])
+
+    def test_destructive_schema_extra_sensitive_needs_approval(self):
+        failures = ab.evaluate_owner_reviews(
+            REGISTRY["domains"], [], "someone-else", HEAD,
+            touched_files=["src/supra/suprares/schema.ts"],
+            extra_sensitive={"investment": ["src/supra/suprares/schema.ts"]},
+        )
+        self.assertEqual(len(failures), 1)
+        self.assertIn("sensitive domain investment", failures[0])
 
     def test_no_pr_context_skips(self):
         failures = ab.check(
