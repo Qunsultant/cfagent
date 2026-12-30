@@ -2964,7 +2964,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/services/stockCopilotCadence.ts", "resolveCopilotCadence", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/suprares/core/stockCopilotCadence.ts",
+    "resolveCopilotCadence",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/services/stockCopilotConfiguration.ts",
     "resolveCopilotStrategies",

@@ -76,7 +76,7 @@ import {
   resolveCopilotCadence,
   parseCadenceMinutes,
   formatCadenceString,
-} from "../../../services/stockCopilotCadence";
+} from "../../../supra/suprares/core/stockCopilotCadence";
 import {
   COPILOT_EXECUTION_MODE_SETTING_KEY,
   resolveCopilotExecutionMode,

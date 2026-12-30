@@ -69,7 +69,9 @@ describe("chat await budget (#4202 — DO duration)", () => {
 
   it("never lets configuration restore the long window", () => {
     expect(resolveChatAwaitDeadlineMs({ [CHAT_AWAIT_BUDGET_ENV_KEY]: "900000" })).toBe(120_000);
-    expect(resolveChatAwaitDeadlineMs({ [CHAT_AWAIT_BUDGET_ENV_KEY]: "999999999999" })).toBe(120_000);
+    expect(resolveChatAwaitDeadlineMs({ [CHAT_AWAIT_BUDGET_ENV_KEY]: "999999999999" })).toBe(
+      120_000,
+    );
   });
 
   it("falls back to the default on anything unusable", () => {
@@ -79,23 +81,19 @@ describe("chat await budget (#4202 — DO duration)", () => {
   });
 
   it("is the only budget the two await loops carry (no copied literal can restore 15 minutes)", () => {
-    for (const file of [
-      "src/supra/supravia/core/copilotPortsPart2.ts",
-    ]) {
+    for (const file of ["src/supra/supravia/core/copilotStockScreenPort.ts"]) {
       const src = read(file);
       expect(src).toContain("resolveChatAwaitDeadlineMs");
       expect(src).not.toContain("15 * 60_000");
       expect(src).not.toMatch(/AWAIT_DEADLINE_MS\s*=\s*15/);
     }
-    expect(read("src/supra/supravia/core/copilotPortsPart2.ts")).not.toContain(
+    expect(read("src/supra/supravia/core/copilotStockScreenPort.ts")).not.toContain(
       "CHAT_SCREEN_AWAIT_DEADLINE_MS =",
     );
   });
 
   it("is the only poll cadence the await loops carry (#4782 S3 — no copied poll literal)", () => {
-    for (const file of [
-      "src/supra/supravia/core/copilotPortsPart2.ts",
-    ]) {
+    for (const file of ["src/supra/supravia/core/copilotStockScreenPort.ts"]) {
       const src = read(file);
       // The await poll resolves from the shared budget module…
       expect(src).toContain("resolveChatAwaitPollMs");

@@ -58,7 +58,7 @@ import {
   resolveCopilotCadence,
   parseCadenceMinutes,
   formatCadenceString,
-} from "../../../services/stockCopilotCadence";
+} from "../core/stockCopilotCadence";
 import {
   COPILOT_EXECUTION_MODE_SETTING_KEY,
   resolveCopilotExecutionMode,
