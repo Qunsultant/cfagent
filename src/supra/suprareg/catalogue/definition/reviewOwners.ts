@@ -23,6 +23,18 @@
  * lane that must register its account here. Registering is a
  * one-line change to this definition plus regeneration.
  *
+ * Automatic by default (owner 2026-12-29 autonomous SDLC):
+ * value creation and verification are automatic; manual approval
+ * is must-have only. `sensitivePaths` is that must-have surface
+ * per domain — security/auth, workflows/CI gate, schema/data,
+ * payments, live execution. A touched domain with no sensitive
+ * file passes Policy Gate (ab) on automatic generated proof with
+ * no manual approval; a sensitive file requires exact-head
+ * approval from the domain owner or the duty roster
+ * (lead/co-lead 1/co-lead 2, author excluded) with substance
+ * evidence. CODEOWNERS carries sensitive paths only, so GitHub
+ * requests/blocks on manual review only where it is must-have.
+ *
  * `sharedAccount: true` means several lanes author through one
  * GitHub account; an approval from that account counts for a
  * domain only when the approver is not the PR author AND the
@@ -42,6 +54,8 @@ export interface ReviewOwnerEntry {
   readonly capabilities: readonly string[];
   /** Extra owned path patterns outside capability homes. */
   readonly extraPaths: readonly string[];
+  /** Must-have manual-approval surface; empty = automatic proof. */
+  readonly sensitivePaths: readonly string[];
 }
 
 export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
@@ -52,6 +66,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprasec", "suprawho"],
     extraPaths: ["docs/agentic-org/ciso.md"],
+    sensitivePaths: ["src/supra/suprasec/**", "src/supra/suprawho/**"],
   },
   {
     domain: "data",
@@ -59,7 +74,8 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     account: "mha786sh-droid",
     sharedAccount: false,
     capabilities: ["suprarec", "supratap", "suprakno", "supralin"],
-    extraPaths: ["src/data/**", "src/data/drizzleSchema.ts", "drizzle.config.ts"],
+    extraPaths: ["src/data/**", "src/data/drizzleSchema.ts", "drizzle.config.ts", "drizzle/**"],
+    sensitivePaths: ["src/data/drizzleSchema.ts", "drizzle.config.ts", "drizzle/**"],
   },
   {
     domain: "investment",
@@ -68,6 +84,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprares", "supracap", "suprasim", "suprabox"],
     extraPaths: [],
+    sensitivePaths: [],
   },
   {
     domain: "technology",
@@ -84,6 +101,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
       "supraops",
     ],
     extraPaths: [".github/workflows/**", "config/ci/**", "scripts/supraops/**"],
+    sensitivePaths: [".github/workflows/**", "config/ci/**", "scripts/supraops/verify/**"],
   },
   {
     domain: "operations",
@@ -92,6 +110,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["supradoc", "supratik", "supraexe", "suprasrv"],
     extraPaths: ["scripts/ci/**"],
+    sensitivePaths: ["src/supra/supraexe/**"],
   },
   {
     domain: "finance",
@@ -100,6 +119,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprapay", "suprasub", "suprarev"],
     extraPaths: [],
+    sensitivePaths: ["src/supra/suprapay/**"],
   },
   {
     domain: "business",
@@ -108,6 +128,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprasku", "suprasoc", "supramkt"],
     extraPaths: [],
+    sensitivePaths: [],
   },
   {
     domain: "experience",
@@ -116,6 +137,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["supraexp"],
     extraPaths: [],
+    sensitivePaths: [],
   },
   {
     domain: "ai",
@@ -124,6 +146,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprasyn", "suprarsi"],
     extraPaths: [],
+    sensitivePaths: [],
   },
   {
     domain: "governance",
@@ -132,6 +155,7 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: ["suprapre", "supraaud", "supraivv"],
     extraPaths: [],
+    sensitivePaths: [],
   },
   {
     domain: "org",
@@ -140,14 +164,36 @@ export const REVIEW_OWNERS: readonly ReviewOwnerEntry[] = [
     sharedAccount: false,
     capabilities: [],
     extraPaths: ["docs/agentic-org/**", "docs/supra/**", "AGENTS.md"],
+    sensitivePaths: [],
   },
 ];
+
+/**
+ * Duty roster — the existing lead/co-lead chain (docs/supra/
+ * supraone.md §5), encoded once here so Policy Gate (ab) can
+ * resolve today's approvers deterministically: anchor
+ * 2026-12-14 lead is sequence[0], lead advances daily, co-lead 1
+ * and 2 are next in sequence. Author excluded, skip to next.
+ */
+export interface DutyRoster {
+  readonly anchorDate: string;
+  readonly sequence: readonly string[];
+}
+
+export const DUTY_ROSTER: DutyRoster = {
+  anchorDate: "2026-12-14",
+  sequence: [
+    "CLO-arsi", "CTO-mbshr", "CEO-aimp", "CDO-mha7", "CBO-mlops",
+    "CAIO-quns", "CIO-prot", "COO-spr9", "CFO-qunso", "CPO-dhmp",
+    "CISO-bhdm",
+  ],
+} as const;
 
 /** Capability-definition markers for the one review-owner definition. */
 export const REVIEW_OWNER_DEFINITION = {
   identity: { capability: "suprareg", domain: "review-owners" },
   operations: [],
-  data: { entries: REVIEW_OWNERS },
+  data: { entries: REVIEW_OWNERS, dutyRoster: DUTY_ROSTER },
   ui: {},
   testInvariants: [
     "every domain has a distinct registered account",

@@ -1725,17 +1725,21 @@ Review comes from ALL relevant owners (owner correction
 generation pipeline derives two artifacts from the one
 review-owner definition owned by SupraReg
 (`src/supra/suprareg/catalogue/definition/reviewOwners.ts`):
-`.github/CODEOWNERS` for GitHub-native review requests
-(registered accounts only; unregistered lanes appear as
-comments) and `config/ci/owner-reviews.json`, the full registry
-Policy Gate check (ab) reads from the trusted tree. Check (ab)
-maps touched files to domains and requires a latest-state
-APPROVED review on the current head commit from every touched
-domain's mapped account: stale approvals, self-approvals, and
-latest CHANGES_REQUESTED fail; a touched domain whose lane has
-no registered account fails closed naming the lane; a shared
-account's approval counts only with the lane hashtag in the
-review body. An approval click alone is not a review (owner
+`.github/CODEOWNERS` for GitHub-native review requests on the
+sensitive surface only, and `config/ci/owner-reviews.json`, the
+full registry with sensitive paths and duty roster that Policy
+Gate check (ab) reads from the trusted tree. Automatic
+verification is the default (owner 2026-12-29 autonomous
+adaptive agentic SDLC): non-sensitive touched domains pass
+check (ab) on automatic generated proof with no manual
+approval, costing no waiting cycles. Sensitive files
+(security/auth, workflows/CI gate, schema/data, payments, live
+execution) require a latest-state APPROVED review on the
+current head commit from the domain owner or the duty roster
+lead/co-lead 1/co-lead 2, author excluded: stale approvals,
+self-approvals, and latest CHANGES_REQUESTED fail closed; a
+shared account's approval counts only with the lane hashtag in
+the review body. An approval click alone is not a review (owner
 2026-12-29): the approving body must carry a
 `Review domain: <domain>` verdict line and one
 `pass — <evidence>` line each for Conforming, Converging,

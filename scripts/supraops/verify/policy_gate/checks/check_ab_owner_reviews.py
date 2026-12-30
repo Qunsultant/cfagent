@@ -6,8 +6,16 @@ consultation on capability-touching diffs, and no data migration
 #9037 owner-consultation check is consolidated here, never a
 second (ab) check.
 
-Owner correction: a PR needs approval from every executive domain
-it touches, not one lane's say-so. The domain registry is the one
+Owner correction, evolved 2026-12-29 (autonomous adaptive
+agentic SDLC): value creation and verification are automatic
+most of the time; manual approval only where must-have. A
+touched domain with no sensitive file passes on automatic
+generated proof (the other required checks) with no manual
+approval. Sensitive files (security/auth, workflows/CI gate,
+schema/data, payments, live execution — `sensitivePaths` in the
+one definition) require approval from the domain owner or the
+duty roster lead/co-lead 1/co-lead 2, author excluded. The
+domain registry is the one
 definition in src/supra/suprareg/catalogue/reviewOwners.ts,
 generated to config/ci/owner-reviews.json; this check reads that
 artifact from the trusted tree (package-relative in the trusted
@@ -15,10 +23,11 @@ extraction, else `git show <base>:...`) so a PR cannot rewrite
 its own reviewer list.
 
 Rules, fail closed throughout:
-- every touched domain needs a latest-state APPROVED review from
-  its mapped GitHub account, on the current head commit
-  (a stale-commit approval does not count);
-- the PR author never approves their own domain;
+- non-sensitive touched domains need no manual approval;
+- sensitive touched domains need a latest-state APPROVED review
+  from the domain owner or a duty-roster approver, on the
+  current head commit (a stale-commit approval does not count);
+- the PR author never approves, including via the roster;
 - a latest CHANGES_REQUESTED fails; DISMISSED is not an approval;
 - a touched domain whose lane has no registered account fails,
   naming the lane that must register in reviewOwners.ts;
@@ -44,6 +53,7 @@ import re
 import json
 import os
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -53,14 +63,14 @@ REGISTRY_PATH = "config/ci/owner-reviews.json"
 DECISIVE_STATES = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
 
 
-def load_registry(ctx: PolicyContext) -> Optional[List[Dict[str, Any]]]:
-    """Registry domains from the trusted tree, or None if absent."""
+def load_registry(ctx: PolicyContext) -> Optional[Dict[str, Any]]:
+    """Registry record from the trusted tree, or None if absent."""
     # checks/<module> -> policy_gate -> verify -> supraops -> scripts
     # -> tree root (the trusted extraction root in CI, repo root local).
     trusted = Path(__file__).resolve().parents[5] / REGISTRY_PATH
     if trusted.exists():
         try:
-            return json.loads(trusted.read_text(encoding="utf-8"))["domains"]
+            return json.loads(trusted.read_text(encoding="utf-8"))
         except Exception:
             return None
     res = subprocess.run(
@@ -69,7 +79,7 @@ def load_registry(ctx: PolicyContext) -> Optional[List[Dict[str, Any]]]:
     )
     if res.returncode == 0:
         try:
-            return json.loads(res.stdout)["domains"]
+            return json.loads(res.stdout)
         except Exception:
             return None
     return None
@@ -185,50 +195,97 @@ def substance_failures(domain_name: str, body: str) -> List[str]:
     return failures
 
 
+def duty_roster_lanes(
+    duty_roster: Optional[Dict[str, Any]], today: Optional[date] = None
+) -> List[str]:
+    """Lead, co-lead 1, co-lead 2 for today from the one roster."""
+    if not duty_roster:
+        return []
+    sequence = duty_roster.get("sequence") or []
+    if not sequence:
+        return []
+    try:
+        anchor = date.fromisoformat(duty_roster.get("anchorDate") or "")
+    except ValueError:
+        return []
+    day = today or date.today()
+    offset = (day - anchor).days % len(sequence)
+    return [sequence[(offset + i) % len(sequence)] for i in range(3)]
+
+
 def evaluate_owner_reviews(
     domains: List[Dict[str, Any]],
     reviews: List[Dict[str, Any]],
     pr_author: str,
     head_sha: str,
+    touched_files: Optional[List[str]] = None,
+    duty_roster: Optional[Dict[str, Any]] = None,
+    today: Optional[date] = None,
 ) -> List[str]:
-    """Pure rule evaluation over already-touched domains."""
+    """Sensitive-only manual approval; automatic proof otherwise.
+
+    `domains` is the full registry (roster lane -> account lookup
+    needs every lane); touched domains are derived here.
+    """
     failures: List[str] = []
     author = (pr_author or "").lower()
-    for domain in domains:
+    touched = touched_files or []
+    lane_account = {
+        d.get("lane"): d.get("account") for d in domains if d.get("account")
+    }
+    roster_accounts = [
+        lane_account[lane]
+        for lane in duty_roster_lanes(duty_roster, today)
+        if lane_account.get(lane)
+    ]
+    for domain in touched_domains(domains, touched):
         name, lane, account = domain["domain"], domain["lane"], domain.get("account")
-        if not account:
+        sensitive = [
+            path for path in touched
+            if any(fnmatch.fnmatch(path, pattern)
+                   for pattern in (domain.get("sensitivePaths") or []))
+        ]
+        if not sensitive:
+            continue  # automatic generated proof; no manual approval
+        eligible = []
+        for candidate in [account, *roster_accounts]:
+            if candidate and candidate.lower() != author \
+                    and candidate.lower() not in [e.lower() for e in eligible]:
+                eligible.append(candidate)
+        if not eligible:
             failures.append(
-                f"(ab) owner reviews: domain {name} ({lane}) is touched but "
-                f"{lane} has no registered GitHub account — register it in "
-                "src/supra/suprareg/catalogue/reviewOwners.ts and regenerate "
-                "(fail-closed until every relevant owner can review)"
+                f"(ab) owner reviews: sensitive domain {name} ({lane}) "
+                f"touched ({', '.join(sensitive)}) but no eligible "
+                "approver — domain owner and duty roster are the author "
+                "or unregistered (fail closed)"
             )
             continue
-        # Latest decisive review by the mapped account, never the author.
-        latest: Optional[Dict[str, Any]] = None
-        for review in reviews:
-            if _login(review) != account.lower() or _login(review) == author:
-                continue
-            if (review.get("state") or "").upper() in DECISIVE_STATES:
-                latest = review
+        decisive = [
+            review for review in reviews
+            if _login(review) in [e.lower() for e in eligible]
+            and (review.get("state") or "").upper() in DECISIVE_STATES
+        ]
+        latest = decisive[-1] if decisive else None
         if latest is None or (latest.get("state") or "").upper() != "APPROVED":
             state = (latest.get("state") or "none").upper() if latest else "none"
             failures.append(
-                f"(ab) owner reviews: domain {name} ({lane}, @{account}) needs "
-                f"an APPROVED review from @{account} on the current head; "
+                f"(ab) owner reviews: sensitive domain {name} ({lane}) "
+                f"touched ({', '.join(sensitive)}) needs an APPROVED "
+                f"review on the current head from domain owner or duty "
+                f"roster ({', '.join('@' + e for e in eligible)}); "
                 f"latest decisive state is {state}"
             )
             continue
         if (latest.get("commit_id") or "") != head_sha:
             failures.append(
-                f"(ab) owner reviews: domain {name} ({lane}, @{account}) "
+                f"(ab) owner reviews: sensitive domain {name} ({lane}) "
                 f"approval is stale — reviewed "
                 f"{(latest.get('commit_id') or '?')[:12]}, head is "
                 f"{head_sha[:12]}; re-review the current head"
             )
             continue
         failures.extend(substance_failures(name, latest.get("body") or ""))
-        if domain.get("sharedAccount"):
+        if domain.get("sharedAccount") and _login(latest) == (account or "").lower():
             body = latest.get("body") or ""
             if f"#{lane}".lower() not in body.lower():
                 failures.append(
@@ -308,7 +365,7 @@ def consultation_failures(ctx: PolicyContext) -> List[str]:
 
 def check(
     ctx: PolicyContext,
-    registry: Optional[List[Dict[str, Any]]] = None,
+    registry: Optional[Any] = None,
     reviews: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
     failures = consultation_failures(ctx)
@@ -318,15 +375,24 @@ def check(
         return failures
     if ctx.pr_number is None:
         return failures  # local / replay: consultation only, no reviews
-    domains = registry if registry is not None else load_registry(ctx)
-    if domains is None:
+    record = registry if registry is not None else load_registry(ctx)
+    if isinstance(record, list):  # test fixtures: bare domain list
+        record = {"domains": record, "dutyRoster": None}
+    if record is None:
         return failures + [
             "(ab) owner reviews: config/ci/owner-reviews.json missing or "
             "unreadable in the trusted tree — fail closed"
         ]
+    domains = record.get("domains") or []
     hit = touched_domains(domains, ctx.touched_files)
-    if not hit:
-        return failures
+    sensitive_hit = [
+        d for d in hit
+        if any(fnmatch.fnmatch(path, pattern)
+               for path in ctx.touched_files
+               for pattern in (d.get("sensitivePaths") or []))
+    ]
+    if not sensitive_hit:
+        return failures  # automatic proof; no manual approval owed
     fetched = reviews if reviews is not None else fetch_reviews(ctx.pr_number)
     if fetched is None:
         return failures + [
@@ -337,4 +403,8 @@ def check(
         ["git", "rev-parse", "--verify", f"{ctx.head}^{{commit}}"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     ).stdout.strip() or ctx.head
-    return failures + evaluate_owner_reviews(hit, fetched, ctx.pr_author, head_sha)
+    return failures + evaluate_owner_reviews(
+        domains, fetched, ctx.pr_author, head_sha,
+        touched_files=ctx.touched_files,
+        duty_roster=record.get("dutyRoster"),
+    )
