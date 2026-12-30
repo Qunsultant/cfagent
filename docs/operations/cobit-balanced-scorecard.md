@@ -239,3 +239,43 @@ is a failed day, root-caused the same day.
 | Optimization before/after records | Measured optimization deltas | Optimization claimed only with numbers | Cost, latency, size, reliability, cycle time | Target worst measured bottleneck next |
 | Goals/OKRs, scorecard perspectives | Per-hub/C-suite scorecard, goal distance | What goals are, how close, what next | KPI vs target/threshold, trend | Prioritize vehicles closing largest gap |
 | Immutable dated archive | Trend series by date/capability/hub/C-suite | Progress provable over time, corrections supersede | Daily/monthly/quarterly movement | Root-cause increases same day |
+
+### Executive frameworks — why dashboards exist, how SupraHub maps
+
+Executive dashboards exist for strategy execution: translating strategy
+into measurable objectives, showing leading indicators before lagging
+outcomes move, assigning accountability per measure, enabling drill-down
+from verdict to evidence, and forcing decisions — continue, correct,
+stop — on a fixed cadence. SupraHub applies that pattern with its
+existing Balanced Scorecard and COBIT layers above, plus:
+
+- McKinsey 7S (Strategy, Structure, Systems, Shared Values, Style,
+  Staff, Skills): Strategy — goals/OKRs and goal distance per hub;
+  Structure — hub/capability ownership, one home per capability,
+  residency conformance %; Systems — gateway, generation pipeline,
+  census, closure proof, archive mechanism health; Shared Values —
+  evidence over assertion, merged is not live, shrink-only census;
+  Style — serial queue, owner review by duty colleague, daily verdict
+  cadence; Staff — lane accountability, open pull requests to zero,
+  duty roster coverage; Skills — generated tests, mechanical QA,
+  first-attempt merge and escaped-defect rates. Each 7S element carries
+  the same input, output, value, measure, improvement discipline as the
+  table above; misalignment between elements is itself a reported defect.
+- BCG strategy execution practice: strategy cascaded to objectives,
+  initiatives, and accountable owners, tracked with leading indicators
+  and initiative milestones beside lagging financial/customer outcomes;
+  SupraHub maps initiatives to capability programmes and vehicles, with
+  census/conformance movement as leading indicators and live proof,
+  customer journey coverage, and cost as lagging outcomes.
+- Deloitte performance management practice: enterprise performance
+  dashboards linking strategy, planning, forecasting, and reporting in
+  one governed data model, with drill-down from executive KPI to
+  operational driver and named data owner per measure; SupraHub maps
+  this to one measures registry, one collector/renderer mechanism,
+  immutable archive, and evidence link per number.
+- Common executive-dashboard requirements across these frameworks:
+  purpose and decisions named per measure, leading and lagging pairs,
+  target/threshold/trend on every KPI, drill-down to source evidence,
+  single accountable owner per measure, fixed review cadence, and
+  exceptions/root-cause recorded the same cycle. A dashboard output
+  without a decision it informs is removed.
