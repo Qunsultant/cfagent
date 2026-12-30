@@ -2,7 +2,7 @@
  * Issue #3573 — bounded timeout + circuit breaker for the checkout port.
  *
  * GoF Decorator over CheckoutPort (the same layering as
- * src/breakers/breakerDecorator.ts): every external call the port makes
+ * src/supra/suprabrk/core/breakerDecorator.ts): every external call the port makes
  * (Stripe session retrieve/create, x402 facilitator verify) runs inside
  * a timeout race AND the shared breaker state machine. The composition
  * root (createCheckoutPorts) wraps each adapter it builds, so the 2.1
@@ -51,10 +51,10 @@ import {
   type BreakerRegistry,
   type BreakerStateChangeEvent,
   type CircuitBreaker,
-} from "../breakers/breakerPorts";
+} from "../supra/suprabrk/ports/breakerPorts";
 import { logAspectEvent } from "../aspects/loggingAspect";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import type {
   CardSessionEvidence,
   CheckoutCreation,
