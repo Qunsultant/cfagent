@@ -28,7 +28,9 @@ const OVERVIEW = {
       membershipId: "m-1",
       internalUserId: "11111111-1111-4111-8111-111111111111",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: 1792660000000,
     },
@@ -73,7 +75,7 @@ function stubFetch() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: any) => {
-      const url = String(typeof input === "string" ? input : input?.url ?? input);
+      const url = String(typeof input === "string" ? input : (input?.url ?? input));
       fetchUrls.push(url);
       if (url.includes("/api/v2/sec/iaaa/access-requests")) {
         return new Response(JSON.stringify({ requests: [] }), { status: 200 });
@@ -146,9 +148,7 @@ describe("IAAA admin overview sub-tabs (#4821)", () => {
     expect(sectionPanel("service-tokens")).not.toBeNull();
     expect(sectionPanel("summary")).toBeNull();
     expect(sectionPanel("audit-events")).toBeNull();
-    const selected = sectionTabButtons().find(
-      (b) => b.getAttribute("aria-selected") === "true",
-    );
+    const selected = sectionTabButtons().find((b) => b.getAttribute("aria-selected") === "true");
     expect(selected?.textContent).toBe("Service tokens");
   });
 
@@ -176,20 +176,12 @@ describe("IAAA admin overview sub-tabs (#4821)", () => {
   });
 
   it("legacy ?iaaaTab= links keep working; the section bar lives only on Overview", async () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/?tab=security-hub&view=iaaa-admin&iaaaTab=members",
-    );
+    window.history.replaceState(null, "", "/?tab=security-hub&view=iaaa-admin&iaaaTab=members");
     await renderPanel();
     expect(container.textContent).toContain("Grant membership");
     expect(sectionTabButtons()).toEqual([]);
     // ?iaaaTab=overview with no section is the legacy Overview address.
-    window.history.replaceState(
-      null,
-      "",
-      "/?tab=security-hub&view=iaaa-admin&iaaaTab=overview",
-    );
+    window.history.replaceState(null, "", "/?tab=security-hub&view=iaaa-admin&iaaaTab=overview");
     await act(async () => {
       root!.unmount();
     });
@@ -200,7 +192,9 @@ describe("IAAA admin overview sub-tabs (#4821)", () => {
   it("access requests load only when their sub-tab is visited", async () => {
     await renderPanel();
     expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/access-requests"))).toEqual([]);
-    expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/overview")).length).toBeGreaterThan(0);
+    expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/overview")).length).toBeGreaterThan(
+      0,
+    );
     await act(async () => {
       sectionTabButtons()[7].click();
     });

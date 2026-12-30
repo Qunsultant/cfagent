@@ -27,7 +27,11 @@ import {
   formatMembershipStatus,
   type AdminMembershipView,
 } from "../src/supra/supraexp/hubs/exphub/security/iaaaAdminApi";
-import { TAB_PARAM_OWNERS, legacyPlatformAdminHubRedirect, buildSearchWithTab } from "../src/client/router";
+import {
+  TAB_PARAM_OWNERS,
+  legacyPlatformAdminHubRedirect,
+  buildSearchWithTab,
+} from "../src/client/router";
 import { navConfigData } from "@supra/exp";
 import { IaaaAdminPanel } from "../src/supra/supraexp/hubs/exphub/security/IaaaAdminPanel";
 import { SecurityHubHome } from "../src/supra/supraexp/hubs/exphub/security/SecurityHubHome";
@@ -40,7 +44,9 @@ const ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
 const REVOKED_MS = 1792760000000; // 2026-10-23
 
-function membership(overrides: Partial<AdminMembershipView> & { internalUserId: string }): AdminMembershipView {
+function membership(
+  overrides: Partial<AdminMembershipView> & { internalUserId: string },
+): AdminMembershipView {
   return {
     membershipId: `m-${overrides.internalUserId.slice(0, 8)}`,
     internalUserId: overrides.internalUserId,
@@ -70,7 +76,9 @@ describe("identityDisplay", () => {
 
   it("recognizes UUID and v1: ids, nothing else", () => {
     expect(isInternalUserId(ADMIN_ID)).toBe(true);
-    expect(isInternalUserId("v1:289a639c644816a2aa087d5f3c37ce5e46f169727ad4d79b4189e0a3fb0c28c2")).toBe(true);
+    expect(
+      isInternalUserId("v1:289a639c644816a2aa087d5f3c37ce5e46f169727ad4d79b4189e0a3fb0c28c2"),
+    ).toBe(true);
     expect(isInternalUserId("system:bootstrap")).toBe(false);
     expect(isInternalUserId("OpenAIMP")).toBe(false);
     expect(isInternalUserId("https://github.com:82253453")).toBe(false);
@@ -81,13 +89,20 @@ describe("F1 live-roles filter", () => {
   it("excludes revoked memberships and expired bindings from live roles", () => {
     const revoked = membership({
       internalUserId: ADMIN_ID,
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       revokedAtMs: REVOKED_MS,
     });
     const expired = membership({
       internalUserId: USER_ID,
       roleBindings: [
-        { role: "tenant-admin", scope: "tenant", grantedBy: "system:bootstrap", expiresAtMs: NOW - 1 },
+        {
+          role: "tenant-admin",
+          scope: "tenant",
+          grantedBy: "system:bootstrap",
+          expiresAtMs: NOW - 1,
+        },
       ],
     });
     const live = membership({ internalUserId: USER_ID });
@@ -104,7 +119,12 @@ describe("F1 live-roles filter", () => {
     const expired = membership({
       internalUserId: USER_ID,
       roleBindings: [
-        { role: "tenant-admin", scope: "tenant", grantedBy: "system:bootstrap", expiresAtMs: NOW - 1000 },
+        {
+          role: "tenant-admin",
+          scope: "tenant",
+          grantedBy: "system:bootstrap",
+          expiresAtMs: NOW - 1000,
+        },
         { role: "member", scope: "tenant", grantedBy: "system:bootstrap", expiresAtMs: NOW - 500 },
       ],
     });
@@ -118,7 +138,12 @@ describe("F1 live-roles filter", () => {
     const mixed = membership({
       internalUserId: USER_ID,
       roleBindings: [
-        { role: "tenant-admin", scope: "tenant", grantedBy: "system:bootstrap", expiresAtMs: NOW - 1 },
+        {
+          role: "tenant-admin",
+          scope: "tenant",
+          grantedBy: "system:bootstrap",
+          expiresAtMs: NOW - 1,
+        },
         { role: "member", scope: "tenant", grantedBy: "system:bootstrap" },
       ],
     });
@@ -156,9 +181,10 @@ describe("router ownership (A3)", () => {
       view: "iaaa-admin",
       params: { iaaaTab: "members", iaaaSection: "role-grants" },
     });
-    expect(
-      legacyPlatformAdminHubRedirect("?tab=platform-admin&view=iaaa-admin"),
-    ).toEqual({ tab: "security-hub", view: "iaaa-admin" });
+    expect(legacyPlatformAdminHubRedirect("?tab=platform-admin&view=iaaa-admin")).toEqual({
+      tab: "security-hub",
+      view: "iaaa-admin",
+    });
     // Inner-tab params are meaningless on the users/admin-access views.
     expect(
       legacyPlatformAdminHubRedirect("?tab=platform-admin&view=users&iaaaTab=members"),
@@ -225,7 +251,9 @@ const OVERVIEW = {
       internalUserId: ADMIN_ID,
       login: "OpenAIMP",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: NOW - 1000,
       revokedAtMs: REVOKED_MS,
@@ -268,7 +296,7 @@ function stubFetch() {
     "fetch",
     vi.fn(async (input: any, init?: any) => {
       if (fetchImpl) return fetchImpl(input, init);
-      const url = String(typeof input === "string" ? input : input?.url ?? input);
+      const url = String(typeof input === "string" ? input : (input?.url ?? input));
       if (url.includes("/api/v2/sec/iaaa/access-requests")) {
         return new Response(JSON.stringify({ requests: [] }), { status: 200 });
       }
@@ -296,7 +324,12 @@ function stubFetch() {
       }
       if (url.includes("/api/v2/sec/iaaa/bootstrap-proposals/current")) {
         return new Response(
-          JSON.stringify({ entries: [], resolvedInternalUserIds: [], unresolvedEntries: [], divergence: [] }),
+          JSON.stringify({
+            entries: [],
+            resolvedInternalUserIds: [],
+            unresolvedEntries: [],
+            divergence: [],
+          }),
           { status: 200 },
         );
       }
@@ -305,12 +338,26 @@ function stubFetch() {
       }
       if (url.includes("/api/v2/sec/admin/service-user/status")) {
         return new Response(
-          JSON.stringify({ serviceUser: "svc-background", serviceInternalUserId: "v1:abc", platform: null, tenants: [] }),
+          JSON.stringify({
+            serviceUser: "svc-background",
+            serviceInternalUserId: "v1:abc",
+            platform: null,
+            tenants: [],
+          }),
           { status: 200 },
         );
       }
       if (url.includes("/api/v2/sec/iaaa/quota-usage")) {
-        return new Response(JSON.stringify({ scope: "tenant", userLogin: "someone", tenantPartition: "primary", usage: {}, overrides: [] }), { status: 200 });
+        return new Response(
+          JSON.stringify({
+            scope: "tenant",
+            userLogin: "someone",
+            tenantPartition: "primary",
+            usage: {},
+            overrides: [],
+          }),
+          { status: 200 },
+        );
       }
       return new Response(JSON.stringify(overviewOverride ?? OVERVIEW), { status: 200 });
     }),
@@ -411,7 +458,10 @@ describe("SecurityHubHome render (#6164)", () => {
     await act(async () => {
       root!.render(
         <ToastProvider>
-          <SecurityHubHome userLogin="tester" user={{ login: "tester", name: "Tester", avatar: "" }} />
+          <SecurityHubHome
+            userLogin="tester"
+            user={{ login: "tester", name: "Tester", avatar: "" }}
+          />
         </ToastProvider>,
       );
     });

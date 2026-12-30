@@ -40,7 +40,11 @@ describe("serviceMessage (#7320)", () => {
 
   it("returns the body's error when there is no message (adapter shape { ok: false, code, error })", () => {
     const err = new Error("unused") as Error & { data?: unknown };
-    err.data = { ok: false, code: "schedule.paused", error: "Schedule is paused — resume it before triggering." };
+    err.data = {
+      ok: false,
+      code: "schedule.paused",
+      error: "Schedule is paused — resume it before triggering.",
+    };
     expect(serviceMessage(err)).toBe("Schedule is paused — resume it before triggering.");
   });
 
@@ -105,11 +109,15 @@ describe("SchedulesPanel renders no err.message and no client-composed outcome c
   const panel = read("../src/client/SchedulesPanel.tsx");
 
   it("every err.message in the file is an OTEL log line or a comment, never user-facing state", () => {
-    const offending = panel.split("\n").filter((line) => {
+    const lines = panel.split("\n");
+    const offending = lines.filter((line, index) => {
       if (!line.includes("err.message")) return false;
       const trimmed = line.trim();
       if (trimmed.startsWith("//") || trimmed.startsWith("*")) return false;
-      if (line.includes("log.warn(")) return false;
+      // OTEL log call may wrap: log.warn( on a preceding line of the
+      // same statement (Prettier formatting) still classifies it.
+      const context = lines.slice(Math.max(0, index - 3), index + 1).join("\n");
+      if (context.includes("log.warn(")) return false;
       return true;
     });
     expect(offending).toEqual([]);

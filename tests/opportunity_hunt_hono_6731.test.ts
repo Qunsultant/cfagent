@@ -63,7 +63,7 @@ import {
   listJobDefinitionSpecs,
   resolveJobDefinitionSpec,
 } from "../src/supra/supraflo/seeds/jobDefinitionSpecs";
-import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import { OpportunityHuntResultSchema } from "../src/api/opportunityHuntSchemas";
 import type { OpportunityHuntResult } from "../src/services/opportunityHunt";

@@ -50,7 +50,8 @@ import { parseRawViewFromSearch, resolveView } from "../../../../../client/viewR
 export const SECURITY_HUB_TAB = "security-hub";
 
 /** The consolidated home's views. */
-export type SecurityHubView = "iaaa-admin" | "users" | "admin-access" | "profile" | "pdp" | "pep" | "pip" | "pap";
+export type SecurityHubView =
+  "iaaa-admin" | "users" | "admin-access" | "profile" | "pdp" | "pep" | "pip" | "pap";
 
 export const SECURITY_HUB_VIEWS: readonly SecurityHubView[] = [
   "iaaa-admin",
@@ -75,10 +76,7 @@ export const SECURITY_HUB_VIEW_LABELS: Record<SecurityHubView, string> = {
 };
 
 export function isSecurityHubView(value: unknown): value is SecurityHubView {
-  return (
-    typeof value === "string" &&
-    (SECURITY_HUB_VIEWS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (SECURITY_HUB_VIEWS as readonly string[]).includes(value);
 }
 
 /**

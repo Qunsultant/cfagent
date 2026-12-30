@@ -104,19 +104,18 @@ export async function lookupIdentityByAttribute(
   value: string,
   tenantId?: string | null,
 ): Promise<IdpProfileLookupResult> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/iaaa/identity/lookup", {
-    params: {
-      query: tenantId
-        ? { attribute, value, tenantId }
-        : { attribute, value },
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/v2/sec/iaaa/identity/lookup",
+    {
+      params: {
+        query: tenantId ? { attribute, value, tenantId } : { attribute, value },
+      },
     },
-  });
+  );
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
     throw new Error(
-      typeof body?.error === "string" && body.error
-        ? body.error
-        : "Identity lookup failed.",
+      typeof body?.error === "string" && body.error ? body.error : "Identity lookup failed.",
     );
   }
   const body = (data ?? {}) as Record<string, unknown>;

@@ -44,7 +44,11 @@ describe("isServiceUserStatus", () => {
         provisioning: {
           complete: false,
           checklist: [
-            { id: "brokerage_token_present", label: "Brokerage token is stored for the service identity", status: "fail" },
+            {
+              id: "brokerage_token_present",
+              label: "Brokerage token is stored for the service identity",
+              status: "fail",
+            },
           ],
           ownerActions: ["Authorize svc-background once via the authorize action."],
         },
@@ -53,7 +57,11 @@ describe("isServiceUserStatus", () => {
     expect(
       isServiceUserStatus({
         ...STATUS_OK,
-        provisioning: { complete: false, checklist: [{ id: "x", label: "y", status: "maybe" }], ownerActions: [] },
+        provisioning: {
+          complete: false,
+          checklist: [{ id: "x", label: "y", status: "maybe" }],
+          ownerActions: [],
+        },
       }),
     ).toBe(false);
   });
@@ -68,12 +76,18 @@ describe("isServiceUserStatus", () => {
 
 describe("fetchServiceUserStatus", () => {
   it("returns the parsed status on 200", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(STATUS_OK)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(STATUS_OK)),
+    );
     await expect(fetchServiceUserStatus()).resolves.toEqual(STATUS_OK);
   });
 
   it("throws with the HTTP status on 401 and 403", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Unauthorized" }, 401)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ error: "Unauthorized" }, 401)),
+    );
     const first = await fetchServiceUserStatus().catch((e) => e);
     expect(first).toBeInstanceOf(ServiceUserApiError);
     expect((first as ServiceUserApiError).status).toBe(401);
@@ -81,7 +95,10 @@ describe("fetchServiceUserStatus", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        jsonResponse({ error: "Forbidden: service-user administration requires platform-admin membership." }, 403),
+        jsonResponse(
+          { error: "Forbidden: service-user administration requires platform-admin membership." },
+          403,
+        ),
       ),
     );
     const second = await fetchServiceUserStatus().catch((e) => e);
@@ -94,7 +111,12 @@ describe("provisionPlatformTier", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        jsonResponse({ ok: true, membershipId: "m-9", serviceUser: "svc-background", tier: "platform" }),
+        jsonResponse({
+          ok: true,
+          membershipId: "m-9",
+          serviceUser: "svc-background",
+          tier: "platform",
+        }),
       ),
     );
     await expect(provisionPlatformTier()).resolves.toEqual({
@@ -106,9 +128,7 @@ describe("provisionPlatformTier", () => {
   it("reports already-provisioned on 200 with alreadyProvisioned:true, not an error", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse({ ok: true, alreadyProvisioned: true, membershipId: "m-1" }),
-      ),
+      vi.fn(async () => jsonResponse({ ok: true, alreadyProvisioned: true, membershipId: "m-1" })),
     );
     await expect(provisionPlatformTier()).resolves.toEqual({
       kind: "alreadyProvisioned",
@@ -135,7 +155,10 @@ describe("provisionPlatformTier", () => {
       [403, { error: "Forbidden" }],
       [500, { error: "Service-user administration unavailable." }],
     ] as const) {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body, status)));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => jsonResponse(body, status)),
+      );
       const err = await provisionPlatformTier().catch((e) => e);
       expect((err as ServiceUserApiError).status).toBe(status);
     }
@@ -164,7 +187,10 @@ describe("service-login E*TRADE authorization client (#4988)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        jsonResponse({ error: "Step-up authentication required: please sign in again and retry." }, 403),
+        jsonResponse(
+          { error: "Step-up authentication required: please sign in again and retry." },
+          403,
+        ),
       ),
     );
     const err = await startServiceEtradeAuth().catch((e) => e);
@@ -173,7 +199,10 @@ describe("service-login E*TRADE authorization client (#4988)", () => {
   });
 
   it("complete resolves on 200 with ok:true and throws on 400", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ok: true }, 200)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ ok: true }, 200)),
+    );
     await expect(completeServiceEtradeAuth("123456")).resolves.toBeUndefined();
 
     vi.stubGlobal(
@@ -185,13 +214,22 @@ describe("service-login E*TRADE authorization client (#4988)", () => {
   });
 
   it("revoke returns the deleted flag on 200 and throws on 403", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ok: true, deleted: true }, 200)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ ok: true, deleted: true }, 200)),
+    );
     await expect(revokeServiceEtradeToken()).resolves.toBe(true);
 
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ok: true, deleted: false }, 200)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ ok: true, deleted: false }, 200)),
+    );
     await expect(revokeServiceEtradeToken()).resolves.toBe(false);
 
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "Forbidden" }, 403)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ error: "Forbidden" }, 403)),
+    );
     const err = await revokeServiceEtradeToken().catch((e) => e);
     expect((err as ServiceUserApiError).status).toBe(403);
   });

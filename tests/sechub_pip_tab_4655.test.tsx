@@ -43,9 +43,7 @@ import {
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
 } from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-} from "../src/client/navConfig";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -103,9 +101,7 @@ const PIP_STATE = {
         membershipId: "mem-1",
         internalUserId: "v1:user000000000000000000000000000000000000001",
         tenantId: "primary",
-        roleBindings: [
-          { role: "platform-admin", scope: "platform", grantedBy: "test-seed" },
-        ],
+        roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "test-seed" }],
         createdBy: "test-seed",
         createdAtMs: 1763000000000,
       },
@@ -176,10 +172,10 @@ describe("4655 nav: PIP has a sub-menu entry, deep link, and surface value (#465
       view: "pip",
     });
     expect(deepLinkHrefForNavNode("security-hub", "pip")).toBe(
-      "?tab=security-hub&view=pip",
+      "?tab=security-hub&view=pip&nav=security-hub%3Apip",
     );
     // #7320 S1: the link lives on the sub-menu item's registry `url`;
-      // the override table now holds orphans only.
+    // the override table now holds orphans only.
     expect(DEEP_LINK_OVERRIDES["security-hub:pip"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
@@ -242,7 +238,16 @@ describe("4655 hub: SecurityHub renders seven tabs and mounts the PIP panel (#46
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"]);
+    expect(tabs).toEqual([
+      "IAAA Admin",
+      "Users",
+      "Admin Access",
+      "Profile",
+      "PDP",
+      "PEP",
+      "PIP",
+      "PAP",
+    ]);
     // The real PipPanel mounts under the PIP tab and renders live state.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
@@ -321,9 +326,7 @@ describe("4655 panel: PipPanel renders live PIP state (#4655)", () => {
   });
 
   it("renders an honest empty state instead of invented data when loading fails", async () => {
-    mockedFetchPipState.mockRejectedValue(
-      new Error("Failed to load PIP state."),
-    );
+    mockedFetchPipState.mockRejectedValue(new Error("Failed to load PIP state."));
     await renderPanel();
     expect(container.textContent).toMatch(/could not be loaded/i);
     expect(container.textContent).not.toContain("platform-admin");

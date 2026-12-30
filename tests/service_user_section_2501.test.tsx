@@ -81,7 +81,12 @@ const PROVISIONING_TOKEN_PRESENT = {
   complete: true,
   checklist: PROVISIONING_TOKEN_MISSING.checklist.map((item) =>
     item.id === "brokerage_token_present"
-      ? { ...item, status: "pass", detail: "A stored token exists for the service identity (presence only; value never exposed)." }
+      ? {
+          ...item,
+          status: "pass",
+          detail:
+            "A stored token exists for the service identity (presence only; value never exposed).",
+        }
       : item,
   ),
   ownerActions: [],
@@ -175,7 +180,9 @@ describe("ServiceUserSection", () => {
     await renderSection();
     await click("Provision platform tier");
     expect(bodyText()).toContain("queued as a background job, not completed");
-    expect(bodyText()).toContain("only a status read showing the platform tier provisioned counts as done");
+    expect(bodyText()).toContain(
+      "only a status read showing the platform tier provisioned counts as done",
+    );
     expect(bodyText()).not.toContain("Platform tier provisioned.");
     expect(mockedFetch).toHaveBeenCalledTimes(1);
   });

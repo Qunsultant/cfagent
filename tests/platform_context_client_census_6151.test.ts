@@ -110,9 +110,7 @@ describe("client context census (#6151 S1)", () => {
   it("holds direct tier/subscription/role reads shrink-only", () => {
     const files: string[] = [];
     walk("src/client", files);
-    const baseline = new Map(
-      BASELINE.map(([file, name, count]) => [`${file}\0${name}`, count]),
-    );
+    const baseline = new Map(BASELINE.map(([file, name, count]) => [`${file}\0${name}`, count]));
     const violations: string[] = [];
     for (const file of files.sort()) {
       const text = readFileSync(file, "utf-8");

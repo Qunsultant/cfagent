@@ -19,13 +19,17 @@
  * styles, no CSS imports.
  */
 import { useEffect, useState } from "react";
-import { CardHeader, EmptyState, Notice, Spinner, Stack } from "../../../../../client/components/ui";
+import {
+  CardHeader,
+  EmptyState,
+  Notice,
+  Spinner,
+  Stack,
+} from "../../../../../client/components/ui";
 import { fetchPepState, type PepState } from "./pepApi";
 
 type LoadState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; pep: PepState };
+  { status: "loading" } | { status: "error"; message: string } | { status: "ready"; pep: PepState };
 
 export function PepPanel() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -81,20 +85,17 @@ export function PepPanel() {
       <div>
         <CardHeader title="Enforcement state" />
         <p>
-          Enforcement {enforcement.enforced ? "on" : "off"} for your session
-          (PDP flag {enforcement.pdpEnabled ? "on" : "off"}).
+          Enforcement {enforcement.enforced ? "on" : "off"} for your session (PDP flag{" "}
+          {enforcement.pdpEnabled ? "on" : "off"}).
         </p>
         <p>Session: {enforcement.sessionKind}.</p>
         {enforcement.enforced ? (
-          <p>
-            Gated routes enforce the PDP decision for this session.
-          </p>
+          <p>Gated routes enforce the PDP decision for this session.</p>
         ) : (
           <Notice tone="warning">
-            Warning: PEP enforcement is off for this session — gated routes
-            take the pre-change path. Enforcement turns on when the PDP flag
-            is on and the session is wired (or a legacy session past its
-            grace bound).
+            Warning: PEP enforcement is off for this session — gated routes take the pre-change
+            path. Enforcement turns on when the PDP flag is on and the session is wired (or a legacy
+            session past its grace bound).
           </Notice>
         )}
         <p>
@@ -111,9 +112,8 @@ export function PepPanel() {
       <div>
         <CardHeader title="Gated routes" />
         <p>
-          Read-only: every route the PEP gates, with the permission it
-          checks and the response a denial returns. The inventory is
-          read from the server, next to the gates themselves.
+          Read-only: every route the PEP gates, with the permission it checks and the response a
+          denial returns. The inventory is read from the server, next to the gates themselves.
         </p>
         {gates.length === 0 ? (
           <EmptyState title="No PEP-gated routes are reported." />

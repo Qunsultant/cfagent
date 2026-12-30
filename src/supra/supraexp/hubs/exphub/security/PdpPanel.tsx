@@ -21,7 +21,13 @@
  * styles, no CSS imports.
  */
 import { useEffect, useState } from "react";
-import { CardHeader, EmptyState, Notice, Spinner, Stack } from "../../../../../client/components/ui";
+import {
+  CardHeader,
+  EmptyState,
+  Notice,
+  Spinner,
+  Stack,
+} from "../../../../../client/components/ui";
 import { fetchActivePolicy, type PolicySnapshotInfo } from "./policyProposalsApi";
 import { fetchPdpState, type PdpState } from "./pdpApi";
 
@@ -87,9 +93,7 @@ export function PdpPanel() {
 
   const { active, activeSource, pdp } = state;
   const roles = Object.keys(active.roleGrants);
-  const coverageByPermission = new Map(
-    pdp.coverage.map((entry) => [entry.permission, entry]),
-  );
+  const coverageByPermission = new Map(pdp.coverage.map((entry) => [entry.permission, entry]));
 
   return (
     <Stack gap="2">
@@ -118,9 +122,8 @@ export function PdpPanel() {
         <p>Resolved source: {pdp.policySource.source}</p>
         {pdp.policySource.invalid ? (
           <Notice tone="warning">
-            Warning: the platform policy switch is invalid — the PDP has failed
-            closed to the compiled policy. Check IAAA_PDP_POLICY_SOURCE and
-            IAAA_PDP_POLICY_SNAPSHOT_JSON.
+            Warning: the platform policy switch is invalid — the PDP has failed closed to the
+            compiled policy. Check IAAA_PDP_POLICY_SOURCE and IAAA_PDP_POLICY_SNAPSHOT_JSON.
           </Notice>
         ) : (
           <p>
@@ -133,8 +136,8 @@ export function PdpPanel() {
       <div>
         <CardHeader title="Obligations" />
         <p>
-          Read-only: obligations attach to permissions in the frozen obligation
-          policy and cannot be edited on this tab.
+          Read-only: obligations attach to permissions in the frozen obligation policy and cannot be
+          edited on this tab.
         </p>
         {pdp.obligations.length === 0 ? (
           <EmptyState title="No obligations are declared." />
@@ -147,9 +150,7 @@ export function PdpPanel() {
                   <p>{entry.permission}</p>
                   <p>
                     Obligations:{" "}
-                    {entry.obligations.length === 0
-                      ? "none"
-                      : entry.obligations.join(", ")}
+                    {entry.obligations.length === 0 ? "none" : entry.obligations.join(", ")}
                   </p>
                   {entry.advice.map((a) => (
                     <p key={a.kind}>{a.message}</p>
@@ -157,8 +158,7 @@ export function PdpPanel() {
                   {coverage ? (
                     <p>
                       Coverage: {coverage.status}
-                      {coverage.status === "enforced" &&
-                      coverage.enforcementPoints.length > 0
+                      {coverage.status === "enforced" && coverage.enforcementPoints.length > 0
                         ? ` — enforced on ${coverage.enforcementPoints.join(", ")}`
                         : ""}
                       {coverage.status === "residual"

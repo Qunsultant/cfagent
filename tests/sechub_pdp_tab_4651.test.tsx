@@ -37,9 +37,7 @@ import {
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
 } from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-} from "../src/client/navConfig";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -174,10 +172,10 @@ describe("4651 nav: PDP has a sub-menu entry, deep link, and surface value (#465
       view: "pdp",
     });
     expect(deepLinkHrefForNavNode("security-hub", "pdp")).toBe(
-      "?tab=security-hub&view=pdp",
+      "?tab=security-hub&view=pdp&nav=security-hub%3Apdp",
     );
     // #7320 S1: the link lives on the sub-menu item's registry `url`;
-      // the override table now holds orphans only.
+    // the override table now holds orphans only.
     expect(DEEP_LINK_OVERRIDES["security-hub:pdp"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
@@ -241,7 +239,16 @@ describe("4651 hub: SecurityHub renders seven tabs and mounts the PDP panel (#46
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"]);
+    expect(tabs).toEqual([
+      "IAAA Admin",
+      "Users",
+      "Admin Access",
+      "Profile",
+      "PDP",
+      "PEP",
+      "PIP",
+      "PAP",
+    ]);
     // The real PdpPanel mounts under the PDP tab and renders live state.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

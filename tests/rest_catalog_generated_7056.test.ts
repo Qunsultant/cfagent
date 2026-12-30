@@ -37,7 +37,7 @@ import {
 } from "../src/client/restCatalogGenerator";
 import { REST_ENDPOINT_OVERLAY } from "../src/client/restEndpointOverlay";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
-import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 
 const EXPECTED_IDS = [
   "api_chat",

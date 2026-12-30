@@ -53,10 +53,7 @@ export const IAAA_ADMIN_SECTION_LABELS: Record<IaaaAdminSection, string> = {
 };
 
 export function isIaaaAdminSection(value: unknown): value is IaaaAdminSection {
-  return (
-    typeof value === "string" &&
-    (IAAA_ADMIN_SECTIONS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (IAAA_ADMIN_SECTIONS as readonly string[]).includes(value);
 }
 
 /**

@@ -171,7 +171,9 @@ describe("LoggedInUsersPanel", () => {
   });
 
   it("surfaces a fetch failure instead of an empty list", async () => {
-    mockedFetch.mockRejectedValue(new Error("Forbidden: listing logged-in users requires admin access."));
+    mockedFetch.mockRejectedValue(
+      new Error("Forbidden: listing logged-in users requires admin access."),
+    );
     await renderPanel();
     expect(bodyText()).toContain("Forbidden: listing logged-in users requires admin access.");
   });

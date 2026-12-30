@@ -87,7 +87,10 @@ function isProvisioningChecklist(value: unknown): value is ProvisioningChecklist
   ) {
     return false;
   }
-  if (!Array.isArray(value.ownerActions) || !value.ownerActions.every((a) => typeof a === "string")) {
+  if (
+    !Array.isArray(value.ownerActions) ||
+    !value.ownerActions.every((a) => typeof a === "string")
+  ) {
     return false;
   }
   return true;

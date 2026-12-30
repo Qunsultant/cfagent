@@ -103,7 +103,7 @@ export const ROLE_GRANTS_PANEL_CONTRACT = {
   describeTitle: "issue #2688: RoleGrantsPanel",
   component: {
     name: "RoleGrantsPanel",
-    importFrom: "./RoleGrantsPanel",
+    importFrom: "../../../../src/supra/supraexp/hubs/exphub/security/RoleGrantsPanel",
   },
   operations: [{ key: "fetch", method: "GET", path: "role-grants" }],
   fixture: [

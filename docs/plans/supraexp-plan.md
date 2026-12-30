@@ -130,6 +130,15 @@ identification and doc-sync in the same PR.
 
 Plan status (#8602): slice 8's first sub-slice moves the two security panels and their two API modules home (record: `docs/supra/supraexp.md`, Residency convergence); it does not close #8602. Next in sequence are the remaining client-seam convergences (`components/ui`, `identityDisplay`, `apiFetch`, `v2/apiClient`) and the other security screens/APIs, each moving on touch with consumers repointed in the same PR. Proof for this sub-slice is the repointed pin/contract suites in CI plus rendered Platform Admin / IAAA admin surfaces after merge; merged alone is not working proof.
 
+Plan status, batch (#7666/#8602, PR #9090): the security
+screen/API family (21 files) moved home in one batch;
+`src/client` top-level census 304 -> 283. Remaining in sequence:
+generate `iaaaEndpointCatalog.ts` from the capability definition
+(#8116/#7925) and move it home in that slice; converge the named
+client seams (`components/ui`, `identityDisplay`, `apiFetch`,
+`v2/apiClient`); owner Chrome proof of Security Hub tabs after
+merge. #8602 stays open until the remainder lands.
+
 ## Combined from prior plans (preserved, not lost)
 
 - `archive/docs/plans/supraexp-platform-plan.md` — end state and

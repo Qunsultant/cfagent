@@ -31,7 +31,9 @@ const NAV_URL_BY_ID = new Map(NAV_CONFIG.routes.map((r) => [r.id, r.url]));
 const CANONICAL_SEARCH_OVERRIDES: Record<string, string> = Object.fromEntries(
   Object.entries(
     (
-      JSON.parse(readFileSync(join(__dirname, "..", "config", "quality-gates.json"), "utf8")) as {
+      JSON.parse(
+        readFileSync(join(__dirname, "..", "config", "ci", "quality-gates.json"), "utf8"),
+      ) as {
         ci: { playwright: { urlOverrides: Record<string, { url: string }> } };
       }
     ).ci.playwright.urlOverrides,

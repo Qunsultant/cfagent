@@ -18,7 +18,16 @@
  * Inactive views unmount (TabPanel default).
  */
 import { useCallback, useEffect, useState } from "react";
-import { Card, CardHeader, EmptyState, PageSection, PageTemplate, Tabs, TabPanel, type TabOption } from "../../../../../client/components/ui";
+import {
+  Card,
+  CardHeader,
+  EmptyState,
+  PageSection,
+  PageTemplate,
+  Tabs,
+  TabPanel,
+  type TabOption,
+} from "../../../../../client/components/ui";
 import { IaaaAdminPanel } from "./IaaaAdminPanel";
 import { UserAdminPanel } from "../../../../../client/UserAdminPanel";
 import { ProfileSection } from "../../../../../client/ProfileSection";
@@ -97,9 +106,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
         setAccessStatus("You already have a pending access request.");
       } else {
         setAccessStatus(
-          typeof message === "string" && message
-            ? message
-            : "Access request was not submitted.",
+          typeof message === "string" && message ? message : "Access request was not submitted.",
         );
       }
     } catch {
@@ -115,97 +122,118 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
       scopeNote="IAAA admin, users, admin access, your profile, the Policy Decision Point, the Policy Enforcement Point, the Policy Information Point, and the Policy Administration Point"
     >
       <PageSection>
-      <Tabs<SecurityHubView>
-        idBase="security-hub"
-        ariaLabel="SecurityHub views"
-        tabs={SECURITY_HUB_TABS}
-        value={deepLink.view}
-        onChange={handleSelectView}
-      />
-
-      {deepLink.unknownView !== null && (
-        <UnknownView
-          routeId={SECURITY_HUB_TAB}
-          view={deepLink.unknownView}
-          defaultView={deepLink.view}
-          defaultViewLabel={SECURITY_HUB_VIEW_LABELS[deepLink.view]}
+        <Tabs<SecurityHubView>
+          idBase="security-hub"
+          ariaLabel="SecurityHub views"
+          tabs={SECURITY_HUB_TABS}
+          value={deepLink.view}
+          onChange={handleSelectView}
         />
-      )}
-      {deepLink.unknownView === null && (<>
 
-      <TabPanel idBase="security-hub" tabId="iaaa-admin" active={deepLink.view === "iaaa-admin"}>
-        <Card>
-          {/* #6164 (F11): the page is not read-only — it grants, revokes,
+        {deepLink.unknownView !== null && (
+          <UnknownView
+            routeId={SECURITY_HUB_TAB}
+            view={deepLink.unknownView}
+            defaultView={deepLink.view}
+            defaultViewLabel={SECURITY_HUB_VIEW_LABELS[deepLink.view]}
+          />
+        )}
+        {deepLink.unknownView === null && (
+          <>
+            <TabPanel
+              idBase="security-hub"
+              tabId="iaaa-admin"
+              active={deepLink.view === "iaaa-admin"}
+            >
+              <Card>
+                {/* #6164 (F11): the page is not read-only — it grants, revokes,
           and deactivates — so the subtitle says what it does, not what
           it doesn't. */}
-          <CardHeader title="IAAA Admin" subtitle="Memberships, genesis & audit" />
-          <IaaaAdminPanel />
-        </Card>
-      </TabPanel>
+                <CardHeader title="IAAA Admin" subtitle="Memberships, genesis & audit" />
+                <IaaaAdminPanel />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="users" active={deepLink.view === "users"}>
-        <Card>
-          <CardHeader title="Users" subtitle="User profiles, tenant memberships & account linkage" />
-          <UserAdminPanel />
-        </Card>
-      </TabPanel>
+            <TabPanel idBase="security-hub" tabId="users" active={deepLink.view === "users"}>
+              <Card>
+                <CardHeader
+                  title="Users"
+                  subtitle="User profiles, tenant memberships & account linkage"
+                />
+                <UserAdminPanel />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="admin-access" active={deepLink.view === "admin-access"}>
-        <Card>
-          <AdminAccessSection
-            requesting={requesting}
-            status={accessStatus}
-            onRequest={() => void requestAdminAccess()}
-            user={user}
-          />
-        </Card>
-      </TabPanel>
+            <TabPanel
+              idBase="security-hub"
+              tabId="admin-access"
+              active={deepLink.view === "admin-access"}
+            >
+              <Card>
+                <AdminAccessSection
+                  requesting={requesting}
+                  status={accessStatus}
+                  onRequest={() => void requestAdminAccess()}
+                  user={user}
+                />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="profile" active={deepLink.view === "profile"}>
-        <Card>
-          <CardHeader title="Profile" subtitle="Your display name and phone" />
-          {/* #6164 (F12): with no signed-in login the Card used to render
+            <TabPanel idBase="security-hub" tabId="profile" active={deepLink.view === "profile"}>
+              <Card>
+                <CardHeader title="Profile" subtitle="Your display name and phone" />
+                {/* #6164 (F12): with no signed-in login the Card used to render
           empty — header and nothing. A signed-out visitor gets the
           empty state instead, with the way forward. */}
-          {userLogin ? (
-            <ProfileSection userLogin={userLogin} />
-          ) : (
-            <EmptyState
-              title="Not signed in"
-              description="Sign in to view your profile."
-            />
-          )}
-        </Card>
-      </TabPanel>
+                {userLogin ? (
+                  <ProfileSection userLogin={userLogin} />
+                ) : (
+                  <EmptyState title="Not signed in" description="Sign in to view your profile." />
+                )}
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="pdp" active={deepLink.view === "pdp"}>
-        <Card>
-          <CardHeader title="PDP" subtitle="Live policy state: active snapshot, source & obligations" />
-          <PdpPanel />
-        </Card>
-      </TabPanel>
+            <TabPanel idBase="security-hub" tabId="pdp" active={deepLink.view === "pdp"}>
+              <Card>
+                <CardHeader
+                  title="PDP"
+                  subtitle="Live policy state: active snapshot, source & obligations"
+                />
+                <PdpPanel />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="pep" active={deepLink.view === "pep"}>
-        <Card>
-          <CardHeader title="PEP" subtitle="Live enforcement state: gated routes, enforcement & grace" />
-          <PepPanel />
-        </Card>
-      </TabPanel>
+            <TabPanel idBase="security-hub" tabId="pep" active={deepLink.view === "pep"}>
+              <Card>
+                <CardHeader
+                  title="PEP"
+                  subtitle="Live enforcement state: gated routes, enforcement & grace"
+                />
+                <PepPanel />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="pip" active={deepLink.view === "pip"}>
-        <Card>
-          <CardHeader title="PIP" subtitle="Live attribute state: schema, sources & your attributes" />
-          <PipPanel />
-        </Card>
-      </TabPanel>
+            <TabPanel idBase="security-hub" tabId="pip" active={deepLink.view === "pip"}>
+              <Card>
+                <CardHeader
+                  title="PIP"
+                  subtitle="Live attribute state: schema, sources & your attributes"
+                />
+                <PipPanel />
+              </Card>
+            </TabPanel>
 
-      <TabPanel idBase="security-hub" tabId="pap" active={deepLink.view === "pap"}>
-        <Card>
-          <CardHeader title="PAP" subtitle="Live policy administration: proposals, preview, approval & promotion" />
-          <PolicyProposalsPanel />
-        </Card>
-      </TabPanel>
-      </>)}
+            <TabPanel idBase="security-hub" tabId="pap" active={deepLink.view === "pap"}>
+              <Card>
+                <CardHeader
+                  title="PAP"
+                  subtitle="Live policy administration: proposals, preview, approval & promotion"
+                />
+                <PolicyProposalsPanel />
+              </Card>
+            </TabPanel>
+          </>
+        )}
       </PageSection>
     </PageTemplate>
   );

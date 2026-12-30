@@ -50,9 +50,7 @@ import {
   normalizeSecurityHubView,
   parseSecurityHubDeepLink,
 } from "../src/supra/supraexp/hubs/exphub/security/securityHubView";
-import {
-  DEFAULT_LEFT_NAV_CONFIG,
-} from "../src/client/navConfig";
+import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
   DEEP_LINK_OVERRIDES,
@@ -170,10 +168,10 @@ describe("4658 nav: PAP has a sub-menu entry, deep link, and surface value (#465
       view: "pap",
     });
     expect(deepLinkHrefForNavNode("security-hub", "pap")).toBe(
-      "?tab=security-hub&view=pap",
+      "?tab=security-hub&view=pap&nav=security-hub%3Apap",
     );
     // #7320 S1: the link lives on the sub-menu item's registry `url`;
-      // the override table now holds orphans only.
+    // the override table now holds orphans only.
     expect(DEEP_LINK_OVERRIDES["security-hub:pap"]).toBeUndefined();
     const surface = SURFACE_TAB_DEFS.find((d) => d.surface === "security-hub");
     expect(surface).toBeDefined();
@@ -238,7 +236,16 @@ describe("4658 hub: SecurityHub renders eight tabs and mounts the PAP panel (#46
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map(
       (t) => t.textContent ?? "",
     );
-    expect(tabs).toEqual(["IAAA Admin", "Users", "Admin Access", "Profile", "PDP", "PEP", "PIP", "PAP"]);
+    expect(tabs).toEqual([
+      "IAAA Admin",
+      "Users",
+      "Admin Access",
+      "Profile",
+      "PDP",
+      "PEP",
+      "PIP",
+      "PAP",
+    ]);
     // The real PolicyProposalsPanel mounts under the PAP tab and renders live state.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
@@ -279,9 +286,7 @@ describe("4658 hub: SecurityHub renders eight tabs and mounts the PAP panel (#46
   });
 
   it("renders an honest error instead of invented rows when loading fails", async () => {
-    mockedFetchPolicyProposals.mockRejectedValue(
-      new Error("Failed to load policy proposals."),
-    );
+    mockedFetchPolicyProposals.mockRejectedValue(new Error("Failed to load policy proposals."));
     window.history.pushState(null, "", "/?tab=security-hub&view=pap");
     await render(
       <ToastProvider>

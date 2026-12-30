@@ -928,6 +928,26 @@ mirrored generated suites through the one SupraOps pipeline
 (#9007); the flat role-grants panel test retired on
 generated equivalence in the same change.
 
+**Security batch (#7666/#8602, PR #9090):** the remaining security
+screens and their typed API modules — IaaaAdminPanel,
+LoggedInUsersPanel, PdpPanel, PepPanel, PipPanel,
+PolicyProposalsPanel, RoleGrantsPanel, SecurityHubHome,
+IdpProfileConfigPanel, ServiceUserSection, iaaaAdminApi,
+iaaaAdminSections, idpProfileAdminApi, loggedInUsersApi, pdpApi,
+pepApi, pipApi, policyProposalsApi, roleGrantsApi,
+securityHubView, serviceUserApi (21 files) — now live in the same
+security home and are exported through `@supra/exp`; Chat,
+ScheduleQueueView, SchedulesPanel, and TenantAdminPanel consume
+them from that barrel, never by deep path. `src/client` top-level
+census 304 -> 283 (recursive 459 -> 438). One named remainder:
+`src/client/iaaaEndpointCatalog.ts` stays in `src/client` because
+Policy Gate check (u) rejects introducing a hand-maintained
+catalogue surface at a new path; it moves only when generated
+from the one capability definition through the SupraOps pipeline
+(#8116/#7925), not by rename. Behaviour, routes, and deep links
+are unchanged; consumption remains through the Gateway typed
+HTTP client with zero `@supra/sec` server-barrel imports.
+
 **Screener legacy exit (#7949):** Generated schema/InvHub equity sections reference the conforming screener doors (`runs?view=latest`, plural `reports`) from the one definition (#7949 legacy exit); retired spellings are not generated.
 
 ## Seeding conformance delta (#7827, #8070 successor)

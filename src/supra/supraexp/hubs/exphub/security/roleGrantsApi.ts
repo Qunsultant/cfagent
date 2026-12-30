@@ -25,7 +25,11 @@ import { platformApiClient } from "../../../../../client/v2/apiClient";
 import { isInternalUserId } from "../../../../../client/identityDisplay";
 
 /** Presentation of the role-grants subset of ALL_ROLES. Server enforces. */
-export const ROLE_GRANT_ROLE_OPTIONS = ["platform-admin", "tenant-admin", "store-operator"] as const;
+export const ROLE_GRANT_ROLE_OPTIONS = [
+  "platform-admin",
+  "tenant-admin",
+  "store-operator",
+] as const;
 
 export type RoleGrantRoleOption = (typeof ROLE_GRANT_ROLE_OPTIONS)[number];
 
@@ -113,8 +117,7 @@ async function apiTyped<T>(
   const { data, error, response } = await call;
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
-    const message =
-      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
     throw new Error(message);
   }
   return (data ?? {}) as T;
@@ -144,7 +147,12 @@ export interface GrantRoleGrantInput {
  * alias: it mints through the same grantMembership seam, so behavior
  * is unchanged. Frozen — no new consumers.
  */
-export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{ grant?: RoleGrantInfo; alreadyGranted?: boolean; pending?: boolean; proposalId?: string }> {
+export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{
+  grant?: RoleGrantInfo;
+  alreadyGranted?: boolean;
+  pending?: boolean;
+  proposalId?: string;
+}> {
   const { target, ...rest } = input;
   const body = await apiTyped<{
     grant?: unknown;

@@ -17,7 +17,15 @@
  * results (ids + tenant + source only).
  */
 import React, { useEffect, useState } from "react";
-import { Button, CardHeader, Checkbox, Notice, Spinner, Stack, TextInput } from "../../../../../client/components/ui";
+import {
+  Button,
+  CardHeader,
+  Checkbox,
+  Notice,
+  Spinner,
+  Stack,
+  TextInput,
+} from "../../../../../client/components/ui";
 import {
   fetchIdpProfileConfig,
   lookupIdentityByAttribute,
@@ -54,7 +62,9 @@ export function IdpProfileConfigPanel() {
       setExcluded(found.excludedAttributes.join(", "));
       setRetentionDays(String(found.retentionDays));
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "The identity profile config could not be loaded.");
+      setLoadError(
+        err instanceof Error ? err.message : "The identity profile config could not be loaded.",
+      );
     } finally {
       setLoading(false);
     }
@@ -90,7 +100,9 @@ export function IdpProfileConfigPanel() {
       setRetentionDays(String(saved.retentionDays));
       setSavedMessage("Identity profile config saved.");
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "The identity profile config could not be saved.");
+      setSaveError(
+        err instanceof Error ? err.message : "The identity profile config could not be saved.",
+      );
     } finally {
       setSaving(false);
     }
@@ -123,7 +135,9 @@ export function IdpProfileConfigPanel() {
   if (loadError || config === null) {
     return (
       <Stack gap="2">
-        <Notice tone="danger">{loadError ?? "The identity profile config could not be loaded."}</Notice>
+        <Notice tone="danger">
+          {loadError ?? "The identity profile config could not be loaded."}
+        </Notice>
         <div>
           <Button type="button" variant="secondary" onClick={() => void load()}>
             Try again
@@ -137,9 +151,9 @@ export function IdpProfileConfigPanel() {
     <Stack gap="4">
       <CardHeader title="Identity profile" />
       <p>
-        IDP attributes captured at sign-in are stored as a durable, per-tenant user profile.
-        The shipped default stores every attribute the provider sends; retention 0 keeps a
-        profile while its identity exists.
+        IDP attributes captured at sign-in are stored as a durable, per-tenant user profile. The
+        shipped default stores every attribute the provider sends; retention 0 keeps a profile while
+        its identity exists.
       </p>
       <Checkbox
         label="Store all IDP attributes"
@@ -162,14 +176,20 @@ export function IdpProfileConfigPanel() {
       {saveError && <Notice tone="danger">{saveError}</Notice>}
       {savedMessage && <Notice tone="success">{savedMessage}</Notice>}
       <div>
-        <Button type="button" variant="primary" disabled={saving} onClick={() => void save()} loading={saving}>
+        <Button
+          type="button"
+          variant="primary"
+          disabled={saving}
+          onClick={() => void save()}
+          loading={saving}
+        >
           Save identity profile config
         </Button>
       </div>
       <CardHeader title="Identity lookup" />
       <p>
-        Find an identity by a stored IDP attribute (email, phone, or any identifier). Exact
-        match only — an ambiguous result names no winner.
+        Find an identity by a stored IDP attribute (email, phone, or any identifier). Exact match
+        only — an ambiguous result names no winner.
       </p>
       <TextInput
         label="Attribute"
@@ -195,7 +215,8 @@ export function IdpProfileConfigPanel() {
       )}
       {lookupAmbiguous && (
         <Notice tone="danger">
-          More than one identity matches — the lookup is ambiguous. No identity was picked; narrow the search.
+          More than one identity matches — the lookup is ambiguous. No identity was picked; narrow
+          the search.
         </Notice>
       )}
       {lookupMatches !== null && lookupMatches.length > 0 && (

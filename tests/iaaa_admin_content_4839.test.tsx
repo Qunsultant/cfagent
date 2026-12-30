@@ -27,7 +27,9 @@ const OVERVIEW = {
       membershipId: "m-1",
       internalUserId: "11111111-1111-4111-8111-111111111111",
       tenantId: "primary",
-      roleBindings: [{ role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" }],
+      roleBindings: [
+        { role: "platform-admin", scope: "platform", grantedBy: "system:bootstrap-genesis" },
+      ],
       createdBy: "system:bootstrap-genesis",
       createdAtMs: 1792660000000,
     },
@@ -66,7 +68,7 @@ function stubFetch() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: any, init?: any) => {
-      const url = String(typeof input === "string" ? input : input?.url ?? input);
+      const url = String(typeof input === "string" ? input : (input?.url ?? input));
       const method = (init?.method ?? "GET").toUpperCase();
       if (url.includes("/api/v2/sec/iaaa/deactivate") && method === "POST") {
         return new Response(JSON.stringify({ verified: true, residuals: [] }), { status: 200 });
@@ -248,7 +250,9 @@ describe("IAAA Admin content pass (#4839)", () => {
     await act(async () => {});
     await openSection(3);
     const grantsText = container.textContent ?? "";
-    expect(grantsText).toContain("Grant or revoke admin roles from Grant membership on the Members tab.");
+    expect(grantsText).toContain(
+      "Grant or revoke admin roles from Grant membership on the Members tab.",
+    );
   });
 
   it("G6 — the one grant form says where an internal user id comes from (#6165)", async () => {
@@ -349,7 +353,7 @@ describe("IAAA Admin content pass (#4839)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: any, init?: any) => {
-        const url = String(typeof input === "string" ? input : input?.url ?? input);
+        const url = String(typeof input === "string" ? input : (input?.url ?? input));
         if (url.includes("/api/v2/sec/iaaa/access-requests")) {
           return new Response(
             JSON.stringify({

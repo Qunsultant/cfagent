@@ -30,9 +30,7 @@ import { formatIdentityText, Identity } from "../../../../../client/identityDisp
 import { fetchPipState, type PipState } from "./pipApi";
 
 type LoadState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; pip: PipState };
+  { status: "loading" } | { status: "error"; message: string } | { status: "ready"; pip: PipState };
 
 export function PipPanel() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -82,9 +80,8 @@ export function PipPanel() {
       <div>
         <CardHeader title="Attribute schema" />
         <p>
-          The attributes the PDP evaluates, as defined by the live
-          AttributeProvider interface. Memberships carry the roles
-          the PDP grants from; denials remove one permission for one
+          The attributes the PDP evaluates, as defined by the live AttributeProvider interface.
+          Memberships carry the roles the PDP grants from; denials remove one permission for one
           user in one tenant.
         </p>
         <p>Membership fields</p>
@@ -110,9 +107,8 @@ export function PipPanel() {
       <div>
         <CardHeader title="Attribute sources" />
         <p>
-          Read-only: where each attribute group comes from, and the
-          adapter that resolves it. The PDP reads memberships only
-          through the provider, never through a store directly.
+          Read-only: where each attribute group comes from, and the adapter that resolves it. The
+          PDP reads memberships only through the provider, never through a store directly.
         </p>
         {sources.length === 0 ? (
           <EmptyState title="No attribute sources are reported." />
@@ -131,9 +127,7 @@ export function PipPanel() {
 
       <div>
         <CardHeader title="Your attributes" />
-        <p>
-          The attributes the provider resolves for your session.
-        </p>
+        <p>The attributes the provider resolves for your session.</p>
         <p>Memberships</p>
         {attributes.memberships.length === 0 ? (
           <EmptyState title="No memberships found for your account." />
@@ -155,7 +149,9 @@ export function PipPanel() {
                       <p>
                         {binding.role} ({binding.scope})
                       </p>
-                      <p>Granted by {formatIdentityText(binding.grantedByLogin, binding.grantedBy)}</p>
+                      <p>
+                        Granted by {formatIdentityText(binding.grantedByLogin, binding.grantedBy)}
+                      </p>
                     </li>
                   ))}
                 </ul>

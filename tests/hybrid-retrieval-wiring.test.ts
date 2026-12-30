@@ -27,7 +27,7 @@ import {
   toRetrievalCompletedEnvelope,
 } from "../src/retrieval/hybridRetrieval";
 import { handlePopulateMarketGraphRoute } from "../src/retrieval/populateMarketGraphRoute";
-import { API_ENDPOINT_CATALOG } from "../src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog";
+import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { RETENTION_PURGE_TABLES } from "../src/data/retentionPorts";
 
 function src(rel: string): string {

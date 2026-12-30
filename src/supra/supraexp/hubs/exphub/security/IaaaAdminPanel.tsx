@@ -50,7 +50,11 @@ import {
   TextInput,
 } from "../../../../../client/components/ui";
 import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
-import { formatIdentityText, Identity, isInternalUserId } from "../../../../../client/identityDisplay";
+import {
+  formatIdentityText,
+  Identity,
+  isInternalUserId,
+} from "../../../../../client/identityDisplay";
 import {
   deactivateSelf,
   decideAccessRequest,
@@ -79,7 +83,7 @@ import {
   IAAA_AUDIT_EVENT_CATALOG,
   IAAA_CATALOG_GAPS,
   IAAA_CORRELATION_ROWS,
-} from "./iaaaEndpointCatalog";
+} from "../../../../../client/iaaaEndpointCatalog";
 import { fetchMcpCatalog, type ClientMcpCatalog } from "../../../../../client/mcpCatalog";
 import { ServiceUserSection } from "./ServiceUserSection";
 import { ServiceTokensPanel } from "@supra/exp";

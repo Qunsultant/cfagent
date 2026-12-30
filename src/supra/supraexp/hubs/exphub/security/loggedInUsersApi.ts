@@ -173,8 +173,7 @@ async function apiTyped<T>(
   const { data, error, response } = await call;
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
-    const message =
-      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
     throw new Error(message);
   }
   return (data ?? {}) as T;
@@ -186,10 +185,7 @@ export async function fetchLoggedInUsers(): Promise<LoggedInUsersResponse> {
     coverage?: unknown;
     scope?: unknown;
     tenantId?: unknown;
-  }>(
-    platformApiClient.GET("/api/v2/sec/iaaa/logged-in-users"),
-    "Failed to load logged-in users.",
-  );
+  }>(platformApiClient.GET("/api/v2/sec/iaaa/logged-in-users"), "Failed to load logged-in users.");
   if (!body || !Array.isArray(body.users) || !isRecord(body.coverage)) {
     throw new Error("Logged-in-users response was malformed.");
   }
@@ -228,7 +224,11 @@ export async function revokeLoggedInSession(
     platformApiClient.POST("/api/v2/sec/iaaa/logged-in-users/revoke", { body: { sessionId } }),
     "Failed to revoke session.",
   );
-  if (!body || typeof body.revokedSessionId !== "string" || typeof body.revokeBoundMs !== "number") {
+  if (
+    !body ||
+    typeof body.revokedSessionId !== "string" ||
+    typeof body.revokeBoundMs !== "number"
+  ) {
     throw new Error("Session-revoke response was malformed.");
   }
   return {
@@ -280,30 +280,69 @@ export interface GrantQuotaOverrideResult {
 
 function parseQuotaOverride(value: unknown): QuotaOverrideView {
   if (!isRecord(value)) throw new Error("Quota response was malformed.");
-  const { id, tenantId, userLogin, windowKind, windowKey, extraRuns, grantedBy, reason, createdMs, expiresMs } = value;
+  const {
+    id,
+    tenantId,
+    userLogin,
+    windowKind,
+    windowKey,
+    extraRuns,
+    grantedBy,
+    reason,
+    createdMs,
+    expiresMs,
+  } = value;
   if (
-    typeof id !== "string" || typeof tenantId !== "string" || typeof userLogin !== "string" ||
-    typeof windowKind !== "string" || typeof windowKey !== "string" ||
-    typeof extraRuns !== "number" || typeof grantedBy !== "string" ||
-    typeof reason !== "string" || typeof createdMs !== "number" ||
+    typeof id !== "string" ||
+    typeof tenantId !== "string" ||
+    typeof userLogin !== "string" ||
+    typeof windowKind !== "string" ||
+    typeof windowKey !== "string" ||
+    typeof extraRuns !== "number" ||
+    typeof grantedBy !== "string" ||
+    typeof reason !== "string" ||
+    typeof createdMs !== "number" ||
     (expiresMs !== null && typeof expiresMs !== "number")
   ) {
     throw new Error("Quota response was malformed.");
   }
-  return { id, tenantId, userLogin, windowKind, windowKey, extraRuns, grantedBy, reason, createdMs, expiresMs };
+  return {
+    id,
+    tenantId,
+    userLogin,
+    windowKind,
+    windowKey,
+    extraRuns,
+    grantedBy,
+    reason,
+    createdMs,
+    expiresMs,
+  };
 }
 
 function parseQuotaWindow(value: unknown): QuotaWindowView {
   if (!isRecord(value)) throw new Error("Quota response was malformed.");
   const { window, limit, usage, remaining, resetAtMs, resetAtIso, overrides } = value;
   if (
-    typeof window !== "string" || typeof limit !== "number" || typeof usage !== "number" ||
-    typeof remaining !== "number" || typeof resetAtMs !== "number" ||
-    typeof resetAtIso !== "string" || !Array.isArray(overrides)
+    typeof window !== "string" ||
+    typeof limit !== "number" ||
+    typeof usage !== "number" ||
+    typeof remaining !== "number" ||
+    typeof resetAtMs !== "number" ||
+    typeof resetAtIso !== "string" ||
+    !Array.isArray(overrides)
   ) {
     throw new Error("Quota response was malformed.");
   }
-  return { window, limit, usage, remaining, resetAtMs, resetAtIso, overrides: overrides.map(parseQuotaOverride) };
+  return {
+    window,
+    limit,
+    usage,
+    remaining,
+    resetAtMs,
+    resetAtIso,
+    overrides: overrides.map(parseQuotaOverride),
+  };
 }
 
 /**
@@ -325,8 +364,12 @@ export async function fetchQuotaUsage(userLogin?: string): Promise<QuotaUsageRes
     "Failed to load quota usage.",
   );
   if (
-    !body || typeof body.scope !== "string" || typeof body.userLogin !== "string" ||
-    typeof body.tenantPartition !== "string" || !isRecord(body.usage) || !Array.isArray(body.overrides)
+    !body ||
+    typeof body.scope !== "string" ||
+    typeof body.userLogin !== "string" ||
+    typeof body.tenantPartition !== "string" ||
+    !isRecord(body.usage) ||
+    !Array.isArray(body.overrides)
   ) {
     throw new Error("Quota response was malformed.");
   }

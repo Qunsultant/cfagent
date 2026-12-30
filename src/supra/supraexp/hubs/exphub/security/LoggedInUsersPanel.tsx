@@ -26,7 +26,17 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, EmptyState, Flex, Notice, Select, Spinner, Stack, TextInput } from "../../../../../client/components/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Flex,
+  Notice,
+  Select,
+  Spinner,
+  Stack,
+  TextInput,
+} from "../../../../../client/components/ui";
 import { Identity } from "../../../../../client/identityDisplay";
 import {
   fetchLoggedInUsers,
@@ -152,11 +162,10 @@ export function LoggedInUsersPanel() {
       {/* Issue #4839 G11: the two intro paragraphs said the same thing twice —
       merged into one. */}
       <p className="ui-meta">
-        Active sessions and per-user login history from the durable records. Each row is
-        one active login session. Created = when this login happened. Last seen = its
-        last activity. Expires = when it stops counting as active (last activity + 8-hour
-        idle window). Revoke ends only this session. Login counts cover retained audit
-        events only — see the coverage note below.
+        Active sessions and per-user login history from the durable records. Each row is one active
+        login session. Created = when this login happened. Last seen = its last activity. Expires =
+        when it stops counting as active (last activity + 8-hour idle window). Revoke ends only this
+        session. Login counts cover retained audit events only — see the coverage note below.
       </p>
       {notice !== "" && <Notice tone="success">{notice}</Notice>}
       {error !== "" && <Notice tone="danger">{error}</Notice>}
@@ -165,8 +174,8 @@ export function LoggedInUsersPanel() {
           <strong>Request quota</strong>
           <span className="ui-meta">
             Per-user report-run quota (issue 2842): daily 10, weekly 70, monthly 300 runs for all
-            tiers, pending the CBO/owner decision. Look up a user by their screener login to
-            see remaining quota and active overrides, or grant extra runs for the current window.
+            tiers, pending the CBO/owner decision. Look up a user by their screener login to see
+            remaining quota and active overrides, or grant extra runs for the current window.
           </span>
           <Flex gap="2" align="end" wrap>
             {/* Issue #4839 G8: visible labels, not aria-label only. */}
@@ -191,11 +200,14 @@ export function LoggedInUsersPanel() {
               <span className="ui-meta">
                 {quotaData.userLogin} · partition {quotaData.tenantPartition} · Daily:{" "}
                 {quotaData.usage.daily.usage}/{quotaData.usage.daily.limit} (remaining{" "}
-                {quotaData.usage.daily.remaining}, resets {fmtLoggedInTime(quotaData.usage.daily.resetAtMs)}) ·
-                Weekly: {quotaData.usage.weekly.usage}/{quotaData.usage.weekly.limit} (remaining{" "}
-                {quotaData.usage.weekly.remaining}, resets {fmtLoggedInTime(quotaData.usage.weekly.resetAtMs)}) ·
-                Monthly: {quotaData.usage.monthly.usage}/{quotaData.usage.monthly.limit} (remaining{" "}
-                {quotaData.usage.monthly.remaining}, resets {fmtLoggedInTime(quotaData.usage.monthly.resetAtMs)})
+                {quotaData.usage.daily.remaining}, resets{" "}
+                {fmtLoggedInTime(quotaData.usage.daily.resetAtMs)}) · Weekly:{" "}
+                {quotaData.usage.weekly.usage}/{quotaData.usage.weekly.limit} (remaining{" "}
+                {quotaData.usage.weekly.remaining}, resets{" "}
+                {fmtLoggedInTime(quotaData.usage.weekly.resetAtMs)}) · Monthly:{" "}
+                {quotaData.usage.monthly.usage}/{quotaData.usage.monthly.limit} (remaining{" "}
+                {quotaData.usage.monthly.remaining}, resets{" "}
+                {fmtLoggedInTime(quotaData.usage.monthly.resetAtMs)})
               </span>
               <Flex gap="2" align="end" wrap>
                 {/* Issue #4839 G8: visible labels, not aria-label only. */}
@@ -234,7 +246,10 @@ export function LoggedInUsersPanel() {
         </Flex>
       )}
       {!loading && data && data.users.length === 0 && (
-        <EmptyState title="No active sessions" description="No sessions pass the active-session check right now." />
+        <EmptyState
+          title="No active sessions"
+          description="No sessions pass the active-session check right now."
+        />
       )}
       {!loading && data && data.users.length > 0 && (
         <>
@@ -242,99 +257,96 @@ export function LoggedInUsersPanel() {
             {data.users.map((user) => (
               <Card key={user.internalUserId ?? `legacy:${user.displayLogin}`} padding="sm">
                 <Stack gap="3">
-                <Stack gap="1">
-                  {/* #6164 (F9) — the user is a login beside the internal
+                  <Stack gap="1">
+                    {/* #6164 (F9) — the user is a login beside the internal
                   id, and the active memberships are named. */}
-                  <strong>
-                    {user.internalUserId ? (
-                      <Identity login={user.displayLogin} id={user.internalUserId} />
-                    ) : (
-                      user.identity ?? user.displayLogin
-                    )}
-                  </strong>
-                  {/* The issuer:subject binding stays visible: it names
+                    <strong>
+                      {user.internalUserId ? (
+                        <Identity login={user.displayLogin} id={user.internalUserId} />
+                      ) : (
+                        (user.identity ?? user.displayLogin)
+                      )}
+                    </strong>
+                    {/* The issuer:subject binding stays visible: it names
                   which provider identity this login is, and the old row
                   showed it as the user label. */}
-                  {user.internalUserId && user.identity && (
-                    <span className="ui-meta">{user.identity}</span>
-                  )}
-                  <span className="ui-meta">
-                    {user.tenantIds.length > 0 ? user.tenantIds.join(", ") : "no tenant attribution"}
-                  </span>
-                  <span className="ui-meta">
-                    Memberships:{" "}
-                    {(user.membershipIds ?? []).length > 0 ? (
-                      <code className="ui-mono">{(user.membershipIds ?? []).join(", ")}</code>
-                    ) : (
-                      "none"
+                    {user.internalUserId && user.identity && (
+                      <span className="ui-meta">{user.identity}</span>
                     )}
-                  </span>
-                  <span className="ui-meta">
-                    Recorded logins: {user.loginCount === null ? "—" : String(user.loginCount)}
-                  </span>
-                  {user.totalLogins !== null && (
                     <span className="ui-meta">
-                      Lifetime logins: {user.totalLogins} · Lifetime sessions:{" "}
-                      {user.totalSessions ?? "—"} · Active sessions:{" "}
-                      {user.activeSessions ?? "—"}
+                      {user.tenantIds.length > 0
+                        ? user.tenantIds.join(", ")
+                        : "no tenant attribution"}
                     </span>
-                  )}
-                  <span className="ui-meta">
-                    First: {fmtLoggedInTime(user.firstLoginMs)} · Most recent:{" "}
-                    {fmtLoggedInTime(user.mostRecentLoginMs)} · First seen:{" "}
-                    {fmtLoggedInTime(user.firstSeenMs)}
-                  </span>
-                  {user.recentLoginMs.length > 0 && (
                     <span className="ui-meta">
-                      Recent: {user.recentLoginMs.map(fmtLoggedInTime).join(", ")}
+                      Memberships:{" "}
+                      {(user.membershipIds ?? []).length > 0 ? (
+                        <code className="ui-mono">{(user.membershipIds ?? []).join(", ")}</code>
+                      ) : (
+                        "none"
+                      )}
                     </span>
-                  )}
-                </Stack>
-                <Stack gap="2">
-                  {user.sessions.map((session) => (
-                    <Card key={session.sessionId} padding="sm">
-                      <Stack gap="1">
-                        <code className="ui-mono">{session.sessionId}</code>
-                        <span className="ui-meta">
-                          {session.provider ?? "unknown provider"}
-                        </span>
-                        <span className="ui-meta">
-                          Created: {fmtLoggedInTime(session.createdMs)} · Last seen:{" "}
-                          {fmtLoggedInTime(session.lastSeenMs)} · Expires:{" "}
-                          {fmtLoggedInTime(session.expiresMs)}
-                        </span>
-                        {confirmingSessionId === session.sessionId ? (
-                          <Flex gap="2" align="center" wrap>
-                            <strong className="ui-meta">
-                              Revoke this session immediately?
-                            </strong>
-                            <Button
-                              disabled={revokingId === session.sessionId}
-                              onClick={() => void revoke(session.sessionId)}
-                            >
-                              Confirm revoke
-                            </Button>
-                            <Button
-                              disabled={revokingId === session.sessionId}
-                              onClick={() => setConfirmingSessionId(null)}
-                            >
-                              Cancel
-                            </Button>
-                          </Flex>
-                        ) : (
-                          <Flex gap="2" align="center" wrap>
-                            <Button
-                              disabled={revokingId === session.sessionId}
-                              onClick={() => setConfirmingSessionId(session.sessionId)}
-                            >
-                              Revoke
-                            </Button>
-                          </Flex>
-                        )}
-                      </Stack>
-                    </Card>
-                  ))}
-                </Stack>
+                    <span className="ui-meta">
+                      Recorded logins: {user.loginCount === null ? "—" : String(user.loginCount)}
+                    </span>
+                    {user.totalLogins !== null && (
+                      <span className="ui-meta">
+                        Lifetime logins: {user.totalLogins} · Lifetime sessions:{" "}
+                        {user.totalSessions ?? "—"} · Active sessions: {user.activeSessions ?? "—"}
+                      </span>
+                    )}
+                    <span className="ui-meta">
+                      First: {fmtLoggedInTime(user.firstLoginMs)} · Most recent:{" "}
+                      {fmtLoggedInTime(user.mostRecentLoginMs)} · First seen:{" "}
+                      {fmtLoggedInTime(user.firstSeenMs)}
+                    </span>
+                    {user.recentLoginMs.length > 0 && (
+                      <span className="ui-meta">
+                        Recent: {user.recentLoginMs.map(fmtLoggedInTime).join(", ")}
+                      </span>
+                    )}
+                  </Stack>
+                  <Stack gap="2">
+                    {user.sessions.map((session) => (
+                      <Card key={session.sessionId} padding="sm">
+                        <Stack gap="1">
+                          <code className="ui-mono">{session.sessionId}</code>
+                          <span className="ui-meta">{session.provider ?? "unknown provider"}</span>
+                          <span className="ui-meta">
+                            Created: {fmtLoggedInTime(session.createdMs)} · Last seen:{" "}
+                            {fmtLoggedInTime(session.lastSeenMs)} · Expires:{" "}
+                            {fmtLoggedInTime(session.expiresMs)}
+                          </span>
+                          {confirmingSessionId === session.sessionId ? (
+                            <Flex gap="2" align="center" wrap>
+                              <strong className="ui-meta">Revoke this session immediately?</strong>
+                              <Button
+                                disabled={revokingId === session.sessionId}
+                                onClick={() => void revoke(session.sessionId)}
+                              >
+                                Confirm revoke
+                              </Button>
+                              <Button
+                                disabled={revokingId === session.sessionId}
+                                onClick={() => setConfirmingSessionId(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </Flex>
+                          ) : (
+                            <Flex gap="2" align="center" wrap>
+                              <Button
+                                disabled={revokingId === session.sessionId}
+                                onClick={() => setConfirmingSessionId(session.sessionId)}
+                              >
+                                Revoke
+                              </Button>
+                            </Flex>
+                          )}
+                        </Stack>
+                      </Card>
+                    ))}
+                  </Stack>
                 </Stack>
               </Card>
             ))}

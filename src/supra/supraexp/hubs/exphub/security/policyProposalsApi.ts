@@ -82,10 +82,22 @@ function parseSnapshot(value: unknown): PolicySnapshotInfo {
 
 function parseProposal(value: unknown): PolicyProposalInfo {
   if (!isRecord(value)) throw new Error("Policy-proposal response was not an object.");
-  const { proposalId, status, proposer, beforeRef, afterRef, tenantScope, correlationId, createdAtMs } = value;
+  const {
+    proposalId,
+    status,
+    proposer,
+    beforeRef,
+    afterRef,
+    tenantScope,
+    correlationId,
+    createdAtMs,
+  } = value;
   if (
     typeof proposalId !== "string" ||
-    (status !== "proposed" && status !== "approved" && status !== "rejected" && status !== "promoted") ||
+    (status !== "proposed" &&
+      status !== "approved" &&
+      status !== "rejected" &&
+      status !== "promoted") ||
     typeof proposer !== "string" ||
     typeof beforeRef !== "string" ||
     typeof afterRef !== "string" ||
@@ -102,7 +114,9 @@ function parseProposal(value: unknown): PolicyProposalInfo {
     ...(typeof value.proposerLogin === "string" ? { proposerLogin: value.proposerLogin } : {}),
     ...(typeof value.approver === "string" ? { approver: value.approver } : {}),
     ...(typeof value.approverLogin === "string" ? { approverLogin: value.approverLogin } : {}),
-    ...(typeof value.exceptionReason === "string" ? { exceptionReason: value.exceptionReason } : {}),
+    ...(typeof value.exceptionReason === "string"
+      ? { exceptionReason: value.exceptionReason }
+      : {}),
     proposedSnapshot: parseSnapshot(value.proposedSnapshot),
     beforeRef,
     afterRef,
@@ -127,8 +141,7 @@ async function apiTyped<T>(
   const { data, error, response } = await call;
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
-    const message =
-      typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
+    const message = typeof body?.error === "string" && body.error !== "" ? body.error : fallback;
     throw new Error(message);
   }
   const parsed = (data ?? null) as T | null;

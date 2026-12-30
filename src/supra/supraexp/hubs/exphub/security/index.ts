@@ -22,7 +22,6 @@ export * from "./apiKeysApi";
 export * from "./serviceTokensApi";
 export * from "./iaaaAdminApi";
 export * from "./iaaaAdminSections";
-export * from "./iaaaEndpointCatalog";
 export * from "./idpProfileAdminApi";
 export * from "./loggedInUsersApi";
 export * from "./pdpApi";

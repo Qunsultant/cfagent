@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { startPolling } from "./polling";
 import { getPollingConfig } from "./pollingConfig";
 import { useAutoRefresh } from "./autoRefresh";
-import { useTenantProviders, labelForBroker, brokerUnavailableNotice, isBrokerId } from "./tenantProviders";
+import {
+  useTenantProviders,
+  labelForBroker,
+  brokerUnavailableNotice,
+  isBrokerId,
+} from "./tenantProviders";
 import { BRAND } from "./branding";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
@@ -13,7 +18,12 @@ import { TradeHub } from "./TradeHub";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { FirstRunGate } from "./FirstRunGate";
 import { type BrokerDynamicMenuProps, type SettingsMenuProps } from "./BrokerDynamicMenu";
-import { useBrokerEnvironment, switchBrokerEnvironment, fetchBrokerEnvironment, brokerModeLabel } from "./brokerEnvironment";
+import {
+  useBrokerEnvironment,
+  switchBrokerEnvironment,
+  fetchBrokerEnvironment,
+  brokerModeLabel,
+} from "./brokerEnvironment";
 import { OptionsScreenerPage } from "./OptionsScreenerPage";
 import { OodaResearchPage } from "./OodaResearchPage";
 import { PlatformAdminPage } from "./PlatformAdminPage";
@@ -24,10 +34,24 @@ import { AgentsPanel } from "./AgentsPanel";
 import { ProductHub } from "./ProductHub";
 import { BillingServicingPanel } from "./BillingServicingPanel";
 import { PageChromeContext } from "./components/ui/PageShell";
-import { AdBannerConfig, applyServerAdsConfig, getStoredAdBannerConfig, saveStoredAdBannerConfig, type ServerAdsConfig } from "./adBannerConfig";
+import {
+  AdBannerConfig,
+  applyServerAdsConfig,
+  getStoredAdBannerConfig,
+  saveStoredAdBannerConfig,
+  type ServerAdsConfig,
+} from "./adBannerConfig";
 import { PartnerDealsModal } from "./components/PartnerDealsModal";
 import { NavigationMenu, NavTabId, NavLayoutMode, NavIcons } from "./components/NavigationMenu";
-import { NAV_TAB_PRESETS, NAV_PRESET_STORAGE_KEY, buildPresetMap, completeVisibleTabs, derivePresetKey, isNavPresetKey, type NavPresetKey } from "./navPresets";
+import {
+  NAV_TAB_PRESETS,
+  NAV_PRESET_STORAGE_KEY,
+  buildPresetMap,
+  completeVisibleTabs,
+  derivePresetKey,
+  isNavPresetKey,
+  type NavPresetKey,
+} from "./navPresets";
 import { fetchPlatformContext, usePlatformContext } from "./platformContextStore";
 import { mergeVisibleTabs } from "./platformContextNav";
 import {
@@ -40,12 +64,22 @@ import {
   type NavPresetRecord,
 } from "./navPresetsApi";
 import { NavSettingsPage } from "./NavSettingsPage";
-import { legacyAuditVaultRedirect, legacyDualHomeRedirect, legacyMarketingHubRedirect, legacyPlatformAdminHubRedirect, legacyProductRedirect, navigateToTab, readTabFromLocation, replaceToTab, subscribeToRouteChanges } from "./router";
+import {
+  legacyAuditVaultRedirect,
+  legacyDualHomeRedirect,
+  legacyMarketingHubRedirect,
+  legacyPlatformAdminHubRedirect,
+  legacyProductRedirect,
+  navigateToTab,
+  readTabFromLocation,
+  replaceToTab,
+  subscribeToRouteChanges,
+} from "./router";
 import { legacySchedulesRedirect } from "./schedulesHomeView";
 import { SchedulesHome } from "./SchedulesHome";
 import { AuditVaultPage } from "./AuditVaultPage";
 import { DataHubHome } from "./DataHubHome";
-import { SecurityHubHome } from "../supra/supraexp/hubs/exphub/security/SecurityHubHome";
+import { SecurityHubHome } from "@supra/exp";
 import { ObservabilityHome } from "./ObservabilityHome";
 import { MarketingHubHome } from "./MarketingHubHome";
 import type { TradeOrderContext } from "./trading/tradeOrderContext";
@@ -60,14 +94,37 @@ import { MarketStatusPill } from "./components/MarketStatusPill";
 import { AskAgentWidget } from "./components/AskAgentWidget";
 import { getStoredTheme, applyTheme, ThemeMode, initThemeListener } from "./theme";
 import { adAccentPalette } from "./designTokens";
-import { Button, TextInput, Badge, Select, Table, Card, Notice, Modal, PageShell, PageSection, EmptyState, SkipLink } from "./components/ui";
+import {
+  Button,
+  TextInput,
+  Badge,
+  Select,
+  Table,
+  Card,
+  Notice,
+  Modal,
+  PageShell,
+  PageSection,
+  EmptyState,
+  SkipLink,
+} from "./components/ui";
 import { MarkdownContent } from "./chat/MarkdownContent";
 import { renderInlineFormatted } from "./chat/renderInlineFormatted";
 import { ReasoningView } from "./chat/ReasoningView";
 import { ToolResultView } from "./chat/ToolResultView";
 import { AgentChatTabContent } from "./chat/AgentChatTabContent";
 import { isTradingTab, mapTabToTradingSubTab, SHELL_RETAINED_PAGES } from "./chat/types";
-import type { User, AuditLogEvent, MemoryItem, ReferralItem, AdItem, CategoryItem, ExternalAdItem, RevenueSummaryData, TableMetadataItem } from "./chat/types";
+import type {
+  User,
+  AuditLogEvent,
+  MemoryItem,
+  ReferralItem,
+  AdItem,
+  CategoryItem,
+  ExternalAdItem,
+  RevenueSummaryData,
+  TableMetadataItem,
+} from "./chat/types";
 import { RevenueTab } from "./chat/tabs/RevenueTab";
 import { EndpointsTab } from "./chat/tabs/EndpointsTab";
 import { DocsAndReportsPanel } from "./DocsAndReportsPanel";
@@ -75,11 +132,7 @@ import { PaymentWorkflowAssurance } from "./PaymentWorkflowAssurance";
 import { CheckoutPanel } from "./CheckoutPanel";
 import { PaymentsPage } from "./PaymentsPage";
 import { SearchHub } from "./search/SearchHub";
-import {
-  isTabFeatureEnabled,
-  TAB_TO_FEATURE_MAP,
-  FeatureDisabledNotice,
-} from "./featureFlags";
+import { isTabFeatureEnabled, TAB_TO_FEATURE_MAP, FeatureDisabledNotice } from "./featureFlags";
 import { createClientLogger } from "./clientLogger";
 
 const log = createClientLogger("client/Chat");
@@ -142,9 +195,7 @@ export function Chat({ user }: { user: User }) {
         // Issue #4585: six Platform Admin sections moved into the DataHub
         // and SecurityHub hubs, so their old addresses resolve onto the
         // new hub views.
-        const platformAdminHubRedirect = legacyPlatformAdminHubRedirect(
-          window.location.search,
-        );
+        const platformAdminHubRedirect = legacyPlatformAdminHubRedirect(window.location.search);
         if (platformAdminHubRedirect) {
           replaceToTab(
             platformAdminHubRedirect.tab,
@@ -164,7 +215,11 @@ export function Chat({ user }: { user: User }) {
         // addresses resolve onto their Marketing Hub section.
         const marketingHubRedirect = legacyMarketingHubRedirect(window.location.search);
         if (marketingHubRedirect) {
-          replaceToTab(marketingHubRedirect.tab, marketingHubRedirect.view, marketingHubRedirect.params);
+          replaceToTab(
+            marketingHubRedirect.tab,
+            marketingHubRedirect.view,
+            marketingHubRedirect.params,
+          );
           return;
         }
       }
@@ -182,15 +237,12 @@ export function Chat({ user }: { user: User }) {
   // Accepts values and updater functions, like the state setter it
   // replaces (the trading view passes it as setTab): updaters resolve
   // against the current URL tab, which mirrors tab state.
-  const handleSelectTab = useCallback(
-    (next: string | ((prev: NavTabId) => NavTabId)) => {
-      // A bare URL names no tab, so an updater resolves against the
-      // default landing tab, exactly as readTabFromLocation resolved it
-      // before #7320.
-      navigateToTab(typeof next === "function" ? next(readTabFromLocation() ?? "autopilot") : next);
-    },
-    [],
-  );
+  const handleSelectTab = useCallback((next: string | ((prev: NavTabId) => NavTabId)) => {
+    // A bare URL names no tab, so an updater resolves against the
+    // default landing tab, exactly as readTabFromLocation resolved it
+    // before #7320.
+    navigateToTab(typeof next === "function" ? next(readTabFromLocation() ?? "autopilot") : next);
+  }, []);
   // Issue #3361: the schedules home's preview-trade handoff — seed the
   // shell's pending order context, then navigate to the order tab; the
   // hub consumes the context on arrival (see TradeHub).
@@ -204,7 +256,8 @@ export function Chat({ user }: { user: User }) {
   const [brokerProps, setBrokerProps] = useState<BrokerDynamicMenuProps | null>(null);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [tbdMenuOpen, setTbdMenuOpen] = useState(false);
-  const isTbdTab = tab === "chat" || tab === "payments" || tab === "marketing-hub" || tab === "revenue";
+  const isTbdTab =
+    tab === "chat" || tab === "payments" || tab === "marketing-hub" || tab === "revenue";
 
   // Navigation Layout state (flexible top or left sidebar)
   const [navLayout, setNavLayout] = useState<NavLayoutMode>(() => {
@@ -247,7 +300,14 @@ export function Chat({ user }: { user: User }) {
 
   const handleCycleTheme = () => {
     setTheme((prev) => {
-      const next: ThemeMode = prev === "light" ? "dark" : prev === "dark" ? "high-contrast" : prev === "high-contrast" ? "system" : "light";
+      const next: ThemeMode =
+        prev === "light"
+          ? "dark"
+          : prev === "dark"
+            ? "high-contrast"
+            : prev === "high-contrast"
+              ? "system"
+              : "light";
       applyTheme(next);
       return next;
     });
@@ -404,10 +464,7 @@ export function Chat({ user }: { user: User }) {
     new URLSearchParams(routeSearch).get("view"),
   );
 
-  const applyVisibleTabs = (
-    next: Record<string, boolean>,
-    presetKey?: NavPresetKey | null,
-  ) => {
+  const applyVisibleTabs = (next: Record<string, boolean>, presetKey?: NavPresetKey | null) => {
     const key = presetKey ?? derivePresetKey(next);
     const previous = visibleTabs;
     const previousKey = navPresetKey;
@@ -509,7 +566,11 @@ export function Chat({ user }: { user: User }) {
 
   // Universal Workspace Refresh state (accessible everywhere from top bar)
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string>(() => {
-    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
   });
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
@@ -559,7 +620,16 @@ export function Chat({ user }: { user: User }) {
       });
       if (!res.ok) return;
       const data = (await res.json()) as { pending?: unknown };
-      setPendingReportConfirmations(Array.isArray(data.pending) ? data.pending as Array<{ confirmationId: string; kind: string; createdAt: string; detail: string }> : []);
+      setPendingReportConfirmations(
+        Array.isArray(data.pending)
+          ? (data.pending as Array<{
+              confirmationId: string;
+              kind: string;
+              createdAt: string;
+              detail: string;
+            }>)
+          : [],
+      );
     } catch {
       // Leave the previous list in place on fetch failure.
     }
@@ -570,7 +640,10 @@ export function Chat({ user }: { user: User }) {
     else setPendingReportConfirmations([]);
   }, [reportDispatchHitl]);
 
-  const handleDecideReportConfirmation = async (confirmationId: string, decision: "approved" | "rejected") => {
+  const handleDecideReportConfirmation = async (
+    confirmationId: string,
+    decision: "approved" | "rejected",
+  ) => {
     try {
       const res = await fetch("/api/trading/reports/confirm", {
         method: "POST",
@@ -604,12 +677,18 @@ export function Chat({ user }: { user: User }) {
 
   const handleGlobalRefresh = useCallback(async () => {
     setIsRefreshing(true);
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
     setLastRefreshedAt(now);
 
     // Broadcast global refresh event so all active tab panels update simultaneously
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("app-refresh", { detail: { timestamp: Date.now(), timeStr: now } }));
+      window.dispatchEvent(
+        new CustomEvent("app-refresh", { detail: { timestamp: Date.now(), timeStr: now } }),
+      );
     }
 
     try {
@@ -649,7 +728,9 @@ export function Chat({ user }: { user: User }) {
   };
 
   // Configurable Ad & Sponsor Banner settings (externalized from workspace tabs)
-  const [adBannerConfig, setAdBannerConfig] = useState<AdBannerConfig>(() => getStoredAdBannerConfig());
+  const [adBannerConfig, setAdBannerConfig] = useState<AdBannerConfig>(() =>
+    getStoredAdBannerConfig(),
+  );
   const [showPartnerDealsModal, setShowPartnerDealsModal] = useState<boolean>(false);
 
   // One shared confirm Modal for the three Chat-owned deletes (referral,
@@ -677,10 +758,13 @@ export function Chat({ user }: { user: User }) {
     fetch("/api/ads/banner-config")
       .then((resp) => (resp.ok ? resp.json() : null))
       .then((data) => {
-        if (!cancelled && data && typeof data === "object") setServerAdsConfig(data as ServerAdsConfig);
+        if (!cancelled && data && typeof data === "object")
+          setServerAdsConfig(data as ServerAdsConfig);
       })
       .catch(() => {});
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const effectiveAdBannerConfig = applyServerAdsConfig(adBannerConfig, serverAdsConfig);
@@ -696,8 +780,12 @@ export function Chat({ user }: { user: User }) {
   const [externalAdsLoading, setExternalAdsLoading] = useState(false);
   const [activeExtAdIndex, setActiveExtAdIndex] = useState(0);
   const [newExtTitle, setNewExtTitle] = useState("");
-  const [newExtNetwork, setNewExtNetwork] = useState<"direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon">("google");
-  const [newExtPlacement, setNewExtPlacement] = useState<"header_leaderboard" | "in_stream" | "footer_deck" | "sidebar">("header_leaderboard");
+  const [newExtNetwork, setNewExtNetwork] = useState<
+    "direct" | "ethicalads" | "carbon" | "adsense" | "google" | "amazon"
+  >("google");
+  const [newExtPlacement, setNewExtPlacement] = useState<
+    "header_leaderboard" | "in_stream" | "footer_deck" | "sidebar"
+  >("header_leaderboard");
   const [newExtTagline, setNewExtTagline] = useState("");
   const [newExtUrl, setNewExtUrl] = useState("");
   const [newExtCta, setNewExtCta] = useState("Learn More →");
@@ -709,7 +797,9 @@ export function Chat({ user }: { user: User }) {
 
   // Google Ads & AdSense state
   const [googleAdsEnabled, setGoogleAdsEnabled] = useState(true);
-  const [googleAdFormat, setGoogleAdFormat] = useState<"responsive" | "leaderboard" | "rectangle">("responsive");
+  const [googleAdFormat, setGoogleAdFormat] = useState<"responsive" | "leaderboard" | "rectangle">(
+    "responsive",
+  );
   // Issue #6975 (S1): the publisher ID + per-format slot IDs come from
   // the server banner config (environment.config.json `ads` section),
   // never from local state — platform config, not user input.
@@ -753,18 +843,26 @@ export function Chat({ user }: { user: User }) {
   const [tablesLoading, setTablesLoading] = useState(false);
   const [selectedBrowseTable, setSelectedBrowseTable] = useState("mas_categories");
   const [browseSearch, setBrowseSearch] = useState("");
-  const [browsedData, setBrowsedData] = useState<{ tableName: string; total: number; rows: any[] } | null>(null);
+  const [browsedData, setBrowsedData] = useState<{
+    tableName: string;
+    total: number;
+    rows: any[];
+  } | null>(null);
   const [browsingLoading, setBrowsingLoading] = useState(false);
   // #1968: the row a user opened for its full payload (expanded JSON).
   const [browsedDetailRow, setBrowsedDetailRow] = useState<any | null>(null);
 
   // Agent connection state & session management
   const [chatNonce, setChatNonce] = useState(0);
-  const [chatStatus, setChatStatus] = useState<"ready" | "streaming" | "submitted" | "error">("ready");
+  const [chatStatus, setChatStatus] = useState<"ready" | "streaming" | "submitted" | "error">(
+    "ready",
+  );
   const [isResettingChat, setIsResettingChat] = useState(false);
   const [chatResetNotice, setChatResetNotice] = useState<string | null>(null);
   const [authExpired, setAuthExpired] = useState(false);
-  const [pendingPrompt, setPendingPrompt] = useState<{ prompt: string; sourceTab: string } | null>(null);
+  const [pendingPrompt, setPendingPrompt] = useState<{ prompt: string; sourceTab: string } | null>(
+    null,
+  );
   // Issue #3361 (#3121 S2 follow-up): the shell-level order-context
   // handoff (the pendingPrompt idiom). The de-hubbed schedules home
   // hands the converted preview candidate here; the trading hub
@@ -789,7 +887,11 @@ export function Chat({ user }: { user: User }) {
         setChatResetNotice("Session expired. Please log in again.");
         return;
       }
-      setChatResetNotice(purge ? "Chat session and conversation history successfully reset." : "Agent connection re-established.");
+      setChatResetNotice(
+        purge
+          ? "Chat session and conversation history successfully reset."
+          : "Agent connection re-established.",
+      );
       setTimeout(() => setChatResetNotice(null), 4000);
     } catch (err) {
       log.warn("chat.clear_contact_failed", {
@@ -834,9 +936,10 @@ export function Chat({ user }: { user: User }) {
   const [adFormSuccess, setAdFormSuccess] = useState("");
   const [adFormError, setAdFormError] = useState("");
 
-  const personalReferralUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/?ref=${encodeURIComponent(user.login)}`
-    : `https://agent.openaimp.com/?ref=${encodeURIComponent(user.login)}`;
+  const personalReferralUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/?ref=${encodeURIComponent(user.login)}`
+      : `https://agent.openaimp.com/?ref=${encodeURIComponent(user.login)}`;
 
   const handleCopyPersonalRef = () => {
     navigator.clipboard.writeText(personalReferralUrl);
@@ -857,7 +960,6 @@ export function Chat({ user }: { user: User }) {
     setCopiedShareRefId(refId);
     setTimeout(() => setCopiedShareRefId(null), 2500);
   };
-
 
   // Initial load of partner ads, categories, external ads, and revenue
   useEffect(() => {
@@ -928,9 +1030,7 @@ export function Chat({ user }: { user: User }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: ad.id }),
       });
-      setAds((prev) =>
-        prev.map((a) => (a.id === ad.id ? { ...a, clicks: a.clicks + 1 } : a))
-      );
+      setAds((prev) => prev.map((a) => (a.id === ad.id ? { ...a, clicks: a.clicks + 1 } : a)));
     } catch {
       // Ignore
     }
@@ -949,7 +1049,7 @@ export function Chat({ user }: { user: User }) {
         body: JSON.stringify({ id: ref.id }),
       });
       setReferrals((prev) =>
-        prev.map((r) => (r.id === ref.id ? { ...r, clicks: r.clicks + 1 } : r))
+        prev.map((r) => (r.id === ref.id ? { ...r, clicks: r.clicks + 1 } : r)),
       );
     } catch {
       // Ignore
@@ -975,7 +1075,11 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingRef(true);
     try {
-      const { data: postData, error, response } = await platformApiClient.POST("/api/referrals", {
+      const {
+        data: postData,
+        error,
+        response,
+      } = await platformApiClient.POST("/api/referrals", {
         body: {
           title: newRefTitle.trim(),
           url: newRefUrl.trim(),
@@ -1011,7 +1115,11 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingAd(true);
     try {
-      const { data: postData, error, response } = await platformApiClient.POST("/api/ads", {
+      const {
+        data: postData,
+        error,
+        response,
+      } = await platformApiClient.POST("/api/ads", {
         body: {
           title: newAdTitle.trim(),
           tagline: newAdTagline.trim() || "Special offer for autonomous agent builders.",
@@ -1105,7 +1213,9 @@ export function Chat({ user }: { user: User }) {
         body: { table: tableName, search: search || "" },
       });
       // The old call set whatever JSON came back, even an error body.
-      setBrowsedData((response.ok ? data : error) as { tableName: string; total: number; rows: any[] });
+      setBrowsedData(
+        (response.ok ? data : error) as { tableName: string; total: number; rows: any[] },
+      );
     } catch {
       setBrowsedData(null);
     } finally {
@@ -1121,7 +1231,15 @@ export function Chat({ user }: { user: User }) {
         body: JSON.stringify({ id: ad.id }),
       });
       setExternalAds((prev) =>
-        prev.map((a) => (a.id === ad.id ? { ...a, impressions: a.impressions + 1, earnings: a.earnings + (a.cpmRate || 15) / 1000 } : a))
+        prev.map((a) =>
+          a.id === ad.id
+            ? {
+                ...a,
+                impressions: a.impressions + 1,
+                earnings: a.earnings + (a.cpmRate || 15) / 1000,
+              }
+            : a,
+        ),
       );
     } catch {
       // Ignore
@@ -1136,11 +1254,21 @@ export function Chat({ user }: { user: User }) {
         body: JSON.stringify({ id: ad.id }),
       });
       setExternalAds((prev) =>
-        prev.map((a) => (a.id === ad.id ? { ...a, clicks: a.clicks + 1, earnings: a.earnings + (a.cpcRate || 1.25) } : a))
+        prev.map((a) =>
+          a.id === ad.id
+            ? { ...a, clicks: a.clicks + 1, earnings: a.earnings + (a.cpcRate || 1.25) }
+            : a,
+        ),
       );
       if (revenueSummary) {
         setRevenueSummary((prev) =>
-          prev ? { ...prev, totalAdClicks: prev.totalAdClicks + 1, adNetworkRevenue: prev.adNetworkRevenue + (ad.cpcRate || 1.25) } : null
+          prev
+            ? {
+                ...prev,
+                totalAdClicks: prev.totalAdClicks + 1,
+                adNetworkRevenue: prev.adNetworkRevenue + (ad.cpcRate || 1.25),
+              }
+            : null,
         );
       }
     } catch {
@@ -1159,7 +1287,11 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingCat(true);
     try {
-      const { data: postData, error, response } = await platformApiClient.POST("/api/categories", {
+      const {
+        data: postData,
+        error,
+        response,
+      } = await platformApiClient.POST("/api/categories", {
         body: {
           name: newCatName.trim(),
           icon: newCatIcon.trim() || "🏷️",
@@ -1167,9 +1299,15 @@ export function Chat({ user }: { user: User }) {
           sortOrder: Number(newCatOrder) || 10,
         },
       });
-      const data = (response.ok ? postData : error) as { success?: boolean; category?: CategoryItem; error?: string };
+      const data = (response.ok ? postData : error) as {
+        success?: boolean;
+        category?: CategoryItem;
+        error?: string;
+      };
       if (data.category) {
-        setCategories((prev) => [...prev, data.category!].sort((a, b) => a.sortOrder - b.sortOrder));
+        setCategories((prev) =>
+          [...prev, data.category!].sort((a, b) => a.sortOrder - b.sortOrder),
+        );
         setNewCatName("");
         setNewCatDesc("");
         setCatSuccessMsg(`✅ Category "${data.category.name}" created in ORM mas_categories!`);
@@ -1202,7 +1340,11 @@ export function Chat({ user }: { user: User }) {
     }
     setSavingExtAd(true);
     try {
-      const { data: postData, error, response } = await platformApiClient.POST("/api/external-ads", {
+      const {
+        data: postData,
+        error,
+        response,
+      } = await platformApiClient.POST("/api/external-ads", {
         body: {
           title: newExtTitle.trim(),
           network: newExtNetwork,
@@ -1214,13 +1356,19 @@ export function Chat({ user }: { user: User }) {
           cpcRate: parseFloat(newExtCpc) || 1.5,
         },
       });
-      const data = (response.ok ? postData : error) as { success?: boolean; ad?: ExternalAdItem; error?: string };
+      const data = (response.ok ? postData : error) as {
+        success?: boolean;
+        ad?: ExternalAdItem;
+        error?: string;
+      };
       if (data.ad) {
         setExternalAds((prev) => [data.ad!, ...prev]);
         setNewExtTitle("");
         setNewExtTagline("");
         setNewExtUrl("");
-        setExtAdSuccessMsg(`🎉 External Ad Placement "${data.ad.title}" activated on ${data.ad.network.toUpperCase()}!`);
+        setExtAdSuccessMsg(
+          `🎉 External Ad Placement "${data.ad.title}" activated on ${data.ad.network.toUpperCase()}!`,
+        );
         setTimeout(() => setExtAdSuccessMsg(""), 4000);
         fetchRevenueSummary();
       } else {
@@ -1276,44 +1424,44 @@ export function Chat({ user }: { user: User }) {
       />
     ),
     chat: (
-          <AgentChatTabContent
-            key={chatNonce}
-            user={user}
-            ads={ads}
-            showSponsorSpotlight={effectiveAdBannerConfig.enabled && effectiveAdBannerConfig.showSponsorSpotlight && Boolean(effectiveAdBannerConfig.tabVisibility.chat)}
-            onAdClick={handleAdClick}
-            onOpenAdsTab={() => {
-              navigateToTab("marketing-hub", "ads");
-              setTbdMenuOpen(false);
-            }}
-            onNavigateTab={(targetTab) => {
-              handleSelectTab(targetTab as any);
-              setTbdMenuOpen(false);
-            }}
-            onStatusChange={setChatStatus}
-            onResetSession={handleResetChatSession}
-            isResetting={isResettingChat}
-            resetNotice={chatResetNotice}
-            authExpired={authExpired}
-            pendingPrompt={pendingPrompt}
-            onClearPendingPrompt={() => setPendingPrompt(null)}
-          />
+      <AgentChatTabContent
+        key={chatNonce}
+        user={user}
+        ads={ads}
+        showSponsorSpotlight={
+          effectiveAdBannerConfig.enabled &&
+          effectiveAdBannerConfig.showSponsorSpotlight &&
+          Boolean(effectiveAdBannerConfig.tabVisibility.chat)
+        }
+        onAdClick={handleAdClick}
+        onOpenAdsTab={() => {
+          navigateToTab("marketing-hub", "ads");
+          setTbdMenuOpen(false);
+        }}
+        onNavigateTab={(targetTab) => {
+          handleSelectTab(targetTab as any);
+          setTbdMenuOpen(false);
+        }}
+        onStatusChange={setChatStatus}
+        onResetSession={handleResetChatSession}
+        isResetting={isResettingChat}
+        resetNotice={chatResetNotice}
+        authExpired={authExpired}
+        pendingPrompt={pendingPrompt}
+        onClearPendingPrompt={() => setPendingPrompt(null)}
+      />
     ),
     docs: (
       <ErrorBoundary label="Docs & Reports">
         <DocsAndReportsPanel />
       </ErrorBoundary>
     ),
-    endpoints: (
-          <EndpointsTab
-
-          />
-    ),
+    endpoints: <EndpointsTab />,
     // Issue #2596, slice 1: the Options Screener's own page. It is
     // not a retained trading-hub tab, so it lives in TAB_CONTENT
     // like the other standalone pages; its cards link to the
     // existing surfaces, they do not re-render them.
-    "options-screener": (
+    "options-screener":
       new URLSearchParams(routeSearch).get("view") === "ooda" ? (
         <OodaResearchPage userLogin={user.login} />
       ) : (
@@ -1323,8 +1471,7 @@ export function Chat({ user }: { user: User }) {
             setTbdMenuOpen(false);
           }}
         />
-      )
-    ),
+      ),
     "platform-admin": (
       <PlatformAdminPage
         user={{ login: user.login, name: user.name, avatar: user.avatar }}
@@ -1344,9 +1491,7 @@ export function Chat({ user }: { user: User }) {
     ),
     // Issue #4585: the DataHub home — data providers, data lifecycle,
     // and parameters & export, moved out of Platform Admin.
-    "data-hub": (
-      <DataHubHome userLogin={user.login} />
-    ),
+    "data-hub": <DataHubHome userLogin={user.login} />,
     // Issue #4585: the SecurityHub home — IAAA admin, users, admin
     // access, and the user profile, moved out of Platform Admin.
     "security-hub": (
@@ -1357,9 +1502,7 @@ export function Chat({ user }: { user: User }) {
     ),
     // Issue #5169: the Observability home — the R2 archive file
     // browser (the interim view until the S8 dashboard lands).
-    observability: (
-      <ObservabilityHome />
-    ),
+    observability: <ObservabilityHome />,
     // Issues 3696/3697/3828: the Settings page — dynamic settings menu
     // + navigation presets + visible-tabs pills live here, reached from
     // the fixed bottom-left trigger (outside side-nav and top-nav).
@@ -1378,32 +1521,34 @@ export function Chat({ user }: { user: User }) {
         onApplySavedPreset={handleApplySavedPreset}
         onRenameSavedPreset={handleRenameSavedPreset}
         onDeleteSavedPreset={handleDeleteSavedPreset}
-        settingsMenuProps={{
-          userLogin: user.login,
-          userName: user.name,
-          userAvatar: user.avatar,
-          theme,
-          onCycleTheme: handleCycleTheme,
-          onSelectTheme: handleSelectTheme,
-          currentLayout: navLayout,
-          onToggleLayout: handleToggleNavLayout,
-          activeEnv: brokerEnv,
-          accountMode,
-          onToggleAccountMode: handleToggleAccountMode,
-          handleSwitchEnvironment: (target) => void switchBrokerEnvironment(target),
-          autoRefreshEnabled,
-          autoRefreshInterval,
-          onToggleAutoRefresh: handleToggleAutoRefresh,
-          reportDispatchHitl,
-          onToggleReportDispatchHitl: handleToggleReportDispatchHitl,
-          pendingReportConfirmations,
-          onRefreshReportConfirmations: refreshPendingReportConfirmations,
-          onDecideReportConfirmation: handleDecideReportConfirmation,
-          adBannerConfig: effectiveAdBannerConfig,
-          onUpdateAdBannerConfig: handleUpdateAdBannerConfig,
-          onOpenPartnerDeals: () => setShowPartnerDealsModal(true),
-          ...(brokerProps || {}),
-        } satisfies SettingsMenuProps}
+        settingsMenuProps={
+          {
+            userLogin: user.login,
+            userName: user.name,
+            userAvatar: user.avatar,
+            theme,
+            onCycleTheme: handleCycleTheme,
+            onSelectTheme: handleSelectTheme,
+            currentLayout: navLayout,
+            onToggleLayout: handleToggleNavLayout,
+            activeEnv: brokerEnv,
+            accountMode,
+            onToggleAccountMode: handleToggleAccountMode,
+            handleSwitchEnvironment: (target) => void switchBrokerEnvironment(target),
+            autoRefreshEnabled,
+            autoRefreshInterval,
+            onToggleAutoRefresh: handleToggleAutoRefresh,
+            reportDispatchHitl,
+            onToggleReportDispatchHitl: handleToggleReportDispatchHitl,
+            pendingReportConfirmations,
+            onRefreshReportConfirmations: refreshPendingReportConfirmations,
+            onDecideReportConfirmation: handleDecideReportConfirmation,
+            adBannerConfig: effectiveAdBannerConfig,
+            onUpdateAdBannerConfig: handleUpdateAdBannerConfig,
+            onOpenPartnerDeals: () => setShowPartnerDealsModal(true),
+            ...(brokerProps || {}),
+          } satisfies SettingsMenuProps
+        }
       />
     ),
     // Issue #4530: the Product Hub is the ONLY place for
@@ -1430,37 +1575,43 @@ export function Chat({ user }: { user: User }) {
         <PaymentWorkflowAssurance userLogin={user.login} />
       </ErrorBoundary>
     ),
-    "checkout": (
-          <CheckoutPanel userLogin={user.login} />
-    ),
+    checkout: <CheckoutPanel userLogin={user.login} />,
     search: (
       <ErrorBoundary label="Search">
         <SearchHub />
       </ErrorBoundary>
     ),
-    "workflow-runs": (
-          <WorkflowRunsPanel />
-    ),
+    "workflow-runs": <WorkflowRunsPanel />,
     "workflow-catalog": (
       <ErrorBoundary label="Workflow catalog">
         <WorkflowCatalogPage />
       </ErrorBoundary>
     ),
     workflows: (
-          <div className="workflows-view" style={{ width: "100%", height: "100%", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <WorkflowsHub
-              onNavigateTab={(targetTab, view) => {
-                navigateToTab(targetTab, view);
-                setTbdMenuOpen(false);
-              }}
-              onSendPrompt={(prompt, sourceTab) => {
-                setPendingPrompt({ prompt, sourceTab: sourceTab || "Platform Workflows" });
-                handleSelectTab("chat");
-              }}
-            />
-          </div>
+      <div
+        className="workflows-view"
+        style={{
+          width: "100%",
+          height: "100%",
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
+        <WorkflowsHub
+          onNavigateTab={(targetTab, view) => {
+            navigateToTab(targetTab, view);
+            setTbdMenuOpen(false);
+          }}
+          onSendPrompt={(prompt, sourceTab) => {
+            setPendingPrompt({ prompt, sourceTab: sourceTab || "Platform Workflows" });
+            handleSelectTab("chat");
+          }}
+        />
+      </div>
     ),
-
   };
 
   // Shell-retained pages (#2149, #2161): standalone pages rendered mounted-hidden
@@ -1540,67 +1691,69 @@ export function Chat({ user }: { user: User }) {
       />
     ),
     revenue: (
-          <RevenueTab
-            adBannerConfig={effectiveAdBannerConfig}
-            ads={ads}
-            browseTable={browseTable}
-            catErrorMsg={catErrorMsg}
-            catSuccessMsg={catSuccessMsg}
-            categories={categories}
-            extAdErrorMsg={extAdErrorMsg}
-            extAdSuccessMsg={extAdSuccessMsg}
-            externalAds={externalAds}
-            fetchCategories={fetchCategories}
-            fetchExternalAds={fetchExternalAds}
-            fetchRevenueSummary={fetchRevenueSummary}
-            fetchTables={fetchTables}
-            googleAdFormat={googleAdFormat}
-            googleAdsEnabled={googleAdsEnabled}
-            googlePublisherId={googlePublisherId}
-            googleSlotId={googleSlotId}
-            handleCreateCategory={handleCreateCategory}
-            handleCreateExternalAd={handleCreateExternalAd}
-            handleDeleteCategory={handleDeleteCategory}
-            handleExternalAdClick={handleExternalAdClick}
-            newCatDesc={newCatDesc}
-            newCatIcon={newCatIcon}
-            newCatName={newCatName}
-            newCatOrder={newCatOrder}
-            newExtCpc={newExtCpc}
-            newExtCpm={newExtCpm}
-            newExtCta={newExtCta}
-            newExtNetwork={newExtNetwork}
-            newExtPlacement={newExtPlacement}
-            newExtTagline={newExtTagline}
-            newExtTitle={newExtTitle}
-            newExtUrl={newExtUrl}
-            revenueLoading={revenueLoading}
-            revenueSummary={revenueSummary}
-            savingCat={savingCat}
-            savingExtAd={savingExtAd}
-            setGoogleAdFormat={setGoogleAdFormat}
-            setGoogleAdsEnabled={setGoogleAdsEnabled}
-            setNewCatDesc={setNewCatDesc}
-            setNewCatIcon={setNewCatIcon}
-            setNewCatName={setNewCatName}
-            setNewCatOrder={setNewCatOrder}
-            setNewExtCpc={setNewExtCpc}
-            setNewExtCpm={setNewExtCpm}
-            setNewExtCta={setNewExtCta}
-            setNewExtNetwork={setNewExtNetwork}
-            setNewExtPlacement={setNewExtPlacement}
-            setNewExtTagline={setNewExtTagline}
-            setNewExtTitle={setNewExtTitle}
-            setNewExtUrl={setNewExtUrl}
-            setSelectedBrowseTable={setSelectedBrowseTable}
-            setTab={handleSelectTab}
-            tables={tables}
-          />
+      <RevenueTab
+        adBannerConfig={effectiveAdBannerConfig}
+        ads={ads}
+        browseTable={browseTable}
+        catErrorMsg={catErrorMsg}
+        catSuccessMsg={catSuccessMsg}
+        categories={categories}
+        extAdErrorMsg={extAdErrorMsg}
+        extAdSuccessMsg={extAdSuccessMsg}
+        externalAds={externalAds}
+        fetchCategories={fetchCategories}
+        fetchExternalAds={fetchExternalAds}
+        fetchRevenueSummary={fetchRevenueSummary}
+        fetchTables={fetchTables}
+        googleAdFormat={googleAdFormat}
+        googleAdsEnabled={googleAdsEnabled}
+        googlePublisherId={googlePublisherId}
+        googleSlotId={googleSlotId}
+        handleCreateCategory={handleCreateCategory}
+        handleCreateExternalAd={handleCreateExternalAd}
+        handleDeleteCategory={handleDeleteCategory}
+        handleExternalAdClick={handleExternalAdClick}
+        newCatDesc={newCatDesc}
+        newCatIcon={newCatIcon}
+        newCatName={newCatName}
+        newCatOrder={newCatOrder}
+        newExtCpc={newExtCpc}
+        newExtCpm={newExtCpm}
+        newExtCta={newExtCta}
+        newExtNetwork={newExtNetwork}
+        newExtPlacement={newExtPlacement}
+        newExtTagline={newExtTagline}
+        newExtTitle={newExtTitle}
+        newExtUrl={newExtUrl}
+        revenueLoading={revenueLoading}
+        revenueSummary={revenueSummary}
+        savingCat={savingCat}
+        savingExtAd={savingExtAd}
+        setGoogleAdFormat={setGoogleAdFormat}
+        setGoogleAdsEnabled={setGoogleAdsEnabled}
+        setNewCatDesc={setNewCatDesc}
+        setNewCatIcon={setNewCatIcon}
+        setNewCatName={setNewCatName}
+        setNewCatOrder={setNewCatOrder}
+        setNewExtCpc={setNewExtCpc}
+        setNewExtCpm={setNewExtCpm}
+        setNewExtCta={setNewExtCta}
+        setNewExtNetwork={setNewExtNetwork}
+        setNewExtPlacement={setNewExtPlacement}
+        setNewExtTagline={setNewExtTagline}
+        setNewExtTitle={setNewExtTitle}
+        setNewExtUrl={setNewExtUrl}
+        setSelectedBrowseTable={setSelectedBrowseTable}
+        setTab={handleSelectTab}
+        tables={tables}
+      />
     ),
   };
 
   return (
-    <div className={`app-container ${navLayout === "left" ? "layout-sidebar" : "layout-top"} ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+    <div
+      className={`app-container ${navLayout === "left" ? "layout-sidebar" : "layout-top"} ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
+    >
       <SkipLink />
       {/* #2471: first-run setup over the hub until this user completes it. #3256: "Sign up" inside the flow opens the checkout tab. */}
       <FirstRunGate userLogin={user.login} onOpenCheckout={() => handleSelectTab("checkout")} />
@@ -1616,11 +1769,7 @@ export function Chat({ user }: { user: User }) {
         }
         footer={
           <>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => void confirmDeleteTarget()}
-            >
+            <Button type="button" variant="danger" onClick={() => void confirmDeleteTarget()}>
               Delete
             </Button>{" "}
             <Button type="button" variant="secondary" onClick={() => setDeleteTarget(null)}>
@@ -1659,7 +1808,11 @@ export function Chat({ user }: { user: User }) {
       )}
 
       {/* Main Content Layout Container */}
-      <div id="main-content" tabIndex={-1} className={navLayout === "left" ? "app-main-layout" : "app-top-layout"}>
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className={navLayout === "left" ? "app-main-layout" : "app-top-layout"}
+      >
         {/* Sub-Header for Left Sidebar mode OR Full Header for Top Nav mode */}
         {navLayout === "left" ? (
           <header className="app-sub-header">
@@ -1724,7 +1877,9 @@ export function Chat({ user }: { user: User }) {
                   title={`Sign Out (@${user.login} · ${user.name})`}
                   aria-label="Sign out"
                 >
-                  <span className="top-nav-logout-icon"><NavIcons.Logout /></span>
+                  <span className="top-nav-logout-icon">
+                    <NavIcons.Logout />
+                  </span>
                 </a>
               )}
             </div>
@@ -1756,130 +1911,142 @@ export function Chat({ user }: { user: User }) {
           </header>
         )}
 
-      {/* Real-Time Market Ticker Tape (Streaming Live Benchmark Quotes, Optional - Default OFF) */}
-      {tickerEnabled && (
-        <MarketTickerTape
-          onSelectTab={(newTab) => {
-            handleSelectTab(newTab);
-            setTbdMenuOpen(false);
-          }}
-          onSelectSymbol={(sym) => {
-            handleAskAgent(`Quote and analyze ${sym}`);
-          }}
-        />
-      )}
-
-      {/* External Ad Network Monetization Strip (Configurable via Settings) */}
-      {effectiveAdBannerConfig.enabled && effectiveAdBannerConfig.showAdNetworkStrip && Boolean(effectiveAdBannerConfig.tabVisibility[tab]) && externalAds.length > 0 && externalAds[activeExtAdIndex] && (
-        <div className="external-ad-banner-strip">
-          <div className="ext-ad-badge-group">
-            <span className="ext-network-badge">
-              {externalAds[activeExtAdIndex].network === "google" || externalAds[activeExtAdIndex].network === "adsense"
-                ? "🌐 Google Ads"
-                : externalAds[activeExtAdIndex].network === "amazon"
-                ? "🛒 Amazon Ads"
-                : externalAds[activeExtAdIndex].network === "ethicalads"
-                ? "🛡️ EthicalAds"
-                : externalAds[activeExtAdIndex].network === "carbon"
-                ? "⚡ Carbon Ads"
-                : "⭐ Direct Partner"}
-            </span>
-            <span className="ext-placement-badge">
-              {externalAds[activeExtAdIndex].placement.replace("_", " ").toUpperCase()}
-            </span>
-          </div>
-
-          <div className="ext-ad-content">
-            <span className="ext-ad-title">{externalAds[activeExtAdIndex].title}</span>
-            <span className="ext-ad-divider">—</span>
-            <span className="ext-ad-tagline">{externalAds[activeExtAdIndex].tagline}</span>
-          </div>
-
-          <div className="ext-ad-earnings-pill" title="Live platform revenue generated by this placement">
-            💰 CPM: ${externalAds[activeExtAdIndex].cpmRate.toFixed(2)} | CPC: ${externalAds[activeExtAdIndex].cpcRate.toFixed(2)} | Earned: ${externalAds[activeExtAdIndex].earnings.toFixed(2)}
-          </div>
-
-          <div className="ext-ad-actions">
-            <Button
-              variant="primary"
-              onClick={() => handleExternalAdClick(externalAds[activeExtAdIndex])}
-            >
-              {externalAds[activeExtAdIndex].ctaText}
-            </Button>
-            {externalAds.length > 1 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                title="View next ad in rotation"
-                onClick={() => setActiveExtAdIndex((prev) => (prev + 1) % externalAds.length)}
-              >
-                ↻ Next ({activeExtAdIndex + 1}/{externalAds.length})
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Main Tab Content */}
-      <main className="tab-viewport">
-        {personaRefusal ? (
-          <Notice tone="warning" title={`[${personaRefusal.code}] Persona surface forbidden`}>
-            {personaRefusal.message}
-          </Notice>
-        ) : !isTabFeatureEnabled(tab) ? (
-          <FeatureDisabledNotice
-            featureName={TAB_TO_FEATURE_MAP[tab]}
-            tabLabel={tab}
+        {/* Real-Time Market Ticker Tape (Streaming Live Benchmark Quotes, Optional - Default OFF) */}
+        {tickerEnabled && (
+          <MarketTickerTape
+            onSelectTab={(newTab) => {
+              handleSelectTab(newTab);
+              setTbdMenuOpen(false);
+            }}
+            onSelectSymbol={(sym) => {
+              handleAskAgent(`Quote and analyze ${sym}`);
+            }}
           />
-        ) : (
-          <>
-            {TAB_CONTENT[tab] ??
-              (isTradingTab(tab) ? null : (
-                <Notice tone="warning" title="Missing tab content">
-                  No content is wired for tab &ldquo;{tab}&rdquo; yet. This is a
-                  wiring gap, not an empty tab.
-                </Notice>
+        )}
+
+        {/* External Ad Network Monetization Strip (Configurable via Settings) */}
+        {effectiveAdBannerConfig.enabled &&
+          effectiveAdBannerConfig.showAdNetworkStrip &&
+          Boolean(effectiveAdBannerConfig.tabVisibility[tab]) &&
+          externalAds.length > 0 &&
+          externalAds[activeExtAdIndex] && (
+            <div className="external-ad-banner-strip">
+              <div className="ext-ad-badge-group">
+                <span className="ext-network-badge">
+                  {externalAds[activeExtAdIndex].network === "google" ||
+                  externalAds[activeExtAdIndex].network === "adsense"
+                    ? "🌐 Google Ads"
+                    : externalAds[activeExtAdIndex].network === "amazon"
+                      ? "🛒 Amazon Ads"
+                      : externalAds[activeExtAdIndex].network === "ethicalads"
+                        ? "🛡️ EthicalAds"
+                        : externalAds[activeExtAdIndex].network === "carbon"
+                          ? "⚡ Carbon Ads"
+                          : "⭐ Direct Partner"}
+                </span>
+                <span className="ext-placement-badge">
+                  {externalAds[activeExtAdIndex].placement.replace("_", " ").toUpperCase()}
+                </span>
+              </div>
+
+              <div className="ext-ad-content">
+                <span className="ext-ad-title">{externalAds[activeExtAdIndex].title}</span>
+                <span className="ext-ad-divider">—</span>
+                <span className="ext-ad-tagline">{externalAds[activeExtAdIndex].tagline}</span>
+              </div>
+
+              <div
+                className="ext-ad-earnings-pill"
+                title="Live platform revenue generated by this placement"
+              >
+                💰 CPM: ${externalAds[activeExtAdIndex].cpmRate.toFixed(2)} | CPC: $
+                {externalAds[activeExtAdIndex].cpcRate.toFixed(2)} | Earned: $
+                {externalAds[activeExtAdIndex].earnings.toFixed(2)}
+              </div>
+
+              <div className="ext-ad-actions">
+                <Button
+                  variant="primary"
+                  onClick={() => handleExternalAdClick(externalAds[activeExtAdIndex])}
+                >
+                  {externalAds[activeExtAdIndex].ctaText}
+                </Button>
+                {externalAds.length > 1 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    title="View next ad in rotation"
+                    onClick={() => setActiveExtAdIndex((prev) => (prev + 1) % externalAds.length)}
+                  >
+                    ↻ Next ({activeExtAdIndex + 1}/{externalAds.length})
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+        {/* Main Tab Content */}
+        <main className="tab-viewport">
+          {personaRefusal ? (
+            <Notice tone="warning" title={`[${personaRefusal.code}] Persona surface forbidden`}>
+              {personaRefusal.message}
+            </Notice>
+          ) : !isTabFeatureEnabled(tab) ? (
+            <FeatureDisabledNotice featureName={TAB_TO_FEATURE_MAP[tab]} tabLabel={tab} />
+          ) : (
+            <>
+              {TAB_CONTENT[tab] ??
+                (isTradingTab(tab) ? null : (
+                  <Notice tone="warning" title="Missing tab content">
+                    No content is wired for tab &ldquo;{tab}&rdquo; yet. This is a wiring gap, not
+                    an empty tab.
+                  </Notice>
+                ))}
+
+              {/* Shell-retained pages (#2149): always mounted, hidden unless
+            active, so in-flight work and state survive tab switches. */}
+              {[...SHELL_RETAINED_PAGES].map((pageId) => (
+                <div key={pageId} hidden={tab !== pageId}>
+                  {SHELL_CONTENT[pageId]}
+                </div>
               ))}
 
-        {/* Shell-retained pages (#2149): always mounted, hidden unless
-            active, so in-flight work and state survive tab switches. */}
-        {[...SHELL_RETAINED_PAGES].map((pageId) => (
-          <div key={pageId} hidden={tab !== pageId}>
-            {SHELL_CONTENT[pageId]}
-          </div>
-        ))}
-
-        {/* Agentic Trading Hub */}
-        {/* Kept mounted (hidden) so in-flight and finished requests survive tab switches */}
-        <div className="trading-view" hidden={!isTradingTab(tab)}>
-          {!isBrokerId(tenantProviders.brokerId) ? (
-            <Notice tone="warning" title="[FAILURE_BROKER_UNAVAILABLE] Broker surface unavailable">
-              {brokerUnavailableNotice(tenantProviders.brokerId, selectedBrokerLabel)}
-            </Notice>
-          ) : (
-          <ErrorBoundary label={`${selectedBrokerLabel} Trading Hub`}>
-          <TradeHub
-            user={user}
-            activeSubTab={mapTabToTradingSubTab(tab)}
-            pendingOrderContext={pendingOrderContext}
-            onConsumePendingOrderContext={() => setPendingOrderContext(null)}
-            onSelectSubTab={(newSubTab) => {
-              handleSelectTab(newSubTab);
-            }}
-            onBrokerPropsChange={setBrokerProps}
-            onUnreadAlertsChange={setUnreadAlerts}
-            onSendPrompt={(prompt, sourceTab) => {
-              setPendingPrompt({ prompt, sourceTab: sourceTab || `${selectedBrokerLabel} Brokerage` });
-              handleSelectTab("chat");
-            }}
-          />
-          </ErrorBoundary>
+              {/* Agentic Trading Hub */}
+              {/* Kept mounted (hidden) so in-flight and finished requests survive tab switches */}
+              <div className="trading-view" hidden={!isTradingTab(tab)}>
+                {!isBrokerId(tenantProviders.brokerId) ? (
+                  <Notice
+                    tone="warning"
+                    title="[FAILURE_BROKER_UNAVAILABLE] Broker surface unavailable"
+                  >
+                    {brokerUnavailableNotice(tenantProviders.brokerId, selectedBrokerLabel)}
+                  </Notice>
+                ) : (
+                  <ErrorBoundary label={`${selectedBrokerLabel} Trading Hub`}>
+                    <TradeHub
+                      user={user}
+                      activeSubTab={mapTabToTradingSubTab(tab)}
+                      pendingOrderContext={pendingOrderContext}
+                      onConsumePendingOrderContext={() => setPendingOrderContext(null)}
+                      onSelectSubTab={(newSubTab) => {
+                        handleSelectTab(newSubTab);
+                      }}
+                      onBrokerPropsChange={setBrokerProps}
+                      onUnreadAlertsChange={setUnreadAlerts}
+                      onSendPrompt={(prompt, sourceTab) => {
+                        setPendingPrompt({
+                          prompt,
+                          sourceTab: sourceTab || `${selectedBrokerLabel} Brokerage`,
+                        });
+                        handleSelectTab("chat");
+                      }}
+                    />
+                  </ErrorBoundary>
+                )}
+              </div>
+            </>
           )}
-        </div>
-
-          </>
-        )}
-      </main>
+        </main>
       </div>
 
       {/* Floating Ask Agent Widget (Docked bottom-right) */}

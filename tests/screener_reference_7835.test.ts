@@ -64,7 +64,7 @@ describe("screener reference implementation (#7835)", () => {
 
   it("generated catalogue is the definitions, nothing hand-added", () => {
     expect(screenerCatalogue().map((e) => `${e.method} ${e.path}`)).toEqual(EXPECTED);
-    for (const file of ["src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
+    for (const file of ["src/client/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
       const src = readFileSync(file, "utf8");
       for (const p of [
         "/api/v2/screener/screens",

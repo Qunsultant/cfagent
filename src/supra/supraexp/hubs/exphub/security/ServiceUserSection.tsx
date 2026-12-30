@@ -23,7 +23,14 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, Flex, Notice, Spinner, Stack, TextInput } from "../../../../../client/components/ui";
+import {
+  Button,
+  Flex,
+  Notice,
+  Spinner,
+  Stack,
+  TextInput,
+} from "../../../../../client/components/ui";
 import {
   completeServiceEtradeAuth,
   fetchServiceUserStatus,
@@ -43,8 +50,7 @@ const NOT_PLATFORM_ADMIN =
   "This login is not a platform admin. Service-user administration requires " +
   "platform-admin membership; if no login holds it, the first-admin bootstrap " +
   "question (issue 2429) is the blocker, not a retry.";
-const STEP_UP_STALE =
-  "Step-up authentication required: please sign in again and retry.";
+const STEP_UP_STALE = "Step-up authentication required: please sign in again and retry.";
 
 function statusOf(err: unknown): number {
   return typeof (err as { status?: unknown } | null)?.status === "number"
@@ -81,9 +87,7 @@ export function ServiceUserSection() {
       } else if (code === 403) {
         setLoadError(NOT_PLATFORM_ADMIN);
       } else {
-        setLoadError(
-          err instanceof Error ? err.message : "Failed to load service-user status.",
-        );
+        setLoadError(err instanceof Error ? err.message : "Failed to load service-user status.");
       }
       setStatus(null);
     } finally {
@@ -236,9 +240,9 @@ export function ServiceUserSection() {
     <>
       {/* Issue #4839 G4: the section explains itself before the button. */}
       <p className="ui-meta">
-        The service user is the platform&apos;s own identity for background work. The
-        platform tier is the set of admin roles it holds; Provision creates that tier
-        the first time — only a status read showing it provisioned counts as done.
+        The service user is the platform&apos;s own identity for background work. The platform tier
+        is the set of admin roles it holds; Provision creates that tier the first time — only a
+        status read showing it provisioned counts as done.
       </p>
       <Flex gap="6" wrap>
         <Stack gap="1">
@@ -274,19 +278,13 @@ export function ServiceUserSection() {
             {status.provisioning.checklist.map((item) => (
               <li key={item.id}>
                 <strong>{item.label}:</strong>{" "}
-                {item.status === "pass"
-                  ? "Pass"
-                  : item.status === "fail"
-                    ? "Fail"
-                    : "Unknown"}
+                {item.status === "pass" ? "Pass" : item.status === "fail" ? "Fail" : "Unknown"}
                 {item.detail ? ` — ${item.detail}` : ""}
               </li>
             ))}
           </ul>
           {status.provisioning.ownerActions.length > 0 && (
-            <p className="ui-meta">
-              {status.provisioning.ownerActions.join(" ")}
-            </p>
+            <p className="ui-meta">{status.provisioning.ownerActions.join(" ")}</p>
           )}
           <Button type="button" disabled={authorizing} onClick={() => void authorize()}>
             Authorize service login with E*TRADE

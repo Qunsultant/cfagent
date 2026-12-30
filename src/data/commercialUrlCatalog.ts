@@ -26,7 +26,7 @@
  *   `COMMERCIAL_ROUTE_SUFFIXES.<id>` (the exact `endsWith` string);
  * - the clients (`src/client/*Api.ts`, panels) build paths from
  *   `COMMERCIAL_API_BASE` or `commercialPath(id)`;
- * - the IAAA explorer (`src/supra/supraexp/hubs/exphub/security/iaaaEndpointCatalog.ts`) derives its
+ * - the IAAA explorer (`src/client/iaaaEndpointCatalog.ts`) derives its
  *   `payments-agentic` prefixes + source from this module.
  *
  * Change a path here and every consumer follows. A hardcoded commercial
