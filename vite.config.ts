@@ -1001,7 +1001,7 @@ export default defineConfig({
       "**/.git/**",
       "**/.worktrees/**",
       "dist/**",
-      "e2e/**",
+      "tests/e2e/**",
       "archive/**",
     ],
     // #411: hermetic suite — block outbound fetch in tests by default;

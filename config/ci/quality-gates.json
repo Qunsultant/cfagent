@@ -96,7 +96,7 @@
         }
       },
       "neededPathPatterns": [
-        "^e2e/",
+        "^tests/e2e/",
         "^src/.*\\.(tsx|css)$",
         "^index\\.html$",
         "^config/playwright\\.config\\.",
@@ -113,7 +113,7 @@
         "^src/client/navConfig\\.ts$",
         "^index\\.html$",
         "^config/playwright\\.config\\.",
-        "^e2e/",
+        "^tests/e2e/",
         "^config/ci/quality-gates\\.json$",
         "^src/supra/supraexp/config/nav-config\\.json$",
         "^src/.*\\.css$"
@@ -145,7 +145,7 @@
         "fullPage": true,
         "maxDiffPixelRatio": 0.01,
         "compareWhenBaselineExists": true,
-        "baselineDir": "e2e/rendered-conformance.spec.ts-snapshots",
+        "baselineDir": "tests/e2e/rendered-conformance.spec.ts-snapshots",
         "captureDir": "test-results/screenshots"
       },
       "server": {
@@ -228,7 +228,7 @@
       "readinessPolls": 3,
       "healthTimeoutMs": 120000,
       "healthPollMs": 2000,
-      "journeyDir": "e2e/journeys",
+      "journeyDir": "tests/e2e/journeys",
       "leg": "existing-volume",
       "legs": ["existing-volume", "wipe-volume"],
       "expectedCounts": {

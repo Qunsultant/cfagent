@@ -23,7 +23,7 @@ const cfg = JSON.parse(readFileSync("config/ci/quality-gates.json", "utf8")).ci.
 const baseURL = `http://${cfg.server.host}:${cfg.server.port}`;
 
 export default defineConfig({
-  testDir: "../e2e",
+  testDir: "../tests/e2e",
   testIgnore: process.env.LIVE_PROOF_COOKIE ? [] : [/journeys/],
   timeout: cfg.timeoutsMs.test,
   expect: { timeout: cfg.timeoutsMs.expect },
