@@ -18,11 +18,11 @@ import {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 function resolveDays(value: number | string | null | undefined): number {
   const parsed = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);

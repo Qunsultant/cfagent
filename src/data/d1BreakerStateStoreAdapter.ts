@@ -21,8 +21,8 @@ import { agentBreakerState, breakerTripAlerts } from "./drizzleSchema";
 import type {
   BreakerPersistedState,
   BreakerStateStore,
-} from "../breakers/breakerStateStorePorts";
-import type { BreakerState } from "../breakers/breakerPorts";
+} from "../supra/suprabrk/ports/breakerStateStorePorts";
+import type { BreakerState } from "../supra/suprabrk/ports/breakerPorts";
 
 /** Drizzle D1 database object carrying the breaker schema. */
 export type BreakerStateStoreDb = DrizzleD1Database<{

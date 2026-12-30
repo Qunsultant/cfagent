@@ -17,7 +17,7 @@ import {
   ensureBreakerStateSchema,
   type BreakerStateStoreDb,
 } from "./d1BreakerStateStoreAdapter";
-import type { BreakerStateStore } from "../breakers/breakerStateStorePorts";
+import type { BreakerStateStore } from "../supra/suprabrk/ports/breakerStateStorePorts";
 
 /** Build the breaker state store adapter from Worker env, or null if unbound. */
 export function createBreakerStateStoreAdapter(env: { AGENT_DB?: unknown }): D1BreakerStateStoreAdapter | null {

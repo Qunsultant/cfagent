@@ -90,9 +90,9 @@
  * confuse each other through shared mutable state.
  */
 
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { OBS_CONFIG_INVALID, formatCatalogMessage } from "../observability/otelMessages";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
+import { OBS_CONFIG_INVALID, formatCatalogMessage } from "../supra/supraobs/core/otelMessages";
 import rawOtelConfig from "../../config/otel.json";
 import {
   resolveSwitchWalk,
@@ -105,7 +105,7 @@ import {
  * Issue #5081 — module logger on the S1 structured-logging seam.
  *
  * LAZY (created on first use, never at module top level):
- * src/observability/createObservabilityPorts.ts imports the
+ * src/supra/supraobs/ports/createObservabilityPorts.ts imports the
  * destination resolver from this module, so this module's
  * top-level evaluation must not call createObservabilitySink —
  * the sink reads OTEL_FILE_CONFIG, a const declared below,

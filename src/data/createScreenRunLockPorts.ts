@@ -20,8 +20,8 @@ import { InMemoryScreenRunLock } from "./inMemoryScreenRunLockAdapter";
 import { D1ScreenRunLock } from "@supra/rec";
 import type { ScreenRunLockPort } from "./screenRunLockPorts";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /**
  * #1767 (parent #1717): composition options for the lock port.

@@ -56,11 +56,11 @@ import {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../observability/observabilityPorts";
+} from "../supra/supraobs/ports/observabilityPorts";
 
 /** Retention-only async twin of the MessagePort prune surface. */
 export interface AsyncRetentionMessagesPort {

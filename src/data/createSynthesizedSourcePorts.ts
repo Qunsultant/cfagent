@@ -20,8 +20,8 @@ import {
 import type { SynthesizedSourceRow } from "./synthesizedSourcePorts";
 import type { SynthesizedSchedule } from "../agentic/jobSynthesis";
 
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Build the source-home adapter from Worker env, or null if unbound. */
 export function createSynthesizedSourceAdapter(env: {

@@ -8,7 +8,7 @@
 import type {
   BreakerPersistedState,
   BreakerStateStore,
-} from "../breakers/breakerStateStorePorts";
+} from "../supra/suprabrk/ports/breakerStateStorePorts";
 
 interface TripClaim {
   alertedAtMs: number;
