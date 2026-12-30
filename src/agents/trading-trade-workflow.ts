@@ -31,7 +31,7 @@ import {
   type TradeApprovalDecision,
   type TradeApprovalParams,
 } from "./trading-agent";
-import { recordWorkflowTraceHop } from "../observability/meshTrace";
+import { recordWorkflowTraceHop } from "../supra/supraobs/core/meshTrace";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { createStageBoundaryEmitter } from "../supra/supraflo/adapters/stageBoundaryEmitter";
 

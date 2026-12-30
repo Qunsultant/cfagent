@@ -14,7 +14,7 @@
 import { BusinessError } from "../outcomes/outcomeAspects";
 import { AgentChatTurnRunner, generateTextModelTurn, type ModelTurnFn } from "./actorTurnRunner";
 import { ActorSessionQuota, type SessionStorageBackend } from "./actorSessionStore";
-import type { StructuredLogger } from "../observability/structuredLogger";
+import type { StructuredLogger } from "../supra/supraobs/core/structuredLogger";
 import type {
   ActorSchedulePort,
   ActorSessionPort,

@@ -954,8 +954,8 @@ export const PopulateMarketGraphResponseSchema = z.object({
 // fields still render; requests are strict `z.object({...})`.
 // ---------------------------------------------------------------------------
 
-// --- Privacy, user & personal (handlers: src/privacy/privacyRoutes.ts,
-// src/privacy/privacyDsar.ts, src/supra/suprasec/doors/authHandlers.ts,
+// --- Privacy, user & personal (handlers: src/supra/suprapri/adapters/privacyRoutes.ts,
+// src/supra/suprapri/core/privacyDsar.ts, src/supra/suprasec/doors/authHandlers.ts,
 // src/server/routes/handlers/memoryReset.ts, src/server/routes/messaging.ts) ---
 
 /** Stored privacy preferences (PrivacyPreferences, privacyDsar.ts). */
@@ -3048,7 +3048,7 @@ export const MeshTraceHopSchema = z.object({
   note: z.string().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/traces response: the assembled trace (src/observability/meshTrace.ts MeshTraceAssembly). */
+/** GET /api/traces response: the assembled trace (src/supra/supraobs/core/meshTrace.ts MeshTraceAssembly). */
 export const MeshTraceResponseSchema = z.object({
   traceId: z.string().optional(),
   complete: z.boolean().optional(),
@@ -3273,7 +3273,7 @@ export const NavAvailabilityResponseSchema = z.object({
   userClass: z.string(),
 }).catchall(z.unknown());
 
-// --- Telemetry (handler: src/telemetry/telemetryRoute.ts) ---
+// --- Telemetry (handler: src/supra/supraobs/adapters/telemetryRoute.ts) ---
 
 /** One metric slice (telemetryPorts MetricSlice). */
 export const TelemetryMetricSliceSchema = z.object({

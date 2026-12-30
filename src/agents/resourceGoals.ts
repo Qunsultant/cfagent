@@ -29,7 +29,7 @@
  * payload is plain text, not a Block Kit approval card: an alert asks
  * for nothing, so it must not carry Approve/Reject buttons.
  */
-import { D1ResourceUsageAdapter, type ResourceD1Db } from "../telemetry/d1ResourceUsageAdapter";
+import { D1ResourceUsageAdapter, type ResourceD1Db } from "../supra/supraobs/adapters/d1ResourceUsageAdapter";
 import {
   buildComparisonReport,
   buildTierAlertText,
@@ -43,7 +43,7 @@ import {
   type CapBreach,
   type ComparisonReport,
   type DailyRollupRow,
-} from "../telemetry/resourceRollup";
+} from "../supra/supraobs/core/resourceRollup";
 import {
   ensureResourceRollupTables,
   getAlertState,
@@ -52,7 +52,7 @@ import {
   readDailyRollup,
   writeComparisonReport,
   writeDailyRollup,
-} from "../telemetry/resourceRollupStore";
+} from "../supra/supraobs/core/resourceRollupStore";
 import {
   fetchSlackPost,
   postSlackText,
@@ -66,11 +66,11 @@ import { renderChannelText } from "../outcomes/outcomeAspects";
 import {
   createAlertingPort,
   type AlertingPort,
-} from "../observability/otelAlerting";
+} from "../supra/supraobs/core/otelAlerting";
 import {
   OBS_ALERTING_CAP_BREACH,
   OBS_ALERTING_DESTINATION_MISSING,
-} from "../observability/otelMessages";
+} from "../supra/supraobs/core/otelMessages";
 import type { Env } from "../types";
 
 export type ResourceGoalDb = ResourceD1Db;
