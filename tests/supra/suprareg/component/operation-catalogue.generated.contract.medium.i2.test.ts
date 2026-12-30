@@ -186,12 +186,21 @@ describe("review owners (#9007)", () => {
     expect(accounts.every((a) => a !== null)).toBe(true);
     expect(new Set(accounts).size).toBe(accounts.length);
   });
-  it("CODEOWNERS and owner-reviews.json carry every account", () => {
+  it("CODEOWNERS carries sensitive accounts; registry carries every account", () => {
     const codeowners = readFileSync(join(process.cwd(), ".github/CODEOWNERS"), "utf8");
     const registry = readFileSync(join(process.cwd(), "config/ci/owner-reviews.json"), "utf8");
     for (const e of REVIEW_OWNERS) {
-      expect(codeowners).toContain(`@${e.account}`);
       expect(registry).toContain(`"account": "${e.account}"`);
+      // Automatic verification default (owner 2026-12-29): manual
+      // approval only where must-have, so CODEOWNERS lists only
+      // domains with a sensitive surface.
+      if (e.sensitivePaths.length > 0) {
+        expect(codeowners).toContain(`@${e.account}`);
+      } else {
+        expect(codeowners).not.toContain(`@${e.account}`);
+      }
     }
+    expect(registry).toContain('"dutyRoster"');
+    expect(registry).toContain('"sensitivePaths"');
   });
 });

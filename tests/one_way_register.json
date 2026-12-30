@@ -1308,7 +1308,7 @@
       {
         "id": "approvals",
         "surface": "shell",
-        "surfaceFile": "src/client/ApprovalsPanel.tsx"
+        "surfaceFile": "archive/src/client/ApprovalsPanel.deprecated.tsx"
       },
       {
         "id": "assets-hub",
