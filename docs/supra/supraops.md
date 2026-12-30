@@ -48,6 +48,20 @@ diff-scoped, block wins, expired allow fails — covering
 Stock-hub naming, PII telemetry, unstructured logs, raw hex in
 `src/client`, and the business PR fields; delivery wording lives
 in `docs/agents/gitops.md`.
+Policy Gate check (ad) (`scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py`,
+separate script, parameters externalized in `config/ci/pr-scope.json`:
+enabled, requireDeclaration, alwaysAllowedPaths, capabilityPathTemplates,
+capabilities) enforces the PR scope boundary: every PR declares
+Scope-Product/Scope-Feature/Scope-Capability/Scope-Paths/Scope-Generated/Scope-Tests/Scope-Docs/Scope-Acceptance in its body — the same Plan/Design/Build/Verify definition declared in the issue at creation (task template) and validated before build by `scripts/supraops/verify/validate_issue_definition.py`
+(gitops §9), and the generated changed-file census must be 100% inside
+the owning capability home plus declared paths, failing undeclared or
+out-of-scope files by name with total/in/out/conformance % (owner
+direction 2026-12-29, issue #9080).
+Enrollment verdicts are required-by-name only with the rollup
+paginated to exhaustion (advisory planted through `enrollDecision`
+never blocks), the format check is line-scoped with baseline debt
+named, and full verification annotates each failing sub-step by
+name with the planted CI suites as its `ci-planted` step (#9080).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
