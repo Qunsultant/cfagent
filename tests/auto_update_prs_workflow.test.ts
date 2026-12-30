@@ -14,17 +14,17 @@ import { fileURLToPath } from "node:url";
 
 const retiredPath = new URL(
   "../archive/.github/workflows/auto-update-prs-app.yml.deprecated",
-  import.meta.url
+  import.meta.url,
 );
 const trustedContent = readFileSync(
   new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
-  "utf-8"
+  "utf-8",
 );
 
 describe("auto-update-prs-app.yml retirement (#7712)", () => {
   it("is renamed to .deprecated so GitHub Actions never runs it", () => {
     expect(
-      existsSync(new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url))
+      existsSync(new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url)),
     ).toBe(false);
     expect(existsSync(retiredPath)).toBe(true);
     const retired = readFileSync(retiredPath, "utf-8");
@@ -33,7 +33,9 @@ describe("auto-update-prs-app.yml retirement (#7712)", () => {
   });
 
   it("leaves no other active branch updater behind", () => {
-    expect(existsSync(new URL("../.github/workflows/auto-update-prs.yml", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../.github/workflows/auto-update-prs.yml", import.meta.url))).toBe(
+      false,
+    );
   });
 
   it("enrollment is covered by auto-merge-trusted.yml", () => {
@@ -59,13 +61,17 @@ describe("auto-update-prs-app.yml retirement (#7712)", () => {
 describe("workflow runner standardization", () => {
   it("ensures no workflow in .github/workflows uses unpinned ubuntu-latest", () => {
     const workflowsDir = fileURLToPath(new URL("../.github/workflows", import.meta.url));
-    const files = readdirSync(workflowsDir).filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"));
+    const files = readdirSync(workflowsDir).filter(
+      (f) => f.endsWith(".yml") || f.endsWith(".yaml"),
+    );
 
     expect(files.length).toBeGreaterThan(0);
 
     for (const file of files) {
       const content = readFileSync(join(workflowsDir, file), "utf-8");
-      expect(content, `${file} should not use ubuntu-latest`).not.toMatch(/runs-on:\s*ubuntu-latest/);
+      expect(content, `${file} should not use ubuntu-latest`).not.toMatch(
+        /runs-on:\s*ubuntu-latest/,
+      );
     }
   });
 });
