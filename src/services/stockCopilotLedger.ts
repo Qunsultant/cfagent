@@ -37,13 +37,10 @@
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
 import type { D1JobRunRecordStore } from "../data/createJobRunRecordPorts";
 import type { StockCopilotActivityRecord } from "../client/stockCopilotApi";
-import { STOCK_COPILOT_TASK_ID } from "../agents/orchestrator/scheduledTasksCopilot";
+import { STOCK_COPILOT_TASK_ID } from "../supra/suprares/core/stockCopilotCycle";
 
 /** The two job ids a copilot cycle ledger row can carry (see recordScheduleCallbackRun). */
-const COPILOT_CYCLE_JOB_IDS = [
-  STOCK_COPILOT_TASK_ID,
-  `callback:${STOCK_COPILOT_TASK_ID}`,
-] as const;
+const COPILOT_CYCLE_JOB_IDS = [STOCK_COPILOT_TASK_ID, `callback:${STOCK_COPILOT_TASK_ID}`] as const;
 
 /**
  * The newest copilot cycle ledger row across both job ids, or
@@ -84,10 +81,7 @@ export function parseCopilotCycleOutcome(
   if (text.includes("no trade")) return "no_trade";
   if (text.includes("inactive")) return "inactive";
   if (text.includes("refused")) return "refused";
-  if (
-    text.includes("outside sessions") ||
-    text.includes("outside_enabled_sessions")
-  ) {
+  if (text.includes("outside sessions") || text.includes("outside_enabled_sessions")) {
     return "outside_sessions";
   }
   if (text.includes("disabled") || text.includes("paused")) return "inactive";
@@ -107,9 +101,7 @@ export function parseCopilotCycleOutcome(
  * empty (the ledger row carries no fills — the activity feed
  * still lists them when an activity record exists).
  */
-export function projectCopilotLedgerRowToLastCycle(
-  row: JobRunRecord,
-): StockCopilotActivityRecord {
+export function projectCopilotLedgerRowToLastCycle(row: JobRunRecord): StockCopilotActivityRecord {
   return {
     id: `ledger:${row.jobId}:${row.started}`,
     cycleAt: row.started,

@@ -43,9 +43,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { handleOptionsIvHistory } from "../src/server/routes/handlers/etradeOptionsRuns";
-import {
-  buildOptionsDiscoveryPorts,
-} from "../src/data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPorts";
 import {
   createD1IvHistoryDb,
   D1IvHistoryStore,
@@ -340,24 +338,50 @@ function stripComments(src: string): string {
     const c = src[i];
     const n = src[i + 1] ?? "";
     if (mode === "line") {
-      if (c === "\n") { mode = null; out += c; } else out += " ";
-      i++; continue;
+      if (c === "\n") {
+        mode = null;
+        out += c;
+      } else out += " ";
+      i++;
+      continue;
     }
     if (mode === "block") {
-      if (c === "*" && n === "/") { mode = null; out += "  "; i += 2; }
-      else { out += c === "\n" ? "\n" : " "; i++; }
+      if (c === "*" && n === "/") {
+        mode = null;
+        out += "  ";
+        i += 2;
+      } else {
+        out += c === "\n" ? "\n" : " ";
+        i++;
+      }
       continue;
     }
     if (mode) {
       out += c;
-      if (c === "\\") { out += n; i += 2; continue; }
+      if (c === "\\") {
+        out += n;
+        i += 2;
+        continue;
+      }
       if (c === mode) mode = null;
-      i++; continue;
+      i++;
+      continue;
     }
-    if (c === "/" && n === "/") { mode = "line"; out += "  "; i += 2; continue; }
-    if (c === "/" && n === "*") { mode = "block"; out += "  "; i += 2; continue; }
+    if (c === "/" && n === "/") {
+      mode = "line";
+      out += "  ";
+      i += 2;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      mode = "block";
+      out += "  ";
+      i += 2;
+      continue;
+    }
     if (c === "'" || c === '"' || c === "`") mode = c;
-    out += c; i++;
+    out += c;
+    i++;
   }
   return out;
 }
@@ -365,7 +389,7 @@ const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]))
 const COMPOSITION_ROOT = "src/data/createOptionsDiscoveryPorts.ts";
 const IV_SITE_FILES = [
   "src/server/routes/handlers/etradeOptionsRuns.ts",
-  "src/agents/orchestrator/scheduledCallbacks.ts",
+  "src/supra/supratik/core/scheduledCallbackHandlers.ts",
   "src/supra/supratik/doors/schedulesHandler.ts",
   "src/services/discoveryService.ts",
 ];

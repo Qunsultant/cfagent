@@ -1,4 +1,4 @@
-// superseded-by: src/agents/orchestrator/chatTurnHelpers.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: src/supra/supravia/core/chatTurnHelpers.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #992: Chat-turn helpers (message text, turn tools, turn derivation, grounding) — extracted from
  * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
@@ -11,12 +11,7 @@
 import type { ToolSet } from "ai";
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
-import type {
-  AgentName,
-  AsyncJobRecord,
-  AsyncJobSubmission,
-  Env,
-} from "../../types";
+import type { AgentName, AsyncJobRecord, AsyncJobSubmission, Env } from "../../types";
 import type {
   AgentScheduleActionRequest,
   AgentScheduleActionResult,
@@ -83,8 +78,14 @@ export interface ChatTurnHelpersDeps {
    * call is then skipped — never fabricated.
    */
   turnTraceparent?: () => string | undefined;
-  audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
-  submitAsyncJob: (job: AsyncJobSubmission) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
+  audit: (
+    type: string,
+    agent: AgentName | "judge" | "nlq" | "orchestrator",
+    payload: Record<string, unknown>,
+  ) => void;
+  submitAsyncJob: (
+    job: AsyncJobSubmission,
+  ) => Promise<{ jobId: string; status: "queued"; statusUrl: string }>;
   getAsyncJob: (jobId: string) => Promise<AsyncJobRecord | undefined>;
   listAsyncJobs: (limit?: number) => Promise<AsyncJobRecord[]>;
   getMessages: () => Promise<any[]>;
@@ -92,7 +93,11 @@ export interface ChatTurnHelpersDeps {
 
 export function extractMessageText(message: unknown): string {
   if (!message || typeof message !== "object") return "";
-  const m = message as { content?: unknown; text?: unknown; parts?: Array<{ type?: string; text?: string }> };
+  const m = message as {
+    content?: unknown;
+    text?: unknown;
+    parts?: Array<{ type?: string; text?: string }>;
+  };
 
   if (typeof m.content === "string" && m.content.trim()) {
     return m.content.trim();
@@ -147,9 +152,7 @@ export function createTurnTools(
     // #2341 (Agent Mesh S5): the acting-identity carrier the mesh
     // door commands resolve through (see McpToolContext.actingLogin).
     actingLogin: deps.turnUserLogin,
-    ...(deps.agentScheduleExecute
-      ? { agentScheduleExecute: deps.agentScheduleExecute }
-      : {}),
+    ...(deps.agentScheduleExecute ? { agentScheduleExecute: deps.agentScheduleExecute } : {}),
     // #2428 (Agent Mesh S17): the trace carrier the door/job
     // paths resolve through (see McpToolContext.traceparent).
     traceparent: deps.turnTraceparent,
@@ -258,9 +261,11 @@ export async function assembleGrounding(
   // step-3a memory port's listRecent (the identical
   // newest-first, limit-8 projection) instead of raw SQL.
   const activeMemories = createOrmPorts(sql as never).memory.listRecent(8);
-  const memoryContext = activeMemories.length > 0
-    ? `\nActive Persistent Memory (SQLite Session Facts):\n` + activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
-    : "";
+  const memoryContext =
+    activeMemories.length > 0
+      ? `\nActive Persistent Memory (SQLite Session Facts):\n` +
+        activeMemories.map((m) => `- ${m.key}: "${m.value}"`).join("\n")
+      : "";
   let vectorContext = "";
   let recalledSummaries: string[] = [];
   const vectorizeBinding = (deps.env as any).VECTOR_MEMORY;
@@ -289,12 +294,9 @@ export async function assembleGrounding(
     try {
       const { createMarketGraphAdapter, ensureMarketGraphTables } =
         await import("../../retrieval/createRetrievalPorts");
-      const { expandGraphContext, formatGraphContext } = await import(
-        "../../retrieval/hybridRetrieval"
-      );
-      const { resolveIaaaTenant } = await import(
-        "@supra/sec"
-      );
+      const { expandGraphContext, formatGraphContext } =
+        await import("../../retrieval/hybridRetrieval");
+      const { resolveIaaaTenant } = await import("@supra/sec");
       const adapter = createMarketGraphAdapter(deps.env as any);
       if (adapter) {
         await ensureMarketGraphTables(adapter);

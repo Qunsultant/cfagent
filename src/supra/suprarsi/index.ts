@@ -19,10 +19,10 @@ export {
   type SupraRsiBrowserOperation,
 } from "./doors/browserToolMcpTools";
 export {
-  sendTransactionSnapViaDoor,
-  capturePageSnapshotViaDoor,
-  scrapePageTablesViaDoor,
+  sendTransactionSnapViaGateway,
+  capturePageSnapshotViaGateway,
+  scrapePageTablesViaGateway,
   getBrowserAgentDoor,
-  type BrowserAgentDoorStub,
+  type BrowserAgentGatewayStub,
   type TransactionSnapDoorInput,
 } from "./doors/browserToolDoor";

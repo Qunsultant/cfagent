@@ -53,7 +53,7 @@ import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
 import { auditEventPort } from "@supra/aud";
 import { WebhookNoHandlerError, type SlackDeliveryEnv } from "@supra/pub";
-import { getPipelineDispatcher } from "../../supra/supraflo/doors/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../supra/supraflo/core/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../supra/supraflo/doors/pipelineTick";
 import { createD1UnifiedSchedulePorts } from "@supra/tik";
 import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";

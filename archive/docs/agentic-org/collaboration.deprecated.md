@@ -1,3 +1,4 @@
+<!-- superseded-by: docs/supra/supraone.md -->
 # Deprecated — superseded by `docs/collaboration/operating-model.md`
 
 > **Deprecated 2026-12-22** (documentation reorganization slice 3,

@@ -99,7 +99,7 @@ import {
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";
-import { resolveChatAwaitPollMs } from "../agents/orchestrator/chatAwaitBudget";
+import { resolveChatAwaitPollMs } from "../supra/supravia/config/chatAwaitBudget";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import {

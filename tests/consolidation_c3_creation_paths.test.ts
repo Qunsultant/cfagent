@@ -34,7 +34,7 @@ import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   ensureStrategyScanSchedule,
   type ScheduleMaintenanceDeps,
-} from "../src/agents/orchestrator/scheduleMaintenance";
+} from "../src/supra/suprares/core/screenerBaselineBinding";
 import { resolveScreenSelection } from "../src/services/providerConnections";
 import { resolveTenantProviders } from "../src/services/tenantProviders";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
@@ -66,7 +66,10 @@ beforeEach(() => {
       externalAccountId: "ext-test",
     },
   });
-  vi.mocked(resolveTenantProviders).mockResolvedValue({ brokerId: "alpaca", dataProviderId: "alpaca" });
+  vi.mocked(resolveTenantProviders).mockResolvedValue({
+    brokerId: "alpaca",
+    dataProviderId: "alpaca",
+  });
   vi.mocked(resolveValidatedExecutionAccountContext).mockResolvedValue({
     ok: true,
     context: {
@@ -154,7 +157,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 4,
     role: "NLQ executor arming via the scheduling port; payloads built by buildSchedulePayload",
   },
-  "src/agents/orchestrator/nlqPorts.ts": {
+  "src/supra/supravia/core/copilotPorts.ts": {
     count: 2,
     role: "NLQ scheduling port bindings onto the agent's SDK schedule methods",
   },
@@ -217,7 +220,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
       "src/supra/supratik/doors/schedulesHandler.ts",
       "src/agents/nlq/execution.ts",
       "src/services/unifiedScheduleManagement.ts",
-      "src/agents/orchestrator/scheduleMaintenance.ts",
+      "src/supra/suprares/core/screenerBaselineBinding.ts",
     ]) {
       expect(readFileSync(file, "utf8")).toContain("buildSchedulePayload");
     }
@@ -254,9 +257,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
     // the schedules-route + maintenance D1 scheduling-port arrows
     // (x3). Any new arming line — direct or delegated — fails until
     // enumerated here.
-    const armingLines = src
-      .split("\n")
-      .filter((line) => ARMING_PATTERN.test(line));
+    const armingLines = src.split("\n").filter((line) => ARMING_PATTERN.test(line));
     expect(armingLines.map((line) => line.trim())).toEqual([
       ").schedule(when, callback, payload, options) as never,",
       "this.host.schedule(when, callback as never, payload),",
@@ -275,7 +276,8 @@ describe("screen-schedule creation paths — enumeration pin", () => {
 
 describe("ensureStrategyScanSchedule — baseline arm through the builder", () => {
   it("arms the payload buildSchedulePayload produces for the baseline criteria", async () => {
-    const armed: Array<{ when: unknown; callback: string; payload: unknown; options: unknown }> = [];
+    const armed: Array<{ when: unknown; callback: string; payload: unknown; options: unknown }> =
+      [];
     const throwingSql = {
       exec: () => {
         throw new Error("paused store unavailable in this harness");
@@ -293,7 +295,10 @@ describe("ensureStrategyScanSchedule — baseline arm through the builder", () =
       audit: () => {},
     } as unknown as ScheduleMaintenanceDeps;
 
-    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", { userLogin: "alice", environment: "PROD" });
+    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", {
+      userLogin: "alice",
+      environment: "PROD",
+    });
 
     expect(armed).toHaveLength(1);
     expect(armed[0].callback).toBe("autonomousOptionsAnalysis");
@@ -346,7 +351,10 @@ describe("ensureStrategyScanSchedule — baseline arm through the builder", () =
       },
       audit: () => {},
     } as unknown as ScheduleMaintenanceDeps;
-    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", { userLogin: "alice", environment: "PROD" });
+    await ensureStrategyScanSchedule(undefined, undefined, ctx, "0 * * * *", {
+      userLogin: "alice",
+      environment: "PROD",
+    });
     expect(scheduleCalls).toBe(0);
   });
 });

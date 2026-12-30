@@ -198,7 +198,7 @@ describe("screener 403 tenant detail", () => {
     for (const f of [
       "src/server/routes/handlers/paidStockScreenSeam.ts",
       "src/server/routes/handlers/screenerResearch.ts",
-      "src/agents/orchestrator/nlqPorts.ts",
+      "src/supra/supravia/core/copilotPorts.ts",
     ]) {
       const src = read(f);
       expect(src, f).not.toContain('tenant: { kind: "fixed"');

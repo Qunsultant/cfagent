@@ -1,3 +1,4 @@
+<!-- superseded-by: docs/architecture/solution/suprahub-solution.md -->
 # Deprecated: docs/agentic-org/architecture.md
 
 Superseded 2026-12-22 (documentation reorganization slice 4, #8051).

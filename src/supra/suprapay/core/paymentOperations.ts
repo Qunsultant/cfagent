@@ -44,11 +44,11 @@ import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts
 import { UnifiedOptionsService } from "../../../trading";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";
 import {
-  checkPaymentBudgetViaDoor,
-  getPaymentsOverviewViaDoor,
-  type PaymentBudgetDoorResult,
-  type PaymentsOverviewDoorResult,
-} from "../../../agents/orchestrator/meshDoors";
+  checkPaymentBudgetViaGateway,
+  getPaymentsOverviewViaGateway,
+  type PaymentBudgetGatewayResult,
+  type PaymentsOverviewGatewayResult,
+} from "@supra/flo/gateway-operations";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
 import {
@@ -793,10 +793,10 @@ export async function executeAgenticWalletStatus(
 export async function executeCheckPaymentBudget(
   input: { operation: string; amountCents: number },
   context: McpToolContext,
-): Promise<PaymentBudgetDoorResult> {
+): Promise<PaymentBudgetGatewayResult> {
   const actingLogin = context.actingLogin?.();
   await recordDoorHop(context, "mcp_pay_check_payment_budget", "PaymentsAgent");
-  const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, input);
+  const result = await checkPaymentBudgetViaGateway(context.env, actingLogin, input);
   context.audit("mcp_pay_check_payment_budget", "mcp", {
     actingLogin: actingLogin ?? null,
     operation: input.operation,
@@ -810,12 +810,12 @@ export async function executeCheckPaymentBudget(
 export async function executeGetPaymentBudget(
   input: { operation?: string; amountCents?: number },
   context: McpToolContext,
-): Promise<PaymentBudgetDoorResult> {
+): Promise<PaymentBudgetGatewayResult> {
   const actingLogin = context.actingLogin?.();
   await recordDoorHop(context, "mcp_pay_get_payment_budget", "PaymentsAgent");
   const op = input.operation ?? "mcp_pay_paid_options_screener";
   const amount = input.amountCents ?? 5;
-  const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, {
+  const result = await checkPaymentBudgetViaGateway(context.env, actingLogin, {
     operation: op,
     amountCents: amount,
   });
@@ -832,10 +832,10 @@ export async function executeGetPaymentBudget(
 export async function executeGetPaymentsOverview(
   input: { limit?: number },
   context: McpToolContext,
-): Promise<PaymentsOverviewDoorResult> {
+): Promise<PaymentsOverviewGatewayResult> {
   const actingLogin = context.actingLogin?.();
   await recordDoorHop(context, "mcp_pay_get_payments_overview", "PaymentsAgent");
-  const result = await getPaymentsOverviewViaDoor(context.env, actingLogin, input.limit);
+  const result = await getPaymentsOverviewViaGateway(context.env, actingLogin, input.limit);
   context.audit("mcp_pay_get_payments_overview", "mcp", {
     actingLogin: actingLogin ?? null,
     todaySpentCents: result.todaySpentCents,

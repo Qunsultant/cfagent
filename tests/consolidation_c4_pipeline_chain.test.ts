@@ -49,7 +49,8 @@ const hoisted = vi.hoisted(() => ({
 // core/renderers/screenerReportPdf, so that module is the seam. The
 // mock keeps every other renderer export real.
 vi.mock("../src/supra/supradoc/core/renderers/screenerReportPdf", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/supra/supradoc/core/renderers/screenerReportPdf")>();
+  const actual =
+    await importOriginal<typeof import("../src/supra/supradoc/core/renderers/screenerReportPdf")>();
   return {
     ...actual,
     generateScreenerPdf: vi.fn(async () => {
@@ -69,13 +70,11 @@ function makeBucket() {
   const bucket = {
     objects,
     async put(key: string, value: Uint8Array | string, options?: Record<string, unknown>) {
-      const bytes =
-        typeof value === "string" ? new TextEncoder().encode(value) : value;
+      const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       objects.set(key, {
         bytes,
         fileName:
-          (options?.customMetadata as { fileName?: string } | undefined)
-            ?.fileName ?? "report.pdf",
+          (options?.customMetadata as { fileName?: string } | undefined)?.fileName ?? "report.pdf",
       });
     },
     async get(key: string) {
@@ -105,17 +104,18 @@ import {
   serveReportStage,
   storeReportStage,
 } from "@supra/doc";
-import {
-  mergeRunSummaries,
-  runSummaryFromReport,
-} from "../src/services/runSummaries";
+import { mergeRunSummaries, runSummaryFromReport } from "../src/services/runSummaries";
 import { RUN_STORE_RETENTION_CONTRACT } from "@supra/sec/audit/storageRetention";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
-import { planDeliveryFollowups, planInitialFollowups, resolveScreenerFollowupConfig, resolveHttpJobChain, screenerOutcomeFromEvent, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
-  recordScreenerRunMainJob,
-  type AsyncJobsDeps,
-} from "../src/supra/supraflo/index";
+  planDeliveryFollowups,
+  planInitialFollowups,
+  resolveScreenerFollowupConfig,
+  resolveHttpJobChain,
+  screenerOutcomeFromEvent,
+  type ScreenerRunOutcome,
+} from "@supra/pub/delivery";
+import { recordScreenerRunMainJob, type AsyncJobsDeps } from "../src/supra/supraflo/index";
 
 const identity = { userLogin: "default_trader", environment: "TEST" } as const;
 
@@ -136,8 +136,14 @@ class C4FakeSql {
     if (/^DELETE FROM/i.test(q)) return wrap([]);
     if (/^INSERT INTO/i.test(q)) {
       const table = q.match(/INSERT INTO (\w+)/i)![1];
-      const cols = q.match(/\(([^)]+)\)/)![1].split(",").map((c) => c.trim());
-      const tokens = q.match(/VALUES \(([^)]+)\)/i)![1].split(",").map((c) => c.trim());
+      const cols = q
+        .match(/\(([^)]+)\)/)![1]
+        .split(",")
+        .map((c) => c.trim());
+      const tokens = q
+        .match(/VALUES \(([^)]+)\)/i)![1]
+        .split(",")
+        .map((c) => c.trim());
       const row: Row = {};
       let ai = 0;
       for (let i = 0; i < cols.length; i++) {
@@ -184,7 +190,7 @@ function bridgeCtx(sql: C4FakeSql): AsyncJobsDeps {
     getOrm: () => undefined as any,
     routeRequest: async () => new Response(""),
     nlqSchedulingPort: () => undefined as any,
-    nlqStockScreenPort: () => undefined as any,
+    copilotStockScreenPort: () => undefined as any,
     followupReportPort: () => ({
       getStockPdf: async () => null,
       getOptionsPdf: async () => null,
@@ -229,9 +235,7 @@ describe("C4 pipeline stage split (#1329)", () => {
     expect(out.pdfKey).toMatch(/^report:pdf:screener:[0-9a-f]{8}$/);
     expect(out.generationId).toBe("screener:manual:2026-10-24T00:00:00.000Z");
     // The bytes were stored in R2 under the returned key.
-    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(
-      new Uint8Array([0x25, 0x50, 0x44, 0x46]),
-    );
+    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
     expect(hoisted.generatorCalls).toBe(1);
   });
 
@@ -249,13 +253,15 @@ describe("C4 pipeline stage split (#1329)", () => {
 
   it("runReportPipeline output is unchanged (the fused generate entry)", async () => {
     const bucket = makeBucket();
-    const out = await runReportPipeline({ REPORTS_BUCKET: bucket } as any, { put: async () => {}, get: async () => undefined } as any, INPUT as any);
+    const out = await runReportPipeline(
+      { REPORTS_BUCKET: bucket } as any,
+      { put: async () => {}, get: async () => undefined } as any,
+      INPUT as any,
+    );
     expect(out.pdfKey).toMatch(/^report:pdf:screener:[0-9a-f]{8}$/);
     expect(out.generationId).toBe("screener:manual:2026-10-24T00:00:00.000Z");
     expect(out.pdfStatus).toBe("generated");
-    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(
-      new Uint8Array([0x25, 0x50, 0x44, 0x46]),
-    );
+    expect(bucket.objects.get(out.pdfKey)?.bytes).toEqual(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
   });
 
   it("storeReportStage writes the canonical row and returns its id", async () => {
@@ -317,7 +323,10 @@ describe("C4 pipeline stage split (#1329)", () => {
   });
 
   it("ReportAssetAgent dispatches through generateReportPdf (source pin)", () => {
-    const src = readFileSync(join(__dirname, "../archive/src/agents/report-asset-agent.deprecated.ts"), "utf8");
+    const src = readFileSync(
+      join(__dirname, "../archive/src/agents/report-asset-agent.deprecated.ts"),
+      "utf8",
+    );
     expect(src).toContain("generateReportPdf");
     expect(src).not.toContain("generateOptionsPdf(");
     expect(src).not.toContain("generateScreenerPdf(");
@@ -401,7 +410,11 @@ describe("C4 stage-chain extension (#1329)", () => {
   const chain = { serveDelaySeconds: 60, deliverDelaySeconds: 3600 };
 
   it("accepts stageChain on options/discovery/goal criteria", () => {
-    const opt = buildSchedulePayload("autonomousOptionsAnalysis", { symbols: ["AAA"], stageChain: chain }, identity);
+    const opt = buildSchedulePayload(
+      "autonomousOptionsAnalysis",
+      { symbols: ["AAA"], stageChain: chain },
+      identity,
+    );
     expect(opt.ok).toBe(true);
     if (opt.ok) expect(opt.value.stageChain).toEqual(chain);
     const disc = buildSchedulePayload(
@@ -412,7 +425,11 @@ describe("C4 stage-chain extension (#1329)", () => {
     // No-view constraint sets still validate on their own fields; the
     // assertion here is only that stageChain is not the rejection.
     if (!disc.ok) expect(disc.error).not.toContain("stageChain");
-    const goal = buildSchedulePayload("autonomousGoalScreen", { goalKind: "income", stageChain: chain }, identity);
+    const goal = buildSchedulePayload(
+      "autonomousGoalScreen",
+      { goalKind: "income", stageChain: chain },
+      identity,
+    );
     expect(goal.ok).toBe(true);
     if (goal.ok) expect(goal.value.stageChain).toEqual(chain);
   });
@@ -455,7 +472,15 @@ describe("C4 stage-chain extension (#1329)", () => {
       pdfKeys: [],
       deliverViaChain: false,
     } as unknown as ScreenerRunOutcome;
-    expect(planDeliveryFollowups(outcome, config, { status: "ready", artifacts: [] } as any, "main-c4-1", "default_trader")).toEqual([]);
+    expect(
+      planDeliveryFollowups(
+        outcome,
+        config,
+        { status: "ready", artifacts: [] } as any,
+        "main-c4-1",
+        "default_trader",
+      ),
+    ).toEqual([]);
   });
 
   it("options bus events carry pdfKey + stageChain into the outcome", () => {
@@ -488,7 +513,9 @@ describe("C4 stage-chain extension (#1329)", () => {
     const sql = new C4FakeSql();
     const ctx = bridgeCtx(sql);
     const jobId = await recordScreenerRunMainJob(
-      undefined, undefined, ctx,
+      undefined,
+      undefined,
+      ctx,
       {
         kind: "discovery",
         trigger: "scheduled",

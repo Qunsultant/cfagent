@@ -98,8 +98,7 @@ vi.mock("ai", async (importOriginal) => {
 // stays real — so the host runs the real cycle with empty bars (no
 // signals, no platform calls) instead of hitting the network.
 vi.mock("../src/services/marketDataResearch", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../src/services/marketDataResearch")>();
+  const actual = await importOriginal<typeof import("../src/services/marketDataResearch")>();
   return {
     ...actual,
     MarketDataResearchService: class StubMarketDataResearchService {
@@ -116,13 +115,10 @@ import {
   readCopilotCycleDispatchProbe,
   STOCK_COPILOT_TASK_ID,
   STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
-} from "../src/agents/orchestrator/scheduledTasksCopilot";
+} from "../src/supra/suprares/core/stockCopilotCycle";
 import { TradingPlatformRegistry } from "../src/trading";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import {
-  createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+import { createD1JobRunRecordDb, D1JobRunRecordStore } from "../src/data/d1JobRunRecordAdapter";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 
@@ -179,7 +175,6 @@ class MockD1Database {
     }
     return results;
   }
-
 }
 
 /** The D1 run-ledger store over one mock binding (#6101). */
@@ -244,9 +239,7 @@ async function runDeclaredHandler(
       ...(d1 ? { AGENT_DB: d1 } : {}),
     } as any,
     agentCtx: {
-      storage: kv
-        ? { sql: sql as any, get: kv.get, put: kv.put }
-        : { sql: sql as any },
+      storage: kv ? { sql: sql as any, get: kv.get, put: kv.put } : { sql: sql as any },
     } as any,
     getScreenerExecutionContext: async () => ({
       userLogin: "owner",
@@ -283,7 +276,10 @@ async function statusBody(
   const req = new Request("http://localhost/api/stock-copilot/status", {
     method: "GET",
   });
-  const res = await handleStockCopilotRoutes(undefined, undefined, {
+  const res = await handleStockCopilotRoutes(
+    undefined,
+    undefined,
+    {
       env: {
         STOCK_COPILOT_PAPER_ENABLED: "1",
         STOCK_COPILOT_AROUND_THE_CLOCK: "true",
@@ -296,12 +292,15 @@ async function statusBody(
         environment: "TEST" as const,
       }),
       readSettingRaw: (key: string) =>
-        key === BROKER_ENVIRONMENT_SETTING_KEY
-          ? "TEST"
-          : (settings.get(key) ?? null),
+        key === BROKER_ENVIRONMENT_SETTING_KEY ? "TEST" : (settings.get(key) ?? null),
       commercial: await emptyCommercial(),
       audit: vi.fn(),
-    } as any, req, new URL(req.url), "/api/stock-copilot/status", "session-1");
+    } as any,
+    req,
+    new URL(req.url),
+    "/api/stock-copilot/status",
+    "session-1",
+  );
   expect(res).not.toBeNull();
   expect(res!.status).toBe(200);
   return (await res!.json()) as Record<string, unknown>;
@@ -316,17 +315,13 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const sql = new SqliteTestStorage();
     const kv = makeKv();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
-    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockImplementation(
-      () => {
-        throw new Error("Trading platform registry unavailable.");
-      },
-    );
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
+    vi.spyOn(TradingPlatformRegistry, "getPlatform").mockImplementation(() => {
+      throw new Error("Trading platform registry unavailable.");
+    });
     const scheduledFor = await runDeclaredHandler(sql, audits, kv, d1);
-    const probe = (await kv.get(
-      STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
-    )) as Record<string, unknown> | undefined;
+    const probe = (await kv.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY)) as
+      Record<string, unknown> | undefined;
     expect(probe).toBeDefined();
     expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
     expect(probe!.scheduledFor).toBe(scheduledFor);
@@ -344,12 +339,10 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const sql = new SqliteTestStorage();
     const kv = makeKv();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await runDeclaredHandler(sql, audits, kv, d1);
-    const probe = (await kv.get(
-      STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY,
-    )) as Record<string, unknown> | undefined;
+    const probe = (await kv.get(STOCK_COPILOT_CYCLE_FIRING_PROBE_KEY)) as
+      Record<string, unknown> | undefined;
     expect(probe).toBeDefined();
     expect(probe!.taskId).toBe(STOCK_COPILOT_TASK_ID);
     const store = ledgerD1(d1);
@@ -359,8 +352,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
   it("the probe write is best-effort: a storage handle without KV leaves the firing working", async () => {
     const sql = new SqliteTestStorage();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await runDeclaredHandler(sql, audits, undefined, d1);
     const store = ledgerD1(d1);
     const rows = await store.listByJob(STOCK_COPILOT_TASK_ID);
@@ -372,8 +364,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const sql = new SqliteTestStorage();
     const kv = makeKv();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await runDeclaredHandler(sql, audits, kv, d1);
     // A flag-off declaration on the same storage records the
     // non-declaration cause under the existing dedup key.
@@ -411,8 +402,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const sql = new SqliteTestStorage();
     const kv = makeKv();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await runDeclaredHandler(sql, audits, kv, d1);
     const body = await statusBody(sql, kv, d1);
     const attempt = body.lastCycleFiringAttempt as Record<string, unknown> | null;
@@ -425,8 +415,7 @@ describe("Issue #4001 follow-up — the firing leaves a dispatch-boundary probe"
     const sql = new SqliteTestStorage();
     const kv = makeKv();
     const d1 = new MockD1Database();
-    const audits: Array<{ type: string; payload: Record<string, unknown> }> =
-      [];
+    const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await declareStockCopilotTasks(undefined, undefined, {
       // Phase 3 (#6550): STOCK_COPILOT_PAPER_ENABLED lives in
       // environment.config.json (ON in production), so a bare env

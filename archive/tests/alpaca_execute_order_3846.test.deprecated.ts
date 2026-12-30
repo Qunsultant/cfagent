@@ -1,4 +1,4 @@
-// superseded-by: tests/alpaca_execute_order_3846.test.ts (#8070 archive absorption, Joint-Successors #8763)
+// superseded-by: tests/supra/supraexe/component/execute-order.generated.contract.small.i2.test.ts (#8070 archive absorption, Joint-Successors #8763)
 /**
  * Issue #3846 — approval executes the stored Alpaca preview draft.
  *
@@ -10,7 +10,9 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
+const storedPair = vi.hoisted(() => ({
+  record: null as null | { keyId: string; secretKey: string },
+}));
 vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/trading/alpaca/credentialStore")>();
   return { ...actual, getAlpacaCredentials: async () => storedPair.record };

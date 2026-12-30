@@ -183,7 +183,7 @@ export type MeshOptionsStrategyScreenResult = Awaited<
 export type { MeshOptionsStrategyDoorSeams } from "../../../patterns/optionsStrategyDoorSeams";
 import type { MeshOptionsStrategyDoorSeams } from "../../../patterns/optionsStrategyDoorSeams";
 
-/** Everything runOptionsStrategyScreenViaDoor receives from its context owner. */
+/** Everything runOptionsStrategyScreenViaGateway receives from its context owner. */
 export interface MeshOptionsStrategyDoorDeps extends MeshOptionsStrategyDoorSeams {
   /** The worker env — the E*TRADE composition root. */
   env: Env;
@@ -239,7 +239,7 @@ const RISK_PROFILES: readonly RiskProfile[] = ["conservative", "balanced", "aggr
  * engine's own outcomes — ranked candidates or the honest
  * no_opportunities empty — return as results.
  */
-export async function runOptionsStrategyScreenViaDoor(
+export async function runOptionsStrategyScreenViaGateway(
   // #6983: the composed pair leads every handler signature. This
   // function reads no mode values and no identity, so the pair is
   // unused here.
@@ -429,7 +429,7 @@ async function defaultResolveUniverseSymbols(universe: UniverseId): Promise<stri
 }
 
 function defaultCreateEtradeService(
-  // #6983: the composed pair leads every handler signature (see runOptionsStrategyScreenViaDoor).
+  // #6983: the composed pair leads every handler signature (see runOptionsStrategyScreenViaGateway).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: MeshOptionsStrategyDoorDeps,

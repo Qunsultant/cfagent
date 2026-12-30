@@ -18,8 +18,7 @@ const NEW_HOME = "src/supra/suprares/doors/stockCopilotDoor.ts";
 const MCP_HOME = "src/supra/suprares/doors/stockCopilotMcpTools.ts";
 const SCHEMAS_HOME = "src/supra/suprares/core/stockCopilotSchemas.ts";
 const OLD_HOME = "src/agents/orchestrator/meshStockCopilotDoor.ts";
-const ARCHIVED =
-  "archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts";
+const ARCHIVED = "archive/src/agents/orchestrator/meshStockCopilotDoor.deprecated.ts";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -34,12 +33,12 @@ describe("stock copilot doors home (#8129 6d-1)", () => {
   it("new SupraRes homes exist and carry the door entry points", () => {
     const door = readFileSync(NEW_HOME, "utf8");
     for (const fn of [
-      "getStockCopilotStatusViaDoor",
-      "controlStockCopilotViaDoor",
-      "getLearningsViaDoor",
-      "evaluateStockCopilotViaDoor",
-      "introspectStockCopilotViaDoor",
-      "fileStockCopilotProposalViaDoor",
+      "getStockCopilotStatusViaGateway",
+      "controlStockCopilotViaGateway",
+      "getLearningsViaGateway",
+      "evaluateStockCopilotViaGateway",
+      "introspectStockCopilotViaGateway",
+      "fileStockCopilotProposalViaGateway",
       "resolveStockCopilotActiveBinding",
     ]) {
       expect(door, fn).toContain(fn);
@@ -56,7 +55,7 @@ describe("stock copilot doors home (#8129 6d-1)", () => {
     expect(archived).toContain("src/supra/suprares/doors/stockCopilotDoor.ts");
     // Identical apart from the header: the archived body still
     // carries the original door entry points verbatim.
-    expect(archived).toContain("getStockCopilotStatusViaDoor");
+    expect(archived).toContain("getStockCopilotStatusViaGateway");
   });
 
   it("zero old-path imports remain in src or tests", () => {

@@ -11,14 +11,14 @@
  */
 import { z } from "zod";
 
-export const SupraViaDoorCatalogueSchema = z.object({
+export const SupraViaGatewayCatalogueSchema = z.object({
   capability: z.literal("supravia"),
   alias: z.literal("@supra/via"),
   surfaces: z.array(z.enum(["api", "mcp"])),
   dispatchGroups: z.array(z.string()),
   dispatchGroupCount: z.number(),
 });
-export type SupraViaDoorCatalogue = z.infer<typeof SupraViaDoorCatalogueSchema>;
+export type SupraViaGatewayCatalogue = z.infer<typeof SupraViaGatewayCatalogueSchema>;
 
 /** SupraReg registry entry (name -> module binding). */
 export const SUPRAVIA_REGISTRY_ENTRY = {
