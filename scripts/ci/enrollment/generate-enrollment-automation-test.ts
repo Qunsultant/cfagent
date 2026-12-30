@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
-const definition = JSON.parse(
-  readFileSync(join(root, "config/ci/enrollment.json"), "utf-8"),
-) as { requiredChecks?: string[] };
+const definition = JSON.parse(readFileSync(join(root, "config/ci/enrollment.json"), "utf-8")) as {
+  requiredChecks?: string[];
+};
 const requiredLiteral = (definition.requiredChecks ?? [])
   .map((name) => `  ${JSON.stringify(name)},`)
   .join("\n");
@@ -229,7 +229,10 @@ const header = [
 
 if (!process.argv.includes("--check"))
   writeFileSync(
-    join(root, "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts"),
+    join(
+      root,
+      "tests/supra/supraops/component/enrollment-automation.generated.contract.small.i2.test.ts",
+    ),
     header + body.replace("__REQUIRED__", requiredLiteral),
   );
 
