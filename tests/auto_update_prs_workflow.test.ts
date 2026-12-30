@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const retiredPath = new URL(
-  "../.github/workflows/auto-update-prs-app.yml.deprecated",
+  "../archive/.github/workflows/auto-update-prs-app.yml.deprecated",
   import.meta.url
 );
 const trustedContent = readFileSync(

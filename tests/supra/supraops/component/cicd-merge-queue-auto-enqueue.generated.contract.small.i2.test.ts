@@ -19,7 +19,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 
 const autoUpdateDeprecated = readFileSync(
-  new URL("../../../../.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
+  new URL("../../../../archive/.github/workflows/auto-update-prs-app.yml.deprecated", import.meta.url),
   "utf-8",
 );
 const autoMergeTrustedYml =
