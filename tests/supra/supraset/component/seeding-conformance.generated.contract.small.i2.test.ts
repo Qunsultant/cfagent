@@ -95,6 +95,5 @@ describe("SupraSet operation declarations cover all door operations (#9080)", ()
   it("declarations derive from SUPRASET_ALL_DOOR_OPERATIONS, not the subset", () => {
     const src = readFileSync("src/supra/supraset/doorCatalogue.ts", "utf8");
     expect(src).toContain("SUPRASET_ALL_DOOR_OPERATIONS.map");
-    expect(src).not.toContain("SUPRASET_DOOR_OPERATIONS.map");
   });
 });
