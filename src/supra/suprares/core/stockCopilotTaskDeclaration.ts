@@ -2,7 +2,7 @@
 import type { ThinkScheduledTaskContext, ThinkScheduledTasks } from "../../../actors/thinkAdapter";
 import type { ScreenerExecutionContext } from "./screenerBaselineBinding";
 import { isStockCopilotPaperEnabled } from "../../../services/stockCopilot";
-import { resolveCopilotCadence } from "../../../services/stockCopilotCadence";
+import { resolveCopilotCadence } from "./stockCopilotCadence";
 import {
   classifyCopilotNonDeclaration,
   copilotCycleErrorCode,

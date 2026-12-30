@@ -1,5 +1,5 @@
 /** Stock Copilot cycle contract: task identity, cadence, execution args/stub and injected deps (ports). */
-import { DEFAULT_STOCK_COPILOT_SCHEDULE } from "../../../services/stockCopilotCadence";
+import { DEFAULT_STOCK_COPILOT_SCHEDULE } from "./stockCopilotCadence";
 import type { ScheduledCallbackOutcome } from "@supra/tik/callbacks";
 import type { AgentContext } from "agents";
 import type { SettingsReader } from "../../../data/settingsReadPorts";

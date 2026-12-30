@@ -41,7 +41,7 @@ import {
   resolveCopilotStrategies,
 } from "./stockCopilotConfiguration";
 import { resolveCopilotSessions, type CopilotSessionId } from "./stockCopilotSessions";
-import { resolveCopilotCadence } from "./stockCopilotCadence";
+import { resolveCopilotCadence } from "../supra/suprares/core/stockCopilotCadence";
 import { resolveCopilotExecutionMode } from "./stockCopilotExecutionMode";
 import { latestCopilotCycleLedgerRow, parseCopilotCycleOutcome } from "./stockCopilotLedger";
 import {
