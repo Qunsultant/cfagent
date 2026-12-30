@@ -11,9 +11,9 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.1 |
 | Date | 2026-12-29 |
-| Status | v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/suprakit-plan.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
@@ -22,7 +22,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Status | Shipped v1.6.0 document (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 document (v1.6.0 shipped) (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Capability | `docs/supra/suprakit.md` |
 | Solution | `docs/architecture/solution/suprakit-solution.md` |
 | Parent programme | Fully-generative plan pipeline modules P1–P10; issues #8116/#8883 |
@@ -220,25 +220,14 @@ in suprakit.md §9. This plan adds only sequence measurement:
 
 ## Decisions owed by Venus
 
-Open items OI-001–OI-031 in `docs/plans/suprakit/open-items.md` — the consolidated register
-(question, options, provisional recommendation, evidence needed, owner,
-status). OI-006 decided 2026-12-29 (Venus): ship documents now, code
-after pr-closure correction; remaining items are discussed one by one
-and closed only in the register plus owning document.
+Open items: see register `docs/plans/suprakit/open-items.md` (plan document).
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
-| 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
-| 1.5.0 | 2026-12-29 | Venus direction: success criteria defined (suprakit.md §9) — dependency on existing development work (no waiting, continue, conform on touch, incremental adoption, PR-zero priority), what SupraKit brings to the table with value measures, co-evolution of SupraKit and platform by stages, census metrics (definitions/generated/manual counts), adoption gates and retirement, measurable success and failure criteria; SupraGate name/owner/home open item OI-031 (Policy Gate + gateway are the verified mechanisms on main); SupraRef OI-007 updated — CLO-arsi landing `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules, no duplicate home; census lesson — census includes in-flight/local/branch work and named integrator before any creation proposal. Note: v1.4.0 was already consumed by the technology-listing reference (#9083/PR #9084 separate), so this additive change is v1.5.0. |
-| 1.4.0 | 2026-12-29 | Venus direction: technology-listing.pdf kept on GitHub in one tech-stack home (#9083, sub-issue #7365), merged listing version 1.0.0 with commercial rejected on cost; SupraKit references it for building/consuming/maintaining/commercializing — pointer only, no second list. |
-| 1.3.0 | 2026-12-29 | Venus direction: interface-count analysis (five families vs three families + cross-cutting conformance, commercial SDK lessons without buying, OI-026); multi-language external SDK FOSS evaluation (Kiota/OpenAPI Generator/hey-api hybrid provisional, TypeSpec/Smithy/protobuf/Thrift rejected as second definition/transport, OI-027); ADD.md + ADD-guidelines + guidelines census with traceability (standard §9.6, unmapped 0, duplicates/conflicts named, OI-028–OI-030); implementation not just document — slices with proof gates and first implementable slice (plan §2.7/§6). |
-| 1.2.0 | 2026-12-29 | Venus direction: all decisions asked in chat are open items in the document, not decided in chat — consolidated Open Items register `docs/plans/suprakit/open-items.md` OI-001–OI-030 with ID/question/options/provisional recommendation/evidence needed/owner/status open, discussed one by one; creator-interface deep options analysis (open-items §4: builder DSL vs plain typed object vs scaffolding-first vs hybrid, how others built it, leverage existing FOSS, agentic-first, spike criteria, no decision recorded); decisions sections in every document now point to the register. |
-| 1.1.0 | 2026-12-29 | Venus direction: free/open-source technologies only — commercial options listed and rejected on cost, no commercial dependency; best-in-class selection goal (latest/greatest, fastest performance, secure, easy to use) with evaluated-alternatives scoring and evidence owed where not spiked; agentic-first goal for SupraKit and every capability — build both agentic and deterministic capabilities, agents consume MCPs through the built-in MCP client, deterministic core built now without losing the agentic-first goal. |
-| 1.0.0 | 2026-12-29 | First professional version. Section-by-section document set incorporating every 2026-12-29 evening discussion item (completeness checklist), statement-level census + traceability matrix (standard §9), version table and changelog in every document, SupraRef census result recorded. Supersedes drafts v1/v2/v2.1 for review. |
-| 0.2.1 | 2026-12-29 | Draft v2.1: foundation position, hub-agnostic, technology-independent core/bindings/TCK. |
-| 0.2.0 | 2026-12-29 | Draft v2: value/artifact/author journey, five interfaces, world-class SDK, generators, CopilotKit, pattern basis. |
-| 0.1.0 | 2026-12-26 | Draft v1 under #8883: scope only; found undefined by Venus. |
+| 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): plan document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 
-Evolution rule: every future change increments SemVer, adds a changelog row in the same change, and updates the completeness checklist mapping. Chat discussion is not documentation — agreed content lands here first.
+Full package changelog history: see `docs/plans/suprakit/README.md` (plan document pointer).
+
+Evolution rule: see `docs/plans/suprakit/README.md` (plan document).

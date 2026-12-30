@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.1 |
 | Date | 2026-12-29 |
-| Status | v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
 | Home | `docs/supra/suprakit.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
@@ -15,7 +15,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Shipped v1.6.0 document (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 document (v1.6.0 shipped) (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO lane; CDO, CISO, CPO collaborate; ownership does not move to the builder |
 | Home | `docs/supra/suprakit.md` |
 | Solution | `docs/architecture/solution/suprakit-solution.md` |
@@ -407,7 +407,7 @@ starts (plan §7); stale counts copied from memory are never a baseline.
 
 | Stage | SupraKit evolves | Platform evolves | Gate to next stage |
 |---|---|---|---|
-| 0 Document | This package, open items OI-001–OI-031 discussed one by one | Work continues, conform-on-touch rules apply | OI-006 decided 2026-12-29 (Venus): documents shipped now; code after pr-closure correction |
+| 0 Document | This package, open items OI-001–OI-034 discussed one by one | Work continues, conform-on-touch rules apply | OI-006 decided 2026-12-29 (Venus): documents shipped now; code after pr-closure correction |
 | 1 Definition core | Canonical schema + validator coded diagnostics (plan slice 1) | Reference definition validates; planted-invalid fails CI | §9.6 SC-2 |
 | 2 Generation | Generator registry contract, first generators registered | Generated output committed, drift fails build | SC-3 |
 | 3 Bindings | First technology bindings + TCK + compatibility matrix | Current technologies behind contracts; independence re-bind proof | SC-4 |
@@ -515,7 +515,7 @@ Venus before anything is built under it.
 
 ## Decisions owed by Venus
 
-Open items OI-001–OI-031 in `docs/plans/suprakit/open-items.md` — the consolidated register
+Open items OI-001–OI-034 in `docs/plans/suprakit/open-items.md` — the consolidated register
 (question, options, provisional recommendation, evidence needed, owner,
 status). OI-006 decided 2026-12-29 (Venus): ship documents now, code
 after pr-closure correction; remaining items are discussed one by one
@@ -525,6 +525,8 @@ and closed only in the register plus owning document.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): capability document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
+| 1.7.0 | 2026-12-29 | Venus direction: agentic SDLC best way — automatic verification default, manual approval only sensitive/human judgment, no cycle waste; AI SDLC standards census (NIST AI RMF/GenAI Profile, ISO/IEC 42001/23894/5338/12207/15288, IEEE 7000, OWASP LLM/Agentic, SLSA/OpenSSF, DORA; SAFe commercial rejected on cost, ISO/IEEE texts paid — cite/map only, no dependency); autonomous + adaptive SDLC architecture, autonomy levels A0-A4, adaptive feedback loops, verification gates, sensitive-approval list (solution §15); open items OI-032-OI-034; completeness rows 98-105. CISO proposal incorporated: CISO introduced owner-review check (ab) in #9007, CTO owns mechanism, CISO security invariants. |
 | 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
 | 1.5.0 | 2026-12-29 | Venus direction: success criteria defined (suprakit.md §9) — dependency on existing development work (no waiting, continue, conform on touch, incremental adoption, PR-zero priority), what SupraKit brings to the table with value measures, co-evolution of SupraKit and platform by stages, census metrics (definitions/generated/manual counts), adoption gates and retirement, measurable success and failure criteria; SupraGate name/owner/home open item OI-031 (Policy Gate + gateway are the verified mechanisms on main); SupraRef OI-007 updated — CLO-arsi landing `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules, no duplicate home; census lesson — census includes in-flight/local/branch work and named integrator before any creation proposal. Note: v1.4.0 was already consumed by the technology-listing reference (#9083/PR #9084 separate), so this additive change is v1.5.0. |
 | 1.4.0 | 2026-12-29 | Venus direction: technology-listing.pdf kept on GitHub in one tech-stack home (#9083, sub-issue #7365), merged listing version 1.0.0 with commercial rejected on cost; SupraKit references it for building/consuming/maintaining/commercializing — pointer only, no second list. |
@@ -536,4 +538,4 @@ and closed only in the register plus owning document.
 | 0.2.0 | 2026-12-29 | Draft v2: value/artifact/author journey, five interfaces, world-class SDK, generators, CopilotKit, pattern basis. |
 | 0.1.0 | 2026-12-26 | Draft v1 under #8883: scope only; found undefined by Venus. |
 
-Evolution rule: every future change increments SemVer, adds a changelog row in the same change, and updates the completeness checklist mapping. Chat discussion is not documentation — agreed content lands here first.
+Evolution rule: see `docs/plans/suprakit/README.md` (capability document).

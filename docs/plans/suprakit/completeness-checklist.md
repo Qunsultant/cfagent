@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.1 |
 | Date | 2026-12-29 |
-| Status | v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/completeness-checklist.md` |
 | Versioning | Semantic Versioning (SemVer) |
@@ -89,7 +89,7 @@ document section. **Unmapped items: 0.**
 | 65 | All decisions asked in chat included as open items, not decided in chat | open-items.md §1–§3 |
 | 66 | Document first, discuss open items one by one | open-items.md §1.3; README §5 |
 | 67 | Questions arising included as open items waiting decisions | open-items.md §5 |
-| 68 | Consolidated register ID/question/options/recommendation/evidence/owner/status | open-items.md §2–§3, OI-001–OI-031 |
+| 68 | Consolidated register ID/question/options/recommendation/evidence/owner/status | open-items.md §2–§3, OI-001–OI-034 |
 | 69 | Creator builder DSL vs plain typed object vs scaffolding-first | open-items.md §4 (OI-002); solution §3.1 pointer |
 | 70 | How others built creator interfaces, leverage what works, no new invention | open-items.md §4.2–§4.5, §4.8 |
 | 71 | Creator options FOSS, agentic-first, hybrid, spike criteria, no decision | open-items.md §4.6–§4.7 |
@@ -122,30 +122,31 @@ document section. **Unmapped items: 0.**
 | 96 | Census includes in-flight/local work lesson | suprakit.md §9.8; plan §7.5 |
 | 97 | OI-006 decided 2026-12-29 (Venus): ship documents now, code after pr-closure correction | open-items OI-006 (decided); README status/home; version/status/changelog in all documents |
 
+| 98 | Approval waiting / stupid approval adding no value — who introduced, value audit | solution §15.1 (CISO #9007 origin, CTO owns mechanism, CISO invariants) |
+| 99 | Automatic verification process, manual approval only where needed, no cycle waste (Venus 2026-12-29) | solution §15.3, §15.6; open-items OI-032 |
+| 100 | Agentic SDLC best way | solution §15.3–§15.5 (agent proposes, mechanism verifies, humans decide sensitive) |
+| 101 | Standards for AI SDLC — NIST AI RMF/GenAI, ISO 42001/23894/5338/12207/15288, IEEE 7000, OWASP LLM/Agentic, SLSA/OpenSSF, SSDF, DORA | solution §15.2 census/disposition; OI-034 |
+| 102 | SAFe / commercial frameworks listed, rejected on cost; paid ISO/IEEE map-only | solution §15.2; OI-034 |
+| 103 | SDLC autonomous — autonomy levels earned by verification | solution §15.4 A0–A4 |
+| 104 | SDLC adaptive — feedback loops change context/evaluation/policy/authority | solution §15.5 |
+| 105 | Verification gates, sensitive-approval list, metrics, FOSS OPA/Sigstore/in-toto candidates | solution §15.6–§15.8; OI-033 |
+
 ## 3. Verification
 
 1. Every row above names a section that exists in this package (heading grep).
 2. Census: 31 files, 136 statements, 0 unmapped (standard §9.5).
 3. Every document carries version table, changelog, decisions pointer to open-items register.
-4. Open items: 31 registered OI-001–OI-031; OI-006 decided 2026-12-29 (Venus), remaining items status open.
+4. Open items: 34 registered OI-001–OI-034; OI-006 decided 2026-12-29 (Venus), remaining items status open.
 5. Success criteria suprakit.md §9 SC-1–SC-9 with census metrics §9.4; failure criteria §9.7.
 
 ## Decisions owed by Venus
 
-Open items OI-001–OI-031 in `docs/plans/suprakit/open-items.md` — the consolidated register
-(question, options, provisional recommendation, evidence needed, owner,
-status). OI-006 decided 2026-12-29 (Venus): ship documents now, code
-after pr-closure correction; remaining items are discussed one by one
-and closed only in the register plus owning document.
+Open items: see register `docs/plans/suprakit/open-items.md` (completeness checklist).
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
-| 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
-| 1.5.0 | 2026-12-29 | Venus direction: success criteria defined (suprakit.md §9) — dependency on existing development work (no waiting, continue, conform on touch, incremental adoption, PR-zero priority), what SupraKit brings to the table with value measures, co-evolution of SupraKit and platform by stages, census metrics (definitions/generated/manual counts), adoption gates and retirement, measurable success and failure criteria; SupraGate name/owner/home open item OI-031 (Policy Gate + gateway are the verified mechanisms on main); SupraRef OI-007 updated — CLO-arsi landing `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules, no duplicate home; census lesson — census includes in-flight/local/branch work and named integrator before any creation proposal. Note: v1.4.0 was already consumed by the technology-listing reference (#9083/PR #9084 separate), so this additive change is v1.5.0. |
-| 1.4.0 | 2026-12-29 | Venus direction: technology-listing.pdf kept on GitHub in one tech-stack home (#9083, sub-issue #7365), merged listing version 1.0.0 with commercial rejected on cost; SupraKit references it for building/consuming/maintaining/commercializing — pointer only, no second list. |
-| 1.3.0 | 2026-12-29 | Venus direction: interface-count analysis (five families vs three families + cross-cutting conformance, commercial SDK lessons without buying, OI-026); multi-language external SDK FOSS evaluation (Kiota/OpenAPI Generator/hey-api hybrid provisional, TypeSpec/Smithy/protobuf/Thrift rejected as second definition/transport, OI-027); ADD.md + ADD-guidelines + guidelines census with traceability (standard §9.6, unmapped 0, duplicates/conflicts named, OI-028–OI-030); implementation not just document — slices with proof gates and first implementable slice (plan §2.7/§6). |
-| 1.2.0 | 2026-12-29 | Venus direction: all decisions asked in chat are open items in the document, not decided in chat — consolidated Open Items register `docs/plans/suprakit/open-items.md` OI-001–OI-030 with ID/question/options/provisional recommendation/evidence needed/owner/status open, discussed one by one; creator-interface deep options analysis (open-items §4: builder DSL vs plain typed object vs scaffolding-first vs hybrid, how others built it, leverage existing FOSS, agentic-first, spike criteria, no decision recorded); decisions sections in every document now point to the register. |
-| 1.1.0 | 2026-12-29 | Venus direction: free/open-source technologies only — commercial options listed and rejected on cost, no commercial dependency; best-in-class selection goal (latest/greatest, fastest performance, secure, easy to use) with evaluated-alternatives scoring and evidence owed where not spiked; agentic-first goal for SupraKit and every capability — build both agentic and deterministic capabilities, agents consume MCPs through the built-in MCP client, deterministic core built now without losing the agentic-first goal. |
-| 1.0.0 | 2026-12-29 | First professional version: 50 discussion items mapped, 0 unmapped. |
+| 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): completeness checklist version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
+
+Full package changelog history: see `docs/plans/suprakit/README.md` (completeness checklist pointer).

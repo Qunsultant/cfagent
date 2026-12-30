@@ -11,9 +11,9 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.1 |
 | Date | 2026-12-29 |
-| Status | v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
 | Home | `docs/architecture/solution/suprakit-solution.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
@@ -22,7 +22,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Status | Shipped v1.6.0 document (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 document (v1.6.0 shipped) (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Capability | `docs/supra/suprakit.md` |
 | Plan | `docs/plans/suprakit/suprakit-plan.md` |
 | Definition standard | `docs/architecture/standards/capability-definition-standard.md` (normative; pointed to, never restated) |
@@ -820,27 +820,202 @@ mechanisms are Policy Gate (merge enforcement) and the one gateway
 (runtime ingress); name/owner/home is open item OI-031.
 
 
+## 15. Agentic SDLC — automatic verification, autonomy, adaptation (OI-032–OI-034)
+
+Venus direction 2026-12-29: approval must be an automatic verification
+process that adds value; manual approval only where needed; no wasting
+cycles waiting on approvers. Question asked: in an agentic software
+development lifecycle what is the best way, are there standards for an AI
+SDLC, and is the lifecycle itself autonomous and adaptive? This section
+is the one home for the answer in this package. SupraOps executes it
+(`docs/supra/supraops.md`, Policy Gate); this section does not create a
+second pipeline, gate, or process.
+
+### 15.1 Census — what already exists, no duplicate
+
+Verified on origin/main `982cc805` 2026-12-29:
+
+| Home | Already carries | Gap this section closes |
+|---|---|---|
+| `suprahub-solution.md` §5, §8, §12 | One definition incl. human-approval requirement; generation pipeline; SupraOps delivery, Policy Gate/drift/required checks, serial merge queue, different-author approval for sensitive evidence (§12.3) | No AI-SDLC standards map, autonomy levels, adaptive loop, or risk-tiered approval rule |
+| `fully-generative-ai-sdlc-plan.md` §4.4, §5–§7 | AI in lifecycle with deterministic generation and mechanical proof; gap register; acceptance before "fully generative" may be claimed | Approval still click-based in practice; no autonomy/adaptation model |
+| `docs/supra/supraops.md` + `supraops-solution.md` | Policy Gate checks, census ratchets, zero-approval superseded closure (#8818), preflight = local same commands, CI confirms never discovers | Owner-review check (ab) requires manual APPROVED per touched domain — the cycle waste Venus named |
+| `ADD.md` §1, §3.3, §5.1 | Agent proposes, deterministic services validate/authorize/execute; agent identity/intent is not authority; approval tied to exact proposal version, revalidated before execution | Runtime principle exists; SDLC application of it (who approves a change) not stated |
+
+Origin of the manual gate, confirmed by CISO-bhdm 2026-12-29: CISO
+introduced the all-relevant-owner correction in PR #9007 (review-owner
+registry in SupraReg generating CODEOWNERS + owner-reviews, Policy Gate
+check (ab), exact-head APPROVED, author excluded). Ownership: SupraReg
+definition + SupraOps generation/Policy Gate are technology/CTO; CISO
+owns security invariants, not the process. CISO accepts the value
+verdict: a click gate costs cycles without adding proof (#9007 itself
+merged with zero reviews). The fix below is CISO's proposal, adopted
+here as provisional architecture pending OI-032 decision recording.
+
+### 15.2 Standards for AI / agentic SDLC — census and disposition
+
+There is no single "agentic SDLC standard". The best way is a composed
+stack: lifecycle process standard + AI risk/governance framework +
+agent-security taxonomy + supply-chain provenance + delivery metrics,
+each mapped to a mechanism that already exists here. FOSS-only rule
+(§9) applies: free frameworks are adopted; paid texts are cited/mapped
+only, never a dependency; commercial frameworks are listed and
+rejected on cost.
+
+| Standard / framework | Cost | What it governs | Disposition here |
+|---|---|---|---|
+| NIST AI RMF 1.0 (AI 100-1) + Generative AI Profile (AI 600-1) | Free | Govern/Map/Measure/Manage across AI lifecycle; 12 GenAI risks incl. confabulation, human-AI configuration, value chain | **Adopt as governance map.** Govern = owner/roster + this register; Map = capability definition §5 risk/approval fields; Measure = generated tests/evals/census in CI; Manage = adaptive loop §15.5, incident/retirement |
+| ISO/IEC 42001:2023 (AI management system) | Paid text/certification | Certifiable AIMS: policy, roles, risk + impact assessment, controls, continual improvement | **Map only, do not buy/certify now.** Structure mirrors NIST Govern/Manage; revisit only if a customer/regulatory requirement names it (OI-034) |
+| ISO/IEC 23894:2023 (AI risk guidance) | Paid text | AI risk identification/treatment guidance | **Map only.** Risk treatment realized as definition-declared approval tier + Policy Gate checks |
+| ISO/IEC 5338:2023 (AI system life cycle processes) | Paid text | AI lifecycle processes layered on 12207/15288 | **Map only.** Our lifecycle stages §15.4 align; no text dependency |
+| ISO/IEC/IEEE 12207 (software) + 15288 (system) life cycle processes | Paid text | Canonical SDLC process vocabulary | **Map only.** Stage names in SupraOps already cover plan/build/verify/deliver/release/operate/retire |
+| IEEE 7000-2021 (ethical concerns in system design) | Paid text | Values → traceable requirements → verification, continuous re-evaluation | **Map only.** Traceability realized as completeness checklist + definition-to-proof chain; values conflicts are sensitive approvals §15.6 |
+| OWASP Top 10 for LLM Applications + Top 10 for Agentic Applications (ASI01–ASI10) | Free | Prompt injection, excessive agency (excess functions/permissions/autonomy), tool misuse, identity abuse, memory poisoning, rogue agents, human-trust exploitation | **Adopt as threat taxonomy.** Controls §15.3: least agency, authorization outside the model, scoped identity, human approval for high-impact actions, kill switch, audit |
+| SLSA (Supply-chain Levels for Software Artifacts) + in-toto attestations | Free | Build/source provenance, verifiable metadata, automatic verification against policy | **Adopt as provenance model.** Every change/artifact carries generated evidence bundle; verification is automatic policy evaluation, not a click |
+| OpenSSF Scorecard / Security Baseline / S2C2F | Free | Automated repo/supply-chain security heuristics | **Adopt as census input.** Scorecard-style checks join SupraOps QA census; heuristics never replace planted-proof gates |
+| NIST SSDF (SP 800-218) | Free | Secure software development practices | **Adopt as practice checklist map** for SupraOps verify stage |
+| DORA metrics (deployment frequency, lead time, change failure rate, restore time) | Free (research) | Delivery performance measurement | **Adopt as outcome metrics** §15.7; approval wait time is a lead-time defect to drive to zero for low-risk |
+| SAFe (Scaled Agile Framework) | **Commercial — rejected on cost** | Scaled agile ceremonies/roles/certification | **Rejected:** paid training/certification/licensing, ceremony-heavy, adds manual gates — opposite of automatic verification. Learn only: portfolio-level flow visibility, already covered by census/dashboard |
+| Commercial AI-governance / SDLC platforms (paid tiers) | **Commercial — rejected on cost** (§9.5) | — | Rejected; FOSS policy/attestation tooling below covers the mechanism |
+
+FOSS mechanism candidates (evaluate in OI-033 spike, licence-verify
+before adoption): Open Policy Agent (OPA/Rego) for policy-as-code
+evaluation of evidence bundles; Sigstore (Cosign/Fulcio/Rekor) +
+in-toto/Witness for signed attestations and verification summary;
+existing in-repo Policy Gate remains the one gate — these are
+implementation options inside it, never a second gate.
+
+### 15.3 Best architecture — verification replaces approval
+
+Principle, from ADD and OWASP alike: **the agent proposes;
+deterministic mechanism verifies and authorizes; humans decide only
+what mechanism cannot prove.** Authorization lives outside the model.
+
+1. **Risk tier declared in the definition.** Every capability/change
+   class carries a tier in its one definition (standard §2.5/§3.8
+   execution kind + approval fields): `low` (documents, generated
+   output, reversible, no auth/data/money surface), `standard`
+   (deterministic code behind generated contracts), `sensitive`
+   (§15.6 list). Tier is data, generated-checked, never hand-claimed
+   in a PR body.
+2. **Evidence bundle generated, not written.** CI generates the proof:
+   exact-head checks green by name, generated census deltas,
+   drift/gen:check, planted-fault tests, definition validation,
+   licence census, provenance attestation (who/what built it, inputs,
+   base/head). Hand prose satisfying a gate is a defect (solution
+   §12.5 already states this).
+3. **Policy evaluates automatically.** Policy Gate check (ab) is
+   reworked: low/standard tier + complete evidence bundle = automatic
+   verification PASS, no human click, serial queue enrolls. This is
+   the value: proof in seconds, identical locally and in CI
+   (preflight), no approver availability in the path.
+4. **Manual approval only sensitive.** Sensitive tier requires a
+   different approver (author excluded, roster chain lead/co-lead1/
+   co-lead2, timeout escalates, never silent approval), attestation
+   fields gate-checked (what risk, what evidence reviewed, expiry).
+   Author-owner case skips to roster — the #9081 impossible case
+   cannot recur.
+5. **Head-move rule.** Approval/verification binds to evidence, not
+   clicks: unchanged domain tree carries verification forward;
+   sensitive tier re-verifies exact head. Approvals dismissed by
+   unrelated head movement — cycle waste — end.
+6. **Least agency for the agents themselves.** Scoped identity per
+   lane/task, tools limited to task, budgets/limits, kill switch,
+   full audit of proposals/tool calls/approvals (OWASP ASI02/03/10).
+   An agent never approves its own work at any tier; automatic
+   verification is mechanism, not self-approval.
+
+### 15.4 Autonomous SDLC — autonomy levels, earned by verification
+
+Yes, the lifecycle is autonomous — by level, per stage, earned only
+where verification is strong enough that human review stops finding
+what checks miss. Autonomy is never granted by enthusiasm; it is
+granted by planted-proof evidence and revoked by failure.
+
+| Level | Name | Who acts | Human role | Entry proof |
+|---|---|---|---|---|
+| A0 | Human-led, agent assist | Human | Does and approves | — |
+| A1 | Agent-drafted, human review | Agent drafts whole artifact | Reviews every output | Spec/definition quality |
+| A2 | Agent-executed, automatic verification | Agent executes; mechanism gates | Spot-checks, handles exceptions, sensitive approvals | Generated tests/census/drift catch planted faults in CI |
+| A3 | Autonomous within guardrails | Agent runs stage end-to-end inside policy/budget/rollback | Owns guardrails, reviews trends not changes | Sustained A2 metrics §15.7, incident-free window, rollback proven |
+| A4 | Self-adapting | System proposes changes to its own process/policy from evidence | Approves process/policy changes (always sensitive) | A3 + adaptive loop §15.5 proven; never self-approves its own authority change |
+
+Stages (SupraOps homes): plan → design/define → build/generate →
+verify → deliver/merge → release → operate → observe → retire.
+Each stage carries its own level per capability family; documents and
+generated surfaces are A2/A3 candidates first (tonight's blocked
+document PRs are the proof of waste), trading/payment/auth paths stay
+A1/A2 with sensitive approval regardless of metrics.
+
+### 15.5 Adaptive SDLC — feedback loops that change the system
+
+Adaptive means evidence changes the next cycle's context, evaluation,
+tooling, policy, routing, or authority — durably, in the mechanism,
+not in chat memory.
+
+1. **Fast loop (per change):** verification failure → named reason →
+   fix same-PR → planted test added so the class cannot recur
+   silently. Reviewer/agent corrections become generated checks,
+   linters, or definition fields, not repeated comments.
+2. **Medium loop (per census):** generated censuses (manual surfaces,
+   definitions, reopened closures, approval wait, DORA metrics)
+   trend to zero/target; regression stops the line and reopens the
+   owning item automatically.
+3. **Slow loop (per period):** standards re-evaluation (NIST/OWASP/
+   SLSA revisions), autonomy level promotion/demotion per stage from
+   metrics, technology re-selection per §9.4, open-items review.
+   Process/policy changes are sensitive-tier: human-approved, then
+   mechanism-enforced.
+4. **Incident loop:** escaped defect → root cause → new planted proof
+   + tier/level demotion for the affected family until re-earned.
+   Adaptation that only adds manual steps is a defect; adaptation
+   must move work from human clicks to mechanism proof.
+
+### 15.6 Sensitive — manual approval retained, exhaustive list
+
+Different approver, author excluded, roster chain, attestation
+gate-checked, exact-head: security definition/invariants; auth/
+permission widening; human-approval trading/payment paths; credentials/
+secrets handling; live-order/money movement; data migration or
+deletion; irreversible actions; gate/ruleset/policy changes
+(including this mechanism itself); genuine design/values decisions
+mechanism cannot prove (IEEE 7000 traceability). Everything else with
+a complete evidence bundle verifies automatically. Adding to this list
+is itself a sensitive change.
+
+### 15.7 Metrics — value proven, not asserted
+
+Generated, in census: approval wait time by tier (target zero low/
+standard); % changes auto-verified; escaped-defect rate by autonomy
+level; planted-fault catch rate; reopened-closure count stays zero;
+DORA four metrics; manual-surface/manual-test counts falling;
+licence census commercial count zero. Autonomy promotion requires
+these numbers; demotion is automatic on breach.
+
+### 15.8 Implementation sequence (no new process)
+
+Owner CTO (mechanism), CISO security invariants/proof. One slice
+inside existing Policy Gate/SupraOps, file boundaries:
+`reviewOwners.ts` registry (tier field), generator, check (ab)
+rework, generated planted tests, roles/SupraOps/solution doc pointers
+same PR. Planted proof: sensitive blocked without different approver;
+documents/low-risk not blocked; roster timeout escalates; author
+never approves; head-move carry-forward; evidence bundle incomplete
+fails named. Rides the #9007 successor subject to confirmation
+(OI-032); code after pr-closure correction per OI-006 sequencing
+unless Venus reorders. No parallel gate, no SAFe/commercial adoption.
+
+
 ## Decisions owed by Venus
 
-Open items OI-001–OI-031 in `docs/plans/suprakit/open-items.md` — the consolidated register
-(question, options, provisional recommendation, evidence needed, owner,
-status). OI-006 decided 2026-12-29 (Venus): ship documents now, code
-after pr-closure correction; remaining items are discussed one by one
-and closed only in the register plus owning document.
+Open items: see register `docs/plans/suprakit/open-items.md` (solution document).
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
-| 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
-| 1.5.0 | 2026-12-29 | Venus direction: success criteria defined (suprakit.md §9) — dependency on existing development work (no waiting, continue, conform on touch, incremental adoption, PR-zero priority), what SupraKit brings to the table with value measures, co-evolution of SupraKit and platform by stages, census metrics (definitions/generated/manual counts), adoption gates and retirement, measurable success and failure criteria; SupraGate name/owner/home open item OI-031 (Policy Gate + gateway are the verified mechanisms on main); SupraRef OI-007 updated — CLO-arsi landing `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules, no duplicate home; census lesson — census includes in-flight/local/branch work and named integrator before any creation proposal. Note: v1.4.0 was already consumed by the technology-listing reference (#9083/PR #9084 separate), so this additive change is v1.5.0. |
-| 1.4.0 | 2026-12-29 | Venus direction: technology-listing.pdf kept on GitHub in one tech-stack home (#9083, sub-issue #7365), merged listing version 1.0.0 with commercial rejected on cost; SupraKit references it for building/consuming/maintaining/commercializing — pointer only, no second list. |
-| 1.3.0 | 2026-12-29 | Venus direction: interface-count analysis (five families vs three families + cross-cutting conformance, commercial SDK lessons without buying, OI-026); multi-language external SDK FOSS evaluation (Kiota/OpenAPI Generator/hey-api hybrid provisional, TypeSpec/Smithy/protobuf/Thrift rejected as second definition/transport, OI-027); ADD.md + ADD-guidelines + guidelines census with traceability (standard §9.6, unmapped 0, duplicates/conflicts named, OI-028–OI-030); implementation not just document — slices with proof gates and first implementable slice (plan §2.7/§6). |
-| 1.2.0 | 2026-12-29 | Venus direction: all decisions asked in chat are open items in the document, not decided in chat — consolidated Open Items register `docs/plans/suprakit/open-items.md` OI-001–OI-030 with ID/question/options/provisional recommendation/evidence needed/owner/status open, discussed one by one; creator-interface deep options analysis (open-items §4: builder DSL vs plain typed object vs scaffolding-first vs hybrid, how others built it, leverage existing FOSS, agentic-first, spike criteria, no decision recorded); decisions sections in every document now point to the register. |
-| 1.1.0 | 2026-12-29 | Venus direction: free/open-source technologies only — commercial options listed and rejected on cost, no commercial dependency; best-in-class selection goal (latest/greatest, fastest performance, secure, easy to use) with evaluated-alternatives scoring and evidence owed where not spiked; agentic-first goal for SupraKit and every capability — build both agentic and deterministic capabilities, agents consume MCPs through the built-in MCP client, deterministic core built now without losing the agentic-first goal. |
-| 1.0.0 | 2026-12-29 | First professional version. Section-by-section document set incorporating every 2026-12-29 evening discussion item (completeness checklist), statement-level census + traceability matrix (standard §9), version table and changelog in every document, SupraRef census result recorded. Supersedes drafts v1/v2/v2.1 for review. |
-| 0.2.1 | 2026-12-29 | Draft v2.1: foundation position, hub-agnostic, technology-independent core/bindings/TCK. |
-| 0.2.0 | 2026-12-29 | Draft v2: value/artifact/author journey, five interfaces, world-class SDK, generators, CopilotKit, pattern basis. |
-| 0.1.0 | 2026-12-26 | Draft v1 under #8883: scope only; found undefined by Venus. |
+| 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): solution document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 
-Evolution rule: every future change increments SemVer, adds a changelog row in the same change, and updates the completeness checklist mapping. Chat discussion is not documentation — agreed content lands here first.
+Full package changelog history: see `docs/plans/suprakit/README.md` (solution document pointer).
+
+Evolution rule: see `docs/plans/suprakit/README.md` (solution document).

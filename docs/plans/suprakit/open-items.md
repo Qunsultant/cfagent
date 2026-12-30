@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.1 |
 | Date | 2026-12-29 |
-| Status | v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/open-items.md` |
 | Versioning | Semantic Versioning (SemVer): MAJOR breaking, MINOR additive, PATCH correction |
@@ -49,7 +49,7 @@ decisions, in the same change that raises them.
    `evidence-owed` (spike/census running or owed), `decided` (recorded
    with rationale), `superseded` (replaced by another item, named).
    At v1.2.0 every item below was `open`; at v1.6.0 OI-006 is
-   `decided` (2026-12-29, Venus) and the remaining items are `open`.
+   `decided` (2026-12-29, Venus) and the remaining items are `open` (OI-032–OI-034 added v1.7.0).
 
 ### 1.3 How discussion proceeds
 
@@ -93,6 +93,9 @@ Blocking relationships are named per item so sequence is explicit.
 | OI-029 | Config cascade and tenant override | Venus | open | Operator journey |
 | OI-030 | ADD owner decisions, pending homes, guidelines duplicate | Venus | open | Consolidation |
 | OI-031 | SupraGate name/owner/home vs Policy Gate + gateway | Venus | open | Naming; no build under name until ruled |
+| OI-032 | Agentic SDLC automatic verification replacing owner-review clicks | Venus | open | Policy Gate check (ab) rework; document PR flow |
+| OI-033 | FOSS policy/attestation tooling inside Policy Gate (OPA/Sigstore/in-toto) | CTO-mbshr | open | OI-032 implementation |
+| OI-034 | Paid standards disposition (ISO/IEEE map-only vs buy/certify; SAFe rejected) | Venus | open | Standards conformance claims |
 
 ## 3. Open items in detail
 
@@ -619,6 +622,56 @@ ruling. Owner Venus. Blocks naming only; Policy Gate/gateway work
 continues. Status open.
 
 
+### OI-032 Agentic SDLC — automatic verification, manual approval only sensitive
+
+Question: adopt solution §15 as the agentic SDLC architecture —
+risk tier in definition, generated evidence bundle, Policy Gate
+check (ab) reworked to automatic verification for low/standard tier,
+manual different-approver roster approval only for the §15.6
+sensitive list, autonomy levels A0–A4 earned by verification,
+adaptive feedback loops §15.5? Venus direction 2026-12-29 already
+given: automatic verification process adds value, manual only where
+needed, no wasting cycles. CISO proposal incorporated (CISO
+introduced check (ab) in #9007; CTO owns mechanism, CISO security
+invariants; click gate = cost without proof). Options: (a) adopt §15,
+CTO builds one slice inside existing Policy Gate, planted proof
+§15.8; (b) keep owner-review clicks and add roster timeout only —
+rejected provisional: retains cycle waste Venus named; (c) remove
+approval entirely incl. sensitive — rejected provisional: violates
+different-approver sensitive rule and OWASP excessive-agency control.
+Provisional: (a). Evidence: planted cases §15.8 in CI, approval-wait
+metric before/after, document PRs auto-verify. Owner Venus decision,
+CTO builds, CISO invariants. Blocks check (ab) rework. Status open
+(decision recording pending; direction given 2026-12-29).
+
+### OI-033 FOSS policy/attestation tooling inside the one Policy Gate
+
+Question: implement evidence-bundle evaluation with existing in-repo
+gate code only, or adopt FOSS Open Policy Agent (Rego policy-as-code)
+and/or Sigstore + in-toto/Witness signed attestations inside Policy
+Gate — never a second gate? Options: (a) in-repo TypeScript policy
+evaluation + generated bundle, no new dependency; (b) OPA for policy,
+in-repo attestation; (c) OPA + Sigstore/in-toto full provenance
+(SLSA-aligned). Provisional: (a) first slice, (c) when external
+consumers must verify provenance; licence-verify every candidate,
+commercial policy platforms rejected on cost (§9.5). Evidence: spike
+on §15.8 planted cases, determinism local=CI, performance. Owner
+CTO-mbshr. Blocks OI-032 implementation detail only. Status open.
+
+### OI-034 Paid standards disposition — map only, SAFe/commercial rejected
+
+Question: confirm standards disposition solution §15.2 — NIST AI RMF/
+GenAI Profile, OWASP LLM/Agentic, SLSA/OpenSSF, SSDF, DORA adopted
+(free); ISO/IEC 42001/23894/5338/12207/15288 and IEEE 7000 mapped/
+cited only, texts not bought, no certification, until a customer or
+regulatory requirement names one; SAFe and commercial AI-governance
+platforms listed and rejected on cost? Options: (a) confirm map-only;
+(b) buy ISO texts for clause-level mapping; (c) pursue ISO/IEC 42001
+certification. Provisional: (a) — FOSS-only rule, no conformance claim
+beyond mechanism proof. Evidence: any named external requirement.
+Owner Venus. Blocks conformance claims only. Status open.
+
+
 ## 5. Adding new open items
 
 Any question arising in discussion or documentation is added here with
@@ -631,20 +684,16 @@ the item row remains for traceability, status `decided`.
 ## Decisions owed by Venus
 
 OI-006 is decided (2026-12-29, Venus): ship documents now, code after
-pr-closure correction. Remaining items OI-001–OI-005 and OI-007–OI-031
+pr-closure correction. Remaining items OI-001–OI-005 and OI-007–OI-034
 are open and waiting discussion one by one. This register is the list.
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
-| 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
-| 1.5.0 | 2026-12-29 | Venus direction: success criteria defined (suprakit.md §9) — dependency on existing development work (no waiting, continue, conform on touch, incremental adoption, PR-zero priority), what SupraKit brings to the table with value measures, co-evolution of SupraKit and platform by stages, census metrics (definitions/generated/manual counts), adoption gates and retirement, measurable success and failure criteria; SupraGate name/owner/home open item OI-031 (Policy Gate + gateway are the verified mechanisms on main); SupraRef OI-007 updated — CLO-arsi landing `docs/supra/supraref.md` after #9053 merges, OrgHub/CEO owns, CLO integrates CTO documentation rules, no duplicate home; census lesson — census includes in-flight/local/branch work and named integrator before any creation proposal. Note: v1.4.0 was already consumed by the technology-listing reference (#9083/PR #9084 separate), so this additive change is v1.5.0. |
-| 1.4.0 | 2026-12-29 | Venus direction: technology-listing.pdf kept on GitHub in one tech-stack home (#9083, sub-issue #7365), merged listing version 1.0.0 with commercial rejected on cost; SupraKit references it for building/consuming/maintaining/commercializing — pointer only, no second list. |
-| 1.3.0 | 2026-12-29 | Venus direction: interface-count analysis (five families vs three families + cross-cutting conformance, commercial SDK lessons without buying, OI-026); multi-language external SDK FOSS evaluation (Kiota/OpenAPI Generator/hey-api hybrid provisional, TypeSpec/Smithy/protobuf/Thrift rejected as second definition/transport, OI-027); ADD.md + ADD-guidelines + guidelines census with traceability (standard §9.6, unmapped 0, duplicates/conflicts named, OI-028–OI-030); implementation not just document — slices with proof gates and first implementable slice (plan §2.7/§6). |
-| 1.2.0 | 2026-12-29 | Created: consolidated Open Items register OI-001–OI-030 (every decision asked in chat plus every evaluate/owed/undecided item in the package), rules — no decision in chat, provisional ≠ decided, evidence before selection, agentic-first test, leverage what works; OI-002 creator-interface deep options analysis §4 (builder DSL precedents CDK/Pulumi/SST/tRPC/Hono/Drizzle/Prisma/GraphQL/NestJS/Zod; plain typed object Vite/Next/package.json/Terraform/Kubernetes/Backstage/OpenAPI; scaffolding create-next-app/Yeoman/Plop/Hygen/Backstage/Nx/Turborepo; hybrid; comparison; spike criteria; no decision recorded). |
-| 1.1.0 | 2026-12-29 | Package v1.1.0: FOSS only, commercial rejected on cost, best-in-class, agentic-first (see README changelog). |
-| 1.0.0 | 2026-12-29 | Package v1.0.0 first professional version (see README changelog). |
+| 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): open-items register version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
+
+Full package changelog history: see `docs/plans/suprakit/README.md` (open-items register pointer).
 
 Evolution rule: every future change increments SemVer, adds a changelog
 row in the same change, and updates the completeness checklist mapping.
