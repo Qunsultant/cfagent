@@ -20,7 +20,7 @@ The one record of what this platform is built on, organized by architectural tie
 | Version | 1.0.0 |
 | Date | 2026-12-29 |
 | Owner | CTO-mbshr |
-| Source artifact | [`technology-listing.pdf`](technology-listing.pdf) — owner upload, preserved byte-identical in this folder |
+| Source artifact | `technology-listing.pdf` — owner upload 2026-12-29, sha256 `54b1bc4f4eb056660c160bdbcffe60eca1227d209c8b3b20cedd7a15ca234154`; full contents merged below. Binary PDF itself pending upload: GitHub connector snapshot push is UTF-8 only and rejected the PDF, direct git push has no credentials in this environment — add the byte-identical PDF beside this document via web UI to close #9083 acceptance |
 | Home | This document, the one technology listing; no duplicate listing |
 | Issue | #9083, sub-issue of #7365; SupraKit related #8883 |
 | Versioning | Semantic Versioning; every change increments version and adds a changelog row below |
@@ -164,7 +164,7 @@ are reference models only, never adopted as paid foundations.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0.0 | 2026-12-29 | Owner-uploaded technology-listing.pdf (3 pages, 11 sections) preserved in this folder and merged additively into this one home (#9083); commercial options listed rejected on cost; SupraKit reference §1.3. |
+| 1.0.0 | 2026-12-29 | Owner-uploaded technology-listing.pdf (3 pages, 11 sections, sha256 recorded above) merged additively into this one home (#9083); commercial options listed rejected on cost; SupraKit reference §1.3. |
 
 ## Portability (ADR — to be filed)
 
