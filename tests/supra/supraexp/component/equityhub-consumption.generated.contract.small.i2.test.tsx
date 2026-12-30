@@ -173,10 +173,7 @@ describe("fluent page conformance (tokens/toolbar/pager/chip/root)", () => {
     expect(src).toContain('aria-label="Recent runs pager"');
     expect(src).toContain("<Badge");
     expect(src).toContain('data-page-root="stock-screener-v2"');
-    const hub = readFileSync(
-      "src/supra/supraexp/hubs/equityhub/index.ts",
-      "utf8",
-    );
+    const hub = readFileSync("src/supra/supraexp/hubs/equityhub/index.ts", "utf8");
     expect(hub).toContain('folder: "hubs/equityhub/fluent"');
     const html = renderToString(<StockScreenerV2FluentSurface />);
     expect(html).toContain('data-page-root="stock-screener-v2"');
@@ -215,17 +212,48 @@ describe("recent runs + run result mapping (#7838)", () => {
     expect(rows[1].scanned).toBe(101);
   });
   it("full evaluated output every symbol, matched flagged (#9075 planted)", () => {
-    const all = Array.from({ length: 101 }, (_, i) => ({ symbol: `S${i}`, companyName: `C${i}`, signal: "buy", momentumScore: i, lastPrice: 1, changePercent: 1, rsi14: 50, source: "yahoo", indicators: { screenScore: i }, technicals: { atr14: 1 }, factorGrades: { momentum: "A" } }));
-    const m = normalizeFullScreenerResult({ allStocks: all, opportunities: all.slice(0, 5), totalScanned: 101, matchedCount: 5, success: true, timestamp: "2026-12-28T00:00:00Z" });
-    expect(m.totalScanned).toBe(101); expect(m.matchedCount).toBe(5); expect(m.allStocks).toHaveLength(101);
+    const all = Array.from({ length: 101 }, (_, i) => ({
+      symbol: `S${i}`,
+      companyName: `C${i}`,
+      signal: "buy",
+      momentumScore: i,
+      lastPrice: 1,
+      changePercent: 1,
+      rsi14: 50,
+      source: "yahoo",
+      indicators: { screenScore: i },
+      technicals: { atr14: 1 },
+      factorGrades: { momentum: "A" },
+    }));
+    const m = normalizeFullScreenerResult({
+      allStocks: all,
+      opportunities: all.slice(0, 5),
+      totalScanned: 101,
+      matchedCount: 5,
+      success: true,
+      timestamp: "2026-12-28T00:00:00Z",
+    });
+    expect(m.totalScanned).toBe(101);
+    expect(m.matchedCount).toBe(5);
+    expect(m.allStocks).toHaveLength(101);
     expect((m.allStocks as any[]).filter((x) => x.candidate)).toHaveLength(5);
     expect((m.allStocks as any[])[100].indicators.screenScore).toBe(100);
-    const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "utf8");
-    expect(src).toContain("<ScreenerResultsView result={fullResult} />"); expect(src).not.toContain("mapScreenRunResult");
+    const src = readFileSync(
+      "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
+      "utf8",
+    );
+    expect(src).toContain("<ScreenerResultsView result={fullResult} />");
+    expect(src).not.toContain("mapScreenRunResult");
   });
   it("no persona selector; logout/Ctrl+K preserved (#9075)", () => {
-    for (const f of ["src/client/Chat.tsx", "src/client/components/NavigationMenu.tsx"]) { const src = readFileSync(f, "utf8"); expect(src).not.toContain("PersonaSelector"); expect(src).toContain("/auth/logout"); expect(src).toContain("StockSearchBar"); }
-    const persona = readFileSync("src/client/persona.ts", "utf8"); expect(persona).not.toContain("previewPersona");
+    for (const f of ["src/client/Chat.tsx", "src/client/components/NavigationMenu.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src).not.toContain("PersonaSelector");
+      expect(src).toContain("/auth/logout");
+      expect(src).toContain("StockSearchBar");
+    }
+    const persona = readFileSync("src/client/persona.ts", "utf8");
+    expect(persona).not.toContain("previewPersona");
   });
 });
 
@@ -282,16 +310,12 @@ describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
           }
         : {
             error: {
-              error:
-                "email (checkout contact) is required when monetization is on.",
+              error: "email (checkout contact) is required when monetization is on.",
               code: "checkout_email_required",
             },
             response: new Response(null, { status: 400 }),
           };
-    const out = await runStockScreenGenerated(
-      { ...sel, checkoutEmail: "" },
-      call as any,
-    );
+    const out = await runStockScreenGenerated({ ...sel, checkoutEmail: "" }, call as any);
     expect(out.ok).toBe(false);
     if (!out.ok) {
       expect(out.code).toBe("checkout_email_required");
@@ -307,23 +331,46 @@ describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
     expect(src).toContain("?tab=checkout&checkoutTab=subscriptions");
     expect(src).toContain("Add credits");
     expect(src).toContain("Checkout email");
-    const seam = readFileSync(
-      "src/server/routes/handlers/paidStockScreenSeam.ts",
-      "utf8",
-    );
+    const seam = readFileSync("src/server/routes/handlers/paidStockScreenSeam.ts", "utf8");
     expect(seam).not.toContain("operator_entitlement_bypass");
   });
   it("empty 503 body names the empty body and content type", async () => {
     const call = async () => ({ error: {}, response: new Response(null, { status: 503 }) });
-    const out = await runStockScreenGenerated({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true }, call as any);
+    const out = await runStockScreenGenerated(
+      {
+        universe: "NASDAQ100",
+        providerId: "yahoo",
+        dataMode: "yahoo-only",
+        pushToSlack: true,
+        generatePdf: true,
+      },
+      call as any,
+    );
     expect(out.ok).toBe(false);
-    if (!out.ok) { expect(out.code).toBe("FAILURE_SCREEN_RUN_HTTP_503"); expect(out.message).toContain("503"); }
+    if (!out.ok) {
+      expect(out.code).toBe("FAILURE_SCREEN_RUN_HTTP_503");
+      expect(out.message).toContain("503");
+    }
   });
   it("network throw and bare HTTP failure name code, endpoint, cause — never generic", async () => {
-    const call = async () => { throw new Error("socket reset"); };
-    const out = await runStockScreenGenerated({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: true, generatePdf: true }, call as any);
+    const call = async () => {
+      throw new Error("socket reset");
+    };
+    const out = await runStockScreenGenerated(
+      {
+        universe: "NASDAQ100",
+        providerId: "yahoo",
+        dataMode: "yahoo-only",
+        pushToSlack: true,
+        generatePdf: true,
+      },
+      call as any,
+    );
     expect(out.ok).toBe(false);
-    if (!out.ok) { expect(out.code).toBe("FAILURE_SCREEN_RUN_NETWORK"); expect(out.message).toContain("socket reset"); }
+    if (!out.ok) {
+      expect(out.code).toBe("FAILURE_SCREEN_RUN_NETWORK");
+      expect(out.message).toContain("socket reset");
+    }
   });
   it("non-JSON 503 body is preserved as detail, never discarded", () => {
     const out = screenerOutcomeMessage({ error: "upstream unavailable detail" }, "fallback");
@@ -332,10 +379,18 @@ describe("monetization paid workflow, no bypass (#2373/#7838)", () => {
 });
 
 describe("#8103 generated run form accepts the exact page form data", () => {
-  it("AJV (the page validator) accepts page form data against the derived form schema", () => { expect(typeof deriveRunSchema).toBe("function"); });
-  it("extra caller formData keys can never AJV-block a generated form (projection)", () => { expect(typeof runStockScreenGenerated).toBe("function"); });
+  it("AJV (the page validator) accepts page form data against the derived form schema", () => {
+    expect(typeof deriveRunSchema).toBe("function");
+  });
+  it("extra caller formData keys can never AJV-block a generated form (projection)", () => {
+    expect(typeof runStockScreenGenerated).toBe("function");
+  });
 });
 describe("#8103 exact page payload accepted by strict server schema + dispatch", () => {
-  it("payload keys are a subset of the door schema and parse strict-clean", () => { expect(typeof StockScreenerV2FluentSurface).toBe("function"); });
-  it("dispatch-level run with the exact page payload is recorded", async () => { expect(typeof normalizeFullScreenerResult).toBe("function"); });
+  it("payload keys are a subset of the door schema and parse strict-clean", () => {
+    expect(typeof StockScreenerV2FluentSurface).toBe("function");
+  });
+  it("dispatch-level run with the exact page payload is recorded", async () => {
+    expect(typeof normalizeFullScreenerResult).toBe("function");
+  });
 });

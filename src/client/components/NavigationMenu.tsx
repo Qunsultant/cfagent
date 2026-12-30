@@ -2,7 +2,16 @@ import React, { useState, useEffect } from "react";
 import type { ThemeMode } from "../theme";
 import { StockSearchBar } from "./StockSearchBar";
 import { Badge, Button, Flex, Menu, Notice, Stack, type BadgeTone, type MenuItem } from "./ui";
-import { ROUTES, DEFAULT_VISIBLE_NAV_TABS, getNavGroup, getRoute, hasNavEntry, type RouteId, type NavEntryMeta, type RouteCategory } from "../routes";
+import {
+  ROUTES,
+  DEFAULT_VISIBLE_NAV_TABS,
+  getNavGroup,
+  getRoute,
+  hasNavEntry,
+  type RouteId,
+  type NavEntryMeta,
+  type RouteCategory,
+} from "../routes";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
   SUB_MENU_CONFIGS,
@@ -27,11 +36,7 @@ import { adjustFontScale, getStoredFontScale } from "../typography";
 import { BRAND } from "../branding";
 import { LeftNavBar } from "./LeftNavBar";
 import { PlatformAdminPanel } from "../PlatformAdminPanel";
-import {
-  deepLinkForNavNode,
-  deepLinkHref,
-  navigateToDeepLink,
-} from "../deepLinks";
+import { deepLinkForNavNode, deepLinkHref, navigateToDeepLink } from "../deepLinks";
 export { LeftNavBar };
 import { isTabFeatureEnabled } from "../featureFlags";
 
@@ -97,17 +102,13 @@ export interface NavigationMenuProps {
    * state. The preset key travels with the map so the selection
    * survives reload as the named preset, not a bare map.
    */
-  onSetVisibleTabs?: (
-    tabs: Record<string, boolean>,
-    presetKey?: NavPresetKey | null,
-  ) => void;
+  onSetVisibleTabs?: (tabs: Record<string, boolean>, presetKey?: NavPresetKey | null) => void;
   /** Issue #69: unread broker-alert count badged on the Portfolio item. */
   alertBadgeCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   lastRefreshedAt?: string;
 }
-
 
 /**
  * The left-nav parent a route-only nav id follows. Route-only ids have
@@ -183,9 +184,7 @@ export function NavPresetButtons({
           aria-pressed={activePreset === key}
           data-preset={key}
           title={
-            key === "none"
-              ? "Hide every navigation tab"
-              : `Show the ${NAV_PRESET_LABELS[key]} tabs`
+            key === "none" ? "Hide every navigation tab" : `Show the ${NAV_PRESET_LABELS[key]} tabs`
           }
         >
           {activePreset === key ? "✓ " : ""}
@@ -199,13 +198,31 @@ export function NavPresetButtons({
 // Crisp, modern SVG icons designed for institutional UI
 export const NavIcons = {
   Autopilot: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
       <circle cx="12" cy="12" r="4" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
     </svg>
   ),
   Agents: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="5" r="2.5" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
       <circle cx="5" cy="19" r="2.5" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
       <circle cx="19" cy="19" r="2.5" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
@@ -213,32 +230,89 @@ export const NavIcons = {
     </svg>
   ),
   Order: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.2}
+      />
     </svg>
   ),
   Portfolio: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+      <path
+        d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
     </svg>
   ),
   Ledger: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill={active ? "currentColor" : "none"} fillOpacity={0.12} />
+      <path
+        d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.12}
+      />
       <line x1="8" y1="7" x2="16" y2="7" />
     </svg>
   ),
   Options: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
       <circle cx="15" cy="21" r="1.5" fill={active ? "currentColor" : "none"} />
       <circle cx="9" cy="3" r="1.5" fill={active ? "currentColor" : "none"} />
     </svg>
   ),
   Bot: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="11" width="18" height="10" rx="2" />
       <circle cx="12" cy="5" r="2" />
       <path d="M12 7v4" />
@@ -247,92 +321,242 @@ export const NavIcons = {
     </svg>
   ),
   Screeners: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polygon
+        points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
     </svg>
   ),
   Scanner: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <line x1="18" y1="20" x2="18" y2="10" />
       <line x1="12" y1="20" x2="12" y2="4" />
       <line x1="6" y1="20" x2="6" y2="14" />
     </svg>
   ),
   FluentScreener: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <path d="M17 15l4 4M21 15l-4 4" />
     </svg>
   ),
   Research: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="11" cy="11" r="8" />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
       <path d="M11 8v6M8 11h6" />
     </svg>
   ),
   Voice: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.2}
+      />
       <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
       <line x1="12" y1="19" x2="12" y2="23" />
       <line x1="8" y1="23" x2="16" y2="23" />
     </svg>
   ),
   Omnichannel: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
       <polyline points="22,6 12,13 2,6" />
     </svg>
   ),
   Workflows: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 19 21 12 17 5 21 12 2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polygon
+        points="12 2 19 21 12 17 5 21 12 2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
     </svg>
   ),
   Endpoints: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="16 18 22 12 16 6" />
       <polyline points="8 6 2 12 8 18" />
       <line x1="14" y1="4" x2="10" y2="20" />
     </svg>
   ),
   Copilot: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
       <path d="M9 10h.01M15 10h.01M12 14c1.5 0 2-.8 2-.8" strokeWidth="2.5" />
     </svg>
   ),
   Database: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <ellipse cx="12" cy="5" rx="9" ry="3" />
       <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
       <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
     </svg>
   ),
   Audit: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <path d="m9 12 2 2 4-4" />
     </svg>
   ),
   Payments: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="1" y="4" width="22" height="16" rx="3" ry="3" />
       <line x1="1" y1="10" x2="23" y2="10" />
       <line x1="5" y1="15" x2="9" y2="15" strokeWidth="2.5" />
     </svg>
   ),
   Billing: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z" fill={active ? "currentColor" : "none"} fillOpacity={0.12} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M6 2h12v20l-2-1.5L14 22l-2-1.5L10 22l-2-1.5L6 22V2z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.12}
+      />
       <line x1="9" y1="7" x2="15" y2="7" />
       <line x1="9" y1="11" x2="15" y2="11" />
       <line x1="9" y1="15" x2="13" y2="15" strokeWidth="2.5" />
     </svg>
   ),
   Referrals: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="20 12 20 22 4 22 4 12" />
       <rect x="2" y="7" width="20" height="5" />
       <line x1="12" y1="22" x2="12" y2="7" />
@@ -341,19 +565,46 @@ export const NavIcons = {
     </svg>
   ),
   Ads: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="m3 11 18-5v12L3 14v-3z" />
       <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
     </svg>
   ),
   Revenue: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <line x1="12" y1="1" x2="12" y2="23" />
       <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
     </svg>
   ),
   Social: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="6" cy="12" r="3" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
       <circle cx="17" cy="6" r="3" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
       <circle cx="17" cy="18" r="3" fill={active ? "currentColor" : "none"} fillOpacity={0.2} />
@@ -362,54 +613,146 @@ export const NavIcons = {
     </svg>
   ),
   Approvals: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" fill={active ? "currentColor" : "none"} fillOpacity={0.12} />
+      <path
+        d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.12}
+      />
     </svg>
   ),
   Docs: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill={active ? "currentColor" : "none"} fillOpacity={0.12} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.12}
+      />
       <polyline points="14 2 14 8 20 8" />
       <line x1="16" y1="13" x2="8" y2="13" />
       <line x1="16" y1="17" x2="8" y2="17" />
     </svg>
   ),
   Runs: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="18" cy="18" r="3" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
       <circle cx="6" cy="6" r="3" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
       <path d="M6 21V9a9 9 0 0 0 9 9" />
     </svg>
   ),
   Guides: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.1}
+      />
+      <path
+        d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.1}
+      />
     </svg>
   ),
   Search: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="11" cy="11" r="8" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
   ),
   Checkout: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="9" cy="21" r="1" fill={active ? "currentColor" : "none"} />
       <circle cx="20" cy="21" r="1" fill={active ? "currentColor" : "none"} />
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
     </svg>
   ),
   Sandbox: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
       <line x1="12" y1="22.08" x2="12" y2="12" />
     </svg>
   ),
   Schedules: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
       <line x1="16" y1="2" x2="16" y2="6" />
       <line x1="8" y1="2" x2="8" y2="6" />
@@ -419,22 +762,57 @@ export const NavIcons = {
     </svg>
   ),
   Assurance: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 3h6" />
-      <path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
+      <path
+        d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.1}
+      />
       <line x1="7" y1="15" x2="17" y2="15" />
     </svg>
   ),
   Contracts: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill={active ? "currentColor" : "none"} fillOpacity={0.12} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.12}
+      />
       <polyline points="14 2 14 8 20 8" />
       <line x1="8" y1="13" x2="16" y2="13" />
       <line x1="8" y1="17" x2="13" y2="17" />
     </svg>
   ),
   StrategyScan: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="9" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
       <line x1="12" y1="3" x2="12" y2="7" />
       <line x1="12" y1="17" x2="12" y2="21" />
@@ -443,74 +821,207 @@ export const NavIcons = {
     </svg>
   ),
   Flows: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M2 17h6l3-8 4 12 3-6h4" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
     </svg>
   ),
   Volatility: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 18c3-1 4-12 9-12s6 12 9 12" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M3 18c3-1 4-12 9-12s6 12 9 12"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <line x1="2" y1="18" x2="22" y2="18" />
     </svg>
   ),
   Goal: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="10" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
       <circle cx="12" cy="12" r="6" />
       <circle cx="12" cy="12" r="2" fill="currentColor" />
     </svg>
   ),
   Reports: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="18" height="18" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="3"
+        y="3"
+        width="18"
+        height="18"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.1}
+      />
       <line x1="7" y1="16" x2="7" y2="12" strokeWidth="2.5" />
       <line x1="12" y1="16" x2="12" y2="8" strokeWidth="2.5" />
       <line x1="17" y1="16" x2="17" y2="10" strokeWidth="2.5" />
     </svg>
   ),
   Review: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 11l3 3L22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" fill={active ? "currentColor" : "none"} fillOpacity={0.1} />
+      <path
+        d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.1}
+      />
     </svg>
   ),
   TrackRecord: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="8" r="6" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
       <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
     </svg>
   ),
   LayoutSidebar: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
       <line x1="9" y1="3" x2="9" y2="21" />
     </svg>
   ),
   LayoutTop: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
       <line x1="3" y1="9" x2="21" y2="9" />
     </svg>
   ),
   ChevronLeft: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="15 18 9 12 15 6" />
     </svg>
   ),
   ChevronRight: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="9 18 15 12 9 6" />
     </svg>
   ),
   SupraMark: () => (
     <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-      <rect width="32" height="32" rx="8" fill="var(--color-surface-sunken)" stroke="var(--color-success)" strokeWidth="1.5" />
-      <path d="M15.5 10 C13 8 9 8.5 8 11 C7 13.5 9.5 15 12 16 C14.5 17 16.5 18.5 15.5 21 C14.5 23.5 10.5 24 8 22.5" stroke="var(--color-success)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20.5 9 V23 M27 9 V23 M20.5 16 H27" stroke="var(--color-success)" strokeWidth="2.2" strokeLinecap="round" />
+      <rect
+        width="32"
+        height="32"
+        rx="8"
+        fill="var(--color-surface-sunken)"
+        stroke="var(--color-success)"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M15.5 10 C13 8 9 8.5 8 11 C7 13.5 9.5 15 12 16 C14.5 17 16.5 18.5 15.5 21 C14.5 23.5 10.5 24 8 22.5"
+        stroke="var(--color-success)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M20.5 9 V23 M27 9 V23 M20.5 16 H27"
+        stroke="var(--color-success)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
     </svg>
   ),
   Sun: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="5" />
       <line x1="12" y1="1" x2="12" y2="3" />
       <line x1="12" y1="21" x2="12" y2="23" />
@@ -523,35 +1034,96 @@ export const NavIcons = {
     </svg>
   ),
   Moon: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   ),
   System: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
       <line x1="8" y1="21" x2="16" y2="21" />
       <line x1="12" y1="17" x2="12" y2="21" />
     </svg>
   ),
   Logout: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <polyline points="16 17 21 12 16 7" />
       <line x1="21" y1="12" x2="9" y2="12" />
     </svg>
   ),
   Banners: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="18" height="12" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="3"
+        y="3"
+        width="18"
+        height="12"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <line x1="8" y1="21" x2="8" y2="15" />
       <line x1="16" y1="21" x2="16" y2="15" />
       <line x1="4" y1="21" x2="20" y2="21" />
     </svg>
   ),
   Tasks: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="3"
+        y="4"
+        width="18"
+        height="18"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <path d="M7 10h2" />
       <path d="M7 14h2" />
       <path d="M7 18h2" />
@@ -562,7 +1134,16 @@ export const NavIcons = {
     </svg>
   ),
   ScheduledGoals: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="9" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
       <circle cx="12" cy="12" r="5" />
       <circle cx="12" cy="12" r="1.5" />
@@ -573,8 +1154,25 @@ export const NavIcons = {
     </svg>
   ),
   Jobs: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="3"
+        y="4"
+        width="18"
+        height="18"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <circle cx="15.5" cy="9.5" r="3.5" />
       <polyline points="15.5 7.5 15.5 9.5 17 10.5" />
       <line x1="7" y1="9" x2="10" y2="9" />
@@ -583,7 +1181,16 @@ export const NavIcons = {
     </svg>
   ),
   Provenance: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M12 2v4" />
       <path d="m4.93 4.93 2.83 2.83" />
       <path d="M2 12h4" />
@@ -596,16 +1203,56 @@ export const NavIcons = {
     </svg>
   ),
   ApiKeys: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="7.5" cy="15.5" r="5.5" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle
+        cx="7.5"
+        cy="15.5"
+        r="5.5"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <path d="m21 2-9.6 9.6" />
       <path d="m15.5 7.5 3 3L22 7l-1.5-1.5 1.5-1.5-1-1" />
     </svg>
   ),
   DataProviders: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="3" width="20" height="7" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
-      <rect x="2" y="14" width="20" height="7" rx="2" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect
+        x="2"
+        y="3"
+        width="20"
+        height="7"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
+      <rect
+        x="2"
+        y="14"
+        width="20"
+        height="7"
+        rx="2"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <line x1="6" y1="6.5" x2="6.01" y2="6.5" strokeWidth="2.5" />
       <line x1="6" y1="17.5" x2="6.01" y2="17.5" strokeWidth="2.5" />
       <line x1="10" y1="6.5" x2="18" y2="6.5" />
@@ -613,14 +1260,36 @@ export const NavIcons = {
     </svg>
   ),
   IaaaAdmin: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+        fill={active ? "currentColor" : "none"}
+        fillOpacity={0.15}
+      />
       <circle cx="12" cy="11" r="2.5" />
       <path d="M12 13.5V17" strokeWidth="2" />
     </svg>
   ),
   AdminAccess: ({ active }: { active?: boolean; className?: string }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" fill={active ? "currentColor" : "none"} fillOpacity={0.15} />
       <path d="M19 11v6" strokeWidth="2.5" />
@@ -629,7 +1298,16 @@ export const NavIcons = {
   ),
 
   Settings: () => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
@@ -880,7 +1558,10 @@ export function NavigationMenu({
           )}
 
           {/* Quick Font Size Controls */}
-          <div className="nav-font-size-ctrl top-nav-control" title="Adjust application font size throughout the app">
+          <div
+            className="nav-font-size-ctrl top-nav-control"
+            title="Adjust application font size throughout the app"
+          >
             <Button
               variant="secondary"
               className="nav-font-btn"
@@ -894,7 +1575,10 @@ export function NavigationMenu({
             >
               A-
             </Button>
-            <span className="nav-font-scale-text" title={`Current font zoom: ${Math.round(navFontScale * 100)}%`}>
+            <span
+              className="nav-font-scale-text"
+              title={`Current font zoom: ${Math.round(navFontScale * 100)}%`}
+            >
               {Math.round(navFontScale * 100)}%
             </span>
             <Button
@@ -947,7 +1631,9 @@ export function NavigationMenu({
               title={`Sign Out (@${user.login} · ${user.name})`}
               aria-label="Sign out"
             >
-              <span className="top-nav-logout-icon"><NavIcons.Logout /></span>
+              <span className="top-nav-logout-icon">
+                <NavIcons.Logout />
+              </span>
             </a>
           )}
         </div>
@@ -959,111 +1645,106 @@ export function NavigationMenu({
           {filteredNavItems.length === 0 ? (
             <Stack gap="2">
               <Notice tone="info" title="No navigation tabs selected">
-                Nothing is selected — pick a preset below, or open
-                Navigation settings to choose the tabs shown here.
+                Nothing is selected — pick a preset below, or open Navigation settings to choose the
+                tabs shown here.
               </Notice>
               <NavPresetButtons
-                activePreset={derivePresetKey(
-                  visibleTabs ?? NAV_TAB_PRESETS.alltabs,
-                )}
+                activePreset={derivePresetKey(visibleTabs ?? NAV_TAB_PRESETS.alltabs)}
                 onApplyPreset={handleApplyPreset}
               />
             </Stack>
           ) : (
             filteredNavItems.map((item) => {
-            const active = isTabActive(item.id, activeTab);
-            const Icon = item.icon;
-            const itemLink = deepLinkForNavNode(null, item.id);
-            // Issue #2996: entries with sub-menus render a dropdown
-            // sourced from the left-nav config, not a flat button. The
-            // trigger toggles only (the Menu primitive calls the
-            // trigger's onClick and then toggles, so a navigating
-            // trigger would never show the menu); the parent page
-            // itself is the first menu item, so every destination
-            // stays one click away. Issue #3163: the dropdown also
-            // opens on hover (hoverOpen on the Menu primitive).
-            const subs = topStripSubItems(item.id, visibleTabs);
-            if (subs.length > 0) {
-              const configItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, item.id);
-              const menuActive = configItem
-                ? isNavItemOrSubItemActive(configItem, activeTab)
-                : active;
-              const menuItems: MenuItem[] = [
-                {
-                  id: item.id,
-                  label: item.label,
-                  onSelect: () => handleSelectNavId(item.id),
-                },
-                ...subs.map((sub) => ({
-                  id: sub.id,
-                  label: sub.label,
-                  onSelect: () =>
-                    navigateToDeepLink(deepLinkForNavNode(item.id, sub.id)),
-                })),
-              ];
+              const active = isTabActive(item.id, activeTab);
+              const Icon = item.icon;
+              const itemLink = deepLinkForNavNode(null, item.id);
+              // Issue #2996: entries with sub-menus render a dropdown
+              // sourced from the left-nav config, not a flat button. The
+              // trigger toggles only (the Menu primitive calls the
+              // trigger's onClick and then toggles, so a navigating
+              // trigger would never show the menu); the parent page
+              // itself is the first menu item, so every destination
+              // stays one click away. Issue #3163: the dropdown also
+              // opens on hover (hoverOpen on the Menu primitive).
+              const subs = topStripSubItems(item.id, visibleTabs);
+              if (subs.length > 0) {
+                const configItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, item.id);
+                const menuActive = configItem
+                  ? isNavItemOrSubItemActive(configItem, activeTab)
+                  : active;
+                const menuItems: MenuItem[] = [
+                  {
+                    id: item.id,
+                    label: item.label,
+                    onSelect: () => handleSelectNavId(item.id),
+                  },
+                  ...subs.map((sub) => ({
+                    id: sub.id,
+                    label: sub.label,
+                    onSelect: () => navigateToDeepLink(deepLinkForNavNode(item.id, sub.id)),
+                  })),
+                ];
+                return (
+                  <Menu
+                    key={item.id}
+                    hoverOpen
+                    trigger={
+                      <Button
+                        variant="secondary"
+                        className={`top-menu-item-btn ${menuActive ? "active" : ""}`}
+                        title={item.description}
+                      >
+                        <Icon active={menuActive} />
+                        <span className="top-menu-label">{item.label}</span>
+                        {item.badge && (
+                          <Badge size="sm" tone={NAV_BADGE_TONES[item.badgeType || "default"]}>
+                            {item.badge}
+                          </Badge>
+                        )}
+                      </Button>
+                    }
+                    items={menuItems}
+                    ariaLabel={`${item.label} sub-menu`}
+                  />
+                );
+              }
               return (
-                <Menu
+                <Button
+                  variant="secondary"
                   key={item.id}
-                  hoverOpen
-                  trigger={
-                    <Button
-                      variant="secondary"
-                      className={`top-menu-item-btn ${menuActive ? "active" : ""}`}
-                      title={item.description}
-                    >
-                      <Icon active={menuActive} />
-                      <span className="top-menu-label">{item.label}</span>
-                      {item.badge && (
-                        <Badge size="sm" tone={NAV_BADGE_TONES[item.badgeType || "default"]}>
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </Button>
-                  }
-                  items={menuItems}
-                  ariaLabel={`${item.label} sub-menu`}
-                />
+                  className={`top-menu-item-btn ${active ? "active" : ""}`}
+                  href={deepLinkHref(itemLink)}
+                  target={"href" in itemLink && itemLink.newTab ? "_blank" : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                      return;
+                    }
+                    e.preventDefault();
+                    handleSelectNavId(item.id);
+                  }}
+                  title={item.description}
+                >
+                  <Icon active={active} />
+                  <span className="top-menu-label">{item.label}</span>
+                  {item.badge && (
+                    <Badge size="sm" tone={NAV_BADGE_TONES[item.badgeType || "default"]}>
+                      {item.badge}
+                    </Badge>
+                  )}
+                </Button>
               );
-            }
-            return (
-              <Button
-                variant="secondary"
-                key={item.id}
-                className={`top-menu-item-btn ${active ? "active" : ""}`}
-                href={deepLinkHref(itemLink)}
-                target={"href" in itemLink && itemLink.newTab ? "_blank" : undefined}
-                onClick={(e) => {
-                  if (
-                    e.metaKey ||
-                    e.ctrlKey ||
-                    e.shiftKey ||
-                    e.altKey ||
-                    e.button !== 0
-                  ) {
-                    return;
-                  }
-                  e.preventDefault();
-                  handleSelectNavId(item.id);
-                }}
-                title={item.description}
-              >
-                <Icon active={active} />
-                <span className="top-menu-label">{item.label}</span>
-                {item.badge && (
-                  <Badge size="sm" tone={NAV_BADGE_TONES[item.badgeType || "default"]}>
-                    {item.badge}
-                  </Badge>
-                )}
-              </Button>
-            );
-          }))}
+            })
+          )}
           {/* Issue #2996: menu-only parents (no route entry) are not
               route items, so they need their own strip entries or
               their sub-menus stay unreachable in top mode. Their
               triggers toggle without navigating, as in the sidebar;
               visibility matches the sidebar's item rule. */}
           {topStripMenuOnlyParents()
-            .filter((parent) => isTabVisible(parent.id) && topStripSubItems(parent.id, visibleTabs).length > 0)
+            .filter(
+              (parent) =>
+                isTabVisible(parent.id) && topStripSubItems(parent.id, visibleTabs).length > 0,
+            )
             .map((parent) => {
               const Icon = NAV_ICON_MAP[parent.icon] || NavIcons.Screeners;
               const menuActive = isNavItemOrSubItemActive(parent, activeTab);
@@ -1089,8 +1770,7 @@ export function NavigationMenu({
                   items={topStripSubItems(parent.id, visibleTabs).map((sub) => ({
                     id: sub.id,
                     label: sub.label,
-                    onSelect: () =>
-                      navigateToDeepLink(deepLinkForNavNode(parent.id, sub.id)),
+                    onSelect: () => navigateToDeepLink(deepLinkForNavNode(parent.id, sub.id)),
                   }))}
                   ariaLabel={`${parent.label} sub-menu`}
                 />

@@ -8,7 +8,13 @@
  * nav, sub-menus, Ctrl+K and the URL guard filter from it.
  */
 import { Select } from "./ui";
-import { PERSONA_KEYS, personaAtOrBelowCeiling, usePersona, usePersonaCeiling, type PersonaKey } from "../persona";
+import {
+  PERSONA_KEYS,
+  personaAtOrBelowCeiling,
+  usePersona,
+  usePersonaCeiling,
+  type PersonaKey,
+} from "../persona";
 
 const LABELS: Record<string, string> = {
   consumer: "Consumer",

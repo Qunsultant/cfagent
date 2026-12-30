@@ -30,12 +30,9 @@ import {
 } from "./navConfig";
 
 export type PersonaKey = PersonaCompositionKey;
-export const PERSONA_KEYS = Object.keys(
-  PERSONA_COMPOSITIONS,
-) as PersonaKey[];
+export const PERSONA_KEYS = Object.keys(PERSONA_COMPOSITIONS) as PersonaKey[];
 export const DEFAULT_PERSONA: PersonaKey = "admin";
 export const PERSONA_FORBIDDEN_CODE = "PERSONA_SURFACE_FORBIDDEN";
-
 
 /** Role profile (server-resolved) -> composition ceiling. */
 export function personaForRoleProfile(
@@ -62,14 +59,15 @@ const PERSONA_RANK: Record<PersonaKey, number> = {
 };
 
 /** Effective persona: exactly sign-in role. No selector/preview, nothing stored. */
-export function effectivePersona(rolePersona: PlatformContextResponse["persona"] | null | undefined): PersonaKey {
+export function effectivePersona(
+  rolePersona: PlatformContextResponse["persona"] | null | undefined,
+): PersonaKey {
   return personaForRoleProfile(rolePersona);
 }
 
 export function readPersona(): PersonaKey {
   return effectivePersona(getCachedPlatformContext()?.persona);
 }
-
 
 export function usePersona(): [PersonaKey, (persona: PersonaKey) => void] {
   const context = usePlatformContext();

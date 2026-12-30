@@ -26,7 +26,10 @@ describe("persona selector shell (#7838)", () => {
     await act(async () => root.render(<PersonaSelector />));
     const select = container.querySelector("select")!;
     expect([...select.options].map((o) => o.value)).toEqual([
-      "consumer", "tenant", "platform", "admin",
+      "consumer",
+      "tenant",
+      "platform",
+      "admin",
     ]);
     expect(select.value).toBe("admin");
     await act(async () => {
