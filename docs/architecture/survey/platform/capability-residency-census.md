@@ -83,7 +83,7 @@ Appendix A row is classified so the split is visible file by file.
 |---|---|---|---|---|---|
 | **SupraObs** | technical | TekHub | observability and monitoring: OTel traces/metrics/logs, structured logging, alerting, tenant observability views, resource-usage telemetry mechanism. COBIT MEA (Monitor, Evaluate and Assess), MEA01 performance/conformance monitoring | SupraLin is business lineage; SupraRec is the ledger/record contract; neither runs telemetry pipelines. SupraSig rejected: signals means trading indicators/patterns/strategies on this platform | SupraTel, SupraMon, SupraSig (rejected, trading-signal confusion) |
 | **SupraBrk** | technical | TekHub | circuit breakers as a **separate capability controlling what happens through SupraVia**: breaker state machine (closed/open/half-open), trip/recovery policy, state store, trip alerts, gateway middleware enforcement (§3.1) | SupraVia is the gateway/transport; SupraBrk is the control policy over it — separate capability because it governs every consumer through the gateway, not one domain. SupraTap owns data-provider access, not generic resilience. SupraPre is business risk prevention/kill switches, a different breaker meaning, kept separate | SupraTrp, SupraCut, SupraFlt; Guard/Shield/Fuse/Resil rejected (non-conforming names) |
-| **SupraPri** | business | GRCHub | privacy: DSAR, consent, erasure/export, retention, opt-out/GPC, privacy preferences/modes, reconcile. COBIT MEA03 external-requirements compliance for privacy | SupraSec enforces security policy (who is allowed); privacy rights are a business/regulatory capability with own data and journeys. Trust (SupraTru) is the broader outcome — transparency, provenance, audit, safety, reliability — composed across SupraPri/SupraAud/SupraSec/SupraLin/SupraObs/SupraPre, not a replacement for them (§6 D13) | SupraTru (trust outcome, §6 D13), inside SupraSec (rejected: enforcement ≠ rights) |
+| **SupraPri** | business | GRCHub | privacy: DSAR, consent, erasure/export, retention, opt-out/GPC, privacy preferences/modes, reconcile. COBIT MEA03 external-requirements compliance for privacy | SupraSec enforces security policy (who is allowed); privacy rights are a business/regulatory capability with own data and journeys. Trust is a broader future outcome — transparency, provenance, audit, safety, reliability — composed across SupraPri/SupraAud/SupraSec/SupraLin/SupraObs/SupraPre; no SupraTru/TruHub is created, it replaces nothing and moves nothing (§6 D13) | inside SupraSec (rejected: enforcement ≠ rights) |
 
 ### 3.1 SupraBrk — circuit breakers controlling SupraVia
 
@@ -131,7 +131,7 @@ Capability names are **Supra + three letters** (SupraPri, SupraObs,
 SupraBrk, SupraGov). Longer coinages (Fuse, Guard, Shield, Resil, Priv)
 do not conform and are not used.
 
-No other new capability is proposed beyond §6 D13 (SupraGov/TruHub, decision pending). In particular: no SupraTrade
+No other new capability is proposed beyond §6 D13 (SupraGov pending discussion; SupraTru/TruHub not created, future potential only). In particular: no SupraTrade
 (trading splits across existing SupraRes/SupraExe/SupraCap/SupraTap —
 decision D7), no SupraData (SupraTap + SupraRec + capability-owned
 adapters), no SupraFlag (SupraSet), no SupraMsg (SupraQue vs SupraPub
@@ -279,20 +279,19 @@ under another. Filing/moving starts only on owner direction per decision.
   generated gateway registration first?
 - **D12 Unclassified rows** — Appendix A rows marked DECISION: name each
   owner on its issue before any move (guideline rule 1).
-- **D13 TruHub vs SecHub + SupraGov — DECISION PENDING**: trust is the
-  outcome composed across SupraPri (privacy), SupraAud (audit evidence,
-  COBIT MEA02/MEA04), SupraSec (security/access), SupraLin (business
+- **D13 SupraGov — DECISION PENDING; SupraTru/TruHub NOT created**:
+  owner correction 2026-12-30 — do not create SupraTru or TruHub, it
+  replaces nothing (SecHub stands) and no part moves for it. Trust is
+  mentioned here and in SupraHub only as future potential: an outcome
+  composed across SupraPri (privacy), SupraAud (audit evidence, COBIT
+  MEA02/MEA04), SupraSec (security/access), SupraLin (business
   lineage/provenance), SupraObs (technical reliability, MEA01) and
-  SupraPre (risk prevention). Options: (a) **TruHub replaces SecHub** as
-  the hub grouping those capabilities, security capability unchanged;
-  (b) SecHub stays and a TruHub assurance layer sits above it (overlap);
-  (c) **SupraGov** as a governance capability (COBIT EDM evaluate/direct/
-  monitor: policy, decision record, assurance composition) inside
-  TruHub/OrgHub, composing the others without duplicating their logic.
-  SupraOps (CI/CD/generation, TekHub) is separate either way. Decide hub
-  name, SupraGov creation, and whether a SupraTru trust-centre surface
-  (transparency/provenance/audit/safety/reliability status) is a
-  capability or a generated SupraExp surface over the composed records.
+  SupraPre (risk prevention), to be revisited only on owner direction.
+  **SupraGov remains pending discussion**: a possible governance
+  capability (COBIT EDM evaluate/direct/monitor: policy, decision
+  record, assurance composition) inside its hub, composing the others
+  without duplicating their logic. SupraOps (CI/CD/generation, TekHub)
+  is separate either way.
 
 ## 7. How a move is done (per slice, once decided)
 
