@@ -176,7 +176,7 @@ annual comparison. The dashboard template lives in
 `scripts/metrics/scorecard/render.mjs`; collection parity lives in
 `scripts/metrics/scorecard/collect.mjs`; the generated contract test is
 produced by `scripts/metrics/scorecard/generate-dashboard-test.mjs`.
-No second dashboard, script, or workflow.
+No second dashboard, script, or workflow. Daily dashboard inputs — conformance residency percentages, convergence census, generation provenance, optimization before/after, delivery/defects, per-hub template, cadence — are defined once in the [COBIT balanced scorecard](../../operations/cobit-balanced-scorecard.md) "SupraHub Daily Platform Dashboard — inputs" section.
 
 ### 6.7 Model comparison
 
