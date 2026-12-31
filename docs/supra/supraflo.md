@@ -28,8 +28,8 @@ reachable from production composition (#7174).
 document is [`supraways/supraflo-supraway.md`](supraways/supraflo-supraway.md)
 — the one named exception to this consolidation: it stays a separate governed
 way document and is not folded into this capability document.
-**Execution-tree slice:** [Execution model (one tree, one id convention)](#execution-model-one-tree-one-id-convention) below.
-**Program tracking:** [R2 parity programme](#r2-parity-programme) below (#6783).
+**Execution-tree slice:** [Execution model (one tree, one id convention)](#14-execution-model-one-tree-one-id-convention) below.
+**Program tracking:** [R2 parity programme](#15-r2-parity-programme) below (#6783).
 **Engine account (linked neighbour):**
 [`../architecture/agentic/j-stack-workflow-engine.md`](../architecture/domains/agentic/j-stack-workflow-engine.md).
 
@@ -40,7 +40,58 @@ landed is marked with its issue.
 
 Residency (#8141, owner SupraFlo-first 2026-12-30): the async-jobs catalogue hand route (`src/api/v2/routes/suprafloRoutes.ts`, archived path-mirrored) and hand MCP tool `flo_async_jobs_catalogue` are the generated `async_jobs_catalogue` operation in `src/supra/supraflo/operations.ts` — GET `/api/v2/flo/async-jobs` and catalogue body preserved, MCP name `mcp_flo_async_jobs_catalogue`. Generate-not-delete; served surface preserved.
 
-## Ownership (owner decision 2026-12-22)
+## Contents
+
+| § | Section |
+|---|---|
+| 1 | [1. Ownership (owner decision 2026-12-22)](#1-ownership-owner-decision-2026-12-22) |
+| 2 | [2. What SupraFlo is](#2-what-supraflo-is) |
+| 3 | [3. Residency — where a run executes](#3-residency-where-a-run-executes) |
+| 4 | [4. Definitions, stages, records](#4-definitions-stages-records) |
+| 5 | [5. Delivery](#5-delivery) |
+| 6 | [6. Configuration](#6-configuration) |
+| 7 | [7. Reference implementation and coverage](#7-reference-implementation-and-coverage) |
+| 8 | [8. Standalone boundary](#8-standalone-boundary) |
+| 9 | [9. Diagrams](#9-diagrams) |
+| 10 | [10. Competitor-parity priorities (W1–W10, workflow-runtime first)](#10-competitor-parity-priorities-w1w10-workflow-runtime-first) |
+| 11 | [11. Grouping and planes](#11-grouping-and-planes) |
+| 12 | [12. Directory structure](#12-directory-structure) |
+| 13 | [13. Operational notes and conformance deltas](#13-operational-notes-and-conformance-deltas) |
+| 13.1 | &nbsp;&nbsp;[13.1 Startup gate liveness/readiness (#7654/#7857/#7882)](#131-startup-gate-livenessreadiness-765478577882) |
+| 13.2 | &nbsp;&nbsp;[13.2 Per-hub Docker image (Dockerfile.hub, #7879)](#132-per-hub-docker-image-dockerfilehub-7879) |
+| 13.3 | &nbsp;&nbsp;[13.3 onStart evacuation (#7893)](#133-onstart-evacuation-7893) |
+| 13.4 | &nbsp;&nbsp;[13.4 Direct generated doors (#7838, 2026-12-17)](#134-direct-generated-doors-7838-2026-12-17) |
+| 13.5 | &nbsp;&nbsp;[13.5 Login OOM bounding, minimal (#7916)](#135-login-oom-bounding-minimal-7916) |
+| 13.6 | &nbsp;&nbsp;[13.6 Remaining MOVE census + seeds/config shape (#7948/#8208, 2026-12-23)](#136-remaining-move-census-seedsconfig-shape-79488208-2026-12-23) |
+| 13.7 | &nbsp;&nbsp;[13.7 Conformance completion (#8446) — import-path/consumption only, semantics unchanged.](#137-conformance-completion-8446-import-pathconsumption-only-semantics-unchanged) |
+| 13.8 | &nbsp;&nbsp;[13.8 #8436 Clean+reseed chain execution (2026-12-24)](#138-8436-cleanreseed-chain-execution-2026-12-24) |
+| 13.9 | &nbsp;&nbsp;[13.9 Seeding conformance delta (#7827, #8070 successor)](#139-seeding-conformance-delta-7827-8070-successor) |
+| 13.10 | &nbsp;&nbsp;[13.10 JOB operations through the one gateway (#7793, PR #8027)](#1310-job-operations-through-the-one-gateway-7793-pr-8027) |
+| 14 | [14. Execution model (one tree, one id convention)](#14-execution-model-one-tree-one-id-convention) |
+| 14.1 | &nbsp;&nbsp;[14.1 SupraFlo execution model: one tree, one id convention](#141-supraflo-execution-model-one-tree-one-id-convention) |
+| 14.2 | &nbsp;&nbsp;[14.2 Why so many terms — and the collapse](#142-why-so-many-terms-and-the-collapse) |
+| 14.3 | &nbsp;&nbsp;[14.3 The model — one execution tree per run](#143-the-model-one-execution-tree-per-run) |
+| 14.4 | &nbsp;&nbsp;[14.4 Why generation, transaction, and evaluation are not stages](#144-why-generation-transaction-and-evaluation-are-not-stages) |
+| 14.5 | &nbsp;&nbsp;[14.5 Relationship table](#145-relationship-table) |
+| 14.6 | &nbsp;&nbsp;[14.6 The id convention](#146-the-id-convention) |
+| 14.7 | &nbsp;&nbsp;[14.7 Worked example — one stockscreen](#147-worked-example-one-stockscreen) |
+| 14.8 | &nbsp;&nbsp;[14.8 Open rulings](#148-open-rulings) |
+| 14.9 | &nbsp;&nbsp;[14.9 Unsurfaced-work gaps (filed 2026-11-17)](#149-unsurfaced-work-gaps-filed-2026-11-17) |
+| 15 | [15. R2 parity programme](#15-r2-parity-programme) |
+| 15.1 | &nbsp;&nbsp;[15.1 SupraFlo R2 parity](#151-supraflo-r2-parity) |
+| 15.2 | &nbsp;&nbsp;[15.2 What this is](#152-what-this-is) |
+| 15.3 | &nbsp;&nbsp;[15.3 Current state](#153-current-state) |
+| 15.4 | &nbsp;&nbsp;[15.4 Job inventory](#154-job-inventory) |
+| 15.5 | &nbsp;&nbsp;[15.5 Done test (per family, per the directive checklist)](#155-done-test-per-family-per-the-directive-checklist) |
+| 15.6 | &nbsp;&nbsp;[15.6 Slices](#156-slices) |
+| 15.7 | &nbsp;&nbsp;[15.7 Scope](#157-scope) |
+| 15.8 | &nbsp;&nbsp;[15.8 Related](#158-related) |
+| 15.9 | &nbsp;&nbsp;[15.9 Ownership](#159-ownership) |
+| 16 | [16. Changelog](#16-changelog) |
+
+**Index:** this table of contents is the index of this document; the generated folder index is [`index.md`](index.md). The governed way document is separate: [`supraways/supraflo-supraway.md`](supraways/supraflo-supraway.md).
+
+## 1. Ownership (owner decision 2026-12-22)
 
 | Owns                                               | Does not own                                        |
 | -------------------------------------------------- | --------------------------------------------------- |
@@ -48,7 +99,7 @@ Residency (#8141, owner SupraFlo-first 2026-12-30): the async-jobs catalogue han
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
-## 1. What SupraFlo is
+## 2. What SupraFlo is
 
 SupraFlo is the entire workflow capability of SupraHub: durable, controllable
 execution of every job family as data — define once, run in a chosen residency,
@@ -93,7 +144,7 @@ flowchart TB
     end
 ```
 
-## 2. Residency — where a run executes
+## 3. Residency — where a run executes
 
 Residency is where a run executes: host + driver + journal + stores. Three
 implemented mappings:
@@ -137,7 +188,7 @@ sequenceDiagram
     Engine->>D1: checkpoint (StageUnitCheckpoint)
 ```
 
-## 3. Definitions, stages, records
+## 4. Definitions, stages, records
 
 - **One definition path.** Job specs live in
   `src/supra/supraflo/core/jobDefinitionCatalog.ts` (validated on load, addressable by id +
@@ -157,7 +208,7 @@ sequenceDiagram
   ([`suprarec.md`](suprarec.md)): D1 is the one place for checkpoint/run/stage
   records, and the R2 bucket holds report/format bodies only, linked from D1.
   Analysis output must not live only in the report payload.
-- **Execution tree and ids:** [Execution model](#execution-model-one-tree-one-id-convention) below — one tree
+- **Execution tree and ids:** [Execution model](#14-execution-model-one-tree-one-id-convention) below — one tree
   per run, colon-segment ids, stage identity from the platform execution-tree
   convention.
   Provider instance ids are never a raw colon-segment job/run id:
@@ -180,7 +231,7 @@ sequenceDiagram
 - **Human-in-the-loop:** the stage runner has no human-wait invocation mode
   today; an engine-level HITL stage type is #6844 (open, filed only).
 
-## 4. Delivery
+## 5. Delivery
 
 Delivery is SupraPub's one publishing path ([`suprapub.md`](suprapub.md)).
 SupraFlo runs the deliver stage; SupraPub owns channel outcomes, duplicate
@@ -192,7 +243,7 @@ Job definitions cannot carry their own channel enables. Absent configuration
 produces a named skip state (`deliverSkipReason`), never silence. Per-stage
 delivery notifications are #6896 (open).
 
-## 5. Configuration
+## 6. Configuration
 
 Configuration is SupraSet's one-configuration contract
 ([`supraset.md`](supraset.md)); SupraFlo consumes resolved values.
@@ -210,7 +261,7 @@ and env vars; externalization is incomplete (#6755 open; #6756 covered by
 knob). Consolidation into one directory with a zero-config-in-code census pin is
 programme #6899 (open).
 
-## 6. Reference implementation and coverage
+## 7. Reference implementation and coverage
 
 The **stock screener** (`screener`/`stockscr`) is the reference implementation
 (#6899): it must exercise every SupraFlo capability, and capabilities it cannot
@@ -233,7 +284,7 @@ Async-job execution converged onto the engine via #6554; retiring the
 `mas_async_jobs` row as a second ledger is #5769 (open) under SupraRec's
 one-ledger contract.
 
-## 7. Standalone boundary
+## 8. Standalone boundary
 
 SupraFlo code is converging into the home (slices 1-4, 6-8 #7948;
 remainder itemized in `docs/plans/supraflo-migration-7948-census.md`) and deploys only inside the
@@ -241,14 +292,14 @@ single Worker. One codebase boundary with SupraHub-common dependencies only,
 proven by a standalone Worker deployment of the stock screener, is #6900
 (open; blocked on #6899 and #5828).
 
-## 8. Diagrams
+## 9. Diagrams
 
 The seven report diagrams are indexed in `supralab.md` §6 (component, nesting,
 BPMN process, UML sequence, SupraFlo capability, Orchestration Core
-relationship, SupraHub capability map). The two diagrams in §1–§2 above are
+relationship, SupraHub capability map). The two diagrams in §2–§3 above are
 the capability and sequence views in durable form.
 
-## 9. Competitor-parity priorities (W1–W10, workflow-runtime first)
+## 10. Competitor-parity priorities (W1–W10, workflow-runtime first)
 
 1. W1 determinism enforcement (#5280)
 2. W2 version pinning (#5278)
@@ -261,9 +312,9 @@ the capability and sequence views in durable form.
 9. W9 UX control parity
 10. W10 async-job convergence (#5769)
 
-Each item's done test is end-to-end on R2 under the §2 directive.
+Each item's done test is end-to-end on R2 under the §3 directive.
 
-## 10. Grouping and planes
+## 11. Grouping and planes
 
 SupraFlo improvements group as: **core** (engine semantics — execution, stage control, exec modes), **foundations** (substrate the core depends on — configuration, execution context, ledger), **surfaces** (where operators touch it — catalogue/UX editing, delivery, HITL), and **boundary** (codebase/deployability limits).
 
@@ -271,7 +322,7 @@ SupraFlo planes: the **control plane** defines, dispatches, claims, settles, and
 
 End state: jobs declare specs and parameters; SupraFlo owns execution, control, sharding, journaling, and stage records uniformly for current and future jobs.
 
-## 11. Directory structure
+## 12. Directory structure
 
 SupraFlo code lives under one capability root, `src/supra/supraflo/` (capability-first, inside the SupraHub boundary; #6900 owns the standalone-deployability proof):
 
@@ -296,7 +347,10 @@ src/supra/supraflo/
 
 Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `adapters/` holds the stage transport/consumers since #7948 slice 3 (stageQueueTransport, stageBoundaryEmitter, stageReportConsumer/Production, stageTabularConsumer, stageRunnerCheckpointAdapter), since #7948 slice 4 the workflow classes (jobPipelineWorkflow, paymentWorkflow, sagaWorkflow, discreteJobWorkflow, portThinkWorkflow; bindings/class_names unchanged, `src/server/exports.ts` re-exports same names, no barrel re-export of the classes), and since #7948 slice 5 the workflow residency adapters (cfWorkflowAdapter, createWorkflowPorts, inMemoryWorkflowAdapter, workflowInstanceSeam, runBridge); slices 1-2 put the pure stage engine and stage contract in `core/`+`ports/`, slice 5 adds pipeline/scheduledTasksPipeline/workflowCatalog/envStrings/blocks to `core/`, pipelineTick/scheduledTasksPipelineDoors to `doors/` (pipelineDispatcher moved `doors/` → `core/` in #7614 architecture conformance: deterministic dispatch body, consumers via `@supra/flo/gateway-operations`), and legRegistry/plannerPort/workflowCommandEnvelope to `ports/`; since #7948 slice 6, `core/` also holds shardJobs (shard.execute planning/advance), `adapters/` storePipelineJobs (generic store.apply engine stage), and `doors/` supraFloJobs (unified submit/ID door), moved from `src/services/`; the 11 product-owned `src/services/*Jobs.ts` families stay with their owning lanes. Legacy sweep (#7948 slice 7): zero-caller screenerWorkflow/screenerWorkflowFlow deprecated workflows archived path-mirrored under `archive/src/workflows/`; 10 DO classes remain bound with production callers (none zero-caller), slice 8 archives the zero-prod-importer deprecated set (remainder filed #8142). since #7948 slice 8, `engine/` is `core/jobPipelineEngine.ts` + `jobPipelineControlFactory.ts` and `stages/` is `core/jobPipelineSteps.ts` + analyze/chain/generate/options `*PipelineJobs` in `adapters/` (enrich/research/screener/optionsChain families remain, filed #8140); `residency/` remainder is product workflow semantics in `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) under SupraReg discipline.
 
-## Startup gate liveness/readiness (#7654/#7857/#7882)
+## 13. Operational notes and conformance deltas
+
+
+### 13.1 Startup gate liveness/readiness (#7654/#7857/#7882)
 
 Zero coupling: migration+seeding run ONCE as startup jobs before
 serve (token-guarded trigger / scheduled first tick, single-flight,
@@ -314,7 +368,7 @@ reports state `disabled` and jobs never run. Timeout values remain
 externalized in `defaults.startupGate` with `STARTUP_GATE_*` env
 overrides.
 
-## Per-hub Docker image (Dockerfile.hub, #7879)
+### 13.2 Per-hub Docker image (Dockerfile.hub, #7879)
 
 A hub worker image bundles only its entry: `Dockerfile.hub` is
 parameterized by `HUB_CONFIG` (the hub wrangler config) and
@@ -329,7 +383,7 @@ the platform image. Per-hub bundle budgets live in
 `tests/supra/supraops/component/docker-workerd-optional.generated.contract.small.i2.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
-## onStart evacuation (#7893)
+### 13.3 onStart evacuation (#7893)
 
 Research stage deps (#7895): `researchWorkflowStageDeps` composes
 the D1 research task ledger alongside the research store ports and
@@ -345,7 +399,7 @@ ResearchAgent #7895). Nothing recovers on wake; the pin
 empty. Each recovery leg is best-effort inside the sweep; the next
 scheduled tick retries.
 
-## Direct generated doors (#7838, 2026-12-17)
+### 13.4 Direct generated doors (#7838, 2026-12-17)
 
 Caller -> generated door -> service, per suprahub-SW-22. The screener
 registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
@@ -363,11 +417,11 @@ Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
 
 **Screener legacy exit (#7949):** Startup-gate paths are reconformed to the conforming screener doors (#7949 legacy exit); retired screener spellings are no longer gated because they no longer exist.
 
-## Login OOM bounding, minimal (#7916)
+### 13.5 Login OOM bounding, minimal (#7916)
 
 Startup gate switch reads one setting key (`getSetting`), never load-all; seeding definitions count is COUNT(\*) via `countDefinitions`.
 
-## Remaining MOVE census + seeds/config shape (#7948/#8208, 2026-12-23)
+### 13.6 Remaining MOVE census + seeds/config shape (#7948/#8208, 2026-12-23)
 
 Census A MOVE list (60): union of #8271 + #8151-successor moved 38; the
 remaining 22 (config catalogue/definition/mode modules, enrich/research/
@@ -435,7 +489,7 @@ route regression (#8471) rewired from missing Orchestrator RPCs to
 D1 resolveSupraSec(env). ScheduledAgent excluded deliberately:
 SDK alarms are the only live clock (#7605).
 
-## Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
+### 13.7 Conformance completion (#8446) — import-path/consumption only, semantics unchanged.
 
 Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
 Payments ledger/audit/meter/saga leg (#8482, partial): saga audit
@@ -447,7 +501,7 @@ gate unchanged); meter usage invokes the meter handler in-process.
 Zero OrchestratorAgent stub references in the touched files. Binding
 stays: privacy/queue/platform/payments.ts stub legs of #8482 remain.
 
-## #8436 Clean+reseed chain execution (2026-12-24)
+### 13.8 #8436 Clean+reseed chain execution (2026-12-24)
 
 SupraFlo executes the SupraReg `suprareg-clean-reseed` chain
 (R2) through the one step registry: `clean.run` and
@@ -462,7 +516,7 @@ payload into each step's ctx.params; the pre-clean census
 rides the step hand-off to verify. No new engine, scheduler,
 or residency: SupraTik never fires it.
 
-## Seeding conformance delta (#7827, #8070 successor)
+### 13.9 Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 49 file(s) under `src/supra/supraflo/`
 (adapters/chainPipelineJobs.ts, adapters/inMemoryWorkflowAdapter.ts, adapters/optionsChainPipelineJobs.ts, adapters/optionsPipelineJobs.ts, adapters/optionsWorkflowHost.ts, adapters/researchPipelineJobs.ts, adapters/researchWorkflowHost.ts, adapters/screenerPipelineJobs.ts). Seed definitions live in `src/supra/supraflo/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
@@ -473,7 +527,7 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants` (#7793); the legacy `manage_tenants` name is retired from the synchronous classification.
 
-## JOB operations through the one gateway (#7793, PR #8027)
+### 13.10 JOB operations through the one gateway (#7793, PR #8027)
 
 The 36 job operations — async-job lookup and identity resolution, job and
 stage status/control, execution mode, scheduled goals, and the
@@ -496,20 +550,20 @@ set in `core/asyncJobModes.ts` names all 36 so none is wrapper-queued.
 
 ---
 
-## Execution model (one tree, one id convention)
+## 14. Execution model (one tree, one id convention)
 
 Consolidated 2026-12-30 (#8141): the former `docs/supra/supraflo-exe.md` is folded losslessly into this section; that file remains as a pointer stub so inbound links stay valid. Content below is the former document, headings demoted one level.
 
-## SupraFlo execution model: one tree, one id convention
+### 14.1 SupraFlo execution model: one tree, one id convention
 
 **Location:** `docs/supra/supraflo-exe.md` (renamed from `docs/architecture/domains/application/execution-model.md`, #6963)
 **Capability:** SupraFlo — this document covers the execution-tree and id-convention slice only; the full capability account is [`supraflo.md`](supraflo.md) (this section).
-**Status:** PROPOSED — the terminology collapse (§1) remains proposed; the uniform id convention (§5) was ADOPTED 2026-11-17. Verified facts (code on main, ruled short ids) are marked as such; everything else is proposed.
+**Status:** PROPOSED — the terminology collapse (§14.2) remains proposed; the uniform id convention (§14.6) was ADOPTED 2026-11-17. Verified facts (code on main, ruled short ids) are marked as such; everything else is proposed.
 **Related:** #5175 (standardize run/transaction ids — the design record), #4774 (chain short ids; PR #5173 implements the pre-uniform shapes), #5109 (research onto the engine), #4808 (per-node execution tree), `docs/architecture/domains/data/data-model.md` (the data model), `docs/architecture/domains/application/screener.md` (the screener capability), `docs/architecture/domains/application/api-mcp.md` (the API/MCP surface).
 
 ---
 
-### 1. Why so many terms — and the collapse
+### 14.2 Why so many terms — and the collapse
 
 The platform grew five words for one thing. Each lane and feature named its own thing — the options chain, the feed pipeline, ThinkWorkflow, the job definition — and nobody collapsed them. The catalog, the engine, and the hosts each kept their own vocabulary. The result is bloat: a reader must learn five terms before they can ask what a run is.
 
@@ -527,9 +581,9 @@ The collapse: **there are only two things in the flow — a Job (a definition) a
 | Family | A catalog grouping of job definitions (`stock-screener`, `options-screener`, …). | Yes | — |
 | Stage | A phase of a job (`feed`, `gather`, `analysis`, `store`, `serve`, `deliver`). Coarse-grained. | Yes | — |
 | Step | A journaled unit of work within a stage — a node in the job definition's node tree. Fine-grained; the exactly-once key lives here. | Yes | — |
-| Task | An invocation that *causes* a run: a scheduled tick, a manual Run now, a Copilot call, a goal-leg invocation. | Yes | — (it sits outside the tree, see §2) |
-| Generation | A report generation produced by a run. | Yes, as an output | — (not a phase, see §3) |
-| Transaction | A payment / ledger entry caused by a run. | Yes, as a record | — (not a phase, see §3) |
+| Task | An invocation that *causes* a run: a scheduled tick, a manual Run now, a Copilot call, a goal-leg invocation. | Yes | — (it sits outside the tree, see §14.3) |
+| Generation | A report generation produced by a run. | Yes, as an output | — (not a phase, see §14.4) |
+| Transaction | A payment / ledger entry caused by a run. | Yes, as a record | — (not a phase, see §14.4) |
 | Evaluation | The word names two things: the `evaluate-later` stage AND the evaluation record it produces. | Split | Stage: `evaluate-later`. Artifact: "evaluation record" |
 | Event | A CloudEvents record of a stage action (start / end). The trail, not the work. | Yes | — |
 | Trace entry | One iteration of a loop (e.g. OODA per candidate) inside a stage. | Yes | — |
@@ -543,7 +597,7 @@ The collapse: **there are only two things in the flow — a Job (a definition) a
 
 ---
 
-### 2. The model — one execution tree per run
+### 14.3 The model — one execution tree per run
 
 One tree per run. The run is the root; everything else hangs off it or causes it.
 
@@ -602,7 +656,7 @@ Notes:
 
 ---
 
-### 3. Why generation, transaction, and evaluation are not stages
+### 14.4 Why generation, transaction, and evaluation are not stages
 
 Stages are phases of execution — *when* and *what happens*. Generations, transactions, and evaluation records are outputs and records — *what was produced* — in their own planes, with their own stores and lifecycles. Mixing them into the stage sequence would mix the planes.
 
@@ -641,7 +695,7 @@ flowchart LR
 
 ---
 
-### 4. Relationship table
+### 14.5 Relationship table
 
 | From | Relationship | To | The link (id / field) | Notes |
 |---|---|---|---|---|
@@ -664,7 +718,7 @@ flowchart LR
 
 ---
 
-### 5. The id convention
+### 14.6 The id convention
 
 **One rule: every generated id is colon-separated segments. The first segment is the type. No body ever contains `:`.** Composite ids are fixed-position segment lists; each part is a *body* (never a full id), so splitting is always unambiguous.
 
@@ -714,7 +768,7 @@ The short id and the system id are not two ids: the short id is the **body** (th
 
 ---
 
-### 6. Worked example — one stockscreen
+### 14.7 Worked example — one stockscreen
 
 Family `stockscr`, job `screener`, all 13 runtime stages execute, a 3-symbol universe, feed sharded per symbol, stages emit start + end events, 1 generation, 1 delivery, free run, caused by a scheduled tick.
 
@@ -755,7 +809,7 @@ The count depends on the job definition and the universe size: total = 1 (run) +
 
 ---
 
-### 7. Open rulings
+### 14.8 Open rulings
 
 - Enumerate the research types beyond OODA (Holly etc. — later).
 - Generation id canonical shape (settled by the uniform convention: `gen:<runBody>`).
@@ -763,7 +817,7 @@ The count depends on the job definition and the universe size: total = 1 (run) +
 
 ---
 
-### 8. Unsurfaced-work gaps (filed 2026-11-17)
+### 14.9 Unsurfaced-work gaps (filed 2026-11-17)
 
 A survey of fresh main (2026-11-17) found 22 capabilities developed but not surfaced through UX, schedules, Copilot, or autopilot. Each is filed as a sub-issue; the umbrella parent is #5199. The full report (evidence per gap, deliberately-unsurfaced items) lives in the survey workspace (`~/workspace/verify-priority-queue/4774/unsurfaced/gaps-report.md`).
 
@@ -798,11 +852,11 @@ The surfacing rule these gaps establish: every developed capability gets at leas
 
 ---
 
-## R2 parity programme
+## 15. R2 parity programme
 
 Consolidated 2026-12-30 (#8141): the former `docs/supra/supraflo-r2-parity.md` is folded losslessly into this section; that file remains as a pointer stub so inbound links stay valid. Content below is the former document, headings demoted one level.
 
-## SupraFlo R2 parity
+### 15.1 SupraFlo R2 parity
 
 The program doc for [SupraFlo R2 parity](https://github.com/Qunsultant/cfagent/issues/6783)
 (#6783, sub-issue of #6704). The issue is the working
@@ -825,7 +879,7 @@ architecture directive lives in
 [`supralab.md`](supralab.md)
 §5.
 
-### What this is
+### 15.2 What this is
 
 Program tracking the owner directive (2026-11-27, `supralab.md` §5): build
 residency for one host first — the workflow runtime (R2) — fully end-to-end
@@ -857,9 +911,9 @@ implemented mappings:
 Lifecycle is engine-owned on every residency: run, pause, resume, cancel,
 retry, replay, rerun, restart, stop, settle.
 
-### Current state
+### 15.3 Current state
 
-#### Done
+#### 15.3.1 Done
 
 - Feed jobs run on R2 by default (#4171, PR #6702).
   `resolveFeedJobResidency` returns `"workflow"` when unset
@@ -874,7 +928,7 @@ retry, replay, rerun, restart, stop, settle.
   mesh doors (`ScreenerScreenWorkflow`, `TradingTradeWorkflow`,
   `PaymentWorkflow`, `SAGA_WORKFLOW`).
 
-#### Remaining
+#### 15.3.2 Remaining
 
 1. **Scheduled-pipeline non-feed stages still run on R1.** Enrich /
    analyze / generate / deliver / chains, and the screener / options /
@@ -899,7 +953,7 @@ retry, replay, rerun, restart, stop, settle.
 4. **Cleanup, not parity:** #6627 DROP of the frozen DO `job_run_records`
    table is unmerged.
 
-#### Per-family status
+#### 15.3.3 Per-family status
 
 | Family | Dispatch | Execution |
 |---|---|---|
@@ -910,7 +964,7 @@ retry, replay, rerun, restart, stop, settle.
 | Saga | R2 on-demand (`POST /api/saga/start`) | R2 |
 | Scheduled goals | R1 (DO goals + firing claims) | R1 host dispatch |
 
-### Job inventory
+### 15.4 Job inventory
 
 The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
 
@@ -943,7 +997,7 @@ The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
   strategy-scan observe tasks, `qa.run_sweep` real execution, bodies not
   read (reflection rider, retention pass).
 
-#### Notes the plan must carry
+#### 15.4.1 Notes the plan must carry
 
 - Seed states are not live states: `nightly-research`, `token-renewal`,
   `retention` seeded paused/monthly; `daily-social-post`,
@@ -959,7 +1013,7 @@ The full inventory is [`jobs-list.md`](../operations/jobs-list.md). In brief:
 - No schedules have migrated to workflow bindings yet; that migration is a
   separate follow-up.
 
-### Done test (per family, per the directive checklist)
+### 15.5 Done test (per family, per the directive checklist)
 
 Definition, dispatch, execution, journal/checkpoints, lifecycle controls,
 records/ledger, observability, UX/API/MCP surfaces, live proof — all on R2.
@@ -969,7 +1023,7 @@ Program-wide rule (owner directive 2026-11-29): **no DO dependency** — DOs
 are for agent work only. Every slice's done test includes: no DO
 dependency; all jobs R2 by default and enableable for R2.
 
-### Slices
+### 15.6 Slices
 
 | Slice | Issue | Scope |
 |---|---|---|
@@ -979,14 +1033,14 @@ dependency; all jobs R2 by default and enableable for R2.
 | B — conditional candidates (8) | #6799 | Move to R2 once each condition is met |
 | C — scheduled goals off the R1 DO | #6800 | Goal firing and goal operations execute on R2 |
 
-### Scope
+### 15.7 Scope
 
 Issue-only program at filing; the build was directed by the owner
 2026-11-29 (docs first, then slices A1–C in order). Slice builds land as
 their own PRs. Live verification is by the owner via a non-cloud browser
 after the build lands.
 
-### Related
+### 15.8 Related
 
 - Parent: #6704 (SupraLab/SupraHub architecture; the directive lives there)
 - #3700 (generic workflow capability; SupraFlo is a shared runtime consumed
@@ -995,6 +1049,16 @@ after the build lands.
   #6627 (DROP cleanup)
 - #3121 (scheduling consolidation — SupraTik; separate program)
 
-### Ownership
+### 15.9 Ownership
 
 Program: SupraFlo parity (#6783), coordinated under #6704.
+
+## 16. Changelog
+
+One entry per change to this document, newest first.
+
+| Date | Change | Issue / PR |
+|---|---|---|
+| 2026-12-30 | Professional numbered structure (Option B): uniformly numbered headings and subheadings (§§1–16, x.y/x.y.z), table of contents and index, this changelog; every content line preserved verbatim, headings and internal cross-references renumbered only; pointer stubs and inbound anchors updated to §14/§15 | #9143 |
+| 2026-12-30 | Folded `supraflo-exe.md` (295 lines) and `supraflo-r2-parity.md` (196 lines) whole and losslessly into this canonical document (492 → 1000 lines) as the execution-model and R2-parity sections; both former files retained as 7-line pointer stubs; generated index regenerated; SupraWay document kept separate with pointers both ways | #9140 / PR #9141 |
+
