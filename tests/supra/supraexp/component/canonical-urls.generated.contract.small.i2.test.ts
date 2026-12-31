@@ -293,9 +293,9 @@ describe("deep-link surfaces follow the canonical home (#4626)", () => {
     expect(surfaceTabHref(def, "risk")).toBe("?tab=order&orderTab=risk");
   });
 
-  it("the risk-analysis surface stays host-dependent: it is the modal's tabs", () => {
+  it("the risk-analysis surface is registered on its own page in nav-config", () => {
     const def = SURFACE_TAB_DEFS.find((d) => d.surface === "risk-analysis")!;
-    expect(def.page).toBeNull();
+    expect(def.page).toBe("risk-analysis");
     expect(def.param).toBe("riskTab");
   });
 });

@@ -277,7 +277,11 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
         React.createElement(EquityGeneratedSurface, {
           openApiDocument: null,
           activeSection: "opportunity-hunt",
-          unpublishedFallback: React.createElement("div", null, "Loading generated run form"),
+          unpublishedFallback: React.createElement(
+            "div",
+            null,
+            "Loading generated run form",
+          ),
         }),
       ),
     );
@@ -286,7 +290,10 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
   });
   it("every rendered equity section has a unique section URL in nav registry", () => {
     const nav = JSON.parse(
-      readFileSync(join(process.cwd(), "src/supra/supraexp/config/nav-config.json"), "utf8"),
+      readFileSync(
+        join(process.cwd(), "src/supra/supraexp/config/nav-config.json"),
+        "utf8",
+      ),
     );
     const entry = nav.deepLinkSurfaces.find(
       (x: any) => x.surface === "stock-screener-v2" && x.param === "section",
@@ -306,7 +313,9 @@ describe("presets/opportunity loading and tab URLs (#9096)", () => {
     expect(page).toContain("opportunityRows(fullResult)");
     expect(page).not.toContain(".catch(() => {})");
     const { listStockScreenerPresetsGenerated, opportunityRows, patternRows } =
-      await import("../../../../src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage");
+      await import(
+        "../../../../src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage"
+      );
     const failed = await listStockScreenerPresetsGenerated(async () => ({
       data: undefined,
       error: { code: "FAILURE_PRESETS_HTTP_503", error: "presets unavailable" },
