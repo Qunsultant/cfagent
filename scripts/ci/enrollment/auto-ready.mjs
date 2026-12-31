@@ -6,7 +6,12 @@
 // required checks green by name (missing fails closed), GraphQL flip only,
 // a flip leaving the PR draft fails the run.
 import { gh, ghJson, graphql } from "../shared/gh.mjs";
-import { allContextsFromState, evaluateEnrollmentVerdict } from "./verdict.mjs";
+import {
+  allContextsFromState,
+  allReviewsFromState,
+  enrollmentDecision,
+  prStateQuery,
+} from "./verdict.mjs";
 
 export function eligibleDrafts(prs, excluded = []) {
   return prs.filter(
@@ -15,29 +20,40 @@ export function eligibleDrafts(prs, excluded = []) {
       ![pr.author?.login ?? "", pr.author?.name ?? ""].some((a) => excluded.includes(a)),
   );
 }
-function stateQuery(pageSize) {
-  return `query($id: ID!) { node(id: $id) { ... on PullRequest {
-  commits(last: 1) { nodes { commit { statusCheckRollup {
-    contexts(first: ${pageSize}) { nodes { __typename
-      ... on CheckRun { name status conclusion }
-      ... on StatusContext { context state } }
-    pageInfo { hasNextPage endCursor } } } } } } } } }`;
-}
 const DRAFT_QUERY = `query($id: ID!) { node(id: $id) { ... on PullRequest { isDraft } } }`;
 
-export function verdictFor(prId, required, policy, runGraphql = graphql) {
+// Flip only on required-green AND reviewer PASS exact head — the
+// same shared core as enrollment (verdict.mjs). A draft stays draft
+// until PASS+green; green + label alone never flips it.
+export function verdictFor(pr, required, policy, runGraphql = graphql) {
+  const prId = typeof pr === "string" ? pr : pr?.id;
   const pageSize = policy?.contextsPageSize;
-  if (!Number.isInteger(pageSize) || pageSize < 1) {
-    return { verdict: "MISSING", pending: false };
+  const reviewsPageSize = policy?.reviewGate?.reviewsPageSize;
+  if (
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    !Number.isInteger(reviewsPageSize) ||
+    reviewsPageSize < 1
+  ) {
+    return { verdict: "MISSING", pending: false, action: "skip-no-pass" };
   }
-  let contexts;
   try {
-    const state = runGraphql(stateQuery(pageSize), { id: prId });
-    contexts = allContextsFromState(state, prId, pageSize, runGraphql);
+    const state = runGraphql(prStateQuery(pageSize, reviewsPageSize), {
+      id: prId,
+    });
+    const contexts = allContextsFromState(state, prId, pageSize, runGraphql);
+    const reviews = allReviewsFromState(state, prId, reviewsPageSize, runGraphql);
+    const node = state?.data?.node ?? {};
+    return enrollmentDecision(contexts, required, policy, {
+      reviews,
+      pr: {
+        headRefOid: node.headRefOid ?? pr?.headRefOid,
+        author: node.author ?? pr?.author,
+      },
+    });
   } catch {
-    return { verdict: "MISSING", pending: false };
+    return { verdict: "MISSING", pending: false, action: "skip-no-pass" };
   }
-  return evaluateEnrollmentVerdict(contexts, required, policy);
 }
 
 export function main(env = process.env) {
@@ -81,11 +97,11 @@ export function main(env = process.env) {
   }
   let failed = 0;
   for (const pr of drafts) {
-    const verdict = verdictFor(pr.id, config.requiredChecks, config.enrollment ?? {});
+    const verdict = verdictFor(pr, config.requiredChecks, config.enrollment ?? {});
     console.log(`PR #${pr.number} verdict detail: ${JSON.stringify(verdict)}`);
-    if (verdict.verdict !== "SUCCESS") {
+    if (verdict.action !== "enroll") {
       console.log(
-        `PR #${pr.number}: required checks not green by name on ${pr.headRefOid} yet (verdict ${verdict.verdict}) — leaving it as-is.`,
+        `PR #${pr.number}: not PASS+green on ${pr.headRefOid} yet (action ${verdict.action}, verdict ${verdict.verdict}) — leaving draft as-is.`,
       );
       continue;
     }
