@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
-import { JOB_RUN_TRIGGERS } from "../src/data/jobRunRecordPorts";
+import { JOB_RUN_TRIGGERS   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import { narrowExecutionContext, parseExecutionContext, revalidateExecutionContext, resolveExecutionContext, serializeExecutionContext } from "@supra/sec/doors/executionContext";
 import type { ExecutionContext, ExecutionContextAuthority, ResolveExecutionContextInput } from "@supra/sec/doors/executionContext";
 

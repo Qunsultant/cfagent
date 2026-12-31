@@ -21,8 +21,8 @@
  *   acting login refuses before any door call.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -38,7 +38,7 @@ import {
 } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { configureFeedJobScheduleViaGateway } from "../src/supra/supraflo/core/pipelineGatewayOperations";
-import type { JobDefinition } from "../src/data/jobPipelinePorts";
+import type { JobDefinition   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { Env } from "../src/types";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");

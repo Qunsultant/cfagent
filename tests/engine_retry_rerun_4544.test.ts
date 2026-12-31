@@ -21,9 +21,9 @@
  * resume-after-pause is unchanged.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

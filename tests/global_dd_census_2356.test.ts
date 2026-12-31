@@ -188,17 +188,17 @@ const STEP4C_DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts", 0],
   ["src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts", 0],
   ["src/data/inMemoryGoalScenarioAdapter.ts", 0],
-  ["src/data/inMemoryJobOutcomeAdapter.ts", 0],
-  ["src/data/inMemoryStrategyReviewAdapter.ts", 0],
+  ["src/supra/supraflo/adapters/inMemoryJobOutcomeAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryStrategyReviewAdapter.ts", 0],
   ["src/data/inMemoryOutcomeTrackingAdapter.ts", 0],
   ["src/data/inMemoryComparisonLedgerAdapter.ts", 0],
-  ["src/data/inMemoryScreeningActivityAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryScreeningActivityAdapter.ts", 0],
   ["src/data/goalScenarioPorts.ts", 0],
-  ["src/data/jobOutcomePorts.ts", 0],
-  ["src/data/strategyReviewPorts.ts", 0],
+  ["src/supra/supraflo/ports/jobOutcomePorts.ts", 0],
+  ["src/supra/suprares/ports/strategyReviewPorts.ts", 0],
   ["src/data/outcomeTrackingPorts.ts", 0],
   ["src/data/comparisonLedgerPorts.ts", 0],
-  ["src/data/screeningActivityPorts.ts", 0],
+  ["src/supra/suprares/ports/screeningActivityPorts.ts", 0],
   // #7530: createEvidenceSatellitePorts factory deleted (ports composed from D1 adapters).
 ];
 
@@ -221,16 +221,16 @@ const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts", 0],
   ["src/supra/suprares/adapters/d1ReselectionAdapter.ts", 0],
   ["src/data/inMemoryChallengerAdapter.ts", 0],
-  ["src/data/inMemoryStrategyWeightsAdapter.ts", 0],
-  ["src/data/inMemoryStrategyPolicyAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryStrategyWeightsAdapter.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryStrategyPolicyAdapter.ts", 0],
   ["src/data/inMemoryAdaptationAuditAdapter.ts", 0],
   ["src/data/inMemoryReselectionAdapter.ts", 0],
   ["src/data/challengerPorts.ts", 0],
-  ["src/data/strategyWeightsPorts.ts", 0],
-  ["src/data/strategyPolicyPorts.ts", 0],
+  ["src/supra/suprares/ports/strategyWeightsPorts.ts", 0],
+  ["src/supra/suprares/ports/strategyPolicyPorts.ts", 0],
   ["src/data/adaptationAuditPorts.ts", 0],
   ["src/data/reselectionPorts.ts", 0],
-  ["src/data/createStrategyClusterPorts.ts", 0],
+  ["src/supra/suprares/ports/createStrategyClusterPorts.ts", 0],
 ];
 
 /** The step-4a family: zero above-layer sites remain. */
@@ -260,11 +260,11 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
   // Issue #6167 adds one probed additive exec
   // (mas_async_jobs.host_version, the claim-time host version) —
   // 47 → 48, all of it in the data layer (no site above it).
-  ["src/data/d1AsyncJobAdapter.ts", 0],
+  ["src/supra/supraflo/adapters/d1AsyncJobAdapter.ts", 0],
   // #7530 DO-exit: the deprecated DO async-job adapter is deleted.
-  ["src/data/inMemoryAsyncJobAdapter.ts", 0],
-  ["src/data/asyncJobPorts.ts", 0],
-  ["src/data/createAsyncJobPorts.ts", 0],
+  ["src/supra/supraflo/adapters/inMemoryAsyncJobAdapter.ts", 0],
+  ["src/supra/supraflo/ports/asyncJobPorts.ts", 0],
+  ["src/supra/supraflo/ports/createAsyncJobPorts.ts", 0],
 ];
 
 /** The step-4d families: zero above-layer sites remain. */
@@ -328,9 +328,9 @@ const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/data/researchStorePorts.ts", 0],
   ["src/data/inMemoryResearchStoreAdapters.ts", 0],
   ["src/data/createResearchStorePorts.ts", 0],
-  ["src/data/screenRunLockPorts.ts", 0],
-  ["src/data/inMemoryScreenRunLockAdapter.ts", 0],
-  ["src/data/createScreenRunLockPorts.ts", 0],
+  ["src/supra/suprares/ports/screenRunLockPorts.ts", 0],
+  ["src/supra/suprares/adapters/inMemoryScreenRunLockAdapter.ts", 0],
+  ["src/supra/suprares/ports/createScreenRunLockPorts.ts", 0],
 ];
 
 /** The step-4g settings doors: zero above-layer sites remain. */
@@ -348,7 +348,7 @@ const STEP4F_SERVICE_FILES = [
 /** The step-4f index statements live in the data layer, exactly. */
 const STEP4F_DATA_LAYER_FILES: Array<[string, number]> = [
   ["src/data/masRetentionIndexSchema.ts", 3],
-  ["src/data/frameworkQueueIndexSchema.ts", 1],
+  ["src/supra/supraque/core/frameworkQueueIndexSchema.ts", 1],
 ];
 
 describe("global D-D census: surface 1 — storage-shaped sites above the layer", () => {
@@ -709,7 +709,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   },
   mas_screening_activity: {
     layer: [
-      "src/data/d1ScreeningActivity.ts",
+      "src/supra/suprares/adapters/d1ScreeningActivity.ts",
       "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts",
     ],
   },

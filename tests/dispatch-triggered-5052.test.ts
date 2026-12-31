@@ -101,7 +101,7 @@ describe("triggered dispatch mode (#5052)", () => {
     // Dynamic import: the export does not exist until the slice
     // lands, and a static import would fail the whole file to load
     // instead of failing just this pin.
-    const mod = await import("../src/data/jobRunRecordPorts");
+    const mod = await import("@supra/flo");
     const normalize = mod.normalizeJobRunTrigger as unknown as
       | ((value: unknown) => string)
       | undefined;

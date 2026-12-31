@@ -39,7 +39,7 @@ import { createCaptureWiredFeedProvider } from "@supra/tap";
 import { FEED_PIPELINE_CATALOG, FEED_PULL_STEP, createFeedStepRegistry } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
-import { InMemoryProviderCaptureAdapter } from "../src/data/inMemoryProviderCaptureAdapter";
+import { InMemoryProviderCaptureAdapter   } from "@supra/tap/data/adapters/inMemoryProviderCaptureAdapter";
 import {
   DATA_PROVIDER_CAPABILITIES,
   DATA_PROVIDER_IDS,

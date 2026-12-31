@@ -52,8 +52,7 @@ import {
 } from "../src/supra/supraflo/core/scheduledTasksPipeline";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
 import {
   createJobPipelineEventsHandler,
   extractJobPipelineCompletion,

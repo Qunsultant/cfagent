@@ -29,8 +29,8 @@ import {
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { InMemoryIndexListStore } from "../src/data/inMemoryIndexListAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import { buildFeedJobRegistry } from "@supra/tap";
 import {
   createFeedStepRegistry,
@@ -42,7 +42,7 @@ import {
 import { InMemoryEnrichedDatasetStore } from "../src/data/inMemoryEnrichedDatasetAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { ENRICH_PIPELINE_CATALOG, buildEnrichJobSurfaceView } from "../src/supra/supraflo/adapters/enrichPipelineJobs";
-import type { JobDefinition } from "../src/data/jobPipelinePorts";
+import type { JobDefinition   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { Env } from "../src/types";
 
 const ACTOR = "octocat";

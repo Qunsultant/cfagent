@@ -27,8 +27,8 @@
  * drifted — the rewrite must never silently revert it.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,
@@ -39,7 +39,7 @@ import {
   createFeedStepRegistry,
   ensureFeedPipelineJobs,
 } from "@supra/tap";
-import type { JobDefinition } from "../src/data/jobPipelinePorts";
+import type { JobDefinition   } from "@supra/flo/data/ports/jobPipelinePorts";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
 const JOB = "yahoo-quotes";

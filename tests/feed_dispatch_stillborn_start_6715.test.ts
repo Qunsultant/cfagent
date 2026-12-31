@@ -62,7 +62,7 @@ import {
   type DataProviderRoutesDeps,
   type FeedPipelineDoorLike,
 } from "../src/server/routes/handlers/dataProviders";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
 import { MockSqlStorage, MockD1Database } from "./mock-sql";
 
