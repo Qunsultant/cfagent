@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 126. Documents listed in folder indexes: 860.
+Folders: 126. Documents listed in folder indexes: 863.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -244,14 +244,14 @@ Folders: 126. Documents listed in folder indexes: 860.
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
 | docs/architecture/adr/agentic/ | 5 | [architecture/adr/agentic/index.md](architecture/adr/agentic/index.md) |
-| docs/architecture/adr/application/ | 7 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
+| docs/architecture/adr/application/ | 8 | [architecture/adr/application/index.md](architecture/adr/application/index.md) |
 | docs/architecture/adr/business/ | 3 | [architecture/adr/business/index.md](architecture/adr/business/index.md) |
 | docs/architecture/adr/cicd/ | 4 | [architecture/adr/cicd/index.md](architecture/adr/cicd/index.md) |
 | docs/architecture/adr/data/ | 15 | [architecture/adr/data/index.md](architecture/adr/data/index.md) |
 | docs/architecture/adr/deprecations/ | 8 | [architecture/adr/deprecations/index.md](architecture/adr/deprecations/index.md) |
 | docs/architecture/adr/integration/ | 4 | [architecture/adr/integration/index.md](architecture/adr/integration/index.md) |
 | docs/architecture/adr/observability/ | 4 | [architecture/adr/observability/index.md](architecture/adr/observability/index.md) |
-| docs/architecture/adr/platform/ | 5 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
+| docs/architecture/adr/platform/ | 6 | [architecture/adr/platform/index.md](architecture/adr/platform/index.md) |
 | docs/architecture/adr/quality/ | 2 | [architecture/adr/quality/index.md](architecture/adr/quality/index.md) |
 | docs/architecture/adr/scheduling/ | 6 | [architecture/adr/scheduling/index.md](architecture/adr/scheduling/index.md) |
 | docs/architecture/adr/security/ | 6 | [architecture/adr/security/index.md](architecture/adr/security/index.md) |
@@ -297,7 +297,7 @@ Folders: 126. Documents listed in folder indexes: 860.
 | docs/architecture/foundations/principles/ | 1 | [architecture/foundations/principles/index.md](architecture/foundations/principles/index.md) |
 | docs/architecture/foundations/strategy/ | 2 | [architecture/foundations/strategy/index.md](architecture/foundations/strategy/index.md) |
 | docs/architecture/foundations/taxonomy/ | 1 | [architecture/foundations/taxonomy/index.md](architecture/foundations/taxonomy/index.md) |
-| docs/architecture/foundations/technology/ | 3 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
+| docs/architecture/foundations/technology/ | 4 | [architecture/foundations/technology/index.md](architecture/foundations/technology/index.md) |
 | docs/architecture/foundations/terminology/ | 1 | [architecture/foundations/terminology/index.md](architecture/foundations/terminology/index.md) |
 | docs/architecture/foundations/topology/ | 1 | [architecture/foundations/topology/index.md](architecture/foundations/topology/index.md) |
 | docs/architecture/frameworks/ | 1 | [architecture/frameworks/index.md](architecture/frameworks/index.md) |
