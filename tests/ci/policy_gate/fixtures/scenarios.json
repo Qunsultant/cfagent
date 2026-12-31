@@ -1,5 +1,5 @@
 {
-  "_comment": "Replay fixtures for the Policy Gate package (#8758 slice 3). Expected failure prefixes recorded from the pre-split scripts/ci/policy_gate.py on identical fixture trees, extended for checks (w)/(x) that landed on main after slice 3 was cut; the package must reproduce them exactly, in order.",
+  "_comment": "Replay fixtures for the Policy Gate package (#8758 slice 3). Expected failure prefixes recorded from the pre-split scripts/ci/policy_gate.py on identical fixture trees, extended for checks (w)/(x) that landed on main after slice 3 was cut; the package must reproduce them exactly, in order. Extended for (ad) scope and (ae) identity: identity/scope never skipped, pure-docs included.",
   "good_body": "Qunsultant/cfagent#8758 #cio-aimp lane:cio-aimp\nProcess documentation impact: none \u2014 fixture\nOut of scope: none\nReuse class: reuse\nDependencies: none\nGeneration: behavior \u2014 no new manual pin/census\nDecision documentation: none \u2014 no decision made here\nRelevant documents: none beyond minimum \u2014 fixture\nADD.md conformance: fixture \u2014 replay test\n",
   "scenarios": [
     {
@@ -22,7 +22,10 @@
         "(q)",
         "(m3)",
         "(w)",
-        "(w)"
+        "(w)",
+        "(ad)",
+        "(ae)",
+        "(ae)"
       ]
     },
     {
@@ -32,8 +35,15 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
-      "expected_prefixes": ["(w)", "(w)"]
+      "labels": [
+        "lane:cio-aimp"
+      ],
+      "expected_prefixes": [
+        "(w)",
+        "(w)",
+        "(ad)",
+        "(ae)"
+      ]
     },
     {
       "name": "no-changelog",
@@ -41,16 +51,33 @@
         "src/x.ts": "export const y = 2;\n"
       },
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
-      "expected_prefixes": ["(d)", "(w)", "(w)"]
+      "labels": [
+        "lane:cio-aimp"
+      ],
+      "expected_prefixes": [
+        "(d)",
+        "(w)",
+        "(w)",
+        "(ad)",
+        "(ae)"
+      ]
     },
     {
       "name": "deletion",
       "files": {},
-      "delete": ["keep.ts"],
+      "delete": [
+        "keep.ts"
+      ],
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
-      "expected_prefixes": ["(d)", "(i)"]
+      "labels": [
+        "lane:cio-aimp"
+      ],
+      "expected_prefixes": [
+        "(d)",
+        "(i)",
+        "(ad)",
+        "(ae)"
+      ]
     },
     {
       "name": "pure-docs",
@@ -59,7 +86,11 @@
       },
       "body": "",
       "labels": [],
-      "expected_prefixes": []
+      "expected_prefixes": [
+        "(ad)",
+        "(ae)",
+        "(ae)"
+      ]
     },
     {
       "name": "docs-scope",
@@ -68,9 +99,17 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
+      "labels": [
+        "lane:cio-aimp"
+      ],
       "title": "docs: update",
-      "expected_prefixes": ["(e)", "(w)", "(w)"]
+      "expected_prefixes": [
+        "(e)",
+        "(w)",
+        "(w)",
+        "(ad)",
+        "(ae)"
+      ]
     },
     {
       "name": "root-file",
@@ -79,8 +118,14 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
-      "expected_prefixes": ["(t)"]
+      "labels": [
+        "lane:cio-aimp"
+      ],
+      "expected_prefixes": [
+        "(t)",
+        "(ad)",
+        "(ae)"
+      ]
     },
     {
       "name": "product-name",
@@ -89,9 +134,17 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": ["lane:cio-aimp"],
+      "labels": [
+        "lane:cio-aimp"
+      ],
       "title": "[Product: cfagent] feat: x",
-      "expected_prefixes": ["(x)", "(w)", "(w)"]
+      "expected_prefixes": [
+        "(x)",
+        "(w)",
+        "(w)",
+        "(ad)",
+        "(ae)"
+      ]
     }
   ]
 }

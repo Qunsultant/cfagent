@@ -4,5 +4,93 @@
   "test_title_fuzzy_ratio": 0.55,
   "rename_threshold_percent": 20,
   "max_single_file_delete_commits": 5,
-  "pin_literal_min_count": 2
+  "pin_literal_min_count": 2,
+  "premerge": {
+    "_comment": "Automatic pre-merge gate (ae)-(ak), owner 2026-12-30, CEO-aimp sole owner. NO hard coding: every policy/threshold/cadence/label/format/limit/route/pattern/path/name value lives in this block (capability list reused from config/ci/pr-scope.json); check modules carry mechanism only, parameterized from here, schema-validated fail-closed in policy_config.py. Trusted-base evaluator reads this from main, so a PR cannot weaken its own gate.",
+    "identityExemptAuthors": [
+      "dependabot[bot]"
+    ],
+    "censusBaselinePath": "config/archive-census-baseline.json",
+    "doorsSegment": "/doors/",
+    "doorsAliasPattern": "(@supra/[\\w-]+/doors/|from\\s+[\\\"'][^\\\"']*/doors/)",
+    "handDoorCategoryPaths": [
+      "config/ci/conformance-census.json",
+      "scripts/ci/archive-census.mjs"
+    ],
+    "duplicateLookbackCommits": 30,
+    "duplicateSimilarityThreshold": 0.8,
+    "duplicateMinSharedLines": 40,
+    "duplicateMinLineChars": 12,
+    "generatedHeaderMarker": "@generated",
+    "generatedNameMarker": ".generated.",
+    "proofEvidenceTokens": [
+      "docker",
+      "journey",
+      "live proof",
+      "scanned"
+    ],
+    "durableObjectPattern": "extends\\s+DurableObject\\b",
+    "supraresAdapterPrefix": "src/supra/suprares/adapters/",
+    "providersPrefix": "src/supra/supratap/adapters/providers/",
+    "brokersPrefix": "src/supra/supratap/adapters/brokers/",
+    "brokerNames": [
+      "alpaca",
+      "etrade",
+      "e-trade",
+      "tastytrade",
+      "ibkr",
+      "interactivebrokers",
+      "public"
+    ],
+    "providerNames": [
+      "yahoo",
+      "nasdaq",
+      "ishares",
+      "wikipedia"
+    ],
+    "titlePattern": "^\\[SupraHub:\\s*([A-Za-z][A-Za-z0-9]*)\\]\\[Product:\\s*SupraHub\\]\\[Feature:\\s*[^\\]]+\\]\\s+(?:Build|Optimize|Retire)\\b",
+    "laneLabelPrefix": "lane:",
+    "laneHashtagPattern": "#([A-Za-z][A-Za-z0-9]*)-[A-Za-z0-9]+",
+    "owningCapabilityField": "Owning capability",
+    "censusField": "Census",
+    "censusClaimPattern": "([A-Za-z][A-Za-z0-9]*)\\s+(\\d+)\\s*(?:->|→)\\s*(\\d+)",
+    "archivePrefix": "archive/",
+    "deprecatedMarker": ".deprecated.",
+    "exemptPathPrefixes": [
+      "tests/"
+    ],
+    "exemptPathContains": [
+      "/policy_gate/checks/"
+    ],
+    "handDoorToken": "handDoor",
+    "generatedScriptPattern": "(scripts/[\\w./-]+\\.(?:mjs|js|ts|py))",
+    "generatedHeaderBytes": 4096,
+    "generatedHeaderLines": 3,
+    "generatedJsonSuffix": ".json",
+    "generatedJsonMarker": "\"_generated\"",
+    "generationField": "Generation",
+    "consumerField": "Consumer",
+    "proofField": "Proof",
+    "fixesPattern": "(?i)\\b(?:fixes|closes|resolves)\\s+#\\d+",
+    "consumerPathPattern": "((?:src|tests|docs|scripts|playwright)/[\\w./-]+)",
+    "capabilityPrefix": "src/supra/",
+    "capabilityDocSuffix": ".md",
+    "process": {
+      "_comment": "Pre-merge review process parameters (owner corrections 2026-12-30 23:30/23:32 EST). CEO reviews first; no verdict within reviewTimeoutMinutes (owner-set, at most reviewTimeoutMaxMinutes) of ready exact head routes review along reviewRoute (existing duty roster roles, author excluded per reviewAuthorExcluded), existing agents, one mechanism, no invented people. PASS is reviewer agreement on exact head (CEO or routed roster reviewer after timeout); timeout never auto-PASSes, proposer never approver, gate must not block indefinitely. Documented in docs/supra/supraops/verify.md.",
+      "reviewTimeoutMinutes": 30,
+      "reviewRoute": [
+        "lead",
+        "co-lead1",
+        "co-lead2"
+      ],
+      "reviewAuthorExcluded": true,
+      "riskTiers": [
+        "mechanical-only",
+        "standard",
+        "deep"
+      ],
+      "reviewCadenceMinutes": 15,
+      "reviewTimeoutMaxMinutes": 30
+    }
+  }
 }
