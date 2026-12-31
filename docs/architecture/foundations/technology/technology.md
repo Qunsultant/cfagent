@@ -13,7 +13,7 @@
 3. Moving a row between sections is a decision: link the ADR (or create one under `docs/architecture/adr/<domain>/`) in the same pull request.
 4. Versions are pinned in manifests/lockfiles/image digests, not only here; this register states the approved line and where the pin lives.
 5. A technology with no row is not approved for new use. Add it as `pending` first unless an existing ADR already adopts it.
-6. The former 14-tier inventory is preserved by reference: tiers were Experience, Identity, Edge and API, Compute, Data, Messaging, Observability, Intelligence, Finance and trading, Control and governance, Documentation and knowledge, Developer experience, Testing, and Supply chain. New rows should name their tier in the where-used column.
+6. The former 14-tier inventory is preserved by reference: tiers were UX, agentic, application, business, data, infrastructure, integration, network, observability, performance, platform, privacy, scheduling, and security. Former statuses map as: Used/Decided to adopted, Proposed to pending, Rejected to rejected; futuristic and deprecated are new register sections. New rows should name their tier in the where-used column.
 
 ## Adopted
 
