@@ -64,7 +64,7 @@ Generation way: the proof declaration generates artifact and contract suite thro
 
 Operation contract generation way: generated invalid cases must be cases the schema actually refuses — nullable type arrays generate a valid member, an undeclared-property case is emitted only for schemas that refuse undeclared properties, and a defaulted field is never a missing-required case; a generated suite that cannot parse or that asserts refusal the schema does not perform is a generator defect, fixed in the generator and regenerated, never hand-edited in the output (#8921).
 
-Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27). The generated-only watchdog leg reads each change record's path; passing dict records to the path predicate raised AttributeError and the sweep reopened proven closures (#9061).
+Generated outputs are gitignored and generated in CI; closure proof judges source/generator, never the generated delta, and a generated-only delta never reopens a closed PR (owner 2026-12-27). The generated-only watchdog leg reads each change record's path; passing dict records to the path predicate raised AttributeError and the sweep reopened proven closures (#9061). Closure-proof determinism (#8843): the generated-source proof reads generator blobs at the old head/base SHAs and the generated-only watchdog leg never crashes on change records; duplicate conflicting proof records fail closed named (no last-wins shadowing), and bundle ordering/hash are canonical so successor order cannot change the verdict.
 
 - **Duplicate originals removal (#8758/#8887):** the enrollment generate substitute (`scripts/ci/enrollment/generate.mjs`) is the sole auto-merge workflow generator; the deleted `scripts/ci/generate-auto-merge-workflow.mjs` original and the other duplicate originals beside archive copies are removed, and client token contrast is checked with `scripts/qa/tokens/token-contrast.mjs` — one live implementation per mechanism, archive markers name successors.
 
@@ -231,7 +231,7 @@ Every change that touches a capability maintains that capability's record in the
 
 ### The one-way verifying way (suprahub-SW-10)
 
-**Pattern:** done is proven, never asserted. Every merged change carries its §15 completion report; every issue closes only on live proof plus the owner's close decision; deploy state is verified from the Deploy run (§18.2), never from merge state; a superseded PR closes only after `scripts/ci/verify_pr_closure.py` passes against fresh main. Verification evidence names what was checked, where, and what could not be verified. Family: Agentic DevOps (§6); One-Way family (§11.4).
+**Pattern:** done is proven, never asserted. Every merged change carries its §15 completion report; every issue closes only on live proof plus the owner's close decision; deploy state is verified from the Deploy run (§18.2), never from merge state; a superseded PR closes only per [verify.md](supraops/verify.md). Verification evidence names what was checked, where, and what could not be verified. Family: Agentic DevOps (§6); One-Way family (§11.4).
 **Intent:** prove done — live verification, §15, §18.2, post-deploy QA.
 **Determinism:** deterministic — the proof bar is mechanical: live evidence plus the owner's close decision, never an assertion.
 **Dispatch:** triggered (CI gates on every PR, Deploy run on merge) + manual (live verification by the lane).
@@ -1413,6 +1413,13 @@ the one dashboard template in `scripts/metrics/scorecard/render.mjs` by
 mirrored suite replaces the retired flat manual scorecard test, and
 regeneration is byte-stable. Dashboard readings are collected, never
 hand-copied into the template.
+
+**Addition 2026-12-29:** manual definitions live in their owning
+capability, never in the SupraReg catalogue: review-owner registry
+in SupraOps generation (`src/supra/supraops/generation/reviewOwners.ts`,
+AB built but OFF), screener presets in SupraRes seeds, tier plans in
+SupraSub seeds. SupraReg holds registry mechanism and derived
+projections only (#9080).
 
 Orchestrator home exit (#7614): server chat/Copilot code lives in SupraVia, client-safe reply completeness in SupraExp; one home per file, gateway only.
 

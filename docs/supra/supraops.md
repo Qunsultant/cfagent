@@ -56,6 +56,20 @@ diff-scoped, block wins, expired allow fails — covering
 Stock-hub naming, PII telemetry, unstructured logs, raw hex in
 `src/client`, and the business PR fields; delivery wording lives
 in `docs/agents/gitops.md`.
+Policy Gate check (ad) (`scripts/supraops/verify/policy_gate/checks/check_ad_pr_scope.py`,
+separate script, parameters externalized in `config/ci/pr-scope.json`:
+enabled, requireDeclaration, alwaysAllowedPaths, capabilityPathTemplates,
+capabilities) enforces the PR scope boundary: every PR declares
+Scope-Product/Scope-Feature/Scope-Capability/Scope-Paths/Scope-Generated/Scope-Tests/Scope-Docs/Scope-Acceptance in its body — the same Plan/Design/Build/Verify definition declared in the issue at creation (task template) and validated before build by `scripts/supraops/verify/validate_issue_definition.py`
+(gitops §9), and the generated changed-file census must be 100% inside
+the owning capability home plus declared paths, failing undeclared or
+out-of-scope files by name with total/in/out/conformance % (owner
+direction 2026-12-29, issue #9080).
+Enrollment verdicts are required-by-name only with the rollup
+paginated to exhaustion (advisory planted through `enrollDecision`
+never blocks), the format check is line-scoped with baseline debt
+named, and full verification annotates each failing sub-step by
+name with the planted CI suites as its `ci-planted` step (#9080).
 Generation/drift remain the one CTO pipeline
 (#8116/#8163/#8646); SupraIVV verifies generated output.
 
@@ -180,7 +194,7 @@ tool configs), `src/generated/`, `src/data/evaluations/`,
 `config/root-layout.json`; Policy Gate check (t) reads it from the
 trusted base and rejects new root files/folders outside the
 allowlist. Residual root entries are named there with owner/blocker
-and move on touch; root entries only shrink. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` + `e2e/` baseline PNGs (real-git rename) and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
+and move on touch; root entries only shrink. Residuals finish (#8708): eslint/playwright/drizzle-sechub configs in `config/` with explicit callers, workflow templates in `config/workflows/`, strays archived; remaining residuals only `changelog.d/` and `.gitleaks.toml` + `drizzle.config.ts` (workflow default-discovery, GUI edit CTO #8516).
 
 ## Allocation (owner via CIO, 2026-12-25 21:58 EST)
 
@@ -938,7 +952,7 @@ If the gate still fails after fixing the body: body edits re-trigger Policy Gate
 
 - Self-review the complete diff.
 - Verify the linked issue title uses the SupraHub grammar, the PR SupraHub fields match the issue body mirror lines, capability names validate against `docs/supra/supralab.md`, and product/feature names validate against SupraReg.
-- Request the appropriate code owners.
+- Request the appropriate code owners. Roles, automatic proof first (manual-approval gate OFF), duty-roster approval where a manual approval is required, and approval rules: [`../agents/roles-and-review.md`](../agents/roles-and-review.md) (one home; do not restate).
 - Address substantive comments.
 - Do not equate silence with approval.
 - Do not self-approve where independent review is required.
@@ -1588,7 +1602,7 @@ Scripts first (#8669/#8682), then root folders/files (#8698):
 allowlist + named residuals in `config/root-layout.json`, check (t)
 ratchet, generated mirrored contract. Residual sequence (#8956):
 changelog.d -> docs/changelog/fragments (CDO #8162) and e2e ->
-tests/e2e (CISO #7772) real-git renames; .gitleaks.toml +
+tests/supra/supraivv/playwright (CISO #7772) real-git renames; .gitleaks.toml +
 drizzle.config.ts -> config/ via workflow GUI packet under CTO
 #8516 (exact diff in machinery-reference). tmp/temp gone.
 Generation pipeline (#8163/#8645): one gen:all/gen:check
@@ -1733,7 +1747,7 @@ and evidence enforcement are all disabled, CODEOWNERS requests
 nothing, and Policy Gate check (ab) passes on automatic
 generated proof. Turn on later by config only:
 `MANUAL_APPROVAL_ENABLED` in the one SupraReg definition
-(`src/supra/suprareg/catalogue/definition/reviewOwners.ts`),
+(`src/supra/supraops/generation/reviewOwners.ts`),
 then regenerate `.github/CODEOWNERS` and
 `config/ci/owner-reviews.json` through the registered
 `codeowners` generator. When enabled, manual approval is
@@ -1750,3 +1764,19 @@ Registered distinct: CISO @bdhmrs73, CDO @mha786sh-droid, CIO
 CPO, CTO, CFO, CBO, CAIO, CLO, CEO. The gate re-runs on `pull_request_review`
 submitted/dismissed so approvals and their loss move the
 verdict; with no PR context (local, replay) the check skips.
+
+## Generated folder structure — execution (#7772, owner 2026-12-30)
+
+Definition: `docs/architecture/solution/suprahub-solution.md` section
+8.2 (capability-specific, by kind; no new root generated folder).
+Execution: the one pipeline emits into `src/supra/<capability>/generated/<kind>/`
+(api/mcp/client/ui/catalogue/config/jobs) and
+`tests/supra/<capability>/{generated,fixtures,proof}/`; `gen:check`
+drift-checks the same set, hand-edits fail by name, scattered legacy
+generated homes move into the owning capability kind folder on touch.
+Playwright executes from `tests/supra/supraivv/playwright/specs/`, compares
+against fixtures in `tests/supra/supraivv/playwright/fixtures/`, and
+writes the automated proof artifact to
+`tests/supra/supraivv/playwright/proof/` (gitignored, regenerated
+every run, never committed as closure evidence).
+Check (r) classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` classified Playwright acceptance/journey; preflight and census mirrors agree.

@@ -238,3 +238,5 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 SupraSoc tenant administration is synchronous as `mcp_soc_manage_tenants` (#7793); the legacy `manage_tenants` name is retired from the synchronous classification.
+
+Way (#8141): generate-not-delete — reuse the catalogue service and schema, generate the surface, archive the hand route with superseded-by marker.
