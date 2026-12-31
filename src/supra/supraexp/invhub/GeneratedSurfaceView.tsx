@@ -73,24 +73,21 @@ export function GeneratedSectionView({
           <GeneratedFormSection
             sectionId={`${descriptor.id}.form`}
             schema={formSchema}
-            formData={projectFormDataToSchema(
-              formData ?? descriptor.form.defaults,
-              formSchema,
-            )}
+            formData={projectFormDataToSchema(formData ?? descriptor.form.defaults, formSchema)}
             submitLabel={run.submitLabel}
             disabled={running}
             onSubmit={(values) => onRun?.(run, values)}
           />
         ) : descriptor.operation === null ? (
           <Text block>
-            This section has no published operation yet, so no form is shown
-            rather than a run form that cannot submit.
+            This section has no published operation yet, so no form is shown rather than a run form
+            that cannot submit.
           </Text>
         ) : (
           (unpublishedFallback ?? (
             <Text block>
-              Generated form pending: the backing operation schema is not
-              published yet, so no fields are shown rather than invented.
+              Generated form pending: the backing operation schema is not published yet, so no
+              fields are shown rather than invented.
             </Text>
           ))
         ))}
@@ -98,8 +95,7 @@ export function GeneratedSectionView({
         (() => {
           const definition = descriptor.cards;
           const models = deriveCardModels(definition, rows);
-          if (models.length === 0)
-            return <Text block>{definition.content.emptyText}</Text>;
+          if (models.length === 0) return <Text block>{definition.content.emptyText}</Text>;
           return (
             <div
               aria-label={definition.ariaLabel}
@@ -115,23 +111,15 @@ export function GeneratedSectionView({
                   {editing === index ? (
                     <>
                       <Field label={definition.content.nameLabel}>
-                        <Input
-                          value={editName}
-                          onChange={(_, data) => setEditName(data.value)}
-                        />
+                        <Input value={editName} onChange={(_, data) => setEditName(data.value)} />
                       </Field>
                       {model.criteria
-                        .filter(
-                          (criterion) => typeof criterion.raw === "number",
-                        )
+                        .filter((criterion) => typeof criterion.raw === "number")
                         .map((criterion) => (
                           <Field key={criterion.key} label={criterion.label}>
                             <Input
                               type="number"
-                              value={
-                                editCriteria[criterion.key] ??
-                                String(criterion.raw)
-                              }
+                              value={editCriteria[criterion.key] ?? String(criterion.raw)}
                               onChange={(_, data) =>
                                 setEditCriteria((prev) => ({
                                   ...prev,
@@ -152,16 +140,14 @@ export function GeneratedSectionView({
                           appearance="primary"
                           onClick={() => {
                             const criteria: Record<string, unknown> = {
-                              ...((rows[index]?.[
-                                definition.criteriaProperty
-                              ] as Record<string, unknown>) ?? {}),
+                              ...((rows[index]?.[definition.criteriaProperty] as Record<
+                                string,
+                                unknown
+                              >) ?? {}),
                             };
-                            for (const [key, value] of Object.entries(
-                              editCriteria,
-                            )) {
+                            for (const [key, value] of Object.entries(editCriteria)) {
                               const parsed = Number(value);
-                              if (value.trim() && Number.isFinite(parsed))
-                                criteria[key] = parsed;
+                              if (value.trim() && Number.isFinite(parsed)) criteria[key] = parsed;
                             }
                             setEditing(null);
                             onCardAction?.("edit", rows[index], {
@@ -172,10 +158,7 @@ export function GeneratedSectionView({
                         >
                           {definition.content.actions.save}
                         </Button>
-                        <Button
-                          appearance="secondary"
-                          onClick={() => setEditing(null)}
-                        >
+                        <Button appearance="secondary" onClick={() => setEditing(null)}>
                           {definition.content.actions.cancel}
                         </Button>
                       </div>
@@ -199,10 +182,7 @@ export function GeneratedSectionView({
                         ))}
                       </div>
                       {model.description && (
-                        <Text
-                          block
-                          style={{ marginTop: tokens.spacingVerticalS }}
-                        >
+                        <Text block style={{ marginTop: tokens.spacingVerticalS }}>
                           {model.description}
                         </Text>
                       )}
@@ -236,9 +216,7 @@ export function GeneratedSectionView({
                             appearance="primary"
                             disabled={!model.runAvailable || running}
                             title={
-                              model.runAvailable
-                                ? undefined
-                                : definition.content.runUnavailable
+                              model.runAvailable ? undefined : definition.content.runUnavailable
                             }
                             onClick={() => onCardAction?.("run", rows[index])}
                           >
@@ -266,15 +244,11 @@ export function GeneratedSectionView({
                           </Button>
                         )}
                       </div>
-                      {!model.runAvailable &&
-                        definition.actions.includes("run") && (
-                          <Text
-                            block
-                            style={{ marginTop: tokens.spacingVerticalXS }}
-                          >
-                            {definition.content.runUnavailable}
-                          </Text>
-                        )}
+                      {!model.runAvailable && definition.actions.includes("run") && (
+                        <Text block style={{ marginTop: tokens.spacingVerticalXS }}>
+                          {definition.content.runUnavailable}
+                        </Text>
+                      )}
                     </>
                   )}
                 </Card>
@@ -305,11 +279,7 @@ export function GeneratedSectionView({
  * honestly with no fabricated values until the area's custom
  * component lands in <area>/custom.
  */
-export function CustomPlaceholderView({
-  section,
-}: {
-  section: CustomSectionDescriptor;
-}) {
+export function CustomPlaceholderView({ section }: { section: CustomSectionDescriptor }) {
   return (
     <Card
       data-invhub-area={section.area}
@@ -325,8 +295,8 @@ export function CustomPlaceholderView({
         {section.title}
       </Text>
       <Text block>
-        Custom {section.customKind} placeholder — presentation beyond the
-        operation schema; no values are shown until its data wiring lands.
+        Custom {section.customKind} placeholder — presentation beyond the operation schema; no
+        values are shown until its data wiring lands.
       </Text>
     </Card>
   );

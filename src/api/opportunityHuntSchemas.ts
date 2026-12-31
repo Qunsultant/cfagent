@@ -17,10 +17,7 @@
  * four ids the evaluator can emit, nothing else.
  */
 import { z } from "zod";
-import {
-  SANDBOX_STRATEGY_IDS,
-  type SandboxStrategyId,
-} from "../services/patternSignals";
+import { SANDBOX_STRATEGY_IDS, type SandboxStrategyId } from "../services/patternSignals";
 
 /** The hunt's dispatch modes (the API layer's sync-vs-async seam). */
 export const HUNT_EXECUTION_MODES = ["sync", "async"] as const;
@@ -29,10 +26,7 @@ export type HuntExecutionMode = (typeof HUNT_EXECUTION_MODES)[number];
 export const OpportunityHuntDirectionSchema = z.enum(["entry", "exit"]);
 
 export const OpportunityHuntStrategySchema = z.enum(
-  SANDBOX_STRATEGY_IDS as unknown as [
-    SandboxStrategyId,
-    ...SandboxStrategyId[],
-  ],
+  SANDBOX_STRATEGY_IDS as unknown as [SandboxStrategyId, ...SandboxStrategyId[]],
 );
 
 export const OpportunityHuntPriceLevelsSchema = z.object({
@@ -69,10 +63,9 @@ export const OpportunityHuntResultSchema = z.object({
 });
 
 /** The run's 200 body: the hunt result with the ok flag. */
-export const OpportunityHuntRunResponseSchema =
-  OpportunityHuntResultSchema.extend({
-    ok: z.literal(true),
-  });
+export const OpportunityHuntRunResponseSchema = OpportunityHuntResultSchema.extend({
+  ok: z.literal(true),
+});
 
 /**
  * POST /api/opportunity-hunt/run body. The panel posts with NO body
@@ -87,8 +80,7 @@ export const OpportunityHuntRunRequestBodySchema = z.object({
   executionMode: z.enum(HUNT_EXECUTION_MODES).optional(),
 });
 
-export const OpportunityHuntRunRequestSchema =
-  OpportunityHuntRunRequestBodySchema.optional();
+export const OpportunityHuntRunRequestSchema = OpportunityHuntRunRequestBodySchema.optional();
 
 /** POST /api/opportunity-hunt/report body: the panel's current result. */
 export const OpportunityHuntReportRequestSchema = z.object({

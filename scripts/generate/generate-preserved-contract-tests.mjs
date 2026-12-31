@@ -28,11 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
-const root = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
 
 const header = (sources) =>
@@ -48,10 +44,7 @@ const header = (sources) =>
 function preservedBody(source) {
   return readFileSync(path.join(root, source), "utf8")
     .replace(/^\/\/ superseded-by:.*\n/, "")
-    .replace(
-      /^\/\/ Evidence record[\s\S]*?No caller imports this archive copy\.\n/,
-      "",
-    )
+    .replace(/^\/\/ Evidence record[\s\S]*?No caller imports this archive copy\.\n/, "")
     .replaceAll('"../../src/', '"../../../../src/')
     .replaceAll('"../../scripts/', '"../../../../scripts/')
     .replaceAll('"../../tests/', '"../../../../tests/')
@@ -60,9 +53,7 @@ function preservedBody(source) {
 
 function replaceAllOrFail(text, from, to, artifact) {
   if (!text.includes(from)) {
-    throw new Error(
-      `${artifact}: declared replacement not found in source: ${from.slice(0, 80)}`,
-    );
+    throw new Error(`${artifact}: declared replacement not found in source: ${from.slice(0, 80)}`);
   }
   return text.replaceAll(from, to);
 }
@@ -325,18 +316,13 @@ function singleArtifact(artifactPath, source, transform = (t) => t) {
 
 export function preservedContractArtifacts() {
   const cfg = JSON.parse(
-    readFileSync(
-      path.join(root, "config/preserved-contract-tests.json"),
-      "utf8",
-    ),
+    readFileSync(path.join(root, "config/preserved-contract-tests.json"), "utf8"),
   );
   return cfg.artifacts.map((a) => {
-    if (a.transform === "navSurfaces")
-      return navSurfacesArtifact(a.path, a.sources);
+    if (a.transform === "navSurfaces") return navSurfacesArtifact(a.path, a.sources);
     return singleArtifact(a.path, a.sources[0], (text) => {
       let out = text;
-      for (const r of a.replacements ?? [])
-        out = replaceAllOrFail(out, r.from, r.to, a.path);
+      for (const r of a.replacements ?? []) out = replaceAllOrFail(out, r.from, r.to, a.path);
       if (a.appendix === "invhub") out += INVHUB_APPENDIX;
       return out;
     });
@@ -354,9 +340,7 @@ function formatArtifact(artifact) {
     { cwd: root, input: artifact.content, encoding: "utf8" },
   );
   if (r.status !== 0) {
-    throw new Error(
-      `prettier failed on ${artifact.path}: ${(r.stderr || "").trim()}`,
-    );
+    throw new Error(`prettier failed on ${artifact.path}: ${(r.stderr || "").trim()}`);
   }
   return r.stdout;
 }
@@ -385,9 +369,6 @@ function main() {
   if (drift) process.exit(1);
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main();
 }
