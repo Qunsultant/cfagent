@@ -1428,3 +1428,10 @@ one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
 `a2a: { agent, operation }` once, `registerA2aOperations` derives card
 operations, envelope dispatch, error-token mapping and outcome text.
 Generate/optimize, never delete a served surface (owner 2026-12-30).
+
+**Addition 2026-12-31 (#8843):** closure proof of a generated file is
+judged only by its generator/source proof (mapped) or header-generator
+blob proof (unmapped), never by allowance or artifact evolution; the
+one generated-path predicate and staged-installation targets live in
+`config/ci/pr-closure.json`, mechanism in
+`docs/architecture/domains/cicd/machinery-reference.md`.

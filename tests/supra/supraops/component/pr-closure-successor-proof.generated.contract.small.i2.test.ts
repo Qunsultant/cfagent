@@ -119,7 +119,7 @@ if ((m = endpoint.match(/\\/pulls\\/(\\d+)\\/files/))) {
   else console.log(JSON.stringify({ default_branch: "main" }));
 } else if (endpoint.includes("/compare/")) {
   if (!scenario.compare) { console.error("stub gh: no compare"); process.exit(1); }
-  if (jq.includes("merge_base_commit")) console.log(scenario.compare.merge_base_commit?.sha || "");
+  if (jq.includes("merge_base_commit")) console.log(scenario.compare.merge_base_commit?.sha || "oldbase");
   else console.log(JSON.stringify(scenario.compare));
 } else {
   console.error("stub gh: unhandled " + endpoint);
@@ -380,7 +380,7 @@ describe("successor-proof verifier (#8112)", () => {
   it("proof markdown carries the watchdog marker and file-set comparison", () => {
     const { status, stdout } = runProof(base, ["--proof-markdown"]);
     expect(status).toBe(0);
-    expect(stdout).toContain("<!-- superseded-proof: old=8210 successor=8248 verdict=PASS -->");
+    expect(stdout).toContain("<!-- superseded-proof: old=8210 successor=8248 verdict=PASS successors=8248 head=unknown -->");
     expect(stdout).toContain("src/a.ts");
     expect(stdout).toContain("src/b.ts");
     expect(stdout).toContain("declaration: successor-declaration");
@@ -619,6 +619,7 @@ describe("successor-proof verifier (#8112)", () => {
         kind: "identical",
         evidence: "old-head blob blobA identical in successor merge tree mergesha",
         successor_pr: 2,
+        successor_prs: [2],
       },
     ]);
     // Inverse (#8478 supersedes the old pin): identical on current
@@ -1043,11 +1044,21 @@ describe("successor-proof verifier (#8112)", () => {
       blobs: {
         "archive/src/x.deprecated.ts@mergesha": "blobX",
         "archive/src/x.deprecated.ts@main": "blobX",
+        "scripts/generate/operations/generate-operations.mjs@oldhead": "blobGen",
+        "scripts/generate/operations/generate-operations.mjs@oldbase": "blobGen",
+        "scripts/generate/operations/generate-operations.mjs@mergesha": "blobGen",
+        "scripts/generate/operations/generate-operations.mjs@main": "blobGen",
       },
       contents: {},
       trees: {
-        mergesha: [["blobX", "archive/src/x.deprecated.ts"]],
-        main: [["blobX", "archive/src/x.deprecated.ts"]],
+        mergesha: [
+          ["blobX", "archive/src/x.deprecated.ts"],
+          ["blobGen", "scripts/generate/operations/generate-operations.mjs"],
+        ],
+        main: [
+          ["blobX", "archive/src/x.deprecated.ts"],
+          ["blobGen", "scripts/generate/operations/generate-operations.mjs"],
+        ],
       },
       compare: {
         files: [
@@ -1062,8 +1073,12 @@ describe("successor-proof verifier (#8112)", () => {
         ],
       },
     });
-    expect(bundle.absorption).toHaveLength(1);
-    expect(bundle.absorption[0].kind).toBe("deleted");
+    // Generated test delta is judged by generator proof (#8843 G2),
+    // never allowance-skipped and never blocking on artifact delta.
+    expect(bundle.absorption.map((a: any) => a.kind).sort()).toEqual([
+      "deleted",
+      "generated-source-proof",
+    ]);
     expect(runProof(bundle).status).toBe(0);
   });
 
@@ -1140,6 +1155,8 @@ describe("successor-proof verifier (#8112)", () => {
         [`${genPath}@oldbase`]: "blobGenBase",
         ...(withGenerator
           ? {
+              [`${generator}@oldhead`]: "blobGenScript",
+              [`${generator}@oldbase`]: "blobGenScript",
               [`${generator}@mergesha`]: "blobGenScript",
               [`${generator}@main`]: "blobGenScript",
             }
@@ -1479,7 +1496,10 @@ describe("CAIO objection negatives (#8112)", () => {
         },
       ],
     });
-    expect(ok.status).toBe(0);
+    // Zero approval (#8818): even authenticated proposal+evidence
+    // never rescues a sensitive discard; harvest or prove absorbed.
+    expect(ok.status).toBe(1);
+    expect(ok.stdout).toContain("zero approval");
   });
   it("bundle patch-null backfills from blob texts; genuine delta still fails", () => {
     const scenario = (mergeContent: string) =>
@@ -2101,9 +2121,13 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
   const content = fs.readFileSync(workflowPath, "utf-8");
   const pkg = (name: string) =>
     fs.readFileSync(path.resolve(__dirname, `../../../../scripts/ci/pr_closure/${name}`), "utf-8");
-  const watchdog = pkg("workflow_watchdog.py");
+  const watchdog =
+    pkg("workflow_watchdog.py") +
+    pkg("workflow_watchdog_verdict.py") +
+    pkg("workflow_discovery.py") +
+    pkg("proof_markdown.py");
   const close = pkg("workflow_close.py");
-  const main = pkg("__main__.py");
+  const main = pkg("__main__.py") + pkg("cli_legacy.py");
 
   it("triggers on pull_request_target opened/reopened/edited/closed events", () => {
     expect(content).toMatch(
@@ -2128,7 +2152,7 @@ describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () =
     expect(watchdog).toContain("superseded-proof: old=");
     expect(watchdog).toContain("parse_successor_refs");
     expect(watchdog).toContain("Successor proof verified by watchdog");
-    expect(watchdog).toContain("is not merged; superseded closure cannot stand yet");
+    expect(watchdog).toContain("superseded closure cannot stand yet");
     expect(watchdog).toContain("proof_comment_file");
     expect(content).toContain(
       "github.event.action == 'closed' && github.event.pull_request.merged == false",
@@ -2276,8 +2300,8 @@ function zeroVerify(b: unknown) {
 }
 describe("zero-approval closure (#8818)", () => {
   it("mechanical absorption PASSes, builder self-close, bundle audit hash", () => {
-    const r = zeroVerify(
-      zeroBundle([
+    const r = zeroVerify({
+      ...zeroBundle([
         { path: "src/x.ts", kind: "identical", evidence: "blob identical" },
         {
           path: "src/payment/flow.ts",
@@ -2285,7 +2309,8 @@ describe("zero-approval closure (#8818)", () => {
           evidence: "blob identical",
         },
       ]),
-    );
+      generated_obsolete: [],
+    });
     expect(r.safe_to_close).toBe(true);
     expect(r.approval).toBe("none");
     expect(r.self_close_on_pass).toBe(true);
@@ -2327,10 +2352,10 @@ describe("zero-approval closure (#8818)", () => {
     expect(r.unabsorbed_functional).toContain("src/server/routes/handlers/brokerScreen.ts");
   });
   it("preview subcommand exists; closure policy externalized", () => {
-    const main = fs.readFileSync(path.resolve(root, "scripts/ci/pr_closure/__main__.py"), "utf8");
+    const main = fs.readFileSync(path.resolve(__dirname, "../../../../scripts/ci/pr_closure/__main__.py"), "utf8");
     expect(main).toContain('"preview": _preview_main');
     const config = JSON.parse(
-      fs.readFileSync(path.resolve(root, "config/ci/pr-closure.json"), "utf8"),
+      fs.readFileSync(path.resolve(__dirname, "../../../../config/ci/pr-closure.json"), "utf8"),
     );
     expect(config.closure.approval).toBe("none");
     expect(config.closure.exceptions).toContain("fail-closed");
