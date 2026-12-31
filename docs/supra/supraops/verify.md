@@ -296,9 +296,22 @@ Stages:
    head — CEO, or the routed roster reviewer after the stage 2
    timeout — plus required checks green; only then does the PR
    enroll, serially through the merge queue. Timeout never
-   auto-PASSes and the proposer is never the approver. A PR
-   merged without a prior PASS on its exact head is a gate
-   escape: recorded, successor-fix assigned, reason named.
+   auto-PASSes and the proposer is never the approver. This is
+   mechanical, not a convention (owner 2026-12-31): enrollment
+   and the draft-to-ready flip share one verdict core
+   (`scripts/ci/enrollment/verdict.mjs`) driven by
+   `enrollment.reviewGate` in `config/ci/enrollment.json`
+   (`required`, `passReviewState`, `blockingStates`,
+   `authorExcluded`, `exactHead`, `reviewsPageSize`,
+   `reviewTriggerEvent`). Required-green plus the auto-merge
+   label alone never enrolls and never flips a draft: no PASS,
+   a PASS on a stale head, self-approval, or a standing
+   changes-requested review skips neutrally (`skip-no-pass`)
+   until a non-author PASS on the exact head lands; submitting
+   that review retriggers enrollment. A PR merged without a
+   prior PASS on its exact head is a gate escape: recorded,
+   reason named, and the gate fixed — escapes must not create
+   successor work.
 
 Risks and mitigations:
 

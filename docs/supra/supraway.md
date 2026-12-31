@@ -1428,3 +1428,10 @@ one definition, beside REST/MCP/OpenAPI/catalogue/client: declare
 `a2a: { agent, operation }` once, `registerA2aOperations` derives card
 operations, envelope dispatch, error-token mapping and outcome text.
 Generate/optimize, never delete a served surface (owner 2026-12-30).
+
+**Addition 2026-12-31 (#8116):** enrollment is generated from the
+declaration in `config/ci/enrollment.json`, including
+`enrollment.reviewGate`: the generated auto-merge workflow and the
+generated enrollment contract test derive from that declaration,
+and enrollment itself requires reviewer PASS on the exact head —
+process home [verify.md](supraops/verify.md), pointer only here.
