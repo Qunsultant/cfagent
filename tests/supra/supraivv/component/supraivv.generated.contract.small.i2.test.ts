@@ -82,7 +82,7 @@ describe("SupraIVV executor folders (#7772)", () => {
     }
   });
   it("every kind is grouped by owning hub then capability", () => {
-    const groups = new Set(
+    const groups = new Set<string>(
       stateUniverse(process.cwd(), loadPlaywrightConfig(process.cwd())).states.map(
         (st: any) => `${st.hub}/${st.capability}`,
       ),

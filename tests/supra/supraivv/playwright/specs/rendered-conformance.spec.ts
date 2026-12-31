@@ -69,7 +69,7 @@ interface RouteRecord {
   outcome: "rendered" | "disabled" | "exception" | "excluded" | "capture-failed";
   checks: Record<string, boolean>;
   geometry: RouteGeometry | null;
-  screenshot: "match" | "diff" | "captured" | "not-captured";
+  screenshot: "match" | "diff" | "captured" | "missing" | "not-captured";
   durationMs: number;
   detail: string;
 }
