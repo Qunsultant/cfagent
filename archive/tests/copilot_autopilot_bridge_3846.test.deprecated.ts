@@ -12,10 +12,10 @@ import {
   type ChatTurnHelpersDeps,
 } from "../src/agents/orchestrator/chatTurnHelpers";
 import {
-  controlStockCopilotViaDoor,
-  getStockCopilotStatusViaDoor,
-  type StockCopilotDoorDeps,
-} from "../src/agents/orchestrator/meshStockCopilotDoor";
+  controlStockCopilotViaGateway,
+  getStockCopilotStatusViaGateway,
+  type StockCopilotGatewayDeps,
+} from "../src/agents/orchestrator/meshStockCopilotGateway";
 import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
@@ -28,15 +28,15 @@ const PROMPT_BASE = {
   isAutoOptionsResearchRequest: false,
 };
 
-function makeDoorCtx(): {
-  ctx: StockCopilotDoorDeps;
+function makeGatewayCtx(): {
+  ctx: StockCopilotGatewayDeps;
   settings: Map<string, string>;
   audits: Array<{ type: string; payload: Record<string, unknown> }>;
 } {
   const sql = new MockSqlStorage();
   const settings = new Map<string, string>();
   const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-  const ctx: StockCopilotDoorDeps = {
+  const ctx: StockCopilotGatewayDeps = {
     env: { STOCK_COPILOT_PAPER_ENABLED: "1", PROCESSING_IN_MEMORY_ENABLED: "true" } as unknown as Env, // #7893: autopilot state is D1-only; explicit in-memory mode is the test home (no DO fallback)
     sql: sql as never,
     readSettingRaw: (key: string) => settings.get(key) ?? null,
@@ -136,19 +136,19 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
     });
   });
 
-  describe("3. Managing & Enabling 24/7 Autopilot via Copilot Chat Door", () => {
+  describe("3. Managing & Enabling 24/7 Autopilot via Copilot Chat Gateway", () => {
     it("exposes autopilot state and copilotExecutionMode in stock_copilot_status and updates them via stock_copilot_control", async () => {
-      const { ctx } = makeDoorCtx();
+      const { ctx } = makeGatewayCtx();
 
       // Initial status: autopilot off, hitl mode
-      const initial = await getStockCopilotStatusViaDoor(undefined, undefined, ctx, "trader1");
+      const initial = await getStockCopilotStatusViaGateway(undefined, undefined, ctx, "trader1");
       expect(initial.copilotExecutionMode).toBe("hitl");
       expect(initial.autopilot.running).toBe(false);
       expect(initial.autopilot.killSwitch).toBe(false);
       expect(initial.autopilot.mode).toBe("hitl");
 
       // Enable 24/7 autopilot, set custom risk limits, and switch chat to autonomous execution mode
-      const updated = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const updated = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         autopilotRunning: true,
         copilotExecutionMode: "autonomous",
         sessions: ["pre_market", "regular", "after_hours", "exto"],
@@ -170,7 +170,7 @@ describe("Issue #3846 — Copilot-Autopilot Bridge, Autonomous Mode & Broker-Neu
       expect(updated.enabledSessions).toEqual(["pre_market", "regular", "after_hours", "exto"]);
 
       // Engage emergency kill-switch via chat control
-      const killed = await controlStockCopilotViaDoor(undefined, undefined, ctx, "trader1", {
+      const killed = await controlStockCopilotViaGateway(undefined, undefined, ctx, "trader1", {
         killSwitch: true,
         killSwitchReason: "Volatility spike halt requested in chat",
       });

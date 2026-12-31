@@ -32,7 +32,7 @@ import {
 } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { resolveUniversalContext } from "../../../config/environment";
 import {
   buildLedgerLinkage,
@@ -114,7 +114,7 @@ import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supr
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -142,7 +142,7 @@ export interface AsyncJobsDeps {
   /**
    * Issue #3922: optional per-login settings reader (the
    * hosting instance's mas_settings read), forwarded into the
-   * mcp.tool execution context — the generated screener door's ND
+   * mcp.tool execution context — the generated screener gateway's ND
    * gate resolves its stored layer through it when a queued
    * screen executes. Absent → the gate stays env-only.
    */
@@ -594,7 +594,7 @@ export async function submitAsyncJob(
   // the submission wins; otherwise it resolves from the submitting login. In
   // a deployment that HAS an account store, a job we cannot
   // attribute is refused rather than queued under an invented tenant — the
-  // queue's one tenant rule, enforced at the door. A deployment without the
+  // queue's one tenant rule, enforced at the gateway. A deployment without the
   // store records null honestly and audits it.
   const explicitTenant = (job as { tenantId?: string | null }).tenantId ?? null;
   const resolved =
@@ -929,7 +929,7 @@ function orphanedReapMessage(
  *
  * Identity follows the recording rule: the feed job id when the row
  * was dispatching one (the id the run's own records carry), else the
- * async row id; the pipeline run id when the door resolved one, else
+ * async row id; the pipeline run id when the gateway resolved one, else
  * the row id (a run id is never invented). The trigger is the row's
  * recorded trigger, fail-closed to "manual" through
  * `normalizeJobRunTrigger` (an async trigger outside the engine's
@@ -1010,13 +1010,13 @@ function isResumableFeedDispatch(capability: string, payload: Record<string, unk
 
 /** Issue #4002 (recording slice): the pipeline run id for a
  *  feed job, read from the pipeline host through the existing
- *  getFeedJobSurfaceStatus door method (pipeline.currentRunId
+ *  getFeedJobSurfaceStatus gateway method (pipeline.currentRunId
  *  comes from the instance record, not artifacts, so it survives
  *  the host's orphan settle). Accepted ONLY when the run started
  *  before the executor's last activity (runStartedAt <=
  *  lastActivityAt): a run that started after is a LATER run of
  *  the same job, not this row's orphan, and must never be
- *  attributed to it. Best-effort: any failure (no binding, door
+ *  attributed to it. Best-effort: any failure (no binding, gateway
  *  throws, no pipeline, no runStartedAt, guard fails) returns
  *  null — the recovery never fails because the lookup failed,
  *  and the feed job id is still recorded. */
@@ -1205,7 +1205,7 @@ export async function recoverStaleRunningAsyncJobs(
       // Issue #4002 (recording slice): resolve the feed job id +
       // pipeline run id for the row's error column and the audits
       // — a failed feed-run that stored no artifact is otherwise
-      // unidentifiable beyond its provider. The door read is
+      // unidentifiable beyond its provider. The gateway read is
       // best-effort and guarded (a later run is never attributed
       // to this row); a lookup failure records the job id alone.
       let feedJobId: string | null = null;
@@ -1261,7 +1261,7 @@ export async function recoverStaleRunningAsyncJobs(
         // Issue #6250 item 4 — the reaped orphan emits job.run.settled
         // (same event, same shape as the engine's recordTerminal):
         // the feed job id when this row was dispatching one, else the
-        // row id; the pipeline run id when the door resolved one.
+        // row id; the pipeline run id when the gateway resolved one.
         await emitOrphanRunSettled(execution, universal, deps, {
           jobId: feedJobId ?? jobId,
           runId: pipelineRunId ?? jobId,
@@ -2642,7 +2642,7 @@ async function executeMcpToolCapability(
       // dispatch invents none.
       facade: new McpSystemFacade(ctx.env, ctx.getOrm(), ctx.sessionKey()),
     sessionId: ctx.sessionKey(),
-    // Issue #4357 — the join key: this job's id, so doors
+    // Issue #4357 — the join key: this job's id, so gateway
     // that open a bridge row stamp it as the bridge row's
     // parent (wrapper ↔ bridge link).
     asyncJobId: jobId,

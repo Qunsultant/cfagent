@@ -16,14 +16,14 @@ import {
   SUPRASOC_MCP_TOOL_METADATA,
   buildAccountIntent,
   buildChannelIntent,
-} from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+} from "../src/supra/suprasoc/gateway/bizCopilotMcpTools";
 import { MCP_TOOL_SCOPES } from "../src/supra/suprasec/core/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 
 describe("BizCopilot account/channel MCP tools (#7466)", () => {
-  it("registers manage_accounts and manage_channels exactly once, as SupraSoc doors not platform commands", () => {
+  it("registers manage_accounts and manage_channels exactly once, as SupraSoc gateway not platform commands", () => {
     // #7793 shrink-only: no McpToolFactory / command-registry
     // registration — the tools live in the SupraSoc capability
     // service and join catalog/chat discovery from its registry.

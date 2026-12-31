@@ -30,7 +30,7 @@ export interface StockScreenerRunSelection {
  * #8103 — the exact wire body of a v2 run, built in ONE place.
  * The page form data and the POST body both come from
  * buildStockScreenRunPayload, so the fields the generated form
- * validates are the fields the strict door schema receives —
+ * validates are the fields the strict gateway schema receives —
  * no hand-built copy on either side to drift. Pinned against
  * StockScreenRequestSchema + the strict parser + dispatch in
  * tests/stock_screener_v2_run_form_8103.test.ts. Hand-built
@@ -63,7 +63,7 @@ export type StockScreenerClientResult<T> =
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** Catalogued outcome renders its coded message plus the door's exact
+/** Catalogued outcome renders its coded message plus the gateway's exact
  * detail (`error`/`message` on the wire body — e.g. the run result's
  * failure cause); discarding it collapsed every run failure into the
  * generic catalog line. Any other code names itself with its detail. */
@@ -74,7 +74,7 @@ export function screenerOutcomeMessage(
   const record =
     body !== null && typeof body === "object" ? (body as Record<string, unknown>) : undefined;
   const code = typeof record?.code === "string" ? record.code : undefined;
-  // Auth/audience refusals never echo raw door detail (pinned
+  // Auth/audience refusals never echo raw gateway detail (pinned
   // #8018); run/operational failures surface their exact cause.
   const suppressDetail = !!code && /(FORBIDDEN|UNAUTHORIZED|AUTH)/.test(code);
   const detail = suppressDetail

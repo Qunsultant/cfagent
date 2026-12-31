@@ -50,7 +50,7 @@ describe("SupraDoc reports UI (#7800) — SupraExp composed model", () => {
     await generateFromExistingRun(runs[0], fetchFn);
     expect(calls).toEqual(["/api/runs", "/api/runs/details?id=1", "/api/v2/supradoc/generate"]);
   });
-  it("list/generate/serve call the one V2 door; coded failure surfaces", async () => {
+  it("list/generate/serve call the one V2 gateway; coded failure surfaces", async () => {
     const fetchFn = vi.fn(async (url: string) => ({
       ok: true, status: 200,
       json: async () => url.endsWith("/assets") ? { ok: true, assets: [{ key: "k1", fileName: "a.pdf", storedAt: "t" }] }

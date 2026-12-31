@@ -387,7 +387,7 @@ describe("#1726 REST screen listings branch", () => {
         env: mockEnv,
         getOrm: () => orm,
         audit,
-        getScreenerDoors: () => { throw new Error("screened pipeline must not run in listings mode"); },
+        getScreenerGateways: () => { throw new Error("screened pipeline must not run in listings mode"); },
         readSettingRaw: () => null,
       };
       const req = new Request("https://agent.test/api/etrade/screen", {

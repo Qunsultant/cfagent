@@ -3,7 +3,7 @@
  * #7951 — capability seed homes census (remaining 27 of 34).
  * Registered where real seed/reference/job-definition data
  * exists (10); documented no-data where the capability is a
- * skeleton (identity/ports/doors only), a code contract
+ * skeleton (identity/ports/gateway only), a code contract
  * (schemas/dispatch/envelope), or owns no seed/reference list
  * (17). No empty fake sets: every registered area count > 0,
  * derived from the one definition, handler count-verifies.

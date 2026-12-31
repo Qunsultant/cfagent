@@ -181,7 +181,7 @@ import {
   StockCopilotLearningsCommand,
   StockCopilotEvaluateCommand,
   StockCopilotRemediateGapsCommand,
-} from "./meshDoorCommands";
+} from "./meshGatewayCommands";
 import {
   RunFeedJobCommand,
   GetFeedJobStatusCommand,
@@ -822,14 +822,14 @@ export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
 }
 
 // Issue #5175 slice 5 — resolve_id (mcp:read, synchronous): the MCP
-// door for the one id authority's resolution surface. Same resolver
+// gateway for the one id authority's resolution surface. Same resolver
 // as GET /api/ids/resolve, same shared shape (toIdResolution): a run,
 // alias, or derived id resolves to its canonical run via the mas_runs
 // registry; an unresolvable id answers found:false (never a throw,
 // never an invented row). Read-only — it never mints. The store is
 // the /mcp sync-path carrier (context.storage.sql, the
 // chainJobCommands precedent); a context without it fails closed,
-// exactly like the other storage-needing doors.
+// exactly like the other storage-needing gateway.
 export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
   readonly name = "resolve_id";
   readonly description = "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
@@ -1300,7 +1300,7 @@ export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; 
  * MCP_TOOL_SCOPES declaration; no registration side effect, and no
  * surface discovers tools by import order. Coordination: #7793
  * (CPO) retires this estate per capability as generated capability
- * doors land and restores agent consumption via the MCP client;
+ * gateway land and restores agent consumption via the MCP client;
  * do not add a second registry beside this array.
  */
 export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
@@ -1341,8 +1341,8 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   // are deleted, executors reused verbatim. Account/channel
   // administration (manage_accounts/manage_channels) is NOT
   // registered here: #7793 shrink-only — those operations live in
-  // the SupraSoc capability service with direct doors
-  // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
+  // the SupraSoc capability service with direct gateway
+  // (src/supra/suprasoc/gateway/bizCopilotMcpTools.ts).
   new ManageTenantsCommand(),
 
   // E*TRADE Trading & Screening Commands
@@ -1472,15 +1472,15 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   // results). Scope declared in MCP_TOOL_SCOPES (#1744).
   new WebSearchCommand(),
 
-  // Agent Mesh G1 doors (#2341, S5 batch A): the chat turn reaches
-  // ScheduledAgent and PaymentsAgent through typed doors
-  // (src/agents/orchestrator/meshDoors.ts). The commands require
+  // Agent Mesh G1 gateway (#2341, S5 batch A): the chat turn reaches
+  // ScheduledAgent and PaymentsAgent through typed gateway
+  // (src/agents/orchestrator/meshGateways.ts). The commands require
   // the tool context's actingLogin carrier — the identified chat
   // turn — and fail closed without it; scopes are declared in
   // MCP_TOOL_SCOPES like every other tool (#1744).
   new ListScheduledGoalsCommand(),
   new TriggerScheduledGoalCommand(),
-  // Issue #3535: the feed-job doors — run / status / list /
+  // Issue #3535: the feed-job gateway — run / status / list /
   // manage the job pipeline's per-source feed jobs through the
   // ScheduledAgent host's control plane (#3543). Same identity
   // discipline as batch A.
@@ -1488,15 +1488,15 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   new GetFeedJobStatusCommand(),
   new ListFeedJobsCommand(),
   new ManageFeedJobCommand(),
-  // Issue #3530 slice B: the feed-job schedule doors — read the
-  // stored schedule and configure it through slice A's door,
-  // beside the feed-job doors above.
+  // Issue #3530 slice B: the feed-job schedule gateway — read the
+  // stored schedule and configure it through slice A's gateway,
+  // beside the feed-job gateway above.
   new GetFeedJobScheduleCommand(),
   new SetFeedJobScheduleCommand(),
-  // Issue #3536: the enrich-job doors — run / status / list /
+  // Issue #3536: the enrich-job gateway — run / status / list /
   // manage the job pipeline's per-source enrich jobs through
   // the same ScheduledAgent host control plane. Same identity
-  // discipline as the feed-job doors.
+  // discipline as the feed-job gateway.
   new RunEnrichJobCommand(),
   new GetEnrichJobStatusCommand(),
   new ListEnrichJobsCommand(),
@@ -1505,28 +1505,28 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   new GetAnalyzeJobStatusCommand(),
   new ListAnalyzeJobsCommand(),
   new ManageAnalyzeJobCommand(),
-  // Issue #3538: the generate-job doors — run / status / list /
+  // Issue #3538: the generate-job gateway — run / status / list /
   // manage the job pipeline's per-source generate jobs through
   // the same ScheduledAgent host control plane. Same identity
-  // discipline as the analyze-job doors.
+  // discipline as the analyze-job gateway.
   new RunGenerateJobCommand(),
   new GetGenerateJobStatusCommand(),
   new ListGenerateJobsCommand(),
   new ManageGenerateJobCommand(),
-  // Issue #3539: the deliver-job doors — run / status / list /
+  // Issue #3539: the deliver-job gateway — run / status / list /
   // manage the job pipeline's per-source deliver jobs through
   // the same ScheduledAgent host control plane. Same identity
-  // discipline as the generate-job doors.
+  // discipline as the generate-job gateway.
   new RunDeliverJobCommand(),
   new GetDeliverJobStatusCommand(),
   new ListDeliverJobsCommand(),
   new ManageDeliverJobCommand(),
-  // Issue #3540: the pipeline-chain doors — run / status /
+  // Issue #3540: the pipeline-chain gateway — run / status /
   // list / manage the composed pipeline chains (feed →
   // enrich → analyze → generate → deliver as one job) through
   // the same ScheduledAgent host control plane, including
   // per-stage pause/resume/cancel inside a chain run. Same
-  // identity discipline as the deliver-job doors.
+  // identity discipline as the deliver-job gateway.
   new RunPipelineChainCommand(),
   new GetPipelineChainStatusCommand(),
   new ListPipelineChainsCommand(),
@@ -1535,11 +1535,11 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   new GetPaymentBudgetCommand(),
   new GetPaymentsOverviewCommand(),
 
-  // Agent Mesh G1 doors (#2349, S6 batch B): the chat turn reaches
+  // Agent Mesh G1 gateway (#2349, S6 batch B): the chat turn reaches
   // TradingAgent (proposals + reads) and ReportAssetAgent
-  // (list/get) through the same typed doors. Same identity
+  // (list/get) through the same typed gateway. Same identity
   // discipline as batch A; no command reaches TradingAgent's
-  // approval door — execution stays behind it until S9/G4.
+  // approval gateway — execution stays behind it until S9/G4.
   new ProposeStockTradeCommand(),
   new ProposeOptionsTradeCommand(),
   new GetTradingAccountsCommand(),
@@ -1549,11 +1549,11 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   ...(supraDocMcpTools as unknown as IMcpToolCommand[]),
 
   // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
-  // TradingAgent approval-door boundary — through the door, not
-  // around it. A proposal is submitted to the approval door
+  // TradingAgent approval-gateway boundary — through the gateway, not
+  // around it. A proposal is submitted to the approval gateway
   // (start_trade_approval: the durable TradingTradeWorkflow run
   // starts and waits), the human's decision is delivered through
-  // the door (decide_trade_approval: authorizer derived
+  // the gateway (decide_trade_approval: authorizer derived
   // server-side, never an argument), and the run's status reads
   // from the workflow binding (get_trade_approval_status). The
   // synchronous settle still has no command.
@@ -1561,9 +1561,9 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   new DecideTradeApprovalCommand(),
   new GetTradeApprovalStatusCommand(),
 
-  // Agent Mesh G1 doors (#2351, S7 batch C): the chat turn reaches
+  // Agent Mesh G1 gateway (#2351, S7 batch C): the chat turn reaches
   // BrowserAgent (snap/capture/scrape) and SlackAgent (approval
-  // ticket + transaction snap) through the same typed doors. Same
+  // ticket + transaction snap) through the same typed gateway. Same
   // identity discipline as batches A/B; no command accepts a
   // webhookUrl — delivery targets are env configuration only.
   new BrowserSnapTransactionCommand(),
@@ -1575,9 +1575,9 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   // #7838: stock screen is mcp_screener_screen_run, generated from the
   // SupraRes registry — no platform command for this operation.
   // Agent Mesh #2581: the chat turn's options strategy
-  // screen as a mesh door command over the door layer's
+  // screen as a mesh gateway command over the gateway layer's
   // options-strategy service
-  // (src/agents/orchestrator/meshOptionsStrategyDoor.ts) —
+  // (src/agents/orchestrator/meshOptionsStrategyGateway.ts) —
   // the path the prompt steers options strategy screens to:
   // structured constraints in, the existing evaluation
   // engine's ranked candidates out (direct return; the
@@ -1590,7 +1590,7 @@ export const PLATFORM_MCP_TOOLS: readonly IMcpToolCommand[] = [
   // through the engine control plane from the copilot turn.
   new OptionsCopilotStageControlCommand(),
 
-  // Issue #3513: Stock Copilot chat doors — inspect loop status,
+  // Issue #3513: Stock Copilot chat gateway — inspect loop status,
   // open positions with exit plans, cycle activity, and execution controls.
   new StockCopilotStatusCommand(),
   new StockCopilotControlCommand(),

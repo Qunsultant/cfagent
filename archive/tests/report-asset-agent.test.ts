@@ -214,7 +214,7 @@ describe("#1958 report asset agent migrates to PortThink", () => {
   });
 });
 
-describe("#2349 report asset agent listAssets (mesh G1 batch B door support)", () => {
+describe("#2349 report asset agent listAssets (mesh G1 batch B gateway support)", () => {
   /** Constructor-free instance with a Map-backed storage incl. list(). */
   async function bareListInstance() {
     const { ReportAssetAgent } = await import("../archive/src/agents/report-asset-agent.deprecated");

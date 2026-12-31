@@ -35,7 +35,7 @@ import {
   MCP_SERVER_INFO,
   MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
-import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
+import { SCREENER_OPERATIONS } from "../src/supra/suprares/gateway/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -130,7 +130,7 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated door tools (screener, count derived from
+    // the generated gateway tools (screener, count derived from
     // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
     // commands (#7793 shrink-only).
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);

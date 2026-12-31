@@ -20,13 +20,13 @@ import {
   lookupSupraFloId,
   submitSupraFloJob,
 } from "../../services/supraFloJobs";
-import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import type { V2CallerState, V2HonoEnv } from "@supra/sec/gateway/callerMiddleware";
 import type { Env } from "../../types";
-import { supraViaDoorCatalogue } from "@supra/via";
+import { supraViaGatewayCatalogue } from "@supra/via";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
-import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
+import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/gateway";
 import {
-  SupraSetDoorRefusal,
+  SupraSetGatewayRefusal,
   SupraSetSettingsFamilySchema,
   createSupraSetSettingsStore,
   readSupraSetSettings,
@@ -38,13 +38,13 @@ import {
   SUPRASET_SETTINGS_FAMILY_OPERATIONS,
 } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
-import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/doors";
+import { registerSupraTapMcpTools, SUPRATAP_MCP_TOOL_METADATA } from "@supra/tap/gateway";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
 } from "@supra/sec";
 import { registerSupraLinMcpTools, SUPRALIN_MCP_TOOL_METADATA } from "@supra/lin";
-import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
+import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/gateway/screenerRoutes";
 import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
 
 export interface V2McpToolMeta {
@@ -62,10 +62,10 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     description: "Check v2 runtime health and bound capabilities.",
   },
   {
-    name: "via_door_catalogue",
+    name: "via_gateway_catalogue",
     scope: "mcp:read",
     executionMode: "sync",
-    description: "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces).",
+    description: "SupraVia HTTP gateway catalogue (dispatch groups, API + MCP surfaces).",
   },
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
@@ -154,19 +154,19 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   );
 
   server.registerTool(
-    "via_door_catalogue",
+    "via_gateway_catalogue",
     {
-      description: "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces).",
+      description: "SupraVia HTTP gateway catalogue (dispatch groups, API + MCP surfaces).",
       inputSchema: z.object({}),
     },
-    async () => jsonToolResult({ ok: true, ...supraViaDoorCatalogue() }),
+    async () => jsonToolResult({ ok: true, ...supraViaGatewayCatalogue() }),
   );
 
   // SupraPub pub_* tools generated from the operations registry.
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
-  // SupraTap mcp_tap_* tools generated from the one Zod door definition (#8045).
+  // SupraTap mcp_tap_* tools generated from the one Zod gateway definition (#8045).
   registerSupraTapMcpTools(server, env);
 
   server.registerTool(
@@ -178,7 +178,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
     async () => jsonToolResult({ ok: true, ...supraFloAsyncJobsCatalogue() }),
   );
 
-  // SupraSet family doors generated from the operations table (#7829).
+  // SupraSet family gateway generated from the operations table (#7829).
   {
     const familyHandlers: Record<string, (args: any) => Promise<any>> = {
       set_settings_read: async ({ family }) => {
@@ -198,7 +198,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
         try {
           return jsonToolResult({ ok: true, ...(await writeSupraSetSettings(store, caller.userLogin, family, settings)) });
         } catch (err) {
-          if (err instanceof SupraSetDoorRefusal) {
+          if (err instanceof SupraSetGatewayRefusal) {
             return jsonToolResult({ ok: false, code: err.code, error: err.message });
           }
           throw err;
@@ -207,7 +207,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
     };
     for (const op of SUPRASET_SETTINGS_FAMILY_OPERATIONS) {
       const handler = familyHandlers[op.name];
-      if (!handler) throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `DOOR_HANDLER_MISSING: ${op.name}`);
+      if (!handler) throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `GATEWAY_HANDLER_MISSING: ${op.name}`);
       server.registerTool(
         op.name,
         { description: op.description, inputSchema: op.inputSchema },

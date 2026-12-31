@@ -1,7 +1,7 @@
-// superseded-by: src/supra/supraexp/doors/index.ts (@supra/exp/doors) — SupraExp owns experience, SupraSec has no client entry (#8514, correcting #8517).
+// superseded-by: src/supra/supraexp/gateway/index.ts (@supra/exp/gateway) — SupraExp owns experience, SupraSec has no client entry (#8514, correcting #8517).
 /**
  * Browser-safe public surface of SupraSec — the @supra/sec/client entry.
- * The @supra/sec barrel is the server surface (doors, MCP tools,
+ * The @supra/sec barrel is the server surface (gateway, MCP tools,
  * adapters); it reaches src/aspects/transactionAspect.ts
  * (node:async_hooks, constructed at module top level), which crashes
  * the browser at import time (`AsyncLocalStorage is not a

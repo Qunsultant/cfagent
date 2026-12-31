@@ -17,7 +17,7 @@
  * 2 agent direct-execution consumers.
  * Every baseline only ratchets DOWN: a rise fails CI, and the PR that
  * caused it must move the operation into its capability service with
- * generated v2 API + MCP doors instead — never raise a baseline.
+ * generated v2 API + MCP gateway instead — never raise a baseline.
  *
  * Audit 2026-12-20 (#7793 coordination slice, CLO-arsi): the remaining
  * consumers were re-derived from main. Direct registration already
@@ -52,7 +52,7 @@
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
- *    `server.registerTool(` is NOT counted: that is the MCP server door
+ *    `server.registerTool(` is NOT counted: that is the MCP server gateway
  *    registering its tools, the desired end state.
  *  - Registry consumers: files importing from a `platformCommandRegistry`
  *    module path — the 8-file allowlist below, exact.
@@ -92,7 +92,7 @@ const AGENT_TURN_TOOLS_ALLOWLIST = [
  * Agent files importing McpToolFactory from the commands layer —
  * direct in-process execution that bypasses both the registry census
  * and the built-in MCP client. Shrink-only; retired when
- * manage_session_memory moves behind its capability door (#7793).
+ * manage_session_memory moves behind its capability gateway (#7793).
  */
 const AGENT_COMMAND_FACTORY_ALLOWLIST: string[] = []; // #7827: mcpAdapter uses getPlatformMcpTool
 
@@ -148,7 +148,7 @@ describe("issue #7793 — command registry deprecation pin", () => {
     expect(
       total,
       total > REGISTRATION_BASELINE
-        ? `command registrations rose to ${total} (baseline ${REGISTRATION_BASELINE}, #7793 shrink-only): move the operation into its capability service with generated doors instead of registering a command`
+        ? `command registrations rose to ${total} (baseline ${REGISTRATION_BASELINE}, #7793 shrink-only): move the operation into its capability service with generated gateway instead of registering a command`
         : `command registrations dropped to ${total} (baseline ${REGISTRATION_BASELINE}): lower REGISTRATION_BASELINE to ${total} in this PR so the ratchet holds (#7793)`,
     ).toBe(REGISTRATION_BASELINE);
   });
@@ -169,7 +169,7 @@ describe("issue #7793 — command registry deprecation pin", () => {
     const consumers = importersOf("platformCommandRegistry");
     expect(
       consumers,
-      `platformCommandRegistry consumers diverged from the #7793 allowlist: a new consumer must consume the capability service through its v2 API or MCP door; a migrated consumer must remove its allowlist entry in the same PR`,
+      `platformCommandRegistry consumers diverged from the #7793 allowlist: a new consumer must consume the capability service through its v2 API or MCP gateway; a migrated consumer must remove its allowlist entry in the same PR`,
     ).toEqual([...REGISTRY_CONSUMER_ALLOWLIST].sort());
   });
 
@@ -207,7 +207,7 @@ describe("issue #7793 — command registry deprecation pin", () => {
     const consumers = symbolImportersOf("executePlatformCommand");
     expect(
       consumers,
-      `executePlatformCommand consumers diverged from the #7793 allowlist: a new consumer executes through the deprecated registry instead of the capability door; a migrated consumer must remove its entry in the same PR`,
+      `executePlatformCommand consumers diverged from the #7793 allowlist: a new consumer executes through the deprecated registry instead of the capability gateway; a migrated consumer must remove its entry in the same PR`,
     ).toEqual([...EXECUTE_PLATFORM_COMMAND_ALLOWLIST].sort());
   });
 });

@@ -16,7 +16,7 @@
  *             validators, the settings-family contract
  *   ports/    settings store port
  *   adapters/ D1 settings store adapter
- *   doors/    settings read/write door service (REST + MCP)
+ *   gateway/    settings read/write gateway service (REST + MCP)
  */
 
 // Pipeline policy (SupraFlo values, SupraSet resolution).
@@ -76,7 +76,7 @@ export {
   validatePersonaSetting,
   type PersonaId,
 } from "./core/personaSettings";
-// The settings-family contract + door schemas (supravia-SW-2).
+// The settings-family contract + gateway schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,
   SUPRASET_SETTING_FAMILY_IDS,
@@ -90,15 +90,15 @@ export {
   type SupraSetSettingsWrite,
 } from "./core/settingsContract";
 export { parseStartupGateEnabled } from "./core/startupGateSettings";
-// Port, adapter, door service.
+// Port, adapter, gateway service.
 export type { SupraSetSettingsStore, SettingSeedRow } from "./ports/settingsStore";
 export { SUPRASET_GLOBAL_SEED_SETTINGS } from "./seeds/index";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";
 export {
-  SupraSetDoorRefusal,
+  SupraSetGatewayRefusal,
   readSupraSetSettings,
   writeSupraSetSettings,
-} from "./doors/settingsDoor";
+} from "./gateway/settingsGateway";
 
 // Seeding configuration surface (#7523, on main before this slice).
 export * from "./core/seedingConfig";
@@ -187,7 +187,7 @@ export {
 export {
   readResearchConfigD1,
   writeResearchConfigD1,
-} from "./core/researchConfig/researchConfigDoor";
+} from "./core/researchConfig/researchConfigGateway";
 export {
   handleSettingsChangeNotification,
   readHeldCopilotSelectionD1,
@@ -205,19 +205,19 @@ export {
 } from "./service/settingsService";
 export { registerSupraSetMcpTools } from "./mcp/settingsTools";
 export {
-  SUPRASET_DOOR_OPERATIONS,
+  SUPRASET_GATEWAY_OPERATIONS,
   SUPRASET_API_ENDPOINTS,
   SUPRASET_MCP_TOOLS,
   SUPRASET_SETTINGS_FAMILY_OPERATIONS,
-  SUPRASET_ALL_DOOR_OPERATIONS,
+  SUPRASET_ALL_GATEWAY_OPERATIONS,
   SUPRASET_MCP_TOOL_METADATA,
-  SUPRASET_DOOR_ENTRY,
+  SUPRASET_GATEWAY_ENTRY,
   supraSetOperation,
-  SupraSetDoorCatalogueSchema,
-  supraSetDoorCatalogue,
-  type SupraSetDoorCatalogue,
-  type SupraSetDoorOperation,
-} from "./doors/operations";
+  SupraSetGatewayCatalogueSchema,
+  supraSetGatewayCatalogue,
+  type SupraSetGatewayCatalogue,
+  type SupraSetGatewayOperation,
+} from "./gateway/operations";
 // #7829: registry binding owned by SupraReg (one registry).
 // Direct leaf import, never the @supra/reg barrel: the barrel
 // reaches seed handlers/catalog routes -> workflows ->

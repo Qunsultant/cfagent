@@ -13,7 +13,7 @@
  * #1278 (R5) failure contract, applied to goal-screen artifacts.
  */
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 
@@ -211,7 +211,7 @@ export async function recordGoalRunOutcome(
     // Issue #6101 — when the caller passes `project` (its env),
     // the outcome folds directly onto D1 (no DO row, no
     // projection); best-effort, never fails the run. Without a
-    // project env there is no D1 door, and the outcome is not
+    // project env there is no D1 gateway, and the outcome is not
     // recorded anywhere — the DO sink is gone.
     if (project?.env) {
       const ledgerStore = createJobRunRecordAdapter(project.env);

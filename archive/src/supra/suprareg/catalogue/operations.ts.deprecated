@@ -7,7 +7,7 @@
  * registry = SupraReg; every new MCP/API operation is
  * automatically added to the SupraReg catalogue. A capability
  * declares each operation ONCE in its own home (its
- * *_DOOR_OPERATIONS / *_OPERATIONS registry); the server-side
+ * *_GATEWAY_OPERATIONS / *_OPERATIONS registry); the server-side
  * aggregator in ./operationCatalogue.ts imports one declaration
  * list per capability and derives OPERATION_CATALOGUE from it —
  * adding an operation to a capability registry adds it to the
@@ -16,7 +16,7 @@
  * This module is pure declaration data + derivation (no handler,
  * no capability import), so it stays client-bundle safe beside
  * the picker catalogue (#7743). The aggregator that imports the
- * capability doors is server-only and lives behind the
+ * capability gateway is server-only and lives behind the
  * `@supra/reg/operations` subpath, never in this barrel.
  *
  * Naming: the canonical surface names derive from slug +
@@ -46,7 +46,7 @@ export interface OperationDeclaration {
   operation: string;
   /** Immutable consumer binding where the capability declares one. */
   operationId?: string;
-  /** Actual API door name (OpenAPI operationId where set). */
+  /** Actual API gateway name (OpenAPI operationId where set). */
   apiName: string;
   /** Actual MCP tool name. */
   mcpName: string;

@@ -85,7 +85,7 @@ export type StockJobControlInput = {
  * five operations ARE the engine's own verbs (`runJob` / `pauseJob` /
  * `resumeJob` / `cancelJob` / `retryJob`); this class is the MCP surface,
  * never a second control plane. The operation list is imported from the
- * door so the JSON schema, the zod schema and the dispatch cannot drift.
+ * gateway so the JSON schema, the zod schema and the dispatch cannot drift.
  */
 export class StockCopilotJobControlCommand implements IMcpToolCommand<StockJobControlInput> {
   readonly name = "stock_copilot_job_control";

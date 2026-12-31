@@ -65,16 +65,16 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraflo.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/jobsRoutes.ts",
           "src/api/v2/routes/sagaRoutes.ts",
           "src/api/v2/routes/suprafloRoutes.ts",
-          "src/api/v2/routes/workflowRunDoorRoutes.ts"
+          "src/api/v2/routes/workflowRunGatewayRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/chainJobCommands.ts",
@@ -102,11 +102,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supratik.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/jobsRoutes.ts",
           "src/api/v2/routes/supratikRoutes.ts"
@@ -126,14 +126,14 @@
           "src/supra/supratik/core/retention.ts",
           "src/supra/supratik/core/tick.ts",
           "src/supra/supratik/core/tickEngine.ts",
-          "src/supra/supratik/doors/jobs.ts",
-          "src/supra/supratik/doors/mcp.ts",
-          "src/supra/supratik/doors/schedules.ts",
+          "src/supra/supratik/gateway/jobs.ts",
+          "src/supra/supratik/gateway/mcp.ts",
+          "src/supra/supratik/gateway/schedules.ts",
           "src/supra/supratik/ports/budget.ts",
           "src/supra/supratik/ports/runLedger.ts",
           "src/supra/supratik/ports/scheduleStore.ts",
           "src/supra/supratik/ports/tick.ts",
-          "src/supra/supratik/doors/operations.ts"
+          "src/supra/supratik/gateway/operations.ts"
         ],
         "missing": [
           "mcp"
@@ -152,11 +152,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraque.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -180,11 +180,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supratap.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/dataProvidersRoutes.ts",
           "src/api/v2/routes/marketDataRoutes.ts"
@@ -230,11 +230,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprabox.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -258,11 +258,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasim.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -286,11 +286,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprakno.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -314,12 +314,12 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraaud.md",
       "docNote": "doc file is supraud.md (missing 'a') \u2014 naming drift, recorded as-is",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -343,11 +343,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasyn.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -371,12 +371,12 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/architecture/design/suprarsi-design.md",
       "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/agentsChatRoutes.ts"
         ],
@@ -403,11 +403,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraexe.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/tradingRoutes.ts"
         ],
@@ -436,11 +436,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supracap.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/tradingRoutes.ts"
         ],
@@ -466,11 +466,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprapre.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/tradingRoutes.ts"
         ],
@@ -496,11 +496,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprarec.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [
           "src/mcps/openaimp/agentDbReadCommands.ts",
@@ -527,11 +527,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraset.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/systemRoutes.ts",
           "src/api/v2/routes/settingsRoutes.ts",
@@ -558,11 +558,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprareg.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [
           "src/mcps/openaimp/catalog.ts"
@@ -588,11 +588,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprapub.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/messagingSocialRoutes.ts",
           "src/api/v2/routes/suprapubRoutes.ts"
@@ -624,11 +624,11 @@
           "src/supra/suprapub/core/destinations.ts",
           "src/supra/suprapub/core/suppression.ts",
           "src/supra/suprapub/core/suppressor.ts",
-          "src/supra/suprapub/doors/deliveryDoors.ts",
-          "src/supra/suprapub/doors/emailDoors.ts",
-          "src/supra/suprapub/doors/managedWebhooks.ts",
-          "src/supra/suprapub/doors/scheduleWebhook.ts",
-          "src/supra/suprapub/doors/webhookDoors.ts",
+          "src/supra/suprapub/gateway/deliveryGateways.ts",
+          "src/supra/suprapub/gateway/emailGateways.ts",
+          "src/supra/suprapub/gateway/managedWebhooks.ts",
+          "src/supra/suprapub/gateway/scheduleWebhook.ts",
+          "src/supra/suprapub/gateway/webhookGateways.ts",
           "src/supra/suprapub/ports/claimStorePorts.ts",
           "src/supra/suprapub/ports/destinationPorts.ts",
           "src/supra/suprapub/ports/emailPorts.ts",
@@ -649,11 +649,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supradoc.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/supradocRoutes.ts"
         ],
@@ -677,11 +677,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprawho.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/identityRoutes.ts"
         ],
@@ -706,11 +706,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprapay.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/commercialRoutes.ts"
         ],
@@ -736,23 +736,23 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supravia.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/domainBridge.ts",
           "src/api/v2/routes/mcpMountRoutes.ts",
           "src/api/v2/routes/supraviaRoutes.ts",
-          "src/api/v2/routes/doorInput.ts",
+          "src/api/v2/routes/gatewayInput.ts",
           "src/api/v2/routes/platformRoutes.ts"
         ],
         "mcp": [
           "src/mcps/openaimp/commands.ts",
           "src/mcps/openaimp/handler.ts",
           "src/mcps/openaimp/index.ts",
-          "src/mcps/openaimp/meshDoorCommands.ts",
+          "src/mcps/openaimp/meshGatewayCommands.ts",
           "src/mcps/openaimp/publicCommands.ts",
           "src/mcps/openaimp/workerHandler.ts",
           "src/mcps/public/publicMcp.ts",
@@ -760,7 +760,7 @@
           "src/mcps/v2/server.ts"
         ],
         "service": [
-          "src/supra/supravia/doors/operations.ts",
+          "src/supra/supravia/gateway/operations.ts",
           "src/supra/supravia/httpEntry.ts",
           "src/supra/supravia/routeDispatch.ts",
           "src/supra/supravia/webhookIngress.ts"
@@ -780,11 +780,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supralin.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/opsRoutes.ts",
           "src/api/v2/routes/supralinRoutes.ts"
@@ -810,11 +810,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasec.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/authPublicRoutes.ts",
           "src/api/v2/routes/iaaaRoutes.ts",
@@ -845,11 +845,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraexp.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/agentsChatRoutes.ts"
         ],
@@ -874,11 +874,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasku.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/commercialRoutes.ts"
         ],
@@ -904,11 +904,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprares.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/opportunityHuntRoutes.ts"
         ],
@@ -920,7 +920,7 @@
         ],
         "service": [
           "src/supra/suprares/adapters/d1StrategyProfileAdapter.ts",
-          "src/supra/suprares/doors/strategyProfileDoors.ts",
+          "src/supra/suprares/gateway/strategyProfileGateways.ts",
           "src/supra/suprares/ports/strategyProfilePorts.ts"
         ],
         "missing": []
@@ -938,11 +938,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprarev.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/commercialRoutes.ts"
         ],
@@ -967,11 +967,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasoc.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/messagingSocialRoutes.ts"
         ],
@@ -996,11 +996,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasub.md",
-      "doors": {
+      "gateway": {
         "v2Api": [
           "src/api/v2/routes/commercialRoutes.ts"
         ],
@@ -1025,11 +1025,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supramkt.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -1053,11 +1053,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/supraivv.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -1080,11 +1080,11 @@
         "core": true,
         "ports": true,
         "adapters": true,
-        "doors": true,
+        "gateway": true,
         "barrel": true
       },
       "doc": "docs/supra/suprasrv.md",
-      "doors": {
+      "gateway": {
         "v2Api": [],
         "mcp": [],
         "service": [],
@@ -1881,5 +1881,5 @@
       }
     ]
   },
-  "doorsNote": "Doors are claimed per capability: every file in src/api/v2/routes/ and every MCP file under src/mcps/ must be claimed by at least one capability (census-enforced); domain-named door files (schedules, iaaa, commercial) are mapped to their owning capabilities here. Empty door lists are explicit in doors.missing, never omitted. Service doors are the capability home's doors/ + core/ modules; not-yet-homed capabilities have no service door and carry currentLocation instead."
+  "gatewayNote": "Gateways are claimed per capability: every file in src/api/v2/routes/ and every MCP file under src/mcps/ must be claimed by at least one capability (census-enforced); domain-named gateway files (schedules, iaaa, commercial) are mapped to their owning capabilities here. Empty gateway lists are explicit in gateway.missing, never omitted. Service gateway are the capability home's gateway/ + core/ modules; not-yet-homed capabilities have no service gateway and carry currentLocation instead."
 }

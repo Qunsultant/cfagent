@@ -268,7 +268,7 @@ function withScheduleDisabled(rawConfig: unknown): unknown {
  * Every catalogue definition the seeding job inserts: feed (13) +
  * enrich/analyze/generate/deliver/chain (4 each) + migration
  * (1) + seeding (1) = 35, in logical sequence. One list, built from the family
- * builders — the same definitions the catalogue door lists.
+ * builders — the same definitions the catalogue gateway lists.
  */
 export function buildAllCatalogueJobDefinitions(
   env: Record<string, string | undefined>,

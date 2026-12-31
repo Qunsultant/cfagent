@@ -13,7 +13,7 @@
  * The dispatcher is faked over an in-memory
  * control harness (the analyze_job_tools_3537 idiom; the agent
  * RPC shapes are mirrored exactly); identity rides the turn
- * context, and the door refuses without one.
+ * context, and the gateway refuses without one.
  */
 import { describe, it, expect } from "vitest";
 import { platformMcpToolDefinitions } from "../src/mcps/openaimp/commands";
@@ -23,7 +23,7 @@ import {
   ListGenerateJobsCommand,
   ManageGenerateJobCommand,
 } from "../src/mcps/openaimp/generateJobCommands";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshGatewayError } from "../src/agents/orchestrator/meshGateways";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -276,7 +276,7 @@ describe("generate-job copilot tools (#3538)", () => {
     expect(managed.run.state).toBe("completed");
   });
 
-  it("the door refuses without an acting identity, and unknown names by code", async () => {
+  it("the gateway refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
       new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context),
@@ -284,7 +284,7 @@ describe("generate-job copilot tools (#3538)", () => {
     const identified = (await makeContext()).context;
     await expect(
       new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
-    ).rejects.toBeInstanceOf(MeshDoorError);
+    ).rejects.toBeInstanceOf(MeshGatewayError);
     await expect(
       new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
     ).rejects.toMatchObject({ code: "generate_job_not_found" });

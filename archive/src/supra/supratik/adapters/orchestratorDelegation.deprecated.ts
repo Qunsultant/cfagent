@@ -1,4 +1,4 @@
-/* @deprecated superseded-by: src/supra/supratik/core/callbackExecution.ts executeScheduleCallbackDirect + direct module legs, src/supra/supratik/core/ledgerSweep.ts, src/supra/supratik/doors/request.ts trigger-retention handler (#8628 Orchestrator DO exit; zero callers both ways verified by grep) */
+/* @deprecated superseded-by: src/supra/supratik/core/callbackExecution.ts executeScheduleCallbackDirect + direct module legs, src/supra/supratik/core/ledgerSweep.ts, src/supra/supratik/gateway/request.ts trigger-retention handler (#8628 Orchestrator DO exit; zero callers both ways verified by grep) */
 /**
  * Canonical live home (#8142 batch cutover, SupraTik 1 (#8370)): this file is
  * the live implementation formerly at src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts;
@@ -125,7 +125,7 @@ export const scheduledAgentDeprecatedDelegationService = {
  * @deprecated #7215 — the tick riders' legacy orchestrator stub
  * fetch (adaptation + corpus-sync), extracted from the agent
  * file with the rest of the deprecated delegations. Superseded
- * by in-process doors for those two riders (#7615); kept in
+ * by in-process gateway for those two riders (#7615); kept in
  * place, never deleted, until they land.
  */
 export function createDeprecatedOrchestratorLegacyFetch(

@@ -57,7 +57,7 @@ import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import {
   MCP_PERMISSION_DENIED_CODE,
   authorizeMcpToolCall,
@@ -108,7 +108,7 @@ export interface OpenaimpMcpHandlerContext {
    * is stamped server-side into the mcp.tool job payload, so the
    * async-job executor re-supplies it at execution. Unset / no
    * login means NO acting identity: identity-gated commands (the
-   * mesh doors) fail closed.
+   * mesh gateway) fail closed.
    */
   actingLogin?: () => string | undefined;
   /**
@@ -123,7 +123,7 @@ export interface OpenaimpMcpHandlerContext {
    * context on the sync path by executeMCPTool (see
    * McpToolContext.storage, #1686). The route shell supplies the
    * owning instance's storage (ctx.getStorage); unset → tools that
-   * need instance SQL fail loud with door_unavailable, exactly as
+   * need instance SQL fail loud with gateway_unavailable, exactly as
    * before — this field only lets the surface carry what the
    * instance already has, never a fallback store.
    */

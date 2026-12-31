@@ -2,11 +2,11 @@
 /**
  * #7827 item 6 / #7829 — capability registry bindings live in
  * SupraReg, the one registry (formerly literal REGISTRY_ENTRY
- * constants scattered in per-capability doorCatalogue.ts files,
+ * constants scattered in per-capability gatewayCatalogue.ts files,
  * archived path-mirrored zero-caller). A binding names the
  * capability, its barrel alias/module, and the surfaces it serves;
- * the doors themselves are explicit method+path operations owned
- * by each capability (doors/operations.ts), and MCP tool
+ * the gateway themselves are explicit method+path operations owned
+ * by each capability (gateway/operations.ts), and MCP tool
  * definitions are generated from those operations — this table
  * registers no handler and dispatches nothing.
  */

@@ -23,7 +23,7 @@ import type { AgentContext } from "agents";
 import { z } from "zod";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
-import { doRoutePlatformContext, type DoRoutePlatformContextOutcome } from "@supra/sec/doors/doRoutePlatformContext";
+import { doRoutePlatformContext, type DoRoutePlatformContextOutcome } from "@supra/sec/gateway/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
 import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
@@ -45,7 +45,7 @@ import {
   handleMarketDataScreenServiceRoutes,
   handleScreenerPresetServiceRoutes,
   handleScreenerReportServiceRoutes,
-} from "../suprares/doors/legacyScreenerDispatch";
+} from "../suprares/gateway/legacyScreenerDispatch";
 import { getScreenerConfig } from "../../trading";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
@@ -65,7 +65,7 @@ import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryRese
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
 import { handleAgenticPaymentsRoutes } from "../../server/routes/handlers/agenticPayments";
-import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/gateway/platformUsers";
 import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
@@ -94,8 +94,8 @@ import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/rou
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
-import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
-import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
+import { handleServiceUserRoutes } from "@supra/sec/gateway/serviceUser";
+import { handleDelegationRoutes } from "@supra/sec/gateway/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
@@ -120,7 +120,7 @@ export interface RouteRequestDeps {
   getStorage: McpChatNlqRouteDeps["getStorage"];
   audit(type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>): void;
   recordAudit: import("../../server/routes/handlers/audit").AuditRouteDeps["recordAudit"];
-  getScreenerDoors: NonNullable<ReportsRouteDeps["getScreenerDoors"]>;
+  getScreenerGateways: NonNullable<ReportsRouteDeps["getScreenerGateways"]>;
   getScreenerExecutionContext: NonNullable<ReportsRouteDeps["getScreenerExecutionContext"]>;
   getReportDispatchHitl: NonNullable<ReportsRouteDeps["getReportDispatchHitl"]>;
   setReportDispatchHitl: NonNullable<ReportsRouteDeps["setReportDispatchHitl"]>;
@@ -204,7 +204,7 @@ export interface RouteRequestDeps {
  * #7953 — the ONE SupraVia routeRequest execution table.
  * Dispatch order is load-bearing: routeRequest tries entries in
  * this exact sequence, first non-null response wins, ending in
- * the Not-found fallthrough. The handler list and door catalogue
+ * the Not-found fallthrough. The handler list and gateway catalogue
  * below DERIVE from this table — there is no second hand-listed
  * order to drift. Each entry carries its handler reference plus
  * the bespoke context construction that handler needs.
@@ -260,7 +260,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       // Issue #3527 S5: the sweep's outcome recording reads the ORM
       // events port through this accessor (the #2037 idiom).
       getOrm: () => deps.getOrm(),
-      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin?: string) => deps.getScreenerGateways(userLogin),
       getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
       getReportDispatchHitl: supraSetSettings
         ? () => getReportDispatchHitlD1(supraSetSettings)
@@ -442,7 +442,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       capturePort: dataProviderPorts.captures,
       // #3530 S1 / #3578: feed surfaces read through the routes
       // module's own env-built stores; feed RUNS dispatch through
-      // the pipeline host door (the ScheduledAgent), whose residency
+      // the pipeline host gateway (the ScheduledAgent), whose residency
       // owns the capture-wired provider wiring — this DO wires none.
       userLogin: request.headers.get("x-user-login") || "",
       recordAudit: (type, agent, payload) => deps.recordAudit(type, agent, payload),
@@ -653,7 +653,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
     run: async (ctx) => {
       const { deps, request, url, path, sql, sessionId, execution, universal, notifySettingsChanged, supraSetSettings } = ctx;
     // Issue #2220 (program #2218 slice 2): user administration
-    // routes live in src/supra/suprasec/doors/platformUsers.ts. Invoked
+    // routes live in src/supra/suprasec/gateway/platformUsers.ts. Invoked
     // immediately after the agentic-payments handler, before
     // premium; a non-null return matched.
     const platformUsersResponse = await handlePlatformUsersRoutes(execution, universal, {
@@ -788,7 +788,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       // #7577 (f): the D1 reader for the broker-environment key only.
       readSettingRawD1: (key) => deps.readSettingRawD1(key),
       // Issue #4433: the agent the engine seam gates + reads back through.
-      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin) => deps.getScreenerGateways(userLogin),
     }, request, url, path, sessionId);
       return brokerScreenResponse ?? null;
     },
@@ -869,7 +869,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       writeSetting: (key, value) => deps.writeSetting(key, value),
       writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin) => deps.getScreenerGateways(userLogin),
       persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
       evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY, params),
       getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY),
@@ -900,7 +900,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       readSettingRawD1: (key) => deps.readSettingRawD1(key),
       writeSetting: (key, value) => deps.writeSetting(key, value),
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin) => deps.getScreenerGateways(userLogin),
       persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
       evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY, params),
       getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY),
@@ -965,7 +965,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       readSettingRaw: (key) => deps.readSettingRaw(key),
       writeSetting: (key, value) => deps.writeSetting(key, value),
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin) => deps.getScreenerGateways(userLogin),
       persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
       evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY, params),
       getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDepsFor(deps), AUTOPILOT_STATE_KEY),
@@ -1019,7 +1019,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       agentCtx: deps.ctx,
       ensureTables: () => deps.ensureTables(),
       requestedEnv,
-      getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin) => deps.getScreenerGateways(userLogin),
     }, request, url, path, sessionId);
       return etradeOptionsResponse ?? null;
     },
@@ -1068,7 +1068,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       // gate's stored layer for this route's mode admission).
       readSettingRaw: (key) => deps.readSettingRaw(key),
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin?: string) => deps.getScreenerGateways(userLogin),
       persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
     }, request, url, path, sessionId);
       return marketDataResearchResponse ?? null;
@@ -1095,7 +1095,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       // gate's stored layer for this route's mode admission).
       readSettingRaw: (key) => deps.readSettingRaw(key),
       audit: (type, agent, payload) => deps.audit(type, agent, payload),
-      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin?: string) => deps.getScreenerGateways(userLogin),
       persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
     }, request, url, path, sessionId);
       return marketDataScreeningResponse ?? null;
@@ -1138,7 +1138,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
     // delegation, before the task schedules block); a non-null return
     // matched. Orchestrator-owned helpers arrive via the context object.
     const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
-      getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
+      getScreenerGateways: (userLogin?: string) => deps.getScreenerGateways(userLogin),
       getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
       getResearchAgent: (userLogin?: string) => deps.getResearchAgent(userLogin),
       runResearchAndPublish: (trigger, userLogin, selection) =>
@@ -1376,7 +1376,7 @@ export const SUPRAVIA_DISPATCH_TABLE: readonly RouteDispatchEntry[] = [
       // #7577: channel/voice entries are D1-backed (SupraSet).
       readSettingRawAsync: (key) => deps.readSettingRawD1(key),
       writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
-      // Issue #3741: the config write door writes through the
+      // Issue #3741: the config write gateway writes through the
       // instance's own settings machinery and audits through the
       // instance's audit history (the stock-copilot idiom).
       writeSetting: (key, value) => deps.writeSetting(key, value),
@@ -1405,13 +1405,13 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     readSettingRaw: (key) => deps.readSettingRaw(key),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    // Lazy doors: constructing the service must not require the
-    // screener doors on routes that never touch the screener.
-    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
+    // Lazy gateway: constructing the service must not require the
+    // screener gateway on routes that never touch the screener.
+    gateway: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerGateways"]>, {
       get: (_target, prop) => {
-        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
-        const value = doors[prop];
-        return typeof value === "function" ? value.bind(doors) : value;
+        const gateway = deps.getScreenerGateways() as unknown as Record<string | symbol, unknown>;
+        const value = gateway[prop];
+        return typeof value === "function" ? value.bind(gateway) : value;
       },
     }),
   });
@@ -1473,7 +1473,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
 /**
  * #7827 item 6 / #7953 — handler estate DERIVED from the one
  * execution table above (pinned against the call sequence by
- * tests/supravia_door_7469.test.ts). The door catalogue derives
+ * tests/supravia_gateway_7469.test.ts). The gateway catalogue derives
  * from these references, so it cannot drift from what runs.
  */
 export const SUPRAVIA_DISPATCH_HANDLERS = SUPRAVIA_DISPATCH_TABLE.map((e) => e.handler);
@@ -1482,18 +1482,18 @@ export const SUPRAVIA_DISPATCH_HANDLERS = SUPRAVIA_DISPATCH_TABLE.map((e) => e.h
 export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] =
   SUPRAVIA_DISPATCH_HANDLERS.map((handler) => handler.name);
 
-export const SupraViaDoorCatalogueSchema = z.object({
+export const SupraViaGatewayCatalogueSchema = z.object({
   capability: z.literal("supravia"),
   alias: z.literal("@supra/via"),
   surfaces: z.array(z.enum(["api", "mcp"])),
   dispatchGroups: z.array(z.string()),
   dispatchGroupCount: z.number(),
 });
-export type SupraViaDoorCatalogue = z.infer<typeof SupraViaDoorCatalogueSchema>;
+export type SupraViaGatewayCatalogue = z.infer<typeof SupraViaGatewayCatalogueSchema>;
 
 /** Catalogue derived from the dispatch handler references. */
-export function supraViaDoorCatalogue(): SupraViaDoorCatalogue {
-  return SupraViaDoorCatalogueSchema.parse({
+export function supraViaGatewayCatalogue(): SupraViaGatewayCatalogue {
+  return SupraViaGatewayCatalogueSchema.parse({
     capability: "supravia",
     alias: "@supra/via",
     surfaces: ["api", "mcp"],

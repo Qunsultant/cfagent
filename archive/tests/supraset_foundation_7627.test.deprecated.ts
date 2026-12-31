@@ -3,11 +3,11 @@
  * #7627 — SupraSet foundation pin.
  *
  * The configuration capability has one home
- * (src/supra/supraset/{core,ports,adapters,doors,index.ts}),
+ * (src/supra/supraset/{core,ports,adapters,gateway,index.ts}),
  * addressed only through the @supra/set barrel. The reference
  * resolvers moved out of SupraFlo's config directory; the old
  * homes are gone and no source imports them. Settings families
- * declare once in the contract; doors refuse unknown families
+ * declare once in the contract; gateway refuse unknown families
  * and invalid writes by name; a refused batch writes nothing.
  */
 import { describe, expect, it } from "vitest";
@@ -18,14 +18,14 @@ import {
   PIPELINE_POLICY_SETTING_KEYS,
   QUOTA_POLICY_SETTING_KEYS,
   SUPRASET_SETTING_FAMILIES,
-  SupraSetDoorRefusal,
+  SupraSetGatewayRefusal,
   readSupraSetSettings,
   resolveManualDelivery,
   resolveSettingFamily,
   writeSupraSetSettings,
   type SupraSetSettingsStore,
 } from "@supra/set";
-import { SUPRASET_DOOR_ENTRY } from "@supra/set";
+import { SUPRASET_GATEWAY_ENTRY } from "@supra/set";
 
 function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
   const rows = new Map<string, string>();
@@ -57,7 +57,7 @@ describe("SupraSet foundation (#7627)", () => {
       "src/supra/supraset/core/settingsContract.ts",
       "src/supra/supraset/ports/settingsStore.ts",
       "src/supra/supraset/adapters/d1SettingsStore.ts",
-      "src/supra/supraset/doors/settingsDoor.ts",
+      "src/supra/supraset/gateway/settingsGateway.ts",
     ]) {
       expect(existsSync(p), p).toBe(true);
     }
@@ -100,7 +100,7 @@ describe("SupraSet foundation (#7627)", () => {
     );
   });
 
-  it("door read/write round-trips and refuses by name, writing nothing", async () => {
+  it("gateway read/write round-trips and refuses by name, writing nothing", async () => {
     const store = memoryStore();
     const before = await readSupraSetSettings(store, "op", "pipeline");
     expect(before.settings).toEqual({});
@@ -116,7 +116,7 @@ describe("SupraSet foundation (#7627)", () => {
         "pipeline.fetchTimeoutMs": "999999",
         "pipeline.maxParallelShards": "8",
       }),
-    ).rejects.toBeInstanceOf(SupraSetDoorRefusal);
+    ).rejects.toBeInstanceOf(SupraSetGatewayRefusal);
     // Refused batch wrote nothing: shards unchanged, timeout kept.
     const reread = await readSupraSetSettings(store, "op", "pipeline");
     expect(reread.settings["pipeline.maxParallelShards"]).toBeUndefined();
@@ -127,9 +127,9 @@ describe("SupraSet foundation (#7627)", () => {
     ).rejects.toThrow("quota.daily must be 1 or more");
   });
 
-  it("doors are registered in the one door catalogue", () => {
-    expect(SUPRASET_DOOR_ENTRY.alias).toBe("@supra/set");
-    expect(SUPRASET_DOOR_ENTRY.doors.map((d) => d.mcpTool)).toEqual([
+  it("gateway are registered in the one gateway catalogue", () => {
+    expect(SUPRASET_GATEWAY_ENTRY.alias).toBe("@supra/set");
+    expect(SUPRASET_GATEWAY_ENTRY.gateway.map((d) => d.mcpTool)).toEqual([
       "set_settings_read",
       "set_settings_write",
     ]);

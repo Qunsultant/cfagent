@@ -1,7 +1,7 @@
 // @deprecated superseded-by: src/supra/suprares/core/screenerService.ts (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 /**
  * Issue #7838 — the SupraRes screener service: the 13 screener
- * operations' deterministic home. Generated doors (REST + MCP)
+ * operations' deterministic home. Generated gateway (REST + MCP)
  * and the remaining legacy callers (routeDispatch,
  * brokerScreenerWorkerApi) call these typed methods directly —
  * (input, userLogin), no Request, no path, no header, no
@@ -12,11 +12,11 @@
  * run/read (screenerScreenService), the #7146 parent/child
  * collation as the ONE latest/history read (screenerCollation),
  * report downloads from R2 by the collation row's key, report
- * regenerate through the screener doors' regenerateLatestReport
+ * regenerate through the screener gateway' regenerateLatestReport
  * (never the retired 501), and the D1 task ledger.
  */
 import type { Env } from "../../../types";
-import { createScreenerDoors, type ScreenerDoors } from "../doors/screenerDoors";
+import { createScreenerGateways, type ScreenerGateways } from "../gateway/screenerGateways";
 import {
   latestScreenerRunsFromD1,
   reportBlobFromR2,
@@ -51,8 +51,8 @@ export type { D1ScreenRun } from "./screenerCollation";
 export interface ScreenerServiceDeps extends ScreenerScreenServiceDeps {
   /** Test seam: the D1 preset store. */
   presetStore?: ScreenerPresetStore;
-  /** Test seam: the screener doors (regenerate + tasks). */
-  doors?: ScreenerDoors;
+  /** Test seam: the screener gateway (regenerate + tasks). */
+  gateway?: ScreenerGateways;
   /** Test seam: the collation read. */
   latestRuns?: (userLogin: string, limit?: number) => Promise<D1ScreenRun[]>;
   /** Test seam: the R2 report blob read. */
@@ -80,8 +80,8 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     deps.presetStore,
   );
   const screen = createScreenerScreenService(env, deps, presets);
-  const doors = (): ScreenerDoors =>
-    deps.doors ?? createScreenerDoors(env as never, {});
+  const gateway = (): ScreenerGateways =>
+    deps.gateway ?? createScreenerGateways(env as never, {});
   const latestRuns = (userLogin: string, limit?: number) =>
     deps.latestRuns
       ? deps.latestRuns(userLogin, limit)
@@ -137,7 +137,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       presets.presetsDelete(input, userLogin),
 
     /**
-     * Regenerate the latest run's PDF through the doors'
+     * Regenerate the latest run's PDF through the gateway'
      * regenerateLatestReport — the workflow-era regeneration,
      * never the retired DO pipeline's 501.
      */
@@ -156,7 +156,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     }> {
       let out;
       try {
-        out = await doors().regenerateLatestReport(userLogin);
+        out = await gateway().regenerateLatestReport(userLogin);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         const code = (err as { code?: unknown })?.code;
@@ -194,7 +194,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     reportCsv: (input: { key?: string }, userLogin: string) =>
       reportDownload("csv", input, userLogin),
 
-    /** Latest run: the collation's head, or null. One envelope at the door. */
+    /** Latest run: the collation's head, or null. One envelope at the gateway. */
     async latest(
       _input: Record<string, never>,
       userLogin: string,
@@ -227,12 +227,12 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
           details: { runId },
         });
       if (!runId) throw notFound();
-      const doorSet = doors() as Partial<ScreenerDoors>;
+      const gatewaySet = gateway() as Partial<ScreenerGateways>;
       let task = null;
       try {
         task =
-          typeof doorSet.getScreenerTask === "function"
-            ? await doorSet.getScreenerTask(userLogin, runId)
+          typeof gatewaySet.getScreenerTask === "function"
+            ? await gatewaySet.getScreenerTask(userLogin, runId)
             : null;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -305,7 +305,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
     /** Screener tasks from the D1 task ledger, owner-filtered. */
     async tasks(input: { limit?: number }, userLogin: string) {
       try {
-        return await doors().listScreenerTasks(userLogin, input.limit);
+        return await gateway().listScreenerTasks(userLogin, input.limit);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         const code = (err as { code?: unknown })?.code;

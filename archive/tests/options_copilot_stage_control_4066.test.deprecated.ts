@@ -3,7 +3,7 @@
  * Issue #4066 — phase 2: Options Copilot onto the engine-routed workflow.
  *
  * Outcome 1: the copilot's screening paths (NLQ options actions, the
- * run_options_strategy_screen mesh door) drive the engine-routed
+ * run_options_strategy_screen mesh gateway) drive the engine-routed
  * workflow and produce one durable pipeline record per run.
  * Outcome 2: the paid surfaces reach the workflow through the engine
  * (their gates are pinned by the agentic-payments + trading-agent +
@@ -19,7 +19,7 @@
  * broker chains; the E*TRADE service is the structural fake the NLQ
  * action itself accepts; the DO storage is the node:sqlite double
  * from the #4068 suite. The engine, the ports, the control plane,
- * and the door are all real.
+ * and the gateway are all real.
  */
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
@@ -49,7 +49,7 @@ import {
   OptionsStageControlError,
 } from "../src/workflows/optionsStageControl";
 import { runOptionsStrategyAction } from "../src/agents/nlqOptionsStrategy";
-import { runOptionsStrategyScreenViaDoor } from "../src/agents/orchestrator/meshOptionsStrategyDoor";
+import { runOptionsStrategyScreenViaGateway } from "../src/agents/orchestrator/meshOptionsStrategyGateway";
 import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
@@ -761,12 +761,12 @@ describe("options copilot stage control (#4066)", () => {
     }
   });
 
-  it("the mesh door drives the engine and records durably — the run is then controllable", async () => {
+  it("the mesh gateway drives the engine and records durably — the run is then controllable", async () => {
     DynamicOptionsScreener.setTestChainsFixture({ AAPL: makeChain("AAPL") });
     try {
       const { sql, storage } = makeDoStorage();
       const d1 = new MockD1Database();
-      const result = await runOptionsStrategyScreenViaDoor(
+      const result = await runOptionsStrategyScreenViaGateway(
         undefined, undefined, {
           env: { AGENT_DB: d1 } as never,
           orm: {} as never,

@@ -7,7 +7,7 @@
  * registry = SupraReg; new MCP/API operations must be
  * automatically added to the SupraReg catalogue. Mechanism: each
  * capability declares its operations ONCE in its own home
- * (*_DOOR_OPERATIONS / *_OPERATIONS); this aggregator holds ONE
+ * (*_GATEWAY_OPERATIONS / *_OPERATIONS); this aggregator holds ONE
  * import + ONE family adapter per capability and derives the
  * catalogue from those declarations. Adding an operation to a
  * capability registry auto-adds it here — there is no
@@ -22,37 +22,37 @@
  * (id/precedence/lifecycle, #7743) riding PLATFORM_CATALOGUE
  * into the client bundle. Operations carry method/path/scope
  * and Zod schema references, and aggregating them imports the
- * capability doors (handlers, server graph) — server-only.
+ * capability gateway (handlers, server graph) — server-only.
  * So: declaration shape in ./operations.ts (pure, client-safe),
  * aggregator here behind `@supra/reg/operations`, read via
  * operationEntries()/operationEntry() in the pickerEntries
  * style. This module is deliberately NOT re-exported from
  * catalogue/index.ts (client) or the @supra/reg server barrel
- * (seeding consumers must not pull every capability door).
+ * (seeding consumers must not pull every capability gateway).
  *
  * Import routes follow existing precedents, one per capability:
  * barrels where the declaration is barrel-exported (@supra/tik,
  * @supra/sec, @supra/set, @supra/lin, @supra/doc — as
- * src/mcps/v2/server.ts already imports them), the doors
- * subpath for SupraPub (@supra/pub/doors), and the direct door
+ * src/mcps/v2/server.ts already imports them), the gateway
+ * subpath for SupraPub (@supra/pub/gateway), and the direct gateway
  * module for the screener (not barrel-exported, #5828 — same
  * route src/mcps/v2/server.ts uses).
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
-import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
-import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+import { SUPRALIN_GATEWAY_OPERATIONS } from "@supra/lin";
+import { SUPRAPUB_GATEWAY_OPERATIONS } from "@supra/pub/gateway";
 import {
-  SUPRASEC_DOOR_OPERATIONS,
+  SUPRASEC_GATEWAY_OPERATIONS,
   deriveSupraSecApiName,
   deriveSupraSecApiPath,
   deriveSupraSecMcpToolName,
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
 import { SUPRASOC_BIZCOPILOT_OPERATIONS } from "@supra/soc";
-import { SUPRASET_ALL_DOOR_OPERATIONS } from "@supra/set";
-import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
-import { SUPRATAP_DOOR_OPERATIONS } from "@supra/tap/doors";
-import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
+import { SUPRASET_ALL_GATEWAY_OPERATIONS } from "@supra/set";
+import { SUPRATIK_GATEWAY_OPERATIONS } from "@supra/tik";
+import { SUPRATAP_GATEWAY_OPERATIONS } from "@supra/tap/gateway";
+import { SCREENER_OPERATIONS } from "../../suprares/gateway/screenerRoutes";
 import {
   defineOperation,
   type OperationDeclaration,
@@ -69,7 +69,7 @@ export {
 } from "./operations";
 
 const tikOperations = (): OperationDeclaration[] =>
-  SUPRATIK_DOOR_OPERATIONS.map((op) =>
+  SUPRATIK_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "supratik",
       slug: "tik",
@@ -82,12 +82,12 @@ const tikOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
+      source: "supratik/gateway/operations.ts:SUPRATIK_GATEWAY_OPERATIONS",
     }),
   );
 
 const tapOperations = (): OperationDeclaration[] =>
-  SUPRATAP_DOOR_OPERATIONS.map((op) =>
+  SUPRATAP_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "supratap",
       slug: "tap",
@@ -100,12 +100,12 @@ const tapOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "supratap/doors/indexListDoors.ts:SUPRATAP_DOOR_OPERATIONS",
+      source: "supratap/gateway/indexListGateways.ts:SUPRATAP_GATEWAY_OPERATIONS",
     }),
   );
 
 const pubOperations = (): OperationDeclaration[] =>
-  SUPRAPUB_DOOR_OPERATIONS.map((op) =>
+  SUPRAPUB_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "suprapub",
       slug: "pub",
@@ -118,12 +118,12 @@ const pubOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+      source: "suprapub/gateway/operations.ts:SUPRAPUB_GATEWAY_OPERATIONS",
     }),
   );
 
 const secOperations = (): OperationDeclaration[] =>
-  SUPRASEC_DOOR_OPERATIONS.map((op) =>
+  SUPRASEC_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "suprasec",
       slug: "sec",
@@ -137,7 +137,7 @@ const secOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.inputSchema,
       outputSchema: op.outputSchema,
-      source: "suprasec/doors/operations.ts:SUPRASEC_DOOR_OPERATIONS",
+      source: "suprasec/gateway/operations.ts:SUPRASEC_GATEWAY_OPERATIONS",
     }),
   );
 
@@ -157,7 +157,7 @@ const screenerOperations = (): OperationDeclaration[] =>
       inputSchema:
         op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
       outputSchema: op.responseSchema,
-      source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
+      source: "suprares/gateway/screenerRoutes.ts:SCREENER_OPERATIONS",
     }),
   );
 
@@ -175,7 +175,7 @@ const docOperations = (): OperationDeclaration[] =>
       description: op.description,
       inputSchema: op.input,
       outputSchema: op.output,
-      source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
+      source: "supradoc/gateway/schema.ts:SUPRADOC_OPERATIONS",
     }),
   );
 
@@ -192,12 +192,12 @@ const socOperations = (): OperationDeclaration[] =>
       path: `/api/v2/soc/bizcopilot/${op.name.replace(/^manage_/, "")}`,
       description: op.description,
       inputSchema: op.inputSchema,
-      source: "suprasoc/doors/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
+      source: "suprasoc/gateway/bizCopilotMcpTools.ts:SUPRASOC_BIZCOPILOT_OPERATIONS",
     }),
   );
 
 const setOperations = (): OperationDeclaration[] =>
-  SUPRASET_ALL_DOOR_OPERATIONS.map((op) =>
+  SUPRASET_ALL_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "supraset",
       slug: "set",
@@ -209,12 +209,12 @@ const setOperations = (): OperationDeclaration[] =>
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
-      source: "supraset/doors/operations.ts:SUPRASET_ALL_DOOR_OPERATIONS",
+      source: "supraset/gateway/operations.ts:SUPRASET_ALL_GATEWAY_OPERATIONS",
     }),
   );
 
 const linOperations = (): OperationDeclaration[] =>
-  SUPRALIN_DOOR_OPERATIONS.map((op) =>
+  SUPRALIN_GATEWAY_OPERATIONS.map((op) =>
     defineOperation({
       capability: "supralin",
       slug: "lin",
@@ -226,7 +226,7 @@ const linOperations = (): OperationDeclaration[] =>
       path: op.path,
       description: op.description,
       inputSchema: op.inputSchema,
-      source: "supralin/doors/operations.ts:SUPRALIN_DOOR_OPERATIONS",
+      source: "supralin/gateway/operations.ts:SUPRALIN_GATEWAY_OPERATIONS",
     }),
   );
 

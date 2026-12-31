@@ -8,8 +8,8 @@
  * audit trace over SupraRec records; it never owns the ledger.
  *
  * #7790 (Thin Orchestrator slice 4, #7456): the Orchestrator
- * reconcile estate (usage-events projection + doors, shard-job
- * reconcile) and the mas_events audit door move into this home,
+ * reconcile estate (usage-events projection + gateway, shard-job
+ * reconcile) and the mas_events audit gateway move into this home,
  * composed on the structure landed 2026-12-15 — no duplicate
  * skeleton. Consumers import via the barrel alias only.
  */
@@ -31,9 +31,9 @@ export {
   eraseUsageEvents,
   countUsageEvents,
   pruneUsageEventsMaintenance,
-  type UsageEventsDoorsDeps,
+  type UsageEventsGatewaysDeps,
   type UsageEventsResearchAgent,
-} from "./core/usageEventsDoors";
+} from "./core/usageEventsGateways";
 export {
   runShardJobReconcile,
   type ReconcileShardJobsReport,
@@ -48,19 +48,19 @@ export {
 export {
   recordSupraLinAudit,
   type SupraLinAuditBoundary,
-} from "./doors/auditDoor";
+} from "./gateway/auditGateway";
 export * from "./config/reconcileSchemas";
 export {
-  supraLinDoorCatalogue,
-  SupraLinDoorCatalogueSchema,
-  SUPRALIN_DOOR_OPERATIONS,
+  supraLinGatewayCatalogue,
+  SupraLinGatewayCatalogueSchema,
+  SUPRALIN_GATEWAY_OPERATIONS,
   SUPRALIN_API_ENDPOINTS,
   SUPRALIN_MCP_TOOLS,
   SUPRALIN_MCP_TOOL_METADATA,
   supraLinOperation,
-  type SupraLinDoorCatalogue,
-  type SupraLinDoorOperation,
-} from "./doors/operations";
+  type SupraLinGatewayCatalogue,
+  type SupraLinGatewayOperation,
+} from "./gateway/operations";
 // #7829: registry binding owned by SupraReg (one registry).
 // Direct leaf import, never the @supra/reg barrel: the barrel
 // reaches seed handlers/catalog routes -> workflows ->

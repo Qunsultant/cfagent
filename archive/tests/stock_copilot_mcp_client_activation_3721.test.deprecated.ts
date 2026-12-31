@@ -40,7 +40,7 @@
  * loopback carrier and ensure step; the dispatch target is the
  * real /mcp route handler (the #2496 drive's idiom). Fakes sit
  * only at binding seams: the manager's DO storage (testkit) and
- * the door's SQL (the #3624/#3635 mock shape).
+ * the gateway's SQL (the #3624/#3635 mock shape).
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
@@ -78,7 +78,7 @@ const STOCK_KEYS = STOCK_COPILOT_COMMANDS.map(
 /* Drive: testkit discovery over the real /mcp route                   */
 /* ------------------------------------------------------------------ */
 
-function mockDoorSql() {
+function mockGatewaySql() {
   return {
     exec: vi.fn((query: string) => {
       const q = query.trim().toUpperCase();
@@ -104,12 +104,12 @@ function makeActivationDrive(): ActivationDrive {
   const audits: ActivationDrive["audits"] = [];
   const dispatchedMethods: string[] = [];
   const submittedJobs: unknown[] = [];
-  const doorSql = mockDoorSql();
+  const gatewaySql = mockGatewaySql();
 
   const routeCtx: McpChatNlqRouteDeps = {
     getOrm: () => ({}) as never,
-    getStorageSql: () => doorSql as never,
-    getStorage: () => ({ sql: doorSql }) as never,
+    getStorageSql: () => gatewaySql as never,
+    getStorage: () => ({ sql: gatewaySql }) as never,
     env: { STOCK_COPILOT_PAPER_ENABLED: "1" } as unknown as Env,
     audit: (type, agent, payload) => {
       audits.push({ type, agent, payload });

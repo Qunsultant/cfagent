@@ -43,14 +43,14 @@ import {
   SCREENER_OPERATIONS,
   executeScreenerInput,
   mcpInputToScreenerInput,
-} from "../../supra/suprares/doors/screenerRoutes";
+} from "../../supra/suprares/gateway/screenerRoutes";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
 import {
   SUPRASOC_BIZCOPILOT_OPERATIONS,
   executeSupraSocBizCopilotTool,
   isSupraSocBizCopilotTool,
 } from "@supra/soc";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
   MEMORY_READ_MODE_SWITCH,
@@ -137,7 +137,7 @@ export const MCP_SERVER_INFO = {
  * discovers them through this server exactly like every catalog
  * tool, but they are NOT platform commands: no PLATFORM_MCP_TOOLS /
  * registry registration (#7793/#7829), and
- * executeMCPTool dispatches them directly to the generated door.
+ * executeMCPTool dispatches them directly to the generated gateway.
  */
 for (const op of SCREENER_OPERATIONS) {
   if (!resolveToolScope(op.mcpName)) {
@@ -155,7 +155,7 @@ export const GENERATED_SCREENER_TOOLS: MCPToolDefinition[] = SCREENER_OPERATIONS
     : { type: "object", properties: {} }) as MCPToolDefinition["inputSchema"],
 }));
 
-/** Generated-door tools queue like catalog commands; execution is direct. */
+/** Generated-gateway tools queue like catalog commands; execution is direct. */
 export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
@@ -166,7 +166,7 @@ export function isGeneratedScreenerTool(name: string): boolean {
  * operations registry — chat discovery exactly like every catalog
  * tool, but NOT platform commands: no McpToolFactory /
  * command-registry registration (#7793 shrink-only), and
- * executeMCPTool dispatches them directly to the SupraSoc door.
+ * executeMCPTool dispatches them directly to the SupraSoc gateway.
  * Scope stays the static mcp:admin declaration in SupraSec.
  */
 export { isSupraSocBizCopilotTool };
@@ -351,7 +351,7 @@ export async function executeMCPTool(
     scopedGoalChainModes?: import("../../config/goalChainModes").GoalChainScopedModes;
     /** #1686: optional DO blob handle, spread through to the tool context like the scoped carriers (the factory spread forwards it to the tool command). */
     storage?: import("../../trading").NasdaqUniverseRouteBundleInput["storage"];
-    /** #4357: the async job id executing this call, spread through to the tool context (the factory spread forwards it); doors that open a bridge row stamp it as the bridge row's parent. */
+    /** #4357: the async job id executing this call, spread through to the tool context (the factory spread forwards it); gateway that open a bridge row stamp it as the bridge row's parent. */
     asyncJobId?: string;
     /** #6558: the async-job execution deadline's abort signal, spread through to the tool context like asyncJobId (the factory spread forwards it); tools that fetch with it stop when the deadline fires. */
     signal?: AbortSignal;
@@ -367,7 +367,7 @@ export async function executeMCPTool(
 ): Promise<any> {
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpName === toolName);
   if (screenerOp) {
-    // Direct consumption (#7838): caller -> generated door -> service.
+    // Direct consumption (#7838): caller -> generated gateway -> service.
     // Identity fails closed: the acting login carrier is the only
     // identity source, never tool arguments.
     const actingLogin = context.actingLogin?.()?.trim();
@@ -417,7 +417,7 @@ export async function executeMCPTool(
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
   }
   if (isSupraSocBizCopilotTool(toolName)) {
-    // Direct consumption (#7466): caller -> SupraSoc door -> executor,
+    // Direct consumption (#7466): caller -> SupraSoc gateway -> executor,
     // under the same mcp:admin scope gate as factory commands.
     const port = context.permissionPort ?? createProductionMcpPermissionPort();
     const principal = context.principal ?? { kind: "system" as const, login: null };

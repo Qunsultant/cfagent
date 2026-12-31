@@ -2,7 +2,7 @@
 /**
  * #8045 — one parameterized index-list job (owner GoF direction).
  * Template Method skeleton in core, Strategy port in ports, provider
- * adapters as-is, Factory from seed adapterKind, one Zod door
+ * adapters as-is, Factory from seed adapterKind, one Zod gateway
  * definition generating api_/mcp_ surfaces. No command layer;
  * parameters live in seed definitions.
  */
@@ -17,9 +17,9 @@ import {
   type IndexListStrategy,
 } from "@supra/tap";
 import {
-  SUPRATAP_DOOR_OPERATIONS,
+  SUPRATAP_GATEWAY_OPERATIONS,
   indexListRefreshInputSchema,
-} from "@supra/tap/doors";
+} from "@supra/tap/gateway";
 import { FEED_JOB_SEEDS } from "../src/supra/supratap/seeds/feedJobs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -44,9 +44,9 @@ describe("#8045 parameterized index-list job", () => {
       "src/supra/supratap/ports/indexListStrategy.ts",
       "src/supra/supratap/adapters/providers/wikipedia/indexHtmlFetcher.ts",
       "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
-      "src/supra/supratap/doors/index.ts",
+      "src/supra/supratap/gateway/index.ts",
       "src/supra/supratap/seeds/feedJobs.ts",
-      "src/supra/supratap/doors/indexListDoors.ts",
+      "src/supra/supratap/gateway/indexListGateways.ts",
       "src/supra/supratap/index.ts",
     ]) expect(existsSync(`${root}${p}`), p).toBe(true);
     // services remainder delegates only (iShares section stays for #8040)
@@ -58,9 +58,9 @@ describe("#8045 parameterized index-list job", () => {
     expect(nasdaqSvc.length).toBeLessThan(600);
   });
 
-  it("one Zod door definition generates api_/mcp_ identical remainder", () => {
-    expect(SUPRATAP_DOOR_OPERATIONS).toHaveLength(1);
-    const op = SUPRATAP_DOOR_OPERATIONS[0];
+  it("one Zod gateway definition generates api_/mcp_ identical remainder", () => {
+    expect(SUPRATAP_GATEWAY_OPERATIONS).toHaveLength(1);
+    const op = SUPRATAP_GATEWAY_OPERATIONS[0];
     expect(op.apiName).toBe("api_tap_index_list_refresh");
     expect(op.mcpName).toBe("mcp_tap_index_list_refresh");
     expect(indexListRefreshInputSchema.parse({ operation: "index.refresh_wikipedia" })).toEqual({

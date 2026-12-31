@@ -89,7 +89,7 @@ import {
   requireScheduleSource,
 } from "./unifiedScheduleManagement";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 
 /** The writer identity recorded when a mutation carries no actor. */
 const GOAL_SERVICE_AUDIT_SESSION_ID = "goal-schedule-service";
@@ -535,7 +535,7 @@ export function createGoalScheduleService(
     await saveGoalsToStore(store, goals, records);
     // Issue #3121 S3 (#3312) — the lifecycle event is emitted by
     // the mutation, not the route: every entry path (route, A2A,
-    // mesh door) flows through here. Best-effort; a failed audit
+    // mesh gateway) flows through here. Best-effort; a failed audit
     // never fails the add (the goal is already saved).
     await writeGoalLifecycleAudit(
       deps.env,

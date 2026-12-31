@@ -464,12 +464,12 @@ function measure(): Map<string, number> {
  * (feedJobs.ts/yahoo 28->34, feedPipelineJobs.ts/yahoo 35->52).
  * Totals move 1175/9224 -> 1175/9247.
  * Baseline update (#4066, 2026-11-12): per-stage chat control of
- * options stages lands — the control module, its mesh door, and the
+ * options stages lands — the control module, its mesh gateway, and the
  * extracted canonical-record-builder leaf. 3 new rows + 1 raise, all
  * dispositioned INTEGRATION — the E*TRADE client is the control
  * path's own provider (the stage ports are built over it), and the
  * builder's fail-open provenance names the provider pair it
- * resolves: meshOptionsStageControlDoor.ts etrade 8 /
+ * resolves: meshOptionsStageControlGateway.ts etrade 8 /
  * optionsStageControl.ts etrade 5 / manualOptionsRecordBuilder.ts
  * etrade 1 / execution.ts etrade 77->82 (the NLQ dispatch branch
  * naming the E*TRADE client it threads to the control). The prose
@@ -1286,10 +1286,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/supratik-3121-s0-inventory-p2.md", "etrade", 9],
   ["docs/architecture/survey/supratik-3121-s0-inventory.md", "etrade", 9],
   ["docs/architecture/agentic/agents-sdk-conformance-matrix.md", "etrade", 5],
-  ["docs/architecture/agentic/doors-and-layers.md", "alpaca", 1],
-  ["docs/architecture/agentic/doors-and-layers.md", "etrade", 2],
-  ["docs/architecture/agentic/doors-and-layers.md", "public.com", 1],
-  ["docs/architecture/agentic/doors-and-layers.md", "yahoo", 1],
+  ["docs/architecture/agentic/gateway-and-layers.md", "alpaca", 1],
+  ["docs/architecture/agentic/gateway-and-layers.md", "etrade", 2],
+  ["docs/architecture/agentic/gateway-and-layers.md", "public.com", 1],
+  ["docs/architecture/agentic/gateway-and-layers.md", "yahoo", 1],
   ["docs/architecture/application/api-mcp.md", "alpaca", 3],
   ["docs/architecture/application/api-mcp.md", "etrade", 18],
   ["docs/architecture/application/api-mcp.md", "public.com", 6],
@@ -1548,24 +1548,24 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
   // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
   ["src/services/autopilotPolicy.ts", "etrade", 7],
-  ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
-  ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
-  ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
-  ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
-  ["src/agents/orchestrator/meshDoors.ts", "yahoo", 12],
+  ["src/supra/suprapub/gateway/goalScreenDispatch.ts", "yahoo", 1],
+  ["src/agents/orchestrator/meshGateways.ts", "alpaca", 12],
+  ["src/agents/orchestrator/meshGateways.ts", "etrade", 30],
+  ["src/agents/orchestrator/meshGateways.ts", "nasdaq", 1],
+  ["src/agents/orchestrator/meshGateways.ts", "yahoo", 12],
   // Issue #6983 INTEGRATION (raise 8 -> 9): the ports batch retires
-  // OptionsStageControlDoorContext to *Deps; the E*TRADE client
+  // OptionsStageControlGatewayContext to *Deps; the E*TRADE client
   // construction names the provider once more (a #6983 comment +
   // the renamed createEtradeService call). The E*TRADE client is the
   // control path's own provider.
-  ["src/agents/orchestrator/meshOptionsStageControlDoor.ts", "etrade", 9],
+  ["src/agents/orchestrator/meshOptionsStageControlGateway.ts", "etrade", 9],
   // Issue #5190 INTEGRATION (raise + one new row): the run's broker became a
-  // tool argument and a resolved context, so the door and the engine name the
+  // tool argument and a resolved context, so the gateway and the engine name the
   // brokers they can serve — data-bearing enums and refusal text, not copy.
-  // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the door 15->28 plus its
-  // first alpaca row, meshDoorCommands etrade 15->17.
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "alpaca", 2],
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "etrade", 28],
+  // nlqOptionsStrategy etrade 20->21 / alpaca 1->2, the gateway 15->28 plus its
+  // first alpaca row, meshGatewayCommands etrade 15->17.
+  ["src/agents/orchestrator/meshOptionsStrategyGateway.ts", "alpaca", 2],
+  ["src/agents/orchestrator/meshOptionsStrategyGateway.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
   ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
@@ -1574,7 +1574,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
   ["src/agents/orchestrator/skillPacks.ts", "etrade", 1],
-  ["src/agents/orchestrator/skills/chat-screening-doors/SKILL.md", "etrade", 1],
+  ["src/agents/orchestrator/skills/chat-screening-gateway/SKILL.md", "etrade", 1],
   ["src/agents/prompts/stockCopilotPrompt.ts", "alpaca", 17],
   ["src/agents/prompts/stockCopilotPrompt.ts", "etrade", 5],
   // #3911 INTEGRATION: the pipeline stage-order rule names the feed/chain job ids
@@ -1674,7 +1674,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/routeIdentity.ts", "etrade", 1],
   ["src/server/routes/handlers/schedules.ts", "etrade", 21],
   ["src/server/routes/handlers/screenerResearch.ts", "yahoo", 1],
-  ["src/supra/suprasec/doors/serviceUser.ts", "etrade", 44],
+  ["src/supra/suprasec/gateway/serviceUser.ts", "etrade", 44],
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
   ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
@@ -1691,7 +1691,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
   ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
   ["src/supra/supratik/core/contexts.ts", "etrade", 1],
-  ["src/supra/supratik/doors/request.ts", "etrade", 1],
+  ["src/supra/supratik/gateway/request.ts", "etrade", 1],
   ["src/supra/supratik/ports/host.ts", "etrade", 2],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
@@ -1700,8 +1700,8 @@ const BASELINE: Array<[string, string, number]> = [
   // does) — only the pre-existing header line remains.
   ["src/agents/scheduledTasksPipeline.ts", "etrade", 1],
   ["src/agents/scheduledTasksPipeline.ts", "yahoo", 2],
-  ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
-  ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
+  ["src/supra/suprares/gateway/screenerA2aGateways.ts", "etrade", 2],
+  ["src/supra/suprares/gateway/screenerA2aGateways.ts", "yahoo", 5],
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
   ["src/agents/slackAgent.ts", "etrade", 13],
   ["src/agents/social/README.md", "etrade", 1],
@@ -2004,8 +2004,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/marketDataCommands.ts", "yahoo", 4],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "alpaca", 6],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "etrade", 11],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "alpaca", 6],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "etrade", 17],
+  ["src/mcps/openaimp/meshGatewayCommands.ts", "alpaca", 6],
+  ["src/mcps/openaimp/meshGatewayCommands.ts", "etrade", 17],
   ["src/mcps/public/publicMcp.ts", "public.com", 6],
   ["src/observability/alertingList.ts", "yahoo", 3],
   ["src/observability/resourceEventGuard.ts", "etrade", 1],
@@ -2048,8 +2048,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/throttle/webhookReplay.ts", "etrade", 5],
   ["src/supra/suprasec/core/throttle/webhookSecurity.ts", "etrade", 1],
   ["src/server.ts", "etrade", 3],
-  ["src/supra/suprasec/doors/authHandlers.ts", "etrade", 36],
-  ["src/supra/suprasec/doors/authHandlers.ts", "public.com", 3],
+  ["src/supra/suprasec/gateway/authHandlers.ts", "etrade", 36],
+  ["src/supra/suprasec/gateway/authHandlers.ts", "public.com", 3],
   ["src/server/routes/core.ts", "etrade", 3],
   ["src/server/routes/core.ts", "public.com", 1],
   ["src/server/routes/messaging.ts", "etrade", 7],
@@ -2791,7 +2791,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/enrichedDatasetPorts.ts", "nasdaq", 1],
   ["src/data/providerConfigPorts.ts", "nasdaq", 3],
   ["src/mcps/openaimp/etradeCommands.ts", "nasdaq", 4],
-  ["src/mcps/openaimp/meshDoorCommands.ts", "nasdaq", 2],
+  ["src/mcps/openaimp/meshGatewayCommands.ts", "nasdaq", 2],
   ["src/orchestrate.ts", "nasdaq", 1],
   ["src/services/etrade.ts", "nasdaq", 1],
   ["src/services/marketDataResearch.ts", "nasdaq", 2],
@@ -3081,7 +3081,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/3990-data-provider-taxonomy-survey.md", "yahoo", 19],
   ["docs/architecture/survey/3990-data-provider-taxonomy-survey.md", "nasdaq", 3],
   // #4813 (post-merge red on #4809): the #4770 operations guide
-  // names the providers that serve each feed/door. It is a dated
+  // names the providers that serve each feed/gateway. It is a dated
   // HISTORICAL record of the system as surveyed (2026-11-16) —
   // naming the serving source is the document's job, as in #4802.
   // Neutralizing the names would make the guide unusable.
@@ -3324,7 +3324,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "alpaca", 1],
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "thinkorswim", 1],
   ["docs/architecture/survey/6593-competitive-evaluation-sweep.md", "yahoo", 1],
-  // #7019: product master names two provider doors by their code
+  // #7019: product master names two provider gateway by their code
   // identifiers (alpaca_get_option_chain, etrade_market_scan) as product
   // evidence — INTEGRATION, identifier inventory; prose enumerations
   // neutralized instead.
@@ -3371,7 +3371,7 @@ const BASELINE: Array<[string, string, number]> = [
   // (the OODA stage RCAs' provider rows, the platform-default leg
   // reports' broker/mode mapping, the #6926 promise trace, the stock
   // phase-2 verification, the data-model surveys, the J-stack leg
-  // reports, the Copilot door RCA, the alignment audit). The names
+  // reports, the Copilot gateway RCA, the alignment audit). The names
   // preserve what was surveyed and filed; they are not new brand copy.
   // The README etrade count rises 1 -> 2: one new README row names the
   // E*TRADE feed path the #6926 trace documents.
@@ -3419,8 +3419,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/leg-c-report.md", "etrade", 26],
   ["docs/architecture/survey/leg-c-report.md", "public.com", 2],
   ["docs/architecture/survey/leg-c-report.md", "alpaca", 31],
-  ["docs/architecture/survey/copilot-door-rca.md", "etrade", 2],
-  ["docs/architecture/survey/copilot-door-rca.md", "nasdaq", 1],
+  ["docs/architecture/survey/copilot-gateway-rca.md", "etrade", 2],
+  ["docs/architecture/survey/copilot-gateway-rca.md", "nasdaq", 1],
   ["docs/architecture/survey/stock-programme-alignment-audit.md", "etrade", 9],
   ["docs/architecture/survey/stock-programme-alignment-audit.md", "yahoo", 1],
   ["docs/architecture/survey/README.md", "etrade", 2],
@@ -3437,8 +3437,8 @@ const BASELINE: Array<[string, string, number]> = [
   // provider example values and the stored yahooDataMode field name)
   // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
   // The routeSchemas rows retire with the move.
-  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 6],
-  ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
+  ["src/supra/suprares/gateway/screenerSchemas.ts", "yahoo", 6],
+  ["src/supra/suprares/gateway/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],
   ["src/client/restEndpointOverlay.ts", "alpaca", 4],
@@ -3502,7 +3502,7 @@ const BASELINE: Array<[string, string, number]> = [
   // four schema-default literals; no new provider-brand usage.
   ["src/data/migrations/meta/0008_snapshot.json", "etrade", 4],
   // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home.
-  // #7829: doorCatalogue deleted; its 3 etrade handler names now ride
+  // #7829: gatewayCatalogue deleted; its 3 etrade handler names now ride
   // the dispatch handler array in routeDispatch (39+3=42, net zero).
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
   ["src/supra/supravia/routeDispatch.ts", "etrade", 42],
@@ -3519,12 +3519,12 @@ const BASELINE: Array<[string, string, number]> = [
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
   // (`/auth/etrade/*`, `/api/v2/sec/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
   // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
-  ["src/supra/suprasec/doors/authPublicRoutes.ts", "etrade", 10], // #7877: sec etrade operations moved to routeOperations.ts (19 -> 10)
+  ["src/supra/suprasec/gateway/authPublicRoutes.ts", "etrade", 10], // #7877: sec etrade operations moved to routeOperations.ts (19 -> 10)
   // #7877 INTEGRATION: the registry-completion route operations name the
   // provider segment their served /api/v2/sec/etrade/* and
   // service-user/etrade/* paths carry; moved verbatim from
   // iaaaRoutes.ts (15 -> 0) and authPublicRoutes.ts — net shrink.
-  ["src/supra/suprasec/doors/routeOperations.ts", "etrade", 19],
+  ["src/supra/suprasec/gateway/routeOperations.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
   // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
@@ -3793,14 +3793,14 @@ const BASELINE: Array<[string, string, number]> = [
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
-  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  ["src/supra/supravia/gateway/pathGrammar.ts", "etrade", 8],
   // #7838 INTEGRATION: the SupraRes screen service names the serving
   // provider route and the authenticated-broker refusal verbatim
   // (provider route id + preserved error contract); legacy dispatch
   // preserves the same refusal. Naming the provider is their job.
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
-  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  ["src/supra/suprares/gateway/legacyScreenerDispatch.ts", "etrade", 1],
   // #8045 INTEGRATION: index-list job move-in — provider adapter home,
   // strategy port, barrel, seed adapterKind (feedJobs nasdaq 22->23 is
   // the "nasdaq-listings" seed identity), and three-document sync name

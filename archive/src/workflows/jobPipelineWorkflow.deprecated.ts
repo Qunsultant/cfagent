@@ -135,7 +135,7 @@ export type { JobPipelineWorkflowPayload } from "./jobPipelineWorkflowFlow";
  * (#3538, #3940) — the mirror of the host's
  * generateStepDepsForScheduledAgent, so both residencies
  * wire the SAME tenant-aware leg: the canonical copy
- * writes through the orchestrator door into the
+ * writes through the orchestrator gateway into the
  * report-owning tenant's Orchestrator DO, never into a
  * store this residency owns. The leg resolves the tenant
  * per job (the job's configured reportOwnerLogin, else
@@ -155,7 +155,7 @@ export function generateStepDepsForWorkflow(
       ownerLogin: getServiceUserLogin(env) ?? undefined,
       // Issue #6699 — the canonical row writes through the
       // env-only D1 store seam in this residency, not the
-      // Orchestrator door.
+      // Orchestrator gateway.
       record: (input) => recordPipelineGenerateReportFromEnv(env, input),
     }),
     // Issue #6087: format assets persist to R2 where bound.
@@ -219,7 +219,7 @@ export function feedStepDepsForWorkflow(
         capturePort,
         // Issue #4171 — the dispatch's acting login rides the
         // payload, so per-login providers resolve exactly as
-        // they did at the host door; absent one, the service
+        // they did at the host gateway; absent one, the service
         // login stands (the scheduled-firing identity).
         userLogin: opts?.userLogin ?? userLogin ?? getServiceUserLogin(env) ?? undefined,
         ...(opts?.yahooBreaker ? { yahooBreaker: opts.yahooBreaker } : {}),
@@ -290,11 +290,11 @@ export function feedStepDepsForWorkflow(
 
 /**
  * The deliver-step suppressor for this workflow residency
- * (#4438): the door-backed async suppressor — claims go
- * through the shared Orchestrator instance's claims door
+ * (#4438): the gateway-backed async suppressor — claims go
+ * through the shared Orchestrator instance's claims gateway
  * into the ONE mas_delivery_claims table, so a delivery
  * suppressed once stays suppressed across a restart/retry
- * of the run in this residency too. The door resolves
+ * of the run in this residency too. The gateway resolves
  * lazily on the first claim (the adapter memoizes it), so
  * deps objects build without touching the DO namespace; an
  * unbound namespace fails the first claim closed with the

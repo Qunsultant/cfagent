@@ -141,7 +141,7 @@
  * service through the D1 port (getCanonicalReport — the
  * tenant-scoped D1 read), so a caller holding only an id
  * never re-reads the row itself and never inlines a second
- * fan-out. The MCP/API door that passes a reference comes
+ * fan-out. The MCP/API gateway that passes a reference comes
  * later and must not require modifying this service — it
  * calls the overload. No MCP/API surface is built here.
  */
@@ -609,9 +609,9 @@ export interface CanonicalReportReference {
  *
  * Returns null — never throws — when the reference does not
  * resolve: unknown id, unbound AGENT_DB, or an unresolvable
- * body for a requested r2-body leg. A null is the door's
+ * body for a requested r2-body leg. A null is the gateway's
  * "unknown report id" refusal, not a publish failure.
- * No MCP/API surface is built here: the later door calls
+ * No MCP/API surface is built here: the later gateway calls
  * this overload without modifying the service.
  */
 export async function publishDocumentByReference(

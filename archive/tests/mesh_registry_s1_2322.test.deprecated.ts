@@ -23,7 +23,7 @@ import {
   MESH_SURFACES,
   MESH_CHANNELS,
   MESH_TOOL_FAMILIES,
-  MESH_DOORS,
+  MESH_GATEWAYS,
   MESH_WORKFLOWS,
   MESH_NON_RENAMES,
   getAgentByBinding,
@@ -34,7 +34,7 @@ import {
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/gateway/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -98,8 +98,8 @@ describe("mesh registry shape (#2322)", () => {
     }
   });
 
-  it("records exactly the five doors and the seven channels (S13, #2412: NLQ webhook added; #3311: schedule webhook added; identity/gate/parity/adapter completed)", () => {
-    expect(MESH_DOORS.map((d) => d.id).sort()).toEqual(
+  it("records exactly the five gateway and the seven channels (S13, #2412: NLQ webhook added; #3311: schedule webhook added; identity/gate/parity/adapter completed)", () => {
+    expect(MESH_GATEWAYS.map((d) => d.id).sort()).toEqual(
       ["a2a", "agent-as-a-tool", "chat-turn", "http-routes", "mcp"].sort(),
     );
     expect(MESH_CHANNELS.map((c) => c.id).sort()).toEqual(
@@ -271,7 +271,7 @@ describe("registry vs A2A cards and resolutions (#2322)", () => {
     // SandboxAgent left this set in S15 (#2421): its A2A surface is
     // the #2253 recorded follow-up, landed with card + resolution +
     // dispatch — the census pins it in
-    // tests/mesh_every_door_s15_2421.test.ts.
+    // tests/mesh_every_gateway_s15_2421.test.ts.
     for (const className of ["TickerAgent", "SessionQuota", "OptionsScannerMCP"]) {
       expect(surfacesForClass(className), className).toEqual([]);
     }
@@ -286,10 +286,10 @@ describe("registry vs MCP catalog (#2322)", () => {
   it("every PLATFORM_MCP_TOOLS tool is accounted for by exactly one registry family, and vice versa", () => {
     const factoryNames = PLATFORM_MCP_TOOLS.map((t) => t.name).sort();
     const owners = mcpCommandOwners();
-    // #7838/#7466: direct doors are catalog tools owned by their
-    // *-doors family (toolNames), not factory commands.
+    // #7838/#7466: direct gateway are catalog tools owned by their
+    // *-gateway family (toolNames), not factory commands.
     const generated = MESH_TOOL_FAMILIES.filter((f) =>
-      f.id.endsWith("-doors"),
+      f.id.endsWith("-gateway"),
     ).flatMap((f) => f.toolNames ?? []);
     expect([...owners.keys()].sort()).toEqual(
       [...factoryNames, ...generated].sort(),
@@ -307,7 +307,7 @@ describe("registry vs MCP catalog (#2322)", () => {
         const src = read(source.file);
         if (source.kind === "readonly-name") {
           for (const m of src.matchAll(/readonly\s+name\s*=\s*"([^"]+)"/g)) literals.add(m[1]);
-          // #7835: a derived door name is never a hand-carried
+          // #7835: a derived gateway name is never a hand-carried
           // literal — resolve the imported constant instead.
           if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
             literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);

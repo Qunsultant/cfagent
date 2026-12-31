@@ -189,16 +189,16 @@ const PINNED_NAMED_REEXPORTS = [
  * Q4 (2026-10-23) — the MCP quote command likewise: 47 -> 46.
  * Growths: C5 (#1361) — the comparison route constructs its own
  * service like every sibling options route: etradeOptions 5 -> 6.
- * #2581 — the mesh options-strategy door composes the service
+ * #2581 — the mesh options-strategy gateway composes the service
  * for the acting login exactly as the NLQ execution layer does:
  * +1 in a new file.
  * #4190 (#3550 S1) — the engine's feed stage constructs its own
  * ETradeService for etrade-provider runs, mirroring runScreenInner's
  * construction (the stage methods duplicate the per-stage bodies in
  * S1; the live path is untouched): screener-agent 2 -> 3.
- * #4066 — the mesh options stage-control door constructs its own
+ * #4066 — the mesh options stage-control gateway constructs its own
  * ETradeService for the acting login, mirroring the mesh options-strategy
- * door (#2581): +1 in a new file.
+ * gateway (#2581): +1 in a new file.
  * #6699 — the workflow-resident screener stage services construct
  * their ETradeService for the portfolio book, mirroring
  * ScreenerAgent's construction: +1 in a new file.
@@ -206,8 +206,8 @@ const PINNED_NAMED_REEXPORTS = [
 const CONSTRUCTION_LEDGER: Record<string, number> = {
   "agents/nlq/execution.ts": 2,
   "supra/supraflo/core/asyncJobs.ts": 2,
-  "agents/orchestrator/meshOptionsStageControlDoor.ts": 1,
-  "agents/orchestrator/meshOptionsStrategyDoor.ts": 1,
+  "agents/orchestrator/meshOptionsStageControlGateway.ts": 1,
+  "agents/orchestrator/meshOptionsStrategyGateway.ts": 1,
   "server/routes/handlers/etradeBroker.ts": 21,
   "server/routes/handlers/etradeOptions.ts": 6,
   "server/routes/handlers/etradeOptionsNoView.ts": 1,
@@ -256,7 +256,7 @@ describe("trading extraction ledger (issue #291 T0)", () => {
     // executor dispatch it mirrors.
     // 51 → 52 in #1726: the /etrade/screen listings branch constructs
     // its ETradeService like every sibling broker route.
-    // 52 → 53 in #2581: the mesh options-strategy door constructs
+    // 52 → 53 in #2581: the mesh options-strategy gateway constructs
     // its ETradeService for the acting login, like the NLQ
     // execution layer whose engine seam it calls.
     // 53 → 54 in #2600: the no-view strategies route constructs

@@ -3,11 +3,11 @@
  * Schema-generated sections (#7838 Slice 2) — pure derivation logic.
  *
  * Generation source is the API-layer operation schema as published in
- * the platform OpenAPI document (itself generated from the door's Zod
+ * the platform OpenAPI document (itself generated from the gateway's Zod
  * definition — one schema generates API + MCP + this UI). Nothing here
  * names a business field: form fields, table columns and titles all
  * derive from the schema (and, for untyped row schemas, from the keys
- * the door actually returned). A schema change regenerates the
+ * the gateway actually returned). A schema change regenerates the
  * section with no UX code change — pinned in
  * tests/generated_screener_7838.test.tsx.
  */
@@ -73,7 +73,7 @@ export function operationSchemas(
 
 /**
  * Bind one enum property to canonical catalogue options (SupraReg
- * picker entries mapped to door values by the caller). The schema
+ * picker entries mapped to gateway values by the caller). The schema
  * keeps governing validation; only the offered choices narrow to the
  * canonical list — no local option list is invented here.
  */
@@ -103,7 +103,7 @@ export function bindCatalogueEnum(
 /** The row schema inside a response schema's named array property. */
 export function rowSchemaOf(response: JsonSchema | null, property: string): JsonSchema | null {
   if (!response) return null;
-  // Coded-result doors publish success|failure unions (anyOf/oneOf):
+  // Coded-result gateway publish success|failure unions (anyOf/oneOf):
   // the row schema lives in the branch carrying the named array.
   if (!isRecord(response.properties)) {
     const branches = [...(Array.isArray(response.anyOf) ? response.anyOf : []),
@@ -156,11 +156,11 @@ export function flattenRow(row: Record<string, unknown>): Record<string, unknown
 
 /**
  * Columns for a generated table. Typed row schema properties win
- * (schema order + titles). When the door publishes an untyped row
+ * (schema order + titles). When the gateway publishes an untyped row
  * schema (no properties — the current screener row gap), columns
  * derive from the keys actually present in returned rows: the
  * surface's presentation order/labels first, remaining keys after,
- * humanized. No column is invented for data the door did not send.
+ * humanized. No column is invented for data the gateway did not send.
  */
 export function deriveColumns(
   rowSchema: JsonSchema | null,

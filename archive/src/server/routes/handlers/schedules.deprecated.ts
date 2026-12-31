@@ -1,12 +1,12 @@
 /**
  * @deprecated (gitops section 22) — superseded by
- * src/supra/supratik/doors/schedulesHandler.ts (#8306, SupraTik
- * move slice D: meshDoors and schedules handler home).
+ * src/supra/supratik/gateway/schedulesHandler.ts (#8306, SupraTik
+ * move slice D: meshGateways and schedules handler home).
  * Evidence record (deprecation-process section 10): successor
  * proven equivalent (verbatim move, import paths rewritten only),
  * consumed in the same PR by every production caller through the
- * @supra/tik barrel / api_tik_* doors, zero consumers on this old
- * path both ways (tests/supratik_meshdoors_handler_home_8306.test.ts),
+ * @supra/tik barrel / api_tik_* gateway, zero consumers on this old
+ * path both ways (tests/supratik_meshgateway_handler_home_8306.test.ts),
  * ledger entry docs/architecture/transition/deprecations.md
  * 2026-12-23. Retained path-mirrored for audit only; archive/ is
  * the end state. Do not import.
@@ -259,7 +259,7 @@ import {
   type WorkflowStageRegistry,
 } from "../../../services/workflowStageSchedule";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
@@ -277,7 +277,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 import { handleCronDispatchRecordRoute } from "./cronDispatchRecord";
 import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -1616,7 +1616,7 @@ export async function handleSchedulesRoutes(
 
     // Issue #3311 — webhook-triggered scheduling: a workflow step
     // calls POST /schedules/webhook/followup (via the HMAC edge in
-    // src/supra/suprapub/doors/scheduleWebhook.ts) and the scheduler mints a
+    // src/supra/suprapub/gateway/scheduleWebhook.ts) and the scheduler mints a
     // scheduled follow-up job/sub-job on the async-job chain. The
     // branch sits FIRST: no other branch may swallow this path.
     //
@@ -2221,7 +2221,7 @@ export async function handleSchedulesRoutes(
         // cannot arm here (this handler's capability deps carry only
         // the stages store) — it is decided on the goal endpoint
         // instead. A stage-schedule arms through the stages adapter (the
-        // unified store + the alarms port + the door registry read).
+        // unified store + the alarms port + the gateway registry read).
         if (entry.kind === "goal") {
           return Response.json({ error: `Pending approval '${approvalId}' is a goal approval; decide it at POST /api/schedule/goals/approvals/${approvalId}/approve.` }, { status: 409 });
         }
@@ -2939,7 +2939,7 @@ export async function handleSchedulesRoutes(
     // per-stage scheduling.
     // The REST create has no approval gate (the caller IS the human;
     // the gate is the agent path's, per #3122's design): session-gated,
-    // registry-validated via the ScheduledAgent door, audited
+    // registry-validated via the ScheduledAgent gateway, audited
     // `schedule.created`. Pause/resume/trigger/delete/detail/update/list
     // flow through the existing /:id/* routes via the management
     // service — no new routes for them.
@@ -3268,7 +3268,7 @@ export async function handleSchedulesRoutes(
         // buildSchedulePayload in src/trading/screeningSchemas.ts —
         // used identically by this route, the trigger routes below, and
         // the NLQ scheduling executor, so the same criteria arm the same
-        // payload through every door. The builder reproduces this
+        // payload through every gateway. The builder reproduces this
         // route's historical checks and error strings (universe,
         // symbols, the three discovery input models, maxItems) and
         // stamps identity from the trusted context only.

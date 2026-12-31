@@ -338,9 +338,9 @@ function makeAgent(env: Record<string, unknown> = { AI: {} }, opts?: { auditDb?:
   // Issue #7506 (slice 2c) — async-job arming moved to
   // ScheduledAgent/SupraTik: the turn arms through the lazy
   // ScheduledAgent schedule stub, which fails closed without the
-  // door binding (actorGateway.stub throws), so an unbound turn
+  // gateway binding (actorGateway.stub throws), so an unbound turn
   // fails the nlq.execute job instead of queueing it. The harness
-  // binds the door to an inert fake (the item-7 NLQ precedent):
+  // binds the gateway to an inert fake (the item-7 NLQ precedent):
   // schedule resolves without firing, exactly like the old host
   // schedule. Only the arming path touches it.
   if (env.SCHEDULED_AGENT === undefined) {

@@ -294,7 +294,7 @@ export class BusinessError extends Error {
  * codedOutcomeResponse as the catalog business message), while the
  * named technical detail stays on err.message for server-side logs,
  * run records and startup state — the RefundTenantUnresolvableError
- * shape (#5606 G-3), generalized once here so seeding/door/catalogue
+ * shape (#5606 G-3), generalized once here so seeding/gateway/catalogue
  * refusals never lose their name to the generic catalog message and
  * never raw-throw (Policy Gate m1, #2363).
  */

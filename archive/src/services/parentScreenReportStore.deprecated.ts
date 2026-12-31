@@ -8,7 +8,7 @@
  * the row now carries the body inline instead of an R2 pointer).
  * workflow dispatch wires this directly (R2-stays-R2: an
  * R2-started run never crosses to the Orchestrator DO to
- * record its parent row); the Orchestrator door
+ * record its parent row); the Orchestrator gateway
  * (recordWorkflowParentScreenReport) delegates here for the
  * surfaces that still call it.
  *

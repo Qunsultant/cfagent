@@ -277,7 +277,7 @@ export interface DeliverStepDeps {
   /**
    * The duplicate-delivery suppressor for this residency
    * (#3943): the ONE module, injected store — sync seam on
-   * the host, door-backed async seam in the workflow
+   * the host, gateway-backed async seam in the workflow
    * residency (#4438). The step forwards it to the run
    * (registerDeliverStep); absent ⇒ the run builds a fresh
    * in-memory suppressor.
@@ -307,9 +307,9 @@ export const DELIVER_NOT_CONFIGURED = "DELIVER_JOB_NOT_CONFIGURED";
 
 /**
  * Issue #5826 (#4437 slice 5) — the screener orchestrator sink:
- * the door the screener's deliver stage calls (market outcomes
+ * the gateway the screener's deliver stage calls (market outcomes
  * through deliverWorkflowScreenOutcome, goal outcomes through
- * deliverWorkflowGoalScreenOutcome, both behind the one door in
+ * deliverWorkflowGoalScreenOutcome, both behind the one gateway in
  * src/services/screenerPipelineJobs.ts). The signature mirrors
  * ScreenerStepDeps["deliverOutcome"] structurally; the parity
  * test (tests/screener_deliver_generic_5826.test.ts) pins the two
@@ -404,7 +404,7 @@ async function deliverScreenerOutcome(
   const sink = deps.screenerDeliverOutcome;
   if (!sink) {
     throw new Error(
-      `${DELIVER_SCREENER_SINK_NOT_CONFIGURED}: step "${DELIVER_APPLY_STEP}" names a screener delivery, but no screener orchestrator sink is wired on this host — refusing rather than delivering through an unwired door.`,
+      `${DELIVER_SCREENER_SINK_NOT_CONFIGURED}: step "${DELIVER_APPLY_STEP}" names a screener delivery, but no screener orchestrator sink is wired on this host — refusing rather than delivering through an unwired gateway.`,
     );
   }
   const prior = screenerPriorFor(ctx.input, ctx.shardKey);

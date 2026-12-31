@@ -3,11 +3,11 @@
  * implementation of the ApprovalWorkflow port
  * (`approvalWorkflowPorts.ts`).
  *
- * This is the ONLY module that invokes the workflow doors for
+ * This is the ONLY module that invokes the workflow gateway for
  * trade approval. Application code (TradingAgent) imports the
- * port and this factory, never the doors directly.
+ * port and this factory, never the gateway directly.
  *
- * Why the doors, not a raw workflow binding: the SDK doors are
+ * Why the gateway, not a raw workflow binding: the SDK gateway are
  * the Cloudflare Workflows transport for an agent-originated run.
  * Starting through them stamps the originating agent instance
  * onto the run's params, generates the workflow id, tracks the
@@ -18,11 +18,11 @@
  * the exact pre-S6 calls, verbatim: same binding name, same
  * params, same event type and payload, no options argument (so
  * id generation stays the SDK's), no reordering, no retry or
- * defaulting added on top of the doors' own behaviour.
+ * defaulting added on top of the gateway' own behaviour.
  *
- * The adapter is stateless and resolves the host's doors at
+ * The adapter is stateless and resolves the host's gateway at
  * call time (never captured at construction): a host whose
- * doors are stubbed after construction — the existing approval
+ * gateway are stubbed after construction — the existing approval
  * tests' idiom — still flows through the port unchanged.
  */
 
@@ -60,7 +60,7 @@ function requireSendWorkflowEvent(
   return host.sendWorkflowEvent;
 }
 
-/** Provider adapter: the approval-workflow port over the host doors. */
+/** Provider adapter: the approval-workflow port over the host gateway. */
 export class CloudflareApprovalWorkflow implements ApprovalWorkflow {
   constructor(
     private readonly host: ApprovalWorkflowHost,

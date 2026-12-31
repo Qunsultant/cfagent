@@ -387,7 +387,7 @@
  *
  * Issue #3741 added two more in the same handler — GET and POST
  * /copilot-channels/config (the one resolver's config read +
- * write door; the pin format does not capture the method, so
+ * write gateway; the pin format does not capture the method, so
  * the path appears twice, in declaration order) — bringing the pinned inventory to 420 entries;
  * the delegation sequence is unchanged (same handler, same
  * position).
@@ -597,9 +597,9 @@ const HANDLER_FILE: Record<string, string> = {
   handleReportsRoutes: "reports.ts",
   // #7838: screener presets/screen/reports serve through the
   // SupraRes service delegations in legacyScreenerDispatch.ts.
-  handleScreenerPresetServiceRoutes: "supra/suprares/doors/legacyScreenerDispatch.ts",
-  handleMarketDataScreenServiceRoutes: "supra/suprares/doors/legacyScreenerDispatch.ts",
-  handleScreenerReportServiceRoutes: "supra/suprares/doors/legacyScreenerDispatch.ts",
+  handleScreenerPresetServiceRoutes: "supra/suprares/gateway/legacyScreenerDispatch.ts",
+  handleMarketDataScreenServiceRoutes: "supra/suprares/gateway/legacyScreenerDispatch.ts",
+  handleScreenerReportServiceRoutes: "supra/suprares/gateway/legacyScreenerDispatch.ts",
   handleMcpChatNlqRoutes: "mcpChatNlq.ts",
   handleSchemaRoutes: "schema.ts",
   handleAdsRevenueReferralsRoutes: "adsRevenueReferrals.ts",
@@ -618,7 +618,7 @@ const HANDLER_FILE: Record<string, string> = {
   handlePaymentsRoutes: "payments.ts",
   handlePaymentAssuranceLiveRoutes: "paymentAssuranceLive.ts",
   handleAgenticPaymentsRoutes: "agenticPayments.ts",
-  handlePlatformUsersRoutes: "supra/suprasec/doors/platformUsers.ts",
+  handlePlatformUsersRoutes: "supra/suprasec/gateway/platformUsers.ts",
   handlePlatformAccountRoutes: "platformAccounts.ts",
   handlePremiumRoutes: "premium.ts",
   handleEtradeBrokerRoutes: "etradeBroker.ts",
@@ -645,8 +645,8 @@ const HANDLER_FILE: Record<string, string> = {
   // Issue 6273: Opportunity Hunt on-demand run.
   handleOpportunityHuntRoutes: "opportunityHunt.ts",
   handleMaintenanceRoutes: "maintenance.ts",
-  handleServiceUserRoutes: "supra/suprasec/doors/serviceUser.ts",
-  handleDelegationRoutes: "supra/suprasec/doors/delegations.ts",
+  handleServiceUserRoutes: "supra/suprasec/gateway/serviceUser.ts",
+  handleDelegationRoutes: "supra/suprasec/gateway/delegations.ts",
   handleAdminTenantQueueRoutes: "adminTenantQueues.ts",
   handlePlatformTenantRoutes: "platformTenants.ts",
   handlePlatformChannelRoutes: "platformChannels.ts",
@@ -1283,7 +1283,7 @@ const EXPECTED_INVENTORY = [
   'handleStockCopilotRoutes :: endsWith("/stock-copilot/evaluate")',
   'handleStockCopilotRoutes :: endsWith("/stock-copilot/control")',
   'handleStockCopilotRoutes :: endsWith("/stock-copilot/proposals/file")',
-  // Issue #3741: the one resolver's config read + write door
+  // Issue #3741: the one resolver's config read + write gateway
   // (in handleCopilotChannelsRoutes, declared first in the
   // handler; GET and POST share the path condition).
   'handleCopilotChannelsRoutes :: endsWith("/copilot-channels/config")',

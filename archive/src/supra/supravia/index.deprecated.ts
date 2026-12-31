@@ -8,12 +8,12 @@ export {
   SUPRAVIA_DISPATCH_TABLE,
   SUPRAVIA_DISPATCH_HANDLERS,
   SUPRAVIA_DISPATCH_GROUPS,
-  SupraViaDoorCatalogueSchema,
-  supraViaDoorCatalogue,
+  SupraViaGatewayCatalogueSchema,
+  supraViaGatewayCatalogue,
   type RouteRequestDeps,
   type RouteDispatchInput,
   type RouteDispatchEntry,
-  type SupraViaDoorCatalogue,
+  type SupraViaGatewayCatalogue,
 } from "./routeDispatch";
 // #7829: registry binding owned by SupraReg (one registry).
 // Direct leaf import, never the @supra/reg barrel: the barrel

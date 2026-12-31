@@ -37,7 +37,7 @@ vi.mock("@supra/tap", () => ({
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
+vi.mock("@supra/sec/gateway/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -54,7 +54,7 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "@supra/tap";
-import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/gateway/resolveApiCaller";
 import { runReportPipeline } from "@supra/doc";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
@@ -79,7 +79,7 @@ import {
   createD1AuditReportDb,
   D1AuditReportAdapter,
 } from "../src/data/d1AuditReportAdapter";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 // Issue #6935 S1 (D30/D31): the download routes read the PDF bytes

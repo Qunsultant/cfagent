@@ -4,14 +4,14 @@
  * PlatformCommandRegistry / McpToolFactory indirection (archived
  * path-mirrored, zero callers). There is no registry state and no
  * registration side effect: each tool estate is an explicit array
- * owned by its capability/door module (PLATFORM_MCP_TOOLS in
+ * owned by its capability/gateway module (PLATFORM_MCP_TOOLS in
  * src/mcps/openaimp/commands.ts, DOMAIN_MCP_TOOLS in
  * platformDomainCommands.ts), tool definitions are generated from
  * those arrays, and execution is a direct gated call on the named
  * command. Coordination: #7793 (CPO command-registry retirement /
  * agent-consumes-MCP-client) owns the turn-consumption end state;
  * this module is the shrink seam it retires per capability as each
- * capability's generated doors land — it must not grow new tool
+ * capability's generated gateway land — it must not grow new tool
  * estates. CTO command-registry deprecation overlap is the same
  * retirement; do not build a second registry beside this dispatch.
  */
@@ -22,7 +22,7 @@ import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import { zodSchemaToJsonSchema } from "../api/commercialSchemas";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 import {
   createProductionMcpPermissionPort,
   executeWithPermissionGate,

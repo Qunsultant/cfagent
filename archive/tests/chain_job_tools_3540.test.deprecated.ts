@@ -18,7 +18,7 @@
  * control harness (the deliver_job_tools_3539 idiom; the agent
  * RPC shapes are mirrored exactly, including the chain
  * definition refresh from the stored stage definitions);
- * identity rides the turn context, and the door refuses
+ * identity rides the turn context, and the gateway refuses
  * without one.
  */
 import { describe, it, expect } from "vitest";
@@ -29,7 +29,7 @@ import {
   ListPipelineChainsCommand,
   ManagePipelineChainCommand,
 } from "../src/mcps/openaimp/chainJobCommands";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
+import { MeshGatewayError } from "../src/agents/orchestrator/meshGateways";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -415,7 +415,7 @@ describe("pipeline-chain copilot tools (#3540)", () => {
         context,
       ),
     ).rejects.toThrow(/can pause|pausable/i);
-    // A stage action without a stage refuses by name at the door.
+    // A stage action without a stage refuses by name at the gateway.
     await expect(
       new ManagePipelineChainCommand().execute(
         { source: "alpaca pipeline", action: "stage_pause" },
@@ -449,7 +449,7 @@ describe("pipeline-chain copilot tools (#3540)", () => {
     ).rejects.toMatchObject({ code: "pipeline_chain_not_found" });
     await expect(
       new RunPipelineChainCommand().execute({ source: "yahoo chain" }, context),
-    ).rejects.toBeInstanceOf(MeshDoorError);
+    ).rejects.toBeInstanceOf(MeshGatewayError);
     const anonymous = await makeContext(false);
     await expect(
       new ListPipelineChainsCommand().execute({}, anonymous.context),

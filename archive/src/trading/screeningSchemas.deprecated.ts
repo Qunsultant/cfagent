@@ -12,7 +12,7 @@
  * scanner tool carried a private copy of the options-filter constraints.
  * Mis-shaped input was silently coerced or ignored by engine-internal
  * sanitizers, so the same criteria produced different runs depending on
- * which door they entered through.
+ * which gateway they entered through.
  *
  * This module is the one place the shapes are defined:
  *
@@ -241,7 +241,7 @@ export interface StockScreenRequest {
   brokerId?: string;
   /**
    * Issue #8018: the run body's data-mode claim, declared on
-   * the screener door schema and sent by
+   * the screener gateway schema and sent by
    * the v2 page + Equity Hub. Envelope only, split out here; the
    * routes validate it in resolveManualScreenProviders. It was
    * missing from this strict schema, so every v2 run carrying it

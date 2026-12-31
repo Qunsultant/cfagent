@@ -14,7 +14,7 @@
  *   get_job_status        whole job + per-sub-job roll-up (start/end/duration)
  *   get_job_stage_status  one sub-job by job id + stage address, with its units
  *
- * Both read the engine's own status view through the ScheduledAgent door —
+ * Both read the engine's own status view through the ScheduledAgent gateway —
  * the same source the REST endpoints serve, so chat and the runs page cannot
  * disagree about a stage. `get_async_job` is deliberately untouched: its
  * record shape carries no stages and cannot.

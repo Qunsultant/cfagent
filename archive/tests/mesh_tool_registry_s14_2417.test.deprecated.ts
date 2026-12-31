@@ -138,7 +138,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
-  "mesh-door-mcp-commands": "live",
+  "mesh-gateway-mcp-commands": "live",
   "mas-tools": "live",
   "remote-mcp-servers": "live",
   "sandbox-tools": "degraded",
@@ -160,10 +160,10 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "public-mcp-commands": "live",
   // Issue #5111: Chat & Copilot multi-account binding tool.
   "account-binding-mcp-commands": "live",
-  // #7838: generated SupraRes screener doors (non-factory toolNames).
-  "generated-screener-doors": "live",
-  // #7466: SupraSoc BizCopilot direct doors (non-factory toolNames).
-  "suprasoc-bizcopilot-doors": "live",
+  // #7838: generated SupraRes screener gateway (non-factory toolNames).
+  "generated-screener-gateway": "live",
+  // #7466: SupraSoc BizCopilot direct gateway (non-factory toolNames).
+  "suprasoc-bizcopilot-gateway": "live",
 };
 
 describe("tool family status table (#2417)", () => {

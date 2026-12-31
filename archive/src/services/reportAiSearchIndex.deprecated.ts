@@ -67,7 +67,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /** Stable log event code for a failed/degraded instance indexing leg. */
 export const AI_SEARCH_REPORT_INDEX_FAILED = "ai_search_report_index_failed";
 
-/** The env subset the hook reads (flag + namespace door + R2 seam). */
+/** The env subset the hook reads (flag + namespace gateway + R2 seam). */
 export interface ReportAiSearchIndexEnv {
   AI_SEARCH?: AiSearchNamespace;
   AI_SEARCH_INSTANCE?: string;

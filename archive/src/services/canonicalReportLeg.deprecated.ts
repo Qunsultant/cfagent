@@ -1,7 +1,7 @@
 /** @deprecated superseded by src/supra/supradoc/core/canonicalReportLeg.ts (#7800 SupraDoc singularity); archived path-mirrored, content preserved. */
 /**
  * The tenant-aware canonical leg (#3940, #3550 option (a)) — the
- * seam + door + factory, moved here from
+ * seam + gateway + factory, moved here from
  * src/services/generateJobs.ts (issue #4060) so the leg is a LEAF.
  *
  * The leg's only imports are the canonical input/result TYPES
@@ -23,7 +23,7 @@
  * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
  * writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1). The leg writes through the
- * Orchestrator DO door, and the one writer supersedes it. The
+ * Orchestrator DO gateway, and the one writer supersedes it. The
  * generateJobs.ts re-export of this module's factory is already
  * marked @deprecated; this marker is the one on the leg module
  * itself. Frozen: no new callers. Live consumers at deprecation
@@ -42,7 +42,7 @@ import type {
 /**
  * The canonical report-store seam. Issue #3940 (#3550 option
  * (a)): the tenant-aware leg binds the seam over the
- * ORCHESTRATOR DOOR instead of a sql handle
+ * ORCHESTRATOR GATEWAY instead of a sql handle
  * (createTenantAwareCanonicalReportStore, below), so the
  * canonical copy lands in the report-owning tenant's
  * Orchestrator DO in both pipeline residencies — never in
@@ -61,15 +61,15 @@ export interface CanonicalReportStoreSeam {
 }
 
 /**
- * The orchestrator door the tenant-aware leg writes through
+ * The orchestrator gateway the tenant-aware leg writes through
  * (#3940): the generate stage never writes mas_reports
  * directly — it calls the report-owning tenant's
- * Orchestrator DO door, which stores through the one seam
+ * Orchestrator DO gateway, which stores through the one seam
  * (storeReportAtGeneration) inside that DO. One method, the
  * same shape as the screener's recordWorkflowScreenReport
- * door (OrchestratorAgent.recordPipelineGenerateReport).
+ * gateway (OrchestratorAgent.recordPipelineGenerateReport).
  */
-export interface PipelineGenerateReportDoor {
+export interface PipelineGenerateReportGateway {
   recordPipelineGenerateReport(
     input: ScheduledReportInput,
   ): Promise<CanonicalStoreResult | null>;
@@ -78,7 +78,7 @@ export interface PipelineGenerateReportDoor {
 /**
  * The tenant-aware canonical leg (#3940, #3550 option (a)):
  * build a seam whose store call writes through the
- * orchestrator door (record) instead of a host-bound sql
+ * orchestrator gateway (record) instead of a host-bound sql
  * handle. The owner rides on the store input (the leg
  * resolves it per job — the job's configured
  * reportOwnerLogin first, this seam's bound owner second);
@@ -93,7 +93,7 @@ export interface PipelineGenerateReportDoor {
  */
 export function createTenantAwareCanonicalReportStore(args: {
   ownerLogin?: string;
-  record: PipelineGenerateReportDoor["recordPipelineGenerateReport"];
+  record: PipelineGenerateReportGateway["recordPipelineGenerateReport"];
 }): CanonicalReportStoreSeam {
   return {
     ...(args.ownerLogin !== undefined ? { ownerLogin: args.ownerLogin } : {}),

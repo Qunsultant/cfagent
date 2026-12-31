@@ -98,7 +98,7 @@ export type StartupGateRunner = (
   env: Record<string, unknown> & { AGENT_DB?: unknown },
 ) => Promise<StartupGateResult>;
 
-/** One dispatched startup job's outcome (the dispatch door's shape). */
+/** One dispatched startup job's outcome (the dispatch gateway's shape). */
 export interface StartupJobDispatchOutcome {
   jobId: string;
   runId: string;
@@ -111,7 +111,7 @@ export type StartupJobDispatch = (
 
 /**
  * #7827 item 3: startup migration+seeding are dispatched as
- * jobs through the one pipeline door — SupraFlo executes them
+ * jobs through the one pipeline gateway — SupraFlo executes them
  * on the configured residency (R2 workflow by default) with
  * recorded stages and one ledger row per run. No direct
  * function calls bypassing the ledger. A non-completed run
@@ -148,7 +148,7 @@ const defaultRunner: StartupGateRunner = async (env) => {
   const cfg = resolveStartupGateConfig(env);
   // Lazy import: the dispatcher composes the pipeline host,
   // which imports this capability's barrel — a static import
-  // would cycle at load time. Same one dispatch door every
+  // would cycle at load time. Same one dispatch gateway every
   // other trigger uses (runPipelineJob).
   const { getPipelineDispatcher } = await import(
     "../../../agents/pipelineDispatcher"

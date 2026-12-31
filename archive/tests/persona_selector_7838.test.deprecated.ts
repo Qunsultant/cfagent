@@ -2,7 +2,7 @@
 // @vitest-environment node
 /**
  * #7838 persona selector: compositions filter nav/Ctrl+K, direct
- * URL outside the persona refuses coded, server door guard fails
+ * URL outside the persona refuses coded, server gateway guard fails
  * closed. Counts derived from the registry.
  */
 import { describe, expect, it } from "vitest";
@@ -18,8 +18,8 @@ import { compositionAvailabilityIds } from "../src/client/navConfig";
 import { CTRL_K_NAV_INDEX } from "../src/client/ctrlKIndex.generated";
 import {
   minimumPersonaForSurface,
-  personaDoorRefusal,
-} from "../src/supra/suprares/doors/screenerPersona";
+  personaGatewayRefusal,
+} from "../src/supra/suprares/gateway/screenerPersona";
 
 describe("persona selector (#7838)", () => {
   it("default admin full composition; compositions nest", () => {
@@ -64,16 +64,16 @@ describe("persona selector (#7838)", () => {
     expect(personaUrlRefusal("consumer", "no-such-tab", null)).toBeNull();
   });
 
-  it("server door guard: minimum derived, fail closed unknown", () => {
+  it("server gateway guard: minimum derived, fail closed unknown", () => {
     expect(minimumPersonaForSurface("stock-screener-v2")).toBe("consumer");
-    expect(personaDoorRefusal("op", "platform-admin", "consumer")?.code).toBe(
+    expect(personaGatewayRefusal("op", "platform-admin", "consumer")?.code).toBe(
       "SCREENER_AUDIENCE_FORBIDDEN",
     );
-    expect(personaDoorRefusal("op", "stock-screener-v2", "consumer")).toBeNull();
-    expect(personaDoorRefusal("op", "no-such-surface", "admin")?.code).toBe(
+    expect(personaGatewayRefusal("op", "stock-screener-v2", "consumer")).toBeNull();
+    expect(personaGatewayRefusal("op", "no-such-surface", "admin")?.code).toBe(
       "SCREENER_AUDIENCE_FORBIDDEN",
     );
-    expect(personaDoorRefusal("op", "stock-screener-v2", null)?.code).toBe(
+    expect(personaGatewayRefusal("op", "stock-screener-v2", null)?.code).toBe(
       "SCREENER_AUDIENCE_FORBIDDEN",
     );
   });

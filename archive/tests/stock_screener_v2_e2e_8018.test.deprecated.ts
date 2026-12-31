@@ -3,7 +3,7 @@
 /**
  * #8018 — Stock Screener v2 E2E run leg (stream D).
  * Authenticated dispatch pin: deterministic run through the
- * generated door -> SupraRes service -> one engine seam, with
+ * generated gateway -> SupraRes service -> one engine seam, with
  * delivery selection from config/UX, report artifacts, recorded
  * history, and catalogued coded failures. Never 401/404 as proof.
  * Live localhost proof is owed separately (deploys paused).
@@ -14,7 +14,7 @@ vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class Moc
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
-import { executeScreenerOperation } from "../src/supra/suprares/doors/screenerRoutes";
+import { executeScreenerOperation } from "../src/supra/suprares/gateway/screenerRoutes";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
 import { resolveOutcome } from "../src/outcomes/outcomeAspects";
 import { STOCK_SCREENER_DELIVERY_DEFAULTS } from "../src/config/stockScreenerDelivery";

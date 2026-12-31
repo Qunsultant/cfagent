@@ -449,11 +449,11 @@ describe("successor-proof verifier (#8112)", () => {
     const claim = (author: string) => [
       {
         author: "alice",
-        body: "Obsolete-Proposal: path=src/payments/charge.ts equivalence=successor charges through SupraPay door",
+        body: "Obsolete-Proposal: path=src/payments/charge.ts equivalence=successor charges through SupraPay gateway",
       },
       {
         author,
-        body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay door",
+        body: "Obsolete-Evidence: path=src/payments/charge.ts proposed-by=@alice equivalence=successor charges through SupraPay gateway",
       },
     ];
     // No claim at all: unabsorbed.
@@ -489,11 +489,11 @@ describe("successor-proof verifier (#8112)", () => {
       old_comments: [
         {
           author: "alice",
-          body: "Obsolete-Proposal: path=src/auth/session.ts equivalence=session handling moved to SupraSec door",
+          body: "Obsolete-Proposal: path=src/auth/session.ts equivalence=session handling moved to SupraSec gateway",
         },
         {
           author: "carol",
-          body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec door",
+          body: "Obsolete-Evidence: path=src/auth/session.ts proposed-by=@alice equivalence=session handling moved to SupraSec gateway",
         },
       ],
     });
@@ -1162,7 +1162,7 @@ describe("classifier clauses 2-5 (#8112 CAIO mapping)", () => {
   const run = (patch: string, merge: string, baseText = "") =>
     classify({ path: "src/x.ts", patch, merge_texts: [merge], base_text: baseText });
 
-  it("obsolete-import: symbols absent in merge tree (#8067 meshDoorCommands)", () => {
+  it("obsolete-import: symbols absent in merge tree (#8067 meshGatewayCommands)", () => {
     const out = run(
       "@@ -1,2 +1,3 @@\n ctx\n+import { OPTIONS_PIPELINE_STAGES, OptionsPipelineStage } from './x';\n",
       "const a = 1;\n",

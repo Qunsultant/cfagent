@@ -430,7 +430,7 @@ export async function runShardFlow(
   await traceStep(deps, command, "projection", "project-shard");
   // Strip `full`: the parent collects summaries + flags only.
   // Issue #2910 (G3): the child's canonical report id rides
-  // the output (when the store door returned one) so the
+  // the output (when the store gateway returned one) so the
   // parent can link its row to the child's.
   const { full: _dropped, ...output } = result;
   return {

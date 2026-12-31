@@ -19,7 +19,7 @@ import {
 } from "../src/services/researchPipelineJobs";
 import { buildResearchJobDefinition } from "../src/services/researchPipelineJobs";
 import { createPipelineStepRegistry } from "../src/services/enrichPipelineJobs";
-import { executeAgentComposedResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
+import { executeAgentComposedResearchViaGateway } from "../src/agents/orchestrator/meshResearchGateway.deprecated";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
@@ -70,7 +70,7 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
     ).rejects.toThrow("FAILURE_RESEARCH_DEPS_MISSING");
   });
 
-  it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaDoor", async () => {
+  it("wires real researchDeps through POST /research/runs/:runId/stages/:stageId and executeAgentComposedResearchViaGateway", async () => {
     const runResearchAndPublish = vi.fn(async () => ({ success: true, reportId: "rep-5287" }));
     const composedStores = createInMemoryJobPipelineStores();
     const control = new JobPipelineControl({
@@ -86,7 +86,7 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
       }),
     );
     const ctx = {
-      getScreenerDoors: vi.fn(),
+      getScreenerGateways: vi.fn(),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish,
@@ -106,27 +106,27 @@ describe("Issue #5287 — Real researchDeps wiring & stub-unreachable pins", () 
     // Issue #5911 — the stage's run id is the publish entry's run id.
     expect(runResearchAndPublish).toHaveBeenCalledWith("manual", "alice", { runId: "r-5287" });
 
-    const doorStores = createInMemoryJobPipelineStores();
-    const doorRunRecorder = jobRunRecorderFromStore(new InMemoryJobRunRecordStore());
-    const doorControl = new JobPipelineControl({
-      stores: doorStores,
-      runRecorder: doorRunRecorder,
+    const gatewayStores = createInMemoryJobPipelineStores();
+    const gatewayRunRecorder = jobRunRecorderFromStore(new InMemoryJobRunRecordStore());
+    const gatewayControl = new JobPipelineControl({
+      stores: gatewayStores,
+      runRecorder: gatewayRunRecorder,
       publisher: null,
       steps: new JobStepRegistry(),
     });
-    await doorControl.defineJob(
-      buildResearchJobDefinition("door-comp-5287", {
+    await gatewayControl.defineJob(
+      buildResearchJobDefinition("gateway-comp-5287", {
         userLogin: "alice",
         trigger: "manual",
       }),
     );
-    const oodaSpy = vi.fn(async () => ({ success: true, doorRealDeps: true }));
-    const composed = await executeAgentComposedResearchViaDoor({
+    const oodaSpy = vi.fn(async () => ({ success: true, gatewayRealDeps: true }));
+    const composed = await executeAgentComposedResearchViaGateway({
       actingLogin: "alice",
-      runId: "door-comp-5287",
+      runId: "gateway-comp-5287",
       stages: ["analyze"],
-      stores: doorStores,
-      runRecorder: doorRunRecorder,
+      stores: gatewayStores,
+      runRecorder: gatewayRunRecorder,
       researchDeps: { runOodaAnalysis: oodaSpy },
     });
     expect(composed.mode).toBe("agent_composed");

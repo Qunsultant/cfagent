@@ -4,7 +4,7 @@
  * MCP/API operations, owned by SupraReg.
  *
  * CTO model (#7949): ONE operation definition + ONE Zod schema per
- * capability generates the API door, MCP door, OpenAPI operation,
+ * capability generates the API gateway, MCP gateway, OpenAPI operation,
  * typed client and SupraReg registration. Each capability derives
  * its OperationDeclaration[] in its own home
  * (*_OPERATION_DECLARATIONS beside its one definition); the
@@ -13,12 +13,12 @@
  * scripts/generate-operations.mjs scanning those exports) — there
  * is no hand-maintained catalogue and no per-family adapter here.
  * Adding a capability family = exporting *_OPERATION_DECLARATIONS
- * in its door home and running `npm run gen:operations` (build and
+ * in its gateway home and running `npm run gen:operations` (build and
  * preflight run/check it automatically); the census pin fails if a
  * declared family is not aggregated.
  *
  * Server-only behind `@supra/reg/operations`: aggregating imports
- * capability doors, so this module is deliberately NOT re-exported
+ * capability gateway, so this module is deliberately NOT re-exported
  * from catalogue/index.ts (client) or the @supra/reg server barrel.
  */
 import { OPERATION_CATALOGUE } from "./operationCatalogue.generated";

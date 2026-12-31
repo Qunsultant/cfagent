@@ -6,8 +6,8 @@
 /**
  * Issue #7949 — screener store port.
  *
- * The one place screener doors obtain their D1/R2 bindings:
- * door/handler code consumes this port, never direct
+ * The one place screener gateway obtain their D1/R2 bindings:
+ * gateway/handler code consumes this port, never direct
  * the AGENT_DB / REPORTS_BUCKET bindings reads. The adapter is the
  * composition root's binding read; everything downstream is
  * deterministic Worker + D1/R2 through the port.

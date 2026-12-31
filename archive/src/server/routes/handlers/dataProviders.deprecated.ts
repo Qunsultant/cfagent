@@ -10,7 +10,7 @@
  *   GET  /data-providers                              configs + routes + servability (+ per-provider capture health, E6 #1235; + feed-job status, #3530 S1)
  *   GET  /data-providers/:id                          one config + its routes
  *   GET  /data-providers/:id/feed                     feed-job status + the local-copy read (#3530 S1)
- *   POST /data-providers/:id/feed-run                 run the provider's feed job now (#3530 S1; dispatched through the pipeline host door since #3578)
+ *   POST /data-providers/:id/feed-run                 run the provider's feed job now (#3530 S1; dispatched through the pipeline host gateway since #3578)
  *   GET  /data-providers/:id/feed-jobs                the provider's feed jobs as pipeline jobs (#3535)
  *   POST /data-providers/:id/feed-jobs/:jobId/:action run|pause|resume|cancel|retry a feed job (#3535)
  *   POST /data-providers/:id/feed-jobs/:jobId/schedule configure a feed job's stored schedule (#3530)
@@ -145,7 +145,7 @@ import {
   type FeedJobConfigRow,
 } from "@supra/tap";
 import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
@@ -177,9 +177,9 @@ import { createAsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
-} from "../../../agents/orchestrator/meshDoors";
+} from "../../../agents/orchestrator/meshGateways";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -235,17 +235,17 @@ export interface DataProviderRoutesDeps {
   /** #3530 S1 — feed-dataset store override (tests); undefined ⇒ built from the request env (AGENT_DB); explicit null ⇒ none. Since #3578 the store is this surface's READ side (status + the feed-run outcome read); execution wiring lives on the pipeline host. */
   feedDatasetStore?: FeedDatasetStore | null;
   /** #3535 — the pipeline dispatcher override (tests); undefined ⇒ the Worker-side dispatcher from env; explicit null ⇒ no pipeline surface. */
-  feedPipelineDoor?: FeedPipelineDoorLike | null;
+  feedPipelineGateway?: FeedPipelineGatewayLike | null;
 }
 
 /**
  * #3535 — the pipeline host's RPC surface as the routes consume
  * it (the Worker-side dispatcher, #6796 — the same verbs the
- * ScheduledAgent door used to expose, now without the DO). The
+ * ScheduledAgent gateway used to expose, now without the DO). The
  * default construction builds the dispatcher from the request
- * env; a test door overrides it through deps.feedPipelineDoor.
+ * env; a test gateway overrides it through deps.feedPipelineGateway.
  */
-export interface FeedPipelineDoorLike {
+export interface FeedPipelineGatewayLike {
   listFeedJobSurfaceStatuses(): Promise<FeedJobSurfaceView[]>;
   getFeedJobSurfaceStatus(jobId: string): Promise<FeedJobSurfaceView>;
   // #3536: the enrich jobs' surface reads on the same dispatcher.
@@ -300,7 +300,7 @@ export interface FeedPipelineDoorLike {
   // #6715: queued delivery starts the feed dispatch in the
   // configured residency before the async wrapper is claimed,
   // then the wrapper awaits that dispatch. Optional so
-  // existing test doors keep the settled dispatch.
+  // existing test gateway keep the settled dispatch.
   startFeedPipelineJobDispatch?(
     jobId: string,
     opts?: {
@@ -689,13 +689,13 @@ async function feedViewFor(
 }
 
 /* ------------------------------------------------------------------ */
-/* #3535 — the pipeline host door + the per-provider feed-jobs view    */
+/* #3535 — the pipeline host gateway + the per-provider feed-jobs view    */
 /* ------------------------------------------------------------------ */
 
-function feedPipelineDoorFor(
+function feedPipelineGatewayFor(
   deps: DataProviderRoutesDeps,
-): FeedPipelineDoorLike | null {
-  if (deps.feedPipelineDoor !== undefined) return deps.feedPipelineDoor;
+): FeedPipelineGatewayLike | null {
+  if (deps.feedPipelineGateway !== undefined) return deps.feedPipelineGateway;
   // Issue #6796 — the default is the Worker-side dispatcher,
   // not the ScheduledAgent DO stub. The dispatcher already
   // implements the interface's verbs; only the two feed
@@ -716,10 +716,10 @@ function feedPipelineDoorFor(
 
 /**
  * Issue #6705 — the panel read bound. The Data Providers panel's
- * one read (GET /data-providers) awaits host-door list RPCs; a
+ * one read (GET /data-providers) awaits host-gateway list RPCs; a
  * bare await on a host that never answers hangs the route and
  * the panel spins forever (the try/catch around the reads only
- * handles a rejected RPC, never an unsettled one). Every door
+ * handles a rejected RPC, never an unsettled one). Every gateway
  * list read therefore races this bound — the feed deadline
  * idiom (withFeedDeadline) with its own externalized knob — and
  * a timed-out read degrades to the existing honest fallbacks
@@ -741,11 +741,11 @@ function panelReadBoundMs(deps: DataProviderRoutesDeps): number {
 }
 
 /**
- * One bounded door list read: the list, or null when the read
+ * One bounded gateway list read: the list, or null when the read
  * failed or exceeded the panel read bound. Never throws — the
  * callers' existing fallbacks decide what a null means.
  */
-async function boundedDoorList<T>(
+async function boundedGatewayList<T>(
   deps: DataProviderRoutesDeps,
   label: string,
   work: () => Promise<T[]>,
@@ -764,12 +764,12 @@ async function boundedDoorList<T>(
 
 /**
  * Issue #6710 — one bounded feed dispatch at the caller. The
- * 270s door bound lives inside the pipeline host, so it only
+ * 270s gateway bound lives inside the pipeline host, so it only
  * starts once the RPC enters the host; a host that never
  * answers (startup gate, wedged instance) left the route's
  * await unsettled until the async executor's 90-minute
  * backstop, with no record and no refusal. The dispatch
- * therefore races the same externalized door bound
+ * therefore races the same externalized gateway bound
  * (execution + capture) at the caller and refuses
  * FEED_DEADLINE_EXCEEDED by name past it — the run itself
  * stays bounded by the engine's own deadline when the host
@@ -834,29 +834,29 @@ function feedStartUnavailableResponse(): Response {
 }
 
 async function awaitFeedOutcome(
-  door: FeedPipelineDoorLike,
+  gateway: FeedPipelineGatewayLike,
   jobId: string,
   dispatchId: string,
   residency?: string,
 ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
-  if (!door.awaitFeedPipelineJobDispatch) {
+  if (!gateway.awaitFeedPipelineJobDispatch) {
     throw new Error(
       `${FEED_JOB_CODES.jobNotConfigured}: the pipeline host does not expose the feed dispatch outcome seam; the started run's outcome cannot be read.`,
     );
   }
-  return door.awaitFeedPipelineJobDispatch(jobId, dispatchId, residency);
+  return gateway.awaitFeedPipelineJobDispatch(jobId, dispatchId, residency);
 }
 
 /* ------------------------------------------------------------------ */
-/* #3578 — the feed-run route's convergence onto the door above:      */
+/* #3578 — the feed-run route's convergence onto the gateway above:      */
 /* the outcome read + the refusal mapping onto S1's shapes            */
 /* ------------------------------------------------------------------ */
 
 /**
- * The stable code a door-side failure carries, read off either
+ * The stable code a gateway-side failure carries, read off either
  * the error's own `code` property (JobPipelineError / FeedJobError
  * in-process) or the leading "CODE:" prefix of its message (the
- * plain coded Errors the host door throws, and the only part an
+ * plain coded Errors the host gateway throws, and the only part an
  * RPC-crossed error guarantees). Null when the failure is uncoded.
  */
 function codedErrorOf(error: unknown): string | null {
@@ -896,7 +896,7 @@ function outcomeRefusalCode(error: string | undefined): string | null {
 }
 
 /**
- * Map a door-side refusal onto the feed-run route's existing
+ * Map a gateway-side refusal onto the feed-run route's existing
  * refusal shapes (the S1 contract — no new shape, no new code for
  * an old condition): not-configured ⇒ the 500 FEED_JOB_NOT_CONFIGURED
  * refusal; job-not-found ⇒ the 404 FEED_JOB_NOT_FOUND; anything
@@ -953,7 +953,7 @@ function feedRunRefusalResponse(code: string | null, message: string): Response 
  * artifacts ONE pipeline run stored (newest first). The feed
  * step runs the #3530 service under the pipeline run id, so the
  * run's artifacts ARE its records — the route performs one read
- * of them after the door settles, never a second fetch. The
+ * of them after the gateway settles, never a second fetch. The
  * run's recorded outcome is its NEWEST artifact: a step retry
  * re-runs the pull under the same run id and stores a fresh
  * artifact, so earlier artifacts under the id are superseded
@@ -992,7 +992,7 @@ function feedRunViewFromArtifacts(
 
 /**
  * Every feed job for one provider, as merged surface views from
- * the pipeline host. The door is best-effort for READS: an
+ * the pipeline host. The gateway is best-effort for READS: an
  * unreachable host yields an empty list (the S1 `feed` block
  * still reports the dataset state) — never a fabricated status.
  */
@@ -1000,17 +1000,17 @@ async function feedJobsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<FeedJobSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  const all = door
-    ? await boundedDoorList(deps, "feed-jobs", () => door.listFeedJobSurfaceStatuses())
+  const gateway = feedPipelineGatewayFor(deps);
+  const all = gateway
+    ? await boundedGatewayList(deps, "feed-jobs", () => gateway.listFeedJobSurfaceStatuses())
     : null;
   return feedJobsFromList(deps, providerId, all);
 }
 
 /**
- * One provider's feed jobs from an already-fetched door list
+ * One provider's feed jobs from an already-fetched gateway list
  * (null = the read failed or timed out). Issue #6046 — an
- * unbound, empty, or timed-out door read must not render "no
+ * unbound, empty, or timed-out gateway read must not render "no
  * jobs": the catalog is the truth of which jobs exist, and the
  * dataset store is the truth of what each stored. Pipeline-only
  * fields stay honestly null.
@@ -1055,7 +1055,7 @@ async function catalogFeedJobSurfaceViews(
   });
   if (rows.length > 0) {
     structuredLog.info("data_providers.feed_jobs_catalog_fallback", {
-      message: `[data-providers] feed-jobs list for "${providerId}" served from the catalog (${rows.length} jobs); the pipeline door returned no statuses.`,
+      message: `[data-providers] feed-jobs list for "${providerId}" served from the catalog (${rows.length} jobs); the pipeline gateway returned no statuses.`,
       providerId,
       jobs: rows.length,
     });
@@ -1065,7 +1065,7 @@ async function catalogFeedJobSurfaceViews(
 
 /**
  * The catalog's feed jobs for one provider, joined with the dataset read
- * only (no pipeline door). This is the honest fallback for #6046: every
+ * only (no pipeline gateway). This is the honest fallback for #6046: every
  * registered job is listed, `feed` is the real stored status, and the
  * pipeline-only fields are null (unknown) rather than fabricated.
  */
@@ -1101,9 +1101,9 @@ async function enrichJobsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<EnrichJobSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  if (!door) return [];
-  const all = await boundedDoorList(deps, "enrich-jobs", () => door.listEnrichJobSurfaceStatuses());
+  const gateway = feedPipelineGatewayFor(deps);
+  if (!gateway) return [];
+  const all = await boundedGatewayList(deps, "enrich-jobs", () => gateway.listEnrichJobSurfaceStatuses());
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1117,9 +1117,9 @@ async function analyzeJobsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<AnalyzeJobSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  if (!door) return [];
-  const all = await boundedDoorList(deps, "analyze-jobs", () => door.listAnalyzeJobSurfaceStatuses());
+  const gateway = feedPipelineGatewayFor(deps);
+  if (!gateway) return [];
+  const all = await boundedGatewayList(deps, "analyze-jobs", () => gateway.listAnalyzeJobSurfaceStatuses());
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1133,9 +1133,9 @@ async function generateJobsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<GenerateJobSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  if (!door) return [];
-  const all = await boundedDoorList(deps, "generate-jobs", () => door.listGenerateJobSurfaceStatuses());
+  const gateway = feedPipelineGatewayFor(deps);
+  if (!gateway) return [];
+  const all = await boundedGatewayList(deps, "generate-jobs", () => gateway.listGenerateJobSurfaceStatuses());
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1149,9 +1149,9 @@ async function deliverJobsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<DeliverJobSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  if (!door) return [];
-  const all = await boundedDoorList(deps, "deliver-jobs", () => door.listDeliverJobSurfaceStatuses());
+  const gateway = feedPipelineGatewayFor(deps);
+  if (!gateway) return [];
+  const all = await boundedGatewayList(deps, "deliver-jobs", () => gateway.listDeliverJobSurfaceStatuses());
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1165,9 +1165,9 @@ async function pipelineChainsViewFor(
   deps: DataProviderRoutesDeps,
   providerId: ProviderDefinitionId,
 ): Promise<PipelineChainSurfaceView[]> {
-  const door = feedPipelineDoorFor(deps);
-  if (!door) return [];
-  const all = await boundedDoorList(deps, "pipeline-chains", () => door.listPipelineChainSurfaceStatuses());
+  const gateway = feedPipelineGatewayFor(deps);
+  if (!gateway) return [];
+  const all = await boundedGatewayList(deps, "pipeline-chains", () => gateway.listPipelineChainSurfaceStatuses());
   return all ? all.filter((v) => v.sourceId === providerId) : [];
 }
 
@@ -1430,20 +1430,20 @@ export async function handleDataProviderRoutes(
       const routes = await readRoutes();
       const registry = buildPlatformRegistry(deps);
       const routeViews = routeServability(registry, configs, routes);
-      // Issue #6705 — each door list is fetched once per request
+      // Issue #6705 — each gateway list is fetched once per request
       // (in parallel, each under the panel read bound), never
       // once per provider: the per-provider repeats multiplied
       // both the host load and the hang surface.
-      const door = feedPipelineDoorFor(deps);
+      const gateway = feedPipelineGatewayFor(deps);
       const [feedAll, enrichAll, analyzeAll, generateAll, deliverAll, chainsAll] =
-        door
+        gateway
           ? await Promise.all([
-              boundedDoorList(deps, "feed-jobs", () => door.listFeedJobSurfaceStatuses()),
-              boundedDoorList(deps, "enrich-jobs", () => door.listEnrichJobSurfaceStatuses()),
-              boundedDoorList(deps, "analyze-jobs", () => door.listAnalyzeJobSurfaceStatuses()),
-              boundedDoorList(deps, "generate-jobs", () => door.listGenerateJobSurfaceStatuses()),
-              boundedDoorList(deps, "deliver-jobs", () => door.listDeliverJobSurfaceStatuses()),
-              boundedDoorList(deps, "pipeline-chains", () => door.listPipelineChainSurfaceStatuses()),
+              boundedGatewayList(deps, "feed-jobs", () => gateway.listFeedJobSurfaceStatuses()),
+              boundedGatewayList(deps, "enrich-jobs", () => gateway.listEnrichJobSurfaceStatuses()),
+              boundedGatewayList(deps, "analyze-jobs", () => gateway.listAnalyzeJobSurfaceStatuses()),
+              boundedGatewayList(deps, "generate-jobs", () => gateway.listGenerateJobSurfaceStatuses()),
+              boundedGatewayList(deps, "deliver-jobs", () => gateway.listDeliverJobSurfaceStatuses()),
+              boundedGatewayList(deps, "pipeline-chains", () => gateway.listPipelineChainSurfaceStatuses()),
             ])
           : [null, null, null, null, null, null];
       return Response.json({
@@ -1597,13 +1597,13 @@ export async function handleDataProviderRoutes(
     }
 
     // #3530 S1 — run the provider's feed job now. #3578: the run
-    // is dispatched through the pipeline host door (the same
+    // is dispatched through the pipeline host gateway (the same
     // control-plane dispatch the feed-job action route below and
     // the copilot tools make), NOT run directly from this
     // residency — a run started here is a pipeline run (pipeline
     // run id end to end, stage addressing, checkpoint, uniform
     // stage control, the standard completion → enrich chaining).
-    // The door settles the run; the response's run view is then
+    // The gateway settles the run; the response's run view is then
     // rebuilt from the run's own dataset artifact(s) and the
     // feed block from the same store read as before, so the S1
     // response contract ({ run, feed }) is unchanged. A mutation:
@@ -1627,8 +1627,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -1650,13 +1650,13 @@ export async function handleDataProviderRoutes(
         );
       }
       if (feedDispatchStartOnly(request)) {
-        if (!door.startFeedPipelineJobDispatch) {
+        if (!gateway.startFeedPipelineJobDispatch) {
           return feedStartUnavailableResponse();
         }
         try {
           const runInputs = await readRunInputs(request);
           const started = await boundedFeedDispatch(deps, def.id, () =>
-            door.startFeedPipelineJobDispatch!(def.id, {
+            gateway.startFeedPipelineJobDispatch!(def.id, {
               operation: "run",
               userLogin: deps.userLogin,
               runInputs,
@@ -1684,8 +1684,8 @@ export async function handleDataProviderRoutes(
         const dispatchId = feedDispatchId(request);
         outcome = await boundedFeedDispatch(deps, def.id, () =>
           dispatchId
-            ? awaitFeedOutcome(door, def.id, dispatchId, feedDispatchResidency(request))
-            : door.runPipelineJob(def.id, {
+            ? awaitFeedOutcome(gateway, def.id, dispatchId, feedDispatchResidency(request))
+            : gateway.runPipelineJob(def.id, {
                 userLogin: deps.userLogin,
                 // Issue #6682 — the request body carries the run inputs
                 // (universe/symbols/sources/…); the carrier binds them and
@@ -1755,7 +1755,7 @@ export async function handleDataProviderRoutes(
     // route below (verified login or 401; catalog + provider match
     // or 404; audited). The request body is the operator's shape —
     // { enabled?, intervalMinutes?, cron? } — validated typed here
-    // (400 FEED_JOB_SCHEDULE_INVALID, before any door call) and
+    // (400 FEED_JOB_SCHEDULE_INVALID, before any gateway call) and
     // mapped onto the engine's native JobScheduleConfig; the patch
     // MERGES over the stored schedule the surface view reports, so
     // a disable never loses the cadence and a cadence change never
@@ -1818,8 +1818,8 @@ export async function handleDataProviderRoutes(
       if (patch.intervalMinutes !== undefined && patch.cron !== undefined) {
         return invalid("Name either intervalMinutes or cron, not both — a schedule carries one cadence mechanism.");
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -1830,7 +1830,7 @@ export async function handleDataProviderRoutes(
         );
       }
       try {
-        const status = await door.getFeedJobSurfaceStatus(jobId);
+        const status = await gateway.getFeedJobSurfaceStatus(jobId);
         const current = status.schedule;
         const interval =
           patch.intervalMinutes !== undefined
@@ -1849,8 +1849,8 @@ export async function handleDataProviderRoutes(
           ...(interval ? { interval } : {}),
           ...(cron ? { cron } : {}),
         };
-        await door.configurePipelineJob(jobId, { root: { schedule } });
-        const next = await door.getFeedJobSurfaceStatus(jobId);
+        await gateway.configurePipelineJob(jobId, { root: { schedule } });
+        const next = await gateway.getFeedJobSurfaceStatus(jobId);
         await deps.recordAudit("data_provider.feed_job_schedule", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -1870,7 +1870,7 @@ export async function handleDataProviderRoutes(
 
     // #3535 — run / pause / resume / cancel / retry one feed job
     // through the pipeline host's control plane (the ScheduledAgent
-    // door). A mutation: same session gate as the other actions.
+    // gateway). A mutation: same session gate as the other actions.
     // The control plane's own refusals surface as 409 with their
     // message — never converted into a success shape.
     if (request.method === "POST" && feedJobActionMatch) {
@@ -1899,8 +1899,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -1913,11 +1913,11 @@ export async function handleDataProviderRoutes(
       try {
         const isDispatchAction = action === "run" || action === "resume" || action === "retry";
         if (isDispatchAction && feedDispatchStartOnly(request)) {
-          if (!door.startFeedPipelineJobDispatch) {
+          if (!gateway.startFeedPipelineJobDispatch) {
             return feedStartUnavailableResponse();
           }
           const started = await boundedFeedDispatch(deps, jobId, async () =>
-            door.startFeedPipelineJobDispatch!(jobId, {
+            gateway.startFeedPipelineJobDispatch!(jobId, {
               operation: action as "run" | "resume" | "retry",
               userLogin: deps.userLogin,
               ...(action === "run" ? { runInputs: await readRunInputs(request) } : {}),
@@ -1935,32 +1935,32 @@ export async function handleDataProviderRoutes(
           );
         }
         // Issue #6710 — the dispatch ops (run/resume/retry) race
-        // the caller-side door bound like the feed-run route;
+        // the caller-side gateway bound like the feed-run route;
         // pause/cancel are control ops and keep their direct
-        // door await. Issue #6715 — a stamped dispatch id awaits
+        // gateway await. Issue #6715 — a stamped dispatch id awaits
         // that dispatch instead of starting a second one.
         const dispatchId = isDispatchAction ? feedDispatchId(request) : null;
         const result = dispatchId
           ? await boundedFeedDispatch(deps, jobId, () =>
-              awaitFeedOutcome(door, jobId, dispatchId, feedDispatchResidency(request)),
+              awaitFeedOutcome(gateway, jobId, dispatchId, feedDispatchResidency(request)),
             )
           : action === "run"
             ? await boundedFeedDispatch(deps, jobId, async () =>
-                door.runPipelineJob(jobId, {
+                gateway.runPipelineJob(jobId, {
                   userLogin: deps.userLogin,
                   runInputs: await readRunInputs(request),
                 }),
               )
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
                 ? await boundedFeedDispatch(deps, jobId, () =>
-                    door.resumePipelineJob(jobId, { userLogin: deps.userLogin }),
+                    gateway.resumePipelineJob(jobId, { userLogin: deps.userLogin }),
                   )
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
+                  ? await gateway.cancelPipelineJob(jobId)
                   : await boundedFeedDispatch(deps, jobId, () =>
-                      door.retryPipelineJob(jobId, { userLogin: deps.userLogin }),
+                      gateway.retryPipelineJob(jobId, { userLogin: deps.userLogin }),
                     );
         await deps.recordAudit("data_provider.feed_job_action", "orchestrator", {
           actor: deps.userLogin,
@@ -1972,7 +1972,7 @@ export async function handleDataProviderRoutes(
           jobId,
           action,
           result,
-          status: await door.getFeedJobSurfaceStatus(jobId),
+          status: await gateway.getFeedJobSurfaceStatus(jobId),
         });
       } catch (error) {
         // Issue #6235 — the same refusal mapping as the feed-run
@@ -1994,7 +1994,7 @@ export async function handleDataProviderRoutes(
 
     // #3536 — run / pause / resume / cancel / retry one enrich
     // job through the pipeline host's control plane (the same
-    // door + gates as the feed-job actions above, transposed).
+    // gateway + gates as the feed-job actions above, transposed).
     if (request.method === "POST" && enrichJobActionMatch) {
       if (!deps.userLogin) {
         return Response.json(
@@ -2021,8 +2021,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -2035,14 +2035,14 @@ export async function handleDataProviderRoutes(
       try {
         const result =
           action === "run"
-            ? await door.runPipelineJob(jobId, { userLogin: deps.userLogin })
+            ? await gateway.runPipelineJob(jobId, { userLogin: deps.userLogin })
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await gateway.resumePipelineJob(jobId, { userLogin: deps.userLogin })
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  ? await gateway.cancelPipelineJob(jobId)
+                  : await gateway.retryPipelineJob(jobId, { userLogin: deps.userLogin });
         await deps.recordAudit("data_provider.enrich_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2053,7 +2053,7 @@ export async function handleDataProviderRoutes(
           jobId,
           action,
           result,
-          status: await door.getEnrichJobSurfaceStatus(jobId),
+          status: await gateway.getEnrichJobSurfaceStatus(jobId),
         });
       } catch (error) {
         return Response.json(
@@ -2075,7 +2075,7 @@ export async function handleDataProviderRoutes(
 
     // #3537 — run / pause / resume / cancel / retry one analyze
     // job through the pipeline host's control plane (the same
-    // door + gates as the enrich-job actions above, transposed).
+    // gateway + gates as the enrich-job actions above, transposed).
     if (request.method === "POST" && analyzeJobActionMatch) {
       if (!deps.userLogin) {
         return Response.json(
@@ -2102,8 +2102,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -2116,14 +2116,14 @@ export async function handleDataProviderRoutes(
       try {
         const result =
           action === "run"
-            ? await door.runPipelineJob(jobId, { userLogin: deps.userLogin })
+            ? await gateway.runPipelineJob(jobId, { userLogin: deps.userLogin })
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await gateway.resumePipelineJob(jobId, { userLogin: deps.userLogin })
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  ? await gateway.cancelPipelineJob(jobId)
+                  : await gateway.retryPipelineJob(jobId, { userLogin: deps.userLogin });
         await deps.recordAudit("data_provider.analyze_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2134,7 +2134,7 @@ export async function handleDataProviderRoutes(
           jobId,
           action,
           result,
-          status: await door.getAnalyzeJobSurfaceStatus(jobId),
+          status: await gateway.getAnalyzeJobSurfaceStatus(jobId),
         });
       } catch (error) {
         return Response.json(
@@ -2156,7 +2156,7 @@ export async function handleDataProviderRoutes(
 
     // #3538 — run / pause / resume / cancel / retry one generate
     // job through the pipeline host's control plane (the same
-    // door + gates as the analyze-job actions above, transposed).
+    // gateway + gates as the analyze-job actions above, transposed).
     if (request.method === "POST" && generateJobActionMatch) {
       if (!deps.userLogin) {
         return Response.json(
@@ -2183,8 +2183,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -2197,14 +2197,14 @@ export async function handleDataProviderRoutes(
       try {
         const result =
           action === "run"
-            ? await door.runPipelineJob(jobId, { userLogin: deps.userLogin })
+            ? await gateway.runPipelineJob(jobId, { userLogin: deps.userLogin })
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await gateway.resumePipelineJob(jobId, { userLogin: deps.userLogin })
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  ? await gateway.cancelPipelineJob(jobId)
+                  : await gateway.retryPipelineJob(jobId, { userLogin: deps.userLogin });
         await deps.recordAudit("data_provider.generate_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2215,7 +2215,7 @@ export async function handleDataProviderRoutes(
           jobId,
           action,
           result,
-          status: await door.getGenerateJobSurfaceStatus(jobId),
+          status: await gateway.getGenerateJobSurfaceStatus(jobId),
         });
       } catch (error) {
         return Response.json(
@@ -2237,7 +2237,7 @@ export async function handleDataProviderRoutes(
 
     // #3539 — run / pause / resume / cancel / retry one deliver
     // job through the pipeline host's control plane (the same
-    // door + gates as the generate-job actions above, transposed).
+    // gateway + gates as the generate-job actions above, transposed).
     if (request.method === "POST" && deliverJobActionMatch) {
       if (!deps.userLogin) {
         return Response.json(
@@ -2264,8 +2264,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -2278,14 +2278,14 @@ export async function handleDataProviderRoutes(
       try {
         const result =
           action === "run"
-            ? await door.runPipelineJob(jobId, { userLogin: deps.userLogin })
+            ? await gateway.runPipelineJob(jobId, { userLogin: deps.userLogin })
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineJob(jobId, { userLogin: deps.userLogin })
+                ? await gateway.resumePipelineJob(jobId, { userLogin: deps.userLogin })
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
-                  : await door.retryPipelineJob(jobId, { userLogin: deps.userLogin });
+                  ? await gateway.cancelPipelineJob(jobId)
+                  : await gateway.retryPipelineJob(jobId, { userLogin: deps.userLogin });
         await deps.recordAudit("data_provider.deliver_job_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2296,7 +2296,7 @@ export async function handleDataProviderRoutes(
           jobId,
           action,
           result,
-          status: await door.getDeliverJobSurfaceStatus(jobId),
+          status: await gateway.getDeliverJobSurfaceStatus(jobId),
         });
       } catch (error) {
         return Response.json(
@@ -2319,7 +2319,7 @@ export async function handleDataProviderRoutes(
 
     // #3540 — run / pause / resume / cancel / retry one composed
     // chain, or stop / resume / cancel one of its stages,
-    // through the pipeline host's control plane (the same door
+    // through the pipeline host's control plane (the same gateway
     // + gates as the deliver-job actions above, transposed to
     // the composition). The stage actions name their stage in
     // the JSON body ({ "stage": "deliver" }).
@@ -2359,8 +2359,8 @@ export async function handleDataProviderRoutes(
           { status: 404 },
         );
       }
-      const door = feedPipelineDoorFor(deps);
-      if (!door) {
+      const gateway = feedPipelineGatewayFor(deps);
+      if (!gateway) {
         return Response.json(
           {
             error:
@@ -2392,22 +2392,22 @@ export async function handleDataProviderRoutes(
         }
         const result =
           action === "run"
-            ? await door.runPipelineChain(jobId, { userLogin: deps.userLogin })
+            ? await gateway.runPipelineChain(jobId, { userLogin: deps.userLogin })
             : action === "pause"
-              ? await door.pausePipelineJob(jobId)
+              ? await gateway.pausePipelineJob(jobId)
               : action === "resume"
-                ? await door.resumePipelineChain(jobId, { userLogin: deps.userLogin })
+                ? await gateway.resumePipelineChain(jobId, { userLogin: deps.userLogin })
                 : action === "cancel"
-                  ? await door.cancelPipelineJob(jobId)
+                  ? await gateway.cancelPipelineJob(jobId)
                   : action === "retry"
-                    ? await door.retryPipelineChain(jobId, { userLogin: deps.userLogin })
+                    ? await gateway.retryPipelineChain(jobId, { userLogin: deps.userLogin })
                     : action === "stage_pause"
-                      ? await door.stopPipelineChainStage(jobId, stage!)
+                      ? await gateway.stopPipelineChainStage(jobId, stage!)
                       : action === "stage_resume"
-                        ? await door.resumePipelineChainStage(jobId, stage!, {
+                        ? await gateway.resumePipelineChainStage(jobId, stage!, {
                             userLogin: deps.userLogin,
                           })
-                        : await door.cancelPipelineChainStage(jobId, stage!);
+                        : await gateway.cancelPipelineChainStage(jobId, stage!);
         await deps.recordAudit("data_provider.pipeline_chain_action", "orchestrator", {
           actor: deps.userLogin,
           providerId: id,
@@ -2420,7 +2420,7 @@ export async function handleDataProviderRoutes(
           action,
           ...(stage ? { stage } : {}),
           result,
-          status: await door.getPipelineChainSurfaceStatus(jobId),
+          status: await gateway.getPipelineChainSurfaceStatus(jobId),
         });
       } catch (error) {
         return Response.json(

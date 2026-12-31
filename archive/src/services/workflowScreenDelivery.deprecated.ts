@@ -4,7 +4,7 @@
  */
 /**
  * Issue #6699 — the workflow-resident screen store/deliver
- * services: what buildStoreDoor/buildDeliverDoor used to reach
+ * services: what buildStoreGateway/buildDeliverGateway used to reach
  * through the Orchestrator DO now runs in the workflow runtime
  * over D1/R2 services. The store service writes the canonical
  * rows through the env-only report-dispatch persists; the
@@ -26,7 +26,7 @@ import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { newAsyncJobId } from "./executionTreeIds";
 import {
@@ -166,7 +166,7 @@ function workflowFollowupPorts(env: Env, userLogin: string): FollowupChainPorts 
     deliveryPort: createFollowupDeliveryPort({
       env,
       getOrm: () => undefined as never,
-      getScreenerDoors: () => reader as never,
+      getScreenerGateways: () => reader as never,
     }),
     findCanonicalReport: (id) => getCanonicalReport(env, id),
     recordOptionsServeReport: (outcome) => persistOptionsServeReportFromEnv(env, outcome),

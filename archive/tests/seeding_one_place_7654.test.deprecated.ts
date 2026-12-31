@@ -124,8 +124,8 @@ describe("#7654 provider x dataset ids + routes in SupraReg", () => {
 });
 
 describe("#7654 SupraFlo §4 structure", () => {
-  it("config/core/ports/adapters/doors + barrel only at root", () => {
-    for (const d of ["config", "core", "ports", "adapters", "doors"]) {
+  it("config/core/ports/adapters/gateway + barrel only at root", () => {
+    for (const d of ["config", "core", "ports", "adapters", "gateway"]) {
       expect(existsSync(`src/supra/supraflo/${d}`), d).toBe(true);
     }
     const rootFiles = readdirSync("src/supra/supraflo").filter((f) => f.endsWith(".ts"));

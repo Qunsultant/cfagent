@@ -6,10 +6,10 @@
  * suprareg-SW-1).
  *
  * Derived invariant (SW-23, no literal counts): the generated
- * doors manifest, SupraReg operation seed rows, typed client and
+ * gateway manifest, SupraReg operation seed rows, typed client and
  * OpenAPI operationIds are exactly the migrated operation
- * definitions read DIRECTLY from the capability door homes — one
- * definition generates every door/registration, with no
+ * definitions read DIRECTLY from the capability gateway homes — one
+ * definition generates every gateway/registration, with no
  * catalogue file, no declaration aggregation and no family
  * adapter between definition and generation (owner ruling
  * 2026-12-21). Divergence in any generated output fails here.
@@ -27,29 +27,29 @@ vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class Moc
 vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
-import { SUPRADOC_OPERATIONS } from "../src/supra/supradoc/doors/schema";
-import { SUPRALIN_DOOR_OPERATIONS } from "../src/supra/supralin/doors/operations";
-import { SUPRAPUB_DOOR_OPERATIONS } from "../src/supra/suprapub/doors/operations";
-import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
-import { SUPRASEC_DOOR_OPERATIONS } from "../src/supra/suprasec/doors/operations";
-import { SUPRASET_DOOR_OPERATIONS } from "../src/supra/supraset/doors/operations";
-import { SUPRATIK_DOOR_OPERATIONS } from "../src/supra/supratik/doors/operations";
+import { SUPRADOC_OPERATIONS } from "../src/supra/supradoc/gateway/schema";
+import { SUPRALIN_GATEWAY_OPERATIONS } from "../src/supra/supralin/gateway/operations";
+import { SUPRAPUB_GATEWAY_OPERATIONS } from "../src/supra/suprapub/gateway/operations";
+import { SCREENER_OPERATIONS } from "../src/supra/suprares/gateway/screenerRoutes";
+import { SUPRASEC_GATEWAY_OPERATIONS } from "../src/supra/suprasec/gateway/operations";
+import { SUPRASET_GATEWAY_OPERATIONS } from "../src/supra/supraset/gateway/operations";
+import { SUPRATIK_GATEWAY_OPERATIONS } from "../src/supra/supratik/gateway/operations";
 import {
-  GENERATED_OPERATION_DOORS,
+  GENERATED_OPERATION_GATEWAYS,
   OPERATION_SEED_ROWS,
 } from "../src/supra/suprareg/operations.generated";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import * as operationClient from "../src/client/v2/operationClient.generated";
 
-/** The one definitions, read directly from their door homes. */
+/** The one definitions, read directly from their gateway homes. */
 const DEFINITIONS = [
   ...Object.values(SUPRADOC_OPERATIONS),
-  ...SUPRALIN_DOOR_OPERATIONS,
-  ...SUPRAPUB_DOOR_OPERATIONS,
+  ...SUPRALIN_GATEWAY_OPERATIONS,
+  ...SUPRAPUB_GATEWAY_OPERATIONS,
   ...SCREENER_OPERATIONS,
-  ...SUPRASEC_DOOR_OPERATIONS,
-  ...SUPRASET_DOOR_OPERATIONS,
-  ...SUPRATIK_DOOR_OPERATIONS,
+  ...SUPRASEC_GATEWAY_OPERATIONS,
+  ...SUPRASET_GATEWAY_OPERATIONS,
+  ...SUPRATIK_GATEWAY_OPERATIONS,
 ] as readonly {
   capability: string;
   slug: string;
@@ -73,24 +73,24 @@ const legacyCensus = JSON.parse(
 ) as { api: string[]; mcp: string[] };
 
 describe("#7793 operation generation parity", () => {
-  it("generated doors are exactly the migrated definitions", () => {
-    expect(GENERATED_OPERATION_DOORS.length).toBe(DEFINITIONS.length);
-    expect(GENERATED_OPERATION_DOORS.length).toBeGreaterThan(0);
-    const byId = new Map(GENERATED_OPERATION_DOORS.map((d) => [d.id, d]));
+  it("generated gateway are exactly the migrated definitions", () => {
+    expect(GENERATED_OPERATION_GATEWAYS.length).toBe(DEFINITIONS.length);
+    expect(GENERATED_OPERATION_GATEWAYS.length).toBeGreaterThan(0);
+    const byId = new Map(GENERATED_OPERATION_GATEWAYS.map((d) => [d.id, d]));
     for (const def of DEFINITIONS) {
-      const door = byId.get(`${def.slug}:${def.operation}`);
-      expect(door, `${def.slug}:${def.operation} missing from generated doors`).toBeDefined();
-      expect(door?.api).toEqual({
+      const gateway = byId.get(`${def.slug}:${def.operation}`);
+      expect(gateway, `${def.slug}:${def.operation} missing from generated gateway`).toBeDefined();
+      expect(gateway?.api).toEqual({
         name: def.apiName,
         method: def.method.toUpperCase(),
         path: def.path,
       });
-      expect(door?.mcp).toEqual({ name: def.mcpName, scope: def.scope });
-      expect(door?.canonicalApiName).toBe(`api_${def.slug}_${def.operation}`);
-      expect(door?.canonicalMcpName).toBe(`mcp_${def.slug}_${def.operation}`);
-      expect(door?.hasInputSchema).toBe(Boolean(def.inputSchema));
-      expect(door?.hasOutputSchema).toBe(Boolean(def.outputSchema));
-      expect(door?.source).toBe(def.source);
+      expect(gateway?.mcp).toEqual({ name: def.mcpName, scope: def.scope });
+      expect(gateway?.canonicalApiName).toBe(`api_${def.slug}_${def.operation}`);
+      expect(gateway?.canonicalMcpName).toBe(`mcp_${def.slug}_${def.operation}`);
+      expect(gateway?.hasInputSchema).toBe(Boolean(def.inputSchema));
+      expect(gateway?.hasOutputSchema).toBe(Boolean(def.outputSchema));
+      expect(gateway?.source).toBe(def.source);
       // Uniform definition fields, valid at the source.
       expect(def.path.startsWith("/api/v2/"), def.path).toBe(true);
       expect(def.description.trim().length).toBeGreaterThan(0);
@@ -116,15 +116,15 @@ describe("#7793 operation generation parity", () => {
     expect(ids.size).toBe(OPERATION_SEED_ROWS.length);
     for (const row of OPERATION_SEED_ROWS) {
       expect(row.kind).toBe("operation");
-      const door = GENERATED_OPERATION_DOORS.find(
+      const gateway = GENERATED_OPERATION_GATEWAYS.find(
         (d) => `operation:${d.id}` === row.id,
       );
-      expect(door, `seed row ${row.id} has no generated door`).toBeDefined();
-      expect(row.apiName).toBe(door?.api.name);
-      expect(row.mcpName).toBe(door?.mcp.name);
-      expect(row.method).toBe(door?.api.method);
-      expect(row.path).toBe(door?.api.path);
-      expect(row.scope).toBe(door?.mcp.scope);
+      expect(gateway, `seed row ${row.id} has no generated gateway`).toBeDefined();
+      expect(row.apiName).toBe(gateway?.api.name);
+      expect(row.mcpName).toBe(gateway?.mcp.name);
+      expect(row.method).toBe(gateway?.api.method);
+      expect(row.path).toBe(gateway?.api.path);
+      expect(row.scope).toBe(gateway?.mcp.scope);
     }
     const seedIndex = readFileSync(
       join(process.cwd(), "src", "supra", "suprareg", "seeding", "seedIndex.generated.ts"),
@@ -134,9 +134,9 @@ describe("#7793 operation generation parity", () => {
   });
 
   it("typed client has one callable per migrated operation", () => {
-    for (const door of GENERATED_OPERATION_DOORS) {
-      const fn = (operationClient as Record<string, unknown>)[door.clientFunction];
-      expect(typeof fn, `client function ${door.clientFunction}`).toBe("function");
+    for (const gateway of GENERATED_OPERATION_GATEWAYS) {
+      const fn = (operationClient as Record<string, unknown>)[gateway.clientFunction];
+      expect(typeof fn, `client function ${gateway.clientFunction}`).toBe("function");
     }
   });
 
@@ -144,18 +144,18 @@ describe("#7793 operation generation parity", () => {
     const doc = getPlatformOpenApiDocument() as {
       paths: Record<string, Record<string, { operationId?: string }>>;
     };
-    for (const door of GENERATED_OPERATION_DOORS) {
-      const operation = doc.paths[door.api.path]?.[door.api.method.toLowerCase()];
-      expect(operation, `${door.api.method} ${door.api.path} not served`).toBeDefined();
-      expect(operation?.operationId).toBe(door.api.name);
+    for (const gateway of GENERATED_OPERATION_GATEWAYS) {
+      const operation = doc.paths[gateway.api.path]?.[gateway.api.method.toLowerCase()];
+      expect(operation, `${gateway.api.method} ${gateway.api.path} not served`).toBeDefined();
+      expect(operation?.operationId).toBe(gateway.api.name);
     }
   });
 
   it("legacy census is disjoint from migrated operations", () => {
     const migratedRoutes = new Set(
-      GENERATED_OPERATION_DOORS.map((d) => `${d.api.method} ${d.api.path}`),
+      GENERATED_OPERATION_GATEWAYS.map((d) => `${d.api.method} ${d.api.path}`),
     );
-    const migratedTools = new Set(GENERATED_OPERATION_DOORS.map((d) => d.mcp.name));
+    const migratedTools = new Set(GENERATED_OPERATION_GATEWAYS.map((d) => d.mcp.name));
     for (const route of legacyCensus.api) {
       expect(migratedRoutes.has(route), `legacy census lists migrated ${route}`).toBe(false);
     }
@@ -175,7 +175,7 @@ describe("#7793 operation generation parity", () => {
       });
     for (const file of walk(supra).filter((f) => f.endsWith(".ts"))) {
       const rel = relative(process.cwd(), file);
-      expect(rel.endsWith("doorCatalogue.ts"), `${rel} is a doorCatalogue file`).toBe(false);
+      expect(rel.endsWith("gatewayCatalogue.ts"), `${rel} is a gatewayCatalogue file`).toBe(false);
       const text = readFileSync(file, "utf8");
       expect(text, `${rel} aggregates declarations`).not.toMatch(
         /_OPERATION_DECLARATIONS|OPERATION_CATALOGUE/,
@@ -185,9 +185,9 @@ describe("#7793 operation generation parity", () => {
       "src/supra/suprareg/catalogue/operationCatalogue.ts",
       "src/supra/suprareg/catalogue/operationCatalogue.generated.ts",
       "src/supra/suprareg/catalogue/operations.ts",
-      "src/supra/suprareg/catalogue/operationDoors.ts",
+      "src/supra/suprareg/catalogue/operationGateways.ts",
       "src/supra/suprareg/catalogue/operations.generated.ts",
-      "src/supra/supradoc/doors/operationDeclarations.ts",
+      "src/supra/supradoc/gateway/operationDeclarations.ts",
       "src/supra/supratik/supratikCatalogue.ts",
       "scripts/generate-openapi-types.mjs",
     ]) {
@@ -196,10 +196,10 @@ describe("#7793 operation generation parity", () => {
     for (const archived of [
       "archive/src/supra/suprareg/catalogue/operationCatalogue.deprecated.ts",
       "archive/src/supra/suprareg/catalogue/operations.deprecated.ts",
-      "archive/src/supra/supralin/doorCatalogue.deprecated.ts",
-      "archive/src/supra/supraset/doorCatalogue.deprecated.ts",
-      "archive/src/supra/suprasec/doorCatalogue.deprecated.ts",
-      "archive/src/supra/supravia/doorCatalogue.deprecated.ts",
+      "archive/src/supra/supralin/gatewayCatalogue.deprecated.ts",
+      "archive/src/supra/supraset/gatewayCatalogue.deprecated.ts",
+      "archive/src/supra/suprasec/gatewayCatalogue.deprecated.ts",
+      "archive/src/supra/supravia/gatewayCatalogue.deprecated.ts",
       "archive/src/supra/supratik/supratikCatalogue.deprecated.ts",
       "archive/scripts/generate-openapi-types.deprecated.mjs",
     ]) {

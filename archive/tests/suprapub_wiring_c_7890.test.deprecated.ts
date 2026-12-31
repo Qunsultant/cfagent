@@ -5,7 +5,7 @@
  *  - deliverOnce/pub_send outcomes recorded in the Rec-owned
  *    shape through the outcome recorder port.
  *  - tenant/principal from the validated ExecutionContext
- *    threaded into the send door (no login re-resolution on
+ *    threaded into the send gateway (no login re-resolution on
  *    the gated Slack path when a tenant is carried).
  *  - failed send publishes a claim-check envelope (record
  *    reference only) through MessageProducer; the consumer
@@ -23,7 +23,7 @@ import {
   createAsyncDeliverySuppressor,
   supraPubSend,
   consumeDeliveryRetry,
-  type SupraPubDoorCaller,
+  type SupraPubGatewayCaller,
 } from "@supra/pub";
 import {
   deliveryOutcomeRecordId,
@@ -41,7 +41,7 @@ import {
   SUPRASET_SETTING_FAMILIES,
 } from "@supra/set";
 
-const caller: SupraPubDoorCaller = {
+const caller: SupraPubGatewayCaller = {
   userLogin: "octocat",
   principalKind: "session",
   executionContext: {
@@ -294,7 +294,7 @@ describe("suprapub wiring slice C (#7890)", () => {
       "utf8",
     );
     expect(deliverJobs).toContain("schedule:");
-    // #7829: binding lives in SupraReg capabilityBindings, not a door catalogue.
+    // #7829: binding lives in SupraReg capabilityBindings, not a gateway catalogue.
     const bindings = readFileSync(
       "src/supra/suprareg/core/capabilityBindings.ts",
       "utf8",

@@ -3,7 +3,7 @@
  * screener service (src/supra/suprares/core/screenerPresetService.ts,
  * D1 only). Zero callers both ways at archive time: no src import
  * or route references handleScreenerPresetRoutes, and this file
- * serves no door. Archived path-mirrored per
+ * serves no gateway. Archived path-mirrored per
  * docs/agents/deprecation-process.md; never imported, never built.
  */
 /**
@@ -46,7 +46,7 @@ import {
   listD1ScreenerPresets,
 } from "../../../data/d1ScreenerPresetsAdapter";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 export interface ScreenerPresetsRouteDeps {
   ensureTables?: () => SqlStorage;
   db?: D1Database;

@@ -262,16 +262,16 @@ describe("#7523 cold database run path", () => {
     expect(h.d1.count("job_delivery_datasets")).toBe(0);
   });
 
-  it("a feed job runs through the one dispatch door the Workflows UX uses (cold DB)", async () => {
+  it("a feed job runs through the one dispatch gateway the Workflows UX uses (cold DB)", async () => {
     // The UX route POST /api/workflow-runs/run calls
-    // getPipelineDispatcher(env).runPipelineJob — this exact door.
+    // getPipelineDispatcher(env).runPipelineJob — this exact gateway.
     // Seam stated plainly: the dispatcher test seam injects the
     // fixture-provider control (an injected control owns its
     // definitions, so the feed ensure runs here; production ensure
     // is the same ensureFeedPipelineJobs), and FEED_JOB_RESIDENCY
     // =host keeps execution in-process (production default is the
     // workflow residency, which needs the Cloudflare binding).
-    // Door, carrier, trigger resolution, engine, stores: production.
+    // Gateway, carrier, trigger resolution, engine, stores: production.
     const h = await makeCold();
     await ensureFeedPipelineJobs(h.control, h.stores, {});
     const env = {

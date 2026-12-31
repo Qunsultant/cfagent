@@ -6,13 +6,13 @@
  * definition per operation in its home; no hand catalogue, no
  * per-family adapter. Regenerate with `npm run gen:operations`.
  */
-import { SUPRADOC_OPERATION_DECLARATIONS } from "../../supradoc/doors/operationDeclarations";
-import { SUPRALIN_OPERATION_DECLARATIONS } from "../../supralin/doorCatalogue";
-import { SUPRAPUB_OPERATION_DECLARATIONS } from "../../suprapub/doors/operations";
-import { SCREENER_OPERATION_DECLARATIONS } from "../../suprares/doors/screenerRoutes";
-import { SUPRASEC_OPERATION_DECLARATIONS } from "../../suprasec/doors/operations";
-import { SUPRASET_OPERATION_DECLARATIONS } from "../../supraset/doorCatalogue";
-import { SUPRATIK_OPERATION_DECLARATIONS } from "../../supratik/doors/operations";
+import { SUPRADOC_OPERATION_DECLARATIONS } from "../../supradoc/gateway/operationDeclarations";
+import { SUPRALIN_OPERATION_DECLARATIONS } from "../../supralin/gatewayCatalogue";
+import { SUPRAPUB_OPERATION_DECLARATIONS } from "../../suprapub/gateway/operations";
+import { SCREENER_OPERATION_DECLARATIONS } from "../../suprares/gateway/screenerRoutes";
+import { SUPRASEC_OPERATION_DECLARATIONS } from "../../suprasec/gateway/operations";
+import { SUPRASET_OPERATION_DECLARATIONS } from "../../supraset/gatewayCatalogue";
+import { SUPRATIK_OPERATION_DECLARATIONS } from "../../supratik/gateway/operations";
 import type { OperationDeclaration } from "./operations";
 
 export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [

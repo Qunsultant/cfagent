@@ -141,7 +141,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 /** The subset of OrchestratorAgent surface the payments handlers need. */
 export interface PaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */
@@ -390,7 +390,7 @@ export async function handlePaymentsRoutes(
     const out = await executeDomainMcpTool("get_payment_gateways", {}, {
       env: deps.env,
       orm: getOrBuildOrm(),
-      // #7829: payment doors carry the system facade explicitly
+      // #7829: payment gateway carry the system facade explicitly
       // (checkout/refund/gateway status), as the former executor built it.
       facade: new McpSystemFacade(deps.env, getOrBuildOrm(), sessionId),
       sessionId,

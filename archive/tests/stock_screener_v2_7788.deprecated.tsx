@@ -1,18 +1,18 @@
 /**
- * @deprecated Archived with its surface (#7838): the mesh screen door /
+ * @deprecated Archived with its surface (#7838): the mesh screen gateway /
  * stock-screener-v2 pilot is retired; the generated
- * mcp_screener_screen_run door and EquityHub are covered by
- * tests/screener_direct_doors_7838.test.ts. Path-mirrored; not run.
+ * mcp_screener_screen_run gateway and EquityHub are covered by
+ * tests/screener_direct_gateway_7838.test.ts. Path-mirrored; not run.
  */
 /** @vitest-environment jsdom */
 /**
  * Issue #7788 — Stock Screener v2, the Microsoft Fluent pilot page.
  *
  * Pins: the additive route + sub-menu entry (Stock Hub untouched),
- * the Fluent seam as the only @fluentui importer, catalogue-to-door
- * universe mapping (catalogue reconciled to door universes), defensive row
+ * the Fluent seam as the only @fluentui importer, catalogue-to-gateway
+ * universe mapping (catalogue reconciled to gateway universes), defensive row
  * parsing (null = not reported), and a rendered page over mocked
- * v2 doors showing real rows and honest KPI states.
+ * v2 gateway showing real rows and honest KPI states.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { StockScreenerV2Page } from "../src/client/StockScreenerV2Page";
 import {
   opportunitiesFromPayload,
-  screenDoorUniverse,
+  screenGatewayUniverse,
   screenRunMetaFromPayload,
 } from "../src/client/stockScreenerV2Model";
 import { getRoute } from "../src/client/routes";
@@ -81,16 +81,16 @@ describe("#7788 Fluent seam", () => {
 });
 
 describe("#7788 universe mapping", () => {
-  it("maps catalogue ids to door enum; dow30 is not a screener universe", () => {
-    expect(screenDoorUniverse("nasdaq100")).toBe("NASDAQ100");
-    expect(screenDoorUniverse("sp500")).toBe("SP500");
-    expect(screenDoorUniverse("dow30")).toBeNull();
-    expect(screenDoorUniverse("unknown")).toBeNull();
+  it("maps catalogue ids to gateway enum; dow30 is not a screener universe", () => {
+    expect(screenGatewayUniverse("nasdaq100")).toBe("NASDAQ100");
+    expect(screenGatewayUniverse("sp500")).toBe("SP500");
+    expect(screenGatewayUniverse("dow30")).toBeNull();
+    expect(screenGatewayUniverse("unknown")).toBeNull();
   });
 });
 
 describe("#7788 row parsing", () => {
-  it("parses screen-door and latest-door shapes, nulls stay null", () => {
+  it("parses screen-gateway and latest-gateway shapes, nulls stay null", () => {
     const rows = opportunitiesFromPayload({
       opportunities: [
         { symbol: "NVDA", signal: "breakout", momentumScore: 91.2, lastPrice: 131.5, changePercent: 2.4 },
@@ -118,7 +118,7 @@ describe("#7788 row parsing", () => {
   });
 });
 
-describe("#7788 rendered page over mocked v2 doors", () => {
+describe("#7788 rendered page over mocked v2 gateway", () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -218,7 +218,7 @@ describe("#7788 rendered page over mocked v2 doors", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders mock layout with real door data", async () => {
+  it("renders mock layout with real gateway data", async () => {
     await act(async () => {
       root.render(<StockScreenerV2Page userLogin="tester" />);
     });

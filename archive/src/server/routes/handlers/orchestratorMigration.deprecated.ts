@@ -1,4 +1,4 @@
-/* @deprecated superseded-by: none — retired #8628 Orchestrator DO exit: DO-to-DO state copy, data migration never happens, old DO rows abandoned; zero callers both ways verified by grep */
+/* @deprecated superseded-by: tests/orchestrator-actor-cutover.test.ts — retired #8628 Orchestrator DO exit: DO-to-DO state copy, data migration never happens, old DO rows abandoned; zero callers both ways verified by grep */
 /**
  * Shared-orchestrator address migration (issue #2681).
  *
@@ -34,7 +34,7 @@
  * onRequest branch (like the service-user provision route) so POSTs
  * are not async-queued into 202s.
  */
-import { resolveCaller, type ServiceUserRouteDeps } from "@supra/sec/doors/serviceUser";
+import { resolveCaller, type ServiceUserRouteDeps } from "@supra/sec/gateway/serviceUser";
 import { canonicalJson } from "../../../services/scheduleDedupe";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
@@ -43,7 +43,7 @@ import type { Env } from "../../../types";
 import { buildCombinedCatalogue } from "../../../data/schemaComponent/recreateRunner";
 import { remainderStatementSql } from "../../../data/schemaComponent/remainderCatalogue";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 export interface MigrationSchedule {
   id: string;

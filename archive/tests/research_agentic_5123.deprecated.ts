@@ -8,21 +8,21 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateResearchDeliverHitlGate,
-  runAgentComposedResearchViaDoor,
-  runDeterministicResearchViaDoor,
-} from "../src/agents/orchestrator/meshResearchDoor.deprecated";
+  runAgentComposedResearchViaGateway,
+  runDeterministicResearchViaGateway,
+} from "../src/agents/orchestrator/meshResearchGateway.deprecated";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 
 describe("Issue #5123 (Sub-issue 6 of #5109) — Agentic Capabilities", () => {
   it("supports deterministic research:<runId> execution with schedule guard and deliver HITL gate", async () => {
-    const skipped = await runDeterministicResearchViaDoor({
+    const skipped = await runDeterministicResearchViaGateway({
       actingLogin: "trader@example.com",
       trigger: "scheduled",
       now: new Date("2026-11-17T20:00:00.000Z"),
     });
     expect(skipped).toMatchObject({ skipped: true, reason: "outside_guard_window" });
 
-    const ran = await runDeterministicResearchViaDoor({
+    const ran = await runDeterministicResearchViaGateway({
       actingLogin: "trader@example.com",
       trigger: "scheduled",
       runId: "r-det-1",
@@ -37,7 +37,7 @@ describe("Issue #5123 (Sub-issue 6 of #5109) — Agentic Capabilities", () => {
     });
 
     await expect(
-      runDeterministicResearchViaDoor({
+      runDeterministicResearchViaGateway({
         actingLogin: undefined,
         trigger: "manual",
       }),
@@ -52,7 +52,7 @@ describe("Issue #5123 (Sub-issue 6 of #5109) — Agentic Capabilities", () => {
       "released",
     );
 
-    const held = runAgentComposedResearchViaDoor({
+    const held = runAgentComposedResearchViaGateway({
       actingLogin: "trader@example.com",
       runId: "r-comp-1",
       stages: ["feed", "analyze", "deliver", "evaluate"],

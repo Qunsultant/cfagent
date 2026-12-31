@@ -13,8 +13,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { PLATFORM_MCP_TOOLS } from "../src/mcps/openaimp/commands";
-import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
-import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
+import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/gateway/screenerRoutes";
+import { SUPRASOC_MCP_TOOL_METADATA } from "../src/supra/suprasoc/gateway/bizCopilotMcpTools";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -24,10 +24,10 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // in eleven files and colliding with every other lane.
     const factory = PLATFORM_MCP_TOOLS.map((tool) => tool.name).sort();
     const declared = Object.keys(MCP_TOOL_SCOPES).sort();
-    // #7838: the 12 mcp_screener_* tools are generated door tools, not
+    // #7838: the 12 mcp_screener_* tools are generated gateway tools, not
     // factory commands; their scope declarations derive from the one
     // operation definition and the v2 MCP server registers them.
-    // #7466: manage_accounts/manage_channels are SupraSoc door tools,
+    // #7466: manage_accounts/manage_channels are SupraSoc gateway tools,
     // likewise not factory commands (#7793 shrink-only).
     const generated = [
       ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
@@ -47,18 +47,18 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // doc too — a callable alias without an audit row would be
     // unattributed by this test's own rationale.
     // #2250: +1 canonical tool (ai_search_agent_search) = 52 canonical.
-    // #2341: +4 canonical mesh-door tools = 56 canonical.
-    // #2349: +7 canonical mesh-door tools (batch B) = 63 canonical.
-    // #2351: +5 canonical mesh-door tools (batch C) = 68 canonical.
-    // #2375: +3 canonical mesh-door tools (batch D) = 71 canonical.
+    // #2341: +4 canonical mesh-gateway tools = 56 canonical.
+    // #2349: +7 canonical mesh-gateway tools (batch B) = 63 canonical.
+    // #2351: +5 canonical mesh-gateway tools (batch C) = 68 canonical.
+    // #2375: +3 canonical mesh-gateway tools (batch D) = 71 canonical.
     // #2428: +1 canonical AgentDB-read tool (agentdb.trace.get) = 72 canonical.
-    // #2488: +1 canonical mesh-door tool (mcp_screener_screen_run) = 73 canonical.
-    // #2581: +1 canonical mesh-door tool (run_options_strategy_screen) = 74 canonical.
+    // #2488: +1 canonical mesh-gateway tool (mcp_screener_screen_run) = 73 canonical.
+    // #2581: +1 canonical mesh-gateway tool (run_options_strategy_screen) = 74 canonical.
     // #2731: +1 canonical tool (web_search) = 75 canonical.
     // #2760: +1 canonical tool (web_fetch) = 76 canonical.
-    // #3513: +2 canonical mesh-door tools (stock_copilot_status, stock_copilot_control) = 78 canonical.
-    // #3588: +1 canonical mesh-door tool (stock_copilot_introspect) = 79 canonical.
-    // #3514: +2 canonical mesh-door tools (stock_copilot_learnings, stock_copilot_evaluate) = 81 canonical.
+    // #3513: +2 canonical mesh-gateway tools (stock_copilot_status, stock_copilot_control) = 78 canonical.
+    // #3588: +1 canonical mesh-gateway tool (stock_copilot_introspect) = 79 canonical.
+    // #3514: +2 canonical mesh-gateway tools (stock_copilot_learnings, stock_copilot_evaluate) = 81 canonical.
     // #3535: +4 canonical feed-job tools (run/get/list/manage) = 85 canonical.
     // #3536: +4 canonical enrich-job tools (run/get/list/manage) = 89 canonical.
     // #3537: +4 canonical analyze-job tools (run/get/list/manage) = 93 canonical.

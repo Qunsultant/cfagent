@@ -2,13 +2,13 @@
 /**
  * Issue #2375 (Agent Mesh S9, programme #2225 G4) — a chat trade
  * runs as a TradingTradeWorkflow through TradingAgent's approval
- * door.
+ * gateway.
  *
  * Programme acceptance (#2225): G4 is proven by a test that starts
  * the real workflow from the chat path, with fakes only at the
  * binding seams — never a mocked-away run. The seams faked here,
  * each the repo's established idiom:
- *   - the TRADING_AGENT DO namespace (the S5/S6 door-test seam),
+ *   - the TRADING_AGENT DO namespace (the S5/S6 gateway-test seam),
  *     whose stub is a REAL TradingAgent instance (prototype-built,
  *     the trading_trade_workflow.test.ts idiom);
  *   - the agent base's workflow runtime methods (runWorkflow /
@@ -25,7 +25,7 @@
  *     against the draft's current state, exactly the contract the
  *     real platform enforces.
  * Everything between those seams is production code: the chat
- * commands, the mesh door, TradingAgent's approval door methods,
+ * commands, the mesh gateway, TradingAgent's approval gateway methods,
  * the workflow flow, the shared settle core, and the platform
  * resolution.
  *
@@ -41,10 +41,10 @@
  *   - pending (no decision delivered) -> nothing settles, nothing
  *     executes, and the status read reports the run still awaiting;
  *   - missing/blank/"default" acting identity -> identity_required
- *     BEFORE the approval door is called (zero workflow runs);
+ *     BEFORE the approval gateway is called (zero workflow runs);
  *   - run status reads come from the TRADE_WORKFLOW binding's own
  *     instance status (no second tracker);
- *   - the enabling fix: the agent's approval door settles a draft
+ *   - the enabling fix: the agent's approval gateway settles a draft
  *     held in the agent's OWN store through the REAL E*TRADE
  *     platform (settle threads the instance ORM into platform
  *     resolution — before #2375 the settle core resolved its
@@ -83,17 +83,17 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid } from "../src/agents/did";
 import {
-  MeshDoorError,
-  startTradeApprovalViaDoor,
-  decideTradeApprovalViaDoor,
-  getTradeApprovalStatusViaDoor,
-} from "../src/agents/orchestrator/meshDoors";
+  MeshGatewayError,
+  startTradeApprovalViaGateway,
+  decideTradeApprovalViaGateway,
+  getTradeApprovalStatusViaGateway,
+} from "../src/agents/orchestrator/meshGateways";
 import {
   ProposeStockTradeCommand,
   StartTradeApprovalCommand,
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
-} from "../src/mcps/openaimp/meshDoorCommands";
+} from "../src/mcps/openaimp/meshGatewayCommands";
 import { getPlatformMcpTool } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -203,7 +203,7 @@ function makeChatHarness() {
     SERVICE_USER_LOGIN: "svc-background",
     TRADING_AGENT_PROVIDERS: "fakeg4",
     TRADING_AGENT_DEFAULT_PROVIDER: "fakeg4",
-    // #6102: the approval door's blocking audits (decide + settle)
+    // #6102: the approval gateway's blocking audits (decide + settle)
     // resolve from env.AGENT_DB — a fresh mock per harness (the
     // port is memoized per env object).
     AGENT_DB: new MockD1Database(),
@@ -306,10 +306,10 @@ async function proposeViaChat(env: Env) {
 }
 
 // ---------------------------------------------------------------------------
-// The acceptance path: chat command -> door -> agent -> workflow
+// The acceptance path: chat command -> gateway -> agent -> workflow
 // ---------------------------------------------------------------------------
 
-describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)", () => {
+describe("mesh G4: chat trade via approval gateway + TradingTradeWorkflow (#2375)", () => {
   it("an approved decision starts exactly one run carrying the order + identity, settles once, executes once", async () => {
     const { env, runs, runWorkflowCalls, sendWorkflowEventCalls } = makeChatHarness();
     const orderId = await proposeViaChat(env);
@@ -321,7 +321,7 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     expect(typeof started.workflowId).toBe("string");
 
     // Exactly one workflow run, carrying the approved order and the
-    // acting identity — started through the agent's approval door.
+    // acting identity — started through the agent's approval gateway.
     expect(runWorkflowCalls).toHaveLength(1);
     expect(runWorkflowCalls[0].binding).toBe("TRADE_WORKFLOW");
     expect(runWorkflowCalls[0].params).toEqual(
@@ -400,7 +400,7 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     expect(ledger.get(orderId)?.status).toBe("previewed");
   });
 
-  it("missing, blank, or retired acting identity fails closed before the approval door is called", async () => {
+  it("missing, blank, or retired acting identity fails closed before the approval gateway is called", async () => {
     const { env, runWorkflowCalls, sendWorkflowEventCalls } = makeChatHarness();
     const orderId = await proposeViaChat(env);
 
@@ -408,12 +408,12 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     const err1: any = await new StartTradeApprovalCommand()
       .execute({ orderId }, noCarrier)
       .catch((e) => e);
-    expect(err1).toBeInstanceOf(MeshDoorError);
+    expect(err1).toBeInstanceOf(MeshGatewayError);
     expect(err1.code).toBe("identity_required");
 
     for (const bad of [undefined, "", "   ", "default"]) {
-      const err: any = await startTradeApprovalViaDoor(env, bad as any, { orderId }).catch((e) => e);
-      expect(err).toBeInstanceOf(MeshDoorError);
+      const err: any = await startTradeApprovalViaGateway(env, bad as any, { orderId }).catch((e) => e);
+      expect(err).toBeInstanceOf(MeshGatewayError);
       expect(err.code).toBe("identity_required");
     }
     expect(runWorkflowCalls).toHaveLength(0);
@@ -422,9 +422,9 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     const err2: any = await new DecideTradeApprovalCommand()
       .execute({ workflowId: "wf-g4-1", decision: "approved" }, noCarrier)
       .catch((e) => e);
-    expect(err2).toBeInstanceOf(MeshDoorError);
+    expect(err2).toBeInstanceOf(MeshGatewayError);
     expect(err2.code).toBe("identity_required");
-    const err3: any = await decideTradeApprovalViaDoor(env, "default", {
+    const err3: any = await decideTradeApprovalViaGateway(env, "default", {
       workflowId: "wf-g4-1",
       decision: "approved",
     }).catch((e) => e);
@@ -455,14 +455,14 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
     const { env } = makeChatHarness();
     const bare = { SERVICE_USER_LOGIN: "svc-background" } as unknown as Env;
     void env;
-    const err: any = await getTradeApprovalStatusViaDoor(bare, "alice", {
+    const err: any = await getTradeApprovalStatusViaGateway(bare, "alice", {
       workflowId: "wf-g4-1",
     }).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
-    expect(err.code).toBe("door_unavailable");
+    expect(err).toBeInstanceOf(MeshGatewayError);
+    expect(err.code).toBe("gateway_unavailable");
     // And identity still gates first: no identity + no binding is an
     // identity failure, not an availability leak.
-    const err2: any = await getTradeApprovalStatusViaDoor(bare, undefined, {
+    const err2: any = await getTradeApprovalStatusViaGateway(bare, undefined, {
       workflowId: "wf-g4-1",
     }).catch((e) => e);
     expect(err2.code).toBe("identity_required");
@@ -473,12 +473,12 @@ describe("mesh G4: chat trade via approval door + TradingTradeWorkflow (#2375)",
 // The enabling fix: settle threads the draft-store ORM
 // ---------------------------------------------------------------------------
 
-describe("mesh G4 enabling fix: the approval door settles from the agent's own store (#2375)", () => {
+describe("mesh G4 enabling fix: the approval gateway settles from the agent's own store (#2375)", () => {
   it("executeApprovedOrder settles a draft held in the agent's store through the real E*TRADE platform", async () => {
     // §7 adaptation (#2389): the platform now settles through the
     // broker client's placeOrder instead of settling locally, so the
     // broker seam is stubbed with a broker-confirmed result. The
-    // subject under test — the approval door settling a draft from
+    // subject under test — the approval gateway settling a draft from
     // the agent's own store through the real platform — is unchanged.
     const placeSpy = vi.spyOn(ETradeRestClient.prototype, "placeOrder").mockImplementation(async (params: any) => ({
       success: true,

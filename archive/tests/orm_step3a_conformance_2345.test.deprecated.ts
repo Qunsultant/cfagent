@@ -683,11 +683,11 @@ describe("R-7 composition pin", () => {
     const slack = readFileSync("src/agents/slackAgent.ts", "utf8");
     const research = readFileSync("src/agents/research-agent.ts", "utf8");
     // #5828: ScreenerAgent DO deleted; its live homes (stage
-    // services + doors) carry no initializeSchema either.
+    // services + gateway) carry no initializeSchema either.
     expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
     const screener =
       readFileSync("src/services/screenerStageServices.ts", "utf8") +
-      readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
+      readFileSync("src/supra/suprares/gateway/screenerGateways.ts", "utf8");
     const trading = readFileSync("src/agents/trading-agent.ts", "utf8");
     expect(slack).not.toContain("initializeSchema");
     expect(research).not.toContain("initializeSchema");

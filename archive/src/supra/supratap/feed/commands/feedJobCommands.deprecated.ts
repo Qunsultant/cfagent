@@ -12,7 +12,7 @@
  * General Copilot tools (and, through the one catalog, the Stock
  * Copilot surface) for the pipeline's feed jobs.
  *
- * Each command is a thin dispatch over the ScheduledAgent door
+ * Each command is a thin dispatch over the ScheduledAgent gateway
  * (src/supra/supraflo/core/pipelineGatewayOperations.ts) — the pipeline's host
  * owns the control plane (#3543), and these tools are invoking
  * surfaces over it, never a second engine entry. So "Run the
@@ -23,7 +23,7 @@
  *
  * Identity follows the mesh rules: the tools take NO login
  * input — identity rides the turn context (context.actingLogin),
- * and the door refuses before dispatch when none is supplied.
+ * and the gateway refuses before dispatch when none is supplied.
  */
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../../../patterns/interfaces";
@@ -36,7 +36,7 @@ import {
   type FeedJobDispatchReadBridge,
   type FeedJobManagementAction,
 } from "../../../supraflo/core/pipelineGatewayOperations";
-import { requireActingLogin } from "@supra/via/door-identity";
+import { requireActingLogin } from "@supra/via/gateway-identity";
 import { createRunBridgePorts } from "../../../supraflo/adapters/runBridge";
 
 const SOURCE_PROPERTY = {
@@ -68,7 +68,7 @@ export function feedJobDispatchBridgeFromContext(
   }
 }
 
-/** The bridge opts for a door status read, when a bridge exists. */
+/** The bridge opts for a gateway status read, when a bridge exists. */
 function dispatchBridgeOpts(
   context: McpToolContext,
 ): { dispatchBridge: FeedJobDispatchReadBridge } | undefined {
@@ -218,7 +218,7 @@ export class ManageFeedJobCommand implements IMcpToolCommand<{
 /*                                                                     */
 /* The stored schedule slice A made configurable through the REST    */
 /* route, through the Copilot with the same validation and the same  */
-/* door — no second schedule shape anywhere in the chain.            */
+/* gateway — no second schedule shape anywhere in the chain.            */
 /* ------------------------------------------------------------------ */
 
 /** The typed refusal code for an invalid schedule patch (the schedule route's code). */
@@ -241,7 +241,7 @@ export interface FeedJobSchedulePatchInput {
  * empty patch, an unknown field, a non-boolean enabled, a
  * non-positive-integer intervalMinutes, an empty cron, or
  * intervalMinutes + cron together all refuse typed — before any
- * door call, so an invalid patch never partially writes.
+ * gateway call, so an invalid patch never partially writes.
  */
 function validateFeedJobSchedulePatch(input: FeedJobSchedulePatchInput): {
   enabled?: boolean;
@@ -321,7 +321,7 @@ export class GetFeedJobScheduleCommand implements IMcpToolCommand<{ source: stri
 export class SetFeedJobScheduleCommand implements IMcpToolCommand<FeedJobSchedulePatchInput> {
   readonly name = "set_feed_job_schedule";
   readonly description =
-    "Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity.";
+    "Set one feed job's stored schedule through the pipeline host's control plane (the configure gateway the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity.";
   readonly zodSchema = z.object({
     source: z.string().min(1).describe("Feed job source or name"),
     enabled: z.boolean().optional().describe("Enable or disable the schedule"),

@@ -26,7 +26,7 @@ const RUN_SCHEMA_BASE = {
   },
   required: ["universe", "providerId", "dataMode"],
 };
-// Canonical SupraReg pickers (#7743): universe entries map to door
+// Canonical SupraReg pickers (#7743): universe entries map to gateway
 // values (catalogue id upper-cased); provider entries narrow to the
 // stock-screen providers. Labels are the catalogue's, never local.
 export const RUN_SCHEMA = bindCatalogueEnum(
@@ -38,7 +38,7 @@ export const RUN_SCHEMA = bindCatalogueEnum(
 );
 
 // #8103: form data from the one payload builder — the fields
-// the generated form validates are the fields the door receives.
+// the generated form validates are the fields the gateway receives.
 const RUN_FORM_DATA: Record<string, unknown> = { ...buildStockScreenRunPayload({ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only", pushToSlack: STOCK_SCREENER_DELIVERY_DEFAULTS.pushToSlack, generatePdf: STOCK_SCREENER_DELIVERY_DEFAULTS.generatePdf }) };
 
 export function StockScreenerV2FluentSurface() {

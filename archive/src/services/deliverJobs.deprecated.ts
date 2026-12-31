@@ -558,7 +558,7 @@ export interface DeliverJobDeps {
    * (#3943): the ONE module (screenDeliverySuppression),
    * injected with the residency's store — the host injects
    * the durable mas_delivery_claims store, the workflow
-   * residency the door-backed async suppressor (#4438).
+   * residency the gateway-backed async suppressor (#4438).
    * Either seam is awaited uniformly at the claim site.
    * Absent ⇒ a fresh in-memory suppressor (the screener
    * executor's fallback idiom): claims then hold only for

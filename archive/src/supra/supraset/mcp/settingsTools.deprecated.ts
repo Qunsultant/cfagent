@@ -13,7 +13,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { DetailedBusinessError } from "../../../outcomes/outcomeAspects";
-import type { V2CallerState } from "@supra/sec/doors/callerMiddleware";
+import type { V2CallerState } from "@supra/sec/gateway/callerMiddleware";
 import type { Env } from "../../../types";
 import {
   ManagedSettingKeyParamsSchema,
@@ -33,9 +33,9 @@ import {
 import { ResearchConfigPatchSchema } from "../config/researchSchemas";
 import { SettingsChangeNotificationSchema } from "../config/notificationSchemas";
 import {
-  SUPRASET_DOOR_OPERATIONS,
-  supraSetDoorCatalogue,
-} from "../doors/operations";
+  SUPRASET_GATEWAY_OPERATIONS,
+  supraSetGatewayCatalogue,
+} from "../gateway/operations";
 import { resolveSupraSet } from "../service/settingsService";
 
 function jsonToolResult(payload: unknown) {
@@ -52,7 +52,7 @@ async function isV2PlatformAdmin(
   env: Env,
   internalUserId: string | undefined,
 ): Promise<boolean> {
-  const mod = await import("@supra/sec/doors/callerMiddleware");
+  const mod = await import("@supra/sec/gateway/callerMiddleware");
   return mod.isV2PlatformAdmin(env, internalUserId);
 }
 
@@ -83,8 +83,8 @@ export function registerSupraSetMcpTools(
   caller: V2CallerState,
 ): void {
   const handlers: Record<string, (args: any) => Promise<any>> = {
-    set_door_catalogue: async () =>
-      jsonToolResult({ ok: true, ...supraSetDoorCatalogue() }),
+    set_gateway_catalogue: async () =>
+      jsonToolResult({ ok: true, ...supraSetGatewayCatalogue() }),
     set_get_setting: async (args) => {
       const services = resolveSupraSet(env);
       if (!services) return jsonToolResult(STORE_UNAVAILABLE);
@@ -234,11 +234,11 @@ export function registerSupraSetMcpTools(
     },
   };
   // #7829: registration generated from the operations table —
-  // name, description and inputSchema derive from the one door
+  // name, description and inputSchema derive from the one gateway
   // definition; handlers above are the direct capability functions.
-  for (const op of SUPRASET_DOOR_OPERATIONS) {
+  for (const op of SUPRASET_GATEWAY_OPERATIONS) {
     const handler = handlers[op.name];
-    if (!handler) throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `DOOR_HANDLER_MISSING: ${op.name}`);
+    if (!handler) throw new DetailedBusinessError("FAILURE_UNEXPECTED_ERROR", `GATEWAY_HANDLER_MISSING: ${op.name}`);
     server.registerTool(
       op.name,
       { description: op.description, inputSchema: op.inputSchema },

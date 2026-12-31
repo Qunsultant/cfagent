@@ -2,11 +2,11 @@
  * Issue #1780 (Adapter S6, program #1717) — the one ApprovalWorkflow
  * port (start/decide).
  *
- * Before S6, TradingAgent called the agents-SDK workflow doors
+ * Before S6, TradingAgent called the agents-SDK workflow gateway
  * directly for its two trade-approval operations. After S6 both
  * operations go through this interface, and the Cloudflare
  * implementation in `cloudflareApprovalWorkflow.ts` is the ONLY
- * module that invokes those doors for trade approval.
+ * module that invokes those gateway for trade approval.
  *
  * This file carries types + the interface ONLY — no provider
  * access, no SDK import, no binding type. The params are ids and
@@ -15,7 +15,7 @@
  *
  * Instance naming (S5 consistency): this port introduces NO
  * naming scheme. A start originates from the TradingAgent
- * instance the S5 gateway / mesh door already addressed with
+ * instance the S5 gateway / mesh gateway already addressed with
  * `tradingAgentName` (`trading:<login>`, bare `trading` for the
  * configured service identity), and the SDK stamps that instance
  * name onto the run. Workflow ids stay SDK-generated (no
@@ -59,9 +59,9 @@ export interface ApprovalWorkflowDecision {
 
 /**
  * The host surface the Cloudflare adapter needs: the two workflow
- * doors, in the same structural shape as the existing
+ * gateway, in the same structural shape as the existing
  * `PaymentWorkflowHost` seam. The host is resolved by the caller
- * (TradingAgent passes itself); the adapter invokes the doors at
+ * (TradingAgent passes itself); the adapter invokes the gateway at
  * call time, so instance-level stubs keep working unchanged.
  */
 export interface ApprovalWorkflowHost {

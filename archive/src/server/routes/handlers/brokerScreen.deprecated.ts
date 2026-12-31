@@ -44,7 +44,7 @@ import {
   resolveBrokerEnvironmentFromSettings,
 } from "./brokerEnvironment";
 import type { SettingsReader } from "../../../data/settingsReadPorts";
-import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
+import type { ScreenerGateways } from "../../../supra/suprares/gateway/screenerGateways";
 import {
   runStockScreenViaEngine,
   type RunStockScreenViaEngine,
@@ -55,7 +55,7 @@ import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
 import { readPipelineSettings, resolveManualDelivery } from "@supra/set";
 import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/gateway/executionContext";
 
 export interface BrokerScreenRouteDeps {
   env: Env;
@@ -68,7 +68,7 @@ export interface BrokerScreenRouteDeps {
    * through (the in-flight probe, the quota charge, the HISTORY
    * read-back). Optional in Worker mode.
    */
-  getScreenerDoors?: (userLogin?: string) => ScreenerDoors;
+  getScreenerGateways?: (userLogin?: string) => ScreenerGateways;
   /**
    * Issue #4433: the one engine seam (runStockScreenViaEngine)
    * this route's screen runs through. Optional: absent in
@@ -247,7 +247,7 @@ export async function handleBrokerScreenRoutes(
     deps.env as unknown as Record<string, unknown>,
     await readPipelineSettings(readSetting),
     // #8018: the request's delivery envelope (UX/config selection)
-    // wins over settings/env/policy, same as the v2 door spec.
+    // wins over settings/env/policy, same as the v2 gateway spec.
     {
       ...(typeof body.emailTo === "string" ? { emailTo: body.emailTo } : {}),
       ...(typeof body.pushToSlack === "boolean" ? { pushToSlack: body.pushToSlack } : {}),

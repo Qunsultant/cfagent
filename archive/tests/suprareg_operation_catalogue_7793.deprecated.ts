@@ -1,4 +1,4 @@
-// @deprecated superseded-by: tests/operation_generation_7793.test.ts direct-definition parity census (#7793)
+// @deprecated superseded-by: tests/supra/suprareg/component/operation-catalogue.generated.contract.medium.i2.test.ts direct-definition parity census (#7793)
 // @vitest-environment node
 /**
  * Issue #7793 — SupraReg operation catalogue census pin
@@ -7,9 +7,9 @@
  * src/supra/suprareg/catalogue/operations.ts).
  *
  * Derived invariant (SW-23, no literal counts): every operation
- * declaration exported from a capability door home
- * (*_DOOR_OPERATIONS / *_OPERATIONS under src/supra/**\/doors or
- * a doorCatalogue.ts) is aggregated into OPERATION_CATALOGUE,
+ * declaration exported from a capability gateway home
+ * (*_GATEWAY_OPERATIONS / *_OPERATIONS under src/supra/**\/gateway or
+ * a gatewayCatalogue.ts) is aggregated into OPERATION_CATALOGUE,
  * every catalogue entry traces to such a declaration, and every
  * literal MCP tool name registered in a capability home is a
  * catalogued operation. Adding an operation to a capability
@@ -48,16 +48,16 @@ function walk(dir: string): string[] {
 const supraFiles = walk(SRC).filter((f) => f.endsWith(".ts"));
 const rel = (f: string) => relative(join(process.cwd(), "src"), f);
 
-/** Declaration exports in door homes: doors/** or doorCatalogue.ts. */
+/** Declaration exports in gateway homes: gateway/** or gatewayCatalogue.ts. */
 function scannedDeclarations(): { file: string; exportName: string; text: string }[] {
   const out: { file: string; exportName: string; text: string }[] = [];
   for (const file of supraFiles) {
     const r = rel(file);
-    if (!r.includes("/doors/") && !r.endsWith("/doorCatalogue.ts")) continue;
+    if (!r.includes("/gateway/") && !r.endsWith("/gatewayCatalogue.ts")) continue;
     const text = readFileSync(file, "utf8");
     for (const m of text.matchAll(/export const ([A-Z][A-Z0-9_]*_OPERATIONS)\b/g)) {
       // A bare string-name list (e.g. A2A operation names) is not a
-      // door declaration: no method/path/schema to catalogue. Only
+      // gateway declaration: no method/path/schema to catalogue. Only
       // object-shaped declarations are operation families.
       const init = text.slice(m.index, m.index + 400);
       if (/=\s*\[\s*"/.test(init)) continue;
@@ -77,7 +77,7 @@ describe("#7793 SupraReg operation catalogue census", () => {
       const aggregated = catalogueSources.has(source);
       // Subset registries composed into an aggregated export in the
       // same file (e.g. service + route operations spread into the
-      // door operations) are aggregated through their parent.
+      // gateway operations) are aggregated through their parent.
       const composedIntoParent = supraFiles.some((f) =>
         readFileSync(f, "utf8").includes(`...${decl.exportName}`),
       );
@@ -157,7 +157,7 @@ describe("#7793 SupraReg operation catalogue census", () => {
       method: "get",
       path: "/api/v2/ex/things",
       description: "List things",
-      source: "supraexample/doors/operations.ts:EXAMPLE_OPERATIONS",
+      source: "supraexample/gateway/operations.ts:EXAMPLE_OPERATIONS",
     });
     expect(op.apiName).toBe("api_ex_thing_list");
     expect(op.mcpName).toBe("mcp_ex_thing_list");

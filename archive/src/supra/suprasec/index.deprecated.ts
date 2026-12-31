@@ -4,7 +4,7 @@
  * Consumers import via the @supra/sec alias; no deep imports (SW-45).
  * Deterministic only: no agents, no Durable Objects, no SessionQuota.
  * Existing security capability transformed (#7666 PR 1 of 3): all
- * families landed; doors/adapters/ports complete in PR 2.
+ * families landed; gateway/adapters/ports complete in PR 2.
  */
 export { SUPRASEC_FAMILIES, suprasecFamily, type SupraSecFamily, type SupraSecFamilyStatus } from "./registry";
 export { requireSeedingDispatchIdentity } from "./core/seedingDispatch";
@@ -93,17 +93,17 @@ export * from "./core/throttle/sessionQuotaResilience";
 export * from "./core/throttle/userRequestQuota";
 export * from "./core/throttle/webhookReplay";
 export * from "./core/throttle/webhookSecurity";
-export * from "./doors/apiRequestContext";
-export * from "./doors/commercialExecutionContext";
-export * from "./doors/doRoutePlatformContext";
-export * from "./doors/executionContext";
-export * from "./doors/iaaaAdminOverview";
-export * from "./doors/iaaaGithubEndToEnd";
-export * from "./doors/mcpToolContext";
-export * from "./doors/platformContext";
-export * from "./doors/platformContextInvalidate";
-export * from "./doors/staticAssets";
-export * from "./doors/workerErrorBoundary";
+export * from "./gateway/apiRequestContext";
+export * from "./gateway/commercialExecutionContext";
+export * from "./gateway/doRoutePlatformContext";
+export * from "./gateway/executionContext";
+export * from "./gateway/iaaaAdminOverview";
+export * from "./gateway/iaaaGithubEndToEnd";
+export * from "./gateway/mcpToolContext";
+export * from "./gateway/platformContext";
+export * from "./gateway/platformContextInvalidate";
+export * from "./gateway/staticAssets";
+export * from "./gateway/workerErrorBoundary";
 
 // Settings estate (#7577): IdP profile + governed halt composed
 // into the CISO-owned SupraSec home (Mars ruling 2026-12-13).
@@ -143,10 +143,10 @@ export { registerSupraSecMcpTools } from "./mcp/securitySettingsTools";
 export {
   SUPRASEC_API_ENDPOINTS,
   SUPRASEC_API_NAMES,
-  SUPRASEC_DOOR_OPERATIONS,
+  SUPRASEC_GATEWAY_OPERATIONS,
   SUPRASEC_MCP_TOOLS,
   SUPRASEC_MCP_TOOL_METADATA,
-  SupraSecDoorCatalogueSchema,
+  SupraSecGatewayCatalogueSchema,
   deriveSupraSecApiName,
   deriveSupraSecApiPath,
   deriveSupraSecOperationRemainder,
@@ -154,12 +154,12 @@ export {
   renameSupraSecOperation,
   supraSecApiName,
   supraSecApiPath,
-  supraSecDoorCatalogue,
+  supraSecGatewayCatalogue,
   supraSecMcpToolName,
   supraSecOperation,
-  type SupraSecDoorCatalogue,
+  type SupraSecGatewayCatalogue,
   type SupraSecOperation,
-} from "./doors/operations";
+} from "./gateway/operations";
 // #7829: registry binding owned by SupraReg (one registry).
 // Direct leaf import, never the @supra/reg barrel: the barrel
 // reaches seed handlers/catalog routes -> workflows ->

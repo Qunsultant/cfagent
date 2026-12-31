@@ -29,7 +29,7 @@
  *     -> the real SDK MCP handler (src/mcps/openaimp/handler),
  *        which queues the call with server-side identity stamps
  *     -> the real executor entry (executeMCPTool, async-job shape)
- *     -> the mcp_screener_screen_run door command -> JobPipelineWorkflow.
+ *     -> the mcp_screener_screen_run gateway command -> JobPipelineWorkflow.
  *
  * Fakes sit only at binding seams: the manager's DO storage (the
  * Lifecycle services' storage binding), the workflow binding /
@@ -301,7 +301,7 @@ async function executeCapturedJob(
   };
   const context = {
     // Phase 3 (#6550): monetization is ON via
-    // environment.config.json, so the door would fail closed on the
+    // environment.config.json, so the gateway would fail closed on the
     // paid gate's missing stored price. This acceptance test pins
     // the FREE discovered-path screen, not payment, so the paid
     // gate stays off in the executor context.
@@ -436,7 +436,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
 /* ------------------------------------------------------------------ */
 
 describe("issue #2496 — chat screen through the discovered path (acceptance)", () => {
-  it("turn -> discovery -> server -> queue (stamped) -> executor -> generated door refusal is loud, never unfiltered (#7838)", async () => {
+  it("turn -> discovery -> server -> queue (stamped) -> executor -> generated gateway refusal is loud, never unfiltered (#7838)", async () => {
     const drive = makeMeshDrive();
     await drive.ensure();
     const trace = newTraceContext();
@@ -475,8 +475,8 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
       hops.some((hop) => hop.kind === "job-queue" && hop.operation === "mcp_screener_screen_run"),
     ).toBe(true);
 
-    // The executor dispatches directly to the generated door (no
-    // platform command, no mesh door) and refuses loud — never
+    // The executor dispatches directly to the generated gateway (no
+    // platform command, no mesh gateway) and refuses loud — never
     // unfiltered. System principal acting for the login classifies
     // consumer (#7838), so preset resolution refuses by name.
     await expect(
@@ -486,7 +486,7 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
 });
 
 /* ------------------------------------------------------------------ */
-/* Identity: fail closed at the carrier, at the route, at the door     */
+/* Identity: fail closed at the carrier, at the route, at the gateway     */
 /* ------------------------------------------------------------------ */
 
 describe("issue #2496 — identity carriage is fail-closed", () => {
@@ -510,7 +510,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
     expect(drive.submitted).toHaveLength(0);
   });
 
-  it("a door command executed without an actingLogin still refuses identity_required (execution layer unchanged)", async () => {
+  it("a gateway command executed without an actingLogin still refuses identity_required (execution layer unchanged)", async () => {
     await expect(
       executeMCPTool("mcp_screener_screen_run", { universe: "NASDAQ100" }, {
         env: {} as Env,
@@ -522,7 +522,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
     ).rejects.toMatchObject({ code: "identity_required" });
   });
 
-  it("an external /mcp caller is served the door AS THEMSELVES: the verified header login is stamped at queue time", async () => {
+  it("an external /mcp caller is served the gateway AS THEMSELVES: the verified header login is stamped at queue time", async () => {
     const drive = makeMeshDrive();
     const request = new Request("https://agent.internal/mcp", {
       method: "POST",

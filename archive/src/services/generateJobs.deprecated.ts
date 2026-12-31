@@ -31,8 +31,8 @@
  *   tenant-aware leg TO the engine: the generate stage resolves
  *   the report-owning tenant per job (the job's configured
  *   reportOwnerLogin, else the seam's bound owner) and writes
- *   the canonical copy through the orchestrator door
- *   (PipelineGenerateReportDoor), so the row lands in the
+ *   the canonical copy through the orchestrator gateway
+ *   (PipelineGenerateReportGateway), so the row lands in the
  *   tenant's Orchestrator DO in both residencies — never in
  *   the pipeline host's own store, where no Reports view reads.
  *   Where no tenant resolves, each report's canonical leg is
@@ -204,7 +204,7 @@ export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_
  *   kind to ["screener-report"] (jobDefinitionCatalog), the
  *   goal stock leg inherits that override through
  *   stockLegGenerateParams (screenerPipelineJobs), and the
- *   J1 pipeline definitions / MCP door run the registry
+ *   J1 pipeline definitions / MCP gateway run the registry
  *   defaults. No options, research, hunt, discovery, or
  *   goal-screen family runs runGenerateJob — each generates
  *   through its own path (runReportPipeline,
@@ -354,12 +354,12 @@ export function validateGenerateFormats(formats: readonly string[]): string[] {
 import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
-  type PipelineGenerateReportDoor,
+  type PipelineGenerateReportGateway,
 } from "./canonicalReportLeg";
 
 /**
  * @deprecated SupraDoc (#7152) — the tenant-aware canonical leg
- * (#3940) writes through the Orchestrator DO door, and the one
+ * (#3940) writes through the Orchestrator DO gateway, and the one
  * SupraDoc writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1) supersedes it. This re-export
  * path is frozen: no new importer uses it — import the leg from
@@ -373,7 +373,7 @@ import {
  * coordinator follow-up.
  */
 export { createTenantAwareCanonicalReportStore };
-export type { CanonicalReportStoreSeam, PipelineGenerateReportDoor };
+export type { CanonicalReportStoreSeam, PipelineGenerateReportGateway };
 
 /* ------------------------------------------------------------------ */
 /* The contract + registry                                             */
@@ -670,7 +670,7 @@ function buildScreenerReportDocument(args: {
  * canonical record coexist without a store read, so the
  * delivery payload is built here and rides the generate
  * result (and the generate step output) to the deliver node.
- * The payload is a ScreenerRunResult-shaped record the door
+ * The payload is a ScreenerRunResult-shaped record the gateway
  * already understands (screenerOutcomeFromRunResult): the
  * opportunities are the summary's top by composite joined
  * with their rows (signal from the row's "screen" rule-set
@@ -682,7 +682,7 @@ function buildScreenerReportDocument(args: {
  * rule, #5825), no pdfKey/xlsxKey/csvKey (the generic formats
  * are inline bodies, not artifact keys). Rich per-symbol
  * parity is #5875, not 6c. The canonical report id rides
- * only when the leg stored (or deduped) a row — the door
+ * only when the leg stored (or deduped) a row — the gateway
  * stamps it onto the outcome, which is what makes the
  * generic delivery deliverable (the C4 path: the canonical
  * row IS the artifact for a run with no PDF key).

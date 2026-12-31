@@ -16,8 +16,8 @@
  * Durable Object that still hosts them. The agent class
  * (src/agents/scheduled-agent.ts) is a thin wrapper: it installs
  * these delegates and owns nothing deterministic — no data, no
- * logic, no config, no doors. Every method body lives in
- * ../core, ../doors, ../config, or the deprecated adapter, and
+ * logic, no config, no gateway. Every method body lives in
+ * ../core, ../gateway, ../config, or the deprecated adapter, and
  * reaches DO/Think surfaces only through the host port
  * (../ports/host.ts).
  *

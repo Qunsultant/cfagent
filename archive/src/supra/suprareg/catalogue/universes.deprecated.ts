@@ -2,7 +2,7 @@
 /** #7827 item 1 — ONE universe picker (indices + sectors together,
  * kind/source in capability metadata) DERIVED from SupraTap seed
  * definitions, plus the ALL shard plan entry (#7838: the screener
- * door's ALL shard plan is a catalogue universe entry, though it is
+ * gateway's ALL shard plan is a catalogue universe entry, though it is
  * not itself a universe definition). #8016: the screener subset
  * (SCREENER_UNIVERSES) is the same derivation filtered to the
  * screener family — never a second list. */
