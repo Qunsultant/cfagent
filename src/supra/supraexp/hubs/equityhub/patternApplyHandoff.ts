@@ -133,9 +133,7 @@ export function parseAppliedPatternParams(search: string): AppliedPattern | null
 }
 
 /** Human lines for a run qualification: each unmapped guardrail, named, with the reason it is not enforced. */
-export function patternQualificationLines(
-  unmappedGuardrails: AppliedPatternGuardrail[],
-): string[] {
+export function patternQualificationLines(unmappedGuardrails: AppliedPatternGuardrail[]): string[] {
   return unmappedGuardrails.map(
     (g) =>
       `${g.key} = ${g.value} — not enforced by this screen: no matching filter field exists, so the run does not apply this guardrail.`,

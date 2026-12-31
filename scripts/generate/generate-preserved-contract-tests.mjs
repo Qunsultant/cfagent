@@ -258,8 +258,7 @@ export function preservedContractArtifacts() {
     if (a.transform === "navSurfaces") return navSurfacesArtifact(a.path, a.sources);
     return singleArtifact(a.path, a.sources[0], (text) => {
       let out = text;
-      for (const r of a.replacements ?? [])
-        out = replaceAllOrFail(out, r.from, r.to, a.path);
+      for (const r of a.replacements ?? []) out = replaceAllOrFail(out, r.from, r.to, a.path);
       if (a.appendix === "invhub") out += INVHUB_APPENDIX;
       return out;
     });
