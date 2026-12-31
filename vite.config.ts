@@ -1045,7 +1045,7 @@ export default defineConfig({
       "**/.git/**",
       "**/.worktrees/**",
       "dist/**",
-      "e2e/**",
+      "tests/supra/supraivv/playwright/**",
       "archive/**",
     ],
     // #411: hermetic suite — block outbound fetch in tests by default;

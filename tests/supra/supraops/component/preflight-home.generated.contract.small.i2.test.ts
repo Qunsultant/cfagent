@@ -366,7 +366,7 @@ describe("one preflight home in CI (CPO #8827 home, COO differential)", () => {
     expect(
       journeys.every(
         (j: { file: string }) =>
-          j.file.startsWith("e2e/") && j.file.endsWith(".spec.ts"),
+          j.file.startsWith("tests/supra/supraivv/playwright/") && j.file.endsWith(".spec.ts"),
       ),
     ).toBe(true);
     expect(dryRunPlan({ suites: ["journeys"], root }).ok).toBe(true);
