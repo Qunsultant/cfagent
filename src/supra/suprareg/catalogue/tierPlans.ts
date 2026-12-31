@@ -1,5 +1,5 @@
 /** #7954 — tierPlan picker DERIVED from SupraSub seed definitions. */
-import { TIER_PLAN_DEFINITIONS } from "@supra/sub";
+import { TIER_PLAN_DEFINITIONS } from "@supra/sub/tier-plans";
 import { picker, type PickerEntry } from "./types";
 
 export const TIER_PLANS: readonly PickerEntry[] = TIER_PLAN_DEFINITIONS.map((d, i) =>

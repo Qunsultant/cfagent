@@ -14,5 +14,3 @@ export { SUPRASUB_COMMERCIAL_ROUTE_IDS } from "./doors/commercialRoutes";
 export { SUPRASUB_IDENTITY } from "./core/identity";
 /** Seed areas (#7951): SupraReg seeding consumes through the barrel only. */
 export { SEED_AREAS as SUPRASUB_SEED_AREAS } from "./seeds/index";
-/** Tier-plan seed definitions (#7954): SupraReg picker derives through the barrel only. */
-export { TIER_PLAN_DEFINITIONS, type TierPlanSeedDefinition } from "./seeds/tierPlans";
