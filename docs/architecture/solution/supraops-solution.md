@@ -142,14 +142,9 @@ run-all executes gates automatically.
 Blueprint → producer → consumption → proof is the entire generative SDLC, not a QA process. Canonical `npm run preflight` orchestrates locally (gen:check, definition validator folded into check (u), archive census folded into checks (r)/(i), Policy Gate, typecheck, affected tests); SupraOps run-all confirms validator+census in CI every PR. Parallel producers retired; journeys generated from definition (#8800), no journeys-dry wiring.
 SupraOps QA (`supraops-qa.yml` → `qa:supraops` → `run-all.mjs`) runs archive-census, gen-check, definition validator every PR; staged named steps `docs/ci-staged/full-verification.yml` add pr-preflight + full-verification for owner GUI copy. Local same commands before push; CI confirms, never discovers. verify-tier1 is policy subset only. Full-verification PR-context steps (policy, pr-preflight) derive exact PR body/title/labels from the pull_request event payload in CI (PR_BODY/PR_TITLE/PR_LABELS locally) and skip by name when no PR body file exists (#8721).
 
-### Zero-approval closure (#8818, Mars 2026-12-26)
+### PR closure
 
-Superseded closure: zero approval, builder self-close on verifier
-PASS, bundle audit record only, discard exceptions fail closed
-until harvested/proven absorbed. Structured Supersedes dispatch
-posts a verdict per declared old PR. Policy:
-`config/ci/pr-closure.json` closure; logic
-`scripts/ci/pr_closure/`.
+PR closure process — one home: [`docs/supra/supraops/verify.md`](../../supra/supraops/verify.md). This document does not restate it.
 
 ## Amendments (owner 2026-12-25, #8604)
 
