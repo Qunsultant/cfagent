@@ -155,18 +155,47 @@ export function restore(backupFile, dbFile) {
   }
 }
 
-/** Effective retention: externalized config, env override, status-visible. */
+/**
+ * Effective retention: every value and env name comes from
+ * config/db-evolution.json backupRetention; missing/invalid config or
+ * env override fails closed with the coded backup error (#9153).
+ */
 export function backupRetention(env = process.env) {
-  const cfg = CONFIG.backupRetention ?? {};
-  const num = (raw, fallback) => {
+  const cfg = CONFIG.backupRetention;
+  const required = [
+    "maxBackups",
+    "maxBackupsEnv",
+    "maxAgeDays",
+    "maxAgeDaysEnv",
+    "externalDirEnv",
+    "statusFile",
+  ];
+  if (!cfg || required.some((k) => cfg[k] === undefined || cfg[k] === ""))
+    throw new DbEvolutionError(
+      C.backupFailed,
+      `config/db-evolution.json backupRetention missing field(s): ${required
+        .filter((k) => !cfg || cfg[k] === undefined || cfg[k] === "")
+        .join(",")}`,
+    );
+  const num = (raw, fallback, envName) => {
+    if (raw === undefined || raw === "") return fallback;
     const n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+    if (!Number.isFinite(n) || n <= 0)
+      throw new DbEvolutionError(C.backupFailed, `${envName}=${raw} is not a positive number`);
+    return Math.floor(n);
   };
+  const maxBackups = num(env[cfg.maxBackupsEnv], cfg.maxBackups, cfg.maxBackupsEnv);
+  const maxAgeDays = num(env[cfg.maxAgeDaysEnv], cfg.maxAgeDays, cfg.maxAgeDaysEnv);
+  if (!(maxBackups > 0) || !(maxAgeDays > 0))
+    throw new DbEvolutionError(
+      C.backupFailed,
+      `backupRetention maxBackups=${cfg.maxBackups} maxAgeDays=${cfg.maxAgeDays} must be positive`,
+    );
   return {
-    maxBackups: num(env.DB_BACKUP_MAX_BACKUPS, cfg.maxBackups ?? 14),
-    maxAgeDays: num(env.DB_BACKUP_MAX_AGE_DAYS, cfg.maxAgeDays ?? 30),
-    externalDir: env[cfg.externalDirEnv ?? "DB_BACKUP_EXTERNAL_DIR"] || null,
-    statusFile: cfg.statusFile ?? "backup-status.json",
+    maxBackups,
+    maxAgeDays,
+    externalDir: env[cfg.externalDirEnv] || null,
+    statusFile: cfg.statusFile,
   };
 }
 
@@ -231,8 +260,7 @@ export function verifyRestore(backupFile) {
     const restored = path.join(dir, "restored.sqlite");
     restore(backupFile, restored);
     const equal = fingerprint(restored).hash === fingerprint(backupFile).hash;
-    if (!equal)
-      throw new DbEvolutionError(C.restoreFailed, `${backupFile} fingerprint mismatch`);
+    if (!equal) throw new DbEvolutionError(C.restoreFailed, `${backupFile} fingerprint mismatch`);
     return { code: C.ok, backupFile, fingerprintEqual: true };
   } finally {
     rmSync(dir, { recursive: true, force: true });

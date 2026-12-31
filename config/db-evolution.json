@@ -23,7 +23,9 @@
   "bookkeepingTables": ["__drizzle_migrations", "_migrations"],
   "backupRetention": {
     "maxBackups": 14,
+    "maxBackupsEnv": "DB_BACKUP_MAX_BACKUPS",
     "maxAgeDays": 30,
+    "maxAgeDaysEnv": "DB_BACKUP_MAX_AGE_DAYS",
     "externalDirEnv": "DB_BACKUP_EXTERNAL_DIR",
     "statusFile": "backup-status.json"
   }

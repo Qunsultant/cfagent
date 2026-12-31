@@ -199,6 +199,10 @@ Mechanical closure enforcement (#8921): one verdict core mode=door|watchdog|swee
 
 Solution view: the proof component sits in the SupraOps generation home and consumes the existing census; see docs/supra/supraops.md for the generated artifact contract (#8719).
 
+## DB backup completion (#9153)
+
+Architecture: one mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`, consumer `scripts/docker/docker-entrypoint.mjs`): pre-migrate backup/rollback plus scheduled `--backup`, external copy via the config-named external-dir env var, retention rotation from `config/db-evolution.json` `backupRetention` (fail-closed, newest kept), `backup-status.json` + `--status`, and standalone `--verify-restore`. No second scheduler, snapshot, or status mechanism is created; proof is planted in the existing `--proof` run and the mirrored generated contract suite.
+
 ## Generated folders — solution pointer (#7772, owner 2026-12-30)
 
 Capability-specific generated output by kind
@@ -207,7 +211,3 @@ Capability-specific generated output by kind
 suprahub-solution.md section 8.2 and executed per
 `docs/supra/supraops.md`; Playwright proof artifact lands in
 `tests/supra/supraivv/proof/playwright/`, generated every run.
-
-## DB backup completion (#9153)
-
-One mechanism (`scripts/data/apply-baseline.mjs`, entrypoint `scripts/ci/db-evolution.mjs`): pre-migrate backup/rollback plus scheduled `--backup`, external copy via `DB_BACKUP_EXTERNAL_DIR`, retention rotation from `config/db-evolution.json` `backupRetention` (env-overridable, newest kept), `backup-status.json` + `--status`, and standalone `--verify-restore`. Existing schedulers invoke it; no second scheduler, snapshot, or status mechanism is created. Proof is planted in the existing `--proof` run.

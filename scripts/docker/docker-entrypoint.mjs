@@ -261,10 +261,19 @@ export async function runContainerEntrypoint(env = process.env) {
     // #8399 complete DB evolution: backup -> recover empty/short
     // journal -> drizzle-kit migrate -> verify; rollback on failure.
     // Exact coded errors (DB_EVOLUTION_*) surface, never generic.
-    const { evolve } = await import("../ci/db-evolution.mjs");
+    const { evolve, scheduledBackup } = await import("../ci/db-evolution.mjs");
     const result = evolve(dbFile);
     console.log(
       `[docker-entrypoint] DB_EVOLUTION_OK migrations=${result.migrations} recovered=${result.recovered} backup=${result.backupFile ?? "none"}`,
+    );
+    // #9153 scheduled-backup consumer: the existing Docker entrypoint
+    // runs the one db-evolution backup mechanism on every boot
+    // (verify-restore, external copy when DB_BACKUP_EXTERNAL_DIR is
+    // set, retention rotation, status manifest). Host schedulers may
+    // invoke the same mechanism via `db-evolution.mjs --backup`.
+    const backupResult = scheduledBackup(dbFile, { env });
+    console.log(
+      `[docker-entrypoint] DB_BACKUP_OK backup=${backupResult.backupFile} external=${backupResult.externalFile ?? "none"} verified=${backupResult.verified.fingerprintEqual} pruned=${backupResult.pruned.length} statusCount=${backupResult.status.count}`,
     );
   } else {
     console.log("[docker-entrypoint] Skipping local D1 migrations (SKIP_DB_MIGRATE set).");
