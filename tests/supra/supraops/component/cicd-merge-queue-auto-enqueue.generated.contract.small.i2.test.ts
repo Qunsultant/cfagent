@@ -65,7 +65,7 @@ describe("CI/CD Merge Queue Auto-Enqueue & Auto-Merge Velocity (#2629)", () => {
     // repository default (SQUASH here) even when REBASE is requested, so such a
     // request can never merge under a rebase-only ruleset (#4267/#4219/#4244/
     // #4283/#4285/#4297/#4303). The entry is the enrollment.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
+    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     // No auto-merge mutation and no flagless `gh pr merge` may remain.
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).not.toMatch(/^\s+gh pr merge\b[^\n]*--auto/m);

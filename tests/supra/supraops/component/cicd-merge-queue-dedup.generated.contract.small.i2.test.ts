@@ -37,7 +37,8 @@ const gitleaksYml =
 // scoping guards live in auto-merge-trusted.yml and are pinned below.
 const autoMergeTrustedYml =
   readFileSync(new URL("../../../../.github/workflows/auto-merge-trusted.yml", import.meta.url), "utf-8") +
-  readFileSync(new URL("../../../../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8");
+  readFileSync(new URL("../../../../scripts/ci/enrollment/queue.mjs", import.meta.url), "utf-8") +
+  readFileSync(new URL("../../../../scripts/ci/enrollment/verdict.mjs", import.meta.url), "utf-8");
 const conflictLabelYml =
   readFileSync(
     new URL("../../../../.github/workflows/conflict-label-workflow.yml", import.meta.url),
@@ -123,7 +124,7 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     // default, so a request whose method differs from config mergeMethod
     // can never merge; the queue entry is the enrollment, and the queue
     // owns the configured strategy.
-    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input:{pullRequestId:$id})");
+    expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).toContain("mergeQueueEntry");
     // #7712: the method and dead-request handling come from config, and a
