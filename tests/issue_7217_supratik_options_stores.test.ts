@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOptionsDiscoveryPorts } from "../src/data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts   } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
 import { isDelegatedScheduleExecutionPath } from "../src/supra/supratik/doors/schedulesHandler";
 
 describe("issue #7217 — SupraTik options-discovery D1 store move", () => {

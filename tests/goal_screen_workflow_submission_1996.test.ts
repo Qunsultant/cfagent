@@ -15,9 +15,9 @@ import { createScreeningDeliverySenders, deliverScreeningContent, formatGoalScre
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";
-import { recordScreeningActivityD1 } from "../src/data/d1ScreeningActivity";
+import { recordScreeningActivityD1   } from "@supra/res/data/adapters/d1ScreeningActivity";
 
-vi.mock("../src/data/d1ScreeningActivity", () => ({
+vi.mock("@supra/res", () => ({
   recordScreeningActivityD1: vi.fn(async () => "sa-1"),
 }));
 

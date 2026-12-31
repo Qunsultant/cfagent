@@ -12,7 +12,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { normalizeJobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
-import type { JobRunRecord } from "../src/data/jobRunRecordPorts";
+import type { JobRunRecord   } from "@supra/flo/data/ports/jobRunRecordPorts";
 
 function record(over: Partial<JobRunRecord> = {}): JobRunRecord {
   return {

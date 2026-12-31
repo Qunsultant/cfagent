@@ -31,9 +31,9 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   applyMigrations,
   type MigrationDb,
@@ -43,8 +43,7 @@ import {
   jobRunRecordPort,
   jobRunRecorderFromD1,
   recordLedgerRunD1,
-  resolveLedgerAttribution,
-} from "../src/data/createJobRunRecordPorts";
+  resolveLedgerAttribution  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */

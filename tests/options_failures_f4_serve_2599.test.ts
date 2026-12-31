@@ -19,7 +19,8 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import { createJobRunRecordAdapter, type JobRunRecord } from "../src/data/createJobRunRecordPorts";
+import { type JobRunRecord    } from "@supra/flo/data/ports/jobRunRecordPorts";
+import { createJobRunRecordAdapter  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 type Row = Record<string, unknown>;

@@ -22,7 +22,7 @@ import {
 } from "../src/supra/supravia/core/copilotPorts";
 import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { MESH_TRACE_HOP_KINDS, type MeshTraceHop } from "../src/data/meshTracePorts";
 import { assembleMeshTrace, traceIdOfTraceparent } from "../src/observability/meshTrace";

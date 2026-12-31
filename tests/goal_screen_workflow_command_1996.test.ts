@@ -20,8 +20,8 @@
  * collation for a single-goal-shard run.
  */
 import { describe, expect, it, vi } from "vitest";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import type { ShardJobStore } from "../src/data/shardJobPorts";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
+import type { ShardJobStore   } from "@supra/flo/data/ports/shardJobPorts";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
 import {
   goalResultToShardResult,

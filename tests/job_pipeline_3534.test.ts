@@ -14,16 +14,15 @@
 import { describe, expect, it } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { createD1JobPipelineDb, D1JobPipelineStores } from "../src/data/d1JobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { createD1JobPipelineDb, D1JobPipelineStores   } from "@supra/flo/data/adapters/d1JobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-} from "../src/data/d1JobRunRecordAdapter";
-import { jobRunRecorderFromD1 } from "../src/data/createJobRunRecordPorts";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import type { JobRunRecordStore } from "../src/data/jobRunRecordPorts";
+  D1JobRunRecordStore  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import { jobRunRecorderFromD1   } from "@supra/flo/data/ports/createJobRunRecordPorts";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
+import type { JobRunRecordStore   } from "@supra/flo/data/ports/jobRunRecordPorts";
 import {
   JobPipelineControl,
   createJobPipelineControl,

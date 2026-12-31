@@ -1,8 +1,8 @@
 /** #7530 DO-exit SupraLin/SupraRec: D1 roots + id-resolve consumer. */
 import { describe, expect, it } from "vitest";
 import { createD1RunRegistryPorts } from "../src/data/createRunRegistryPorts";
-import { createD1ScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
-import { createD1AdaptationAuditPort } from "../src/data/createStrategyClusterPorts";
+import { createD1ScreenRunLockPort   } from "@supra/res/data/ports/createScreenRunLockPorts";
+import { createD1AdaptationAuditPort   } from "@supra/res/data/ports/createStrategyClusterPorts";
 import { createD1UsageEventPort } from "../src/data/createUsageEventMirrorPorts";
 import { handleIdResolveRoutes } from "../src/server/routes/handlers/idResolve";
 

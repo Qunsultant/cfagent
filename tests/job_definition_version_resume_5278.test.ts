@@ -22,9 +22,9 @@
  *    version — definition changes apply to new runs only.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobInstanceRecord } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import type { JobInstanceRecord   } from "@supra/flo/data/ports/jobPipelinePorts";
 import {
   createJobPipelineControl,
   jobRunRecorderFromStore,

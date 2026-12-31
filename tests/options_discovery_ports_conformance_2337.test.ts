@@ -42,9 +42,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createOptionsDiscoveryPorts,
-  buildOptionsDiscoveryPorts,
-} from "../src/data/createOptionsDiscoveryPorts";
-import { registerTransactionRunner } from "../src/data/transactionRunnerProvider";
+  buildOptionsDiscoveryPorts  } from "@supra/res/data/ports/createOptionsDiscoveryPorts";
+import { registerTransactionRunner   } from "@supra/tap/data/core/transactionRunnerProvider";
 import { aspectTransactionRunner } from "../src/data/transactionRunner";
 import type { ScanRunStore } from "../src/data/scanRunPorts";
 import { InMemoryScanRunStore } from "../src/data/inMemoryScanRunAdapter";
@@ -78,12 +77,12 @@ import {
   createD1StrategyProfileDb,
   D1StrategyProfileStore,
 } from "../src/supra/suprares/adapters/d1StrategyProfileAdapter";
-import { createD1FeedSnapshotDb, D1FeedSnapshotStore } from "../src/data/d1FeedSnapshotAdapter";
+import { createD1FeedSnapshotDb, D1FeedSnapshotStore   } from "@supra/tap/data/adapters/d1FeedSnapshotAdapter";
 import { existsSync } from "node:fs";
-import { InMemoryStrategyProfileStore } from "../src/data/inMemoryStrategyProfileAdapter";
-import type { FeedSnapshotStore } from "../src/data/feedSnapshotPorts";
-import { resolveFeedSnapshotForSymbol } from "../src/data/feedSnapshotPorts";
-import { InMemoryFeedSnapshotStore } from "../src/data/inMemoryFeedSnapshotAdapter";
+import { InMemoryStrategyProfileStore   } from "@supra/res/data/adapters/inMemoryStrategyProfileAdapter";
+import type { FeedSnapshotStore   } from "@supra/tap/data/ports/feedSnapshotPorts";
+import { resolveFeedSnapshotForSymbol   } from "@supra/tap/data/ports/feedSnapshotPorts";
+import { InMemoryFeedSnapshotStore   } from "@supra/tap/data/adapters/inMemoryFeedSnapshotAdapter";
 import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner";
 import { agentIvHistory } from "../src/data/drizzleSchema";
@@ -990,7 +989,7 @@ describe("#2337 structural pins", () => {
       "src/data/discoveryAlertPorts.ts",
       "src/data/ivHistoryPorts.ts",
       "src/supra/suprares/ports/strategyProfilePorts.ts",
-      "src/data/feedSnapshotPorts.ts",
+      "src/supra/supratap/ports/feedSnapshotPorts.ts",
     ]) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/from\s+["']drizzle-orm/);

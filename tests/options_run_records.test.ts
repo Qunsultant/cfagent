@@ -36,7 +36,7 @@ import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
-import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter   } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import {
   recordOptionsServeReport,
   storeOptionsCanonicalReport,

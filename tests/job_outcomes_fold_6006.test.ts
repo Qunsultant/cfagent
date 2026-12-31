@@ -38,10 +38,10 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
   jobOutcomeFoldRecord,
-  sameOutcomeFacts,
-} from "../src/data/d1JobRunRecordAdapter";
+  sameOutcomeFacts  } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import type { JobOutcomeRow } from "../src/supra/supraflo/core/jobOutcomes";
 import { runSummaryFromJobRunRecord } from "../src/services/runSummaries";

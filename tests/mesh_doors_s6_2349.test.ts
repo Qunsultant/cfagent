@@ -38,7 +38,7 @@
  *   batch-B command exactly as batch A established (#2341).
  */
 import { asyncJobTestDb } from "./async-job-test-db";
-import { createAsyncJobPorts } from "../src/data/createAsyncJobPorts";
+import { createAsyncJobPorts   } from "@supra/flo/data/ports/createAsyncJobPorts";
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

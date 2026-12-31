@@ -19,7 +19,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import * as XLSX from "@e965/xlsx";
 import { JobPipelineWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { InMemoryWorkflowAdapter } from "../src/supra/supraflo/adapters/inMemoryWorkflowAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
 import {
   collateShards,
   goalResultToShardResult,

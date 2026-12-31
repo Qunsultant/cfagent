@@ -48,7 +48,7 @@ vi.mock("../src/client/jobsApi", () => ({
 const { stubRunRecords } = vi.hoisted(() => ({
   stubRunRecords: [] as Array<Record<string, unknown>>,
 }));
-vi.mock("../src/data/createJobRunRecordPorts", () => ({
+vi.mock("@supra/flo", () => ({
   jobRunRecorderFromEnv: (env: { AGENT_DB?: unknown } | null | undefined) => {
     if (!env || !env.AGENT_DB) {
       const error = new Error(
