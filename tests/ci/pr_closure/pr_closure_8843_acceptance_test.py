@@ -20,6 +20,7 @@ from pr_closure.bundle_content import BundleContext, Successor  # noqa: E402
 from pr_closure.bundle_mechanical import mechanical_evidence  # noqa: E402
 from pr_closure.classify_delta import classify_delta  # noqa: E402
 from pr_closure.parsers import is_sensitive_path  # noqa: E402
+from pr_closure.proof_absorption import judge_absorption  # noqa: E402
 from pr_closure.workflow_watchdog_verdict import (  # noqa: E402
     ClosureVerdict,
     build_alert_body,
@@ -218,6 +219,96 @@ class Acceptance8948EvolvedTest(unittest.TestCase):
                 [f"context line\n{changed}\nevolved extra line\n"],
                 "context line\n")
             self.assertIsNone(outcome, path)
+
+
+class SensitiveImportRewireTest(unittest.TestCase):
+    """Sensitive-path import-only rewire is proven absorption, not
+    a discard exception; any body/assertion/symbol/target loss
+    still fails closed (zero approval, #8818/#8843)."""
+
+    PATH = "tests/session_quota_example.test.ts"
+    PATCH = (
+        "@@ -1,3 +1,3 @@\n"
+        "-import { makeThing } from '../src/old/thing';\n"
+        "+import { makeThing } from '../src/new/thing';\n"
+        " expect(makeThing()).toBe(1);\n"
+    )
+    SUCCESSOR = (
+        "import { makeThing } from '../src/evolved/thing';\n"
+        "expect(makeThing()).toBe(1);\n"
+    )
+    TREE = {"src/evolved/thing.ts"}
+
+    def judge(self, entry):
+        bundle = {
+            "old_pr": 1, "old_head_sha": "head", "old_base_sha": "base",
+            "absorption": [entry],
+            "old_delta": [{
+                "path": self.PATH, "hunks_total": 1,
+                "delta_lines_total": 2,
+            }],
+        }
+        return judge_absorption(
+            bundle, [self.PATH], {self.PATH}, [8323], [])
+
+    def entry(self, outcome, **overrides):
+        entry = {
+            "path": self.PATH, "kind": outcome["kind"],
+            "absent_symbols": outcome.get("absent_symbols") or [],
+            "successor_prs": [8323],
+            "hunks_total": outcome["hunks_total"],
+            "hunks_covered": outcome["hunks_covered"],
+            "delta_lines_total": outcome["delta_lines_total"],
+            "delta_lines_covered": outcome["delta_lines_covered"],
+            "evidence": outcome["evidence"],
+        }
+        entry.update(overrides)
+        return entry
+
+    def test_sensitive_import_only_rewire_absorbed(self):
+        self.assertTrue(is_sensitive_path(self.PATH))
+        outcome = classify_delta(
+            self.PATH, self.PATCH, [self.SUCCESSOR], "",
+            tree_paths=[set(self.TREE)])
+        self.assertIsNotNone(outcome)
+        self.assertEqual(outcome["kind"], "import-rewire")
+        self.assertEqual(outcome["absent_symbols"], [])
+        absorbed, unabsorbed, reasons, *_ = self.judge(
+            self.entry(outcome))
+        self.assertEqual(unabsorbed, [], reasons)
+        self.assertEqual(len(absorbed), 1)
+
+    def test_sensitive_assertion_change_fails_closed(self):
+        patch = self.PATCH.replace(
+            " expect(makeThing()).toBe(1);",
+            "-expect(makeThing()).toBe(0);\n"
+            "+expect(makeThing()).toBe(1);")
+        outcome = classify_delta(
+            self.PATH, patch,
+            [self.SUCCESSOR.replace("toBe(1)", "toBe(2)")], "",
+            tree_paths=[set(self.TREE)])
+        self.assertIsNone(outcome)
+
+    def test_sensitive_symbol_removed_fails_closed(self):
+        outcome = classify_delta(
+            self.PATH, self.PATCH, ["const other = 1;\n"], "",
+            tree_paths=[set(self.TREE)])
+        self.assertIsNotNone(outcome)
+        self.assertEqual(outcome["kind"], "obsolete-import")
+        self.assertEqual(outcome["absent_symbols"], ["makeThing"])
+        _absorbed, unabsorbed, reasons, *_ = self.judge(
+            self.entry(outcome))
+        self.assertEqual(unabsorbed, [self.PATH])
+        self.assertIn("discard exception", " ".join(reasons))
+
+    def test_sensitive_target_missing_fails_closed(self):
+        outcome = classify_delta(
+            self.PATH, self.PATCH,
+            ["import { makeThing } from '../src/missing/thing';\n"
+             "expect(makeThing()).toBe(1);\n"], "",
+            tree_paths=[set(self.TREE)])
+        self.assertIsNone(outcome)
+
 
 
 if __name__ == "__main__":
