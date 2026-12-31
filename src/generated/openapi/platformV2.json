@@ -81603,76 +81603,6 @@
         }
       }
     },
-    "/api/v2/flo/async-jobs": {
-      "get": {
-        "tags": [
-          "SupraFlo"
-        ],
-        "summary": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces)",
-        "responses": {
-          "200": {
-            "description": "SupraFlo async-jobs catalogue",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "capability": {
-                      "type": "string",
-                      "enum": [
-                        "supraflo"
-                      ]
-                    },
-                    "alias": {
-                      "type": "string",
-                      "enum": [
-                        "@supra/flo"
-                      ]
-                    },
-                    "surfaces": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": [
-                          "api",
-                          "mcp"
-                        ]
-                      }
-                    },
-                    "operations": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "operationCount": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "capability",
-                    "alias",
-                    "surfaces",
-                    "operations",
-                    "operationCount"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/V2Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/pub/door": {
       "get": {
         "tags": [
@@ -91742,6 +91672,98 @@
         },
         "operationId": "api_flo_manage_pipeline_chain",
         "description": "Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity."
+      }
+    },
+    "/api/v2/flo/async-jobs": {
+      "get": {
+        "tags": [
+          "supraflo"
+        ],
+        "summary": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+        "responses": {
+          "200": {
+            "description": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "capability": {
+                      "type": "string",
+                      "enum": [
+                        "supraflo"
+                      ]
+                    },
+                    "alias": {
+                      "type": "string",
+                      "enum": [
+                        "@supra/flo"
+                      ]
+                    },
+                    "surfaces": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "api",
+                          "mcp"
+                        ]
+                      }
+                    },
+                    "operations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "operationCount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "capability",
+                    "alias",
+                    "surfaces",
+                    "operations",
+                    "operationCount"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "api_flo_async_jobs_catalogue",
+        "description": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces)."
       }
     },
     "/api/v2/soc/api_soc_manage_categories": {
