@@ -247,9 +247,15 @@ harvest issue closed.
   head/base, each merge commit; truncated tree falls back to the
   contents API); joint `deleted` evidence requires absence from
   every successor merge tree; a bundle-builder failure fails
-  closed with a held alert, never a silent crash. A
-  `workflow_dispatch` replay naming an already-merged successor
-  runs the same closure retroactively.
+  closed with a held alert, never a silent crash. There is no
+  manual dispatch: successor merge, a declaration comment or body
+  edit after successors already merged, and the scheduled sweep
+  reconciling declared superseded-open PRs are the only triggers,
+  all running the same verdict core. PASS closes and
+  stayed-closed is re-verified; FAIL stays open with residue
+  named on the PR; rerun with a recorded verdict for the same
+  successor set and head is idempotent. Nobody dispatches and
+  nobody relays a verdict; proof decides.
 
 ## Mechanism completion (#8843)
 
@@ -257,7 +263,7 @@ Mechanism completion (#8843): one successor-set resolver serves close, watchdog,
 
 Replay residue mechanisms (#8964, under #8843): a path-mirrored deprecated archive file (`archive/<orig>.deprecated.<ext>`) resolves its original relative imports from the original location, target still required in the successor tree; a long JSON string entry (for example `package.json` `gen`/`gen:all`/`gen:check`) is covered only by the same key in one successor text whose commands are an exact-token, same-operator, in-order superset, never by census key alone; and a mapped generated file whose generator moved after the old PR is proven through the predecessor declared in `config/ci/pr-closure.json` `generated.generator_predecessors` when the current generator was absent at the old head (present at the old head, it is judged alone), with untouched/evolved generator/source inputs and directory sources required present in a successor tree or main.
 
-Sensitive-path import rewire (#8307 residue, under #8843): the security/money discard gate is structured — absorption kind and `absent_symbols` decide, never evidence wording alone, so an import-only delta whose exported symbols survive rewired to a resolving specifier is proven absorption on a sensitive path, while a removed symbol (`obsolete-import`/non-empty `absent_symbols`), a missing target module, or any non-import body/assertion delta that is not exactly present (census value change, same-site evolution, bare-count site) still fails closed with zero approval. Legacy bundle entries without the structured `absent_symbols` field keep the evidence-wording guard.
+Sensitive-path import rewire (#8307 residue, under #8843): the security/money discard gate is structured — absorption kind and `absent_symbols` decide, never evidence wording alone, so an import-only delta whose exported symbols survive rewired to a resolving specifier is proven absorption on a sensitive path, while a removed symbol (`obsolete-import`/non-empty `absent_symbols`), a missing target module, or any non-import body/assertion delta that is not exactly present (census value change, same-site evolution, bare-count site) still fails closed with zero approval.
 
 ## Pre-merge review gate (owner direction 2026-12-30)
 

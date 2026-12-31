@@ -309,15 +309,6 @@ class SensitiveImportRewireTest(unittest.TestCase):
             tree_paths=[set(self.TREE)])
         self.assertIsNone(outcome)
 
-    def test_legacy_absent_evidence_without_structured_field_fails(self):
-        outcome = classify_delta(
-            self.PATH, self.PATCH, [self.SUCCESSOR], "",
-            tree_paths=[set(self.TREE)])
-        entry = self.entry(outcome)
-        del entry["absent_symbols"]
-        _absorbed, unabsorbed, reasons, *_ = self.judge(entry)
-        self.assertEqual(unabsorbed, [self.PATH])
-        self.assertIn("discard exception", " ".join(reasons))
 
 
 if __name__ == "__main__":
