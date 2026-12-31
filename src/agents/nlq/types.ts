@@ -90,7 +90,7 @@ export interface NLQExecutionDeps extends OptionsStrategyDeps {
    * resolves one from env (createFeatureFlagPort). Injectable so
    * tests drive the gate deterministically.
    */
-  flagPort?: import("../../features/featureFlagPorts").FeatureFlagPort;
+  flagPort?: import("@supra/set").FeatureFlagPort;
   /**
    * Issue #3122 — the agent schedule capability, bound by the
    * orchestrator (which owns the env + DO sql + audit sink). When
