@@ -654,7 +654,7 @@ SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archi
 
 - Generator machinery: `scripts/generate/operations/generate-operations.mjs` scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
 
-SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift. #8141 catalogue-operation slice: baseline regenerated in-PR, nonResident 1785->1783, manualTest 2583->2576.
+SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
@@ -663,3 +663,5 @@ DB evolution baseline adoption (#8399, harvest #8966): baseline regenerated unde
 - Baseline regen gate in Policy Gate workflow: scripts/data/regenerate-baseline.mjs --check --base origin/main; data scripts home scripts/data/ (#8399, #CDO-mha7).
 
 Policy Gate check (ab) (#9035): capability-touching diffs declare owning capability + owner-consultation reference; added legacy/data-migration intruders fail by name.
+
+Archive census baseline regenerated with the SupraFlo catalogue operation (#8141): nonResident 1785->1783, manualTest 2583->2576; ratchet counts only fall.
