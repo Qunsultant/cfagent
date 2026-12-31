@@ -48,12 +48,7 @@ export function classifyCheckRuns(runs, required = REQUIRED_CHECKS) {
   if (states.some((r) => r.status !== "completed")) return "incomplete";
   if (states.some((r) => FAILURE_CONCLUSIONS.has(r.conclusion))) return "fail";
   if (states.every((r) => r.conclusion === "success")) return "pass";
-  if (
-    states.every(
-      (r) =>
-        CANCELLED_CONCLUSIONS.has(r.conclusion) || r.conclusion === "success",
-    )
-  ) {
+  if (states.every((r) => CANCELLED_CONCLUSIONS.has(r.conclusion) || r.conclusion === "success")) {
     return "cancelled-only";
   }
   return "incomplete";
@@ -86,14 +81,11 @@ export function hasJourney(body) {
 }
 
 export function medianHours(values) {
-  const nums = (values || []).filter(
-    (v) => typeof v === "number" && Number.isFinite(v),
-  );
+  const nums = (values || []).filter((v) => typeof v === "number" && Number.isFinite(v));
   if (!nums.length) return null;
   const sorted = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const median =
-    sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   return Math.round(median * 10) / 10;
 }
 
