@@ -167,7 +167,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
 
   it("generator reads definitions directly and is wired into build/gen:check/pins", { timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs }, () => {
     const generator = readFileSync(
-      join(process.cwd(), "scripts", "generate", "operations", "registries.mjs"),
+      join(process.cwd(), "src", "supra", "suprakit", "generators", "operations", "registries.mjs"),
       "utf8",
     );
     expect(generator).toContain("scanDefinitionRegistries");
@@ -190,7 +190,7 @@ describe("#7793 operation generation parity (migrated set)", () => {
     // pin job + preflight gen:check, no second mechanism.)
     execFileSync(
       process.execPath,
-      ["scripts/generate/operations/generate-operations.mjs", "--check"],
+      ["src/supra/suprakit/generators/operations/generate-operations.mjs", "--check"],
       { cwd: process.cwd(), stdio: "pipe", timeout: TEST_TIMEOUTS.operationGenerationGenCheckMs },
     );
   });
