@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 /**
  * #7469/#7793 — SupraVia door operations: dispatch groups and
  * registry entries in the door home (moved from doorCatalogue.ts;
