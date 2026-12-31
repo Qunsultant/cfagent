@@ -16,6 +16,14 @@
  * silent pass. `--file <path>` (repeatable, .ts or .json) validates
  * named definitions instead; `--json` emits the machine verdict.
  *
+ * SupraKit definitions (issue #9162, definitionKind
+ * "suprakit-capability") dispatch to the SupraKit validator
+ * (src/supra/suprakit/validator) with vocabulary from
+ * config.suprakit, and the committed canonical JSON Schema is
+ * drift-checked against the Zod-generated schema in the same run.
+ * Legacy blueprint definitions keep the shape checks below. One
+ * CI path, no parallel validator script.
+ *
  * Usage:
  *   node scripts/ci/validate-definitions.mjs [--json]
  *   node scripts/ci/validate-definitions.mjs --file <definition.ts>
@@ -341,6 +349,7 @@ async function loadDefinitionsFromFile(file, config) {
       platform: "node",
       format: "esm",
       packages: "external",
+      alias: { "@supra/kit": path.join(root, "src/supra/suprakit/index.ts") },
       outfile: bundle,
       logLevel: "silent",
     });
@@ -348,6 +357,35 @@ async function loadDefinitionsFromFile(file, config) {
     return Object.entries(mod)
       .filter(([name, value]) => name.endsWith(config.exportSuffix) && isObject(value))
       .map(([name, definition]) => ({ name, definition }));
+  } finally {
+    rmSync(bundle, { force: true });
+  }
+}
+
+/**
+ * Load the SupraKit validator + canonical schema generator from
+ * source (esbuild bundle, same loader pattern as definitions).
+ * Returns null when the kit home is absent; a suprakit-capability
+ * definition then fails closed instead of passing unvalidated.
+ */
+async function loadSupraKit() {
+  const entry = path.join(root, "src/supra/suprakit/index.ts");
+  if (!existsSync(entry)) return null;
+  const { build } = await import("esbuild");
+  const cacheDir = path.join(root, "node_modules", ".cache");
+  mkdirSync(cacheDir, { recursive: true });
+  const bundle = path.join(cacheDir, `suprakit-validator-${process.pid}.mjs`);
+  try {
+    await build({
+      entryPoints: [entry],
+      bundle: true,
+      platform: "node",
+      format: "esm",
+      packages: "external",
+      outfile: bundle,
+      logLevel: "silent",
+    });
+    return await import(pathToFileURL(bundle).href);
   } finally {
     rmSync(bundle, { force: true });
   }
@@ -363,6 +401,7 @@ async function main(argv) {
 
   const results = [];
   const errors = [];
+  let kit = null;
   for (const file of files) {
     const rel = path.relative(root, file);
     let loaded;
@@ -385,13 +424,31 @@ async function main(argv) {
       continue;
     }
     for (const { name, definition } of loaded) {
-      const found = validateDefinition(definition, config);
+      let found;
+      if (definition?.definitionKind === "suprakit-capability") {
+        kit ??= await loadSupraKit();
+        found = kit
+          ? kit.validateCapabilityDefinition(definition, config.suprakit)
+          : [
+              {
+                code: "CAP_VALIDATOR_MISSING",
+                path: "$",
+                message: "SupraKit validator home missing — fail closed, never silent pass",
+              },
+            ];
+      } else {
+        found = validateDefinition(definition, config);
+      }
       results.push({
         file: rel,
         export: name,
         slug: definition?.identity?.slug ?? null,
         operations: Array.isArray(definition?.operations) ? definition.operations.length : 0,
-        sections: Array.isArray(definition?.sections) ? definition.sections.length : 0,
+        sections: Array.isArray(definition?.sections)
+          ? definition.sections.length
+          : Array.isArray(definition?.classification)
+            ? definition.classification.length
+            : 0,
         valid: found.length === 0,
       });
       for (const error of found) errors.push({ ...error, path: `${rel}:${name}.${error.path}` });
@@ -403,6 +460,31 @@ async function main(argv) {
       path: config.discoveryRoots.join(","),
       message: "no authored definitions discovered — fail closed, never silent pass",
     });
+
+  // Canonical JSON Schema drift (solution 16.8): committed schema
+  // must equal the Zod-generated schema, checked in this CI step.
+  kit ??= await loadSupraKit();
+  if (kit) {
+    const schemaPath = path.join(
+      root,
+      "src/supra/suprakit/definition/capability-definition.schema.generated.json",
+    );
+    try {
+      const committed = JSON.parse(readFileSync(schemaPath, "utf8"));
+      if (JSON.stringify(committed) !== JSON.stringify(kit.capabilityDefinitionJsonSchema()))
+        errors.push({
+          code: "CAP_SCHEMA_DRIFT",
+          path: "src/supra/suprakit/definition/capability-definition.schema.generated.json",
+          message: "committed JSON Schema drifts from the Zod definition schema; regenerate it",
+        });
+    } catch (error) {
+      errors.push({
+        code: "CAP_SCHEMA_DRIFT",
+        path: "src/supra/suprakit/definition/capability-definition.schema.generated.json",
+        message: `canonical JSON Schema unreadable: ${String(error?.message ?? error)}`,
+      });
+    }
+  }
 
   const verdict = { valid: errors.length === 0, definitions: results, errors };
   if (asJson) console.log(JSON.stringify(verdict, null, 2));

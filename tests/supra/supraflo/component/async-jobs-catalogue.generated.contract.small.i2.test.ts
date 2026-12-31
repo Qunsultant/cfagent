@@ -48,3 +48,11 @@ describe("supraflo async jobs (#7504)", () => {
     );
   });
 });
+
+// #9162 residency move: provider seam lives in the SupraReg catalogue home.
+import { isStockScreenProvider } from "../../../../src/supra/suprareg/client/stockScreenProviders";
+describe("stock screen provider seam home (#9162)", () => {
+  it("refuses a non-screen provider by name", () => {
+    expect(isStockScreenProvider("not-a-provider")).toBe(false);
+  });
+});
