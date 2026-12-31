@@ -22,11 +22,11 @@ import {
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../../../observability/structuredLogger";
+} from "../../supraobs/core/structuredLogger";
 import {
   ConsoleObservabilitySink,
   type ObservabilitySink,
-} from "../../../observability/observabilityPorts";
+} from "../../supraobs/ports/observabilityPorts";
 
 function activityId(): string {
   return `sact_${

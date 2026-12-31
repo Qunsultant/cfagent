@@ -32,8 +32,8 @@ import type { Env } from "../../../types";
 import type { ResearchExecutor } from "../../suprares/core/researchExecutor";
 import type { ScheduledCallbackOutcome } from "../../supratik/core/scheduleCallbackTypes";
 import { agentDb } from "../../../config/agentDb";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
 import {
   runWithResearchRunId,

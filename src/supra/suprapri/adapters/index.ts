@@ -1,0 +1,2 @@
+/** SupraPri adapters surface. */
+export {};

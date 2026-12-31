@@ -85,7 +85,7 @@ export type SlackTextResult =
  * configured destination that fails is a failure, not a missing config.
  *
  * Issue #5083 (S4) — moved here from src/agents/resourceGoals.ts so
- * the one alerting port (src/observability/otelAlerting.ts) can reuse
+ * the one alerting port (src/supra/supraobs/core/otelAlerting.ts) can reuse
  * this single Slack text route without a circular import
  * (resourceGoals imports the port for the cap alert; the port imports
  * this). resourceGoals re-exports it, so its existing callers are

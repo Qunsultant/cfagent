@@ -36,8 +36,8 @@ import {
 } from "../../../config/startupGateConfig";
 import { SEEDING_JOB_ID } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
-import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../../supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../../supraobs/ports/createObservabilityPorts";
 import { createSupraSetSettingsStore, parseStartupGateEnabled } from "@supra/set";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
