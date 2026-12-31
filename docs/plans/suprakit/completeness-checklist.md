@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.10.0 |
+| Version | 1.13.0 |
 | Date | 2026-12-30 |
 | Status | v1.10.0 — generated/manual/hybrid classification rows 116–119 (Venus 2026-12-30); v1.9.0 — all-generated completeness rows 107–115 (Venus 2026-12-30); v1.8.0 — product/feature/capability ownership metadata (Venus correction 2026-12-29, OI-035); v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -144,13 +144,27 @@ document section. **Unmapped items: 0.**
 | 117 | Delineation for each and every aspect/sub-aspect of §2.7 | standard §2.8.4 defaults table, 8 domains, every sub-aspect classified |
 | 118 | Census counts, validator/conformance for classification | standard §2.8.5 census, §2.8.6 coded errors; §10.6 |
 | 119 | Migration custom → hybrid → generated, terminal manual | standard §2.8.7; open-items OI-037 |
+| 120 | Exact what moves to SupraKit vs stays per capability, no overlap (Venus 2026-12-30) | open-items OI-038 census + options; suprakit.md §5 boundary |
+| 121 | TCK/TSDoc technology libraries named word-for-word with leverage (Venus 2026-12-30) | solution §9 disposition table: TCK, TSDoc, Vitest, fast-check, Schemathesis, Playwright, dependency-cruiser, ast-grep, Knip, Stryker, TypeDoc, API Extractor, ESLint, Zod, drizzle-zod, openapi-typescript, hey-api, Kiota, OpenAPI Generator, Scalar, Mermaid, Changesets |
+
+| 122 | A2A completeness: agent cards generated projection (Venus 2026-12-30) | suprakit.md §2.3; solution §16.2, §6.1 A2A row; standard §2.9 |
+| 123 | Extraction census all 35 capabilities exact move/stay; mechanism only | solution §16.3 table 35/35; open-items OI-038 decided |
+| 124 | Responsibility before/after; Policy Gate verifies not generates; SupraOps gate/QA/proof | solution §16.4; suprakit.md §5 |
+| 125 | Folder structure definition/creator/generators/validator/projections/operator/tck/bindings; projection vs binding; operator/TCK contents, FOSS runners | solution §16.5 |
+| 126 | Import model build-time vs minimal runtime; internal versioned SDK | solution §16.6 |
+| 127 | Define enumeration; one defineCapability authoring, operations subsection, defineOperation internal migration | solution §16.7; standard §2.9 |
+| 128 | Definition format typed TS object, generated JSON Schema canonical; hybrid creator | solution §16.8; standard §2.9 |
+| 129 | Zod stack incl. Hono zod validator, drizzle-zod, zod-openapi, MCP SDK native Zod, no zod-mcp, kit generates MCP registration | solution §16.9; standard §2.9 |
+| 130 | Technologies Vitest/Playwright/TypeDoc/ESLint/Mermaid disposition | solution §9, §16.10 |
+| 131 | Decisions recorded decided with Venus date; OI-001/002/003/004/024/035/036/037/038 statuses | solution §16.1; open-items register |
+| 132 | Patterns/responsibilities spec-first SDK separation; fail-closed; sequence definition→validator→generator→reference; Stock Screener v2 reference; hey-api/CopilotKit spikes | solution §16.11–§16.12; plan §2.7 |
 
 ## 3. Verification
 
 1. Every row above names a section that exists in this package (heading grep).
 2. Census: 31 files, 136 statements, 0 unmapped (standard §9.5).
 3. Every document carries version table, changelog, decisions pointer to open-items register.
-4. Open items: 37 registered OI-001–OI-037; OI-006 decided 2026-12-29 (Venus), remaining items status open.
+4. Open items: 38 registered OI-001–OI-038; OI-006 decided 2026-12-29 and OI-001/002/003/004/024/035/036/037/038 decided/spike-approved 2026-12-30 22:51 EST (Venus); remaining items status open. Rows 122–132 mapped, unmapped 0.
 5. Success criteria suprakit.md §9 SC-1–SC-9 with census metrics §9.4; failure criteria §9.7.
 
 ## Decisions owed by Venus
@@ -161,6 +175,9 @@ Open items: see register `docs/plans/suprakit/open-items.md` (completeness check
 
 | Version | Date | Change |
 |---|---|---|
+| 1.13.0 | 2026-12-30 | Rows 122–132: A2A, extraction census, responsibility, folder structure, import model, define enumeration, definition format, Zod stack, technologies, decided statuses, spec-first separation (Venus 2026-12-30 22:51 EST); 132 mapped, unmapped 0. |
+| 1.12.0 | 2026-12-30 | Row 121: technology-name census mapped solution §9; Vitest/Playwright/ESLint/TypeDoc/Mermaid added; 121 mapped, unmapped 0. |
+| 1.11.0 | 2026-12-30 | Row 120: exact extraction boundary mapped OI-038; 120 mapped, unmapped 0. |
 | 1.10.0 | 2026-12-30 | Rows 116–119: generated/manual-custom/hybrid classification per aspect mapped standard §2.8 + OI-037; 119 mapped, unmapped 0. |
 | 1.9.0 | 2026-12-30 | Rows 107–115: all-generated one-definition completeness mapped standard §2.7 + OI-036; 115 mapped, unmapped 0. |
 | 1.8.0 | 2026-12-29 | Row 106: product/feature/capability ownership metadata correction mapped standard §2.6 + OI-035; 106 mapped, unmapped 0. |

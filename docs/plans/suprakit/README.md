@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.7.1 |
+| Version | 1.8.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -174,6 +174,8 @@ Plan §7 adds sequence measurement; solution §14 adds architecture proof
 obligations; supraway SW-8 governs. SupraGate name/owner/home: OI-031.
 
 
+Decided 2026-12-30 22:51 EST (Venus), solution §16: extraction mechanism only, hybrid creator, Stock Screener v2 reference, hey-api spike, CopilotKit spike, classification §2.8, ownership §2.6, internal versioned SDK, fail-closed security, sequence definition → validator → generator → reference; A2A agent cards generated projection. Completeness rows 122–132, unmapped 0.
+
 ## Decisions owed by Venus
 
 Open items OI-001–OI-034 in `docs/plans/suprakit/open-items.md` — the consolidated register
@@ -186,6 +188,7 @@ and closed only in the register plus owning document.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.8.0 | 2026-12-30 | Decided direction pointer (Venus 2026-12-30 22:51 EST, solution §16): extraction mechanism only, A2A projection, hybrid creator, Stock Screener v2 reference, spikes, fail-closed, sequence; completeness 132 mapped unmapped 0. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): package README version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 | 1.7.0 | 2026-12-29 | Venus direction: agentic SDLC best way — automatic verification default, manual approval only sensitive/human judgment, no cycle waste; AI SDLC standards census (NIST AI RMF/GenAI Profile, ISO/IEC 42001/23894/5338/12207/15288, IEEE 7000, OWASP LLM/Agentic, SLSA/OpenSSF, DORA; SAFe commercial rejected on cost, ISO/IEEE texts paid — cite/map only, no dependency); autonomous + adaptive SDLC architecture, autonomy levels A0-A4, adaptive feedback loops, verification gates, sensitive-approval list (solution §15); open items OI-032-OI-034; completeness rows 98-105. CISO proposal incorporated: CISO introduced owner-review check (ab) in #9007, CTO owns mechanism, CISO security invariants. |
 | 1.6.0 | 2026-12-29 | Venus decision OI-006 decided 2026-12-29: ship SupraKit documents to GitHub now; code slices after pr-closure correction. Document homes/status updated to shipped; open-items register records OI-006 decided (remaining items open); completeness row 97 added. |
