@@ -14,7 +14,9 @@
     },
     {
       "path": "tests/supra/supraexp/component/catalog-screener-single-home.generated.contract.small.i2.test.ts",
-      "sources": ["archive/tests/catalog_screener_single_home_4773.test.deprecated.ts"]
+      "sources": [
+        "archive/tests/catalog_screener_single_home_4773.test.deprecated.ts"
+      ]
     },
     {
       "path": "tests/supra/supraexp/component/paid-screen-submit.generated.contract.small.i2.test.ts",
@@ -43,6 +45,10 @@
         "archive/tests/segmented_navigation.test.deprecated.ts"
       ],
       "transform": "navSurfaces"
+    },
+    {
+      "path": "tests/supra/suprares/component/screener-collation-e2e.generated.contract.small.i2.test.ts",
+      "sources": ["archive/tests/stockscr_e2e_contract_7131.test.deprecated.ts"]
     }
   ]
 }
