@@ -70,7 +70,7 @@
     },
     "approvals": {
       "state": "shell",
-      "file": "src/client/ApprovalsPanel.tsx",
+      "file": "archive/src/client/ApprovalsPanel.deprecated.tsx",
       "reason": "Renders PageShell; migrates to PageTemplate in S-U5.",
       "wave": "S-U5"
     },
@@ -308,7 +308,7 @@
     },
     "security-hub": {
       "state": "template",
-      "file": "src/supra/supraexp/hubs/exphub/security/SecurityHubHome.tsx",
+      "file": "src/client/SecurityHubHome.tsx",
       "reason": "Renders PageTemplate; migrated in #6164."
     },
     "observability": {
