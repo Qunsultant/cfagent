@@ -80,7 +80,10 @@ jobs:
               print('context baseline add candidates',add)
               if add:
                   ins=''.join(f'  "{n}",\n' for n in add)
-                  t2=re.sub(r'(BASELINE[^=\[]*=\s*(?:new Set\()?\[)',r'\1\n'+ins,t,count=1)
+                  t2=re.sub(r'([^
+]*BASELINE[^
+]*
+)',r'\1\n'+ins,t,count=1)
                   print('context baseline inserted',t2!=t); t=t2
               return t
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
@@ -128,7 +131,7 @@ jobs:
           (root/'config/pin-registry.json').write_text(json.dumps(prune(reg),indent=2)+'\n')
           PY
           npm ci --no-audit --no-fund
-          npx prettier --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts || true
+          npx prettier --config config/prettierrc.json --write config/pin-registry.json scripts/generate/generate-supraone-proof.mjs src/supra/supraops/generation/suiteTemplates.ts src/supra/supraops/generation/supraOneProof.ts || true
           echo '=== census regen ==='; node scripts/ci/archive-census.mjs --write-baseline; node scripts/ci/archive-census.mjs
           echo '=== proof regen ==='; node scripts/generate/generate-supraone-proof.mjs; head -5 tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts; cat src/generated/supraone-proof.generated.json
           echo '=== docs index ==='; npm run docs:index || true
@@ -161,13 +164,13 @@ jobs:
           if [ $TRC -ne 0 ]; then
             git worktree add -f /tmp/main-wt origin/main >/dev/null 2>&1; ln -sfn "$PWD/node_modules" /tmp/main-wt/node_modules
             (cd /tmp/main-wt && npx vitest run tests/mesh_golden_tasks_s18_2439.test.ts tests/vocabulary_singularity_8016.test.ts tests/supra/supraops/component/qa-investigate.generated.contract.small.i2.test.ts > /tmp/targeted-main.txt 2>&1); echo "MAIN_TARGETED_RC $?"; tail -40 /tmp/targeted-main.txt
-            grep -E 'FAIL|×' /tmp/targeted-pr.txt | sed -E 's/[0-9]+ms$//' | sort -u > /tmp/ta.txt; grep -E 'FAIL|×' /tmp/targeted-main.txt | sed -E 's/[0-9]+ms$//' | sort -u > /tmp/tb.txt
+            grep -E 'FAIL|×' /tmp/targeted-pr.txt | sed -E 's/[0-9]+ms[[:space:]]*$//' | sort -u > /tmp/ta.txt; grep -E 'FAIL|×' /tmp/targeted-main.txt | sed -E 's/[0-9]+ms[[:space:]]*$//' | sort -u > /tmp/tb.txt
             echo 'PR targeted failures:'; cat /tmp/ta.txt; echo 'MAIN targeted failures:'; cat /tmp/tb.txt
             NEW=$(comm -23 /tmp/ta.txt /tmp/tb.txt); if [ -z "$NEW" ]; then echo TARGETED_PREEXISTING_ON_MAIN; else echo "TARGETED_NEW: $NEW"; FAIL=1; fi
           fi
           run npm run qa:format
           if grep -q '"qa:policy"' package.json; then run npm run qa:policy; fi
-          run npm run preflight -- --base origin/main
+          run env GH_TOKEN=${{ github.token }} npm run preflight -- --base origin/main --pr 8948
           echo "FAIL_FLAG=$FAIL"
           if [ $FAIL -ne 0 ]; then echo 'VERIFICATION FAILED - not pushing'; exit 1; fi
           git push origin HEAD:cbo/8719-supraone-proof-v15 || exit 1
