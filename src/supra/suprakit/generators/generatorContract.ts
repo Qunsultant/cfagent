@@ -9,10 +9,38 @@
  * (architecture gate `no-circular`). Definitions are injected
  * through `GenerationContext`; no capability logic lives here.
  */
-import type { DutyRoster, ReviewOwnerEntry } from "./reviewOwners";
+import type { CapabilityDefinition } from "../definition/capabilityDefinition";
 import type { GenerationOptions, OperationDefinition } from "./operationContractGenerator";
 
-export type { DutyRoster, ReviewOwnerEntry };
+/**
+ * Review-owner definition shape (#9007), injected through the
+ * context. The registry data stays in SupraOps
+ * (generation/reviewOwners.ts, solution section 16.3); the
+ * contract type is kit-owned so generators never import a
+ * capability home.
+ */
+export interface ReviewOwnerEntry {
+  /** Review domain, e.g. "security". Unique across the registry. */
+  readonly domain: string;
+  /** Owning executive lane, e.g. "CISO-bhdm". */
+  readonly lane: string;
+  /** Registered GitHub handle without "@", or null if unregistered. */
+  readonly account: string | null;
+  /** True when the account is shared by more than one lane. */
+  readonly sharedAccount: boolean;
+  /** Capability slugs; paths are generated from these. */
+  readonly capabilities: readonly string[];
+  /** Extra owned path patterns outside capability homes. */
+  readonly extraPaths: readonly string[];
+  /** Must-have manual-approval surface; empty = automatic proof. */
+  readonly sensitivePaths: readonly string[];
+}
+
+/** Duty-roster definition shape (#9080), injected with review owners. */
+export interface DutyRoster {
+  readonly anchorDate: string;
+  readonly sequence: readonly string[];
+}
 
 export type ComponentContractStep =
   | { kind: "fetchReturns"; value: "empty" | "fixture" | "revokedFixture" | "grants" }
@@ -62,6 +90,8 @@ export interface GeneratedArtifact {
 
 export interface GenerationContext {
   definitions: readonly OperationDefinition[];
+  /** Capability definitions (#9170), injected for catalogue projection. */
+  capabilityDefinitions?: readonly CapabilityDefinition[];
   /** Component-contract definitions (#9007), injected by consumers. */
   componentContracts?: readonly ComponentContractDefinition[];
   /** Review-owner registry definition (#9007), injected by consumers. */

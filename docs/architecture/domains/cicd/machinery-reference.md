@@ -460,7 +460,7 @@ pipeline, CISO SupraIVV verdict; see `docs/supra/supraivv.md`.
 
 Generated operation-contract tests (#8612): since #8645
 `npm run gen:check` is the CI drift gate for the one generation
-component (`src/supra/supraops/generation/`, pipeline #8163) —
+component (`src/supra/suprakit/generators/`, pipeline #8163, extracted #9170) —
 `gen:all` and `gen:check` name exactly the same generators
 (operations/REST+MCP parity, client, OpenAPI, REST + deep-link
 
@@ -671,7 +671,7 @@ Naming: one normative home `docs/architecture/standards/naming-standard.md` (Equ
 
 SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archived while the SupraOps QA workflow step and the `config/full-verification.json` gen-check step still called it, breaking CI on main. It is restored live as the one named gen:check gate, deriving the generator set from package.json `gen:all` at run time (no hand-copied list, no parallel producer); drift fails closed with per-generator GEN_CHECK_PASS/FAIL lines.
 
-- Generator machinery: `scripts/generate/operations/generate-operations.mjs` scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
+- Generator machinery: `src/supra/suprakit/generators/operations/generate-operations.mjs` (extracted #9170) scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
 
 SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 

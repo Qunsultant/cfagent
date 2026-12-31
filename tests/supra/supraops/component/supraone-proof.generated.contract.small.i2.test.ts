@@ -16,7 +16,7 @@ import {
   deriveSupraOneProof,
   supraOneProofRatchetFailures,
   type SupraOneCensus,
-} from "../../../../src/supra/supraops/generation";
+} from "../../../../src/supra/supraops/generation/supraOneProof";
 
 const cleanCensus: SupraOneCensus = {
   entries: 1,

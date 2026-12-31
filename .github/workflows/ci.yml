@@ -337,7 +337,7 @@ jobs:
         run: node scripts/ci/validate-quarantine.mjs
 
       - name: 🏗️ Verify Frontend Production Bundle Build
-        run: node scripts/ci/archive-census.mjs && node scripts/generate/generate-supraone-proof.mjs --check && npm run build
+        run: npm run build
 
       - name: 🛡️ Verify Cloudflare Worker Configuration
         # #3924: a version print validates nothing. A dry-run builds the Worker
