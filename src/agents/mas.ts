@@ -28,8 +28,8 @@ import { attachCorpusProvenance, isKnowledgeServingEnabled } from "../services/k
 // mas_transactions / mas_memory statements that used to live
 // in this file (audit V-2/V-3 bypass writers) are retired.
 import { createOrmPorts } from "../data/createOrmPorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

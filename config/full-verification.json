@@ -179,7 +179,7 @@
       {
         "id": "structured-logger-sink-console",
         "rules": ["unstructured-log"],
-        "paths": ["src/observability/**"],
+        "paths": ["src/supra/supraobs/**"],
         "reason": "The one structured-logger/observability sink may call console.* as its output; callers log structured through it, never raw console.",
         "expires": "2027-12-31"
       },

@@ -10,7 +10,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { Env } from "../../types";
 import { httpInstrumentationMiddleware } from "@hono/otel";
-import { createOtelTracing } from "../../observability/otelTracesProvider";
+import { createOtelTracing } from "../../supra/supraobs/core/otelTracesProvider";
 import type { Tracer } from "@opentelemetry/api";
 
 /**

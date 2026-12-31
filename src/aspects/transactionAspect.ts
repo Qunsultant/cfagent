@@ -77,8 +77,8 @@ import {
   DataFoundationCode,
   DataFoundationError,
 } from "./errorCodes";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { ensureD1ForeignKeys, type ForeignKeysEnv } from "../data/d1ForeignKeys";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

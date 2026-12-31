@@ -235,8 +235,8 @@ import {
   type CapabilityId,
 } from "./capabilityManifest";
 import { agentNameToKebabCase } from "./agentEmailRouting";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 import { fetchWebPage, WebFetchError } from "../services/webFetch";
 import { executeWebSearch, WebSearchError, type WebSearchEnv } from "../services/webSearch";
 

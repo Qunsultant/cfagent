@@ -43,11 +43,11 @@
 import { generateText, stepCountIs } from "ai";
 import { getSharedOutboundLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { TurnStepTimeoutUnconfiguredError } from "../config/turnStepTimeout";
-import { ConsoleObservabilitySink } from "../observability/observabilityPorts";
+import { ConsoleObservabilitySink } from "../supra/supraobs/ports/observabilityPorts";
 import {
   createStructuredLogger,
   type StructuredLogger,
-} from "../observability/structuredLogger";
+} from "../supra/supraobs/core/structuredLogger";
 import type {
   ActorSessionPort,
   ActorTurnHooks,

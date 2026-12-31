@@ -20,8 +20,8 @@ import type {
   FeedDatasetStoreInput,
 } from "@supra/tap";
 import type { AnalyticsLakePort, LakeEvent } from "../data/analyticsLakePorts";
-import { createStructuredLogger } from "../observability/structuredLogger";
-import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import { createStructuredLogger } from "../supra/supraobs/core/structuredLogger";
+import { createObservabilitySink } from "../supra/supraobs/ports/createObservabilityPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "aspects/analyticsLakeAspect",
