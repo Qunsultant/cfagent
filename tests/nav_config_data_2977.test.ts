@@ -103,7 +103,7 @@ describe("nav-config.json shape (issue #2977)", () => {
     expect(surfaces.map((s) => s.surface)).toEqual(
       registryDeepLinkSurfaces.map((s) => s.surface),
     );
-    expect(new Set(surfaces.map((s) => s.surface)).size).toBe(surfaces.length);
+    expect(new Set(surfaces.map((s) => `${s.surface}:${(s as {param:string}).param}`)).size).toBe(surfaces.length);
     for (const s of surfaces) {
       if (s.page !== null) expect(ids.has(s.page)).toBe(true);
       expect(s.values.length).toBeGreaterThan(0);

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nav-config.schema.json",
+  "title": "SupraExp navigation config",
+  "type": "object",
+  "required": [
+    "$schema",
+    "routes",
+    "sections",
+    "subMenus",
+    "deepLinks",
+    "deepLinkSurfaces",
+    "hostedIds",
+    "platformAdminSections",
+    "personaDefaults",
+    "presetKeys",
+    "productMenuMapping",
+    "syntheticNavItems"
+  ],
+  "properties": {
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "url",
+          "audience",
+          "hub",
+          "product",
+          "feature",
+          "capability"
+        ]
+      }
+    },
+    "syntheticNavItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "category",
+          "hub",
+          "product",
+          "feature",
+          "capability"
+        ]
+      }
+    },
+    "deepLinkSurfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["surface", "page", "param", "values"],
+        "properties": {
+          "page": { "type": "string", "minLength": 1 },
+          "values": { "type": "array", "minItems": 1 }
+        }
+      }
+    }
+  }
+}

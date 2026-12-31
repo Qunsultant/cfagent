@@ -951,3 +951,7 @@ Ctrl+K are owned by the one surface definition documented in
 `docs/architecture/solution/supraexp-solution.md` (Surface definition).
 SupraExp surfaces register into that definition; no capability-local
 navigation registry beside it.
+
+## Navigation config completeness (owner 2026-12-30)
+
+`src/supra/supraexp/config/nav-config.json` is machine-readable and complete: one Zod schema (`navConfigSchema.ts`, JSON Schema beside it via `$schema`) validates fail-closed at load. Every route and synthetic item carries hub, product, feature, and capability; sub-menus and deep-link surfaces inherit from their parent route. Every sub-menu `view` value has a `deepLinkSurfaces` entry, every surface page is a real route, and the generated deep-link/Ctrl+K catalogs derive from this one config — no hand counts, no orphan-only completeness.
