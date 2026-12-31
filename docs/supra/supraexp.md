@@ -967,3 +967,23 @@ Ctrl+K are owned by the one surface definition documented in
 `docs/architecture/solution/supraexp-solution.md` (Surface definition).
 SupraExp surfaces register into that definition; no capability-local
 navigation registry beside it.
+
+## Navigation config completeness (owner 2026-12-30)
+
+`src/supra/supraexp/config/nav-config.json` is machine-readable and complete: one Zod schema (`navConfigSchema.ts`, JSON Schema beside it via `$schema`) validates fail-closed at load. Every route and synthetic item carries hub, product, feature, and capability; sub-menus and deep-link surfaces inherit from their parent route. Every sub-menu `view` value has a `deepLinkSurfaces` entry, every surface page is a real route, and the generated deep-link/Ctrl+K catalogs derive from this one config — no hand counts, no orphan-only completeness.
+
+Holistic field coverage (audit 2026-12-30): the schema is strict — every
+top-level key (`$schema`, `routes`, `sections`, `subMenus`, `deepLinks`,
+`deepLinkSurfaces`, `hostedIds`, `platformAdminSections`,
+`personaDefaults`, `presetKeys`, `productMenuMapping`,
+`syntheticNavItems`) and every field of every entry is declared and
+validated; unknown keys fail closed. Cross-reference mapping is proven
+at load: route category → exactly one section, navGroup → route,
+sub-menu group → route/synthetic host, sub-menu view → surface value,
+surface page → route, platform-admin item → surface value,
+personaDefault → presetKey, synthetic placement/subItemsFrom → existing
+section/group, productMenuMapping navId → known nav node (empty by
+design: operator product data). Actions are derived, never stored:
+`navActions()` yields one identity-carrying action per route, sub-menu
+item, surface (tab/sub-tab) value and orphan deep link. The JSON Schema
+is generated from the Zod schema (`z.toJSONSchema`), not hand-written.

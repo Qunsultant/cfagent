@@ -8,6 +8,6 @@ Paths are externalized in `config/ci/quality-gates.json`
 (`ci.playwright.screenshot.proofDir` / `captureDir`) and
 `config/playwright.config.ts` (`outputDir`). Specs live in
 `tests/supra/supraivv/playwright/`; reviewed screenshot baselines
-(fixtures) live in `tests/supra/supraivv/fixtures/playwright/`.
+(fixtures) live in `tests/supra/supraivv/playwright/fixtures/`.
 Structure defined in
 `docs/architecture/solution/suprahub-solution.md` section 8.2.

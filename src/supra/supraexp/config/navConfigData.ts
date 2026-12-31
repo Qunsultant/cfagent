@@ -11,4 +11,7 @@
  * gates startup budget). One definition: config/nav-config.json,
  * re-exported by the barrel for existing consumers.
  */
-export { default as navConfigData } from "./nav-config.json";
+import rawNavConfig from "./nav-config.json";
+import { navConfigSchema } from "./navConfigSchema";
+
+export const navConfigData = navConfigSchema.parse(rawNavConfig);

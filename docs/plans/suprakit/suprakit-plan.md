@@ -11,7 +11,7 @@ issue: "#8883"
 
 | Field | Value |
 |---|---|
-| Version | 1.7.1 |
+| Version | 1.8.0 |
 | Date | 2026-12-29 |
 | Status | v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
 | Owner | CTO-mbshr |
@@ -118,6 +118,25 @@ error, audit — CI-proven before agentic-first is claimed.
 | CLI | Generated validate/generate/census/conformance/proof | Command system, hand registry, second dispatch | Internal SDK + P1–P10 proof |
 | Admin | Generated operator sections in existing UI | Separate console, hand panel, back door | Operator contracts + live proof |
 | External SDK | Generated package from same contracts | Hand-written second SDK | Proven external consumer; Changesets/publint/arethetypeswrong gates; free/open-source generator only; commercial rejected on cost (solution §9.5) |
+
+### 2.7 Decided sequence and first code slices (Venus 2026-12-30 22:51 EST)
+
+Sequence is decided: **definition → validator → generator →
+reference**. First code slices, in order, each issue+PR with
+equivalence/planted proof: (1) definition contract —
+`src/supra/suprakit/definition/` with `defineCapability`, ownership
+§2.6, classification §2.8, typed-TS authoring + generated JSON Schema;
+(2) validator — extracted `validate-definitions` move-as-is, coded
+fail-closed verdicts, planted-invalid tests; (3) generator extraction
+— `scripts/generate/**` 18 + SupraOps generation 7 + `defineOperation`
+move-as-is into `generators/`/`projections/{api,mcp,a2a,catalogue,client}`,
+equivalence (empty regenerated diff) + planted-drift proof, old paths
+archive at zero callers; (4) reference — Stock Screener v2 end to end
+on the kit, deterministic, live proof owed until exercised. Spikes
+inside their slices, adoption on evidence only: hey-api typed client,
+CopilotKit agentic UI (OSS self-hosted). Internal versioned SDK;
+no public SDK in this phase. Extraction census and folder structure:
+solution §16.3/§16.5.
 
 ## 3. Owners and collaborators
 
@@ -226,6 +245,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (plan document).
 
 | Version | Date | Change |
 |---|---|---|
+| 1.8.0 | 2026-12-30 | Decided sequence definition→validator→generator→reference and first code slices (§2.7, Venus 2026-12-30 22:51 EST): Stock Screener v2 reference, extraction move-as-is with equivalence proof, hey-api/CopilotKit spikes. |
 | 1.7.1 | 2026-12-29 | Duplicate-stamp correction (PR #9088, Policy Gate check (o)): plan document version bumped; shared evolution/open-items/changelog text kept in at most two homes, pointers elsewhere. |
 
 Full package changelog history: see `docs/plans/suprakit/README.md` (plan document pointer).
