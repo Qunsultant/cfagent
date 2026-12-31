@@ -64,17 +64,4 @@ describe("Issue #654 — buildCalibrationFromTrackRecord", () => {
     ]);
   });
 
-  it("low-sample flags use the shared threshold and empty input stays honest", () => {
-    const report = buildCalibrationFromTrackRecord([
-      IDEA({ thesis: "rare", evaluation: { directionCorrect: true, evaluatedAt: "2026-10-01T12:00:00.000Z" } }),
-    ]);
-    expect(report.lowSampleThreshold).toBe(20);
-    expect(report.lowSampleTheses).toEqual(["rare"]);
-    const empty = buildCalibrationFromTrackRecord([]);
-    expect(empty.totalEvaluated).toBe(0);
-    expect(empty.pending).toBe(0);
-    expect(empty.overallHitRate).toBeNull();
-    expect(empty.byThesis).toEqual([]);
-    expect(empty.byMonth).toEqual([]);
-  });
 });

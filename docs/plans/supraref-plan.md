@@ -25,3 +25,5 @@ No invented targets; traceable provenance; generated document index.
 | Date | Version | Change |
 | --- | --- | --- |
 | 2026-12-31 | 1.0 | Initial solution. |
+
+Plan: land definition, solution and SupraWay; then recorded targets only when governing source records them.

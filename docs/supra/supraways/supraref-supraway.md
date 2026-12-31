@@ -25,3 +25,5 @@ No invented targets; traceable provenance; generated document index.
 | Date | Version | Change |
 | --- | --- | --- |
 | 2026-12-31 | 1.0 | Initial solution. |
+
+SupraWay pattern: one reference, many citations; record home separate from actor; unknown explicit.
