@@ -5,7 +5,6 @@ import { useWorkerChat } from "./workerChatClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { extractText } from "./types";
 import { useUrlSyncedTabs } from "@supra/exp";
-
 import { CapabilityNavBar, type CapabilityTabItem } from "../components/CapabilityNavBar";
 import { TabHoverItem } from "../TabHoverItem";
 import type { AdItem, User } from "./types";

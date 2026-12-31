@@ -44,13 +44,14 @@ describe("nav surfaces catalogue", () => {
         param: string;
         values: string[];
       }>
-    ).filter(
-      (x) => x.surface === "stock-screener-v2" && x.param === "section",
-    ) as Array<{ surface: string; param: string; values: string[] }>) {
+    ).filter((x) => x.surface === "stock-screener-v2" && x.param === "section") as Array<{
+      surface: string;
+      param: string;
+      values: string[];
+    }>) {
       for (const v of s.values) {
         const hit = NAV_SURFACES.some(
-          (e) =>
-            e.tab === s.surface && (e.view === v || e.params?.[s.param] === v),
+          (e) => e.tab === s.surface && (e.view === v || e.params?.[s.param] === v),
         );
         expect(hit, `${s.surface}:${s.param}=${v}`).toBe(true);
         expect(ids.size).toBeGreaterThan(0);
@@ -93,7 +94,9 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
 
   it("generation is deterministic", () => {
     expect(generateCtrlKIndexSource(ctrlkNavConfig)).toBe(generateCtrlKIndexSource(ctrlkNavConfig));
-    expect(generateNavSurfacesSource(ctrlkNavConfig)).toBe(generateNavSurfacesSource(ctrlkNavConfig));
+    expect(generateNavSurfacesSource(ctrlkNavConfig)).toBe(
+      generateNavSurfacesSource(ctrlkNavConfig),
+    );
   });
 
   it("planted registry change changes output (stale is detectable)", () => {
@@ -246,7 +249,9 @@ const routeById = new Map<string, any>(routes.map((r: any) => [r.id, r]));
 const subItems: Array<{ parent: string; item: any }> = Object.entries(navConfig2.subMenus).flatMap(
   ([parent, items]: [string, any]) => (items as any[]).map((item) => ({ parent, item })),
 );
-const sectionItems: any[] = (navConfig2.platformAdminSections as any[]).flatMap((s: any) => s.items);
+const sectionItems: any[] = (navConfig2.platformAdminSections as any[]).flatMap(
+  (s: any) => s.items,
+);
 
 describe("registry: every entry carries an explicit url (#7320)", () => {
   it("every route's url is exactly ?tab=<its own id>", () => {
@@ -475,7 +480,6 @@ import {
   getSegmentNavigationTarget,
   getSegmentTabStop,
 } from "../../../../src/client/components/ui/segmentedNavigation";
-
 
 const options = [{ id: "a" }, { id: "b", disabled: true }, { id: "c" }];
 
