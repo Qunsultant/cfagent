@@ -232,7 +232,7 @@ No documents in this folder; see subfolders above.
 
 Every folder under `docs/` has its own generated `index.md` listing its documents exactly once; this master section links every folder index, so every document is reachable from here.
 
-Folders: 126. Documents listed in folder indexes: 854.
+Folders: 126. Documents listed in folder indexes: 857.
 
 | Folder | Documents | Index |
 |---|---:|---|
@@ -240,7 +240,7 @@ Folders: 126. Documents listed in folder indexes: 854.
 | docs/agentic-org/ | 14 | [agentic-org/index.md](agentic-org/index.md) |
 | docs/agents/ | 18 | [agents/index.md](agents/index.md) |
 | docs/agents/fleet-memory/ | 5 | [agents/fleet-memory/index.md](agents/fleet-memory/index.md) |
-| docs/architecture/ | 1 | [architecture/index.md](architecture/index.md) |
+| docs/architecture/ | 2 | [architecture/index.md](architecture/index.md) |
 | docs/architecture/adr/ | 1 | [architecture/adr/index.md](architecture/adr/index.md) |
 | docs/architecture/adr/UX/ | 3 | [architecture/adr/UX/index.md](architecture/adr/UX/index.md) |
 | docs/architecture/adr/agentic/ | 5 | [architecture/adr/agentic/index.md](architecture/adr/agentic/index.md) |
@@ -311,7 +311,7 @@ Folders: 126. Documents listed in folder indexes: 854.
 | docs/architecture/principles/ | 1 | [architecture/principles/index.md](architecture/principles/index.md) |
 | docs/architecture/reference/ | 4 | [architecture/reference/index.md](architecture/reference/index.md) |
 | docs/architecture/solution/ | 43 | [architecture/solution/index.md](architecture/solution/index.md) |
-| docs/architecture/standards/ | 26 | [architecture/standards/index.md](architecture/standards/index.md) |
+| docs/architecture/standards/ | 27 | [architecture/standards/index.md](architecture/standards/index.md) |
 | docs/architecture/standards/assessment/ | 2 | [architecture/standards/assessment/index.md](architecture/standards/assessment/index.md) |
 | docs/architecture/survey/ | 2 | [architecture/survey/index.md](architecture/survey/index.md) |
 | docs/architecture/survey/UX/ | 7 | [architecture/survey/UX/index.md](architecture/survey/UX/index.md) |
@@ -358,7 +358,7 @@ Folders: 126. Documents listed in folder indexes: 854.
 | docs/specs/FEAT-105-research-card-report/ | 2 | [specs/FEAT-105-research-card-report/index.md](specs/FEAT-105-research-card-report/index.md) |
 | docs/specs/FEAT-106-think-wrapper-fallback/ | 2 | [specs/FEAT-106-think-wrapper-fallback/index.md](specs/FEAT-106-think-wrapper-fallback/index.md) |
 | docs/specs/FEAT-107-outcome-evaluation/ | 2 | [specs/FEAT-107-outcome-evaluation/index.md](specs/FEAT-107-outcome-evaluation/index.md) |
-| docs/supra/ | 42 | [supra/index.md](supra/index.md) |
+| docs/supra/ | 43 | [supra/index.md](supra/index.md) |
 | docs/supra/hubs/ | 12 | [supra/hubs/index.md](supra/hubs/index.md) |
 | docs/supra/supraops/ | 11 | [supra/supraops/index.md](supra/supraops/index.md) |
 | docs/supra/supraways/ | 35 | [supra/supraways/index.md](supra/supraways/index.md) |
