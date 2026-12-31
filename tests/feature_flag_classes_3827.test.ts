@@ -35,7 +35,7 @@ import {
   isKnownFeatureFlag,
   OPTIONS_PRODUCT_FLAG_PARENTS,
   SURFACE_FLAG_PARENTS,
-} from "../src/features/featureFlagPorts";
+} from "@supra/set";
 
 /** Every known flag ON — the global map a fully-enabled tenant sees. */
 function allOn(): Record<string, boolean> {

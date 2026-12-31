@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { createFeatureFlagPort } from "../src/features/createFeatureFlagPort";
+import { createFeatureFlagPort } from "@supra/set";
 import {
   EnvFeatureFlagAdapter,
   isProductionFlagRuntime,
-} from "../src/features/envFeatureFlagAdapter";
-import { CfFlagshipAdapter } from "../src/features/cfFlagshipAdapter";
-import { readConfiguredFeatureDefault } from "../src/features/featureDefaults";
-import { DEFAULT_MONETIZATION_FLAG_VALUE } from "../src/features/featureFlagPorts";
+} from "@supra/set";
+import { CfFlagshipAdapter } from "@supra/set";
+import { readConfiguredFeatureDefault } from "@supra/set";
+import { DEFAULT_MONETIZATION_FLAG_VALUE } from "@supra/set";
 
 describe("Flagship is the flag system of record (#4613)", () => {
   it("blocks EnvFeatureFlagAdapter from serving flags in production runtimes", async () => {

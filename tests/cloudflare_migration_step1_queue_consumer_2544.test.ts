@@ -33,18 +33,17 @@ import type { Env } from "../src/types";
 import {
   consumeCfBatch,
   type ProviderQueueBatch,
-} from "../src/messaging/cfQueueMessagingAdapter";
-import { createMessagingPorts } from "../src/messaging/createMessagingPorts";
+} from "@supra/que";
+import { createMessagingPorts } from "@supra/que";
 import {
   SCREENER_EVENTS_CONSUMER_CONFIG,
   SCREENER_EVENTS_DELIVERY_CONSUMER_CONFIG,
   createScreenerEventsWorkHandler,
-  extractScreenerEventsWork,
-} from "../src/messaging/screenerEventsConsumer";
+  extractScreenerEventsWork } from "@supra/que/consumers";
 import type {
   MessageEnvelope,
   QueueConsumerConfig,
-} from "../src/messaging/messagingPorts";
+} from "@supra/que";
 
 // Same string-aware stripper as tests/kv_bindings_removed.test.ts:
 // wrangler.jsonc comments must not eat `//` inside string values.

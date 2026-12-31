@@ -57,9 +57,8 @@ import {
 import {
   createJobPipelineEventsHandler,
   extractJobPipelineCompletion,
-  JOB_PIPELINE_EVENTS_CONSUMER_CONFIG,
-} from "../src/messaging/jobPipelineEventsConsumer";
-import type { MessageEnvelope } from "../src/messaging/messagingPorts";
+  JOB_PIPELINE_EVENTS_CONSUMER_CONFIG } from "@supra/que/consumers";
+import type { MessageEnvelope } from "@supra/que";
 import {
   stageMessage,
   stageIdempotencyKey,

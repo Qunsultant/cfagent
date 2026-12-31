@@ -43,7 +43,7 @@ import {
   createD1DeliveryDatasetDb,
 } from "../src/supra/suprapub/adapters/d1DeliveryDatasetAdapter";
 import { JobPipelineControl } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
+import { InMemoryMessagingAdapter } from "@supra/que";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "@supra/doc";

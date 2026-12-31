@@ -8,7 +8,7 @@
  *  - Boolean resolution behaves deterministically across all adapters
  *  - getAllFlags returns the complete dictionary of all registered features
  *  - Composition root createFeatureFlagPort wires the appropriate adapter
- *  - Port definition module (src/features/featureFlagPorts.ts) contains zero cloud-specific types.
+ *  - Port definition module (src/supra/supraset/ports/featureFlagPorts.ts) contains zero cloud-specific types.
  */
 
 import { readFileSync } from "node:fs";
@@ -19,17 +19,17 @@ import {
   type FeatureFlag,
   type FeatureFlagPort,
   isKnownFeatureFlag,
-} from "../src/features/featureFlagPorts";
-import { InMemoryFeatureFlagAdapter } from "../src/features/inMemoryFeatureFlagAdapter";
-import { EnvFeatureFlagAdapter } from "../src/features/envFeatureFlagAdapter";
-import { CfFlagshipAdapter, type FlagshipBindingLike } from "../src/features/cfFlagshipAdapter";
-import { createFeatureFlagPort } from "../src/features/createFeatureFlagPort";
+} from "@supra/set";
+import { InMemoryFeatureFlagAdapter } from "@supra/set";
+import { EnvFeatureFlagAdapter } from "@supra/set";
+import { CfFlagshipAdapter, type FlagshipBindingLike } from "@supra/set";
+import { createFeatureFlagPort } from "@supra/set";
 
 describe("FeatureFlagPort Conformance Suite (Issue #1815)", () => {
   describe("Port Contract Purity", () => {
-    it("src/features/featureFlagPorts.ts does not leak any cloud or provider types", () => {
+    it("src/supra/supraset/ports/featureFlagPorts.ts does not leak any cloud or provider types", () => {
       const src = readFileSync(
-        resolve(__dirname, "../src/features/featureFlagPorts.ts"),
+        resolve(__dirname, "../src/supra/supraset/ports/featureFlagPorts.ts"),
         "utf8"
       );
       expect(src).not.toContain("cloudflare");

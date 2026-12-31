@@ -8,10 +8,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
-import { persistDeadLetterLanding } from "../src/messaging/deadLetterPersist";
-import { createDeadLetterRecord } from "../src/messaging/deadLetter";
-import { createScreenerEventsWorkHandler } from "../src/messaging/screenerEventsConsumer";
-import { CfQueueMessagingAdapter, consumeCfBatch, dispatchSubscriberBatch } from "../src/messaging/cfQueueMessagingAdapter";
+import { persistDeadLetterLanding } from "@supra/que";
+import { createDeadLetterRecord } from "@supra/que";
+import { createScreenerEventsWorkHandler  } from "@supra/que/consumers";
+import { CfQueueMessagingAdapter, consumeCfBatch, dispatchSubscriberBatch } from "@supra/que";
 
 const ENVELOPE = {
   specversion: "1.0",

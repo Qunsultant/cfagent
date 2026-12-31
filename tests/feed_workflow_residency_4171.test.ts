@@ -29,8 +29,8 @@ import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
 } from "../src/supra/supraflo/core/jobPipelineEngine";
-import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
-import type { MessagingPorts } from "../src/messaging/messagingPorts";
+import { InMemoryMessagingAdapter } from "@supra/que";
+import type { MessagingPorts } from "@supra/que";
 import {
   buildFeedJobRegistry,
   buildFeedStatus,
