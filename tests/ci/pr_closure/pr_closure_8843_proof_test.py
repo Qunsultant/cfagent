@@ -562,6 +562,95 @@ class GeneratedPredicateTest(unittest.TestCase):
         result = verify_successor_proof(bundle)
         self.assertTrue(result["safe_to_close"], result["message"])
 
+    # #8964 replay B (proof side): a config-declared predecessor of
+    # the mapped generator is accepted; any other generator, and a
+    # file input claimed untouched with no absorbed blob (removed),
+    # fail closed.
+    GEN_TEST = ("tests/supra/supraops/component/"
+                "ci-integration.generated.contract.small.i2.test.ts")
+    CURRENT_GEN = ("src/supra/suprakit/generators/operations/"
+                   "generate-operations.mjs")
+    PRED_GEN = "scripts/generate/operations/generate-operations.mjs"
+
+    def gen_test_bundle(self, generator, inputs):
+        bundle = base_bundle()
+        bundle["old_files"] = [self.GEN_TEST]
+        bundle["successor_files"] = [self.GEN_TEST]
+        bundle["absorption"] = [{
+            "path": self.GEN_TEST, "kind": "generated-source-proof",
+            "generator": generator, "inputs": inputs,
+            "evidence": "generator proven; 1 old-delta hunk generated",
+            "successor_pr": 8248,
+        }]
+        return bundle
+
+    def test_predecessor_generator_proof_passes(self):
+        bundle = self.gen_test_bundle(self.PRED_GEN, [{
+            "path": self.PRED_GEN, "old_blob": "genblob",
+            "absorbed_blob": "genblob", "via": "absorbed",
+        }])
+        result = verify_successor_proof(bundle)
+        self.assertTrue(result["safe_to_close"], result["message"])
+
+    def test_current_generator_proof_passes(self):
+        bundle = self.gen_test_bundle(self.CURRENT_GEN, [{
+            "path": self.CURRENT_GEN, "old_blob": "genblob",
+            "absorbed_blob": "genother", "via": "untouched-by-old",
+        }])
+        result = verify_successor_proof(bundle)
+        self.assertTrue(result["safe_to_close"], result["message"])
+
+    def test_wrong_generator_for_mapped_test_fails(self):
+        bundle = self.gen_test_bundle(GENERATOR, [{
+            "path": GENERATOR, "old_blob": "genblob",
+            "absorbed_blob": "genblob", "via": "absorbed",
+        }])
+        result = verify_successor_proof(bundle)
+        self.assertFalse(result["safe_to_close"], result["message"])
+
+    def test_predecessor_input_under_current_generator_fails(self):
+        bundle = self.gen_test_bundle(self.CURRENT_GEN, [{
+            "path": self.PRED_GEN, "old_blob": "genblob",
+            "absorbed_blob": "genblob", "via": "absorbed",
+        }])
+        result = verify_successor_proof(bundle)
+        self.assertFalse(result["safe_to_close"], result["message"])
+
+    def test_file_input_untouched_without_absorbed_blob_fails(self):
+        entry = {
+            "path": MAPPED, "kind": "generated-source-proof",
+            "generator": GENERATOR,
+            "inputs": [{
+                "path": GENERATOR, "old_blob": "genblob",
+                "absorbed_blob": "", "via": "untouched-by-old",
+            }, {
+                "path": "archive", "old_blob": "",
+                "absorbed_blob": "", "via": "untouched-by-old",
+            }],
+            "evidence": "generator proven; 1 old-delta hunk generated",
+            "successor_pr": 8248,
+        }
+        result = verify_successor_proof(self.mapped_bundle(entry))
+        self.assertFalse(result["safe_to_close"], result["message"])
+
+    def test_file_input_untouched_with_absorbed_blob_passes(self):
+        entry = {
+            "path": MAPPED, "kind": "generated-source-proof",
+            "generator": GENERATOR,
+            "inputs": [{
+                "path": GENERATOR, "old_blob": "genblob",
+                "absorbed_blob": "genother", "via": "untouched-by-old",
+            }, {
+                "path": "archive", "old_blob": "",
+                "absorbed_blob": "", "via": "untouched-by-old",
+            }],
+            "evidence": "generator proven; 1 old-delta hunk generated",
+            "successor_pr": 8248,
+        }
+        result = verify_successor_proof(self.mapped_bundle(entry))
+        self.assertTrue(result["safe_to_close"], result["message"])
+
+
 
 if __name__ == "__main__":
     unittest.main()
