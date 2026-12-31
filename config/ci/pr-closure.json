@@ -46,7 +46,7 @@
     "bundle": "audit-record-only"
   },
   "enforcement": {
-    "modes": ["door", "watchdog", "sweep"],
+    "modes": ["gateway", "watchdog", "sweep"],
     "proof_marker": "closure-proof-bound",
     "alert_marker": "closure-enforcement",
     "blocked_label": "unmerged-work-detected",

@@ -123,7 +123,7 @@ the layer it enables:
 | Capability | Enables | Status |
 | --- | --- | --- |
 | Manual + scheduled goal submission through the unified run-request path (#1996) | Selection: any thesis enters the same pipeline | Shipped |
-| Staged execution: one goal shard, store/deliver doors, report id surfaced (#1996, #1997) | Trust: a run is a durable, addressable result | Shipped |
+| Staged execution: one goal shard, store/deliver gateway, report id surfaced (#1996, #1997) | Trust: a run is a durable, addressable result | Shipped |
 | `goal_workflow` flag + fail-loud semantics: a failed start answers a coded 500 / throws, never silently falls back (#1997, #2065) | Trust: failures are visible at their stage | Shipped; #2065 remainder in flight |
 | Feed: multi-provider collection (listings, quotes, chains, bars) | Selection: the screen sees real markets | Shipped |
 | Gather: persisted enrichment — one `mas_data_captures` row per live symbol, digest-verified read-back, live rows with Yahoo complementing columns (#1998, #2056) | Selection: thesis selection runs on enriched, attributable data | Shipped; #2056 in flight |

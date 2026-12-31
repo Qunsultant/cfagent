@@ -45,14 +45,14 @@ a gap, not silently built.
 - One responsibility per component/file; homes, barrels/aliases, ports-only
   boundaries; libraries/frameworks over custom code.
 - Deterministic work never runs in a Durable Object; agents are thin think
-  wrappers over deterministic APIs/MCPs, owning no data/logic/config/doors.
+  wrappers over deterministic APIs/MCPs, owning no data/logic/config/gateway.
 
-## Interfaces and doors
+## Interfaces and gateway
 
 - Operation registry: immutable `operationId` is the consumer binding;
   name is a mutable label; one field-level zod schema → API + MCP input/
   output. API and MCP names carry the exact same operation string after
-  the door prefix (`api_<slug>_<operation>` / `mcp_<slug>_<operation>`).
+  the gateway prefix (`api_<slug>_<operation>` / `mcp_<slug>_<operation>`).
 - For each operation: resource/action/method, request/response schema,
   errors, auth scope/step-up, pagination, idempotency, versioning/
   deprecation, examples/content-types, audit/rate-limit/quota, MCP
@@ -69,7 +69,7 @@ a gap, not silently built.
   traceable to the conceptual ERD in the architecture document and to the
   schema source of truth (Drizzle; drizzle-kit generate only, no
   hand-written migrations, no runtime DDL).
-- One owner per table; non-owners via doors only; batch writes; inline
+- One owner per table; non-owners via gateway only; batch writes; inline
   Drizzle only in adapters behind ports.
 
 ## Behavior and flows
@@ -97,7 +97,7 @@ defaults. No hardcoded values.
 
 ## Testing and verification
 
-What is tested at which level, runtime pins for every route/door, and how
+What is tested at which level, runtime pins for every route/gateway, and how
 the design is verified live (endpoints run, not tabs opened). Verification
 evidence lives on the issue; this section links it.
 
@@ -108,7 +108,7 @@ document. Capability documents are **not absorbed**.
 
 ### <Capability>
 
-Design summary. Doors. Data owned. Link: `<relative link>`.
+Design summary. Gateways. Data owned. Link: `<relative link>`.
 
 ## Precedence and principles
 
@@ -127,7 +127,7 @@ pipeline end to end; drift fails closed.
 ## Gateway and integration
 
 One middleware gateway, chain order, security, audit, limits, validation,
-dispatch, projection. No hand-built doors, no direct service calls.
+dispatch, projection. No hand-built gateway, no direct service calls.
 
 ## Delivery automation
 

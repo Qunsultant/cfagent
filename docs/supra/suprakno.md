@@ -77,7 +77,7 @@ that reader's validation, not copied into this document as a second list.
 | Reports + search | Retrieval/document services; searchable record; provenance references | Workers retrieval; D1 metadata/access policy; R2 content |
 | AI Search | AI Search namespace and Vectorize as rebuildable projections | `AI_SEARCH`, `AiSearchAgent`, supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

@@ -195,7 +195,7 @@ export const ORG_DASHBOARD_BASELINE = {
   canonicalTerms: 98,
   deprecated: [
     {
-      term: "door (retired surface concept)",
+      term: "gateway (retired surface concept)",
       docs: 2568,
       src: 3400,
       tests: 2478,
@@ -204,13 +204,13 @@ export const ORG_DASHBOARD_BASELINE = {
     { term: "NLQ", docs: 492, src: 1202, tests: 1084 },
     { term: "grandfathered", docs: 59, src: 44, tests: 47 },
     { term: "manual pin", docs: 27, src: 3, tests: 64 },
-    { term: "defineDoor etc.", docs: 70, src: 5, tests: 8 },
+    { term: "defineGateway etc.", docs: 70, src: 5, tests: 8 },
     { term: "StockHub", docs: 26, src: 11, tests: 30 },
     { term: "merge window", docs: 53, src: null, tests: null },
     { term: "command registry", docs: 11, src: 6, tests: 9 },
   ],
   vendorMentions: { D1: 2362, R2: 930, Workers: 604, "Durable Object": 482, Wrangler: 447 },
-  doorArtifacts: { files: 154, directories: 32 },
+  gatewayArtifacts: { files: 154, directories: 32 },
   nlqArtifacts: { files: null, directories: null },
   openPrsFleet: 65,
   openPrsClo: 1,
@@ -277,7 +277,7 @@ export function normalizeDashboard(input, d) {
     canonicalTerms: given.canonicalTerms ?? base.canonicalTerms,
     deprecated,
     vendorMentions: given.vendorMentions || base.vendorMentions,
-    doorArtifacts: given.doorArtifacts || base.doorArtifacts,
+    gatewayArtifacts: given.gatewayArtifacts || base.gatewayArtifacts,
     nlqArtifacts: given.nlqArtifacts || base.nlqArtifacts,
     openPrsFleet: given.openPrsFleet ?? base.openPrsFleet,
     openPrsClo: given.openPrsClo ?? base.openPrsClo,
@@ -304,7 +304,7 @@ function csuiteRows(dash) {
       "OrgHub",
       "0 owned · stewards SupraWay + this dashboard",
       "CSF-0 primary outcome (fully agentic, RSI, eventually ASI platform), platform reading, OKRs, archive, PR-zero, terminology",
-      `${fmt(dash.openPrsFleet)} open PRs fleet-wide; ${fmt(dash.doorArtifacts.files)} door artifacts · ${fmt(dash.totals.code)} code refs`,
+      `${fmt(dash.openPrsFleet)} open PRs fleet-wide; ${fmt(dash.gatewayArtifacts.files)} gateway artifacts · ${fmt(dash.totals.code)} code refs`,
     ],
     [
       "CBO",
@@ -332,7 +332,7 @@ function csuiteRows(dash) {
       "TekHub",
       `${counts.TekHub || 0} owned — ${names("TekHub")}`,
       "Fully generated + automated SDLC (CSF-0), gateway-only generation, shared runtime, SupraOps/SupraKit, convergence of retired surfaces",
-      `${fmt(dash.doorArtifacts.files)} door artifacts · ${fmt(dash.doorArtifacts.directories)} dirs to zero; Ops/Kit to reconcile into suprahub.md`,
+      `${fmt(dash.gatewayArtifacts.files)} gateway artifacts · ${fmt(dash.gatewayArtifacts.directories)} dirs to zero; Ops/Kit to reconcile into suprahub.md`,
     ],
     [
       "CDO",
@@ -381,7 +381,7 @@ function csuiteRows(dash) {
 export function buildOrgDashboardSnapshot(input) {
   const d = buildScorecardData(input);
   const dash = normalizeDashboard(input, d);
-  const door = dash.deprecated.find((x) => x.term.startsWith("door")) || {};
+  const gateway = dash.deprecated.find((x) => x.term.startsWith("gateway")) || {};
   const nlq = dash.deprecated.find((x) => x.term === "NLQ") || {};
   return {
     dashboard: "OrgHub Operational Excellence Dashboard",
@@ -406,11 +406,11 @@ export function buildOrgDashboardSnapshot(input) {
     deprecatedDocMentions: dash.totals.docs,
     baselineDeprecatedCodeReferences: dash.baselineTotals.code,
     baselineDeprecatedDocMentions: dash.baselineTotals.docs,
-    doorActualArtifacts: {
-      files: dash.doorArtifacts.files,
-      directories: dash.doorArtifacts.directories,
-      codeReferences: (door.src || 0) + (door.tests || 0),
-      docMentions: door.docs || 0,
+    gatewayActualArtifacts: {
+      files: dash.gatewayArtifacts.files,
+      directories: dash.gatewayArtifacts.directories,
+      codeReferences: (gateway.src || 0) + (gateway.tests || 0),
+      docMentions: gateway.docs || 0,
     },
     nlq: {
       actualArtifacts: dash.nlqArtifacts,
@@ -471,8 +471,8 @@ export function buildOrgDashboardSnapshot(input) {
       "docs/supra/suprahub.md — OpsHub/COO: Exe Tik Srv Doc Pub; TekHub/CTO: Flo Que Via Set Reg + SupraOps/SupraKit; GRCHub/CLO: Pre Aud IVV; SecHub/CISO: Sec Who only",
     supraOne:
       "operating model, docs/supra/supraone.md, effective 2026-12-23 — not a capability, no count change",
-    retiredSurfaceDirectories: dash.doorArtifacts.directories,
-    retiredSurfaceFiles: dash.doorArtifacts.files,
+    retiredSurfaceDirectories: dash.gatewayArtifacts.directories,
+    retiredSurfaceFiles: dash.gatewayArtifacts.files,
     vendorDocMentions: dash.vendorMentions,
     capabilities: dash.capabilities,
     capabilitiesTotal: dash.capabilitiesTotal,
@@ -511,11 +511,11 @@ export function buildOrgDashboardSnapshot(input) {
   };
 }
 function execSummary(input, d, dash) {
-  const door = dash.deprecated.find((x) => x.term.startsWith("door")) || {};
+  const gateway = dash.deprecated.find((x) => x.term.startsWith("gateway")) || {};
   const nlq = dash.deprecated.find((x) => x.term === "NLQ") || {};
   return (
     `OrgHub Operational Excellence — baseline ${ORG_DASHBOARD_BASELINE.asOf}, current reading ${dash.asOf} (CEO/OrgHub). ` +
-    `Code first: ${fmt(dash.doorArtifacts.files)} actual door artifacts in ${fmt(dash.doorArtifacts.directories)} directories (${fmt((door.src || 0) + (door.tests || 0))} code references) and NLQ ${fmt((nlq.src || 0) + (nlq.tests || 0))} code references; ` +
+    `Code first: ${fmt(dash.gatewayArtifacts.files)} actual gateway artifacts in ${fmt(dash.gatewayArtifacts.directories)} directories (${fmt((gateway.src || 0) + (gateway.tests || 0))} code references) and NLQ ${fmt((nlq.src || 0) + (nlq.tests || 0))} code references; ` +
     `${fmt(dash.totals.code)} deprecated code references in total to burn to zero (baseline ${fmt(dash.baselineTotals.code)}), with ${fmt(dash.totals.docs)} documentation mentions kept in sync behind the code. ` +
     `${fmt(dash.openPrsFleet)} open PRs fleet-wide (CLO ${fmt(dash.openPrsClo)}). Capabilities: ${fmt(dash.capabilitiesOnRecord)} assigned in suprahub.md vs ${fmt(dash.capabilitiesTotal)} in total — SupraOps/SupraKit owner CTO/TekHub; SupraPub/SupraDoc = OpsHub/COO; CLO Pre/Aud/IVV; CISO Sec/Who only. ` +
     `SupraOne operating model included (not a capability). Industry standards (§2B, #standards): composite COBIT/CMMI spine, ISO/TOGAF vocabulary, EA rationalisation, ITIL/EFQM/Baldrige/Shingo factors; no maturity level claimed unassessed. ` +
@@ -546,8 +546,8 @@ function currentReading(input, d, dash) {
       `${fmt(dash.totals.docs)} (baseline ${fmt(dash.baselineTotals.docs)}, ${sign(deltaDocs)})`,
     ],
     [
-      "Actual door artifacts",
-      `${fmt(dash.doorArtifacts.files)} files · ${fmt(dash.doorArtifacts.directories)} directories`,
+      "Actual gateway artifacts",
+      `${fmt(dash.gatewayArtifacts.files)} files · ${fmt(dash.gatewayArtifacts.directories)} directories`,
     ],
     [
       "Actual NLQ artifacts",
@@ -943,7 +943,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
     <span class="chip">Status <b>baseline v0.1 — initial published version</b></span>
   </div>
   <div class="verdict"><strong>Executive verdict, 2026-12-28:</strong> the platform is not yet converged, and
-  code is the count that matters. <b>154 actual door code artifacts in 32 directories</b> are still in the tree,
+  code is the count that matters. <b>154 actual gateway code artifacts in 32 directories</b> are still in the tree,
   carrying <b>5,878 code references</b> (src 3,400 + tests 2,478); NLQ carries <b>2,286 code references</b>
   (src 1,202 + tests 1,084), its actual file/directory count not yet recorded. Across all deprecated terms:
   <b>8,391 code references</b> to burn to zero, with <b>3,306 documentation mentions</b> kept in sync behind the
@@ -979,7 +979,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
 </header>
 
 <div class="kpis" aria-label="Headline baselines">
-  <div class="kpi bad"><div class="n">154 files · 32 dirs</div><div class="l">Actual door code artifacts still in tree — the real count, target 0</div></div>
+  <div class="kpi bad"><div class="n">154 files · 32 dirs</div><div class="l">Actual gateway code artifacts still in tree — the real count, target 0</div></div>
   <div class="kpi bad"><div class="n">8,391</div><div class="l">Deprecated code references (src + tests) — target 0; 3,306 doc mentions follow in sync</div></div>
   <div class="kpi bad"><div class="n">65</div><div class="l">Open PRs, fleet-wide at check — CLO lane: 1 (#8027)</div></div>
   <div class="kpi warn"><div class="n">34 vs 32</div><div class="l">Capabilities: total vs suprahub.md on record — reconciliation open</div></div>
@@ -998,9 +998,9 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
     <a class="card" href="#s4" data-period-link="monthly" style="text-decoration:none;color:inherit">
       <h4>Monthly →</h4><p class="big">≤ 7,701 code</p><p>Deprecated code references by end of Jan 2027 (from 8,391; docs in sync ≤ 3,035); PRs 65 → ≤ 32; capability count reconciled.</p></a>
     <a class="card" href="#s4" data-period-link="quarterly" style="text-decoration:none;color:inherit">
-      <h4>Quarterly →</h4><p class="big">≤ 6,322 code</p><p>Q1 2027: six small terms at zero, door artifacts halved, identity recorded 34/34, reliability &amp; financials on record.</p></a>
+      <h4>Quarterly →</h4><p class="big">≤ 6,322 code</p><p>Q1 2027: six small terms at zero, gateway artifacts halved, identity recorded 34/34, reliability &amp; financials on record.</p></a>
     <a class="card" href="#s4" data-period-link="annual" style="text-decoration:none;color:inherit">
-      <h4>Annual →</h4><p class="big">0</p><p>2027: singularity achieved — 154 door artifacts gone, code census zero, docs in sync, PR-zero sustained.</p></a>
+      <h4>Annual →</h4><p class="big">0</p><p>2027: singularity achieved — 154 gateway artifacts gone, code census zero, docs in sync, PR-zero sustained.</p></a>
     <a class="card" href="#s10" style="text-decoration:none;color:inherit">
       <h4>Daily burn-down →</h4><p class="big">≈23 code / day</p><p>Plus ≈9 doc mentions/day in sync. Shrink-only; any rise is a KRI breach (§6).</p></a>
   </div>
@@ -1094,7 +1094,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
     <div id="supraone"><b>Operating model — SupraOne</b> <a class="anchor-link" href="#supraone">#supraone</a><span>One implementation, proven not asserted (<span class="mono">docs/supra/supraone.md</span>, effective 2026-12-23): Create on reuse proof · Survivor on evidence · Deprecate on proof better-or-equivalent · Archive on evidence. SupraOne is the operating model, <b>not a capability</b>, and changes no capability count. Every issue/PR carries its SupraOne identification; the daily generated SupraOne proof census names survivors and fails on rising gap counts — gap baseline <span class="nr">not recorded on this dashboard yet</span>.</span></div>
     <div><b><a href="#csf">Critical Success Factors (CSFs)</a></b><span>The few conditions that must hold or the goal fails — stated before any target (<a href="#csf">§2.2, #csf</a>). A CSF is a condition, not a number.</span></div>
     <div><b><a href="#s4">OKRs</a></b><span>Monthly / quarterly / annual objectives with key results stated as baseline → target (§4).</span></div>
-    <div><b><a href="#s5">KGIs — Key Goal Indicators</a></b><span>Did the outcome happen? Lagging, goal-level proof, reviewed monthly (§5). Example: door artifacts 154 files → 0.</span></div>
+    <div><b><a href="#s5">KGIs — Key Goal Indicators</a></b><span>Did the outcome happen? Lagging, goal-level proof, reviewed monthly (§5). Example: gateway artifacts 154 files → 0.</span></div>
     <div><b><a href="#s5a">KPIs — Key Performance Indicators</a></b><span>Is the process performing, day to day? Leading/process measures that move before the KGI does (§5A). Example: code references removed per day. <b>A KPI is not a KGI</b>: a process can perform while the goal still fails, and the goal can be hit once by heroics while the process is broken — both are reported, never merged.</span></div>
     <div><b><a href="#s6">KRIs</a></b><span>Key Risk Indicators: leading warnings with thresholds and a named response (§6).</span></div>
     <div><b><a href="#s11">SLI → SLO → SLA</a></b><span>Measured service level → internal objective with error budget → external commitment. No SLA without a recorded SLI (§11).</span></div>
@@ -1134,7 +1134,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
         <td data-l="Owner">CEO / OrgHub (outcome) · CTO / TekHub (generation) · CAIO / RSIHub (agents, RSI)</td></tr>
       <tr id="csf-1"><td data-l="#"><a href="#csf-1"><b>CSF-1</b></a><br><span class="mono small">#csf-1</span></td><td data-l="CSF"><b>Code converges to singularity</b> — actual deprecated code artifacts reach zero; docs follow in sync</td>
         <td data-l="Without it">Every other measure optimizes a duplicated platform</td>
-        <td data-l="KGI">Door artifacts 154 → 0; code references 8,391 → 0</td>
+        <td data-l="KGI">Gateway artifacts 154 → 0; code references 8,391 → 0</td>
         <td data-l="KPI">Code references removed/day (≈23 required); census shrink-only days</td><td data-l="Owner">CTO / TekHub</td></tr>
       <tr id="csf-2"><td data-l="#"><a href="#csf-2"><b>CSF-2</b></a><br><span class="mono small">#csf-2</span></td><td data-l="CSF"><b>One gateway registration generates every surface</b> — API, MCP, OpenAPI, client, registry, UI, tests from one definition</td>
         <td data-l="Without it">Surfaces drift; parity failures reach users</td>
@@ -1195,7 +1195,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
         <td data-l="Definition">Singularity in motion toward one of everything: duplicated and deprecated paths are
         archived zero-live, consumers rerouted to the one generated surface (<a href="#csf-1">CSF-1</a>,
         <a href="#supraone">SupraOne</a>). Convergence is necessary for CSF-0 and not sufficient for it.</td>
-        <td data-l="Proof">Actual code first: 154 door artifacts → 0; 8,391 code references → 0, docs in sync (§10)</td></tr>
+        <td data-l="Proof">Actual code first: 154 gateway artifacts → 0; 8,391 code references → 0, docs in sync (§10)</td></tr>
       <tr><td data-l="Term"><b>Adaptive</b></td>
         <td data-l="Definition">The platform changes itself in response to measured signals — telemetry, proof
         failures, outcomes, feedback — by adjusting definitions, parameters, or policies within governed bounds,
@@ -1446,7 +1446,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
       <tr><td data-l="State"><a href="#converging"><b>Converging</b></a></td>
         <td data-l="Model">Enterprise-architecture rationalisation / standardisation / consolidation · EA maturity (Ross, Weill &amp; Robertson) · <a href="#supraone">SupraOne</a></td>
         <td data-l="Standard">No maturity model names a “converging” level. The industry discipline is rationalise → standardise → consolidate the portfolio onto shared platforms, and EA maturity runs Business Silos → Standardized Technology → Optimized Core → Business Modularity. Our singularity programme is that discipline, with SupraOne survivor/deprecate/archive as the local proof rule.</td>
-        <td data-l="Evidence">Actual code first: <a href="#s10">154 door artifacts → 0, 8,391 code references → 0</a>, consumers rerouted to the one gateway, docs in sync.</td></tr>
+        <td data-l="Evidence">Actual code first: <a href="#s10">154 gateway artifacts → 0, 8,391 code references → 0</a>, consumers rerouted to the one gateway, docs in sync.</td></tr>
       <tr><td data-l="State"><a href="#optimizing"><b>Optimizing</b></a></td>
         <td data-l="Model"><a href="#std-cobit">COBIT 2019 level 5 · CMMI level 5</a> · <a href="#std-itil">ITIL “optimize and automate”</a></td>
         <td data-l="Standard">Optimizing is the top of the industry maturity spine, not a synonym for “improving”: COBIT level 5 = well-defined, performance measured <i>in order to improve</i>, continuous improvement pursued; CMMI level 5 = stable, flexible, continuous improvement from quantitative understanding. ITIL adds the order: optimise the work first, then automate — never automate a bad process.</td>
@@ -1582,7 +1582,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
       <p><span class="b red">Unmeasured</span></p></div>
     <div class="card bsc int" id="bsc-internal"><h4>Internal Process</h4><p class="mono small">COBIT APO · BAI · DSS · MEA</p>
       <p class="big">8,391 code refs</p>
-      <p>Deprecated code references (src + tests), led by <b>154 actual door artifacts in 32 directories</b>;
+      <p>Deprecated code references (src + tests), led by <b>154 actual gateway artifacts in 32 directories</b>;
       65 open PRs. Documentation mentions (3,306) follow in sync. This is the measured core of the dashboard
       and the daily burn-down (§10).</p>
       <ul><li>Deprecated code references: <b>8,391 → 0</b> (doc mentions 3,306 → 0 in sync)</li>
@@ -1676,7 +1676,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
         <td data-l="KPI">Is the process performing?</td><td data-l="CSF">What must hold or the goal fails?</td></tr>
       <tr><td data-l=""><b>Nature</b></td><td data-l="KGI">Lagging outcome</td><td data-l="KPI">Leading / process</td>
         <td data-l="CSF">Condition, not a number</td></tr>
-      <tr><td data-l=""><b>Example</b></td><td data-l="KGI">Door artifacts 154 files → 0</td>
+      <tr><td data-l=""><b>Example</b></td><td data-l="KGI">Gateway artifacts 154 files → 0</td>
         <td data-l="KPI">Code references removed per day</td><td data-l="CSF"><a href="#csf-0">CSF-0 Fully agentic, RSI platform (primary)</a>; <a href="#csf-1">CSF-1 Code converges</a></td></tr>
       <tr><td data-l=""><b>Cadence</b></td><td data-l="KGI">Monthly review</td><td data-l="KPI">Daily / weekly</td>
         <td data-l="CSF">Quarterly, CEO decision to change</td></tr>
@@ -1795,7 +1795,7 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
       <tr><td data-l="State"><a href="#complying"><b>Complying</b></a></td><td data-l="Reading"><span class="b amber">Partial</span></td>
         <td data-l="Basis">Gates exist and bite; 65 open PRs show throughput, not compliance, is the constraint. Gate pass-rate: <span class="nr">not recorded</span>.</td></tr>
       <tr><td data-l="State"><a href="#converging"><b>Converging</b></a></td><td data-l="Reading"><span class="b red">Early</span></td>
-        <td data-l="Basis">154 actual door artifacts (32 dirs) and 8,391 deprecated code references still in tree; 3,306 doc mentions to sync behind the code.</td></tr>
+        <td data-l="Basis">154 actual gateway artifacts (32 dirs) and 8,391 deprecated code references still in tree; 3,306 doc mentions to sync behind the code.</td></tr>
       <tr><td data-l="State"><a href="#optimizing"><b>Optimizing</b></a></td><td data-l="Reading"><span class="b grey">Not yet measurable</span></td>
         <td data-l="Basis">No recorded SLI/SLO, DORA, or unit-cost baseline (§11). First quarterly job: record them.</td></tr>
     </tbody>
@@ -1874,32 +1874,32 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
 <section id="s10"><a id="burn-down" aria-hidden="true"></a>
   <h2><span class="no">10</span>Daily reduction burn-down — actual code first, docs in sync</h2>
   <p class="lede"><b>Code is everything; the actual count is around the code itself.</b> A word count is not a
-  door: 8,446 mentions of “door” never meant 8,446 doors — the actual retired surface is
+  gateway: 8,446 mentions of “gateway” never meant 8,446 gateway — the actual retired surface is
   <b>154 code artifacts in 32 directories</b>. So this section leads with actual code artifacts and code
   references (src + tests), and documentation mentions follow behind the code, kept in sync — docs must never
   describe retired code as live, and doc cleanup never substitutes for removing the code. The census is
   <b>shrink-only</b>: any day a code count rises is a KRI breach (§6).</p>
-  <h3>10.0 Actual counts — door &amp; NLQ, code first (baseline 2026-12-28)</h3>
+  <h3>10.0 Actual counts — gateway &amp; NLQ, code first (baseline 2026-12-28)</h3>
   <table>
     <colgroup><col style="width:17%"><col style="width:25%"><col style="width:9%"><col style="width:9%"><col style="width:13%"><col style="width:14%"><col style="width:13%"></colgroup>
     <thead><tr><th>Retired concept</th><th>Actual code artifacts</th><th class="num">Src refs</th><th class="num">Test refs</th>
       <th class="num">Code refs<br>(src + tests)</th><th class="num">Doc mentions<br>(sync, secondary)</th><th class="num">All mentions<br>(for reference)</th></tr></thead>
     <tbody>
-      <tr><td data-l="Concept"><b>Door</b> (retired surface concept)</td>
+      <tr><td data-l="Concept"><b>Gateway</b> (retired surface concept)</td>
         <td data-l="Actual artifacts"><b>154 files · 32 directories</b> in tree → target 0</td>
         <td data-l="Src" class="num">3,400</td><td data-l="Tests" class="num">2,478</td>
         <td data-l="Code refs" class="num"><b>5,878</b></td><td data-l="Doc mentions" class="num">2,568</td>
         <td data-l="All mentions" class="num">8,446</td></tr>
       <tr><td data-l="Concept"><b>NLQ</b></td>
-        <td data-l="Actual artifacts"><span class="nr">actual files/directories not recorded</span> — recording them, door-style, is a monthly key result</td>
+        <td data-l="Actual artifacts"><span class="nr">actual files/directories not recorded</span> — recording them, gateway-style, is a monthly key result</td>
         <td data-l="Src" class="num">1,202</td><td data-l="Tests" class="num">1,084</td>
         <td data-l="Code refs" class="num"><b>2,286</b></td><td data-l="Doc mentions" class="num">492</td>
         <td data-l="All mentions" class="num">2,778</td></tr>
-      <tr class="total"><td data-l="Concept">Door + NLQ</td><td data-l="Actual artifacts">154 files known (door); NLQ to record</td>
+      <tr class="total"><td data-l="Concept">Gateway + NLQ</td><td data-l="Actual artifacts">154 files known (gateway); NLQ to record</td>
         <td data-l="Src" class="num">4,602</td><td data-l="Tests" class="num">3,562</td>
         <td data-l="Code refs" class="num">8,164</td><td data-l="Doc mentions" class="num">3,060</td>
         <td data-l="All mentions" class="num">11,224</td></tr>
-      <tr><td data-l="Concept">All deprecated terms</td><td data-l="Actual artifacts">Door 154 files · 32 dirs; others to record</td>
+      <tr><td data-l="Concept">All deprecated terms</td><td data-l="Actual artifacts">Gateway 154 files · 32 dirs; others to record</td>
         <td data-l="Src" class="num">4,671*</td><td data-l="Tests" class="num">3,720*</td>
         <td data-l="Code refs" class="num"><b>8,391</b></td><td data-l="Doc mentions" class="num">3,306</td>
         <td data-l="All mentions" class="num">11,697</td></tr>
@@ -1926,12 +1926,12 @@ td a,.chip,.mast-links a,.quick-index a,.persp-links a,nav.toc a,.topmenu a{over
     <span><i style="background:var(--teal)"></i>Code target line — 8,391 → 0 in 365 days (≈23 code/day; ≈9 doc mentions/day in sync)</span>
     <span><i style="background:var(--red)"></i>Baseline point, 2026-12-28 (actuals plot here as daily census lands)</span>
   </div>
-  <div class="callout red"><b>Concentration risk, in code:</b> door (5,878 code refs, 154 actual artifacts) and
+  <div class="callout red"><b>Concentration risk, in code:</b> gateway (5,878 code refs, 154 actual artifacts) and
   NLQ (2,286 code refs) are 8,164 of 8,391 code references — 97% of the code debt. The other six terms total
   227 code references (473 mentions with docs) and can reach zero inside one quarter. Sequence: clear the six
-  small terms first for proof, run door + NLQ as the annual programme with daily code census, docs in sync.</div>
+  small terms first for proof, run gateway + NLQ as the annual programme with daily code census, docs in sync.</div>
   <p class="src">Baselines verified as of 2026-12-28. “Merge window” src/test counts were not supplied and are
-  shown as not recorded; its count is docs-only. Actual door artifacts: 154 files in 32 directories — target 0.
+  shown as not recorded; its count is docs-only. Actual gateway artifacts: 154 files in 32 directories — target 0.
   Actual NLQ artifacts were not supplied and are not estimated; recording them is a monthly key result (§4).</p>
 </section>
 
@@ -2188,7 +2188,7 @@ var OKRS = {
  monthly:{label:"Monthly — January 2027 (first 30 days from baseline)", objectives:[
   {o:"O1 · Stop the bleeding: shrink-only, every day (<a href=\\"#csf-1\\">CSF-1</a>)", krs:[
     ["Deprecated code references (src + tests); doc mentions in sync", "8,391 code · 3,306 docs", "≤ 7,701 code (−690, ≈23/day) and ≤ 3,035 docs, zero days of increase"],
-    ["Actual NLQ code artifacts (files/directories)", "not recorded", "Recorded door-style (files · dirs), with burn-down owner"],
+    ["Actual NLQ code artifacts (files/directories)", "not recorded", "Recorded gateway-style (files · dirs), with burn-down owner"],
     ["Six small deprecated terms (227 code · 473 mentions)", "227 code", "≤ 150 code, each with a named owner and zero-date"],
     ["Capability count & ownership", "34 in total (SupraOps/SupraKit — owner CTO/TekHub) vs 32 in suprahub.md on main (Pub/Doc = COO; CLO owns Pre/Aud/IVV; CISO Sec/Who only)", "SupraOps/SupraKit reconciled into suprahub.md; one count, one owner each"] ]},
   {o:"O2 · PR queue toward zero (<a href=\\"#csf-3\\">CSF-3</a>)", krs:[
@@ -2275,7 +2275,7 @@ var KGIs = [
  ["CSF-0 · Meta-agent daily optimization cycles completed with measured gain (generating · coordinating · collaborating · communicating)","not recorded","Daily cycle defined + baseline recorded","Cycles completed daily, gain archived","Daily optimizing sustained; gains compounding","CAIO / RSIHub · CEO / OrgHub"],
  ["CSF-0 · Investment research, trading & wealth outcomes vs named benchmarks (world's-best proof; paper-first)","not recorded; no ranking/return claimed","Baselines + benchmarks owned","Research scored; paper outcomes on dashboard","Sustained benchmark-beating, risk-adjusted, after-cost outcomes — assessed, never asserted","CIO / InvHub"],
  ["Deprecated code references src+tests (outcome: singularity); docs in sync","8,391 code · 3,306 docs","≤ 7,701 code","≤ 6,322 code","0","CEO / OrgHub"],
- ["Actual door artifacts in tree","154 files · 32 dirs","≤ 28","≤ 16","0","CTO / TekHub"],
+ ["Actual gateway artifacts in tree","154 files · 32 dirs","≤ 28","≤ 16","0","CTO / TekHub"],
  ["Open PRs, fleet-wide","65","≤ 32","≤ 10","0 sustained","CEO / OrgHub"],
  ["Capability identity completion","not recorded","34/34 recorded","≥ 17/34 complete","34/34 complete","Capability owners"],
  ["Canonical terms adopted (census)","98 defined","Adoption recorded","Shrink-only, falling","Zero non-canonical live","CEO / OrgHub"],
@@ -2401,7 +2401,7 @@ var SYNC = [
  ["OKRs — monthly / quarterly / annual","§4","Governing definition, OKR tables","Both ways","Dashboard updated; targets for CEO approval both sides"],
  ["KGIs (outcome) vs KPIs (process) vs KRIs (risk)","§5 · §5A · §6","Governing definition, indicator tables","Both ways","Dashboard updated; document mirror owed"],
  ["Four states — conforming · complying · converging · optimizing (industry-mapped, §2B) + cross-cutting factors","§7 (#conforming #complying #converging #optimizing)","Governing definition, four-states chapter; ISO terminology correction (complying = external obligations)","Both ways","Dashboard updated; document mirror owed"],
- ["Code-first counts — actual door artifacts, NLQ code refs, docs in sync","§10","Terminology standard census + governing definition","Code → both","Dashboard updated code-first; document census to mirror"],
+ ["Code-first counts — actual gateway artifacts, NLQ code refs, docs in sync","§10","Terminology standard census + governing definition","Code → both","Dashboard updated code-first; document census to mirror"],
  ["Terminology — 98 canonical terms, deprecated shrink-only","§1 · §10","docs/architecture/foundations/terminology/README.md","Document → dashboard","Synced — published home"],
  ["Reliability — SLI/SLO, error budget, DORA","§11","Governing definition, reliability chapter","Both ways","Defined both sides owed recording; baselines not recorded"],
  ["History & archive — daily / monthly / quarterly / annual snapshots","§12","Archive rule + org-dashboard-archive/","Dashboard → document","Wired — dated HTML/JSON + latest + index"],

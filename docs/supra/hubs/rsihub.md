@@ -58,7 +58,7 @@ sandboxes for candidate evaluation), SupraFlo/SupraTik (execution
 and scheduling, R2 residency), SupraReg/SupraSet (one registry, one
 configuration), SupraSec/SupraWho (security and identity context),
 SupraVia (generated gateway operations; Copilot is an MCP client
-over protocol only, never in-process; no hand-built doors, no NLQ).
+over protocol only, never in-process; no hand-built gateway, no NLQ).
 
 ## 3. Daily optimization role
 
@@ -66,7 +66,7 @@ RSIHub slices ride the daily loop in the plan: P0 proof consumption
 for agentic journeys, P1 gateway migration of agent surfaces, P3
 generated tests/surfaces, P6 archive resolution in touching PRs,
 P7 dashboard truth for improvement measures. Measures owned here:
-agent-surface door count, generated share in RSIHub homes,
+agent-surface gateway count, generated share in RSIHub homes,
 improvement-loop verdicts with evidence, PR-zero for the lane.
 Evidence feeds the OrgHub dashboard trend; OrgHub owns the trend,
 RSIHub owns its measures. Daily coordination is CEO-aimp/OrgHub;
@@ -76,7 +76,7 @@ when the owner asks.
 ## 4. Boundaries
 
 - Agents are thin wrappers over deterministic APIs/MCPs: no data,
-  logic, config, or doors of their own; deterministic work never
+  logic, config, or gateway of their own; deterministic work never
   runs in a Durable Object.
 - Anything an agent can do is doable without the agent through its
   deterministic generated operation.

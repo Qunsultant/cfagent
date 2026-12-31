@@ -26,12 +26,12 @@ boundary and the current state without claiming the programme is complete.
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
 **Foundation home landed (#7627, sub-issue of #7313):**
-`src/supra/supraset/{core,ports,adapters,doors,index.ts}` behind the
+`src/supra/supraset/{core,ports,adapters,gateway,index.ts}` behind the
 `@supra/set` barrel; pipeline-policy and quota-policy resolvers moved
 there (split by responsibility), old SupraFlo config homes deleted;
-one settings-family contract (`core/settingsContract.ts`); V2 doors
+one settings-family contract (`core/settingsContract.ts`); V2 gateway
 `GET/POST /api/v2/set/settings/{family}` + MCP `set_settings_read`/
-`set_settings_write` (supravia-SW-2, registered in the SupraVia door
+`set_settings_write` (supravia-SW-2, registered in the SupraVia gateway
 catalogue) over the existing D1 settings store; SupraPub
 manual-delivery configuration resolves through SupraSet core.
 The `pub` family (#7885, owner SupraPub) joins `pipeline`/`quota`
@@ -154,7 +154,7 @@ default when its stored value is missing or invalid, so a corrupt
 stored value never blanks a persona's surfaces.
 
 Compositions are platform-global configuration; stored values
-currently scope per-caller via the existing settings door
+currently scope per-caller via the existing settings gateway
 (`GET/POST /api/v2/set/settings/persona` + MCP
 `set_settings_read`/`set_settings_write`). The scope/write-gate
 extension that makes a stored composition govern platform-wide is
@@ -296,12 +296,12 @@ that reader's validation, not copied into this document as a second list.
 | Persona settings validation | Unknown-key refusal; empty-value refusal; non-JSON refusal; non-string-array refusal; unknown surface id refused by name (known ids are the union of the default compositions) | `validatePersonaSetting` |
 | Persona settings surface | `GET/POST /api/v2/set/settings/persona` + MCP `set_settings_read`/`set_settings_write` through the settings-family contract; stored values scope per-caller until the Slice 3 scope/write-gate enforcement, recorded defaults govern until then | `SUPRASET_SETTING_FAMILIES` (`persona`, owner SupraExp) |
 | Pub deliver-job settings keys | All 6 keys: `pub.deliverJob.cadenceMinutes` (default 60), `pub.deliverJob.staleAfterMinutes` (default 180), `pub.deliverJob.channels` (default `slack,email,webhook,ux`), `pub.deliverJob.slackChannel`, `pub.deliverJob.emailTo`, `pub.deliverJob.webhookUrl` (destinations: no recorded default) | `PUB_DELIVER_JOB_SETTING_KEYS`, #7885 |
-| Pub settings validation + surface | Unknown-key/empty refusal; minutes whole-number >= 1; channels subset of `slack,email,webhook,ux`; read/write through the existing settings door (`GET/POST /api/v2/set/settings/pub`, MCP `set_settings_read`/`set_settings_write`, family enum derived from the contract) | `validatePubDeliverJobSetting`, `tests/pub_deliver_job_settings_7885.test.ts` |
+| Pub settings validation + surface | Unknown-key/empty refusal; minutes whole-number >= 1; channels subset of `slack,email,webhook,ux`; read/write through the existing settings gateway (`GET/POST /api/v2/set/settings/pub`, MCP `set_settings_read`/`set_settings_write`, family enum derived from the contract) | `validatePubDeliverJobSetting`, `tests/pub_deliver_job_settings_7885.test.ts` |
 | Manual delivery resolution | Precedence request envelope > settings > env > default; independent Slack/email toggles; skip reasons `followups_disabled`, `delivery_opted_out`, `email_recipient_not_configured`, `slack_transport_not_configured`, `delivery_not_configured`, `delivery_not_requested`, `duplicate_suppressed` | `resolveManualDelivery`, #6761 |
 | Externalized config data | Job specs, job catalogue JSON, vocabulary JSON, config/service mode families read as data where landed | §2 above |
 | Consolidation programme | One config directory landed (#6998 slice 1); #6756 covered by #6799, #6757 landed (shard timeout retired onto the stage-deadline knob); #6755 closed (shard keys settable from the Define view); quota policy externalized (#7322, settings > env > recorded default, UX panel); census pin + duplicated-default removal still open | #6899, #6755, #7322 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -313,12 +313,12 @@ landed-vs-open evidence in this document.
 (default `3`, total attempts including the original send) are the
 SupraPub failed-send retry policy on the one settings contract
 (`pubRetrySettings.ts`), readable/writable through the existing
-settings door (family enum derived). B1 (#7885) adds the deliver-job
+settings gateway (family enum derived). B1 (#7885) adds the deliver-job
 keys to this same `pub` family; the second slice to merge unions
 keys/defaults/validators into the one entry.
 
 
-**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener doors and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
+**Screener legacy exit (#7949):** Configuration (async job modes, env bindings, feature flags) names only the conforming screener gateway and delivery settings (#7949 legacy exit); no retired screener spelling is configurable.
 
 ## #8128 6c-0 config retirement (2026-12-23)
 
@@ -335,8 +335,8 @@ Settings store port carries single-key `getSetting(scopeId, key)` beside `listSe
 ## #8129 6d-1 Stock Copilot config (2026-12-23)
 
 `config/pin-registry.json` repoints its Stock Copilot trigger row from
-the archived agent-folder door to
-`src/supra/suprares/doors/stockCopilotDoor.ts`. The door reads no
+the archived agent-folder gateway to
+`src/supra/suprares/gateway/stockCopilotGateway.ts`. The gateway reads no
 environment configuration directly: chat execution mode resolves
 through the SupraSet per-login settings reader and the autopilot
 envelope, and the legacy `STOCK_COPILOT_CHAT_EXECUTION_MODE` env
@@ -364,7 +364,7 @@ reads outside the port.
 Email domain allowlist binding read lives in src/config/emailAllowedDomains.ts (config port, Policy Gate m4); adapters consume it, never env directly.
 - #8534: `mcpProtocolVersion` externalized in `defaults.v2Foundation` for the served MCP catalogue. #COO-spr9
 
-Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through gateway/ports only, no ResearchAgent DO/binding/Think turn.
 
 Env binding port (#8473): `scheduledAgentBinding` resolver deleted — Slack scheduling arms through the Worker SupraTik runtime; `src/config/envBindings.ts` remains the one place runtime bindings resolve from env (AOP).
 - #8628: `orchestratorAgentBinding` deleted from envBindings (zero consumers after the residual derefs exit); no configuration surface changes.
@@ -377,17 +377,8 @@ Env binding port (#8473): `scheduledAgentBinding` resolver deleted — Slack sch
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 7 file(s) under `src/supra/supraset/`
-(adapters/d1SettingsStore.ts, client.ts, doorCatalogue.ts, index.ts, mcp/settingsTools.ts, ports/settingsStore.ts, seeds/index.ts). Seed definitions live in `src/supra/supraset/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+(adapters/d1SettingsStore.ts, client.ts, gatewayCatalogue.ts, index.ts, mcp/settingsTools.ts, ports/settingsStore.ts, seeds/index.ts). Seed definitions live in `src/supra/supraset/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
-
-## Navigation config as configuration (owner 2026-12-30)
-
-The navigation registry `src/supra/supraexp/config/nav-config.json`
-is configuration data under SupraSet discipline: one schema-validated
-definition (Zod + JSON Schema, fail-closed at load) carrying
-hub/product/feature/capability on every route, complete for menus,
-sub-menus, tabs, sub-tabs, and deep links. Generated catalogs derive
-from it; no second navigation configuration copy exists.

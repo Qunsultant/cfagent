@@ -38,10 +38,10 @@ improves the platform).
   decisions.
 - What it explicitly does not own, and which capability/hub does.
 - Consumption: API across boundaries (`/api/v2/<capability>/…`), MCP
-  parallel door over shared services, services in-process only. No deep
+  parallel gateway over shared services, services in-process only. No deep
   imports — barrel/alias/registry only.
 
-## Operations (doors)
+## Operations (gateway)
 
 | operationId | API name | MCP name | Purpose | Auth scope |
 |---|---|---|---|---|
@@ -83,7 +83,7 @@ Per the quality assurance standard
 
 ## Dependencies
 
-Capabilities/hubs consumed (via doors only), external services behind
+Capabilities/hubs consumed (via gateway only), external services behind
 ports/adapters, and agreed boundaries with adjacent lanes (issue links).
 
 ## Operations and observability

@@ -28,7 +28,7 @@ defect, removed at the source.
 **Intent:** one retrieval mechanism, one link scheme, one expiry rule,
 one access audit for every artifact on the platform. **Determinism:**
 deterministic reference resolution and authorization; identical reference
-+ identity + policy ⇒ identical outcome. **Dispatch:** direct door call
++ identity + policy ⇒ identical outcome. **Dispatch:** direct gateway call
 (MCP for agents, V2 API for UX/external — one core, one schema, pinned
 identical). **Residency:** R2; D1 only, no DO, no agent in the path.
 **Exec mode:** authorize → fetch → record, fail closed when identity or

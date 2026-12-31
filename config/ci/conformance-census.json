@@ -1,14 +1,21 @@
 {
   "_comment": "Conformance census parameters (#8116/#8163, owner 2026-12-27): one generated baseline in config/archive-census-baseline.json, ratcheted by scripts/ci/archive-census.mjs in SupraOps QA (required). Counts may only fall toward zero; regenerate baseline in the PR that shrinks them.",
-  "codeExtensions": [".ts", ".tsx"],
+  "codeExtensions": [
+    ".ts",
+    ".tsx"
+  ],
   "deprecatedMarker": ".deprecated.",
   "duplicateMinBytes": 200,
   "generatedHeader": "@generated",
   "generatedTestMarker": "generated",
-  "handDoorSegment": "/doors/",
-  "residentPrefixes": ["src/supra/", "src/generated/"],
+  "handGatewaySegment": "/gateway/",
+  "residentPrefixes": [
+    "src/supra/",
+    "src/generated/"
+  ],
   "srcRoot": "src",
   "target": 0,
   "testMarker": ".test.",
-  "testsRoot": "tests"
+  "testsRoot": "tests",
+  "handGatewayPrefix": "src/supra/"
 }

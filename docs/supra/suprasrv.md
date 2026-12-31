@@ -44,9 +44,9 @@ scheme, expiry rule, or access audit.
 | Access audit | Every serve — granted or refused — is recorded: who, what reference, when, outcome. Evidence lands in SupraRec; lineage over it is SupraLin's. |
 | Content negotiation | One negotiation for the requesting surface (UX panel, chat summary + link, download, API payload) — format selection is data, not a per-channel serve path. |
 | Serve stores | Everything served is stored. Generate stores, publish stores, serve stores: SupraSrv keeps the serve ledger/records — registrations, references, grants, refusals, expiries, revocations — in D1, ACID, like every deterministic store. A serve with no record did not happen; a record with no serve is named, never silent. |
-| Doors | Agents consume SupraSrv via MCP through their built-in MCP client, never HTTP APIs. UX and external clients use the V2 API door. Both doors derive from one core and one field-level schema, pinned identical — they cannot drift. |
+| Gateways | Agents consume SupraSrv via MCP through their built-in MCP client, never HTTP APIs. UX and external clients use the V2 API gateway. Both gateway derive from one core and one field-level schema, pinned identical — they cannot drift. |
 
-## 3. Channels are doors and triggers, not serve paths
+## 3. Channels are gateway and triggers, not serve paths
 
 Pull vs push is about who initiates and what moves, not about the
 channel. Every channel can do both:
@@ -81,14 +81,14 @@ its own way to hand over an artifact.
   surfaces; **SupraSet** holds serve configuration (expiry defaults,
   negotiation policy) — externalized, UX-managed, never hardcoded.
 - **Agents** hold no serve capability. An agent that needs an artifact
-  calls the SupraSrv MCP door; no agent imports a capability home
+  calls the SupraSrv MCP gateway; no agent imports a capability home
   directly, and no agent or DO is in the serve path.
 
 ## 5. Today: serving via SupraDoc (the seed)
 
 Today exactly one serve exists: SupraDoc's serve adapter
 (`src/supra/supradoc/adapters/serve.ts`) behind its one-schema V2 API +
-MCP doors (#7153). That is correct for one consumer and is the seed of
+MCP gateway (#7153). That is correct for one consumer and is the seed of
 SupraSrv — its contract (authorized fetch, verify-before-serve, named
 failure) is the shape §2 generalizes. No second serve may be built
 beside it: a capability that needs serving before SupraSrv exists
@@ -99,8 +99,8 @@ not fork serve.
 
 When a second capability needs serving, SupraSrv is created by
 **extraction as a move, never a copy**: SupraDoc's serve adapter, its
-door schema, and its verify seam move into `src/supra/suprasrv/` in the
-conformed layout (`config/`, `core/`, `ports/`, `adapters/`, `doors/`,
+gateway schema, and its verify seam move into `src/supra/suprasrv/` in the
+conformed layout (`config/`, `core/`, `ports/`, `adapters/`, `gateway/`,
 one barrel, one alias, one registry entry), and SupraDoc becomes
 SupraSrv's first consumer — registering artifacts and answering the
 authorization port. The old copy is removed in the same slice with the

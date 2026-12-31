@@ -35,10 +35,10 @@ module.exports = {
       to: { path: "nlq" },
     },
     {
-      name: "no-doors",
+      name: "no-gateway",
       severity: "error",
       from: {},
-      to: { path: "/doors/", pathNot: "^src/supra/supravia/doors/index\\.ts$" },
+      to: { path: "/gateway/", pathNot: "^src/supra/supravia/gateway/index\\.ts$" },
     },
     {
       name: "no-legacy-command",

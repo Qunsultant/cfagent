@@ -21,7 +21,7 @@ export interface NLQStockScreenRunResult {
    * Issue #4435 — where the paid run's receipt email came
    * from ("seam": a composed checkout-email seam; the NLQ
    * port takes no in-turn address — the in-turn source rides
-   * the mesh door's tool call). Absent on free runs and on
+   * the mesh gateway's tool call). Absent on free runs and on
    * paid runs that never reached the email step. The address
    * itself rides the PaymentWorkflow submission (the run's
    * durable record), never this read-back.
@@ -42,7 +42,7 @@ export interface NLQStockScreenRunResult {
 /**
  * Issue #982: narrow port over the stock screening service — the
  * ScreenerAgent pipeline the REST /etrade/screen route delegates to
- * (issue #261). The orchestrator binds its getScreenerDoors stub into
+ * (issue #261). The orchestrator binds its getScreenerGateways stub into
  * this shape and injects it through the NLQ execution deps, so NLQ
  * stock screens run through the same service (and persist like REST
  * runs) instead of the executor's local listings screener. Contexts

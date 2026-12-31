@@ -173,7 +173,7 @@
  * mirroring `resolveEffectiveScheduleFiringEnabled`. The move is
  * `resolveFeedDispatchJobId`, from `src/supra/supraflo/core/asyncJobs.ts`
  * to `src/supra/supratap/feed/pipeline/feedDispatchShape.ts` (standalone, CANONICAL) —
- * the same question, moved home verbatim so the mesh doors can reuse
+ * the same question, moved home verbatim so the mesh gateway can reuse
  * the sweep's matcher without an orchestrator import cycle; the old
  * row dies with the move, so the name exists nowhere else in the
  * baseline and the move is net zero on the count.
@@ -187,7 +187,7 @@
  * channel is deliverable. It composes `resolvePipelinePolicy`
  * rather than duplicating it.
  * Issue #6731 (2026-11-29) moves the baseline 630 → 631 with ONE new
- * row: `resolveApiCaller` (`src/supra/suprasec/doors/resolveApiCaller.ts`,
+ * row: `resolveApiCaller` (`src/supra/suprasec/gateway/resolveApiCaller.ts`,
  * standalone, CANONICAL) — the IAAA API caller resolution, extracted
  * verbatim from the /api/* fallthrough in `src/server/routes/core.ts`
  * so the Worker Hono routes authorize exactly the way the fallthrough
@@ -386,7 +386,7 @@
  * - DI-fallback bindings NOT counted (4 same-shaped): `resolveIdentity`
  *   (`platformContext.ts:233`), `resolvePlatform`
  *   (`brokerChainSourceResidency.ts:104`), `resolveSymbols`
- *   (`meshOptionsStrategyDoor.ts:302`), `resolveUserLogin`
+ *   (`meshOptionsStrategyGateway.ts:302`), `resolveUserLogin`
  *   (`screenerQueueConsumer.ts:44`) — while the 3 in
  *   `src/observability/otelAlerting.ts` ARE counted. A uniform
  *   re-adjudication moves the standalone total to 561 (all out) or 568
@@ -490,36 +490,36 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/agents/orchestrator/meshGateways.ts",
     "resolveAnalyzeJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/agents/orchestrator/meshGateways.ts",
     "resolveDeliverJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveEnrichJobOrThrow", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveFeedJobOrThrow", "standalone", 1, "CANONICAL"],
+  ["src/agents/orchestrator/meshGateways.ts", "resolveEnrichJobOrThrow", "standalone", 1, "CANONICAL"],
+  ["src/agents/orchestrator/meshGateways.ts", "resolveFeedJobOrThrow", "standalone", 1, "CANONICAL"],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/agents/orchestrator/meshGateways.ts",
     "resolveGenerateJobOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshDoors.ts",
+    "src/agents/orchestrator/meshGateways.ts",
     "resolvePipelineChainOrThrow",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/agents/orchestrator/meshDoors.ts", "resolveStub", "standalone", 1, "CANONICAL"],
+  ["src/agents/orchestrator/meshGateways.ts", "resolveStub", "standalone", 1, "CANONICAL"],
   [
     "src/agents/orchestrator/meshMcpClient.ts",
     "resolveStockCopilotMcpActivation",
@@ -528,28 +528,28 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
+    "src/agents/orchestrator/meshOptionsStrategyGateway.ts",
     "resolveRiskProfile",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshOptionsStrategyDoor.ts",
+    "src/agents/orchestrator/meshOptionsStrategyGateway.ts",
     "resolveThesis",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshStockCopilotDoor.ts",
+    "src/agents/orchestrator/meshStockCopilotGateway.ts",
     "resolveCopilotChatExecutionMode",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/agents/orchestrator/meshStockCopilotDoor.ts",
+    "src/agents/orchestrator/meshStockCopilotGateway.ts",
     "resolveStockCopilotActiveBinding",
     "standalone",
     1,
@@ -695,7 +695,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/delegations.ts",
+    "src/supra/suprasec/gateway/delegations.ts",
     "resolveDelegationCaller",
     "standalone",
     1,
@@ -760,13 +760,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "DUPLICATE-NAME",
   ],
   [
-    "src/supra/suprasec/doors/platformUsers.ts",
+    "src/supra/suprasec/gateway/platformUsers.ts",
     "resolveOperatorCaller",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/supra/suprasec/doors/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/suprasec/gateway/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
   [
     "src/server/routes/handlers/premium.ts",
     "resolvePremiumRouteMode",
@@ -831,25 +831,25 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/supra/suprasec/doors/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprasec/doors/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/suprasec/gateway/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/gateway/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   [
-    "src/supra/suprasec/doors/serviceUser.ts",
+    "src/supra/suprasec/gateway/serviceUser.ts",
     "resolveServiceLoginForEtrade",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/serviceUser.ts",
+    "src/supra/suprasec/gateway/serviceUser.ts",
     "resolveTokenServiceLogin",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/gateway/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
+  ["src/supra/suprares/gateway/screenerGateways.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for gateway
   [
     "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
     "resolveSettingsWebhookTimeoutMs",
@@ -1638,14 +1638,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "src/supra/suprasec/gateway/commercialExecutionContext.ts",
     "resolveLedgerWriteContext",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/commercialExecutionContext.ts",
+    "src/supra/suprasec/gateway/commercialExecutionContext.ts",
     "resolveLedgerWriteContextHeader",
     "standalone",
     1,
@@ -1659,7 +1659,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/executionContext.ts",
+    "src/supra/suprasec/gateway/executionContext.ts",
     "resolveExecutionContext",
     "standalone",
     1,
@@ -1694,14 +1694,14 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts",
+    "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts",
     "resolveEntryUserId",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts",
+    "src/supra/suprasec/gateway/iaaaGithubEndToEnd.ts",
     "resolveIaaaTenant",
     "standalone",
     1,
@@ -1814,21 +1814,21 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ],
   ["src/supra/suprasec/ports/pdpPorts.ts", "resolvePdpPolicySource", "standalone", 1, "CANONICAL"],
   [
-    "src/supra/suprasec/doors/platformContext.ts",
+    "src/supra/suprasec/gateway/platformContext.ts",
     "resolveBrokerFacts",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/platformContext.ts",
+    "src/supra/suprasec/gateway/platformContext.ts",
     "resolveIdentityFacts",
     "standalone",
     1,
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/platformContext.ts",
+    "src/supra/suprasec/gateway/platformContext.ts",
     "resolvePlatformContext",
     "standalone",
     1,
@@ -1912,13 +1912,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   [
-    "src/supra/suprasec/doors/resolveApiCaller.ts",
+    "src/supra/suprasec/gateway/resolveApiCaller.ts",
     "resolveApiCaller",
     "standalone",
     1,
     "CANONICAL",
   ],
-  ["src/supra/suprasec/doors/authHandlers.ts", "resolveCurrentList", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/gateway/authHandlers.ts", "resolveCurrentList", "standalone", 1, "CANONICAL"],
   ["src/server/routes/nav.ts", "resolveNavCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/otelSlo.ts", "resolveReadThresholds", "standalone", 1, "CANONICAL"],
   [
@@ -2763,7 +2763,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "standalone",
     1,
     "CANONICAL",
-  ], // #7890 one pub.retry policy read shared by send door + queue consumer
+  ], // #7890 one pub.retry policy read shared by send gateway + queue consumer
   [
     "src/supra/supraset/core/pubRetrySettings.ts",
     "resolvePubRetryPolicy",
@@ -3078,13 +3078,13 @@ const TEST_ONLY_BASELINE: Array<[string, string, Kind, number]> = [
 
 /** [file, name] — the 8 `const resolve*` non-functions excluded from the count (§4). */
 const EXCLUDED_CONST_NONFN: Array<[string, string]> = [
-  ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveSymbols"],
+  ["src/agents/orchestrator/meshOptionsStrategyGateway.ts", "resolveSymbols"],
   ["src/server/routes/handlers/brokerEnvironment.ts", "resolveTradeEnvironmentFromSettings"],
   ["src/server/routes/handlers/workspace.ts", "resolveCanonicalWorkspacePath"],
   ["src/messaging/screenerQueueConsumer.ts", "resolveUserLogin"],
-  ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveInput"],
-  ["src/supra/suprasec/doors/mcpToolContext.ts", "resolveRoles"],
-  ["src/supra/suprasec/doors/platformContext.ts", "resolveIdentity"],
+  ["src/supra/suprasec/gateway/mcpToolContext.ts", "resolveInput"],
+  ["src/supra/suprasec/gateway/mcpToolContext.ts", "resolveRoles"],
+  ["src/supra/suprasec/gateway/platformContext.ts", "resolveIdentity"],
   ["src/workflows/brokerChainSourceResidency.ts", "resolvePlatform"],
 ];
 

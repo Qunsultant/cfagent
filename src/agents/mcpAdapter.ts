@@ -21,7 +21,7 @@
  *   the session-memory helpers, valuation comparison) that
  *   Think's getTools() contributes alongside the discovered set;
  * - McpAgentToolAdapter: retained as the direct command adapter —
- *   the mesh-door suites drive commands through it, and it keeps
+ *   the mesh-gateway suites drive commands through it, and it keeps
  *   the #1744 gate + queue-stamp discipline for any in-process
  *   caller that adapts a command directly.
  */
@@ -30,8 +30,8 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 // Direct domain handler, not the MCP command estate: importing
-// commands.ts here cycles (SupraTik doors re-export this adapter,
-// and the estate's mesh-door commands reach SupraTik doors), which
+// commands.ts here cycles (SupraTik gateway re-export this adapter,
+// and the estate's mesh-gateway commands reach SupraTik gateway), which
 // left command classes uninitialized at load by entry point.
 import { executeManageSessionMemory } from "../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";

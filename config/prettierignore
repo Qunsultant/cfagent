@@ -33,7 +33,7 @@ tests/orchestrator_injection_evalset.test.ts
 # Policy Gate (i) rename pairing (#7827); whole-file reformat breaks it.
 archive/src/services/platformCommandRegistry.deprecated.ts
 archive/src/supra/suprareg/core/seedAreas.deprecated.ts
-archive/src/supra/supravia/doorCatalogue.deprecated.ts
+archive/src/supra/supravia/gatewayCatalogue.deprecated.ts
 
 # Generated REST catalogue: generator output is the format authority
 # (gen:check byte-compare); formatter excluded like other generated
@@ -41,7 +41,7 @@ archive/src/supra/supravia/doorCatalogue.deprecated.ts
 src/client/restEndpointsData.ts
 # Residency move kept identical to the deleted original for Policy
 # Gate (i) rename pairing (#8716); remove in the slice that reformats it.
-src/supra/supravia/core/doorInput.ts
+src/supra/supravia/core/gatewayInput.ts
 archive/tests/pr_closure_watchdog_5741.deprecated.ts
 # Archive copy kept identical to retired manual test for successor proof (#8961).
 archive/tests/legacy_archive_evidence_8142.test.deprecated.ts
@@ -103,7 +103,7 @@ archive/src/mcps/openaimp/commands.deprecated.ts
 archive/src/mcps/openaimp/goalChainCommands.deprecated.ts
 archive/src/mcps/openaimp/handler.deprecated.ts
 archive/src/mcps/openaimp/index.deprecated.ts
-archive/src/mcps/openaimp/meshDoorCommands.deprecated.ts
+archive/src/mcps/openaimp/meshGatewayCommands.deprecated.ts
 archive/src/mcps/scanner/workerScannerHandler.deprecated.ts
 archive/src/mcps/v2/server.deprecated.ts
 archive/src/mlsecops/modelPromptRegistry.deprecated.ts
@@ -135,12 +135,12 @@ archive/src/supra/supraflo/seeds/jobDefinitions.deprecated.ts
 archive/src/supra/supraflo/seeds/vocabulary.deprecated.json
 archive/src/supra/supraflo/seeds/vocabulary.deprecated.ts
 archive/src/supra/suprakno/seeds/index.deprecated.ts
-archive/src/supra/supralin/doors/operations.deprecated.ts
+archive/src/supra/supralin/gateway/operations.deprecated.ts
 archive/src/supra/supralin/index.deprecated.ts
 archive/src/supra/supralin/mcp/reconcileTools.deprecated.ts
 archive/src/supra/supramkt/seeds/index.deprecated.ts
 archive/src/supra/suprapay/seeds/index.deprecated.ts
-archive/src/supra/suprapub/doors/emailDoors.deprecated.ts
+archive/src/supra/suprapub/gateway/emailGateways.deprecated.ts
 archive/src/supra/suprapub/seeds/index.deprecated.ts
 archive/src/supra/suprareg/catalogue/brokers.deprecated.ts
 archive/src/supra/suprareg/catalogue/indexes.deprecated.ts
@@ -177,7 +177,7 @@ archive/src/supra/suprasec/core/identity/iaaaMigration.deprecated.ts
 archive/src/supra/suprasec/core/identity/providers.deprecated.ts
 archive/src/supra/suprasec/index.deprecated.ts
 archive/src/supra/suprasec/seeds/index.deprecated.ts
-archive/src/supra/supraset/doors/operations.deprecated.ts
+archive/src/supra/supraset/gateway/operations.deprecated.ts
 archive/src/supra/supraset/index.deprecated.ts
 archive/src/supra/supraset/mcp/settingsTools.deprecated.ts
 archive/src/supra/supraset/seeds/index.deprecated.ts
@@ -233,11 +233,11 @@ archive/tests/market_data_research.test.deprecated.ts
 archive/tests/mcp_catalog_6438.test.deprecated.ts
 archive/tests/mcp_inputschema_derived_7055.test.deprecated.ts
 archive/tests/mcp_permission_gate.test.deprecated.ts
-archive/tests/mesh_doors_s6_2349.test.deprecated.ts
-archive/tests/mesh_doors_s7_2351.test.deprecated.ts
+archive/tests/mesh_gateway_s6_2349.test.deprecated.ts
+archive/tests/mesh_gateway_s7_2351.test.deprecated.ts
 archive/tests/mesh_g4_chat_trade_workflow_2375.test.deprecated.ts
 archive/tests/mesh_mcp_self_registration_2496.test.deprecated.ts
-archive/tests/mesh_options_strategy_door_2581.test.deprecated.ts
+archive/tests/mesh_options_strategy_gateway_2581.test.deprecated.ts
 archive/tests/mesh_registry_s1_2322.test.deprecated.ts
 archive/tests/mesh_tool_registry_s14_2417.test.deprecated.ts
 archive/tests/migration_structure_only_7827.test.deprecated.ts
@@ -257,7 +257,7 @@ archive/tests/public_copilot_screen_3990.test.deprecated.tsx
 archive/tests/public_deployment_credential_4048.test.deprecated.ts
 archive/tests/schedule-3121-3310-workflow-stage.test.deprecated.ts
 archive/tests/schedule_seed_catalogue_6503.test.deprecated.ts
-archive/tests/screener_direct_doors_7838.test.deprecated.ts
+archive/tests/screener_direct_gateway_7838.test.deprecated.ts
 archive/tests/seed_homes_7951.test.deprecated.ts
 archive/tests/seed_singularity_7827.test.deprecated.ts
 archive/tests/seeding_foundations_7827.test.deprecated.ts
@@ -266,9 +266,9 @@ archive/tests/smart_seeding_areas_7827.test.deprecated.ts
 archive/tests/stock_copilot_mcp_client_activation_3721.test.deprecated.ts
 archive/tests/suprapub_wiring_c_7890.test.deprecated.ts
 archive/tests/supraset_foundation_7627.test.deprecated.ts
-archive/tests/supraset_suprasec_door_7577.test.deprecated.ts
+archive/tests/supraset_suprasec_gateway_7577.test.deprecated.ts
 archive/tests/supratap_index_list_job_8045.test.deprecated.ts
-archive/tests/supravia_door_7469.test.deprecated.ts
+archive/tests/supravia_gateway_7469.test.deprecated.ts
 archive/tests/thin_router_inventory.test.deprecated.ts
 archive/tests/tool_attribution_audit_1763.test.deprecated.ts
 archive/tests/trading_extraction_ledger.test.deprecated.ts
@@ -282,17 +282,17 @@ archive/tests/workflow_run_correlation_d1_2989.test.deprecated.ts
 # reformat breaks successor proof line coverage.
 archive/scripts/generate-operations.deprecated.mjs
 archive/src/agents/scheduledTasksPipeline.deprecated.ts
-archive/src/supra/supradoc/doors/operationDeclarations.deprecated.ts
-archive/src/supra/suprapub/doors/operations.deprecated.ts
+archive/src/supra/supradoc/gateway/operationDeclarations.deprecated.ts
+archive/src/supra/suprapub/gateway/operations.deprecated.ts
 archive/src/supra/suprareg/catalogue/index.deprecated.ts
-archive/src/supra/suprareg/catalogue/operationDoors.deprecated.ts
-archive/src/supra/suprares/doors/screenerRoutes.deprecated.ts
-archive/src/supra/suprasec/doors/operations.deprecated.ts
-archive/src/supra/supratik/doors/operations.deprecated.ts
-archive/src/supra/supravia/doors/operations.deprecated.ts
+archive/src/supra/suprareg/catalogue/operationGateways.deprecated.ts
+archive/src/supra/suprares/gateway/screenerRoutes.deprecated.ts
+archive/src/supra/suprasec/gateway/operations.deprecated.ts
+archive/src/supra/supratik/gateway/operations.deprecated.ts
+archive/src/supra/supravia/gateway/operations.deprecated.ts
 archive/src/workflows/jobPipelineWorkflow.deprecated.ts
-archive/tests/suprapub_door_registry_7647.test.deprecated.ts
-archive/tests/supratik_door_parity_7853.test.deprecated.ts
+archive/tests/suprapub_gateway_registry_7647.test.deprecated.ts
+archive/tests/supratik_gateway_parity_7853.test.deprecated.ts
 
 # Pre-existing unformatted file touched by #8954 only for referral
 # failure logging; whole-file Prettier reformat (9656 -> 12228 lines)

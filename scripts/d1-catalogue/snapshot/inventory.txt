@@ -113,7 +113,7 @@
     [CREATE TABLE] agent_mesh_trace_hops: CREATE TABLE IF NOT EXISTS agent_mesh_trace_hops ( trace_id TEXT NOT NULL, span_id TEXT NOT NULL, parent_span_id TEXT, kind TEXT NOT NULL, operation TEXT NOT NU
     [CREATE INDEX] agent_mesh_trace_hops_trace_idx: CREATE INDEX IF NOT EXISTS agent_mesh_trace_hops_trace_idx ON agent_mesh_trace_hops (trace_id, timestamp_ms)
 --- v0024 0024_agent_mesh_eval_results [catalogue]: 2 statements
-    [CREATE TABLE] agent_mesh_eval_results: CREATE TABLE IF NOT EXISTS agent_mesh_eval_results ( run_id TEXT NOT NULL, task_id TEXT NOT NULL, door TEXT NOT NULL, class_name TEXT NOT NULL, seq INTEGER NOT 
+    [CREATE TABLE] agent_mesh_eval_results: CREATE TABLE IF NOT EXISTS agent_mesh_eval_results ( run_id TEXT NOT NULL, task_id TEXT NOT NULL, gateway TEXT NOT NULL, class_name TEXT NOT NULL, seq INTEGER NOT 
     [CREATE INDEX] agent_mesh_eval_results_task_idx: CREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms)
 --- v0025 0025_agent_mesh_proposals [catalogue]: 3 statements
     [CREATE TABLE] agent_mesh_proposals: CREATE TABLE IF NOT EXISTS agent_mesh_proposals ( id TEXT PRIMARY KEY, signal_key TEXT NOT NULL, title TEXT NOT NULL, problem TEXT NOT NULL, proposed_change TEX

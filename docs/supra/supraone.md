@@ -50,7 +50,7 @@ The agent's MCP client (ThinkAgent MCP client) calls a **remote MCP server
 over the MCP protocol. Nothing in-process.** An in-process duplicate of a
 protocol implementation is never the survivor: protocol over in-process is
 a survivor-decision rule, not a preference. Agents are thin: they carry
-judgment and delegation and call capability services over protocol doors;
+judgment and delegation and call capability services over protocol gateway;
 deterministic work lives in the capability service, never in the agent.
 
 ## 2. SupraOne identification — required on every issue and every PR
@@ -64,7 +64,7 @@ is an answer that must be stated with its reason, not an omission.
 SupraOne: <create | consolidate | deprecate | archive | none — reason>
 Existing implementation searched: <what was searched, where, result>
 Survivor: <the one implementation that survives, or n/a with reason>
-Successor: <exact successor path/door for deprecate/archive, or n/a with reason>
+Successor: <exact successor path/gateway for deprecate/archive, or n/a with reason>
 Evidence record: <deprecation-process §10 record, required for deprecate/archive; otherwise n/a>
 ```
 
@@ -91,7 +91,7 @@ if the two documents ever appear to conflict, the deprecation process
 governs the retirement mechanics and this document governs the model, and
 the conflict is corrected in the same PR that finds it.
 
-1. **Named successor** — exact path or door, not a vague mechanism.
+1. **Named successor** — exact path or gateway, not a vague mechanism.
 2. **Equivalence proof** — successor equivalent-or-better: behaviour and
    contract, error shapes, auth/audit, edge cases; differences named and
    accepted.
@@ -213,9 +213,9 @@ recorded here and in its one home (ADR per domain where cross-cutting):
 | Decision → documentation standing rule; unpromoted decision failure class | every lane | `AGENTS.md`, this section |
 | One-language TypeScript convergence on-touch: new scripts TypeScript only, gate rejects new shell/Python, census trend to zero | SupraOps | `docs/supra/supraway.md` |
 | Providers seeded enabled all the time | SupraTap | seeding docs, #8552 merged |
-| SupraExp is client, SupraSec is server, doors/API between, no server barrel in client graph | CPO/CAIO, CISO proof | capability-residency guideline |
+| SupraExp is client, SupraSec is server, gateway/API between, no server barrel in client graph | CPO/CAIO, CISO proof | capability-residency guideline |
 | Drizzle table → drizzle-zod → API/MCP/UI derived; profile first proof | SupraSec | standards, #8457 merged |
-| Gateway/edge: doors/NLQ retired, one Hono gateway, generated definitions; edge functions gateway-configured (API Shield), never built; auth middleware duplicates SupraSec | SupraVia, CISO verdict | `docs/supra/supravia.md`, #8523 |
+| Gateway/edge: gateway/NLQ retired, one Hono gateway, generated definitions; edge functions gateway-configured (API Shield), never built; auth middleware duplicates SupraSec | SupraVia, CISO verdict | `docs/supra/supravia.md`, #8523 |
 
 ### How the duty is defined
 

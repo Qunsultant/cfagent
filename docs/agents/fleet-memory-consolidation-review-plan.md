@@ -49,7 +49,7 @@
 | Consolidation section | Owning document(s) | Combine action |
 |---|---|---|
 | 1. Fleet goal (singularity, done-definition, specialization/generalization) | `engineering-process.md`; platform statement cross-checked against `../supra/suprahub.md` | Fold in once; delete any restatement already in `suprahub.md` rather than duplicating counts/ownership |
-| 2. Platform model (hubs, substrate/shared, capability homes, off-DO, doors/MCP, deprecation, model port, defaults/context) | `../supra/suprahub.md` and capability docs for platform facts; `engineering-process.md` for build rules; `deprecation-process.md` for deprecate-then-archive | Platform facts stay in `docs/supra/` (verify live, never restate from memory); only process rules land in `docs/agents/` |
+| 2. Platform model (hubs, substrate/shared, capability homes, off-DO, gateway/MCP, deprecation, model port, defaults/context) | `../supra/suprahub.md` and capability docs for platform facts; `engineering-process.md` for build rules; `deprecation-process.md` for deprecate-then-archive | Platform facts stay in `docs/supra/` (verify live, never restate from memory); only process rules land in `docs/agents/` |
 | 3. Regression first | `regression-discipline.md` | Fold in; RCA/fix-first already owned there if present |
 | 3. Discuss shape, explicit go, audit ≠ go-ahead | `docs/supra/supraone.md`, `agent-execution-checklist.md` | Fold in once, checklist points to it |
 | 3. Small work one issue/one PR, no placeholder, docs ride with code | `gitops.md` | Fold in; title-scope/diff rule stays with Policy Gate |

@@ -28,7 +28,7 @@
   ResearchAgent elimination (2026-12-17): archive outright, no thin shell, zero
   functional binding in `wrangler.jsonc`; phase 1 (#7895) is this PR's change set.
 - Singularity: one engine, one scheduler, one ledger, one API way. SupraTik is a
-  dispatcher/door (COO-owned, TekHub runtime stewardship); SupraFlo is the only
+  dispatcher/gateway (COO-owned, TekHub runtime stewardship); SupraFlo is the only
   executor. Data boundary (owner corrected 2026-12-22): Supras leverage SupraTap
   to get any kind of data — SupraRes gets research data through SupraTap, never
   direct providers; SupraExe (execution) owns the write path with human

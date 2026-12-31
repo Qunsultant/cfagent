@@ -85,7 +85,7 @@ domains; every `<hub>-design.md` contains the design-level diagrams.
 |---|---|---|
 | Business | Capability map; value-stream / process diagram for each core process; organization/actor diagram | ArchiMate, BPMN 2.0 |
 | Data | Conceptual ERD; data-flow diagram (sources, stores, consumers, ownership); data lifecycle / retention diagram where regulated | ERD, ArchiMate/C4 |
-| Application | System context; container diagram; component diagram per major component; integration/interface diagram (doors: API/MCP) | C4, UML component |
+| Application | System context; container diagram; component diagram per major component; integration/interface diagram (gateway: API/MCP) | C4, UML component |
 | Technology | Deployment diagram (nodes, environments, network zones); platform/infrastructure diagram | UML deployment, ArchiMate technology layer |
 | Security | Trust-boundary / data-flow diagram with STRIDE annotations; identity & access flow (authentication, authorization, step-up); control-placement diagram mapping controls to components | C4 + STRIDE, UML sequence |
 
@@ -106,7 +106,7 @@ is a separate diagram, and names must be traceable level to level:
 | Physical ERD | `<hub>-design.md` | Tables, columns, physical types, indexes, partitioning, store/engine — generated from or checked against the schema source of truth (e.g. Drizzle), never hand-diverged |
 
 One owner per table: the physical ERD names the owning capability; other
-capabilities reach the data through doors (API/MCP), never by copying
+capabilities reach the data through gateway (API/MCP), never by copying
 tables. No projections or duplicated copies as an end state.
 
 ## Security documentation: STRIDE
@@ -117,7 +117,7 @@ per trust boundary / cross-boundary flow:
 | STRIDE category | Documented as |
 |---|---|
 | Spoofing | Identity proofing, authentication mechanism, session handling |
-| Tampering | Integrity controls, signing, validation at the door |
+| Tampering | Integrity controls, signing, validation at the gateway |
 | Repudiation | Audit trail, non-repudiation evidence, log ownership |
 | Information disclosure | Authorization model (default-deny), field-level access, encryption |
 | Denial of service | Rate limits, quotas, backpressure, fail-closed behavior |

@@ -866,16 +866,16 @@ the required authorization.
 
 CPO-dhmp owns, under the Composable Platform Program (parent #7665; capability programs filed and linked (counts in `docs/supra/suprahub.md` only)): **SupraExp #7672 (ExpHub)**.
 
-Coordinates with: CBO (BizHub surfaces), CTO (doors). Where a capability is another lane's, this role
+Coordinates with: CBO (BizHub surfaces), CTO (gateway). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.
 
 Each owned capability is built as an independently deployable sub-platform:
-own home, registry, configuration, doors (V2 API/MCP, field-level zod, one
+own home, registry, configuration, gateway (V2 API/MCP, field-level zod, one
 schema), own Docker/Miniflare service. SupraHub is their composition, consumed
 over APIs; this role owns no other lane's internals and reaches into no other
-home — consumption is through doors and ports only. Full mapping:
+home — consumption is through gateway and ports only. Full mapping:
 `docs/plans/composable-platform-program.md`.
 
 ### Daily products — sole duty: prove SupraOne today

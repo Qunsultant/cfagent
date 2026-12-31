@@ -255,7 +255,7 @@ def build_alert_body(changes: list, reasons: List[str]) -> str:
 
 @dataclass(frozen=True)
 class ClosureVerdict:
-    """One verdict core, parameterized by mode (door/watchdog/sweep)."""
+    """One verdict core, parameterized by mode (gateway/watchdog/sweep)."""
     safe: bool
     changes: list
     reasons: List[str]

@@ -822,16 +822,16 @@ make commitments, or deploy without the required authorization.
 
 COO-spr9 owns, under the Composable Platform Program (parent #7665; capability programs filed and linked (counts in `docs/supra/suprahub.md` only)): **SupraExe #7673, SupraTik #7675, SupraPub #7678, SupraDoc #7679, SupraSrv #7779 (OpsHub; TekHub stewards SupraTik/SupraDoc/SupraPub runtimes; SupraDoc/SupraPub owner ruling 2026-12-17)**.
 
-Coordinates with: CTO (runtime stewardship), CLO (SupraPre limits on SupraExe), CFO (door claim), CISO (#7421). Where a capability is another lane's, this role
+Coordinates with: CTO (runtime stewardship), CLO (SupraPre limits on SupraExe), CFO (gateway claim), CISO (#7421). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue
 before building a shared surface, and files improvement sub-issues under that
 capability's program rather than building in parallel.
 
 Each owned capability is built as an independently deployable sub-platform:
-own home, registry, configuration, doors (V2 API/MCP, field-level zod, one
+own home, registry, configuration, gateway (V2 API/MCP, field-level zod, one
 schema), own Docker/Miniflare service. SupraHub is their composition, consumed
 over APIs; this role owns no other lane's internals and reaches into no other
-home — consumption is through doors and ports only. Full mapping:
+home — consumption is through gateway and ports only. Full mapping:
 `docs/plans/composable-platform-program.md`.
 
 ### Daily products — sole duty: prove SupraOne today

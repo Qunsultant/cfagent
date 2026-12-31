@@ -42,17 +42,17 @@ Screener, report, schedule, and run-status surfaces live in
 SupraExp and consume SupraRes/SupraRec/SupraDoc through ports and
 the typed v2 client — never the agent, never a Durable Object.
 **Enforcement:** supraexp-SW-2 transport pins plus the #5828
-behavior proof (panels answering from D1-backed doors with the
+behavior proof (panels answering from D1-backed gateway with the
 agent binding removed).
 
 ### Build, consume, optimize way (supraexp-SW-4)
 
 SupraExp is built in its flex home behind one barrel, consumed
-through registered ports/doors only, and optimized on recorded
+through registered ports/gateway only, and optimized on recorded
 evidence with verified net benefit; variations from the basic
 guidelines are converted on touch, never carried.
 **Enforcement:** barrel/import pins, generated-migration and
-door-schema discipline, registry entry, ledger measures.
+gateway-schema discipline, registry entry, ledger measures.
 
 ### The Fluent seam way (supraexp-SW-5)
 
@@ -66,16 +66,16 @@ underneath the seam. This overturns the #2150 no-external-system
 stance for surfaces built on the seam; existing primitive-built
 surfaces are untouched until they migrate slice by slice. First
 surface: Stock Screener v2 (#7788), an additive page over the v2
-screener/broker/schedules doors via `platformApiClient`, consuming
+screener/broker/schedules gateway via `platformApiClient`, consuming
 PlatformContext and the SupraReg catalogue — chat consumes the same
-operations through the MCP door (built-in MCP client, #7793).
+operations through the MCP gateway (built-in MCP client, #7793).
 **Intent:** adopt, don't build, the visual layer; one seam, one
-library. **Determinism:** deterministic rendering; real door data
+library. **Determinism:** deterministic rendering; real gateway data
 only, null renders as not reported. **Dispatch:** REST via the typed
-client (supraexp-SW-2). **Residency:** client over Worker doors.
+client (supraexp-SW-2). **Residency:** client over Worker gateway.
 **Evidence:** the seam pin in `tests/stock_screener_v2_7788.test.tsx`
 (only the seam imports @fluentui) and the rendered-page test over
-mocked v2 doors. Added 2026-12-15 by #7788.
+mocked v2 gateway. Added 2026-12-15 by #7788.
 ### Persona composition way (supraexp-SW-6)
 
 Persona is a profile driven by roles (owner, discussed at length;
@@ -112,10 +112,10 @@ the audience rule over the registry by construction; consumer
 profile contains research/trading surfaces only.
 Added 2026-12-16 by #7838; role-profile model corrected 2026-12-23.
 
-## Direct generated doors (#7838, 2026-12-17)
+## Direct generated gateway (#7838, 2026-12-17)
 
-Caller -> generated door -> service, per suprahub-SW-22. The screener
-registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+Caller -> generated gateway -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/gateway/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
 `mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
 generated EquityHub sections from one field-level Zod schema per
@@ -135,7 +135,7 @@ baselines. **Enforcement:** One-Way Register census
 primitive exists unregistered; a new surface registers in the PR
 that introduces it.
 
-- #8514: SupraExp doors own sign-in outcome/return-target experience vocabulary (`@supra/exp/doors`); SupraSec consumes the door server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
+- #8514: SupraExp gateway own sign-in outcome/return-target experience vocabulary (`@supra/exp/gateway`); SupraSec consumes the gateway server-side, browser code never imports `@supra/sec*`, and the required client-graph gate names any leak chain. #CAIO-quns
 
 - #8534: Explorer surfaces render only the served catalogue derived from the registered server — advertised equals callable, proven per endpoint. #COO-spr9
 - #8546: Stock Screener v2 client seam preserves exact raw detail on non-JSON/empty HTTP failures (below-Worker 503) under named FAILURE_SCREEN_RUN_HTTP_<status> / FAILURE_SCREEN_RUNS_HTTP_<status> codes; server coded envelopes (e.g. STARTUP_GATE_NOT_READY) surface first, unchanged. #CAIO-quns
@@ -145,13 +145,13 @@ Owner direction: move all SupraExp code into `src/supra/supraexp/**`,
 research first; generation + individual deployment top priority.
 Baseline census 2026-12-23: 108 resident vs 484 in `src/client/`;
 every slice moves touched code home in the same PR, consumers
-through `@supra/exp` barrel/doors, census outside the home down
+through `@supra/exp` barrel/gateway, census outside the home down
 never up. Live moves create no archive copy (git rename is the
 record; archive is deprecated code on SupraOne evidence only).
 First slice: `ScreenerResultsView` -> equityhub run-report/custom,
 census 484 -> 483. Plan: `docs/plans/supraexp-plan.md` (one plan).
 
-Way application (#8602): a security screen is experience code, so it resides with SupraExp even though the operation it calls is owned by SupraSec. The conforming shape is resident panel + resident typed API module, consumed through `@supra/exp`, calling SupraSec doors over HTTP; importing SupraSec internals to "keep security together" breaks the client/server boundary this way exists to protect. Full surface record: `docs/supra/supraexp.md` (Residency convergence).
+Way application (#8602): a security screen is experience code, so it resides with SupraExp even though the operation it calls is owned by SupraSec. The conforming shape is resident panel + resident typed API module, consumed through `@supra/exp`, calling SupraSec gateway over HTTP; importing SupraSec internals to "keep security together" breaks the client/server boundary this way exists to protect. Full surface record: `docs/supra/supraexp.md` (Residency convergence).
 
 ## Seeding conformance delta (#7827, #8070 successor)
 

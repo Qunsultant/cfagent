@@ -25,7 +25,7 @@ this document defines the hub and links them. Hubs overview:
 
 ## Purpose
 
-BizHub is the business architecture and commercial hub of SupraHub: the product catalogue, growth through people, and marketing demand, consuming subscription, payment, and revenue capabilities from the finance hub through doors.
+BizHub is the business architecture and commercial hub of SupraHub: the product catalogue, growth through people, and marketing demand, consuming subscription, payment, and revenue capabilities from the finance hub through gateway.
 
 ## Hub substance (consolidated from the lane platform document)
 

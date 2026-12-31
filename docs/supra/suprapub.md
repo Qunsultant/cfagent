@@ -146,9 +146,9 @@ display synthesis or a channel log scrape.
   `docs/supra/supraways/suprapub-supraway.md`.
 - #7579 slice 2 — foundation + webhook: `core/` (contract, channels,
   destinations, suppression, suppressor, webhook endpoint config),
-  `ports/` (transport, claim store, destination), `doors/` (delivery
-  door catalogue on V2 API + MCP consuming the merged door pattern;
-  managed/schedule webhook edge doors) exist with files in them; Slack
+  `ports/` (transport, claim store, destination), `gateway/` (delivery
+  gateway catalogue on V2 API + MCP consuming the merged gateway pattern;
+  managed/schedule webhook edge gateway) exist with files in them; Slack
   and webhook sit behind the one transport port; webhook transports
   moved from `src/services/`, `src/agents/`, and `src/supra/supraque/`
   with old homes deleted. The API/MCP schema mechanism is SupraVia's
@@ -161,7 +161,7 @@ display synthesis or a channel log scrape.
   port and the `@supra/pub` barrel; the `src/services/` homes are
   deleted and zero old-path imports are pinned by test. cfpay
   `email.send` stays the cfpay boundary, consumed never duplicated.
-  Door: `pub_email_channel` (REST `/api/v2/pub/email` + MCP, one
+  Gateway: `pub_email_channel` (REST `/api/v2/pub/email` + MCP, one
   Zod schema; short capability slug standard, owner 2026-12-12).
   Social, agent-resident remainder, and config/UX convergence follow.
 - #7579 slice 4 — social channel: per-platform publishers (X,
@@ -170,7 +170,7 @@ display synthesis or a channel log scrape.
   health moved from `src/agents/social/` into the SupraPub home
   behind the one transport port (`createSocialTransport`, channel
   `social` in the registry) and the `@supra/pub` barrel; old homes
-  deleted, zero old-path imports pinned. `pub_social_channel` door
+  deleted, zero old-path imports pinned. `pub_social_channel` gateway
   (REST `GET /api/v2/pub/social` + MCP, one Zod schema, booleans
   only). Draft/approval/brief stores and goal/pipeline
   orchestration moved in slice 5; config/UX
@@ -178,10 +178,10 @@ display synthesis or a channel log scrape.
 - #7579 slice 5 — agent/service-resident remainder: research
   publish/dispatch, deliver jobs + pipeline jobs, screening /
   followup / workflow delivery, screener publishers, recipient
-  verification, tenant channel gate, delivery identity/claims door,
+  verification, tenant channel gate, delivery identity/claims gateway,
   order notifications, saga outcome notices, and the social
   approval/ledger/brief/goal/pipeline remainder moved into
-  `src/supra/suprapub/{core,ports,adapters,doors}/`; document
+  `src/supra/suprapub/{core,ports,adapters,gateway}/`; document
   publish/index legs moved to SupraDoc
   (`src/supra/supradoc/adapters/`). Consumers import only
   `@supra/pub`, `@supra/pub/{delivery,jobs,research,screen}`
@@ -193,19 +193,19 @@ display synthesis or a channel log scrape.
   (`scheduledReports`, SupraDoc/SupraRec loose end), client
   panels (slice 6 UX). No behaviour change; deploy held.
 
-Door mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
-operation is declared ONCE with `defineDoor`
-(`src/supra/suprapub/doors/operations.ts`): schema (one strict
+Gateway mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
+operation is declared ONCE with `defineGateway`
+(`src/supra/suprapub/gateway/operations.ts`): schema (one strict
 field-level Zod per direction), permission (SupraSec scope + HITL
 from the one access declaration in `core/operationAccess.ts`,
 which SupraSec static scopes also derive from), named service,
 execution, audit — frozen, retired spellings refused at load. REST
-route + OpenAPI, MCP registration (through `registerDoors`:
+route + OpenAPI, MCP registration (through `registerGateways`:
 SupraSec gate/audit/span once), catalogue, metadata and SupraReg
 registrations are derived projections of the definitions. No
-hand-registered `pub_*` tools, no hand-listed doors array — pinned
+hand-registered `pub_*` tools, no hand-listed gateway array — pinned
 by `tests/supra/suprapub/component/operations-definition.generated.contract.small.i2.test.ts`. Slice 6 (#7858) adds the
-real delivery-send door `pub_send` (`POST /api/v2/pub/send`, MCP
+real delivery-send gateway `pub_send` (`POST /api/v2/pub/send`, MCP
 `mcp:write`): authenticated caller identity threaded from both
 surfaces, Slack tenant gate + SupraSec email recipient validation,
 `deliverOnce` D1 claim before send, SupraSet pipeline-family operator
@@ -214,12 +214,12 @@ URLs never dispatched, social approval-gated). Channel dispatch is
 one Strategy per channel behind `ports/sendChannelStrategy.ts`
 (#8831), resolved through one dispatch map that refuses a duplicate
 or missing channel by name — no hand Slack/email/webhook/social
-if/else chain in the door; strategies prepare or explicitly refuse
+if/else chain in the gateway; strategies prepare or explicitly refuse
 before any claim, and claiming/recording/retry stay in the one
 `deliverOnce` contract. Dedicated SupraPub
-panel in Platform Admin reads the doors and send-tests through the
-same door. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
-Rec #7861 own the unwired seams; Who identity home remains marker. The worker serving `/api/v2/pub/door` is internal-only (no published
+panel in Platform Admin reads the gateway and send-tests through the
+same gateway. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
+Rec #7861 own the unwired seams; Who identity home remains marker. The worker serving `/api/v2/pub/gateway` is internal-only (no published
 port, no subdomain, `workers_dev: false`); authentication is enforced
 at the composition entry (401 without a caller) — pinned in the same
 test.
@@ -234,13 +234,13 @@ transaction snap (`pub_slack_*`, `mcp:trade`/`mcp:write`), and managed
   same one-schema generation. Legacy `/api/social/*` hand dispatch, its
   wrapper schemas, and the hand `IMcpToolCommand` Slack delivery tools
   are deleted (no aliases); the social panel client calls the generated
-  doors. The external HMAC callback URLs
+  gateway. The external HMAC callback URLs
   (`/api/webhooks/:endpointId`, `/api/schedules/webhook/followup`) must
   stay, so a thin ingress adapter delegates them to the registry
   operation handlers — no separate schema or dispatch at the edge.
   Catalogue edge entries derive from each operation's `ingressPath`.
   The `schedules` feature gate is declared on the schedule-webhook
-  operation and enforced by both generators; social doors stay
+  operation and enforced by both generators; social gateway stay
   readable while posting is disabled (the posting switch gates
   approval-publish). Tekhub registers the
   catalogue operation through the one registrar (internal caller,
@@ -257,7 +257,7 @@ registry (`SUPRAPUB_OPERATION_REGISTRATIONS`, generated surface
 `platform-admin:suprapub`), and the Platform Admin surface renders
 one SupraExp generated section (`@supra/exp`
 `GeneratedFormSection`, the one generator home) per catalogue
-operation, invoking the door through its catalogue path; the
+operation, invoking the gateway through its catalogue path; the
 parallel `SchemaOperationForm`/`SupraPubPanel`, hand send-test
 form, and hand badges are deleted, and no per-operation UI code
 exists — a new registry operation is operable with zero UI change.
@@ -314,7 +314,7 @@ that reader's validation, not copied into this document as a second list.
 | Notification policy surface     | Pipeline notification channels Slack/email/webhook and events `started`, `completed`, `partial`, `failed`, `blocked`, `held`, `delivered` as SupraSet-resolved inputs                                                                                                                                                                                                                                                                 | `src/services/pipelinePolicy.ts`      |
 | Per-stage notifications         | Not built; open target only                                                                                                                                                                                                                                                                                                                                                                                                           | #6896                                 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -327,18 +327,18 @@ landed-vs-open evidence in this document.
   the event-log adapter (`suprapub.delivery_outcome`, mas_events) —
   no Pub-local record shape, no new table. Panel evidence surface is
   a named loose end (client slice owns the panel).
-- **SupraWho:** the REST door threads the validated `ExecutionContext`
-  (`@supra/sec/doors/executionContext`, carried by
+- **SupraWho:** the REST gateway threads the validated `ExecutionContext`
+  (`@supra/sec/gateway/executionContext`, carried by
   `requestExecutionContext`) through `suprapubRoutes` into the send
-  door; tenant/principal come from the context and the gated Slack
+  gateway; tenant/principal come from the context and the gated Slack
   gate resolves by tenant (`resolveTenantChannelGateForTenant`) —
   no login re-resolution when a tenant is carried. MCP caller and
   legacy sessions carry no validated context yet: login path remains,
-  named loose end. SupraSec is consumed through its doors only.
+  named loose end. SupraSec is consumed through its gateway only.
 - **SupraQue:** a failed send publishes a claim-check envelope
   (`suprapub.delivery_retry`, record reference only — no message text
   on the bus) through the existing `MessageProducer`; the
-  screener-events consumer re-invokes the send door/`deliverOnce`
+  screener-events consumer re-invokes the send gateway/`deliverOnce`
   idempotently under the same claim; exhausted attempts dead-letter
   by name into `screener-events-dlq`. Retry policy is the SupraSet
   `pub.retry.*` family (sequence: B1 #7885 deliver-job keys union
@@ -348,7 +348,7 @@ landed-vs-open evidence in this document.
   definition, in the Flo catalogue) — adapters run inside the job
   step, never called by the scheduler directly. Verified + pinned,
   no new registration invented.
-- **SupraVia/Reg:** the Via door-catalogue entry
+- **SupraVia/Reg:** the Via gateway-catalogue entry
   (`SUPRAPUB_REGISTRY_ENTRY`) already exists; the capability-registry
   move into the SupraReg home remains #7628 — no fake entry.
 - **SupraPay/SupraSku:** not wired; named loose end (no payment/sku
@@ -362,7 +362,7 @@ landed-vs-open evidence in this document.
 
 Delivery suppression claims resolve through SupraPub's D1 suppressors (`createLazySupraPubSuppressor` at fresh-instance composition sites, `createD1DeliverySuppressor` in workflow residency; both fail closed at claim time when `AGENT_DB` is unbound) at every composition site; the DO delivery-claims store has zero `src/` callers. No dual write, no in-memory default on the async-job path.
 
-**Screener legacy exit (#7949):** Report dispatch and screener publishers consume the conforming screener report doors (`reports.pdf/.xlsx/.csv`, `reports:regenerate`) from the one definition (#7949 legacy exit).
+**Screener legacy exit (#7949):** Report dispatch and screener publishers consume the conforming screener report gateway (`reports.pdf/.xlsx/.csv`, `reports:regenerate`) from the one definition (#7949 legacy exit).
 
 ## Stage transport import (#7948 slice 3)
 
@@ -375,7 +375,7 @@ only — SupraPub semantics unchanged.
 
 Owner direction: no more slices — SupraPub completion is ONE job
 (#7884) and ONE PR. It consolidates registry completion (social,
-Slack, webhook doors; legacy hand dispatch deleted), the required
+Slack, webhook gateway; legacy hand dispatch deleted), the required
 tenant-gate contract + SupraSet `pub` deliver-job family (unioned
 with `pub.retry.*` into the ONE `pub` family), and the
 schema-driven generated surface (SupraReg-registered operations +
@@ -385,14 +385,14 @@ SupraExp generated sections, no parallel generator), on top of slice C Rec/Who/Q
 DO social-ledger adapter (production is D1 `social_drafts`), the
 settings-webhook DO-stub sender (direct SupraSet subscriber is the
 one notifier; types in `core/settingsChange.ts`), the delivery
-claims DO door (every residency claims in D1 `mas_delivery_claims`,
+claims DO gateway (every residency claims in D1 `mas_delivery_claims`,
 fail-closed), the report-confirmation DO fallback (D1 store only,
 fail-closed by name), the memory/DO-ORM webhook replay stores
 (D1 claim store, fail-closed), and the screening-activity DO
 write/skip (`mas_screening_activity` written in D1 in both
 residencies). No DO->D1 data migration: old DO rows are abandoned.
 Pinned by `tests/suprapub_zero_do_7884.test.ts`. Dual residency:
-the same doors/adapters run in Worker and workflow residency over
+the same gateway/adapters run in Worker and workflow residency over
 D1/R2/Flo/Tik; tekhub registers the catalogue operation only
 through the one registrar.
 
@@ -408,10 +408,10 @@ env is verified to carry `CFPAY_OUTBOUND_TOKEN` (deploy held);
 followup chain execution hosting is Flo's residency (services are
 residency-neutral, suppressor is D1). Deploy held — merged is
 not deployed/live.
-SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraPub semantics unchanged.
+SupraFlo slice 5 (#7948): deliver pipeline imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,gateway}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraPub semantics unchanged.
 SupraFlo slice 8 (#7948): deliver pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/{core,adapters}/` (capability home; formerly `src/services/`). Import path only — SupraPub semantics unchanged.
 
-Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,gateway,seeds}/`; no behavior change.
 
 SupraTik move slice C (#8303): `researchScheduleRun` imports the moved
 schedule modules from `src/supra/supratik/core/`. Import path only —
@@ -419,17 +419,17 @@ SupraPub semantics unchanged.
 
 Folder-move slice A (SupraTik config/catalogue): the job-catalogue precedent path in `core/config.ts` now names `src/supra/supratik/config/jobCatalogue.ts`; SupraPub semantics unchanged.
 
-Snap doors (#8388): Slack dispatch alone is SupraPub: the #7884 registry operation
-pub_slack_transaction_snap executes through `doors/snapDoor.ts`
-(Worker executor, no meshDoors/DO). Scope mcp:write, HITL none, sync;
+Snap gateway (#8388): Slack dispatch alone is SupraPub: the #7884 registry operation
+pub_slack_transaction_snap executes through `gateway/snapGateway.ts`
+(Worker executor, no meshGateways/DO). Scope mcp:write, HITL none, sync;
 no webhookUrl and no caller-supplied humanApproved flag. The approval
 ticket is SupraExe. Correction (Mars, 2026-12-23): snap/capture/scrape
-are SupraRSI Browser Declared Doors, not SupraPub.
+are SupraRSI Browser Declared Gateways, not SupraPub.
 
 ## Conformance completion (#8446)
 
 One barrel root (`index.ts` only; entry compositions live in
-`doors/`, `core/`, `ports/`, `client/` behind the same
+`gateway/`, `core/`, `ports/`, `client/` behind the same
 `@supra/pub/*` aliases). Research orchestration
 (`researchPublish`, `researchScheduleRun`) moved to SupraRes
 (`@supra/res/research-publish`, `@supra/res/research-schedule`):
@@ -437,26 +437,26 @@ SupraPub publishes, it never runs research or calls
 ResearchAgent/any DO — pinned by
 `tests/suprapub_independent_proof_8446.test.ts`
 (`npm run proof:suprapub`). D1 delivery/social adapters,
-schedule-webhook followup core, Slack A2A dispatch door, and
+schedule-webhook followup core, Slack A2A dispatch gateway, and
 the social posting panel/API moved into the home. Trading
 email/slack agents and native payments webhook are consumers/
 other capabilities, not delivery code — excluded with reason,
 not moved. SupraReg `operationEntries("pub")` is consumed by
-TekHub's door list (real consumer). Remaining exact: agent
+TekHub's gateway list (real consumer). Remaining exact: agent
 DOs still execute some pub adapters in-process (orchestrator
 host deps), Slack ingress is Worker/D1 (#8487),
-deliver-job commands via ScheduledAgent door, Pay/Sku no
+deliver-job commands via ScheduledAgent gateway, Pay/Sku no
 consumer, deploy-held live proof.
 
 CFO stack applied (#8523/#8524, gateway plan #8531; definition
 conformance #8741): `SUPRAPUB_GENERATED_DEFINITIONS` ARE the one
-`defineDoor` definitions (schema, permission, service; frozen;
+`defineGateway` definitions (schema, permission, service; frozen;
 grandfathered `pub_*` names recorded once — renaming to
 `api_pub_*`/`mcp_pub_*` is a separate slice, never invented in a
 projection). MCP registration consumes them through
-`registerDoors` today; the Hono gateway registrar consumes the
+`registerGateways` today; the Hono gateway registrar consumes the
 same definitions when the SupraPub family migrates (CTO #7677
-sequence). No parallel gateway/definition, no hand-built doors.
+sequence). No parallel gateway/definition, no hand-built gateway.
 Copilot reaches `pub_*` only MCP client -> MCP server over MCP
 protocol, never in-process; no NLQ/direct service calls. CI
 technologies (ts-morph/ast-grep/fast-check/Knip/
@@ -464,13 +464,13 @@ dependency-cruiser/Stryker, #8526) are consumed from SupraOps
 when landed, not duplicated here; generated-contract proof is
 `tests/suprapub_independent_proof_8446.test.ts`.
 
-Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through gateway/ports only, no ResearchAgent DO/binding/Think turn.
 Scheduled DO exit (#8473): Slack scheduling arms through the Worker SupraTik runtime (D1 alarms); no ScheduledAgent DO stub/binding in SupraPub.
 
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 4 file(s) under `src/supra/suprapub/`
-(adapters/deliverPipelineJobs.ts, adapters/orderExecutionNotifier.ts, doors/emailDoors.ts, seeds/index.ts). Seed definitions live in `src/supra/suprapub/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+(adapters/deliverPipelineJobs.ts, adapters/orderExecutionNotifier.ts, gateway/emailGateways.ts, seeds/index.ts). Seed definitions live in `src/supra/suprapub/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed

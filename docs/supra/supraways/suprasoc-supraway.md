@@ -14,7 +14,7 @@ BizCopilot administration follows the governing ways above: one executor
 per activity, consumed through its MCP tool (issue 7466); no
 deterministic branch or parser in the agent turn.
 
-Referral doors (#8569): declare every handler response field in the one
+Referral gateway (#8569): declare every handler response field in the one
 commercial schema registry; projection stripping is pinned by test.
 
 ## Seeding conformance delta (#7827, #8070 successor)
@@ -28,7 +28,7 @@ stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Generated biz operations (#7793): define each operation once in the
 capability definition; the one generator + gateway registrar +
-registerDoors derive API/MCP/OpenAPI/client/SupraReg. Hand route or
+registerGateways derive API/MCP/OpenAPI/client/SupraReg. Hand route or
 registerTool loops for these operations are forbidden; enforcement
 is Policy Gate checks (u)/(v) plus the generated contract suite.
 

@@ -30,7 +30,7 @@ Replace every <placeholder>.
 
 What this hub is for, business terms first, then technical. Its place in
 SupraHub as a composable, independently deployable sub-platform consumed
-through doors (API/MCP) only.
+through gateway (API/MCP) only.
 
 ## Hub documents
 
@@ -55,7 +55,7 @@ summarize and link.
 
 ## Boundaries and consumption
 
-What the hub owns, what it consumes from other hubs (via doors only), what
+What the hub owns, what it consumes from other hubs (via gateway only), what
 consumes it, and the agreed boundaries with adjacent lanes (issue links).
 One owner per table; no projections/copies as an end state; no deep
 imports across capability boundaries.

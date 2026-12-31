@@ -73,7 +73,7 @@ access point, so improving the mechanism needs no consumer change.
   extras.
 - **Capability homes.** New code lands in
   `src/supra/<capability>/` with `config/`, `core/`, `ports/`,
-  `adapters/`, `doors/`, and `index.ts` as the one barrel — one alias map,
+  `adapters/`, `gateway/`, and `index.ts` as the one barrel — one alias map,
   one registry, no deep imports. Design records live at
   `docs/architecture/solution/<capability>-design.md`, SupraWays at
   `docs/supra/supraways/<capability>-supraway.md`, and every slice updates
@@ -89,11 +89,11 @@ access point, so improving the mechanism needs no consumer change.
   live once in the capability home. Agents are thin reasoning only —
   multi-modal, multi-model, multi-turn, multi-agent — and consume
   capabilities through MCP via their built-in MCP client, never HTTP APIs.
-  The V2 API door serves non-agent clients (UX/external). Both doors
+  The V2 API gateway serves non-agent clients (UX/external). Both gateway
   derive from one core and one field-level Zod schema, with thin
   transport-only adapters and a conformance pin, so they stay in sync by
   construction. **Exactly one input path per capability**; MCP/V2/UX are
-  doors over it.
+  gateway over it.
 - **Direct MCP registration.** Each subproduct/capability registers its
   own tools directly with the MCP server, invocable by an agent's built-in
   MCP client. No SupraFlo in MCP invocation at all, and no commands layer
@@ -113,7 +113,7 @@ access point, so improving the mechanism needs no consumer change.
   adapters for any provider (Workers AI, Ollama, any LLM) — never
   hard-route to one provider.
 - **Platform context homes.** The `PlatformContext` type lives in
-  SupraSet, the catalogue/defaults in SupraReg, and door resolution in
+  SupraSet, the catalogue/defaults in SupraReg, and gateway resolution in
   SupraSec. Verify the home in code before answering; do not conflate
   them.
 - **Configuration.** No hardcoded values: every default, constant, and

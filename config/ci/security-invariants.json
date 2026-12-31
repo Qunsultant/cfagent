@@ -1,0 +1,47 @@
+{
+  "deterministicDoAllowedPrefixes": [
+    "archive/",
+    "tests/"
+  ],
+  "deterministicDoPatterns": [
+    "extends\\s+DurableObject",
+    "class\\s+\\w*Agent\\b[^\\n]*\\{",
+    "SessionStore"
+  ],
+  "enabled": true,
+  "hardcodedThresholdAllowedPrefixes": [
+    "config/",
+    "tests/",
+    "archive/"
+  ],
+  "hardcodedThresholdPattern": "\\b\\w*(THRESHOLD|LIMIT|QUOTA|MAX_\\w+)\\s*=\\s*\\d",
+  "providerBrokerAllowedPrefixes": [
+    "src/supra/",
+    "src/generated/",
+    "archive/",
+    "tests/",
+    "docs/architecture/technical/"
+  ],
+  "providerBrokerPattern": "(provider|broker)",
+  "sensitivePathPrefixes": [
+    "src/supra/suprasec/gateway/auth",
+    "src/supra/suprasec/",
+    ".github/workflows/",
+    "config/ci/"
+  ],
+  "sensitiveProofLine": "Sensitive-path proof:",
+  "vendorAllowedPrefixes": [
+    "docs/architecture/technical/",
+    "config/",
+    "archive/",
+    "tests/"
+  ],
+  "vendorNames": [
+    "cloudflare",
+    "stripe",
+    "twilio",
+    "sendgrid"
+  ],
+  "version": 1,
+  "dashboardLine": "Dashboard:"
+}

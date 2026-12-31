@@ -146,7 +146,7 @@ services:
   # created/used. Configurable, never either/or: enable later with
   #   SECHUB_MODE=standalone docker compose --profile sechub up -d
   # Prerequisite before enabling: table ownership settled (#7911) —
-  # one owner per table, doors only, NO projections; today the 36
+  # one owner per table, gateway only, NO projections; today the 36
   # security tables exist in both agentdb and sechubdb.
   sechub:
     profiles:

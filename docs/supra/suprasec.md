@@ -29,7 +29,7 @@ Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architect
 
 1. **Identity is verified, not asserted.** A caller is who its verified
    identity says it is. An asserted identity is not an identity.
-2. **Policy is enforced at the door.** Access and membership policy is
+2. **Policy is enforced at the gateway.** Access and membership policy is
    enforced where work enters. A policy checked after the fact is not
    enforcement.
 3. **Findings cannot be overruled.** A security finding stands until the
@@ -69,9 +69,9 @@ declared. Threat detection and containment are incomplete.
 - SecurityHub/IAAA live (identity, membership, policy state, access
   control).
 - SupraSec home (`src/supra/suprasec/`, #7666): core families plus
-  doors/adapters (#7780) — security route registration and handlers
-  live in `doors/`, consumed via `@supra/sec/doors/*`. Security JSON
-  doors are under `/api/v2/sec/...` (iaaa, pdp/pep/pip, api-keys,
+  gateway/adapters (#7780) — security route registration and handlers
+  live in `gateway/`, consumed via `@supra/sec/gateway/*`. Security JSON
+  gateway are under `/api/v2/sec/...` (iaaa, pdp/pep/pip, api-keys,
   admin/service-user, public, broker OAuth, governance/seed-halt);
   legacy `/api/iaaa/*`-style URLs are removed with no aliases.
   Browser/callback paths (`/login`, `/auth/*`, `/.well-known/*`) stay
@@ -79,17 +79,17 @@ declared. Threat detection and containment are incomplete.
 - **Rename without consumer effect (#7780, owner 2026-12-16;
   registry completion #7877, owner redirect 2026-12-17):** every
   `/api/v2/sec/*` route is a registered operation defined once
-  in `doors/operations.ts` (+ `doors/routeOperations.ts`) —
+  in `gateway/operations.ts` (+ `gateway/routeOperations.ts`) —
   immutable `operationId` (consumer binding), mutable `name`,
   one zod schema pair, direct in-process handler (MCP never
-  wraps HTTP); API door name and MCP tool name both derive from
+  wraps HTTP); API gateway name and MCP tool name both derive from
   the one name in the CFO naming standard (owner approved
   2026-12-16; underscores, not dashes):
   `api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
   remainder, underscore separator (here `api_sec_*` /
   `mcp_sec_*`, e.g.
   `api_sec_get_governed_halt` / `mcp_sec_get_governed_halt`;
-  API path unchanged under `/api/v2/sec/...`, API door name is
+  API path unchanged under `/api/v2/sec/...`, API gateway name is
   the OpenAPI operationId). Inventory 2026-12-17: 72 sec routes
   = 70 registered operations (5 security-settings service
   operations + 65 route operations across iaaa, governance,
@@ -98,9 +98,9 @@ declared. Threat detection and containment are incomplete.
   `POST /api/v2/sec/iaaa/role-grants/grant|revoke` aliases
   (#6165), which keep serving with no MCP tool. Route-operation
   handler gates (session, tenant/platform admin, PDP, step-up)
-  are the enforcement on both surfaces, unchanged; the MCP door
+  are the enforcement on both surfaces, unchanged; the MCP gateway
   carries the boundary-resolved caller in-process
-  (`doors/callerCarrier.ts`, fail-closed for api-key/bearer-jwt
+  (`gateway/callerCarrier.ts`, fail-closed for api-key/bearer-jwt
   principal kinds). Catalogue/metadata derive from the
   registry, no aliases. Rename = change `name` + regenerate,
   consumer source unchanged (pins:
@@ -108,18 +108,18 @@ declared. Threat detection and containment are incomplete.
   `tests/supra/suprasec/component/registry-parity.generated.contract.small.i2.test.ts`). Gap: the
   platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it;
-  extracting per-route service functions from the door handlers
+  extracting per-route service functions from the gateway handlers
   is the named follow-on behind the handler binding.
 
-- Standalone service mode (#7781, extraction PR 3): the same doors
+- Standalone service mode (#7781, extraction PR 3): the same gateway
   served alone by a dedicated service entry (own D1 with the security
   tables, zero DO bindings, profile-gated compose service). SupraHub
   consumes it behind a mode switch (`in-process` default; `standalone`
   proxies security paths via the client port, fail-closed 503, plus
-  the internal session-resolve door). `src/security/` does not exist.
+  the internal session-resolve gateway). `src/security/` does not exist.
   Session resolution follows the same switch (#8463):
   `authenticateRequest` in standalone mode resolves through the
-  existing `sessionRemoteVerdict` door (login created the session in
+  existing `sessionRemoteVerdict` gateway (login created the session in
   `sechubdb`, so the local store can never read it), fail-closed
   named on transport failure, verdict mapped to `SessionData`
   verbatim; a request already carrying the valid internal token is
@@ -153,13 +153,13 @@ that reader's validation, not copied into this document as a second list.
 | ------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | SecurityHub / IAAA | Identity; access; membership; policy enforcement | Workers identity/policy enforcement; D1 policy/membership/session/credential/audit state; supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-Commercial doors (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
+Commercial gateway (Phase B batch 1, #7388): 37 operations live in `src/supra/suprasec/gateway/commercialRoutes.ts` behind the barrel, categorized as SupraSec in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 
 ## Future technology evaluation (#7736, after extraction)
 
@@ -169,7 +169,7 @@ none is adopted by this record:
 
 | Concern                        | Candidates                                           | Notes                                                                                                                                                                                                                                                   |
 | ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity / IdP                 | **Zitadel** (leading, #7722), Logto comparator       | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech).                                         |
+| Identity / IdP                 | **Zitadel** (leading, #7722), Logto comparator       | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — gateway validate tokens via oauth4webapi/jose. Keycloak rejected (older tech).                                         |
 | Policy-as-code / PDP           | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
 | Policy distribution / PAP sync | **OPAL** (Permit.io, open source)                    | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency.                            |
 | Secrets vault                  | **OpenBao** (Vault fork, MPL-2.0)                    | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port.                                                                                                                                                                   |
@@ -184,8 +184,8 @@ none is adopted by this record:
   Zitadel project roles feed it.
 - **PDP** (policy decision): ours today (default-deny, delegation, TBAC);
   OPA/Cedar/OpenFGA candidate behind the authz port.
-- **PEP** (policy enforcement): ours — API/MCP doors, session gate,
-  caller middleware in `doors/`.
+- **PEP** (policy enforcement): ours — API/MCP gateway, session gate,
+  caller middleware in `gateway/`.
 - **PIP** (policy information): shared — Zitadel identity attributes
   (store-all, #5160), our membership/subscription/quota data.
 - **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
@@ -194,12 +194,12 @@ SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../archite
 
 ## SupraPub one-job wiring (#7884)
 
-Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry doors `pub_slack_*` under registry authz (#7884). Served MCP total 170.
+Hand Slack MCP command scopes (`slack_send_pre_trade_approval`, `slack_dispatch_transaction_snap`) removed from `MCP_TOOL_SCOPES`; the operations live as SupraPub registry gateway `pub_slack_*` under registry authz (#7884). Served MCP total 170.
 
 CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`src/api/v2/app.ts`, #7387); the custom double-submit gate is archived at `archive/src/supra/suprasec/core/throttle/csrf.deprecated.ts` with its §10 record in `docs/plans/supraflo-migration-7948-census.md` (#8142), and is no longer a throttle-family occupant in `src/supra/suprasec/registry.ts`.
 
 - #8466: OAuth callback base is APP_BASE_URL configuration only — no silent production fallback (missing fails named at login start); Docker compose defaults APP_BASE_URL to http://localhost:${SUPRAHUB_PORT:-8787}. A session_not_found signed_in redirect clears the dead session_id cookie (pristine-reset stale cookie self-heal); fresh login logs iaaaLogin.session_created (no session internals).
-  Snap doors (#8388): static scopes pub_slack_transaction_snap mcp:write
+  Snap gateway (#8388): static scopes pub_slack_transaction_snap mcp:write
   and slack_send_pre_trade_approval mcp:trade declared in
   mcpPermissionPorts for chat authorization and catalogue grouping.
 
@@ -207,9 +207,9 @@ CSRF: one mechanism — Hono built-in `csrf` middleware at the Worker ingress (`
 
 SupraExp owns every experience; SupraSec is server-only and has no
 client entry. Sign-in outcome and return-target vocabulary live in
-SupraExp doors (`src/supra/supraexp/doors/`, `@supra/exp/doors`);
-browser code and SupraSec both consume that door. Quota families
-reach the browser through the approved-free-quota API door response,
+SupraExp gateway (`src/supra/supraexp/gateway/`, `@supra/exp/gateway`);
+browser code and SupraSec both consume that gateway. Quota families
+reach the browser through the approved-free-quota API gateway response,
 never a SupraSec import. The client-graph gate
 (`tests/client_graph_no_node_8328.test.ts`, selected on every `src/`
 change) fails by name on any `node:` specifier or `@supra/sec*`
@@ -222,7 +222,7 @@ import reachable from `src/client/main.tsx`. #CAIO-quns
 same keys/validator). The prior OrchestratorAgent RPC methods did not
 exist and threw at runtime. AGENT_DB unbound -> named 503; audit preserved.
 
-Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through gateway/ports only, no ResearchAgent DO/binding/Think turn.
 
 ## Tenant parent ensure (#8541)
 
@@ -230,16 +230,16 @@ Profile writes ensure the `tenants` parent row first
 (`src/data/ensureTenantParent.ts`, insert-or-ignore) so a
 login-derived tenant never FK-fails first-run; FK never relaxed.
 
-## Profile door projection (#8556)
+## Profile gateway projection (#8556)
 
 The `accountProfile` GET/POST response schema
-(`src/supra/suprasec/doors/profileSchemas.ts`, drizzle-zod-derived
+(`src/supra/suprasec/gateway/profileSchemas.ts`, drizzle-zod-derived
 from `agentUserProfiles`, #8457) declares the full profile view
 (userLogin, nullable fields, tenant, IdP fields, diverged,
-provenance); door projection strips undeclared fields, so an
+provenance); gateway projection strips undeclared fields, so an
 incomplete schema removed userLogin and the client rendered the
 generic could-not-load fallback on a 200.
-The @supra/sec barrel is the server surface (doors, MCP tools,
+The @supra/sec barrel is the server surface (gateway, MCP tools,
 adapters) and reaches `node:async_hooks` through the transaction
 aspect; importing it from client code crashes the browser at import
 time (`AsyncLocalStorage is not a constructor`, blank page after
@@ -253,7 +253,7 @@ helpers), the same mechanism as @supra/pub/client and
 graph from `src/client/main.tsx` and is selected on every `src/`
 change by `scripts/ci/select-affected-tests.mjs`. #CAIO-quns
 
-**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` door ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the door (PDP).
+**Screener legacy exit (#7949):** MCP permission ports authorize the conforming `api_screener_*` / `mcp_screener_*` gateway ids from the one definition (#7949 legacy exit), with persona/audience/scope enforced at the gateway (PDP).
 
 - #8628: dead SupraSec envPort `orchestratorAgent` accessor deleted (zero consumers; Worker/D1 execution needs no DO binding accessor).
 
@@ -282,7 +282,7 @@ invented. The quota partition and ledger FK are unchanged. Evidence:
 SupraPub static MCP scopes derive from the one access declaration
 `src/supra/suprapub/core/operationAccess.ts` (#8741, screener
 precedent) — generated in `mcpPermissionPorts.ts`, never hand-listed,
-so the gate cannot drift from the `defineDoor` permission.
+so the gate cannot drift from the `defineGateway` permission.
 
 ## Seeding conformance delta (#7827, #8070 successor)
 

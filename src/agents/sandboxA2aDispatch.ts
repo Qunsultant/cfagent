@@ -16,14 +16,14 @@
  * or dressing-up of its own; the status operation exists so a
  * caller can learn the degradation BEFORE running anything.
  *
- * Input parity with the capability's other doors: the MCP command
+ * Input parity with the capability's other gateway: the MCP command
  * (run_sandbox_command) and the agent's onRequest /run handler both
  * accept exactly { command, timeoutMs }. The request type also
- * carries envVars/workingDir, which NO existing door accepts from a
+ * carries envVars/workingDir, which NO existing gateway accepts from a
  * caller; this dispatch does not accept them either — widening the
- * input surface on one door would break gate parity, not keep it.
+ * input surface on one gateway would break gate parity, not keep it.
  *
- * Gate: the A2A edge bearer (src/a2a/index.ts) is this door's
+ * Gate: the A2A edge bearer (src/a2a/index.ts) is this gateway's
  * enforcement point, identical to every other A2A surface — the
  * shared A2A_API_TOKEN pattern. Per-agent credentials are S16's
  * work; this surface joins its inventory via the registry census.
@@ -73,7 +73,7 @@ import type { WebSearchOutcome } from "../services/webSearch";
 /**
  * The operations this dispatch serves. This constant is the
  * anti-drift source of truth: the sandbox card's operations must
- * equal it (pinned in tests/mesh_every_door_s15_2421.test.ts).
+ * equal it (pinned in tests/mesh_every_gateway_s15_2421.test.ts).
  */
 export const SANDBOX_A2A_OPERATIONS = [
   "sandbox.status",
@@ -118,7 +118,7 @@ export interface SandboxA2ADataResult {
 }
 
 /**
- * A web service failure in the port tool door's shape
+ * A web service failure in the port tool gateway's shape
  * (getPortWebTools, #3494/#3495): the service's named error code
  * and its message, never fabricated content. The web executor
  * methods return this instead of throwing for service failures,
@@ -433,7 +433,7 @@ export function createSandboxWorkerExecutor(env: Env): SandboxA2AExecutor {
   };
 }
 
-/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+/** Issue #8143 — A2A gateway served in the Worker (no DO stub). */
 export async function handleSandboxA2A(env: Env, body: unknown): Promise<SandboxA2AOutcome> {
   const data = await dispatchSandboxA2A(env, body, { executor: createSandboxWorkerExecutor(env) });
   return sandboxA2AOutcome(data);

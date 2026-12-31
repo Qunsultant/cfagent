@@ -10,8 +10,8 @@
  * The one operation, aisearch.search, delegates to the agent's
  * two-path search runner (src/agents/aiSearchPaths.ts) — the same
  * runner the class's search() method and its turn tool use, so the
- * A2A door can never tell a different story from the agent's other
- * doors. A degraded runner result stays degraded through this
+ * A2A gateway can never tell a different story from the agent's other
+ * gateway. A degraded runner result stays degraded through this
  * dispatch: its local outcome token becomes the dispatch code and
  * the text part says so.
  *
@@ -80,7 +80,7 @@ export interface AiSearchA2ADeps {
   /**
    * The search executor. Defaults to the real two-path runner
    * (src/agents/aiSearchPaths.ts); the class injects nothing — the
-   * runner IS the agent's search, shared by every door.
+   * runner IS the agent's search, shared by every gateway.
    */
   search?: (
     env: Env,
@@ -199,7 +199,7 @@ export function aiSearchA2AOutcome(data: AiSearchA2ADataResult): AiSearchA2AOutc
 }
 
 /**
- * Issue #8143 — A2A door served in the Worker: the AiSearchAgent DO
+ * Issue #8143 — A2A gateway served in the Worker: the AiSearchAgent DO
  * class is retired (wrangler v21 deleted_classes); search/index
  * execute through the same two-path runner (aiSearchPaths.ts) the
  * class delegated to. Its turn tool was the same search; the chat

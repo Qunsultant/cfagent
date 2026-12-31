@@ -38,7 +38,7 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 
 The one way to build an API route (G2, #7056, programme #6439;
 generated-index model, #7835): an operation is defined once, in
-its owning capability's `doors/` home, as one strict zod schema
+its owning capability's `gateway/` home, as one strict zod schema
 per operation (drizzle-zod pick/omit/extend where the operation
 touches a table — never the raw row — plain zod otherwise).
 Everything else is generated from that one definition: the REST
@@ -54,8 +54,8 @@ for a generated operation: pin tests fail the build if a second
 schema or catalogue entry appears for it, if a generated output
 drifts from its definition, or if a response carries a field
 the declared schema does not (response projection strips
-undeclared fields at the door). Identity and audit live at the
-door: the verified caller is resolved once, never read from a
+undeclared fields at the gateway). Identity and audit live at the
+gateway: the verified caller is resolved once, never read from a
 caller header; schemas document, handlers enforce (auth-first).
 No bridge, wrapper, prefix/suffix dispatch, fallback, alias or
 redirect serves a generated operation; retired definitions move
@@ -70,11 +70,11 @@ remainder, underscore separator (underscores, not dots: dots
 break Claude/OpenAI function names at consumption; e.g.
 `api_tik_schedule_create` / `mcp_tik_schedule_create`,
 `api_screener_screen_run` / `mcp_screener_screen_run`). Each
-capability has ONE registry SSOT in its `doors/` home where the
+capability has ONE registry SSOT in its `gateway/` home where the
 remainder (`<slug>_<operation>`) is defined once with its one
-strict zod input/output schema, handler and scope; both doors,
+strict zod input/output schema, handler and scope; both gateway,
 the catalogue, client types and the parity pin are generated
-from that entry, and no door name is ever hand-carried. The API
+from that entry, and no gateway name is ever hand-carried. The API
 operation id and catalogue id are `api_` + remainder; the MCP
 tool name is `mcp_` + remainder; the route path is `/api/` plus
 the slug/resource segments joined by "/" (`/api/v2/screener/screen`),
@@ -82,25 +82,25 @@ a trailing pdf/xlsx/csv resource segment renders as a format
 extension (`/api/v2/screener/report.pdf`), and a declared path
 param appends `/{param}` (`/api/v2/screener/presets/{id}`).
 Consumers (agent, MCP client, UX, Copilot, Autopilot) consume
-the doors directly under the same remainder and import the
+the gateway directly under the same remainder and import the
 derived constants; renaming an operation is a one-place
-registry change that regenerates every door, with no legacy
+registry change that regenerates every gateway, with no legacy
 name, alias or redirect for the retired spelling. The parity
 pin fails the build when the api_/mcp_ remainders differ, on a
-hand-carried door name, or on a retired spelling in `src/`
-(screener: `src/supra/suprares/doors/screenerNames.ts`,
+hand-carried gateway name, or on a retired spelling in `src/`
+(screener: `src/supra/suprares/gateway/screenerNames.ts`,
 `tests/screener_reference_7835.test.ts`).
 
 **Reference implementation:** the stock screener (#7835) — its
 12 operations (screen run/read, presets list/create/delete,
 report regenerate + pdf/xlsx/csv downloads, latest/history/
 tasks) are defined once in
-`src/supra/suprares/doors/screenerRoutes.ts` from the strict
-schemas in `src/supra/suprares/doors/screenerSchemas.ts`
+`src/supra/suprares/gateway/screenerRoutes.ts` from the strict
+schemas in `src/supra/suprares/gateway/screenerSchemas.ts`
 (preset shapes are drizzle-zod projections of
 `mas_screener_presets`); route, MCP `mcp_screener_screen_run` schema,
 OpenAPI and `screenerCatalogue()` all derive from that
-definition, responses are projected at the door, and the
+definition, responses are projected at the gateway, and the
 domainBridge wrapper, `wrapBrokerScreener` prefix dispatch,
 split schema homes and hand MCP schema are gone for the
 screener. Evidence: `tests/screener_reference_7835.test.ts`
@@ -122,19 +122,19 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 
 ### Screener operation way (supravia-SW-5)
 
-Every screener operation is a SupraVia door built the v2 way
+Every screener operation is a SupraVia gateway built the v2 way
 (supravia-SW-2): one strict per-field Zod schema per operation,
 generated from the Drizzle schema with drizzle-zod where the
 operation touches a table; REST, MCP `inputSchema`, and OpenAPI all
 generated from that schema. The A2A screener surface is preserved as
-Worker service dispatch over the same doors, and the product
+Worker service dispatch over the same gateway, and the product
 catalogue listing never reads the A2A card — listing is registry
-data, decoupled from the agentic surface. This is the door contract
+data, decoupled from the agentic surface. This is the gateway contract
 of the #5828 ScreenerAgent deprecation (design:
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
-**Intent:** one schema, every door generated. **Determinism:**
-generation determinism — same schema, same doors, every build.
-**Dispatch:** API, MCP, chat, schedule, event, A2A — named doors
+**Intent:** one schema, every gateway generated. **Determinism:**
+generation determinism — same schema, same gateway, every build.
+**Dispatch:** API, MCP, chat, schedule, event, A2A — named gateway
 only. **Residency:** Worker. **Evidence:** the generated OpenAPI
 document, the served MCP catalogue, A2A answering with no DO bound.
 **Enforcement:** the supravia-SW-2 pin tests plus the #5828 compiler
@@ -143,44 +143,44 @@ proof. Added 2026-12-12 by #5828.
 ### Build, consume, optimize way (supravia-SW-6)
 
 SupraVia is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/supravia/{ports,adapters,doors,config,
+Flex structure `src/supra/supravia/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
 promoted only on verified net benefit; each improvement lands in
 this way file with pattern and enforcement (suprahub-SW-9). This
-way governs doors in the #5828 ScreenerAgent deprecation
+way governs gateway in the #5828 ScreenerAgent deprecation
 (design:
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraVia.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 ### The API, MCP, and service consumption way (supravia-SW-7)
 
-The one way to consume an API, an MCP tool, or a service. An API is consumed only through the one typed client — `createPlatformApiClient()` (`src/client/v2/apiClient.ts`), openapi-fetch typed over the generated spec (`src/generated/openapi/platformV2.ts`, regenerated by `npm run gen:openapi`); the singleton is `platformApiClient`, and `createV2ApiClient()` is the narrower hand-maintained client for core v2 routes only. `apiFetch` is deprecated (#7390) and no new untyped call site is allowed: the migration pin fails the build on any new one, and `apiFetch` itself is deleted once nothing references it. An MCP tool is consumed only from the one served catalogue — external clients connect over Streamable HTTP at `/mcp/v2` (@hono/mcp) and discover tools from `GET /api/v2/mcp/catalog` (`buildMcpCatalog()`), the same catalogue the in-app MCP Explorer reads; agent turns consume the platform's own MCP server directly through its generated tools (`api_<slug>_<operation>` / `mcp_<slug>_<operation>`, #7843) — no platform command layer, no intermediary (owner rulings 2026-12-15…17, #7838); the legacy `PlatformCommandRegistry` turn-tool path (#6771) is deprecated shrink-only and no new operation may register there. A service is consumed only through its doors — its API route or its MCP tool, the same operation on every door (supravia-SW-2) — never by importing its internals (suprahub-SW-3) and never by reading its storage directly; background work is submitted to SupraFlo, not run inline. Identity is resolved once per call — session first, then the tenant-bound service token (`cfk_`, `resolveApiCaller`); MCP calls at the edge require the session or API key and answer 401 without one, and agent turns stamp identity per call (`actingLogin`, fail-closed). Every failure answers the one envelope (`{ ok: false, code, error }` plus HTTP status) and the coded-failure way (supraaud-SW-1) governs the code itself; a consumer never parses a raw upstream body. The spec is the source a consumer reads — Scalar at `/api/v2/docs`, the raw spec at `/api/v2/openapi.json` — never a second hand-written list. No hand-rolled fetch against an API path, no second typed client (`hc` is not the direction), no custom MCP exoskeleton, no hand-merged tool set.
+The one way to consume an API, an MCP tool, or a service. An API is consumed only through the one typed client — `createPlatformApiClient()` (`src/client/v2/apiClient.ts`), openapi-fetch typed over the generated spec (`src/generated/openapi/platformV2.ts`, regenerated by `npm run gen:openapi`); the singleton is `platformApiClient`, and `createV2ApiClient()` is the narrower hand-maintained client for core v2 routes only. `apiFetch` is deprecated (#7390) and no new untyped call site is allowed: the migration pin fails the build on any new one, and `apiFetch` itself is deleted once nothing references it. An MCP tool is consumed only from the one served catalogue — external clients connect over Streamable HTTP at `/mcp/v2` (@hono/mcp) and discover tools from `GET /api/v2/mcp/catalog` (`buildMcpCatalog()`), the same catalogue the in-app MCP Explorer reads; agent turns consume the platform's own MCP server directly through its generated tools (`api_<slug>_<operation>` / `mcp_<slug>_<operation>`, #7843) — no platform command layer, no intermediary (owner rulings 2026-12-15…17, #7838); the legacy `PlatformCommandRegistry` turn-tool path (#6771) is deprecated shrink-only and no new operation may register there. A service is consumed only through its gateway — its API route or its MCP tool, the same operation on every gateway (supravia-SW-2) — never by importing its internals (suprahub-SW-3) and never by reading its storage directly; background work is submitted to SupraFlo, not run inline. Identity is resolved once per call — session first, then the tenant-bound service token (`cfk_`, `resolveApiCaller`); MCP calls at the edge require the session or API key and answer 401 without one, and agent turns stamp identity per call (`actingLogin`, fail-closed). Every failure answers the one envelope (`{ ok: false, code, error }` plus HTTP status) and the coded-failure way (supraaud-SW-1) governs the code itself; a consumer never parses a raw upstream body. The spec is the source a consumer reads — Scalar at `/api/v2/docs`, the raw spec at `/api/v2/openapi.json` — never a second hand-written list. No hand-rolled fetch against an API path, no second typed client (`hc` is not the direction), no custom MCP exoskeleton, no hand-merged tool set.
 
-**Intent:** one client, one catalogue, one door per service, so every consumer reads the same contract the builder wrote and a change to the contract reaches every consumer at once. **Determinism:** as the consumed capability's. **Dispatch:** through the door the consumer uses — REST, MCP, chat, schedule, event. **Residency:** as the consumed capability's. **Exec mode:** as the consumed capability's. **Attendance:** as the consuming surface's. **Evidence:** the migration pin failing the build on any new untyped call site (`tests/typed_client_migration_7390.test.ts`), the generated `/openapi.json`, the served MCP catalogue (`GET /api/v2/mcp/catalog`), and the turn-tool surface carrying the `tool_openaimp_<name>` keys.
+**Intent:** one client, one catalogue, one gateway per service, so every consumer reads the same contract the builder wrote and a change to the contract reaches every consumer at once. **Determinism:** as the consumed capability's. **Dispatch:** through the gateway the consumer uses — REST, MCP, chat, schedule, event. **Residency:** as the consumed capability's. **Exec mode:** as the consumed capability's. **Attendance:** as the consuming surface's. **Evidence:** the migration pin failing the build on any new untyped call site (`tests/typed_client_migration_7390.test.ts`), the generated `/openapi.json`, the served MCP catalogue (`GET /api/v2/mcp/catalog`), and the turn-tool surface carrying the `tool_openaimp_<name>` keys.
 
 The way is defined by #7388/#7390; its mechanism is on main (typed client, generated spec, served catalogue, platform turn tools). Added 2026-12-11 by #7388/#7390; claimed in this capability file under the capability-scoped numbering ruling (2026-12-11).
 
 ### Resource-path grammar way (supravia-SW-10)
 
-Every door path is generated from its registry entry's typed
+Every gateway path is generated from its registry entry's typed
 resource declaration per the resource-path grammar
 (Qunsultant/cfagent#7925; full standard in
 `docs/architecture/solution/supravia-solution.md` "Resource-path
@@ -245,7 +245,7 @@ Added 2026-12-15 by #7706 (SupraVia #7677).
 Capability documents, SupraWays, and design documents ride WITH
 the code they describe, in the same PR — never in a separate
 documentation PR. The code conforms to the design: when a slice
-changes a door, a name, a schema, or a contract, the same PR
+changes a gateway, a name, a schema, or a contract, the same PR
 updates the capability doc (`docs/supra/<capability>.md`), the
 SupraWay (`docs/supra/supraways/<capability>-supraway.md`), and
 the design doc (`docs/architecture/solution/<capability>-design.md`)
@@ -262,13 +262,13 @@ merging it separately.
 way, and design land together, so no document can describe a
 system that does not exist or lag one that does.
 **Determinism:** process determinism.
-**Evidence:** this PR carries the screener doors, the SupraVia
+**Evidence:** this PR carries the screener gateway, the SupraVia
 design document, the capability-doc pointers, and this way
 together; Policy Gate documentation checks run on the same PR.
 Added 2026-12-16 by #7835/#7844 (SupraVia #7677). Renumbered
 SW-9 → SW-12 on 2026-12-23 (#8316): two distinct ways carried
 SW-9; every external reference to supravia-SW-9 names the
-capability door home way (response projection, Phase B batch 1),
+capability gateway home way (response projection, Phase B batch 1),
 so that way is the SW-9 survivor and this way, with no external
 references, takes the next free number. The three identical
 Resource-path grammar (supravia-SW-10) entries collapsed to one
@@ -280,27 +280,27 @@ Combines/Owned-by lines (SupraWho included).
   archived, DO chain serves no screener operation); callable
   generated client from the one definition, drift-pinned,
   consumers migrated; dispatch pin proves authenticated outcomes
-  for every door; census is generated in CI from the served
+  for every gateway; census is generated in CI from the served
   OpenAPI document over all mounts, no hand-maintained
   grandfather list (owners on #7949).
 
 ### The capability operation home way (supravia-SW-9)
 
-Every API operation lives in its owning capability's existing door
-home (`src/supra/<capability>/doors/`, behind the one barrel),
+Every API operation lives in its owning capability's existing gateway
+home (`src/supra/<capability>/gateway/`, behind the one barrel),
 categorized by owning capability in the catalogue with counts
 pin-enforced. Existing capabilities and folders only: an operation
 with no existing capability home stops for discussion — a new
-folder is never created to receive it. The door enforces response
+folder is never created to receive it. The gateway enforces response
 projection: only fields the operation's complete schema declares
-leave the door; undeclared fields are stripped at the door
+leave the gateway; undeclared fields are stripped at the gateway
 (table-backed schemas derive via drizzle-zod pick/omit/extend,
 never a raw row), and a pin test proves the strip. Emptied route
 modules archive lossless to repo-root `archive/`; no bridges,
 fallbacks, or aliases are kept. Moves land in balanced batches by
 operation count, each batch green before the next.
 
-**Intent:** one home per operation, one contract per door — the
+**Intent:** one home per operation, one contract per gateway — the
 catalogue reader sees the owning capability and exactly the fields
 the operation promises. **Determinism:** generation determinism;
 projection is a pure function of schema + payload. **Evidence:**
@@ -316,14 +316,14 @@ Combines: SupraVia, SupraReg, and each owning capability.
 Owned by: TekHub (SupraVia, SupraReg).
 
 
-Door-identity way (#8128 slice 6c-1): resolve acting identity through the
+Gateway-identity way (#8128 slice 6c-1): resolve acting identity through the
 one SupraVia gate before any stub/dispatch; refuse missing, blank, or retired
-synthetic identities with the coded `MeshDoorError`; never default an identity.
+synthetic identities with the coded `MeshGatewayError`; never default an identity.
 
 ### Gateway operations — one definition per operation (supravia-SW-11)
 
 Every API operation and every MCP tool is declared once, in its
-owning capability's door home, in one standard format; everything
+owning capability's gateway home, in one standard format; everything
 downstream of the declaration is generated or mechanically wired,
 and CI/CD proves no endpoint exists outside the declaration.
 **Status: proposed for fleet ratification (2026-12-23, owner
@@ -338,22 +338,22 @@ proof — folded into this text.
 **Problem (verified 2026-12-23).** Twelve files in `src/supra`
 call `registerTool` directly, each hand-writing its registration
 loop and metadata list. Per-tool authorization
-(`authorizeMcpToolCall`, SupraSec) exists in only three door
-modules; the other doors register with caller authentication only,
+(`authorizeMcpToolCall`, SupraSec) exists in only three gateway
+modules; the other gateway register with caller authentication only,
 so any authenticated caller can invoke them. Audit on the live v2
 path is a no-op (`audit: () => {}` in `src/mcps/v2/server.ts`):
 handlers call it and nothing is recorded. Hand metadata/catalogue
-lists per door drift from what is actually registered — a tool can
+lists per gateway drift from what is actually registered — a tool can
 be callable, invisible, and ungated at once. This is a security
 defect first and a duplication defect second.
 
 **The declaration.** One declaration per endpoint: one typed object
-per operation/tool, in the owning capability's `doors/` home
+per operation/tool, in the owning capability's `gateway/` home
 beside its service and schemas. SupraVia owns the way; it applies
 platform-wide to every API and MCP endpoint, no exceptions by hand.
 
 ```ts
-export const stockEvaluateDoor = defineOperation({
+export const stockEvaluateGateway = defineOperation({
   operationId: 'stock.evaluate',       // immutable; consumers bind by this
   name: 'stock_copilot_evaluate',
   description: 'Evaluate a stock symbol',
@@ -367,9 +367,9 @@ export const stockEvaluateDoor = defineOperation({
 ```
 
 Fields: `operationId` (immutable identity; consumers bind by
-it, never by the mutable name — API and MCP doors carry the exact
+it, never by the mutable name — API and MCP gateway carry the exact
 same operation string after the `api_<slug>_` / `mcp_<slug>_` prefix
-per the door naming convention, so a rename has no consumer
+per the gateway naming convention, so a rename has no consumer
 effect), `name`, `description`, `input`/`output` zod schemas
 (field-level, service core; types already generate from zod —
 the declaration never repeats them), `scope`, `hitl`, `audit`,
@@ -380,8 +380,8 @@ SupraSec's resolved scope for the tool. Auth is exact and
 default-deny. `hitl` is not a bare boolean for security or money
 operations: approval is bound to the operationId and the proposer
 is never the approver. The handler calls the shared service
-directly — an MCP door never wraps an HTTP call to its own REST
-door. Declarations and the generated catalogue carry credential
+directly — an MCP gateway never wraps an HTTP call to its own REST
+gateway. Declarations and the generated catalogue carry credential
 references only, never secret values.
 
 **Homes.** The declaration belongs to the capability that owns
@@ -393,9 +393,9 @@ generated from the declarations, carrying only what MCP
 matching REST operation); it is never a second hand-kept list of
 names, and if it merely repeats `tools/list` it is a duplicate
 and retires under SupraOne. Declaration consumers import
-`defineOperation`/`registerMcpOperations` via the narrow `@supra/via/doors`
+`defineOperation`/`registerMcpOperations` via the narrow `@supra/via/gateway`
 entrypoint, never the whole `@supra/via` barrel (#8421): the
-barrel re-exports route dispatch first, whose graph reaches door
+barrel re-exports route dispatch first, whose graph reaches gateway
 modules, and top-level declarations must not depend on barrel
 initialization order.
 
@@ -431,18 +431,18 @@ direction (declared-not-registered, registered-not-declared).
 Static census is not enough: runtime enumeration proof shows
 declared = registered = gated = audited at runtime, and that the
 SupraAud sink actually records — an audit field existing is not
-evidence, and a declared door is not working until it answers.
+evidence, and a declared gateway is not working until it answers.
 No new pin/census hand lists: the census generates from the
 declarations themselves (legacy pins retiring, Qunsultant/cfagent#8168).
 
-**Migration order.** Mechanism first with one door family
+**Migration order.** Mechanism first with one gateway family
 migrated as proof (Options, Qunsultant/cfagent#8167), parity pins
 on tool name/scope/HITL, hand wrapper deleted in the same PR.
-Then door families one per PR, each deleting its hand-rolled
+Then gateway families one per PR, each deleting its hand-rolled
 registration/metadata/gate copies; BizCopilot adopts inside its
 rehome (Qunsultant/cfagent#8130), never before. The legacy
-platform-command registration path retires as doors migrate; no
-new operation registers there. A migrated door's audit reaching a
+platform-command registration path retires as gateway migrate; no
+new operation registers there. A migrated gateway's audit reaching a
 real sink is a named behavior tightening in its PR body, never
 silent.
 
@@ -451,7 +451,7 @@ declared once by its owner, proven by CI — no tool ships
 ungated, unaudited, or uncatalogued again. **Determinism:**
 generation determinism — same declaration, same registration,
 catalogue, and gate wiring on every build. **Dispatch:** REST,
-MCP, chat, schedule, event — named doors only. **Residency:**
+MCP, chat, schedule, event — named gateway only. **Residency:**
 Worker. **Evidence:** the generated census (declared = registered
 = gated = audited), Policy Gate rejections, parity pins per
 migrated family. **Enforcement:** Policy Gate + generated census
@@ -462,12 +462,12 @@ owner direction, proposed for fleet ratification.
 ### The gateway framework way (supravia-SW-11, #8167)
 
 Declare once with `defineOperation`, register through `registerMcpOperations`:
-no door hand-rolls its register/parse/gate/audit/trace wrapper.
+no gateway hand-rolls its register/parse/gate/audit/trace wrapper.
 Auth declared fail-closed (no default; public needs a reason),
 HITL and execution mode copied verbatim, credentials stay
 SupraSec, audit forwarded exactly once, one OTEL span per call.
 The same declaration feeds the SupraReg generated catalogue.
-Enforcement: `tests/supra/supravia/component/framework-door-middleware.generated.contract.small.i2.test.ts`
+Enforcement: `tests/supra/supravia/component/framework-gateway-middleware.generated.contract.small.i2.test.ts`
 (derived invariant — `registerTool` outside the wrapper only
 shrinks; end state zero) and Policy Gate check (v) (#8333,
 derived total + per-file census, rename-carried, no allowlist).
@@ -480,14 +480,14 @@ Slack ingress way (#8479): signature gate (SupraSec) at the Worker
 route, then the one shared channel handler Worker-side over D1 —
 never a DO forwarder hop for deterministic ingress.
 
-**Deprecated doors (#8523):** do not build hand-built doors. Define the operation once (schema, permission, service); the Hono middleware gateway generates API+MCP and applies validation, user/tenant/broker checks, limits, rate limit, audit, and error format. Copilot uses MCP client -> MCP server over MCP protocol only, never in-process.
+**Deprecated gateway (#8523):** do not build hand-built gateway. Define the operation once (schema, permission, service); the Hono middleware gateway generates API+MCP and applies validation, user/tenant/broker checks, limits, rate limit, audit, and error format. Copilot uses MCP client -> MCP server over MCP protocol only, never in-process.
 
 Gateway registrar way (#8575): a generated operations registry
 registers its REST/OpenAPI surface through the one SupraVia
-gateway registrar (`registerApiOperations`, `@supra/via/doors`)
+gateway registrar (`registerApiOperations`, `@supra/via/gateway`)
 — never a hand-repeated route/auth/parse/error block per family.
 The registrar owns OpenAPI construction, caller-presence refusal,
-door-input reading (injected transport port), error shaping, and
+gateway-input reading (injected transport port), error shaping, and
 zod input/output parsing once, lossless; the capability module
 keeps only its registry plus ports. Duplicate method+path
 refuses at registration. SupraTik is the proving consumer;
@@ -576,8 +576,8 @@ The definition is frozen; catalogue scope/auth/hitl/inputSchema/
 handler are derived projections. Retired parallel spellings
 (top-level `inputSchema`/`auth`/`handler`/`scope`/`hitl`,
 caller-supplied `operationId`) are refused at load. First family:
-the 13 screener operations (`SCREENER_DOOR_DEFINITIONS`);
-`SCREENER_OPERATIONS` is a derived view. Existing Declared Doors
+the 13 screener operations (`SCREENER_GATEWAY_DEFINITIONS`);
+`SCREENER_OPERATIONS` is a derived view. Existing Declared Gateways
 (SupraDoc, SupraExe trading, SupraRes options-copilot, SupraRsi
 browser) migrated onto the same definition, names/scopes/HITL/
 execution unchanged. MCP input derives from schema.input;
@@ -588,7 +588,7 @@ CISO #8116 — not claimed here.
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 9 file(s) under `src/supra/supravia/`
-(adapters/orchestratorWorkerHost.ts, core/pathGrammar.ts, dispatchCatalogue.ts, dispatchContract.ts, doors/defineDoor.ts, doors/index.ts, doors/pathGrammar.ts, index.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
+(adapters/orchestratorWorkerHost.ts, core/pathGrammar.ts, dispatchCatalogue.ts, dispatchContract.ts, gateway/defineGateway.ts, gateway/index.ts, gateway/pathGrammar.ts, index.ts). No seed home in this capability: definitions it consumes are seeded once from the owning capability's `seeds/` through the SupraReg seeding engine; this slice adds no second seeding place. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed

@@ -12,7 +12,7 @@ SupraReg is the generated catalogue surface, not a hand-maintained
 one. Capabilities author one definition in their home
 (`docs/architecture/solution/suprahub-solution.md`);
 the one CTO pipeline (#8116) generates the catalogue entry.
-Policy Gate check (u) rejects new manual catalogue/registry/door
+Policy Gate check (u) rejects new manual catalogue/registry/gateway
 files outside generated/definition paths.
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
@@ -151,7 +151,7 @@ checkpoint claims reuse the existing vocabularies and pins.
 
 `API_ENDPOINT_CATALOG` (`src/client/iaaaEndpointCatalog.ts:68`) is the one
 API catalogue: 183 entries, each one route, identified by method+path, with
-its handler, door, and owner. `buildOpenApiSpec()`
+its handler, gateway, and owner. `buildOpenApiSpec()`
 (`src/security/openapiSpec.ts:697`) derives the one OpenAPI spec from it
 (plus `COMMERCIAL_ROUTES` and `PLATFORM_ROUTES`). A route is registered
 when it appears in the catalogue and in the spec the generator derives
@@ -215,7 +215,7 @@ the single schema source is #6439 scope item 2.
 read via `@supra/reg/operations`) is the one registry of MCP/API
 operations. Owner ruling: no commands/interaction layer; one platform
 registry = SupraReg; new operations auto-appear. Each capability
-declares its operations once in its own home (`*_DOOR_OPERATIONS` /
+declares its operations once in its own home (`*_GATEWAY_OPERATIONS` /
 `*_OPERATIONS`); the aggregator holds one import + one family adapter
 per capability (SupraTik, SupraPub, SupraSec, SupraRes screener,
 SupraSet, SupraLin, SupraDoc today) and derives the catalogue — no
@@ -224,7 +224,7 @@ per-operation list edit anywhere. The declaration shape
 operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
 #7843) names, scope, method/path (supravia-SW-10), description, and
 input/output Zod schema references. The aggregator is server-only
-(it imports capability doors), so it rides the `@supra/reg/operations`
+(it imports capability gateway), so it rides the `@supra/reg/operations`
 subpath, never the client catalogue barrel or the `@supra/reg`
 seeding barrel; reads are `operationEntries(slug?)` /
 `operationEntry(name)` in the `pickerEntries` style — a separate
@@ -317,7 +317,7 @@ that reader's validation, not copied into this document as a second list.
 | Workflow catalogue         | Families `stock`, `options`, `trading`, `payment`, `saga`, `goal`, `strategy`; stage declarations with label, persists, publishes, consumesStageMessage, runtime ids, retry bucket, checkpoint claims; catalogue assertion                                | `src/workflows/workflowCatalog.ts`                                                 |
 | Stage-family registry      | Families `stock`, `options`, `trading`, `payment`, `saga`, `strategy`, `goal`, `jobs`; stage ids validated against family runtime ids                                                                                                                     | `src/workflows/stageMessage.ts`                                                    |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -332,10 +332,10 @@ Deliver-job channel vocabulary `DELIVER_CHANNEL_IDS` (slack/email/webhook/ux) is
 `OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`)
 moves the five Stock Copilot operations (`stock_copilot_status`,
 `stock_copilot_control`, `stock_copilot_learnings`,
-`stock_copilot_evaluate`, `stock_copilot_introspect`) from the mesh-door
-family to the `suprares-stock-copilot-doors` family, derived from the
+`stock_copilot_evaluate`, `stock_copilot_introspect`) from the mesh-gateway
+family to the `suprares-stock-copilot-gateway` family, derived from the
 SupraRes operations registry
-(`src/supra/suprares/doors/stockCopilotMcpTools.ts`). Catalogue
+(`src/supra/suprares/gateway/stockCopilotMcpTools.ts`). Catalogue
 discovery only: tool names, scopes and synchronous execution are
 unchanged; the generated-catalogue direction (#8168) is unaffected.
 
@@ -348,10 +348,10 @@ SupraFlo slice 8 (#7948): catalogue/seed-row imports of jobPipelineSteps/engine 
 `decide_trade_approval`, `get_trading_accounts`, `get_trading_positions`,
 `get_trading_quote`, `get_trade_approval_status`), derived from
 `TRADING_OPERATIONS`
-(`src/supra/supraexe/doors/tradingMcpTools.ts:TRADING_OPERATIONS`) through
+(`src/supra/supraexe/gateway/tradingMcpTools.ts:TRADING_OPERATIONS`) through
 one family adapter — no per-operation list edit. Catalogue scope maps the
 declared gate scope (`mcp:trade` → `write`/`post`, `mcp:read` →
-`read`/`get`); the gate itself enforces the exact declared scope, and door
+`read`/`get`); the gate itself enforces the exact declared scope, and gateway
 metadata carries the catalogue `write`/`read` axis. Declared method/path
 (`/api/v2/exe/trading/<operation>`) is catalogue identity following the
 Options precedent; no REST route is mounted by this slice. Execution
@@ -359,7 +359,7 @@ parity is sync for propose/start/decide and queued (`supraflo`) for the
 four reads/status. Discovery only: names, scopes, HITL on start/decide,
 and execution modes are unchanged.
 
-**Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener door names are never hand-carried in the catalogue.
+**Screener legacy exit (#7949):** The operation catalogue derives the 13 screener entries through `OPERATION_CATALOGUE` / `operationEntries()` (#7949 legacy exit); screener gateway names are never hand-carried in the catalogue.
 
 ## Default screener presets (#8015)
 
@@ -371,26 +371,26 @@ definition home; SupraRes owns seeding, clone/customize, and
 resolution (`docs/supra/suprares.md`). Editing a definition here
 updates the system row in place on reseed and never touches user
 clones.
-Snap doors (#8388): Browser tools aggregate from
+Snap gateway (#8388): Browser tools aggregate from
 SUPRARSI_BROWSER_OPERATIONS, dispatch through the SupraPub registry
 operation pub_slack_transaction_snap, approval ticket through
 TRADING_OPERATIONS. No per-operation catalogue list edit.
 
 ## SupraPub uniform fields (#8446)
 
-SupraPub declares uniform fields in-place on its 13 door operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.
+SupraPub declares uniform fields in-place on its 13 gateway operations (snap replaced the pre-trade approval operation, #8486); the catalogue aggregator consumes op capability/slug/operation/apiName/mcpName/source directly, trade scope maps to write. No second declaration.
 
 ## #8436 Clean+reseed chain job (2026-12-24)
 
 `suprareg-clean-reseed` is the one full clean+reseed job on
 SupraFlo (R2): `clean.run -> seed.run -> verify.run`, schedule disabled — manual Run Now only, never
 SupraTik-scheduled, never startup-triggered, health/readiness
-never triggers it. The run door gates it platform-admin only
+never triggers it. The run gateway gates it platform-admin only
 plus explicit `confirmation="CLEAN_AND_RESEED"`, refused by
 name (`CLEAN_RESEED_PLATFORM_ADMIN_ONLY` /
 `CLEAN_RESEED_CONFIRMATION_REQUIRED`) before dispatch; the
 clean step re-evaluates the guard from the run's real trigger
-and door-stamped params (`CLEAN_RESEED_MANUAL_ONLY` for any
+and gateway-stamped params (`CLEAN_RESEED_MANUAL_ONLY` for any
 non-manual trigger) before any table drops — zero tables
 dropped on refusal.
 
@@ -436,24 +436,24 @@ single-archive paths that had them stripped (census baseline
 regenerated exact, successorLess 575 to 519, unmarked 560 to 504).
 Joint successors #8763, #8913 and this absorption close #8070 on
 mechanical successor proof; no live
-surface, door, NLQ, manual catalogue, or manual pin is added. Merged is
+surface, gateway, NLQ, manual catalogue, or manual pin is added. Merged is
 not delivered: owner Docker proof for #7827 remains owed.
 
 ## Operation-generation absorption (#7793)
 
 The superseded operation-generation branches (#8072, #8005) are absorbed
-by preservation, not by landing their door-era surface: every functional
+by preservation, not by landing their gateway-era surface: every functional
 file not already absorbed on main is preserved path-mirrored under
 `archive/` (zero-live) with a superseded-by marker naming the one
 generator (`scripts/generate/operations/generate-operations.mjs`), the generated
 mirrored parity suite, or the live successor file. The survivor remains
 one definition + one Zod schema generating API/MCP/OpenAPI/client/
 SupraReg seed through the one generator, with the legacy remainder
-shrink-only in the generated census. No hand-built doors, NLQ, manual
+shrink-only in the generated census. No hand-built gateway, NLQ, manual
 catalogue, or manual pins are added by the absorption.
 
 Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
-The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_GATEWAY_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Knowledge-corpus seed manifest (#8550): runtime seed data resident in `src/supra/suprakno/seeds/knowledge-corpus-seed-manifest.json`, exported via `@supra/kno`; code imports from `docs/` are rejected by Policy Gate (y).
 

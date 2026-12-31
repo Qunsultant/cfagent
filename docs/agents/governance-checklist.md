@@ -21,17 +21,17 @@ Counting detects; it never substitutes for fixing.
 | # | Failure class | Governing way / rule | Evidence to check |
 |---|---|---|---|
 | 1 | Oversized file; split-on-touch / move-on-touch not applied | suprahub-SW-1 singular responsibility; split/move-on-touch | Yesterday's PRs touching oversized files without same-slice extraction; census/line-budget pin output (#7728) |
-| 2 | Unjustified custom build | Leverage way suprahub-SW-10 (#7723) | PR `Reuse class:` evidence: Supra door → tech-stack library → third-party behind port → custom with named grounds |
+| 2 | Unjustified custom build | Leverage way suprahub-SW-10 (#7723) | PR `Reuse class:` evidence: Supra gateway → tech-stack library → third-party behind port → custom with named grounds |
 | 3 | Unpromoted document | Documentation-promotion process | Local-only documents older than a day; documents created yesterday not filed or committed |
 | 4 | Inline Drizzle / SQL outside data adapters | Data-layer rule: statements only in adapters | Code search for query-builder/SQL outside `src/data/` adapters and capability data homes |
 | 5 | Non-batch multi-statement writes | ADR 0044: ACID via transactions, batch writes, conditional writes | Multi-statement write paths without `batch()`/transaction; partial-write risk named |
 | 6 | Reach-in imports | suprahub-SW-3 consume via ports/barrel | Imports bypassing `@supra/*` barrel; consumers importing capability internals |
 | 7 | Fabricated surface | No fabricated surfaces: implement, never delete the mention | Advertised UI/docs/endpoints without backing implementation, file/line evidence |
-| 8 | Deterministic code in agent/DO | No DOs for deterministic work; agent = thin think wrapper | Agent/DO classes owning logic, data, config, or doors; deterministic code outside capability homes |
+| 8 | Deterministic code in agent/DO | No DOs for deterministic work; agent = thin think wrapper | Agent/DO classes owning logic, data, config, or gateway; deterministic code outside capability homes |
 | 9 | PR recreation / queue eviction / journal collision | Delivery process (gitops); parameterized delivery #7712 | PRs recreated, evicted, or colliding yesterday; cause named, mechanism fix filed under SupraPod |
 | 10 | Capability no movement, no blocker | Daily governance: movement or named blocker | Each capability program: moved yesterday or blocker named; silence is a finding |
 | 11 | Duplicate implementation | suprahub-SW-1; One-Way Building suprahub-SW-5 | Second implementation of a responsibility; register/census evidence |
-| 12 | Legacy API surface not V2 | V2 api/mcp/services: one zod schema, parallel doors | Touched surfaces not converged to `/api/v2/` + MCP door; legacy-only endpoints named |
+| 12 | Legacy API surface not V2 | V2 api/mcp/services: one zod schema, parallel gateway | Touched surfaces not converged to `/api/v2/` + MCP gateway; legacy-only endpoints named |
 | 13 | Guard workflow silently not running (startup_failure, blocked trigger, dead schedule) | Anti-work-loss (gitops §11, §24); a guard that does not run is a finding, not a pass | Actions: any run concluding `startup_failure` since yesterday; each `pull_request_target` workflow (register via process index) has an Active event policy and a successful run within 7 days; review everything the watchdog filed since yesterday (`self-heal` label: new issues named by class, duplicates merged, stale open ones aged with owner lane); startup-failure issues triaged same day |
 | 14 | Shared/duplicated table, projection or read-model copy | suprasec-SW-3 table-ownership way (owner ruling 2026-12-17: no projections) | Table-ownership registry census (#7911): table claimed by two schemas, non-owner direct table access, synced local copy of another hub's data |
 
@@ -382,7 +382,7 @@ follow-up and never local-only. For every capability a PR touches, the
 PR updates — or explicitly states no-change for — each of:
 
 1. **Capability document** — `docs/supra/supra<capability>.md` (owner,
-   boundary, doors, current state). Ownership is single-sourced in
+   boundary, gateway, current state). Ownership is single-sourced in
    `docs/supra/suprahub.md` §1/§3B; an ownership change re-derives
    counts and every ownership table/diagram there in the same PR.
 2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
@@ -392,7 +392,7 @@ PR updates — or explicitly states no-change for — each of:
    record) and `docs/architecture/adr/` when the PR makes or reverses a
    hard-to-reverse decision; a PR with no design change says so.
 4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
-   (capabilities owned, doors, deployment, ownership).
+   (capabilities owned, gateway, deployment, ownership).
 5. **Changelog fragment** — `changelog.d/<issue>-<slug>.md` in the same PR.
 6. **Process documents** when process changes — `docs/agents/gitops.md`,
    this checklist, `docs/agents/skills.md` router, PR template — kept in

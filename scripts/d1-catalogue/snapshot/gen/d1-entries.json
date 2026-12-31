@@ -823,7 +823,7 @@
   "table": "agent_mesh_eval_results",
   "index": null,
   "constraint": null,
-  "statement": "CREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  door TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n)",
+  "statement": "CREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  gateway TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n)",
   "kind": "schema",
   "version": 24
  },

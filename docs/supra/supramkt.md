@@ -89,13 +89,13 @@ that reader's validation, not copied into this document as a second list.
 | Sponsored surface | Affiliate cards; ad units (Amazon Associates, Google, house) | `AssociatesAdCard` (#6976), `AmazonAdUnit`, `GoogleAdUnit`, `HouseAdCard` |
 | Ads route | Retired; redirects to `?tab=marketing-hub&view=ads` | #4682 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-Commercial doors (Phase B batch 1, #7388): 10 operations live in `src/supra/supramkt/doors/commercialRoutes.ts` behind the barrel, categorized as SupraMkt in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
+Commercial gateway (Phase B batch 1, #7388): 10 operations live in `src/supra/supramkt/gateway/commercialRoutes.ts` behind the barrel, categorized as SupraMkt in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 
 ## Seeding conformance delta (#7827, #8070 successor)
 

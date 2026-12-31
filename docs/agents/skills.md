@@ -29,7 +29,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | When you need to … | Read … |
 |---|---|
 | Know what SupraHub is, who owns what | `docs/supra/suprahub.md` §1, §3, §3C |
-| Combine capabilities into a run, door, schedule, or payment | `docs/supra/supraway.md`; named ways in suprahub.md §11 (SW-1…SW-18) |
+| Combine capabilities into a run, gateway, schedule, or payment | `docs/supra/supraway.md`; named ways in suprahub.md §11 (SW-1…SW-18) |
 | Lay out code or name a module | suprahub.md §4 (Principles, esp. 6: one barrel, one alias map, one registry) |
 | Call another hub, or compose hubs | suprahub.md §5 (thin router, portable contracts) |
 | Check a build against the requirements | suprahub.md §10 (REQ-1…REQ-13) |
@@ -55,7 +55,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | Agentic structure — agents, task coordination, improvement control plane | `docs/architecture/domains/agentic/agentic-architecture.md` §11 (enforceable rules: `docs/architecture/standards/agentic-ai-standard.md`) |
 | Design agentic product behavior / UX | `docs/architecture/solution/agentic-product-solution.md`; `docs/architecture/solution/ux-solution.md` (UX structure `docs/architecture/domains/UX/ux-architecture.md`; rules `docs/architecture/standards/ux-accessibility-standard.md`) |
 | Follow a code standard | `docs/architecture/domains/code/` (01–15 + README) |
-| Build an API or MCP | `docs/architecture/domains/application/api-model-stack.md` (one schema, one door, one docs page); `docs/architecture/domains/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/domains/code/` 09 API and 10 MCP standards |
+| Build an API or MCP | `docs/architecture/domains/application/api-model-stack.md` (one schema, one gateway, one docs page); `docs/architecture/domains/application/api-adapter-contract.md`; `docs/supra/supraway.md`; `docs/architecture/domains/code/` 09 API and 10 MCP standards |
 | Agents, workflows, schedules, queues lifecycle | `docs/architecture/domains/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md` |
 | Settle what a word means | `docs/architecture/reference/vocabulary.md` |
 | Retire or deprecate something | `docs/supra/supraone.md` (model) + `docs/agents/deprecation-process.md` §9/§10 (process); ledger `docs/architecture/planning/transition/deprecations.md` |
@@ -67,7 +67,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 ## 3. Rules that decide
 
 - **One of everything.** Define once, implement once, reuse without duplication (suprahub.md §2 governing rule). Every issue names its generalization vs specialization split (suprahub.md §3.1).
-- **No second anything.** A second registry, config path, ledger, door, context carrier, or payment path is drift even when it works (suprahub.md §4 Principle 4).
+- **No second anything.** A second registry, config path, ledger, gateway, context carrier, or payment path is drift even when it works (suprahub.md §4 Principle 4).
 - **Capability code home.** Capability code lives under `src/supra/<capability>/` behind one barrel per capability; suprahub.md owns placement (§4).
 - **Module resolution (Principle 6).** One barrel per capability, one alias map, one registry in SupraReg, lint-enforced. Enforcement does not exist yet (#7188); this skill points at it, it does not build it.
 - **R2 is the default residency.** SupraFlo's workflow residency is the target; R2 first, to parity (docs/plans/supraflo-plan.md §2, R2 parity programme).

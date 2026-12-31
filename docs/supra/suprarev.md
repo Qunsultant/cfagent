@@ -85,10 +85,10 @@ that reader's validation, not copied into this document as a second list.
 |---|---|---|
 | Revenue Analytics | Ad network yield; CPM/CPC metrics; external ads; revenue summary; `Yield` nav badge | `src/client/chat/tabs/RevenueTab.tsx`, nav `revenue` route |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-Commercial doors (Phase B batch 1, #7388): 1 operations live in `src/supra/suprarev/doors/commercialRoutes.ts` behind the barrel, categorized as SupraRev in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
+Commercial gateway (Phase B batch 1, #7388): 1 operations live in `src/supra/suprarev/gateway/commercialRoutes.ts` behind the barrel, categorized as SupraRev in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).

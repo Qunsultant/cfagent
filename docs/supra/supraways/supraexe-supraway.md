@@ -22,14 +22,14 @@ account/execution distinction (execution in SupraExe, human approval
 before trade). Same company twice, never one file both.
 Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
 
-## Trading Declared Doors
+## Trading Declared Gateways
 
-Trading tools declare once in SupraExe doors (supravia-SW-11);
+Trading tools declare once in SupraExe gateway (supravia-SW-11);
 registration, SupraSec gate, audit and catalogue derive from
 the declaration. Enforcement: parity test on names/scopes/HITL.
 
-Approval ticket (#8388) declares with the trading doors; identity
-fields are derived server-side, never door arguments.
+Approval ticket (#8388) declares with the trading gateway; identity
+fields are derived server-side, never gateway arguments.
 
 ## Tastytrade execution home (issue 8042)
 

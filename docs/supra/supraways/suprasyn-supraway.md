@@ -18,7 +18,7 @@ and defined as a general SupraFlo stage type (#6844).
 ### The agentic way (suprasyn-SW-2)
 
 
-Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent concerns, using channels and tools. It owns no API, service, or MCP; those run on Workers and are reused, never hosted in DOs. All business/domain logic and data is non-DO. The agent reuses the existing APIs, services, and MCPs through SupraVia doors and SupraFlo execution; the DO agent runtime holds only the reasoning turn's transient state (chat store, sockets, alarms).
+Agent code is thin: only multi-modal, multi-model, multi-turn, and multi-agent concerns, using channels and tools. It owns no API, service, or MCP; those run on Workers and are reused, never hosted in DOs. All business/domain logic and data is non-DO. The agent reuses the existing APIs, services, and MCPs through SupraVia gateway and SupraFlo execution; the DO agent runtime holds only the reasoning turn's transient state (chat store, sockets, alarms).
 
 **Intent:** the agent reasons; the platform does everything else. **Determinism:** non-deterministic reasoning over deterministic tools — the turn is agent-backed, the calls it makes are deterministic services with named refusals. **Dispatch:** chat, MCP, copilot, event. **Residency:** the reasoning turn in the DO agent runtime; every call it makes executes on Workers/R2 with D1 as the record. **Exec mode:** agent-backed, human-in-the-loop at gates where the surface requires it. **Attendance:** attended or unattended per surface. **Evidence:** the agent call record naming the reused API/service/MCP; the boundary gate test showing no domain logic in the agent.
 

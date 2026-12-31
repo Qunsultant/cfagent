@@ -112,7 +112,7 @@ const DO_BOUNDARY_AGENT_CLASS_NAMES = [
  * A `regex` pattern, not a `group` glob: the rule matches groups with
  * gitignore semantics, so a glob for agents/orchestrator also matches
  * every file under the src/agents/orchestrator/ directory (schedule
- * callbacks, mesh doors) — which are NOT the OrchestratorAgent class
+ * callbacks, mesh gateway) — which are NOT the OrchestratorAgent class
  * module. The anchored regex matches only the class file itself.
  */
 function agentClassPattern(except = []) {
@@ -174,7 +174,7 @@ const DO_BOUNDARY_GATEWAY_EXCEPTION_FILES = [
  *
  * The two server-only entries (@supra/tap/commands, @supra/tap/registry)
  * are the only sanctioned exceptions: the commands pull the Workers-only
- * door graph, so they cannot live in the client-safe barrel (see the
+ * gateway graph, so they cannot live in the client-safe barrel (see the
  * barrel header). Deep imports through the alias
  * (@supra/tap/<directory>/…) are banned the same way — use the barrel or
  * one of the two server entries, never a directory under the alias.
@@ -213,7 +213,7 @@ const FEED_BOUNDARY_FILES = ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "te
  * for this boundary; platform-wide enforcement stays open on #7188.
  *
  * Deep imports through the alias are banned the same way, except the
- * declared @supra/exp/doors entry (#8514 sign-in experience door).
+ * declared @supra/exp/gateway entry (#8514 sign-in experience gateway).
  */
 const SUPRAEXP_BOUNDARY_PATTERNS = [
   {
@@ -225,12 +225,12 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
     // Leaf exceptions only: @supra/exp/config (nav registry data —
     // module-init consumers must not read it through the barrel, whose
     // resident surfaces chain back into navConfig, startup cycle
-    // #7838) and @supra/exp/doors (sign-in vocabulary, #8514; expires
-    // when doors deprecation #8523 lands). Every other alias subpath
+    // #7838) and @supra/exp/gateway (sign-in vocabulary, #8514; expires
+    // when gateway deprecation #8523 lands). Every other alias subpath
     // stays banned.
-    regex: "^@supra/exp/(?!(config|doors)$)",
+    regex: "^@supra/exp/(?!(config|gateway)$)",
     message:
-      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel (leaf exceptions: @supra/exp/config, @supra/exp/doors).",
+      "SupraExp boundary (#7534): no deep imports through the @supra/exp alias — use the @supra/exp barrel (leaf exceptions: @supra/exp/config, @supra/exp/gateway).",
   },
 ];
 /**
@@ -242,7 +242,7 @@ const SUPRAEXP_BOUNDARY_PATTERNS = [
  * path or through the alias — are a defect. Slice 1 scopes this to
  * src/**: two pin tests intercept internal adapter modules
  * (gated_slack_delivery_3177, slack_cfpay_a2a_delivery) and keep their
- * internal mock/spy paths until the doors slice; tightening to tests/**
+ * internal mock/spy paths until the gateway slice; tightening to tests/**
  * is a #7579 loose end.
  */
 const PUB_BOUNDARY_PATTERNS = [
@@ -256,7 +256,7 @@ const PUB_BOUNDARY_PATTERNS = [
       "@supra/pub/core/*",
       "@supra/pub/ports/*",
       "@supra/pub/adapters/*",
-      "@supra/pub/doors/*",
+      "@supra/pub/gateway/*",
     ],
     message:
       "Delivery boundary (#7579): no deep imports through the @supra/pub alias — use the @supra/pub barrel.",
@@ -316,12 +316,12 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
   {
     group: [
       // @supra/rec/ports is a named light entry (#7890,
-      // @supra/pub/doors precedent): the outcome-record port
+      // @supra/pub/gateway precedent): the outcome-record port
       // without the adapter graph. Deep paths stay banned.
       "@supra/rec/core/*",
       "@supra/rec/ports/*",
       "@supra/rec/adapters/*",
-      "@supra/rec/doors/*",
+      "@supra/rec/gateway/*",
       "@supra/who/*",
       "@supra/pay/*",
       "@supra/sku/*",
@@ -339,19 +339,19 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/sub/core/*",
       "@supra/sub/ports/*",
       "@supra/sub/adapters/*",
-      "@supra/sub/doors/*",
+      "@supra/sub/gateway/*",
       "@supra/sub/seeds/*",
       "@supra/soc/*",
       "@supra/mkt/*",
       // @supra/exe/scheduled is a named light entry (#7614,
       // @supra/rec/ports precedent): scheduled token renewal
-      // without the trading-door graph (barrel export TDZ-fails
+      // without the trading-gateway graph (barrel export TDZ-fails
       // leaf entries through the screener workflow cycle).
       // Deep paths stay banned.
       "@supra/exe/core/*",
       "@supra/exe/ports/*",
       "@supra/exe/adapters/*",
-      "@supra/exe/doors/*",
+      "@supra/exe/gateway/*",
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",
@@ -362,7 +362,7 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/doc/core/*",
       "@supra/doc/ports/*",
       "@supra/doc/adapters/*",
-      "@supra/doc/doors/*",
+      "@supra/doc/gateway/*",
       "@supra/doc/config/*",
     ],
     message:
@@ -388,7 +388,7 @@ const SET_BOUNDARY_PATTERNS = [
       "@supra/set/core/*",
       "@supra/set/ports/*",
       "@supra/set/adapters/*",
-      "@supra/set/doors/*",
+      "@supra/set/gateway/*",
     ],
     message:
       "Configuration boundary (#7627): no deep imports through the @supra/set alias — use the @supra/set barrel.",

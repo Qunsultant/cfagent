@@ -146,7 +146,7 @@ organisational-excellence self-assessment and framework review.
 
 Baseline (2026-12-28, production): 957 documents, 3,221 `src/` files,
 2,822 `tests/` files; deprecated live occurrences (documents / `src/` /
-`tests/`): door terminology 2,568 / 3,400 / 2,478 with 32 structural
+`tests/`): gateway terminology 2,568 / 3,400 / 2,478 with 32 structural
 directories and 154 files; NLQ 492 / 1,202 / 1,084; merge window 53
 documents; manual pin 27 / 3 / 64. Targets: shrink-only daily, zero live
 at end state, census proof that zero stays zero.
@@ -205,7 +205,7 @@ scorecard/dashboard mechanism (§6.6) and its immutable archive
 (§6.1); no second dashboard, script, or workflow.
 
 - **Series, daily:** generated census debt by class (successor-less
-  archive, hand doors, non-resident files, manual tests,
+  archive, hand gateway, non-resident files, manual tests,
   double-archive), SupraIVV live-proof verdict and asserted counts
   (definition: [`../supraivv.md`](../supraivv.md), pointer only
   here), per-lane open PRs against PR-zero, merged PRs with §15

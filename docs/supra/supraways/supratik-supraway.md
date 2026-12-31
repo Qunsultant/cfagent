@@ -38,7 +38,7 @@ history is never rewritten. Grounded by slice 1 (PR #7229).
 
 **Intent:** every schedule answers "who armed this and why" from its own
 record. **Determinism:** deterministic refusal; one id-minting helper.
-**Dispatch:** creation doors (UX, API, MCP) converge on the one creator.
+**Dispatch:** creation gateway (UX, API, MCP) converge on the one creator.
 **Residency:** D1 schedule store. **Exec mode:** fail closed on a sourceless
 create. **Attendance:** unattended; provenance is visible on the record.
 **Evidence:** provenance on the schedule record +
@@ -78,9 +78,9 @@ barrel and ports on main (#7215 via #7572).
 **Intent:** the dispatcher is replaceable; scheduling semantics never fork
 per host. **Determinism:** same engine, same dispatch list, pinned rider
 order, whatever hosts it. **Dispatch:** tick port; a rider with a direct
-door runs in process, the rest fall through to the deprecated stub fetch —
+gateway runs in process, the rest fall through to the deprecated stub fetch —
 named, never silently dropped. **Residency:** engine portable, data in D1,
-host residency is the adapter's. **Exec mode:** direct doors first, named
+host residency is the adapter's. **Exec mode:** direct gateway first, named
 fallback. **Attendance:** unattended. **Evidence:** the port contracts in
 `src/supra/supratik/ports/` + `tests/supratik_barrel_7215.test.ts`.
 
@@ -119,17 +119,17 @@ Added 2026-12-12 by #5828.
 ### Build, consume, optimize way (supratik-SW-7)
 
 SupraTik is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/supratik/{ports,adapters,doors,config,
+Flex structure `src/supra/supratik/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
@@ -140,10 +140,10 @@ way governs scheduling and claims in the #5828 ScreenerAgent deprecation
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraTik.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 
@@ -153,23 +153,23 @@ The Worker firer skips due records Worker dispatch cannot execute (goal operatio
 
 ## #7734 slice: Worker-cron tick riders direct (2026-12-22)
 
-The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno doors when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
+The Worker tick wires `tickRiderFetch` to `createWorkerTickFetch` (SupraTik core/workerTick.ts) over the one existing `createDirectTickFetch`: reflection, reports-index-backfill, lifecycle digest, and the outcome recorder run in process; adaptation and corpus-sync alone fall through to the Orchestrator stub (named residue, DO data homes; corpus consumes CLO SupraKno gateway when landed). Reflection ORM leg has no Worker home yet, resolves undefined counted. Retention entry not swapped (no clean Worker host). Behaviour proof: `tests/supratik_worker_riders_direct_7734.test.ts`. Crons off, no cutover claimed.
 
 ## #7865 slice: MCP Explorer v2 + folder conformance (2026-12-17)
 
-- MCP Explorer/Search Tools reads GET /api/v2/mcp/catalog (was legacy /api/mcp/catalog); execution and Claude/Cursor config use /mcp/v2 (was /api/mcp). Legacy /mcp, /api/mcp, /api/mcp/catalog remain server-side only until zero-caller proof both ways, then .deprecated.ts superseded-by + archive/ path-mirrored removal. Legacy schedules callers are NOT zero yet (Schedules/Copilot/Autopilot, doors/schedulesHandler.ts, copilotSchedulesWorkerApi.ts, trading.ts) - wiring exceptions pending api_tik/mcp_tik migration.
-- Folder audit src/supra/supratik: adapters/ config/ core/ doors/ ports/ index.ts supratikCatalogue.ts conformant (peer catalogue loose). Loose duplicates asyncJobAlarmRetirement.ts, scheduledAgentDoor.ts: zero importers, archived archive/src/supra/supratik/*.deprecated.ts superseded-by core/doors versions.
+- MCP Explorer/Search Tools reads GET /api/v2/mcp/catalog (was legacy /api/mcp/catalog); execution and Claude/Cursor config use /mcp/v2 (was /api/mcp). Legacy /mcp, /api/mcp, /api/mcp/catalog remain server-side only until zero-caller proof both ways, then .deprecated.ts superseded-by + archive/ path-mirrored removal. Legacy schedules callers are NOT zero yet (Schedules/Copilot/Autopilot, gateway/schedulesHandler.ts, copilotSchedulesWorkerApi.ts, trading.ts) - wiring exceptions pending api_tik/mcp_tik migration.
+- Folder audit src/supra/supratik: adapters/ config/ core/ gateway/ ports/ index.ts supratikCatalogue.ts conformant (peer catalogue loose). Loose duplicates asyncJobAlarmRetirement.ts, scheduledAgentGateway.ts: zero importers, archived archive/src/supra/supratik/*.deprecated.ts superseded-by core/gateway versions.
 - Outside-folder census: host wiring/routes/handlers/panels/schema/config/tests remain outside by design; this slice moves none and claims none.
 
 
 ## #7865 slice: v2 MCP metadata from registry (2026-12-17)
 
-SUPRATIK_MCP_TOOL_METADATA is generated directly from SUPRATIK_DOOR_OPERATIONS (name/capability/scope/description) and included in V2_MCP_TOOL_METADATA, so mcp_tik_* tools carry catalogue metadata and scope. No legacy/fallback/indirection added. Field-complete zod input+output, query/body transport, typed outputs, scope enforcement, SupraReg/SupraSet/SupraExp generated UI, legacy bridge/alias removal and schedules exit remain sequential #7865 slices.
+SUPRATIK_MCP_TOOL_METADATA is generated directly from SUPRATIK_GATEWAY_OPERATIONS (name/capability/scope/description) and included in V2_MCP_TOOL_METADATA, so mcp_tik_* tools carry catalogue metadata and scope. No legacy/fallback/indirection added. Field-complete zod input+output, query/body transport, typed outputs, scope enforcement, SupraReg/SupraSet/SupraExp generated UI, legacy bridge/alias removal and schedules exit remain sequential #7865 slices.
 
 
-## #7865 slice: shared v2 door input transport (2026-12-17)
+## #7865 slice: shared v2 gateway input transport (2026-12-17)
 
-Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/JSON coercion, repeated keys) for other methods, wired into supratik/suprapub/supradoc v2 route generators. Invalid JSON returns 400 invalid_json; empty-object masking fallback removed. Typed zod output already parsed per operation; field-complete outputs, scope enforcement, generated UI, legacy removal remain sequential.
+Shared readGatewayInput: body JSON for post/put/patch, query parameters (primitive/JSON coercion, repeated keys) for other methods, wired into supratik/suprapub/supradoc v2 route generators. Invalid JSON returns 400 invalid_json; empty-object masking fallback removed. Typed zod output already parsed per operation; field-complete outputs, scope enforcement, generated UI, legacy removal remain sequential.
 
 
 ## #7865 slice: SupraTik MCP scope declaration (2026-12-17)
@@ -190,31 +190,31 @@ ScheduledAgent has no onStart legs. The 11 wake legs converted to SupraTik servi
 
 Sync-reader async refactor (#7899): readSettingRaw/writeSetting are async D1 service calls (unified_schedule_settings via host.bindings.agentDb); per-request ensureScheduleTables removed; no DO schema ensure remains in SupraTik.
 
-Caller migration (#7865): jobsApi schedule/goal/approval callers consume api_tik doors direct; legacy schedules/MCP exit follows after caller migration, DO residue after that. Coordinate #7794 command-registry owners, no duplicate.
+Caller migration (#7865): jobsApi schedule/goal/approval callers consume api_tik gateway direct; legacy schedules/MCP exit follows after caller migration, DO residue after that. Coordinate #7794 command-registry owners, no duplicate.
 
 ## #7865 legacy MCP endpoint exit (2026-12-18)
 
 Legacy MCP endpoints /mcp, /api/mcp and /api/mcp/catalog are removed, including the platform-mcp-alias catalogue entry. The unified MCP surface is /mcp/v2 with catalogue GET /api/v2/mcp/catalog; /mcp/scanner* remains the paid scanner surface. The v2 catalogue/dispatch still use the legacy command-layer handler and buildMcpCatalog, coordinated with #7794 owners without duplication. Legacy schedules handler/routes/tools and DO residue remain sequential follow-on slices.
 
-## #7865 legacy schedules jobsApi doors (2026-12-18)
+## #7865 legacy schedules jobsApi gateway (2026-12-18)
 
-New api_tik doors: schedule_tick_list, schedule_bulk_action, schedule_cancel, schedule_operation_list, goal_builtin_list, system_list, callback_list, workflow_stage_create, system_trigger. jobsApi consumes them direct; no legacy schedule paths remain in jobsApi. Legacy handler/routes/tools archive, bridge/command #7794, and DO residue remain sequential follow-ons.
+New api_tik gateway: schedule_tick_list, schedule_bulk_action, schedule_cancel, schedule_operation_list, goal_builtin_list, system_list, callback_list, workflow_stage_create, system_trigger. jobsApi consumes them direct; no legacy schedule paths remain in jobsApi. Legacy handler/routes/tools archive, bridge/command #7794, and DO residue remain sequential follow-ons.
 
 ## #7865 legacy schedules handler archive slice (2026-12-18)
 
-New api_tik doors schedule_flags_get and schedule_flags_update; ScheduleChannelFlagsPanel, StockHub, WorkflowDefinitionFlow, and StrategyDiscoveryPanel consume api_tik direct. Remaining legacy schedules callers plainly: ScheduleControlsPanel controls (DO storage, DO-residue slice), legacy handler/routes/copilot bridge until controls and bridge exit. Handler archive follows zero-caller proof after those.
+New api_tik gateway schedule_flags_get and schedule_flags_update; ScheduleChannelFlagsPanel, StockHub, WorkflowDefinitionFlow, and StrategyDiscoveryPanel consume api_tik direct. Remaining legacy schedules callers plainly: ScheduleControlsPanel controls (DO storage, DO-residue slice), legacy handler/routes/copilot bridge until controls and bridge exit. Handler archive follows zero-caller proof after those.
 
-## #7865 schedule controls D1 doors (2026-12-18)
+## #7865 schedule controls D1 gateway (2026-12-18)
 
-New api_tik doors schedule_controls_get and schedule_controls_update backed by D1 unified_schedule_settings via async controls variants; ScheduleControlsPanel consumes api_tik direct, no DO storage for controls. Remaining legacy schedules: handler/routes/copilot bridge archive after zero-caller proof, then bridge/command #7794, DO residue.
+New api_tik gateway schedule_controls_get and schedule_controls_update backed by D1 unified_schedule_settings via async controls variants; ScheduleControlsPanel consumes api_tik direct, no DO storage for controls. Remaining legacy schedules: handler/routes/copilot bridge archive after zero-caller proof, then bridge/command #7794, DO residue.
 
 ## #7865 legacy schedules routes archive (2026-12-18)
 
-Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
+Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* gateway are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
 
 ## #7979 autopilot service + close-out ratchet (2026-12-20)
 
-Way applied: one service home for autopilot policy, consumed by Worker doors and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.
+Way applied: one service home for autopilot policy, consumed by Worker gateway and SupraTik evaluation; no agent-owned deterministic leg, no bridge or fallback. Remaining DO surface is ratchet-pinned with owners named; unproven alarm shims stay until inventory proof.
 
 
 Dispatch parity (#7604/#7605): the Worker firer skips due records Worker dispatch cannot execute (goal operations, retention, watchdogMissedSchedules, runPipelineJobSchedule) WITHOUT claiming them, counted as unhandled; executable set derived from existing callback lists. Cron re-enable remains owner cutover.
@@ -230,35 +230,35 @@ Zero-caller deprecated cluster archived path-mirrored, never deleted:
 `archive/src/data/pausedSchedulePorts.deprecated.ts`,
 `archive/src/data/inMemoryPausedScheduleAdapter.deprecated.ts`,
 `archive/src/data/doSqlitePausedScheduleAdapter.deprecated.ts`.
-Superseded by api_tik_/mcp_tik_ doors, jobsApi, unified_schedules D1.
+Superseded by api_tik_/mcp_tik_ gateway, jobsApi, unified_schedules D1.
 Residue: handler/workerHandler (CPO #7793 command layer, tests only in src),
 orchestratorDelegation (live delegates), schedules handler helpers (live
 orchestrator/workflow callers), DO host/binding (live callers) — archive
 only on zero-caller proof, callers migrated same PR.
 
-## Move slice D — meshDoors/handler home (#8306, 2026-12-23)
+## Move slice D — meshGateways/handler home (#8306, 2026-12-23)
 
-- `goalScheduleService` → `src/supra/supratik/core/goalScheduleService.ts`; `scheduledA2aDispatch` → `src/supra/supratik/doors/scheduledA2aDispatch.ts`; schedules handler + helpers → `src/supra/supratik/doors/schedulesHandler.ts`; scheduled-goal mesh door section extracted from `meshDoors.ts` → `src/supra/supratik/doors/scheduledGoalsDoor.ts`. Old paths archived path-mirrored as `.deprecated.ts`; external consumers use `@supra/tik`, client uses `api_tik_*` doors.
-- Consumed: CPO #7793 (no command/interaction layer added; existing command file only repoints its import) and CBO #8193 (non-SupraTik meshDoors families stay for 6c-1+).
-- Goal-store reconciliation gap (named, not swapped): `api_tik_goal_*` executor uses the tikGoal store while the goal service/handler/mesh goal door use `unified_schedules` kind='goal'; reconciling them (incl. legacy client schedule-create payloads) is its own build under #8306 follow-up, not a silent rewire in this move.
+- `goalScheduleService` → `src/supra/supratik/core/goalScheduleService.ts`; `scheduledA2aDispatch` → `src/supra/supratik/gateway/scheduledA2aDispatch.ts`; schedules handler + helpers → `src/supra/supratik/gateway/schedulesHandler.ts`; scheduled-goal mesh gateway section extracted from `meshGateways.ts` → `src/supra/supratik/gateway/scheduledGoalsGateway.ts`. Old paths archived path-mirrored as `.deprecated.ts`; external consumers use `@supra/tik`, client uses `api_tik_*` gateway.
+- Consumed: CPO #7793 (no command/interaction layer added; existing command file only repoints its import) and CBO #8193 (non-SupraTik meshGateways families stay for 6c-1+).
+- Goal-store reconciliation gap (named, not swapped): `api_tik_goal_*` executor uses the tikGoal store while the goal service/handler/mesh goal gateway use `unified_schedules` kind='goal'; reconciling them (incl. legacy client schedule-create payloads) is its own build under #8306 follow-up, not a silent rewire in this move.
 
 ## Data-ports home move (2026-12-23, programme #7675)
 
 The unified schedule store/ports/adapters, schedule settings
 (unified_schedule_settings + agent loop settings), tick history,
 pending schedule approvals, the tikGoal store, and the chain
-schedule ports/projection/authority/status door moved from
+schedule ports/projection/authority/status gateway moved from
 `src/data/` (loop-settings definition from `src/services/`) into
-`src/supra/supratik/{ports,adapters,config,core,doors}/`.
+`src/supra/supratik/{ports,adapters,config,core,gateway}/`.
 Production consumers outside the capability consume them only
 through the `@supra/tik` barrel; capability-internal consumers use
 relative imports. Old paths are archived path-mirrored as
 `.deprecated.ts` with superseded-by headers, zero callers both
-ways, never deleted. No behaviour, schema, table, door name or
+ways, never deleted. No behaviour, schema, table, gateway name or
 scope change; D1 tables and the drizzle schema home are unchanged.
 Proof: `tests/supratik_data_ports_home.test.ts`.
 
-Client-reachable consumers address the `@supra/tik/data-ports` subpath door (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
+Client-reachable consumers address the `@supra/tik/data-ports` subpath gateway (same moved units, no DO-host/core-jobs barrel surface) so `cloudflare:workers` stays out of the browser bundle; server consumers keep `@supra/tik`.
 ## Move slice C — #8303 — orchestrator schedule* into the capability home (2026-12-23)
 
 Moved into `src/supra/supratik/` (barrel-exported, import-path lines
@@ -267,7 +267,7 @@ allow-lists), `core/scheduleCallbackRunRecords.ts` (per-run recording),
 `core/scheduleWatchdog.ts` (missed-schedule sweep),
 `core/schedulerCensus.ts` and `core/alarmInventory.ts` (the two
 registers), `core/scheduleBindingGuard.ts` (fire-time binding guard),
-`core/agentScheduleExecutor.ts` (executor deps); `doors/scheduledA2aDispatch.ts` (scheduled A2A dispatch) had already landed with slice D and is verified in the home. Split:
+`core/agentScheduleExecutor.ts` (executor deps); `gateway/scheduledA2aDispatch.ts` (scheduled A2A dispatch) had already landed with slice D and is verified in the home. Split:
 the callback outcome/broker/dispatch-stub contract types extracted
 from the rider file into `core/scheduleCallbackTypes.ts`; the rider
 callback bodies (`scheduledCallbacks.ts`), the Stock Copilot cycle
@@ -276,7 +276,7 @@ callback bodies (`scheduledCallbacks.ts`), the Stock Copilot cycle
 screener execution context (`scheduleMaintenance.ts`) stay with
 their owners — SupraTik owns when/record/dispatch, owners own what
 fires. Host `src/agents/scheduled-agent.ts` unchanged at 49 lines;
-capability home 79 files / 18,512 lines to 87 files / 21,258 lines on latest main (rebased over slices D and data-ports, which had already landed `doors/scheduledA2aDispatch.ts` and the data ports). Residue: maintenance arming arms and
+capability home 79 files / 18,512 lines to 87 files / 21,258 lines on latest main (rebased over slices D and data-ports, which had already landed `gateway/scheduledA2aDispatch.ts` and the data ports). Residue: maintenance arming arms and
 the binding guard's screener-login resolver remain owner-side imports
 until the maintenance split; DO binding/host retirement unchanged
 (#7607).
@@ -288,7 +288,7 @@ Declared-task observe split (#7406): generic declared-task seeding/filtering and
 
 ## ScheduledAgent DO exit — Worker host (#8473, 2026-12-24)
 
-Goal trigger (mesh goal door, agent schedule executor), firer
+Goal trigger (mesh goal gateway, agent schedule executor), firer
 `__goal` dispatch, A2A `scheduled`, and the Orchestrator
 callback/schedule/maintenance/watchdog shims now execute on the
 Worker SupraTik runtime (`adapters/workerHost.ts`: env + D1 +
@@ -300,7 +300,7 @@ adapter — no second implementation). Derived census: zero
 (agentic-loop goals) and sync DO SQL fail closed by name on the
 Worker host. Remaining residency, not claimed complete: the
 `SCHEDULED_AGENT` binding + `ScheduledAgent` class export +
-`adapters/doHost.ts` + `doors/scheduledAgentDoor.ts` still exist
+`adapters/doHost.ts` + `gateway/scheduledAgentGateway.ts` still exist
 for the unrewired surfaces (Think turn hosting, request/NLQ
 host surfaces, test doubles constructing the class); binding
 deletion (wrangler `deleted_classes`) follows zero-caller proof
@@ -309,7 +309,7 @@ under #8473. Deploy held, crons off — merged is not live-proven.
 
 ## ScheduledAgent binding deletion (#8494, 2026-12-25)
 
-`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `doors/scheduledAgentDoor.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.
+`SCHEDULED_AGENT` binding, `ScheduledAgent` class, `adapters/doHost.ts`, and `gateway/scheduledAgentGateway.ts` are retired to path-mirrored archive; wrangler migration v24 `deleted_classes: ["ScheduledAgent"]`. Scheduling executes only on the Worker SupraTik runtime (#8473). Think agentic-loop turns fail closed by name on the Worker host. No data migration — DO rows abandoned. Deploy held — merged is not live-proven.
 Schedule-maintenance split (#7406): the generic maintenance lifecycle — legacy migration sweep, unowned-baseline removal, unified-store adoption/record saving, IV record ensure, blank-broker repair sweep, and strategy-scan arm/adopt — moved into `core/scheduleMaintenance.ts` behind the barrel Facade. Gang of Four patterns named in code: Facade (barrel), Template Method (arm/adopt skeleton in `ensureStrategyScanSchedule`), Strategy (`BaselineRecordBuilderStrategy` per baseline kind; product `BaselineBindingStrategy` for broker binding/payload), Adapter (D1 unified-schedule ports adapted to `ScheduleStore`, unbound AGENT_DB adapts to null), Observer (`deps.audit` notification sink). Product screener execution context, storage keys, cron alias, and broker binding stay in `src/agents/orchestrator/scheduleMaintenance.ts` (954 to 207 lines), delegating to SupraTik. ScheduledAgent host retired on main (#8473); no host file touched. Behaviour unchanged: stored callback strings, storage keys, log events, audit types, and payload/record shapes identical. COO owns SupraTik; CFO optimizing. SOLID: single-responsibility core vs product binding, open/closed via Strategy, Liskov-substitutable ScheduleStore adapters, interface-segregated ports, dependency inversion on ports not D1. GRASP: Information Expert (maintenance owns lifecycle), Creator (baseline builders), Controller (Facade barrel), Low Coupling/High Cohesion (product stays orchestrator), Polymorphism (Strategy), Indirection (ports), Protected Variations (adapter null-store).
 NLQ scheduling port split (#7406 slice B): `nlqSchedulingPort` (Adapter pattern: SDK scheduler surface adapted to the NLQ executor's `NLQSchedulingPort`) and `ScheduledAgentScheduleStub` (Proxy pattern: typed remote scheduler stub) moved from `src/agents/orchestrator/nlqPorts.ts` (1228 to 1180 lines) into `src/supra/supratik/ports/nlqScheduling.ts`, exported only through the `@supra/tik` Facade barrel; external callers consume the barrel, SupraTik-internal callers the relative port. Stock-screen and social-brief product ports stay in the orchestrator. No legacy re-export shim remains. Host retired on main (#8473). Behaviour unchanged. SOLID: SRP port vs product ports, OCP new adapters, LSP stub substitutable for port, ISP narrow NLQSchedulingPort, DIP executor depends on port. GRASP: Information Expert, Controller Facade, Low Coupling/High Cohesion, Polymorphism, Indirection, Protected Variations.
 
@@ -319,7 +319,7 @@ NLQ scheduling port split (#7406 slice B): `nlqSchedulingPort` (Adapter pattern:
 
 Scheduling for the retired OrchestratorAgent is served by the
 SupraTik Worker runtime over D1 (host schedule surface delegates to
-`createWorkerScheduledRuntime`); the research door reads
+`createWorkerScheduledRuntime`); the research gateway reads
 `RESEARCH_TASK_HEARTBEAT_MS` from the Worker host. Wrangler v25
 deletes the last DO class; zero DO bindings remain. Deploy held —
 merged is not live-proven.
@@ -327,7 +327,7 @@ merged is not live-proven.
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 5 file(s) under `src/supra/supratik/`
-(adapters/serviceRuntime.ts, config/catalogue.ts, doors/research.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/supratik/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+(adapters/serviceRuntime.ts, config/catalogue.ts, gateway/research.ts, index.ts, seeds/index.ts). Seed definitions live in `src/supra/supratik/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed

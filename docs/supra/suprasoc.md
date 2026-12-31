@@ -103,7 +103,7 @@ that reader's validation, not copied into this document as a second list.
 | Social pipeline | Daily social post goal (`social.publish`); posting panel; social stores and pipeline | `src/agents/social/`, `SocialPostingPanel`, `socialPostingApi`, goal `daily-social-post` paused |
 | Social rewards | Reward model/ledger; invite codes; Facebook/Instagram/Threads; notifications; externalized config; management UX | #3476 open |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -115,18 +115,18 @@ channel administration in BizCopilot chat runs only through the
 the existing page-route executors. The deterministic branches and regex
 parsers in the Orchestrator turn are deleted; the Orchestrator is a thin
 think wrapper for this capability. `manage_accounts`/`manage_channels`
-are SupraSoc capability-service doors
-(`src/supra/suprasoc/doors/bizCopilotMcpTools.ts`, direct
+are SupraSoc capability-service gateway
+(`src/supra/suprasoc/gateway/bizCopilotMcpTools.ts`, direct
 `server.registerTool` on /mcp/v2, catalog/chat discovery from the one
 operations registry) — not platform commands (issue 7793 shrink-only).
 
-Commercial doors (Phase B batch 1, #7388): 24 referral/lifecycle operations live in `src/supra/suprasoc/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSoc in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md). Distinct from the CLO #8008 biz/tenant direct doors (no operation-id overlap).
+Commercial gateway (Phase B batch 1, #7388): 24 referral/lifecycle operations live in `src/supra/suprasoc/gateway/commercialRoutes.ts` behind the barrel, categorized as SupraSoc in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md). Distinct from the CLO #8008 biz/tenant direct gateway (no operation-id overlap).
 
-Referral door projection (#8569): `referralBalance` declares the full
+Referral gateway projection (#8569): `referralBalance` declares the full
 handler view (expired/total/attribution/extension/rules) and one shared
 referral-rules schema serves balance + rules GET/POST in
 `src/api/commercialSchemas.ts`; undeclared fields are stripped at the
-door, so schema and handler fields must match exactly
+gateway, so schema and handler fields must match exactly
 (`tests/referral_projection_8569.test.ts`).
 
 Referral load regression (#8954): the balance schema stayed full, but
@@ -157,20 +157,20 @@ retired from the legacy command estate: referral-category taxonomy,
 referral links, external-ad placements, the revenue summary those
 surfaces earn, and BizCopilot tenant administration. SupraSub is
 FinHub billing servicing and no "biz" capability home exists, so
-the slug is `soc`. Each operation is defined once with `defineDoor`
-in `src/supra/suprasoc/doors/operations.ts` over the core service
+the slug is `soc`. Each operation is defined once with `defineGateway`
+in `src/supra/suprasoc/gateway/operations.ts` over the core service
 `src/supra/suprasoc/core/bizService.ts`; the single existing
 generator derives SupraReg/client/OpenAPI registration, REST
 registers through the one SupraVia gateway registrar
 (`api_soc_*`, `/api/v2/soc/api_soc_*`) and MCP through
-`registerDoors` (`mcp_soc_*`) — no hand doors, no command registry,
+`registerGateways` (`mcp_soc_*`) — no hand gateway, no command registry,
 no parallel generator. Operations: `manage_categories`,
 `manage_referrals`, `manage_external_ads` (mcp:write),
 `get_revenue_summary`, `manage_tenants` (mcp:admin). Legacy
 command classes and the domain-tool entry are removed;
 `bizCopilotTenantCommands.ts` is archived path-mirrored. Pinned by
-`tests/supra/suprasoc/component/direct-doors.generated.contract.medium.i2.test.ts`.
+`tests/supra/suprasoc/component/direct-gateway.generated.contract.medium.i2.test.ts`.
 
 Plan record: five biz operations defined once in the SupraSoc home feeding the single generator, legacy registry entries removed and tenant command archived (#7793, PR #8008).
 
-Gateway #8769: the five biz/tenant operations are defineOperation definitions; registerApiOperations/registerMcpOperations generate REST+MCP, no doors.
+Gateway #8769: the five biz/tenant operations are defineOperation definitions; registerApiOperations/registerMcpOperations generate REST+MCP, no gateway.

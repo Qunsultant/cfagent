@@ -58,7 +58,7 @@ reconciliation), SupraRec (financial evidence in the one ledger),
 SupraFlo/SupraTik (execution and scheduling, R2 residency),
 SupraReg/SupraSet (one registry, one configuration),
 SupraSec/SupraWho (security and identity context), SupraVia
-(generated gateway operations; no hand-built doors).
+(generated gateway operations; no hand-built gateway).
 
 ## 3. Daily optimization role
 

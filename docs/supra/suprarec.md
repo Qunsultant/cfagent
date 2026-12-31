@@ -206,7 +206,7 @@ that reader's validation, not copied into this document as a second list.
 | Store-stage evidence | Real `store.apply` stage records; deliver→store verification through D1 delivery-dataset port; checkpointed stage output | #6833, #6895 |
 | Ledger integrity rules | Identity absent/invented; terminal facts disagree; stage evidence hidden; linkage implied; absence silent | §3 above |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

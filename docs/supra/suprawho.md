@@ -9,7 +9,7 @@ Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is ful
 SupraWho owns the one execution-context carrier: the validated context that
 answers who is executing, by whom the work was initiated or delegated, whom
 the execution is for, and whose tenant/workspace/account scope it runs under.
-Every door, workflow, agent, tool, and ledger write that needs acting
+Every gateway, workflow, agent, tool, and ledger write that needs acting
 identity carries SupraWho's context; no surface invents its own identity
 tuple.
 
@@ -92,11 +92,11 @@ SupraWho carries who the execution is.
   exists for schedule maintenance. It is a legacy local carrier to converge,
   not a second SupraWho contract.
 
-## 2A. How it is used — door flow and consumers
+## 2A. How it is used — gateway flow and consumers
 
-The door flow, step by step:
+The gateway flow, step by step:
 
-1. A request hits a capability door: REST `/api/v2/<slug>/*` or MCP
+1. A request hits a capability gateway: REST `/api/v2/<slug>/*` or MCP
    `<slug>_<operation>`.
 2. SupraWho resolves the caller (session token, API key, or agent identity)
    from server-side authoritative sources into a principal: user, tenant,
@@ -106,12 +106,12 @@ The door flow, step by step:
    (memberships, bindings, privileges — IAAA) and owns secrets.
 4. The principal travels with the call across every boundary as data and is
    revalidated at point of use; revocation or a swapped tenant denies.
-5. No principal means refusal at the door, by name. No capability does its
+5. No principal means refusal at the gateway, by name. No capability does its
    own auth lookup; no surface invents its own identity tuple.
 
 Who consumes it, and how:
 
-- **Every capability door** — resolves who is calling before SupraSec
+- **Every capability gateway** — resolves who is calling before SupraSec
   authorizes.
 - **SupraSec** — authorization input (memberships/bindings/privileges) and
   scoped secret issuance against the principal.
@@ -140,8 +140,8 @@ Consumers read through the port either way.
 - **SupraWho vs SupraSec:** SupraSec owns identity/access policy and the PDP
   decision. SupraWho carries the validated result, including the policy
   version it was evaluated under.
-- **SupraWho vs SupraVia:** SupraVia owns ingress doors and explicit routes.
-  A door resolves/carries SupraWho context; the route itself is not the
+- **SupraWho vs SupraVia:** SupraVia owns ingress gateway and explicit routes.
+  A gateway resolves/carries SupraWho context; the route itself is not the
   identity carrier.
 - **SupraWho vs SupraFlo:** SupraFlo executes under a context and stamps run
   identity facts. Execution semantics remain SupraFlo's.
@@ -185,7 +185,7 @@ that reader's validation, not copied into this document as a second list.
 | MCP/tool context carriage | Validated context resolved once at MCP entry where wired; `executionContext` on MCP/tool contexts | `src/mcps/openaimp/*`, `src/patterns/interfaces.ts` |
 | Consolidation targets | One ExecutionContext, composition-root bundles, route-context migration, workflow payload onto carrier, census pin — open | #6998, #6739, #1078 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

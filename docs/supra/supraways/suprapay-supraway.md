@@ -7,7 +7,7 @@ Capability doc: [`../suprapay.md`](../suprapay.md). Catalogue index: [`../supraw
 ### Paid and saga ways (suprapay-SW-1)
 
 
-The paid way composes SupraVia door → SupraPay price/budget/coverage gate →
+The paid way composes SupraVia gateway → SupraPay price/budget/coverage gate →
 SupraFlo run → SupraPub delivery, with receipt evidence recorded. The saga
 way composes paid screener → journey approval → trade leg with compensation
 on failure. Payment/saga stage adoption onto the one SupraFlo engine remains

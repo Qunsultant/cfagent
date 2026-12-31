@@ -31,7 +31,7 @@
  * - screener (#5828) is a THIN SHELL: Worker service dispatch, no
  *   Durable Object. The entry carries no binding; the dispatcher
  *   calls dispatchScreenerA2A in-process with injected SupraRes
- *   doors, attributed to the configured service identity and
+ *   gateway, attributed to the configured service identity and
  *   failing closed without one. The class, its binding, and its
  *   instance naming are retired (migration v17 deleted_classes).
  * - research lands on research:<service-login>: instances are
@@ -62,7 +62,7 @@ export interface A2AResolution {
    * In-process Worker handler for a thin-shell surface (#5828):
    * the dispatcher calls the named handler directly instead of
    * resolving a DO stub. The shell holds no logic, data, schema,
-   * or state of its own — it delegates to the capability's doors.
+   * or state of its own — it delegates to the capability's gateway.
    */
   workerHandler?: "screener" | "report-asset" | "browser" | "slack" | "sandbox" | "aisearch" | "payments" | "trading" | "research" | "scheduled" | "orchestrator";
   /**
@@ -86,7 +86,7 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   scheduled: { workerHandler: "scheduled" }, // #8473 Worker SupraTik runtime, no DO
   aisearch: { workerHandler: "aisearch" }, // #8143 Worker dispatch, no DO
   // #5828 thin shell: no binding, no instance — Worker dispatch to
-  // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
+  // dispatchScreenerA2A over SupraRes gateway (src/a2a/index.ts).
   screener: { workerHandler: "screener" },
   research: { workerHandler: "research" }, // #8468 SupraRes Worker executor, no DO
   // @deprecated SupraDoc (#7214, decides #7153) — frozen with the class:

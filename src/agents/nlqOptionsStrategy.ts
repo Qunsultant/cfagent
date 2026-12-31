@@ -1179,7 +1179,7 @@ export async function runOptionsStrategyAction(
   // owner-scoped canonical record - persist is a pass-through,
   // delivery is deferred to the caller - so there is nothing here
   // that needs an identity to be safe. Both production hosts (NLQ
-  // execution, mesh door) always thread a login, so the unscoped
+  // execution, mesh gateway) always thread a login, so the unscoped
   // path is a test/context fallback, exactly as on the scanner leg.
   const panelUserLogin = deps?.userLogin;
   // Issue #5175 slice 3: the panel leg's run id mints through the one
@@ -1832,7 +1832,7 @@ async function runOpportunityScan(
   // discipline (#27/#103) is that a run without an identity saves
   // unscoped - the login is never invented - and the composer
   // publishes no stage messages for such a run. Both production
-  // hosts (NLQ execution, mesh door) always thread a login, so the
+  // hosts (NLQ execution, mesh gateway) always thread a login, so the
   // unscoped path is a test/context fallback, not a live behavior.
   const scanUserLogin = deps?.userLogin;
   // Issue #5175 slice 3: same leaf mint as the panel leg above.

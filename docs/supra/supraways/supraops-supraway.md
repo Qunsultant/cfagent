@@ -41,7 +41,7 @@ that kills the build before install starts (#8738).
 
 ## The definition-conformance way (#8716)
 
-Declare once with a conforming defineDoor/defineOperation or not at
+Declare once with a conforming defineGateway/defineOperation or not at
 all: a mention, a comment, a bare generated header, definition
 marker words, or one good declaration beside a hand registry
 exempts nothing. Retired scope/inputSchema/outputSchema/handler

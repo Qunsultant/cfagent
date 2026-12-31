@@ -95,7 +95,7 @@
  * closed pipeline order: non-POST -> 405; no configured secret ->
  * 503 (the channel is enabled in code by default, but refuses
  * traffic until the deployment credential THINK_WEBHOOK_SECRET
- * exists — the repo's fail-loud posture for unconfigured doors);
+ * exists — the repo's fail-loud posture for unconfigured gateway);
  * bad/missing signature -> 401, with the body never parsed before
  * verification; unparseable body -> 400; no onWebhook hook -> 405
  * (an agent that has not opted in cannot be driven by a webhook).

@@ -84,7 +84,7 @@ def _manual_surface_exempt(path: str, content: str) -> bool:
 
 
 def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
-    """Check (u): no new/expanded manual catalogue/registry/door (#8695/#8743)."""
+    """Check (u): no new/expanded manual catalogue/registry/gateway (#8695/#8743)."""
     failures: List[str] = []
     status_text = subprocess.run(
         ["git", "diff", "--name-status", "-M", f"{merge_base}...{head}"],
@@ -131,7 +131,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
                 "author it once in the capability definition and generate "
                 "catalogue/API/MCP/UI/tests via the one CTO pipeline "
                 "(#8116/#8695/#8743, suprahub-solution.md capability definition); "
-                "hand-maintained catalogue/registry/door files are rejected. "
+                "hand-maintained catalogue/registry/gateway files are rejected. "
                 "Exemption is proven only: @generated/DO NOT EDIT header, "
                 "exact definition name/dir declaring "
                 "identity/operations/data/ui/test markers, or "
@@ -159,7 +159,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
     # Net-new per file: expanding an existing manual registry fails,
     # removing entries (conformance migration) passes. Introduced
     # files (added/renamed/copied) scan whole, so a rename of a hand
-    # registry to operations.ts outside doors/ still fails.
+    # registry to operations.ts outside gateway/ still fails.
     diff_text = subprocess.run(
         ["git", "diff", "--unified=0", "-M", f"{merge_base}...{head}", "--", "src"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -184,15 +184,15 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
         content = contents.get(path, "")
         if ".deprecated." in path or path in _DEFINITION_HOME_FILES:
             continue
-        # Definition conformance (#8716): every defineDoor/
+        # Definition conformance (#8716): every defineGateway/
         # defineOperation declaration in a touched file is complete
         # with no retired spelling — one conforming call beside an
-        # incomplete one, or a comment naming defineDoor, passes
+        # incomplete one, or a comment naming defineGateway, passes
         # nothing.
         for problem in _define_call_problems(content):
             failures.append(
                 f"(u) capability definition: {problem} in {path} — "
-                "declare schema/permission/service (defineDoor) or "
+                "declare schema/permission/service (defineGateway) or "
                 "identity/method/path/description/source "
                 "(defineOperation) once in the one definition "
                 "(#8578/#8695/#8716); incomplete definitions and "
@@ -221,7 +221,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
         patterns = []
         conforming = _has_conforming_define(content)
         if _net(_HAND_OPERATIONS_RE) > 0 and not conforming:
-            patterns.append("*_DOOR_OPERATIONS/*_OPERATIONS hand array")
+            patterns.append("*_GATEWAY_OPERATIONS/*_OPERATIONS hand array")
         if _net(_PUSH_EXPANSION_RE) > 0:
             patterns.append("*_OPERATIONS.push hand-registry expansion")
         if _net(_FAKE_PROJECTION_RE) > 0:
@@ -255,7 +255,7 @@ def _manual_surface_failures(merge_base: str, head: str) -> List[str]:
             )
 
     # (3) Derived census, never up. Same proven-exemption rules at
-    # base and head, no stored baseline/pin; no second hand-door
+    # base and head, no stored baseline/pin; no second hand-gateway
     # count (non-duplicative with the content scan above).
     def _census(ref: str) -> int:
         listing = subprocess.run(

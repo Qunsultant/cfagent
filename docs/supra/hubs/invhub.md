@@ -21,7 +21,7 @@ authority is the CEO.
 
 **Hub-document pattern:** this document follows the SecHub pattern — one
 `docs/supra/hubs/<hub>.md` per hub defining the hub, its capabilities,
-doors, deployment, and ownership, indexed once from `suprahub.md`, with
+gateway, deployment, and ownership, indexed once from `suprahub.md`, with
 capability detail staying in the capability documents. No duplication:
 this document defines the hub; capability documents define the
 capabilities.
@@ -45,30 +45,30 @@ Definitions are JSON files first under
 (26 equity, 73 options) plus 2 tombstones at this writing; the census
 pins, not this document, are the count of record.
 
-## 2. Doors
+## 2. Gateways
 
-Consumers reach InvHub only through doors — V2 API and MCP generated from
+Consumers reach InvHub only through gateway — V2 API and MCP generated from
 one field-level zod schema per operation, same validation, authorization,
 and audit on both transports:
 
-- **Catalog doors** — definition read/list through SupraReg's registry
+- **Catalog gateway** — definition read/list through SupraReg's registry
   (one registry; entries default active, `disabled` is the reversible
   off-switch). The active-only options view
   (`GET /api/trading/options/catalog`) serves options definitions today.
-- **Screener doors** — the SupraRes screener operations (stock and
-  options screens, strategy reports) in `src/supra/suprares/doors/`,
+- **Screener gateway** — the SupraRes screener operations (stock and
+  options screens, strategy reports) in `src/supra/suprares/gateway/`,
   registered in the One-Way Register. The options screener is the
   catalog's first data consumer (#7548).
-- **Selection doors** — the one strategy-picker control (#7547) is the
+- **Selection gateway** — the one strategy-picker control (#7547) is the
   single selection surface every consumer uses; OODA (#7214) is its
   first consumer. Every options strategy carries the directional
   classification (very_bearish, bearish, neutral, directional, bullish,
   very_bullish) first-class at selection time.
-- **Simulation doors** — SupraSim evaluation runs execute on SupraFlo;
+- **Simulation gateway** — SupraSim evaluation runs execute on SupraFlo;
   results record through SupraRec. Paper-trade validation only.
 
 Generated InvHub surfaces (Fluent, #7970) render definitions as data and
-bind pickers to SupraReg/SupraRes doors; they hold no second copy of
+bind pickers to SupraReg/SupraRes gateway; they hold no second copy of
 catalog content.
 
 ## 3. Deployment
@@ -152,12 +152,12 @@ base-platform (owner ruling 2026-12-11).
 - **Building:** SupraDoc #7153 → #7192 (after #7544/#7640). Enables:
   one report-generation path for every run, no DO.
 - **Optimizing:** catalog load (~76s, #7546) and SupraRes core
-  convergence (pure evaluation logic out of the doors into `core/`).
+  convergence (pure evaluation logic out of the gateway into `core/`).
   Enables: a load that does not look hung; one interpreter engine.
 - **Retiring:** ResearchAgent (outright archive, no thin shell);
   ReportAssetAgent (#7153, outright deletion); the client-side
   strategy library duplicate (deprecated in place; consumers migrate
-  to catalog doors). Enables: one of everything, no route back to the
+  to catalog gateway). Enables: one of everything, no route back to the
   old way.
 
 ## 7. Gaps and prioritized plan
@@ -167,7 +167,7 @@ base-platform (owner ruling 2026-12-11).
 | 1 | Directional classification incomplete: intensity on 10/73 options entries, `directionalClass` not yet first-class in definition files; `risk_reversal` primary class undecided | #7711 slice 3 + owner call on `risk_reversal` | Selection by market view on every options strategy |
 | 2 | Equity long-only at every layer; futures and forex at zero definitions | #7711 slices 5, 7, 8 | One framework across asset classes |
 | 3 | Options screener and StrategyPicker not yet catalog consumers | #7548, #7547 (OODA first) | End-to-end screen → select → simulate flow |
-| 4 | SupraRes `core/` is a boundary stub; evaluation logic sits in doors and outside the home | Core convergence PR (extract, split-on-touch, behavior pinned) | One interpreter engine in the capability home |
+| 4 | SupraRes `core/` is a boundary stub; evaluation logic sits in gateway and outside the home | Core convergence PR (extract, split-on-touch, behavior pinned) | One interpreter engine in the capability home |
 | 5 | Catalog load ~76s with no progress shown | #7546 | A load that reports progress |
 | 6 | `leaps_put` symmetry undecided; definition hygiene (prose, stale pointers) | Owner call; #7711 slice 4 | Clean-data census green |
 | 7 | Seeding engine build awaits fleet convergence and the owner's build-go | SupraReg mechanism, SupraFlo executes | Entries always available via seed jobs, not UI clicks |

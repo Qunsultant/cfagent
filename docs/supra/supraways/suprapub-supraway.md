@@ -37,33 +37,33 @@ destination, outcome) + pin tests proving no sender exists outside
 A delivery channel is an adapter behind the one transport port, registered
 in the SupraPub channel registry (SupraReg). Slack, email, webhook, and
 social are channels, not capabilities: none owns a contract, a store, a
-config definition, or a door of its own. Channel credentials, destinations,
+config definition, or a gateway of its own. Channel credentials, destinations,
 and rate limits are externalized config (SupraSet) managed through the one
 delivery UX; webhook signing and replay are SupraSec, consumed via port.
 Adding a channel means one adapter + one registry entry + pin tests; it
 never means a new service, agent, or send path.
 Social landed as the fourth channel in #7579 slice 4 (#7647):
 `createSocialTransport` behind the transport port, `social` in the
-registry, `pub_social_channel` door, zero old-path imports pinned by
+registry, `pub_social_channel` gateway, zero old-path imports pinned by
 `tests/suprapub_social_7647.test.ts`.
 
-Door mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
-operation is declared ONCE with `defineDoor`
-(`src/supra/suprapub/doors/operations.ts`): schema (one strict
+Gateway mechanism (#8741, CFO #8523/#8695 + CTO #8578): every SupraPub
+operation is declared ONCE with `defineGateway`
+(`src/supra/suprapub/gateway/operations.ts`): schema (one strict
 field-level Zod per direction), permission (SupraSec scope + HITL
 from the one access declaration in `core/operationAccess.ts`,
 which SupraSec static scopes also derive from), named service,
 execution, audit — frozen, retired spellings refused at load. REST
-route + OpenAPI, MCP registration (through `registerDoors`:
+route + OpenAPI, MCP registration (through `registerGateways`:
 SupraSec gate/audit/span once), catalogue, metadata and SupraReg
 registrations are derived projections of the definitions. No
-hand-registered `pub_*` tools, no hand-listed doors array — pinned
+hand-registered `pub_*` tools, no hand-listed gateway array — pinned
 by `tests/supra/suprapub/component/operations-definition.generated.contract.small.i2.test.ts`. Slice 6 (#7858) added
-the real `pub_send` delivery-send door; registry completion slice A
+the real `pub_send` delivery-send gateway; registry completion slice A
 (#7884) converged social, Slack, and webhook endpoints onto the same
 registry and deleted the legacy hand routes/commands (thin HMAC
 ingress adapter only for external callback URLs). The worker serving
-`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`/api/v2/pub/gateway` is internal-only (no published port, no subdomain,
 `workers_dev: false`); authentication is enforced at the composition
 entry (401 without a caller) — pinned in the same test.
 
@@ -93,17 +93,17 @@ Added 2026-12-12 by #5828.
 ### Build, consume, optimize way (suprapub-SW-4)
 
 SupraPub is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/suprapub/{ports,adapters,doors,config,
+Flex structure `src/supra/suprapub/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
@@ -114,10 +114,10 @@ way governs delivery in the #5828 ScreenerAgent deprecation
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraPub.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 ## Slice 5 remainder (SW-59/SW-60)
@@ -130,18 +130,18 @@ init-cycle precedent); light core identity/publication/config also
 sit on the `@supra/pub` barrel. Document publish/index is SupraDoc,
 not a channel. Pinned by `tests/suprapub_remainder_7579.test.ts`.
 
-## Slice 6 send door + generated surface (#7858)
+## Slice 6 send gateway + generated surface (#7858)
 
 The send way: one registry entry generates REST + MCP; caller identity
-is threaded from the surface and the door never sends unauthenticated;
+is threaded from the surface and the gateway never sends unauthenticated;
 claim before send (`deliverOnce`, D1 only, fail closed); operator
 defaults resolve SupraSet settings > env; arbitrary webhook URLs and
 approval-gated social publishing are never generic sends — explicit
-`not_configured`, never faked. The surface consumes the same doors
+`not_configured`, never faked. The surface consumes the same gateway
 through the SupraExp generated section (operations registered in
 SupraReg; no parallel generator, no second settings store). Enforcement:
-`tests/suprapub_send_door_7858.test.ts`,
-`tests/suprapub_door_registry_7647.test.ts`,
+`tests/suprapub_send_gateway_7858.test.ts`,
+`tests/suprapub_gateway_registry_7647.test.ts`,
 `tests/suprapub_panel_7858.test.tsx`.
 
 ## Slice C wiring way (#7890)
@@ -170,18 +170,18 @@ unbound D1 fails closed by name; old DO rows are abandoned, never
 migrated. One `pub` SupraSet family carries every pub setting.
 Enforcement: `tests/suprapub_zero_do_7884.test.ts`.
 
-## Snap Declared Doors way (#8388)
+## Snap Declared Gateways way (#8388)
 
 Dispatch declares once as the SupraPub registry operation
-pub_slack_transaction_snap over doors/snapDoor.ts; never re-add
-mesh-door commands for it. Approval state is never caller-asserted;
+pub_slack_transaction_snap over gateway/snapGateway.ts; never re-add
+mesh-gateway commands for it. Approval state is never caller-asserted;
 delivery targets are env configuration only. Correction (Mars,
-2026-12-23): snap/capture/scrape are SupraRSI Browser doors, never
-SupraPub doors; approval ticket is SupraExe.
+2026-12-23): snap/capture/scrape are SupraRSI Browser gateway, never
+SupraPub gateway; approval ticket is SupraExe.
 
 ## Conformance way (#8446)
 
-One root barrel; compositions in doors/core/ports/client.
+One root barrel; compositions in gateway/core/ports/client.
 Research orchestration is SupraRes's way — never import it
 through SupraPub, never call an agent/DO from the home.
 Prove alone: `npm run proof:suprapub`.
@@ -189,7 +189,7 @@ Prove alone: `npm run proof:suprapub`.
 ## Seeding conformance delta (#7827, #8070 successor)
 
 Touched in this slice: 4 file(s) under `src/supra/suprapub/`
-(adapters/deliverPipelineJobs.ts, adapters/orderExecutionNotifier.ts, doors/emailDoors.ts, seeds/index.ts). Seed definitions live in `src/supra/suprapub/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
+(adapters/deliverPipelineJobs.ts, adapters/orderExecutionNotifier.ts, gateway/emailGateways.ts, seeds/index.ts). Seed definitions live in `src/supra/suprapub/seeds/` and register in the generated seed index; the SupraReg seeding engine (SupraFlo R2, startup-gated) is the one seeding place — no capability-local seeding, catalogue, or config copy beside it. Duplicates removed in this
 slice stay archived path-mirrored with superseded-by markers
 (SupraOne); merged is not delivered — owner Docker proof
 (readiness ready, catalogue/provider/route counts, clean-reseed

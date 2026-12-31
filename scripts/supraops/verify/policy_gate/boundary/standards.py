@@ -11,7 +11,7 @@ console.* logs, raw hex colors in src/client, missing business PR
 fields (Use-case / User-journey / Value and impact). Changing a
 standard is a config edit, never gate code. checks/
 check_ac_standards.py is a thin dispatch to failures() here; (aa) is the duplicate-home
-census (#8985); (ab) is the doors ban, hence (ac).
+census (#8985); (ab) is the gateway ban, hence (ac).
 """
 
 import datetime

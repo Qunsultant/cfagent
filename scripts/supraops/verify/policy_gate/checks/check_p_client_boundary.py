@@ -127,7 +127,7 @@ def check(ctx: PolicyContext) -> List[str]:
                     "barrel in the client graph drags node: modules "
                     "into the browser bundle (#8328); consume the "
                     "capability via its @supra/<slug>/client entry "
-                    "(doors/API, generated constants/types) or a "
+                    "(gateway/API, generated constants/types) or a "
                     "type-only import (#8518)"
                 )
 

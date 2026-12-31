@@ -8,17 +8,17 @@
  * The agent reaches the SAME Cloudflare AI Search instance the
  * SearchHub knowledge surface serves — since issue #3342 every
  * surface reaches it through the private ai_search_namespaces
- * binding (directly here, or through the agent's DO door in the
+ * binding (directly here, or through the agent's DO gateway in the
  * hub route / MCP commands); the instance configuration is NOT
  * re-vocabularied here (AI_SEARCH_INSTANCE names the instance;
- * AI_SEARCH_MCP_ENDPOINT is additive config for the second door).
+ * AI_SEARCH_MCP_ENDPOINT is additive config for the second gateway).
  *
  * Access paths, in the priority order set by the user directive of
  * 2026-10-29 (tool first, MCP second):
  *
  * 1. namespace (PRIMARY) — the ai_search_namespaces binding:
  *    env.AI_SEARCH.get(AI_SEARCH_INSTANCE).search({ messages }).
- *    This is the agent-tool door: it powers BOTH the class's turn
+ *    This is the agent-tool gateway: it powers BOTH the class's turn
  *    tool (getTools) and its direct search() method.
  * 2. mcp (SECOND) — the instance's public /mcp endpoint, tool
  *    "search", consumed through the repo's RemoteMcpClient exactly
@@ -40,7 +40,7 @@
  * paths return the binding's chunk shape, so their chunks are
  * adapted (documented field renames only) and then mapped by the
  * SAME mapAiSearchChunks the retired REST leg's service used —
- * one mapping, one story, whichever door served the answer. The
+ * one mapping, one story, whichever gateway served the answer. The
  * serving path is always labelled via `path`.
  *
  * Honesty (hard rules):
@@ -181,7 +181,7 @@ export interface AiSearchAgentSearchOptions {
   /**
    * Issue #2246: the login the search is performed for, when the
    * caller has one. Report-type results are served only when this
-   * equals the item's ownerLogin metadata; absent (the A2A door and
+   * equals the item's ownerLogin metadata; absent (the A2A gateway and
    * the turn tool carry no login today) report-type results are
    * withheld. Threading a session login into those callers is the
    * recorded follow-up — until then the safe default applies.
@@ -190,7 +190,7 @@ export interface AiSearchAgentSearchOptions {
 }
 
 /**
- * Injectable path executors. The defaults are the real doors; tests
+ * Injectable path executors. The defaults are the real gateway; tests
  * substitute fakes per path. namespaceSearch receives the resolved
  * binding instance; mcpSearch the endpoint URL.
  */
@@ -746,7 +746,7 @@ export interface AiSearchIndexOutcome {
   correlationId: string;
 }
 
-/** The env subset the indexing executor reads (the namespace door's config). */
+/** The env subset the indexing executor reads (the namespace gateway's config). */
 export interface AiSearchIndexEnv {
   AI_SEARCH?: AiSearchNamespace;
   AI_SEARCH_INSTANCE?: string;

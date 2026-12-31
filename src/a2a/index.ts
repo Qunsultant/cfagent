@@ -99,7 +99,7 @@ export async function handleA2A(request: Request, env: any): Promise<Response> {
     // the edge auth above has passed.
     const isReportAsset = match[1] === "report-asset";
     // #5828: screener is a thin shell — Worker service dispatch over
-    // SupraRes doors, no DO. It fails closed without a configured
+    // SupraRes gateway, no DO. It fails closed without a configured
     // service identity (runs and reads are attributed to it; the
     // dispatch enforces the same rule per operation).
     const isScreenerShell = resolution.workerHandler === "screener";

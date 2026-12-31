@@ -67,7 +67,7 @@ import {
   type AgentScheduleExecutorDeps,
   type AgentSdkTiming,
 } from "../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
 import {
@@ -1667,7 +1667,7 @@ async function executeSchedulingAction(
   // callbacks' payloads are built by the ONE shared builder —
   // buildSchedulePayload in src/trading/screeningSchemas.ts — from the
   // plan's criteria, exactly as REST schedule creation builds them, so
-  // the same criteria arm the identical payload through every door.
+  // the same criteria arm the identical payload through every gateway.
   // The pre-#959 hardcoded market-screen payload (a fixed Technology
   // sector with a 5-item cap, regardless of what was asked) is gone:
   // a criteria-less plan arms only the identity stamps, and the

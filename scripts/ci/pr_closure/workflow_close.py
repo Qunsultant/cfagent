@@ -54,7 +54,7 @@ def strip_superseded_from_successor(repo: str, pr: int,
 
     A PR declaring `Supersedes #<old>` is the successor; the label
     belongs only on a predecessor after successor merge + proof
-    PASS (close door). Automation removes a misapplied label and
+    PASS (close gateway). Automation removes a misapplied label and
     names it; returns True when it removed one.
     """
     if not parse_supersedes(body):
@@ -77,7 +77,7 @@ def strip_superseded_from_successor(repo: str, pr: int,
 def run_label_superseded(args: LabelArgs) -> int:
     """Open/edit guard: strip successor mislabel, label nothing yet.
 
-    Predecessors are labelled only by the close door after the
+    Predecessors are labelled only by the close gateway after the
     successor merges and proof PASSes — never at successor open.
     """
     write_temp(POLICY["workflow"]["successor_body_file"], args.pr_body)

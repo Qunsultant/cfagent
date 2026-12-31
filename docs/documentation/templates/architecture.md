@@ -47,7 +47,7 @@ Conformance with `docs/supra/` and the SupraWays named here.
 
 - Data entity catalog with **one owner per table/entity**.
 - Conceptual ERD (entities, relationships, cardinality, ownership).
-- Data-flow diagram: sources, stores, consumers — non-owners via doors
+- Data-flow diagram: sources, stores, consumers — non-owners via gateway
   only, no projections/copies as an end state.
 - Retention, classification, and lifecycle where regulated.
 - Application × data matrix. (Logical/physical ERD live in the design
@@ -58,8 +58,8 @@ Conformance with `docs/supra/` and the SupraWays named here.
 - Application/component catalog.
 - C4 system context and container diagrams; component diagram per major
   component.
-- Integration/interface diagram: doors (API `/api/v2/<capability>/…`, MCP
-  parallel door over shared services), one schema → API + MCP.
+- Integration/interface diagram: gateway (API `/api/v2/<capability>/…`, MCP
+  parallel gateway over shared services), one schema → API + MCP.
 - Capability × application matrix.
 
 ## Technology domain
@@ -81,13 +81,13 @@ Conformance with `docs/supra/` and the SupraWays named here.
 
 ## Capability chapters
 
-One chapter per capability: summary, boundary, ownership, doors, and a
+One chapter per capability: summary, boundary, ownership, gateway, and a
 link to the capability document. Capability documents are **not absorbed**
 — this chapter summarizes and links, never copies.
 
 ### <Capability>
 
-Summary. Boundary. Owner. Doors. Link: `<relative link to capability document>`.
+Summary. Boundary. Owner. Gateways. Link: `<relative link to capability document>`.
 
 ## Catalogs and matrices index
 

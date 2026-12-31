@@ -6,7 +6,7 @@
   deterministic only; agents are thin wrappers over deterministic
   APIs/MCPs.
 - Current: SupraHub first; no SecHub extraction until owner authorizes
-  it from a seen design. One owner per table, doors only, no
+  it from a seen design. One owner per table, gateway only, no
   projections.
 - Documentation: fleet process in `docs/agents/document-index.md` and
   `docs/documentation/`; SecHub plans/architecture/solution are the

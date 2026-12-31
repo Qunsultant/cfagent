@@ -1,7 +1,7 @@
 // Scorecard + OrgHub dashboard collection.
 // GitHub API: merged PRs/checks, issues, workflow runs, main heads, ADR
 // commits, open PRs. Local checkout: terminology/deprecated census,
-// estate counts, door/NLQ artifacts, capability ownership, canonical
+// estate counts, gateway/NLQ artifacts, capability ownership, canonical
 // terms. Render: markdown scorecard + exact OrgHub dashboard HTML +
 // snapshot JSON + org-dashboard-archive index. Failure policy: any API
 // error fails without posting or writing a partial archive.
@@ -71,11 +71,11 @@ export function inWindow(iso, startIso, endIso) {
 }
 
 const DEPRECATED_TERMS = [
-  ["door (retired surface concept)", /\bdoors?\b/gi],
+  ["gateway (retired surface concept)", /\bgateway?\b/gi],
   ["NLQ", /\bnlq\b/gi],
   ["grandfathered", /\bgrandfather\w*/gi],
   ["manual pin", /\bmanual pins?\b/gi],
-  ["defineDoor etc.", /\b(?:defineDoor|registerDoors|handDoor)\b/g],
+  ["defineGateway etc.", /\b(?:defineGateway|registerGateways|handGateway)\b/g],
   ["StockHub", /\bstockhub\b/gi],
   ["merge window", /\bmerge windows?\b/gi],
   ["command registry", /\bcommand registry\b/gi],
@@ -205,10 +205,10 @@ export function collectDashboard({
       testsFiles: tests.files,
     };
   });
-  const doorFileList = srcFiles.filter((f) => /^src\/supra\/[^/]+\/doors\//.test(f));
-  const doorDirs = new Set(doorFileList.map((f) => f.split("/").slice(0, 4).join("/")));
-  const doorFiles = doorFileList.length;
-  deprecated[0].note = `${doorDirs.size} directories · ${doorFiles} files in tree`;
+  const gatewayFileList = srcFiles.filter((f) => /^src\/supra\/[^/]+\/gateway\//.test(f));
+  const gatewayDirs = new Set(gatewayFileList.map((f) => f.split("/").slice(0, 4).join("/")));
+  const gatewayFiles = gatewayFileList.length;
+  deprecated[0].note = `${gatewayDirs.size} directories · ${gatewayFiles} files in tree`;
   const nlqNamedSrc = srcFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
   const nlqNamedTests = testFiles.filter((f) => /nlq/i.test(path.posix.basename(f)));
   const nlqDirList = [
@@ -255,7 +255,7 @@ export function collectDashboard({
     deprecatedAdditional,
     vendorMentions,
     vendorMentionFiles,
-    doorArtifacts: { files: doorFiles, directories: doorDirs.size },
+    gatewayArtifacts: { files: gatewayFiles, directories: gatewayDirs.size },
     nlqArtifacts: {
       files: nlqUnionSrc.length,
       directories: nlqDirList.length,

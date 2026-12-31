@@ -6,11 +6,11 @@
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
-SupraTap is the one data door. It owns market-data ingestion and
+SupraTap is the one data gateway. It owns market-data ingestion and
 normalization: provider adapters, broker adapters, feeds, universes/index
 lists, and feature inputs, in batch, micro-batch (a batch of one), and
 real-time modes. It holds stored copies — the platform's local copy of what
-a source said. Consumers read through SupraTap's doors in the mode they
+a source said. Consumers read through SupraTap's gateway in the mode they
 choose; a consumer never fetches a source directly.
 
 SupraTap does not evaluate strategies. It provides the data that screens,
@@ -20,7 +20,7 @@ research, and evaluation consume.
 
 | Owns | Does not own |
 |---|---|
-| Provider adapters, broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data doors | Research, sizing, risk refusal, order placement |
+| Provider adapters, broker adapters, batch/micro-batch/real-time data, normalization, stored copies, data gateway | Research, sizing, risk refusal, order placement |
 
 Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architecture/enterprise/capability-flow.md). Provider/broker homes and data modes: [`../architecture/solution/supratap-solution.md`](../architecture/solution/supratap-solution.md).
 
@@ -30,7 +30,7 @@ Consumption flow: [`../architecture/enterprise/capability-flow.md`](../architect
    `adapters/providers/`; brokers live only in `adapters/brokers/`. Each
    source is reached through its adapter, which normalizes to the platform's
    shape. A surface must not carry a private source client.
-2. **Three modes, one door.** Batch serves stored copies; micro-batch (a
+2. **Three modes, one gateway.** Batch serves stored copies; micro-batch (a
    batch of one) refreshes near-real-time through SupraTap; real-time serves
    live data through SupraTap. Ingestion persists stored copies (the
    feed-dataset store) in every mode.
@@ -90,11 +90,11 @@ that reader's validation, not copied into this document as a second list.
 | Product | Complete features | Evidence |
 |---|---|---|
 | Provider and broker adapters | One adapter per source, one home each; batch/micro-batch/real-time; normalized platform shape | SupraTap adapters, supralab.md §3 |
-| Feed dataset store | Stored copies for batch reads; micro-batch/real-time through the SupraTap door | Canonical records; raw/larger artifacts |
+| Feed dataset store | Stored copies for batch reads; micro-batch/real-time through the SupraTap gateway | Canonical records; raw/larger artifacts |
 | Universes/index lists | Stored artifacts per (index, snapshotDate); feed-job hydration | `mas_index_lists`, supralab.md §3 |
 | Decoupled ingest | Queues decouple ingest from consumption | Queues, supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -126,7 +126,7 @@ would create dual DO+D1 residency. Design:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
 
-- #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
+- #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/gateway/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
 **DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/domains/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
 
 ## Index-list refresh job (#8045)
@@ -140,8 +140,8 @@ completes, all-failed throws), Strategy port in
 holdings adapter moves under PR #8040), Factory resolving the seed
 `adapterKind`. Parameters live in seed definitions
 (`seeds/feedJobs.ts` universe rows: indices, adapterKind,
-freshnessDays; seeded to D1). The door is one Zod definition in
-`doors/indexListDoors.ts` generating `api_tap_index_list_refresh`
+freshnessDays; seeded to D1). The gateway is one Zod definition in
+`gateway/indexListGateways.ts` generating `api_tap_index_list_refresh`
 and `mcp_tap_index_list_refresh` (identical remainder); execution
 on SupraFlo via the existing feed universe jobs. No command layer.
 - #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter (alpaca, etrade, yahoo, nasdaq; ishares/wikipedia rows) seed `lifecycleState: "enabled"` + `enabled: true`, so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only public/tastytrade/ibkr stay `registered` + disabled. Existing DB rows untouched (insert-missing-only seeding).
@@ -183,17 +183,17 @@ marketDataResearch/dataProviders adapters and Public trading
 
 ## #8128 6c-1 identity gate home (2026-12-23)
 
-Feed job commands import the mesh door identity gate
-(`requireActingLogin`/`MeshDoorError`) from its SupraVia core home
-(`@supra/via/door-identity`) instead of the Orchestrator folder.
+Feed job commands import the mesh gateway identity gate
+(`requireActingLogin`/`MeshGatewayError`) from its SupraVia core home
+(`@supra/via/gateway-identity`) instead of the Orchestrator folder.
 Import repoint only: no provider, tool, schema, auth, or behaviour
-change; SupraTap remains the one data door.
+change; SupraTap remains the one data gateway.
 
-SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,doors}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.
+SupraFlo slice 5 (#7948): feed job command imports of the pipeline/dispatch modules now resolve under `src/supra/supraflo/{core,gateway}/` (capability home; formerly `src/agents/`/`src/services/`). Import path only — SupraTap semantics unchanged.
 
 SupraFlo slice 8 (#7948): feed pipeline imports of the engine/steps modules now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraTap semantics unchanged.
 
-Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,doors,seeds}/`; no behavior change.
+Import-path note (#7948 final slice): SupraFlo modules consumed here now live in `src/supra/supraflo/{core,ports,adapters,gateway,seeds}/`; no behavior change.
 
 ## E*TRADE broker data home (issue 8044)
 

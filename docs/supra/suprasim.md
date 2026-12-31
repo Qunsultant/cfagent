@@ -77,7 +77,7 @@ that reader's validation, not copied into this document as a second list.
 |---|---|---|
 | Strategy evaluation | Evaluation before capital; simulated outcome with quality; D1 run/results metadata; R2 artifacts | Workers bounded computation; Workflows for long simulations, supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

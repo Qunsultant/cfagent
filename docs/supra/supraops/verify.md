@@ -139,7 +139,7 @@ equivalence=…` comment (free-text `proposed-by=` proves nothing),
      marker comment naming missing files/reasons.
      The `superseded` label (name externalized in
      `config/ci/pr-closure.json` labels) is predecessor-only,
-     applied by the close door after successor merge + proof PASS;
+     applied by the close gateway after successor merge + proof PASS;
      a successor/survivor declaring `Supersedes #<old>` must not
      carry it — the open/edit guard and hourly sweep remove and
      report mislabelled successors and successor chains >1 by number; reconform the same PR instead of opening a new successor.
@@ -176,7 +176,7 @@ until harvested/proven absorbed. Structured `Supersedes #<old>`
 dispatch posts a verdict per declared old PR. Policy:
 `config/ci/pr-closure.json` closure; logic `scripts/ci/pr_closure/`.
 Mechanical enforcement (#8921): one verdict core
-mode=door|watchdog|sweep, policy `enforcement.*`, hourly sweep,
+mode=gateway|watchdog|sweep, policy `enforcement.*`, hourly sweep,
 unproven manual close auto-reopens, no label bypass.
 Stale-base/composed-delta absorption (#8878) and historical-lines
 absorption (#8900) are judged in `bundle_mechanical` as described

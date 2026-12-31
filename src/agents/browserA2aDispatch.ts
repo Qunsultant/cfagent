@@ -14,7 +14,7 @@
  * the bare name is the instance — the one agent besides trading
  * and payments where the bare-name assumption holds as written.
  * Its portHooks are deliberately unset, which does not block this
- * door: handleA2A calls the class's real methods directly, never
+ * gateway: handleA2A calls the class's real methods directly, never
  * a turn.
  *
  * Delivery-target discipline (SURVEY §1.7 caution): the methods
@@ -108,7 +108,7 @@ export interface BrowserA2ADataResult {
 }
 
 /**
- * A web service failure in the port tool door's shape
+ * A web service failure in the port tool gateway's shape
  * (getPortWebTools, #3494/#3495): the service's named error code
  * and its message, never fabricated content. The web executor
  * methods return this instead of throwing for service failures,
@@ -499,7 +499,7 @@ export function createBrowserWorkerExecutor(env: Env): BrowserA2AExecutor & {
   };
 }
 
-/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+/** Issue #8143 — A2A gateway served in the Worker (no DO stub). */
 export async function handleBrowserA2A(env: Env, body: unknown): Promise<BrowserA2AOutcome> {
   const data = await dispatchBrowserA2A(env, body, { executor: createBrowserWorkerExecutor(env) });
   return browserA2AOutcome(data);

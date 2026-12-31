@@ -19,7 +19,7 @@ directly. **Pre-work gate, before any effort:** assigned issue, owning
 hub/lane (authorship is not ownership), current direction verified on
 main, deprecation check against that folder, named enablement/value.
 Any failure fails closed: no branch, code, worker, or PR. Deprecated
-surface means archive disposition only. Doors of any kind and NLQ are
+surface means archive disposition only. Gateways of any kind and NLQ are
 deprecated; one definition with gateway registration only.
 
 **Principle:** nothing is deleted, and nothing deprecated stays in the source
@@ -67,7 +67,7 @@ Before anything is renamed:
    - **No calls to it:** nothing imports, invokes, binds, registers, or
      routes to the code being deprecated.
    - **No calls from it:** the code being deprecated calls nothing, owns no
-     data, holds no configuration, and serves no door.
+     data, holds no configuration, and serves no gateway.
 3. Name what was retired with the extraction and why (for example DO
    substrate logic that has no D1 equivalent and no consumer), so the record
    shows a decision, not an omission.
@@ -194,7 +194,7 @@ replacement is proven. Every deprecation/archival, every lane, must satisfy
 all twelve criteria, recorded per file in the structured evidence record
 (§10):
 
-1. **Named successor** — exact path or door, not a vague mechanism.
+1. **Named successor** — exact path or gateway, not a vague mechanism.
 2. **Equivalence proof** — successor is equivalent-or-better: behavior and
    contract, error shapes, auth/audit, edge cases. Old tests pass against
    the successor, or every difference is named and accepted in the record.
@@ -244,7 +244,7 @@ file in the PR body, in this shape:
 
 ```text
 Archival record: <archived path>
-- Successor: <exact path/door>
+- Successor: <exact path/gateway>
 - Equivalence: <proof — tests run against successor, differences named>
 - Consumed: <live caller evidence>
 - Zero callers: <search evidence both ways>

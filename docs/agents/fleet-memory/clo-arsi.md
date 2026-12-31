@@ -71,24 +71,24 @@ Standing daily discipline around those tasks:
   only when old paths are moved in, consumers rerouted, and duplicates
   archived zero-live, proven by a derived invariant over the generated census (legacy census pins being retired, issue 8168). Extraction is a move, never a
   copy. No manual or parallel stream beside the documented design: one
-  operation definition and one schema generating every door with parity,
+  operation definition and one schema generating every gateway with parity,
   proven by a derived equality invariant over the generated census (no new census/pin tests; legacy pins retiring, issue 8168).
 - **Off Durable Objects for deterministic work.** D1 is authoritative; DO
   is for agentic/reasoning only. No application data in DO, no DO
   fallbacks, metering is a real gate, and no DO-to-D1 data migration ever
   — logic and schema move, data never does. Agents are thin reasoning,
   hold no capability, and consume capabilities through MCP via their
-  built-in MCP client, never HTTP APIs; the V2 door serves non-agents.
+  built-in MCP client, never HTTP APIs; the V2 gateway serves non-agents.
 - **Direct MCP registration.** Each subproduct/capability registers its own
   tools directly with the MCP server from its home. No SupraFlo in MCP
   invocation, no commands layer or command registry between client and
   tool. Anything replaced by direct registration is deprecated, then
   archived path-mirrored. MCP tool input schemas are object schemas;
-  discriminated-union validation stays inside the door.
+  discriminated-union validation stays inside the gateway.
 - **Capability homes.** New code lands in `src/supra/<capability>/` with
-  `config/`, `core/`, `ports/`, `adapters/`, `doors/` and one `index.ts`
+  `config/`, `core/`, `ports/`, `adapters/`, `gateway/` and one `index.ts`
   barrel — one alias map, one registry, no deep imports. Exactly one input
-  path per capability; MCP/V2/UX are doors over one core and one
+  path per capability; MCP/V2/UX are gateway over one core and one
   field-level schema, with a conformance invariant. A standalone capability
   leverages all twelve substrate/shared capabilities (Sec/Reg/Set/Rec/Who
   + Flo/Que/Tik/Via/Pub/Srv/Pay), extracting misplaced pieces in the same

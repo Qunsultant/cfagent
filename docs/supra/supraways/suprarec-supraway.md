@@ -8,7 +8,7 @@ Capability doc: [`../suprarec.md`](../suprarec.md). Catalogue index: [`../supraw
 
 
 Every advertised job-status URL resolves. Intent: an MCP-triggered run
-is trackable to completion from the URL the door returns. Determinism:
+is trackable to completion from the URL the gateway returns. Determinism:
 the Worker serves `GET /api/jobs` (list, newest first) and
 `GET /api/jobs/{jobId}` (single job) from D1 — `agent_async_jobs`
 first, then `job_run_records` by `asyncJobId`/`jobId` — with the same
@@ -65,17 +65,17 @@ the #5828 compiler proof. Added 2026-12-12 by #5828.
 ### Build, consume, optimize way (suprarec-SW-5)
 
 SupraRec is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/suprarec/{ports,adapters,doors,config,
+Flex structure `src/supra/suprarec/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
@@ -86,10 +86,10 @@ way governs the run ledger in the #5828 ScreenerAgent deprecation
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraRec.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 ### The portable data-layer way (suprarec-SW-6)
@@ -97,7 +97,7 @@ variation. Added 2026-12-12 by #5828.
 The platform is completely off Durable Objects for application data and
 logic: nothing is stored in a DO and no logic belongs to a DO (framework
 substrate carve-outs per ADR 0035 excepted). Every capability has its
-folder defined under `src/supra/<capability>/` (adapters/core/doors/ports,
+folder defined under `src/supra/<capability>/` (adapters/core/gateway/ports,
 one barrel) before its build; adapters land in the owning capability in
 the same pass that ports them (port+place once). All SQL is pure portable
 ANSI/ISO SQL per `docs/architecture/standards/portable-sql-standard.md` —

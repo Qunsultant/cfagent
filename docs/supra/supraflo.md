@@ -147,12 +147,12 @@ is agent-backed.
 
 ```mermaid
 sequenceDiagram
-    participant Door as Door (operator surface / API / schedule)
+    participant Gateway as Gateway (operator surface / API / schedule)
     participant Host as Workflow host (R2)
     participant Engine as Pipeline control engine
     participant Step as Stage step
     participant DB as Ledger and checkpoints (database)
-    Door->>Host: dispatch run (spec + run input)
+    Gateway->>Host: dispatch run (spec + run input)
     Host->>Engine: run job definition
     Engine->>Step: invoke stage node
     Step->>DB: stage record (inputs, outputs, counts, references)
@@ -257,12 +257,12 @@ literals.
   permission in its definition; the gateway applies validation, identity,
   tenant and broker checks, limits, rate limiting, audit and error
   format once, uniformly, for every generated surface. There is no
-  hand-built door beside the gateway.
+  hand-built gateway beside the gateway.
 - **Validated execution context.** A run executes under the validated
   context carried from ingress (§2); stage handlers receive that context,
   never a self-asserted identity. Privileged run parameters — for
   example a confirmation and role for destructive housekeeping chains —
-  are stamped by the dispatch door after its authorization check and
+  are stamped by the dispatch gateway after its authorization check and
   ride the run input into each step; a job definition cannot stamp its
   own.
 - **Audit by construction.** Stage-action events are the audit trail:
@@ -402,7 +402,7 @@ src/supra/supraflo/
               registry and host ports.
   adapters/   Stage-family executors, workflow hosts and residency
               adapters, store and delivery adapters.
-  doors/      Dispatch adapters into the engine. Doors validate and
+  gateway/      Dispatch adapters into the engine. Gateways validate and
               route; they execute nothing.
   seeds/      Seed definitions, registered in the generated seed index.
   operations.ts

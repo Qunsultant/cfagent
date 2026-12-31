@@ -11,7 +11,7 @@
  *   (SHARED_ORCHESTRATOR_INSTANCE) — the one session identity the
  *   five surfaces shared on the DO, so MAS memory/transactions/
  *   reports state does not fragment per surface name.
- * - audit writes through the SupraLin audit door
+ * - audit writes through the SupraLin audit gateway
  *   (recordSupraLinAudit, D1 mas_events), attributed to the
  *   configured service login as principal; fire-and-forget, a
  *   failed audit write never fails the dispatch.
@@ -28,7 +28,7 @@
  * executor refuses (the edge in src/a2a/index.ts refuses first;
  * this guard keeps direct callers honest too). No new operation
  * implementations — dispatchA2A serves the operations,
- * exactly as it did behind the DO door.
+ * exactly as it did behind the DO gateway.
  */
 import {
   SHARED_ORCHESTRATOR_INSTANCE,
@@ -58,7 +58,7 @@ import {
 } from "../supra/supravia/core/copilotPorts";
 import { nlqSchedulingPort, type ScheduledAgentScheduleStub } from "@supra/tik";
 import type { ScheduledAgentScheduleCallbackStub } from "../supra/supratik/core/scheduleCallbackTypes";
-import { createScreenerDoors } from "../supra/suprares/doors/screenerDoors";
+import { createScreenerGateways } from "../supra/suprares/gateway/screenerGateways";
 import { createOrchestratorAgentScheduleExecutorDeps } from "../supra/supratik/core/agentScheduleExecutor";
 import { executeAgentScheduleAction } from "../services/agentScheduleCapability";
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
@@ -145,7 +145,7 @@ export async function handleOrchestratorA2A(env: Env, body: unknown): Promise<A2
       cancelSchedule: (id) => schedule.cancelSchedule(id),
       listSchedules: () => schedule.listSchedules(),
       getSocialBriefStore: () => createSocialBriefStoreFromEnv(env),
-      getScreenerDoors: (userLogin?: string) => createScreenerDoors(env as never, { userLogin }),
+      getScreenerGateways: (userLogin?: string) => createScreenerGateways(env as never, { userLogin }),
       env,
     };
   };

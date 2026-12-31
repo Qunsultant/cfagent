@@ -40,7 +40,7 @@
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { SettingsReader } from "../data/settingsReadPorts";
 import type { CommercialStore } from "../data/commercialPorts";
-import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/gateway/iaaaGithubEndToEnd";
 import { isBrokerId, tradingTypeFor, type TradingType } from "../trading";
 import type { Env } from "../types";
 import {

@@ -20,7 +20,7 @@ registers one format renderer; neither forks the engine, the canonical
 writer, the fetch, or the serve/verify seam. Format engines are FOSS
 libraries (`pdf-lib`, `@e965/xlsx`, `csv-stringify`), never hand-rolled;
 JSON is the stored form, not a renderer. New code lands in the capability
-home (`src/supra/supradoc/`, standard `core/ ports/ adapters/ doors/`
+home (`src/supra/supradoc/`, standard `core/ ports/ adapters/ gateway/`
 layout, one barrel, `@supra/doc` alias) behind ports; configuration is
 externalized (SupraSet), never hardcoded. A slice that moves code updates
 the design record's status table in the same PR, and a slice that changes
@@ -54,7 +54,7 @@ same report bodies, same canonical rows, same artifact keys; existing tests
 move with the code, and golden files prove the bodies did not change.
 Optimization targets are named in the design record's slice table (tabular
 legs, OODA generate stage, goal-artifact registration, `publishDocument`
-port, layout conformance, doors/config convergence); a slice not in the
+port, layout conformance, gateway/config convergence); a slice not in the
 table updates the table first. Render observability (duration, bytes,
 failure rate by type × format, one OTEL span per render) is how an
 optimization proves it helped; an optimization with no before/after evidence
@@ -80,7 +80,7 @@ surface) requests generation by canonical parameters — report type, formats,
 configuration, and the persisted analyzed artifact — and receives the
 canonical report id + artifact keys + per-format statuses. It never calls a
 renderer, a writer, or an R2 key directly. Reads go through the one fetch
-by key, owner-scoped, behind a SupraVia door; listing goes through the D1
+by key, owner-scoped, behind a SupraVia gateway; listing goes through the D1
 read projection. Nothing is delivered that the serve/verify seam has not
 verified; delivery itself is SupraPub's, memory is SupraKno's, rendering
 for the human is SupraExp's, and the content a report claims is SupraRes's —
@@ -93,7 +93,7 @@ owner's report is a coded refusal by name (SW-54), never an empty success.
 canonical copy and no consumer forks generation, fetch, or serve.
 **Determinism:** deterministic request → canonical id; the same generation
 id is idempotent and returns the same canonical copy. **Dispatch:** direct
-port call / SupraFlo stage; doors are API v2 + MCP from one Drizzle-Zod
+port call / SupraFlo stage; gateway are API v2 + MCP from one Drizzle-Zod
 schema. **Residency:** R2. **Exec mode:** request → generate (or reuse
 canonical copy) → verify → hand off to SupraPub/SupraKno/SupraExp.
 **Attendance:** unattended; human approval where the consuming journey
@@ -134,17 +134,17 @@ complete-or-failed-by-name rule plus the #5828 behavior proof
 ### Build, consume, optimize way (supradoc-SW-2)
 
 SupraDoc is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/supradoc/{ports,adapters,doors,config,
+Flex structure `src/supra/supradoc/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
@@ -155,10 +155,10 @@ way governs report generation in the #5828 ScreenerAgent deprecation
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraDoc.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 
 **Storage residency evidence (#7800):** supradoc-SW-5's "never calls an
@@ -168,11 +168,11 @@ storage/index/config modules are gone live and archived path-mirrored
 with successor markers, and outside consumers import only through
 `@supra/doc/storage` / `@supra/doc/client`.
 
-## Reports Declared Doors (#8358)
+## Reports Declared Gateways (#8358)
 
-Declared Doors pattern applied to the three report tools: name/scope/HITL/execution parity pinned in tests/report_doors_supradoc.test.ts.
+Declared Gateways pattern applied to the three report tools: name/scope/HITL/execution parity pinned in tests/report_gateway_supradoc.test.ts.
 
-Way (#7800 live fix): a format the door advertises must render from the
+Way (#7800 live fix): a format the gateway advertises must render from the
 canonical payload or refuse by name with per-format outcomes — never a
 generic swallowed failure after acceptance.
 
@@ -189,4 +189,4 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-Door-input reading is consumed from the SupraVia capability home (`@supra/via/doors`) after the residency move out of `src/api/` (#8716); behaviour unchanged.
+Gateway-input reading is consumed from the SupraVia capability home (`@supra/via/gateway`) after the residency move out of `src/api/` (#8716); behaviour unchanged.

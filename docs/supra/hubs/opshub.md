@@ -25,7 +25,7 @@ this document defines the hub and links them. Hubs overview:
 
 ## Purpose
 
-OpsHub is the operations and service-delivery hub of SupraHub: scheduling today, with execution and serving of stored artifacts as its named capabilities in the hub ownership table. It consumes the shared runtime through doors and owns no second executor or scheduler.
+OpsHub is the operations and service-delivery hub of SupraHub: scheduling today, with execution and serving of stored artifacts as its named capabilities in the hub ownership table. It consumes the shared runtime through gateway and owns no second executor or scheduler.
 
 ## Hub substance (consolidated from the lane platform document)
 
@@ -47,8 +47,8 @@ by this lane.
 
 | Capability | Doc | Role in this hub |
 |---|---|---|
-| SupraExe | [`../supraexe.md`](../supraexe.md) | Broker order execution through the approvals door, inside SupraPre's limits. The execution half of run-and-deliver. |
-| SupraTik | [`../supratik.md`](../supratik.md) | Scheduling only — a dispatcher/door for timed and recurring triggers; executes nothing. TekHub stewards its runtime. |
+| SupraExe | [`../supraexe.md`](../supraexe.md) | Broker order execution through the approvals gateway, inside SupraPre's limits. The execution half of run-and-deliver. |
+| SupraTik | [`../supratik.md`](../supratik.md) | Scheduling only — a dispatcher/gateway for timed and recurring triggers; executes nothing. TekHub stewards its runtime. |
 | SupraSrv | [`../suprasrv.md`](../suprasrv.md) | The one serve (pull) path for stored artifacts — signed-URL serving of generated content. |
 | SupraDoc | [`../supradoc.md`](../supradoc.md) | Report generation: the one generate path for documents and artifacts. TekHub stewards its runtime. |
 | SupraPub | [`../suprapub.md`](../suprapub.md) | Delivery and publishing: the one delivery seam for generated content. TekHub stewards its runtime. |

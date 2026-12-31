@@ -12,7 +12,7 @@ kind: Component
 metadata:
   name: cfagent
   title: cfagent (SupraHub composition)
-  description: The SupraHub composition worker - API/MCP/A2A doors over deterministic capabilities.
+  description: The SupraHub composition worker - API/MCP/A2A gateway over deterministic capabilities.
   annotations:
     github.com/project-slug: Qunsultant/cfagent
     backstage.io/techdocs-ref: dir:.

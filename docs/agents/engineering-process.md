@@ -7,7 +7,7 @@
 > pins, frozen counts, or list-restating census tests. Where pin
 > machinery still exists in code or CI today it is **legacy being
 > retired** under the registry/pin retirement programme (issue 8168,
-> CTO lane) and the framework door middleware work (issue 8167), and
+> CTO lane) and the framework gateway middleware work (issue 8167), and
 > this document marks it as such wherever it is mentioned. Silencing a
 > pin job is not retiring the pin; nothing below claims retired what is
 > only silenced.
@@ -143,7 +143,7 @@ No UX drift, no architecture drift, no rework, no regression — reuse is mandat
 
 1. **State it in the issue.** The issue template's `## Conformance` field names the UX surfaces touched and the primitives/tokens used, the architecture surfaces touched and the patterns/boundaries/ADRs followed, the existing surfaces reused, any rework justification, and the regression proof (behavior tests / derived invariants; legacy pins being retired under issue 8168 are named as such, never added to). An issue without it is incomplete.
 2. **UX drift is primitive bypass.** UI work renders through `src/client/components/ui/` primitives and design tokens (`tokens.css` / `designTokens.ts`) only — no raw HTML controls with inline styles, no raw color literals outside tokens, no hardcoded density/spacing values. The active gates (zero raw hex gate, token parity script, theme matrix, freeze allowlist ratchet; the primitives inventory pin is legacy being retired under issue 8168, replaced by a derived invariant over the primitives tree) enforce this; a PR that trips them is sent back.
-3. **Architecture drift is boundary bypass.** Routes stay thin and delegate to domain services (derived invariant: every declared route is mounted and delegates; the thin-router inventory pin is legacy being retired under issue 8168); no direct SQL or business logic in route handlers; no frontend/backend schema duplication (one service-core schema generating both doors; the single-source schema pin is legacy being retired under issue 8168); authorization through the PDP seam; agentic work through the Judge with step caps and HITL for consequential actions. A PR that bypasses a boundary is sent back.
+3. **Architecture drift is boundary bypass.** Routes stay thin and delegate to domain services (derived invariant: every declared route is mounted and delegates; the thin-router inventory pin is legacy being retired under issue 8168); no direct SQL or business logic in route handlers; no frontend/backend schema duplication (one service-core schema generating both gateway; the single-source schema pin is legacy being retired under issue 8168); authorization through the PDP seam; agentic work through the Judge with step caps and HITL for consequential actions. A PR that bypasses a boundary is sent back.
 4. **Reuse is mandatory; rework needs justification.** Before building, consult `docs/compliance/multiple-implementations.md` — the catalog of existing parallel engines, rankers, weight systems, promotion pipelines, and report generators. Do not add another parallel implementation; reuse, enhance, or consolidate the canonical one (see Reuse before you build). Rebuilding an existing capability without a stated justification is drift, and the PR is sent back.
 5. **No regression.** Existing behavior and its proof are preserved. A behavior change updates its behavior tests / derived invariants in the same PR; it never updates a frozen pin value to go green — a touched hand list is deleted or derived from the generated census in the same PR, shrink-only where a legacy baseline must remain during retirement (issue 8168). The completion report's Conformance line confirms the actuals at close.
 
@@ -186,7 +186,7 @@ for the target state:
   or list. Narrowing a false-firing legacy pin shrink-only is
   transition mechanics, not standing process.
 - New shared surfaces get a declaration plus a derived invariant
-  (every declared door mounted; every door declares permission and
+  (every declared gateway mounted; every gateway declares permission and
   schema; one home per capability), never a new pin. Silence is not
   a waiver: a surface without invariant proof requires an explicit
   note in the PR body saying why.
@@ -220,7 +220,7 @@ Pair deterministic tests with versioned AI evaluations. Do not use a model’s a
 
 Owner discussion 2026-12-22, recorded here so lanes refer to one text.
 Related: SupraOps automation (issue 8109, `docs/supra/supraops.md`),
-framework door middleware (issue 8167), registry/pin retirement
+framework gateway middleware (issue 8167), registry/pin retirement
 (issue 8168). This section wins its domain; `gitops.md` wins
 GitHub-delivery conflicts.
 
@@ -254,15 +254,15 @@ registry in new clothes.
 #### Framework tests (apply to anything claiming to be framework)
 
 1. **Declaration in, generation out.** One declaration per
-   capability/door (name, schema, permission, home). Catalogue,
+   capability/gateway (name, schema, permission, home). Catalogue,
    census, barrels, route inventory and API description are derived
    artifacts, regenerated, never hand-edited.
-2. **Extension by declaration.** Adding a door means one declaration
-   plus its handler. If adding a door means editing framework code or
+2. **Extension by declaration.** Adding a gateway means one declaration
+   plus its handler. If adding a gateway means editing framework code or
    a central list, it is not a framework yet.
 3. **Deletable-framework test.** If the framework vanished tomorrow,
    capabilities still run; only regeneration stops. A mechanism that
-   must be consulted at runtime before a door works — a central list
+   must be consulted at runtime before a gateway works — a central list
    plus lookup plus dispatch — is a registry, whatever it is named.
    Standing owner rule: no platform commands and no registry besides
    the generated capability catalogue; a catalogue that is not
@@ -271,46 +271,46 @@ registry in new clothes.
    (identity gate, schema validation, audit, trace, error mapping)
    are carried by shared framework middleware consumed by declaration
    — the standard web/MCP framework chain, schema library and
-   tracing standard — never hand-rolled per door and never a bespoke
+   tracing standard — never hand-rolled per gateway and never a bespoke
    re-implementation of what the framework already does. APIs the UX
-   consumes matter as much as MCP tools: both doors are generated
+   consumes matter as much as MCP tools: both gateway are generated
    from the same service-core schemas.
 
 #### Derived invariant vs pin
 
 - A **pin** freezes a number or list a human must update: "112 inline
-  sites", "these 58 doors", "this exact file list". When the world
+  sites", "these 58 gateway", "this exact file list". When the world
   legitimately changes, the pin fails and a human edits the frozen
   value. Pins restating lists are maintenance debt: they fail on
   correct change and pass on incorrect change that keeps the count.
 - A **derived invariant** states a property that must always be true
   and computes it from the tree/declarations at test time. Nobody
-  updates it when a door is added; it fails only when the property
+  updates it when a gateway is added; it fails only when the property
   breaks. Business term: "the rule, checked fresh every time."
   Technical term: a predicate over derived sets, not a literal.
 
 Examples, business then technical:
 
-- "Every door we offer actually opens." Invariant: every declared
-  door is mounted on its server — computed by comparing the declared
+- "Every gateway we offer actually opens." Invariant: every declared
+  gateway is mounted on its server — computed by comparing the declared
   set with the mounted set. Pin version (retire): a hand list of
   mounted routes with a count.
 - "Nothing research-shaped still lives in the agent." Invariant: no
-  research doors remain in the agent home — computed by scanning the
-  agent tree for door declarations. Pin version (retire): a frozen
+  research gateway remain in the agent home — computed by scanning the
+  agent tree for gateway declarations. Pin version (retire): a frozen
   residue list a human prunes.
-- "Every door states who may use it and what it accepts." Invariant:
-  every capability door declares a permission and an input schema —
-  computed over all door declarations. Pin version (retire): a census
-  file listing doors that were checked once.
+- "Every gateway states who may use it and what it accepts." Invariant:
+  every capability gateway declares a permission and an input schema —
+  computed over all gateway declarations. Pin version (retire): a census
+  file listing gateway that were checked once.
 - "One home per capability." Invariant: every capability's code lives
-  under its one home; consumers reach it through its doors.
+  under its one home; consumers reach it through its gateway.
   Pin version (retire): a hand-maintained file census per capability.
 
 #### Generated census
 
 "Census" means the inventory of what exists: catalogue entries,
-barrels, route inventory, API description, door lists. Generated
+barrels, route inventory, API description, gateway lists. Generated
 census = those inventories are derived from declarations by the
 framework/tooling and checked for drift by regeneration, not
 maintained by hand and policed by list-restating tests.
@@ -325,12 +325,12 @@ maintained by hand and policed by list-restating tests.
   fixed. Nobody claims "gone" until the list test is deleted and the
   invariant/generated artifact carries the proof.
 
-Worked example — PR 8158 (Options doors into their capability home)
+Worked example — PR 8158 (Options gateway into their capability home)
 shard failures, classified honestly: three were pins/paperwork (an
 inline-site count 112 vs 110; an admin route not cited in a durable
 doc; a driver-export failure proven main-side, not that PR's). Two
-were real invariants pointing at behavior: door residue still counted
-in the agent home, and a route file existing but not mounted — a door
+were real invariants pointing at behavior: gateway residue still counted
+in the agent home, and a route file existing but not mounted — a gateway
 built whose surface may be unreachable. The invariant kind is exactly
 what generation must keep; the count kind is exactly what it deletes.
 
@@ -351,15 +351,15 @@ Adopted by the CBO lane 2026-12-22; proposed to the fleet.
    mechanics while they exist (issue 8168), not standing process.
 4. **Affected behavior tests in fast gates** over full-suite shard
    runs as the merge signal, with typecheck/build retained.
-5. **Framework door middleware** (issue 8167) carries
-   gate/audit/trace/schema by declaration; per-door hand-rolling is
-   retired as doors migrate, starting with doors already extracted.
+5. **Framework gateway middleware** (issue 8167) carries
+   gate/audit/trace/schema by declaration; per-gateway hand-rolling is
+   retired as gateway migrate, starting with gateway already extracted.
 6. **Registry/pin retirement** (issue 8168) deletes list-restating
    pins/census losslessly — behavior and invariant proof stays.
 7. **Homes by ownership, never convenience.** Code parked in the
    wrong capability (the BizCopilot-in-referrals/social error) and
-   schemas kept in door files instead of the service core are defects
-   to rehome, with API and MCP doors generated from the one schema.
+   schemas kept in gateway files instead of the service core are defects
+   to rehome, with API and MCP gateway generated from the one schema.
 
 Attribution: derived-invariant discipline (formerly pin discipline) from the CLO lane; no-registry-besides-
 generated-catalogue, framework-not-custom, generated-or-goes, and

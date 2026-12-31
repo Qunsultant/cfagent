@@ -61,7 +61,7 @@ exception because the transcript and messages it clears have no D1 home.
 ### The compose way (supraflo-SW-5)
 
 
-Intent: workflow-of-workflows on SupraFlo. Value: one engine, one scheduler, one ledger; no parallel orchestrators. Determinism: as the composed job's. Dispatch: any door to the one engine. Residency: R2. Exec mode: as the composed job's. Attendance: as the composed job's. Evidence: the one run record naming the composed workflow. Generalizes the landed one-workflow way (screener) to every job family. **Enforcement:** every job definition registers in SupraReg against the one engine (JobPipelineWorkflow / DiscreteJobWorkflow on SupraFlo); a pin test fails on a second orchestrator, scheduler, or ledger implementation, and the run record names the one engine that ran the job.
+Intent: workflow-of-workflows on SupraFlo. Value: one engine, one scheduler, one ledger; no parallel orchestrators. Determinism: as the composed job's. Dispatch: any gateway to the one engine. Residency: R2. Exec mode: as the composed job's. Attendance: as the composed job's. Evidence: the one run record naming the composed workflow. Generalizes the landed one-workflow way (screener) to every job family. **Enforcement:** every job definition registers in SupraReg against the one engine (JobPipelineWorkflow / DiscreteJobWorkflow on SupraFlo); a pin test fails on a second orchestrator, scheduler, or ledger implementation, and the run record names the one engine that ran the job.
 
 
 ### The reside way (supraflo-SW-6)
@@ -100,17 +100,17 @@ proof that no caller reaches the agent. Added 2026-12-12 by #5828.
 ### Build, consume, optimize way (supraflo-SW-9)
 
 SupraFlo is built, consumed, and optimized the one way. **Build:**
-Flex structure `src/supra/supraflo/{ports,adapters,doors,config,
+Flex structure `src/supra/supraflo/{ports,adapters,gateway,config,
 index.ts}`; one class, one capability — larger files are removed or
 refactored on touch, each responsibility its own small module
 (suprahub-SW-1, suprahub-SW-7 split-on-touch, suprahub-SW-8 move-on-touch); Drizzle schema single source of
-truth, drizzle-kit generated migrations only, drizzle-zod door
+truth, drizzle-kit generated migrations only, drizzle-zod gateway
 schemas, one schema generating the V2 API and MCP tool
 (suprarec-SW-3, supravia-SW-2). Variations encountered — raw D1
 prepare, schemaComponent DML entries, DO SQLite, hand-written
 migrations or schemas — are converted, never carried. **Consume:**
-through registered ports and doors only, resolved in SupraReg,
-identity and context enforced at the door (SupraSec, SupraWho);
+through registered ports and gateway only, resolved in SupraReg,
+identity and context enforced at the gateway (SupraSec, SupraWho);
 no consumer imports internals or reaches a host object.
 **Optimize:** measures recorded in SupraRec, SupraAud verdict over
 the evidence, improvement candidates evaluated independently and
@@ -121,10 +121,10 @@ way governs execution in the #5828 ScreenerAgent deprecation
 [`../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md`](../../architecture/solution/suprares-5828-screener-agent-deprecation-solution.md)).
 **Intent:** one way to build, consume, and improve SupraFlo.
 **Determinism:** deterministic core; generation determinism for
-doors and migrations. **Evidence:** the barrel, the generated
+gateway and migrations. **Evidence:** the barrel, the generated
 migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
-door-schema pins, and the #5828 inventory naming every converted
+gateway-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
 ### The permanent-job way (supraflo-SW-10)
 
@@ -160,10 +160,10 @@ never by an agent lifecycle hook. Enforcement:
 `tests/agent_onstart_empty_7893.test.ts` (agent onStart no-op pin,
 allowlist #7894/#7895 only).
 
-## Direct generated doors (#7838, 2026-12-17)
+## Direct generated gateway (#7838, 2026-12-17)
 
-Caller -> generated door -> service, per suprahub-SW-22. The screener
-registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+Caller -> generated gateway -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/gateway/screenerRoutes.ts`) generates
 `/api/v2/screener/<operation>`, `api_screener_<operation>`,
 `mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
 generated EquityHub sections from one field-level Zod schema per
@@ -182,7 +182,7 @@ SupraFlo persistence adapters live in `src/supra/supraflo/adapters/`, speak port
 
 ### Remaining MOVE + seeds/config shape (#7948/#8208)
 
-SupraFlo mechanism lives only under {core,ports,adapters,doors,seeds};
+SupraFlo mechanism lives only under {core,ports,adapters,gateway,seeds};
 seed definitions live in `seeds/` with a registered `SEED_SET` consumed by
 the generated SupraReg index; no `config/` parallel home. Enforcement:
 `tests/supraflo_home_rest_7948.test.ts` + seed-index pin.
@@ -216,17 +216,17 @@ Capture blobs belong in R2, tenant reads take explicit login, and
 a route RPC to a nonexistent class method is a regression fixed
 first by rewiring to the D1 service that already owns the data.
 
-SupraWay (#8484 pipeline doors): when a DO stub RPC already has
+SupraWay (#8484 pipeline gateway): when a DO stub RPC already has
 an env-only D1/R2 successor running in another residency, cut
 the remaining callers to that one service in the same PR and
-delete the stub wiring — never build a second door or gateway
+delete the stub wiring — never build a second gateway or gateway
 beside it; name any binding that stays (Think chat) separately.
 
 SupraWay (#8482 payments leg): when a handler already runs in the
 Worker over D1, stub clients cut over to in-process dispatch of that
-same handler — never a parallel gateway or hand door; preserve the
+same handler — never a parallel gateway or hand gateway; preserve the
 gate by presenting the same identity header, fail loud on unbound
-D1, and keep blocking audit blocking through the one audit door.
+D1, and keep blocking audit blocking through the one audit gateway.
 
 ## Seeding conformance delta (#7827, #8070 successor)
 

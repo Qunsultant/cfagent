@@ -36,7 +36,7 @@ capability-definition standard; this document points, never restates.
 A capability/plug-in plugs in by authoring one definition through the
 creator interface plus custom logic behind declared ports, consuming
 SupraKit SDK contracts. No deep imports, hand registries, intermediaries,
-command systems, or back doors.
+command systems, or back gateway.
 
 **Intent:** everything plugs in the same way; conformance is mechanical.
 **Determinism:** definition validator + generation drift + census.

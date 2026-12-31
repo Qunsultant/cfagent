@@ -9,15 +9,15 @@ from typing import Any, Dict, List, Optional, Set
 
 from ..context import PolicyContext
 
-_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "doors"}
+_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "gateway"}
 _MANUAL_SURFACE_NAME = re.compile(
-    r"(catalogue|catalog|registry|doors?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
+    r"(catalogue|catalog|registry|gateway?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
     re.IGNORECASE,
 )
 # Check (u) content patterns (#8743): hand operation registries at any
 # src/** path, however the file is named or wherever it is moved.
 _HAND_OPERATIONS_RE = re.compile(
-    r"\b[A-Z][A-Z0-9_]*_(?:DOOR_OPERATIONS|OPERATIONS)\b\s*(?::[^=\n]*)?=\s*[\[{]"
+    r"\b[A-Z][A-Z0-9_]*_(?:GATEWAY_OPERATIONS|OPERATIONS)\b\s*(?::[^=\n]*)?=\s*[\[{]"
 )
 _FAKE_GENERATED_DEFINITIONS_RE = re.compile(
     r"\b[A-Z][A-Z0-9_]*_GENERATED_DEFINITIONS\b"
@@ -25,7 +25,7 @@ _FAKE_GENERATED_DEFINITIONS_RE = re.compile(
 _SCOPE_MCP_ENTRY_RE = re.compile(r"""\bscope\s*:\s*["']mcp:[^"']*["']\s*[,}]""")
 _OPERATION_ENTRY_FIELD_RE = re.compile(r"\b(?:inputSchema|handler)\s*:")
 _DEFINE_OPERATION_RE = re.compile(
-    r"\bdefine(Door|Operation)(?:<[^>]*>)?\s*\("
+    r"\bdefine(Gateway|Operation)(?:<[^>]*>)?\s*\("
 )
 # A generated claim is proven only by a header naming its generator
 # (#8716): a bare "@generated DO NOT EDIT" typed by hand proves
@@ -50,7 +50,7 @@ _RETIRED_ENTRY_RE = re.compile(
 )
 _HANDLER_FIELD_RE = re.compile(r"\bhandler\s*:")
 _PUSH_EXPANSION_RE = re.compile(
-    r"\b[A-Z][A-Z0-9_]*_(?:DOOR_OPERATIONS|OPERATIONS)\s*\.\s*push\s*\("
+    r"\b[A-Z][A-Z0-9_]*_(?:GATEWAY_OPERATIONS|OPERATIONS)\s*\.\s*push\s*\("
 )
 _FAKE_PROJECTION_RE = re.compile(
     r"\b[A-Za-z][A-Za-z0-9_]*_GENERATED_DEFINITIONS\b[^=\n]*=\s*"
@@ -60,15 +60,15 @@ _FAKE_PROJECTION_RE = re.compile(
 # The one definition/registrar homes may name the retired
 # projections they derive; everywhere else they are hand shapes.
 _DEFINITION_HOME_FILES = {
-    "src/supra/supravia/doors/defineDoor.ts",
-    "src/supra/supravia/doors/registerDoors.ts",
-    "src/supra/supravia/doors/gatewayRegistrar.ts",
+    "src/supra/supravia/gateway/defineGateway.ts",
+    "src/supra/supravia/gateway/registerGateways.ts",
+    "src/supra/supravia/gateway/gatewayRegistrar.ts",
     "src/supra/supravia/gateway/defineOperation.ts",
     "src/supra/supravia/gateway/registerMcpOperations.ts",
     "src/supra/supravia/gateway/registerApiOperations.ts",
     "src/supra/suprareg/catalogue/operations.ts",
 }
-_DEFINE_DOOR_REQUIRED = {
+_DEFINE_GATEWAY_REQUIRED = {
     "capability", "slug", "operation", "method", "path",
     "description", "schema", "permission", "service",
     "execution", "audit", "source",
@@ -77,7 +77,7 @@ _DEFINE_OPERATION_REQUIRED = {
     "capability", "slug", "operation", "method", "path",
     "description", "source",
 }
-_DEFINE_DOOR_RETIRED = {
+_DEFINE_GATEWAY_RETIRED = {
     "operationId", "inputSchema", "outputSchema", "mcpInputSchema",
     "auth", "handler", "scope", "hitl",
 }
@@ -163,12 +163,12 @@ def _top_level_keys(obj: str) -> set:
 
 
 def _define_call_problems(content: str) -> List[str]:
-    """Incomplete/retired defineDoor/defineOperation declarations.
+    """Incomplete/retired defineGateway/defineOperation declarations.
 
     A declaration is conforming only with every required key of the
     one definition (spread of an in-file const object resolves) and
     no retired top-level spelling (#8716). Comments/strings naming
-    defineDoor are not declarations.
+    defineGateway are not declarations.
     """
     problems: List[str] = []
     code = _strip_comments_and_strings(content)
@@ -205,7 +205,7 @@ def _define_call_problems(content: str) -> List[str]:
         for spread in re.findall(r"\.\.\.([A-Za-z_]\w*)", arg):
             keys |= const_objects.get(spread, set())
         required = (
-            _DEFINE_DOOR_REQUIRED if kind == "Door"
+            _DEFINE_GATEWAY_REQUIRED if kind == "Gateway"
             else _DEFINE_OPERATION_REQUIRED
         )
         missing = sorted(required - keys)
@@ -222,11 +222,11 @@ def _define_call_problems(content: str) -> List[str]:
                 "api_<slug>_<operation>/mcp_<slug>_<operation>, "
                 "no grandfathered names"
             )
-        if kind == "Door":
-            retired = sorted(_DEFINE_DOOR_RETIRED & keys)
+        if kind == "Gateway":
+            retired = sorted(_DEFINE_GATEWAY_RETIRED & keys)
             if retired:
                 problems.append(
-                    "defineDoor declaration uses retired spelling(s) "
+                    "defineGateway declaration uses retired spelling(s) "
                     + ", ".join(retired)
                 )
     return problems

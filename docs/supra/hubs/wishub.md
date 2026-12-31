@@ -56,7 +56,7 @@ SupraFlo (ingestion and curation jobs run on it, R2 residency),
 SupraQue (ingest and change events), SupraReg (one registry),
 SupraSet (one configuration), SupraSec/SupraWho (security and
 identity context), SupraVia (generated gateway operations; no
-hand-built doors). Data flow: SupraTap → SupraRes.
+hand-built gateway). Data flow: SupraTap → SupraRes.
 
 ## 3. Daily optimization role
 

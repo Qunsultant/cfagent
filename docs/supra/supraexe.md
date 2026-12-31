@@ -87,7 +87,7 @@ that reader's validation, not copied into this document as a second list.
 |---|---|---|
 | Broker execution | Orders, lifecycle, and fills; paper-first; approval/lifecycle coordination; orders/fills/reconciliation records | SupraTap real-time data; `TRADE_WORKFLOW`, supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
@@ -106,29 +106,29 @@ SupraExe holds no broker or provider adapters. Brokers live only in
 and places orders only after SupraCap sizing, SupraPre risk clearance, and
 human approval.
 
-## Trading doors (Orchestrator extraction)
+## Trading gateway (Orchestrator extraction)
 
 The eight trading tools (`propose_stock_trade`,
 `propose_options_trade`, `get_trading_accounts`,
 `get_trading_positions`, `get_trading_quote`,
 `start_trade_approval`, `decide_trade_approval`,
-`get_trade_approval_status`) are Declared Doors in
-`src/supra/supraexe/doors/tradingMcpTools.ts` (framework via
-`@supra/via/doors`, #8421) over
-`tradingDoor.ts`, schemas in `core/tradingDoorSchemas.ts`.
+`get_trade_approval_status`) are Declared Gateways in
+`src/supra/supraexe/gateway/tradingMcpTools.ts` (framework via
+`@supra/via/gateway`, #8421) over
+`tradingGateway.ts`, schemas in `core/tradingGatewaySchemas.ts`.
 Scopes mcp:trade / mcp:read and approval HITL on
 start/decide are preserved; proposals remain preview-only and
 settlement stays behind the approval workflow.
 
 Approval ticket (#8388): slack_send_pre_trade_approval moved from
-Orchestrator meshDoors to a SupraExe Declared Door
-(`doors/approvalTicketDoor.ts`, declared in `tradingMcpTools.ts`).
+Orchestrator meshGateways to a SupraExe Declared Gateway
+(`gateway/approvalTicketGateway.ts`, declared in `tradingMcpTools.ts`).
 Scope mcp:trade, HITL approval, sync; posts the ticket only.
 proposerDid is derived server-side from the acting login, never
 caller-supplied.
 ## DO exit batch (#8470)
 
-Trading door executes in the Worker: `tradingDoor.ts` calls the
+Trading gateway executes in the Worker: `tradingGateway.ts` calls the
 free-function trading executor (env, explicit acting login) directly;
 no TradingAgent DO stub, no `tradingAgent` env port. Approval
 start/decide ride the TRADE_WORKFLOW binding; settle stays
@@ -136,7 +136,7 @@ workflow-called only, money fail-closed preserved.
 
 SupraPub conformance (#8446): approval ticket executor import repointed to SupraPub slack dispatch entry; no SupraExe behavior change, gateway definitions per #8523.
 
-SupraExe Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
+SupraExe Declared Gateways migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineGateway`, names/scopes/HITL/execution unchanged.
 
 ## Tastytrade execution home (issue 8042)
 

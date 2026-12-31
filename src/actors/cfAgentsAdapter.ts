@@ -3,7 +3,7 @@
  *
  * Binds each facet to the live Agents SDK runtime: the actor's own
  * DO storage (ctx.storage), the SDK scheduler (schedule-by-method-
- * name), and the SDK workflow doors (runWorkflow/sendWorkflowEvent
+ * name), and the SDK workflow gateway (runWorkflow/sendWorkflowEvent
  * live on Agent — verified against agents 0.24.0 types, not assumed
  * from Think). No new addressing scheme is introduced: DO instances
  * are still addressed by idFromName/idFromString + get through the

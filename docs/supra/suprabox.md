@@ -29,12 +29,12 @@ SupraRes holds the conclusions.
 3. **Sessions are named.** A sandbox session, its isolation boundary, and its
    artifacts are named records. An unnamed sandbox is not a sandbox.
 4. **Honest status.** Isolated sandbox compute is not a production path
-   today. A binding and a door existing is not evidence that sandboxing ships
+   today. A binding and a gateway existing is not evidence that sandboxing ships
    as a production capability.
 
 ## 2. Sandboxing on main
 
-The `SandboxAgent` Durable Object binding and the `run_sandbox_command` door
+The `SandboxAgent` Durable Object binding and the `run_sandbox_command` gateway
 exist. Isolated sandbox compute is not a production path for research or
 evaluation runs today.
 
@@ -55,7 +55,7 @@ evaluation runs today.
 
 **Landed on main:**
 
-- `SandboxAgent` DO binding and `run_sandbox_command` door.
+- `SandboxAgent` DO binding and `run_sandbox_command` gateway.
 
 **Open:**
 
@@ -80,9 +80,9 @@ that reader's validation, not copied into this document as a second list.
 | Product | Complete features | Evidence |
 |---|---|---|
 | Sandbox sessions | Named sessions; isolation boundaries; sandbox artifacts | `SandboxAgent` DO binding, supralab.md §3 |
-| Sandbox commands | Bounded commands through the sandbox door | `run_sandbox_command`, supralab.md §3 |
+| Sandbox commands | Bounded commands through the sandbox gateway | `run_sandbox_command`, supralab.md §3 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

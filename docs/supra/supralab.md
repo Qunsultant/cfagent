@@ -62,7 +62,7 @@ SupraLab (the company)
     ├── SupraWho   — one execution-context carrier
     ├── SupraPay   — one payments path
     ├── SupraSub   — billing servicing
-    ├── SupraVia   — one ingress discipline: gates and doors
+    ├── SupraVia   — one ingress discipline: gates and gateway
     ├── SupraWay   — ways of working: operating-pattern catalogue
     ├── SupraLin   — lineage, observability, audit trace over SupraRec records
     ├── SupraSec   — security and trust
@@ -92,7 +92,7 @@ UX/API/MCP, application services, data/storage, workflows, observability, securi
 and operations surfaces it touches. A change that names a capability boundary must
 state the one definition, the one implementation, the reused surfaces, and the
 full-stack coverage it affects. A local copy, parallel implementation, second
-registry/config/ledger/door/context/payment/delivery path, or surface-specific
+registry/config/ledger/gateway/context/payment/delivery path, or surface-specific
 reimplementation is drift even when it works.
 
 Exceptions require named grounds recorded on the issue/PR: the capability boundary
@@ -117,7 +117,7 @@ maintainable.
 | Capability | Layer | Definition | Owns | Boundary / non-goals |
 |---|---|---|---|---|
 | SupraFlo | Orchestration Core | Durable, controllable execution of every job family as data: define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger | Execution semantics, lifecycle controls; writes run/stage records under SupraRec's contract | Does not decide when work fires (SupraTik), carry signals between systems (SupraQue), own the ledger contract (SupraRec), or publish outputs (SupraPub) |
-| SupraTik | Orchestration Core | Temporal scheduling: cron triggers, schedule ticks, cadence | When work starts | A dispatcher/door; executes nothing |
+| SupraTik | Orchestration Core | Temporal scheduling: cron triggers, schedule ticks, cadence | When work starts | A dispatcher/gateway; executes nothing |
 | SupraQue | Orchestration Core | Event-driven transport: queues, events, DLQs | Work signals in flight: triggers, stage events, delivery | Carries signals, not execution |
 | SupraTap | Data & Features | Market-data ingestion and normalization: providers, feeds, universes/index lists, feature inputs | Provider data and its stored copies | Does not evaluate strategies |
 | SupraBox | Research & R&D | Research and hypothesis work: reading, factor/strategy formulation, iteration | Research artifacts and hypotheses | Isolated sandbox compute is not available today |
@@ -134,10 +134,10 @@ maintainable.
 | SupraReg | Platform Core | One registry discipline: job catalogue/definition specs, capability registry, vocabulary/picker registry, step registry identities (see [`suprareg.md`](suprareg.md)) | Registered identities, validating readers, canonical selection resolution | Proves what exists and what it is called; does not execute, configure values, or render pickers as a second list |
 | SupraPub | Orchestration Core | One delivery/publishing path for run outputs: Slack/email/webhook/store-backed channel outcomes, deliver→store evidence, named skip reasons (see [`suprapub.md`](suprapub.md)) | Publication resolution, per-channel outcomes, duplicate suppression, delivery evidence | Publishes run outputs; does not render/gather UX (SupraExp), carry in-flight signals as its record (SupraQue), or own the ledger home (SupraRec) |
 | SupraDoc | Orchestration Core | One report-generation capability: a parameterized engine producing reports in different formats (UX, chat, PDF, CSV, JSON) and different types (screener, options, research, opportunity-hunt, goal-screen, discovery) from persisted stage outputs + configuration, deterministically (see [`supradoc.md`](supradoc.md)) | Generate stage, format/content renderers, canonical writer, fetch, serve/verify seam | Generates reports; does not deliver (SupraPub), remember (SupraKno), render UX (SupraExp), or judge (SupraAud) |
-| SupraWho | Platform Core | One execution-context carrier: validated actor/initiator/tenant/workspace/task/run/trace/dispatch/exec-mode context carried through doors, jobs, agents, tools, and ledger writes (see [`suprawho.md`](suprawho.md)) | The validated ExecutionContext carrier and narrowing/revalidation contract | Carries identity/scope; does not decide trust policy (SupraSec), execute (SupraFlo), resolve config values (SupraSet), or keep run records (SupraRec) |
+| SupraWho | Platform Core | One execution-context carrier: validated actor/initiator/tenant/workspace/task/run/trace/dispatch/exec-mode context carried through gateway, jobs, agents, tools, and ledger writes (see [`suprawho.md`](suprawho.md)) | The validated ExecutionContext carrier and narrowing/revalidation contract | Carries identity/scope; does not decide trust policy (SupraSec), execute (SupraFlo), resolve config values (SupraSet), or keep run records (SupraRec) |
 | SupraPay | Live Execution | One payments path: approved-price gate, budget/coverage/payment proof, receipts, compensation, and saga payment leg (see [`suprapay.md`](suprapay.md)) | Payment gating, proof, receipt, and reconciliation outcomes | Charges/covers priced actions; does not execute broker orders (SupraExe), size allocation (SupraCap), set trading-risk limits (SupraPre), or approve prices |
 | SupraSub | Live Execution | Billing servicing: subscriptions, invoices, and refunds as a commercial surface — what a subscriber owes and what a refund returns; it does not collect the money (see [`suprasub.md`](suprasub.md)) | Subscription/plan bindings, billing policy, refund policy decisions | Services the commercial relationship; does not move money (SupraPay), approve prices, or allocate capital (SupraCap) |
-| SupraVia | Platform Core | One ingress discipline: explicit Worker routes, mesh doors, chat/MCP/API doors, schedule/event doors, fail-closed unmatched API paths (see [`supravia.md`](supravia.md)) | Entry gates, route explicitness, caller resolution at ingress, origin naming | Admits and dispatches; does not execute (SupraFlo), carry identity policy (SupraWho/SupraSec), decide cadence (SupraTik), or carry in-flight signals as its record (SupraQue) |
+| SupraVia | Platform Core | One ingress discipline: explicit Worker routes, mesh gateway, chat/MCP/API gateway, schedule/event gateway, fail-closed unmatched API paths (see [`supravia.md`](supravia.md)) | Entry gates, route explicitness, caller resolution at ingress, origin naming | Admits and dispatches; does not execute (SupraFlo), carry identity policy (SupraWho/SupraSec), decide cadence (SupraTik), or carry in-flight signals as its record (SupraQue) |
 | SupraWay | Platform Core | Ways of working in SupraHub: named operating patterns combining SupraStack capabilities — determinism, dispatch, residency, exec-mode, attendance, agent-backed/HITL, paid/saga variations (see [`supraway.md`](supraway.md)) | The operating-pattern catalogue and validity rule for claimed ways | Catalogues How; does not execute the chosen way (SupraFlo), register selections (SupraReg), resolve values (SupraSet), or record evidence (SupraRec) |
 | SupraLin | Safety & Audit | Lineage, observability, audit trace over SupraRec records | The trace from decision to record | Observes and traces; never executes and does not own the run ledger (SupraRec) |
 | SupraSec | Safety & Audit | Security and trust: identity, access, membership, policy enforcement, threat detection | Identity, membership, policy state, access control | Guards the platform; security findings cannot be overruled by an agent seeking release (hubs/README.md §2, CISO) |
@@ -157,7 +157,7 @@ maintainable.
 | Who configures? | Consumes resolved policy | Consumes cadence configuration | Consumes event/queue configuration where registered | SupraSet resolves canonical values (settings > env > default where that resolver applies); SupraExp renders settings surfaces over SupraSet's key lists |
 | Who registers? | Executes registered definitions/steps | Fires registered jobs | Carries registered event identities where selectable | SupraReg owns job catalogue/definition specs, capability registry, vocabulary/picker registry, and step identities; SupraExp renders pickers from SupraReg readers |
 | Who publishes? | Runs the deliver stage | May fire a deliver job | May carry delivery triggers/signals | SupraPub owns run-output publication outcomes and named skips; SupraRec records the evidence; SupraExp renders delivery state and gathers UX |
-| Who admits work? | Accepts dispatch after ingress | Schedule door firing | Event door delivery | SupraVia owns explicit routes/mesh/chat/MCP/API/schedule/event gates and origin naming; SupraWho carries caller context inward |
+| Who admits work? | Accepts dispatch after ingress | Schedule gateway firing | Event gateway delivery | SupraVia owns explicit routes/mesh/chat/MCP/API/schedule/event gates and origin naming; SupraWho carries caller context inward |
 | Who carries identity? | Executes under context | Fires under schedule context where recorded | Carries context references on signals where present | SupraWho owns the validated ExecutionContext carrier; SupraSec owns trust policy/PDP decision |
 | Who pays? | Runs paid workflows/stages | May fire paid schedules | May carry payment events | SupraPay owns price/budget/proof/receipt/compensation outcomes; SupraExe still executes broker orders |
 | Who defines the way? | Executes the chosen way | Supplies time variation | Supplies signal variation | SupraWay catalogues operating patterns; SupraReg registers selections, SupraSet resolves values, SupraRec records the way that ran |
@@ -195,7 +195,7 @@ maintainable.
 - SupraSku → product master/codes → every capability (what products exist, which capabilities each exercises)
 
 Non-edges: SupraTik never executes; SupraQue never executes; SupraExp never executes. Scheduling and queues
-are doors/carriers into SupraFlo, not alternative executors; the UX renders and gathers, it is not an executor.
+are gateway/carriers into SupraFlo, not alternative executors; the UX renders and gathers, it is not an executor.
 SupraSet resolves values but does not register identities; SupraReg registers identities but does not resolve
 tunable values; SupraRec owns the ledger contract but does not execute or publish; SupraPub publishes run outputs
 but does not render/gather the UX. SupraVia admits work but does not execute it; SupraWho carries context but
@@ -307,14 +307,14 @@ sessions/credentials live in SessionStore DO and report bodies in R2.
 | SupraReg | Workers validating readers; D1 catalogue/definition stores where seeded; config JSON today for job catalogue/vocabulary until #6897 seeding lands |
 | SupraPub | Workers deliver services; Workflows via SupraFlo deliver stage; D1 delivery dataset/store evidence; Queues for delivery signals where used; Email Sending `EMAIL` for email channel; R2 report bodies referenced, not owned |
 | SupraDoc | Workers stage services (generate.apply); FOSS format renderers (pdf-lib, @e965/xlsx); D1 agent_reports canonical rows; R2 REPORTS_BUCKET bytes |
-| SupraWho | Workers context resolution at doors; D1 membership/policy state through SupraSec authorities; DO/Think SessionStore for session/credential runtime state; context carried as data across Workflow/Queue boundaries with revalidation |
+| SupraWho | Workers context resolution at gateway; D1 membership/policy state through SupraSec authorities; DO/Think SessionStore for session/credential runtime state; context carried as data across Workflow/Queue boundaries with revalidation |
 | SupraPay | Workflows `PAYMENT_WORKFLOW`/`SAGA_WORKFLOW`; Workers payment gates/services; D1 price catalogue/payment records where D1-backed; DO/Think PaymentsAgent + OrchestratorAgent `mas_transactions` ledger owner today; Queues/Workflows for saga/payment events where wired |
 | SupraSub | Workers billing routes/services (`billingPolicyApi`); D1 billing policy (`PROPOSED_SEED_BILLING_POLICY`) and subscription records; Stripe session minting via Workers routes (`billing-checkout`, `billing-purchase`) |
-| SupraVia | Workers explicit routes and fail-closed `/api/*` terminus; ASSETS for static UX files; DO/Think only behind explicit doors for agent/chat surfaces; Queues/Workflows receive dispatched work after ingress |
+| SupraVia | Workers explicit routes and fail-closed `/api/*` terminus; ASSETS for static UX files; DO/Think only behind explicit gateway for agent/chat surfaces; Queues/Workflows receive dispatched work after ingress |
 | SupraWay | No separate Cloudflare runtime; patterns compose Workers/Workflows/D1/R2/Queues/DO-Think through the owning capabilities and are recorded in D1 run records |
 | SupraLin | D1 audit/lineage records over SupraRec; Analytics Engine `OBSERVABILITY`; OTel traces/metrics/logs; R2 evidence artifacts where linked |
 | SupraSec | Workers identity/policy enforcement; D1 non-secret policy/membership state; secret bindings for key material; DO/Think SessionStore for sessions/credentials; no KV binding declared |
-| SupraExp | ASSETS client bundle served by single Worker today; standalone UX Worker target (#6946 in progress); Workers routes/chat/MCP doors; DO/Think agent surfaces behind SupraVia |
+| SupraExp | ASSETS client bundle served by single Worker today; standalone UX Worker target (#6946 in progress); Workers routes/chat/MCP gateway; DO/Think agent surfaces behind SupraVia |
 | SupraSoc | Workers social routes/services (`socialPostingApi`); `src/agents/social/` agent surfaces; D1 referral/reward ledger entries; cron trigger for the daily-social-post goal (paused, `enabled: false`) |
 | SupraSku | Repository docs: product master (`docs/supra/product-master.md`, edited by PR); Worker routes + job catalogue (`src/supra/supraflo/core/jobDefinitionCatalog.ts`) and D1 job stores for product evidence; D1 definitions/schedules for runtime product state; R2 report bodies; no separate runtime — a future registry surface ships as Worker routes under SupraVia discipline, reading the same master |
 | SupraMkt | ASSETS client bundle (Marketing Hub); Workers marketing routes; affiliate/ad-unit cards (`AssociatesAdCard`, `AmazonAdUnit`, `GoogleAdUnit`, `HouseAdCard`); no separate runtime |
@@ -381,7 +381,7 @@ Divergences flagged by name, not silently adopted:
 | SupraPay | Partial | Price gate, payments ledger/BudgetGuard derivation, paid submission, receipts, and saga facts exist; #2041, #3554, and #3555 remain open |
 | SupraSub | Partial | Billing tab, servicing panel, and D1-backed billing policy live; checkout routes exist but fail closed until the operator maps a Stripe price (`stripePriceByPlan` empty); #2405 line 6 open |
 | SupraVia | Partial | Worker fail-closed API terminus and #6914/#6920/#6921 explicit routes landed; #6924 route gaps remain open |
-| SupraWay | Partial | Deterministic/non-deterministic door modes, dispatch/residency/exec-mode mechanisms exist; #6844, #6910, #3554/#3555, #6998, #6899, and #6897 remain open for broader ways |
+| SupraWay | Partial | Deterministic/non-deterministic gateway modes, dispatch/residency/exec-mode mechanisms exist; #6844, #6910, #3554/#3555, #6998, #6899, and #6897 remain open for broader ways |
 | SupraLin | Partial | Audit/OTel/trace over SupraRec records exist; end-to-end lineage incomplete |
 | SupraSec | Partial | SecurityHub/IAAA live; threat detection and containment incomplete |
 | SupraExp | Partial | The UX platform exists (GUI, Chat, Voice, Notifications); standalone deployment is #6946, in progress — UX still deploys as part of the single Worker |
@@ -444,7 +444,7 @@ capability and sequence views live in [`supraflo.md`](supraflo.md) §1–§2 and
 1. Component diagram — execution-model layers and components.
 2. Nesting diagram — platform ⊃ workflow/agent ⊃ host ⊃ engine ⊃ runner, residency as bracket.
 3. BPMN 2.0 process diagram — SupraHub (SupraLab) pool, SupraFlo/j-stack.
-4. UML sequence diagram — door → host → workflow → engine → step.
+4. UML sequence diagram — gateway → host → workflow → engine → step.
 5. SupraFlo capability diagram — Orchestration Core trio inside the SupraHub frame.
 6. Orchestration Core relationship diagram — SupraTik/SupraQue/SupraFlo directed edges.
 7. SupraHub capability map — the pre-#7013 fifteen-capability snapshot by layer with supports-today status.

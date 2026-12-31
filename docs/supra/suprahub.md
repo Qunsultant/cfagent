@@ -2,7 +2,7 @@
 
 ## Platform statement
 
-**SupraHub is an agentic (RSI/ASI) platform: a fleet of artificially super-intelligent agents, under full recursive self-improvement, operating over a deterministic core.** Every capability is both deterministic and agentic: a deterministic core, with a thin agent managing it over its doors — SupraPay's gate computes and authorizes deterministically in D1 while an agent manages catalogue, pricing, and operations through the same doors; arithmetic and authorization are never agent-decided. The deterministic model comes first — every capability is built as deterministic logic with deterministic API/MCP doors, data in D1, execution on SupraFlo, and records in SupraRec — and the agentic layer goes over that model after its doors exist. Agents are thin: they carry judgment and delegation only, with no logic, data, schema, or state of their own, and anything an agent can do is doable without the agent through its deterministic door. Dependence runs one way: agents depend on deterministic work, never the reverse — deterministic code never calls, waits on, or requires an agent. Recursive self-improvement is a governed loop: independent evaluation against criteria fixed before judging, promotion only on verified net benefit, and never judged by criteria the candidate itself changed. The fleet coordinates through the registry, ports, and structured handoffs, with one capability owned by one lane and no duplication. These are the cross-cutting ways suprahub-SW-15 (agent-independence), suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent), suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop), and suprahub-SW-20 (fleet coordination), defined in [`supraway.md`](supraway.md) §2.
+**SupraHub is an agentic (RSI/ASI) platform: a fleet of artificially super-intelligent agents, under full recursive self-improvement, operating over a deterministic core.** Every capability is both deterministic and agentic: a deterministic core, with a thin agent managing it over its gateway — SupraPay's gate computes and authorizes deterministically in D1 while an agent manages catalogue, pricing, and operations through the same gateway; arithmetic and authorization are never agent-decided. The deterministic model comes first — every capability is built as deterministic logic with deterministic API/MCP gateway, data in D1, execution on SupraFlo, and records in SupraRec — and the agentic layer goes over that model after its gateway exist. Agents are thin: they carry judgment and delegation only, with no logic, data, schema, or state of their own, and anything an agent can do is doable without the agent through its deterministic gateway. Dependence runs one way: agents depend on deterministic work, never the reverse — deterministic code never calls, waits on, or requires an agent. Recursive self-improvement is a governed loop: independent evaluation against criteria fixed before judging, promotion only on verified net benefit, and never judged by criteria the candidate itself changed. The fleet coordinates through the registry, ports, and structured handoffs, with one capability owned by one lane and no duplication. These are the cross-cutting ways suprahub-SW-15 (agent-independence), suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent), suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop), and suprahub-SW-20 (fleet coordination), defined in [`supraway.md`](supraway.md) §2.
 
 **Definition (owner, 2026-12-16; harvested from #7808).** SupraHub is:
 
@@ -171,9 +171,9 @@ The five capabilities below are the shared substrate: common capabilities every 
 | SupraRec | "The platform's single run-ledger contract: what a run record is, what each stage must record about its own work, where those records live." | **WisHub** — decided 2026-12-02: the ledger contract follows the data store, not the engine |
 | SupraWho | "The validated context that answers who is executing, by whom the work was initiated or delegated, whom the execution is for, and whose tenant/workspace/account scope it runs under." | **SecHub** — owner-ratified 2026-12-15 (transferred from TekHub substrate stewardship); the carrier contract (`src/security/executionContext.ts`); SupraSec decides the trust policy it carries, SupraAud audits it |
 
-SupraWay for the substrate: SupraWay "owns the catalogue of ways of working in SupraHub: the named operating patterns by which SupraStack capabilities are combined for a run, a door, a schedule, a payment, a research loop, or a human approval." The substrate capabilities are built, maintained, and used under named patterns from that catalogue (determinism, dispatch, residency, exec-mode, attendance, agent-backed/HITL, paid/saga variations). The catalogue as read names patterns by combination (for example the paid way, and HITL as landed in specific payment/saga/trade flows). §11 now names one way per substrate capability (SW-12…SW-16, drafted 2026-12-02 — the names are a draft for the user to correct) alongside the ways per requirement area (SW-1…SW-11). SupraWay is the catalogue itself, not a capability: it has no implementation to own and no hub owns it as a capability; OrgHub stewards the list (§2.1).
+SupraWay for the substrate: SupraWay "owns the catalogue of ways of working in SupraHub: the named operating patterns by which SupraStack capabilities are combined for a run, a gateway, a schedule, a payment, a research loop, or a human approval." The substrate capabilities are built, maintained, and used under named patterns from that catalogue (determinism, dispatch, residency, exec-mode, attendance, agent-backed/HITL, paid/saga variations). The catalogue as read names patterns by combination (for example the paid way, and HITL as landed in specific payment/saga/trade flows). §11 now names one way per substrate capability (SW-12…SW-16, drafted 2026-12-02 — the names are a draft for the user to correct) alongside the ways per requirement area (SW-1…SW-11). SupraWay is the catalogue itself, not a capability: it has no implementation to own and no hub owns it as a capability; OrgHub stewards the list (§2.1).
 
-Governing rule (supralab.md §1.1): every capability change is full-stack and platform-wide by default — defined once, implemented once and only once, reused without duplication across every surface it touches. A local copy, parallel implementation, or second registry/config/ledger/door/context path is drift even when it works.
+Governing rule (supralab.md §1.1): every capability change is full-stack and platform-wide by default — defined once, implemented once and only once, reused without duplication across every surface it touches. A local copy, parallel implementation, or second registry/config/ledger/gateway/context path is drift even when it works.
 
 ### 2.1 SupraWay catalogue steward — OrgHub (decided 2026-12-02)
 
@@ -191,15 +191,15 @@ shell:
 |---|---|
 | SupraPub | The one delivery/publishing path for run outputs. |
 | SupraPay | The one payment leg. |
-| SupraVia | The one routing/ingress discipline: named doors. |
+| SupraVia | The one routing/ingress discipline: named gateway. |
 | SupraSku | The one product catalog. |
 | SupraTap | The one data-ingestion path — providers, feeds, universes, stored copies. Shared, not substrate (owner ruling 2026-12-13): not every platform needs market data, but no platform builds its own ingestion. |
 | SupraDoc | The one report-generation path: every consumer needs its output rendered and none may build its own renderer; SupraPub delivers what SupraDoc generates. |
 | SupraSub | Subscriptions and entitlements: the shared commercial core — what a consumer's plan includes, checked the same way for every capability. |
-| SupraExp | The experience shell: every capability's surface renders through the one shell over the same doors. |
+| SupraExp | The experience shell: every capability's surface renders through the one shell over the same gateway. |
 
 Rule: a platform consumes these through their port contracts only. A local
-copy, parallel implementation, or second ledger/registry/config/door/context/
+copy, parallel implementation, or second ledger/registry/config/gateway/context/
 report-generation/subscription/experience-shell path is drift even when
 it works (supralab.md §1.1).
 
@@ -498,21 +498,21 @@ src/supra/<capability>/
                generated seed index (id/owner/dependencies/version);
                unregistered = not seeded, CI pin fails. Seeding process
                is one engine/job in suprareg/seeding, SupraFlo R2.
-  doors/       Ingress adapters (API, MCP, chat, schedule, webhook)
-               that validate and route into core; doors execute nothing.
+  gateway/       Ingress adapters (API, MCP, chat, schedule, webhook)
+               that validate and route into core; gateway execute nothing.
   index.ts     The capability surface other capabilities and hubs import.
 ```
 
 Migration start (owner, 2026-12-04): SupraFlo configuration is the first occupant (`src/supra/supraflo/config/`), ahead of the hub-by-hub cutover; the deferred ruling above stands for domain code and worker cutovers.
 
-Each `src/platforms/<hub>/` holds **only that hub's domain code**: its routes/doors, agents, UX surfaces, composition glue, and tests, plus its worker entry and config (`wrangler.jsonc`: worker name the lowercase hub name, e.g. `orghub`; `main` the hub's entry; route the hub's subdomain). Capability implementations live in `src/supra/<capability>/` and never in a hub directory; a hub that needs a capability imports it from `src/supra/<capability>/` or calls it through the explicit contract (§5). Shared platform resources are **bound by name, not duplicated**: every worker that needs them binds the same D1 `AGENT_DB`, the same R2 `REPORTS_BUCKET`, and the same Analytics Engine dataset.
+Each `src/platforms/<hub>/` holds **only that hub's domain code**: its routes/gateway, agents, UX surfaces, composition glue, and tests, plus its worker entry and config (`wrangler.jsonc`: worker name the lowercase hub name, e.g. `orghub`; `main` the hub's entry; route the hub's subdomain). Capability implementations live in `src/supra/<capability>/` and never in a hub directory; a hub that needs a capability imports it from `src/supra/<capability>/` or calls it through the explicit contract (§5). Shared platform resources are **bound by name, not duplicated**: every worker that needs them binds the same D1 `AGENT_DB`, the same R2 `REPORTS_BUCKET`, and the same Analytics Engine dataset.
 
 ### Principles
 
 1. **One directory per hub, only that hub's domain code.** A hub's directory never contains a capability implementation. A hub that needs a capability imports it from `src/supra/<capability>/` or calls it through the explicit contract (§5), never by copying its code.
 2. **All 34 ownable capabilities live in one home (`src/supra/<capability>/`), implemented once, stewarded by the owning hub.** The five substrate capabilities are the common capabilities (§2); the other 29 are platform-wide capabilities owned by their hubs. The SupraWay pattern catalogue lives at `src/supra/supraway/` as the catalogue, not a capability implementation (stewarded by OrgHub, §2.1). No hub carries its own copy of any capability — substrate or otherwise. Record home vs actor stays distinct: SupraLin's implementation lives in `src/supra/supralin/` and reads SupraRec records from `src/supra/suprarec/`; it never owns the ledger.
 3. **Each hub directory carries its own worker config.** One hub = one deployable Worker.
-4. **No duplication.** A second registry, config path, ledger, door, context carrier, or payment path is drift (supralab.md §1.1), even when it works.
+4. **No duplication.** A second registry, config path, ledger, gateway, context carrier, or payment path is drift (supralab.md §1.1), even when it works.
 5. **Migration is incremental.** The current `src/` is domain-mixed; a hub's domain code moves into its directory and capability code into `src/supra/<capability>/` when that hub's worker is cut over. The single Worker keeps serving until its last hub moves. Migration sequencing: hub-by-hub, after the capabilities are built once and deduped (decided 2026-12-02, see Open question 2); which hub is cut over first is still open.
 6. **No code addresses a file by its path.** Code addresses a stable
    logical name; one registry maps names to files. Move or rename a file,
@@ -596,27 +596,27 @@ Alternatives considered: (a) single SPA as today — one bundle carrying every h
 
 ### 5.3 What else follows the orchestrator pattern
 
-All ingress routes through the composition layer — the same thin-routing pattern as §5.1, not only for HTTP routes: scheduled ticks (SupraTik ticks enter through the composition layer, which routes the tick to the owning hub's job handler), MCP doors (SupraVia doors are registered in SupraReg; the composition layer resolves the door to the owning hub), chat and mesh doors, A2A calls, and webhooks. The same pattern covers scheduled jobs, background jobs, and the API gateway: the composition worker holds the routing table and the control plane; hub workers hold the handlers. One deploy per hub worker; the composition worker carries the routing table and nothing else. A hub worker never accepts ingress directly from outside the composition layer.
+All ingress routes through the composition layer — the same thin-routing pattern as §5.1, not only for HTTP routes: scheduled ticks (SupraTik ticks enter through the composition layer, which routes the tick to the owning hub's job handler), MCP gateway (SupraVia gateway are registered in SupraReg; the composition layer resolves the gateway to the owning hub), chat and mesh gateway, A2A calls, and webhooks. The same pattern covers scheduled jobs, background jobs, and the API gateway: the composition worker holds the routing table and the control plane; hub workers hold the handlers. One deploy per hub worker; the composition worker carries the routing table and nothing else. A hub worker never accepts ingress directly from outside the composition layer.
 
 ```mermaid
 flowchart LR
   http["HTTP route"]
   tick["Scheduled tick (SupraTik)"]
-  mcp["MCP door"]
-  chat["Chat / mesh door"]
+  mcp["MCP gateway"]
+  chat["Chat / mesh gateway"]
   a2a["A2A call"]
   webhook["Webhook"]
-  door["Named SupraVia door"]
+  gateway["Named SupraVia gateway"]
   engine["SupraFlo — the one engine"]
   ledger["SupraRec — the one ledger (D1)"]
   deliver["SupraPub — the one delivery path"]
-  http --> door
-  tick --> door
-  mcp --> door
-  chat --> door
-  a2a --> door
-  webhook --> door
-  door --> engine --> ledger --> deliver
+  http --> gateway
+  tick --> gateway
+  mcp --> gateway
+  chat --> gateway
+  a2a --> gateway
+  webhook --> gateway
+  gateway --> engine --> ledger --> deliver
 ```
 
 *Figure: a run's journey through the platform.*
@@ -1198,7 +1198,7 @@ Owned by: ExpHub (SupraExp), WisHub (SupraRec).
 ### SW-22 — the one-implementation-irrespective-of-dispatch-mode way
 
 Manual and scheduled dispatch run the same pipeline on the same residency:
-one implementation, two doors. Dispatch mode changes when and who, never what
+one implementation, two gateway. Dispatch mode changes when and who, never what
 runs. Grounded by #6836 (manual) and #7131 (scheduled joins the same job).
 Added 2026-12-06 by #7266; the name is a draft for the user to correct.
 
@@ -1346,8 +1346,8 @@ Owned by: TekHub (SupraFlo), WisHub (SupraRec).
 
 ### SW-33 — the sync-await way
 
-A manual door can await a workflow run synchronously and return its result,
-as well as fire-and-forget for scheduled doors. The pattern exists
+A manual gateway can await a workflow run synchronously and return its result,
+as well as fire-and-forget for scheduled gateway. The pattern exists
 for discrete jobs; no sync-await exists for JobPipelineWorkflow pipeline
 runs. Added 2026-12-06 by #7266; the name is a draft for the user to
 correct.
@@ -1360,7 +1360,7 @@ Owned by: TekHub.
 
 ### SW-34 — the one-workflow way
 
-One host per job; all doors dispatch to it. Grounded by #6836
+One host per job; all gateway dispatch to it. Grounded by #6836
 (ScreenerScreenWorkflow retired) and #7131 (DO runScreen path joins
 job:screener). Added 2026-12-06 by #7266; the name is a draft for the user
 to correct.
@@ -1647,7 +1647,7 @@ Owned by: CEO lane (env / exec / context / resolvers).
 
 ### SW-57 — the identity way
 
-One identity model — authentication once, authorization enforced at the door, audit stamped on the record. Identity is resolved once per request (session first, service token second); no handler re-resolves auth; authorization is enforced where the door admits; every consequential action carries the actor on its run/audit record. Added 2026-12-10 by #3837; defined by #7320.
+One identity model — authentication once, authorization enforced at the gateway, audit stamped on the record. Identity is resolved once per request (session first, service token second); no handler re-resolves auth; authorization is enforced where the gateway admits; every consequential action carries the actor on its run/audit record. Added 2026-12-10 by #3837; defined by #7320.
 
 Implements: REQ-4.
 
@@ -1677,7 +1677,7 @@ Owned by: TekHub, CTO lane.
 
 ### SW-60 — the channel way
 
-A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry. Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a door of its own. Full definition: `docs/supra/supraways/suprapub-supraway.md`. Added 2026-12-11 by #7579; defined by #7579.
+A delivery channel is an adapter behind the one transport port, registered in the SupraPub channel registry. Slack, email, webhook, and social are channels, not capabilities: none owns a contract, a store, a config definition, or a gateway of its own. Full definition: `docs/supra/supraways/suprapub-supraway.md`. Added 2026-12-11 by #7579; defined by #7579.
 
 Implements: REQ-1, REQ-9.
 
@@ -1785,7 +1785,7 @@ The four terms answer four different questions, and they must not be used interc
 
 ### 12.1 Extensibility — new behavior without changing the core
 
-Extensibility is the platform gaining new behavior — a new capability, a new hub, a new door, a new job family — without changing the core. The mechanism is side-by-side modules on released interfaces (REQ-9, SW-8 the clean-core way): the module is registered in SupraReg, executed on SupraFlo, and isolated in SupraBox where it is untrusted or under evaluation. The core is never edited to add behavior; an extension that needs a core change is not an extension, it is an enhancement (§12.3) and goes through the improvement plane. This is SAP's side-by-side model (§9.1: extensions on BTP, core touched only through released APIs/events) and Salesforce's AppExchange model (managed packages from ISVs, subject to security review — research report behind §9.1).
+Extensibility is the platform gaining new behavior — a new capability, a new hub, a new gateway, a new job family — without changing the core. The mechanism is side-by-side modules on released interfaces (REQ-9, SW-8 the clean-core way): the module is registered in SupraReg, executed on SupraFlo, and isolated in SupraBox where it is untrusted or under evaluation. The core is never edited to add behavior; an extension that needs a core change is not an extension, it is an enhancement (§12.3) and goes through the improvement plane. This is SAP's side-by-side model (§9.1: extensions on BTP, core touched only through released APIs/events) and Salesforce's AppExchange model (managed packages from ISVs, subject to security review — research report behind §9.1).
 
 ### 12.2 Customization — per-tenant variation of behavior that already exists
 
@@ -1797,11 +1797,11 @@ Enhancement is improving an existing capability itself — a better algorithm, a
 
 ### 12.4 Plug-ins — the packaging and delivery unit for extensions
 
-A plug-in is how an extension ships; an extension is what it does. A plug-in is a versioned, registered module — a tool, an MCP server, a door, a UX module, a job family, an event handler — that declares its contract, its permissions, and its tenant scope. It is discovered via SupraReg (REQ-5: the contract exists before the code, versioned from day one, consumer-tested — SW-4 the api-first way); it runs under SupraSec policy and SupraPre gates (REQ-13: its own least-privilege identity — SW-3 the zero-trust way); it is sandboxed in SupraBox for evaluation and promoted through the preview way (REQ-7, SW-6); and it is retired through the lifecycle (SupraSku). A plug-in that declares no contract, no permissions, or no tenant scope is not registered. This is Salesforce's AppExchange model (§9.1: managed packages as metadata from ISVs, subject to security review) applied to SupraHub's registry and sandbox.
+A plug-in is how an extension ships; an extension is what it does. A plug-in is a versioned, registered module — a tool, an MCP server, a gateway, a UX module, a job family, an event handler — that declares its contract, its permissions, and its tenant scope. It is discovered via SupraReg (REQ-5: the contract exists before the code, versioned from day one, consumer-tested — SW-4 the api-first way); it runs under SupraSec policy and SupraPre gates (REQ-13: its own least-privilege identity — SW-3 the zero-trust way); it is sandboxed in SupraBox for evaluation and promoted through the preview way (REQ-7, SW-6); and it is retired through the lifecycle (SupraSku). A plug-in that declares no contract, no permissions, or no tenant scope is not registered. This is Salesforce's AppExchange model (§9.1: managed packages as metadata from ISVs, subject to security review) applied to SupraHub's registry and sandbox.
 
 ### 12.5 What else to consider
 
-**Extension points.** The platform's enumerated extension points are the places a plug-in can attach: doors (SupraVia — named doors, §3B), job families (SupraFlo — every job family as data, §3B), pickers and vocabulary (SupraReg — registered identities and validating readers, §3B), UX modules (SupraExp — per-hub modules lazy-loaded by the shell, §5.2), MCP tools (SupraVia doors and SupraSyn — tools written, tested, and registered, §3B), event handlers (SupraQue — queues, events, DLQs, §3B), scheduled jobs (SupraTik — cron triggers and schedule ticks, §3B), and payment and delivery hooks (SupraPay — the one payments path; SupraPub — the one delivery path, §3B). A plug-in attaches only at an enumerated extension point; there is no unlisted way in. (REQ-5, SW-4.)
+**Extension points.** The platform's enumerated extension points are the places a plug-in can attach: gateway (SupraVia — named gateway, §3B), job families (SupraFlo — every job family as data, §3B), pickers and vocabulary (SupraReg — registered identities and validating readers, §3B), UX modules (SupraExp — per-hub modules lazy-loaded by the shell, §5.2), MCP tools (SupraVia gateway and SupraSyn — tools written, tested, and registered, §3B), event handlers (SupraQue — queues, events, DLQs, §3B), scheduled jobs (SupraTik — cron triggers and schedule ticks, §3B), and payment and delivery hooks (SupraPay — the one payments path; SupraPub — the one delivery path, §3B). A plug-in attaches only at an enumerated extension point; there is no unlisted way in. (REQ-5, SW-4.)
 
 **Plug-in lifecycle.** Propose → register → validate → sandbox → preview → promote → retire, with human approval at promotion (SW-6 the preview way, SW-11 the governed way; SupraSku lifecycle, §3B; SupraAud verdicts, §3B). Validation checks the declared contract, permissions, and tenant scope before the plug-in runs anywhere; the sandbox run (SupraBox) is where it earns its verdict; promotion is the human decision, not an automatic step. Retirement removes the registration, so the plug-in can no longer be discovered or run. (REQ-7, REQ-13.)
 
@@ -1833,7 +1833,7 @@ The classification is by surface and audience, not by hub: a hub can serve more 
 | BizHub | CX | UX | DX | Customers via referrals and the marketplace; commercial teams; partner developers via SupraMkt developer sponsorships |
 | ExpHub | CX | UX | DX | The shell (§5.2) — serves all three personas through the composed surface: customers use the product, internal users work their hub's surface, developers use the platform surfaces |
 | OpsHub | — | UX | — | Operators, trading operations — SupraExe execution, SupraTik schedules, SupraPre refusals |
-| TekHub | — | — | DX | Platform engineers — the runtime, the engine, the registry, the doors |
+| TekHub | — | — | DX | Platform engineers — the runtime, the engine, the registry, the gateway |
 | WisHub | — | UX | DX | Analysts, researchers, data stewards (UX); data engineers (DX) — SupraTap ingestion, SupraKno knowledge, SupraLin lineage, SupraRec ledger |
 | RSIHub | — | — | DX | Agent and tool developers — synthesis (SupraSyn), evaluation (SupraBox, SupraAud) |
 | FinHub | CX | UX | — | Customers via subscriptions and payments (CX); finance teams (UX) — SupraPay, SupraSub, SupraRev |
@@ -1851,11 +1851,11 @@ Notes: FinHub is CX for the paying customer and UX for the finance team — the 
 
 **Auditors and regulators.** Read-only evidence consumers: the SupraRec ledger (WisHub), the SupraLin trace (WisHub), SupraAud verdicts (SecHub), with GRCHub consuming the same evidence for obligations. They verify the platform; they do not use the product. Read-only by definition — a write from an auditor is not an audit; any auditor action that changes state goes through the same SupraWho context and SupraSec policy as any other call (§5 rule 3).
 
-**AI agents as consumers.** A non-human persona: agents call doors, tools, and jobs via SupraVia and MCP (TekHub), run work on SupraFlo, and use synthesized tools (SupraSyn, RSIHub). They carry the same validated SupraWho context and the same SupraSec policy as humans (§5 rule 3, REQ-13) — an agent is a consumer, not a hub, and it acts only through a hub's doors with a validated context. An agent without context is refused by name, exactly as a human without context would be.
+**AI agents as consumers.** A non-human persona: agents call gateway, tools, and jobs via SupraVia and MCP (TekHub), run work on SupraFlo, and use synthesized tools (SupraSyn, RSIHub). They carry the same validated SupraWho context and the same SupraSec policy as humans (§5 rule 3, REQ-13) — an agent is a consumer, not a hub, and it acts only through a hub's gateway with a validated context. An agent without context is refused by name, exactly as a human without context would be.
 
 **Support and customer success.** Internal: resolve issues by reading institutional memory (SupraKno) and run records (SupraRec) — WisHub. Read-mostly; they investigate, they do not operate. They meet the customer through the composed surface (ExpHub shell) but their work is diagnosis, not the customer's work.
 
-**Service accounts and integrations.** System identities, one per integration, with least-privilege scopes (REQ-13; §9.3 item 6 — one identity per integration, reviewed like a human account). They enter through SupraVia doors (TekHub), are registered in SupraReg (TekHub), and are governed by SupraSec policy (SecHub). A shared integration identity is not permitted; an integration that asks for broader scope than its declared contract is refused (REQ-13).
+**Service accounts and integrations.** System identities, one per integration, with least-privilege scopes (REQ-13; §9.3 item 6 — one identity per integration, reviewed like a human account). They enter through SupraVia gateway (TekHub), are registered in SupraReg (TekHub), and are governed by SupraSec policy (SecHub). A shared integration identity is not permitted; an integration that asks for broader scope than its declared contract is refused (REQ-13).
 
 ### 13.3 Summary
 
@@ -1872,7 +1872,7 @@ Notes: FinHub is CX for the paying customer and UX for the finance team — the 
 
 ## 14. Further considerations — a platform of platforms, especially an agentic one
 
-SupraHub is a platform of platforms (§5: eleven hubs composed into one platform) and it is agentic: agents are first-class consumers (§13.2) that call doors, tools, and jobs. The considerations below are what that combination adds beyond §§1–13. Each states what it is, why it matters for an agentic platform of platforms, what it touches, and whether the doc as written covers it, partially covers it, or leaves it open. Nothing here invents a capability or a hub. Status across the fourteen: 1 covered (§14.13), 8 partially covered, 5 open.
+SupraHub is a platform of platforms (§5: eleven hubs composed into one platform) and it is agentic: agents are first-class consumers (§13.2) that call gateway, tools, and jobs. The considerations below are what that combination adds beyond §§1–13. Each states what it is, why it matters for an agentic platform of platforms, what it touches, and whether the doc as written covers it, partially covers it, or leaves it open. Nothing here invents a capability or a hub. Status across the fourteen: 1 covered (§14.13), 8 partially covered, 5 open.
 
 ### 14.1 Agent identity and delegation
 
@@ -1888,7 +1888,7 @@ Autonomy is graded per task, per tenant, and per capability: an agent may act fr
 
 ### 14.4 Multi-agent coordination
 
-Agents across hubs collaborate: one agent's research becomes another's allocation input, one agent's order becomes another's reconciliation record (A2A calls and mesh doors, §5.3). Shared context is the SupraWho context plus the SupraRec record — the second agent reads what the first did from the ledger, not from a private message. Conflict resolution is by rule, not by race: when two agents disagree (two allocations for the same capital, two orders for the same symbol), the first valid record wins and the second is refused by name, or the decision is escalated to a human. Duplicate-work suppression follows the platform's existing suppression patterns: delivery is suppressed by (runId, destination) and orders by (loop tick, symbol); those patterns are the model for cross-agent duplicate suppression, so two agents never deliver the same output twice or place the same order twice. Why it matters: in a platform of platforms, agents in different hubs act on the same capital, the same orders, and the same customers — without shared context and ruled conflicts, they work at cross purposes. **Status: partially covered.** The suppression patterns exist as the model and the ledger gives agents shared context; the conflict-resolution rules and the shared-context contract are open.
+Agents across hubs collaborate: one agent's research becomes another's allocation input, one agent's order becomes another's reconciliation record (A2A calls and mesh gateway, §5.3). Shared context is the SupraWho context plus the SupraRec record — the second agent reads what the first did from the ledger, not from a private message. Conflict resolution is by rule, not by race: when two agents disagree (two allocations for the same capital, two orders for the same symbol), the first valid record wins and the second is refused by name, or the decision is escalated to a human. Duplicate-work suppression follows the platform's existing suppression patterns: delivery is suppressed by (runId, destination) and orders by (loop tick, symbol); those patterns are the model for cross-agent duplicate suppression, so two agents never deliver the same output twice or place the same order twice. Why it matters: in a platform of platforms, agents in different hubs act on the same capital, the same orders, and the same customers — without shared context and ruled conflicts, they work at cross purposes. **Status: partially covered.** The suppression patterns exist as the model and the ledger gives agents shared context; the conflict-resolution rules and the shared-context contract are open.
 
 ### 14.5 Tool governance
 
@@ -1942,11 +1942,11 @@ Portability is a hub deploying on any cloud: nothing in the composition depends 
 
 #### Interoperability
 
-Interoperability is hubs, agents, and external systems speaking the same versioned contracts and finding each other through the same registry. It rests on REQ-5 (API-first: the contract exists before the code, is versioned from day one, and is tested by consumers) and §14.13 (MCP-native and A2A as the agent protocols; discovery through SupraReg by registration, not advertisement). A hub, an agent, and an external integration all enter through SupraVia doors under the same SupraWho context and SupraSec policy (§5 rule 3). Measured: to be measured — contract tests (§8, REQ-5) are the enforcement mechanism; no interoperability metric is set in §6.
+Interoperability is hubs, agents, and external systems speaking the same versioned contracts and finding each other through the same registry. It rests on REQ-5 (API-first: the contract exists before the code, is versioned from day one, and is tested by consumers) and §14.13 (MCP-native and A2A as the agent protocols; discovery through SupraReg by registration, not advertisement). A hub, an agent, and an external integration all enter through SupraVia gateway under the same SupraWho context and SupraSec policy (§5 rule 3). Measured: to be measured — contract tests (§8, REQ-5) are the enforcement mechanism; no interoperability metric is set in §6.
 
 #### Extensibility
 
-Extensibility is the platform gaining new behavior without changing the core. It rests on REQ-9 (clean core: the core is touched only through released interfaces; extensions are side-by-side) and §12 (side-by-side modules on released interfaces; plug-ins as the packaging and delivery unit; the enumerated extension points in §12.5). A new capability, hub, door, or job family is registered in SupraReg, executed on SupraFlo, and isolated in SupraBox where untrusted or under evaluation; an extension that needs a core change is an enhancement (§12.3) and goes through the improvement plane. Measured: the Clean Core grade assigned at promotion (A–D under REQ-9, SupraAud judges) is the existing measure; the duplication count in §6 must be 0.
+Extensibility is the platform gaining new behavior without changing the core. It rests on REQ-9 (clean core: the core is touched only through released interfaces; extensions are side-by-side) and §12 (side-by-side modules on released interfaces; plug-ins as the packaging and delivery unit; the enumerated extension points in §12.5). A new capability, hub, gateway, or job family is registered in SupraReg, executed on SupraFlo, and isolated in SupraBox where untrusted or under evaluation; an extension that needs a core change is an enhancement (§12.3) and goes through the improvement plane. Measured: the Clean Core grade assigned at promotion (A–D under REQ-9, SupraAud judges) is the existing measure; the duplication count in §6 must be 0.
 
 ### 15.2 Common subsets
 
@@ -2087,7 +2087,7 @@ Platform engineering is a software engineering discipline focused on the develop
 
 **The IDP is SupraHub itself.** The platform team is TekHub — it holds the shared runtime (§1: "CTO provides shared runtime and engineering infrastructure") and operates the platform as a standing team (REQ-12). Treating the IDP as a product — platform-as-a-product — means TekHub's users are the platform's consumers, and the platform is judged the way a product is: by whether its users get their work done without waiting on the platform team.
 
-**The self-service surface has three parts.** Discovery is SupraReg (§2: every platform-selectable thing has one registered identity, one validating reader, and one resolution path) — a consumer finds what it needs by looking it up, not by asking someone who knows. Entry is the SupraVia doors (§5.1: every request enters through a named door, resolved through SupraReg). The surface itself is the SupraExp shell (§5.2: one shell that lazy-loads per-hub UX modules) — the single self-service experience the consumer meets. An authentication-and-visualization layer across point tools does not solve the underlying problems and is not a long-term solution: SupraHub's shell is not a wrapper over eleven separate tools, it is the composed surface of one platform whose hubs compose over portable contracts (§5).
+**The self-service surface has three parts.** Discovery is SupraReg (§2: every platform-selectable thing has one registered identity, one validating reader, and one resolution path) — a consumer finds what it needs by looking it up, not by asking someone who knows. Entry is the SupraVia gateway (§5.1: every request enters through a named gateway, resolved through SupraReg). The surface itself is the SupraExp shell (§5.2: one shell that lazy-loads per-hub UX modules) — the single self-service experience the consumer meets. An authentication-and-visualization layer across point tools does not solve the underlying problems and is not a long-term solution: SupraHub's shell is not a wrapper over eleven separate tools, it is the composed surface of one platform whose hubs compose over portable contracts (§5).
 
 **The machinery behind the surface maps one-to-one.** Configuration management is SupraSet (§2: one canonical definition per configurable value, one resolution path per value, operator-manageable settings instead of code edits). Infrastructure orchestration is SupraFlo (§3A: the only executor — durable, controllable execution of every job family as data). Role-based access control is SupraSec (§2: identity, access, membership, policy enforcement; REQ-4, the one security model; REQ-13, Zero Trust with the policy decision separated from its enforcement).
 
@@ -2178,7 +2178,7 @@ An agent whose core feature has no registered skill is not registered — SupraR
 
 **Owner: SupraRSI (RSIHub).** The agent-skills capability belongs to RSIHub under SupraRSI (owner ruling 2026-12-12): skills about the platform and any skill an agent needs to acquire. This replaces the earlier stewardship-only framing of the skill catalogue — the catalogue is owned by SupraRSI, registered through SupraReg's registry discipline (never a second registry), and is part of SupraRSI rather than a separate ownable capability, so the ownable count stays 30. Recursive self-improvement creates skills: through the sandbox agent the agent improves itself, upgrades existing skills, and acquires new skills based on what it is learning, with promotion governed and human-approved, never automatic. Design record: `docs/architecture/solution/suprarsi-solution.md` (Agentic-Skills).
 
-**Open items.** The "PortThink agent" term itself is proposed, awaiting confirmation — the doc does not name PortThinkWorkflow anywhere else, and this section introduces the host. The skill catalogue is owned by SupraRSI (owner ruling 2026-12-12, above); skills register as registered definitions under SW-13 through SupraReg's registry discipline — the catalogue is SupraRSI's, the registry is SupraReg's, and a second registry would be drift (§2). Who validates a goal's S.M.A.R.T. conformance at registration is undecided — SupraReg is proposed; the door (SupraVia) and SupraAud are the alternatives. Whether an agent may pursue a goal whose measure is to be measured is proposed as no: a goal with a TBM measure is proposed, not registered — a measure that does not exist yet cannot be named up front, and Measurable fails.
+**Open items.** The "PortThink agent" term itself is proposed, awaiting confirmation — the doc does not name PortThinkWorkflow anywhere else, and this section introduces the host. The skill catalogue is owned by SupraRSI (owner ruling 2026-12-12, above); skills register as registered definitions under SW-13 through SupraReg's registry discipline — the catalogue is SupraRSI's, the registry is SupraReg's, and a second registry would be drift (§2). Who validates a goal's S.M.A.R.T. conformance at registration is undecided — SupraReg is proposed; the gateway (SupraVia) and SupraAud are the alternatives. Whether an agent may pursue a goal whose measure is to be measured is proposed as no: a goal with a TBM measure is proposed, not registered — a measure that does not exist yet cannot be named up front, and Measurable fails.
 
 ## Open questions
 
@@ -2187,4 +2187,4 @@ An agent whose core feature has no registered skill is not registered — SupraR
 3. **Plug-ins — first party only or open to partners?** §12 leaves open whether plug-ins may come from partners (via the SupraMkt marketplace) or only from the platform's own hubs.
 4. **Plug-in ownership.** Who owns a plug-in — the hub whose capability it extends, or its author? §12 requires every plug-in to name an owner and a support path at registration; which of the two the owner is, is open.
 
-One gateway, one scheduler, one registry: Hono middleware gateway (doors deprecated, #8523), SupraTik scheduler, SupraReg registry.
+One gateway, one scheduler, one registry: Hono middleware gateway (gateway deprecated, #8523), SupraTik scheduler, SupraReg registry.

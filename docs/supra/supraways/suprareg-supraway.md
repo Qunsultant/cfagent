@@ -13,7 +13,7 @@ Governing ways that apply to this capability: the cross-cutting ways in the [cat
 ### Operation auto-catalogue way (suprareg-SW-1)
 
 Every MCP/API operation is declared once in its capability home
-(`*_DOOR_OPERATIONS` / `*_OPERATIONS`, SupraReg declaration shape in
+(`*_GATEWAY_OPERATIONS` / `*_OPERATIONS`, SupraReg declaration shape in
 `src/supra/suprareg/catalogue/operations.ts`) and automatically
 appears in `OPERATION_CATALOGUE` (`@supra/reg/operations`): the
 aggregator holds one import + one family adapter per capability,
@@ -27,7 +27,7 @@ catalogue entry (#7793).
 uncatalogued, and the catalogue cannot drift from declarations.
 **Determinism:** derivation from declarations + census pin.
 **Evidence:** `tests/suprareg_operation_catalogue_7793.test.ts` —
-derived invariant (SW-23): every door-home declaration export is
+derived invariant (SW-23): every gateway-home declaration export is
 aggregated, every catalogue entry traces to a declaration, every
 literal `registerTool` name in a capability home is catalogued.
 Added 2026-12-20 by #7793 foundation slice.
@@ -36,7 +36,7 @@ Added 2026-12-20 by #7793 foundation slice.
 
 Pattern: sectors, universes, providers, brokers, modes and capabilities
 are defined once in `src/supra/suprareg/catalogue/*`. Every other
-surface derives — the server vocabulary reader, client pickers, door
+surface derives — the server vocabulary reader, client pickers, gateway
 enums, feed matrix, trading registry tables. A redundant duplicate
 definition is deprecated in place and archived path-mirrored with
 zero-caller proof both ways; unique code moves to its one home, never
@@ -50,8 +50,8 @@ pin, #8016) plus the axis pins in `tests/vocabulary_5515.test.ts`.
 A destructive registry job (clean+reseed, #8436) is manual
 Run Now only: schedule disabled in its seeded definition,
 platform-admin plus explicit confirmation enforced at the run
-door before dispatch and re-evaluated in the first step from
-the run's real trigger and door-stamped params, each refusal
+gateway before dispatch and re-evaluated in the first step from
+the run's real trigger and gateway-stamped params, each refusal
 by name with zero tables dropped. The clean implementation
 sits behind a named port owned by the semantics owner (CDO);
 SupraReg/SupraFlo wiring composes existing migrate/seed steps
@@ -81,6 +81,6 @@ slice stay archived path-mirrored with superseded-by markers
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
 Generated unique URLs platform-wide; nav/action catalogs regenerated, duplicateCanonical=0 (#8823).
-The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_DOOR_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
+The operation catalogue derives the five SupraSoc biz operations from `SUPRASOC_GATEWAY_OPERATIONS` uniform fields (#7793); it never restates their names, scopes, or paths.
 
 Client boundary: pure SupraRes seed definitions are consumed through `@supra/res/client` only; the server barrel `@supra/res` must never enter the client graph (blank signed-in page, #8328 invariant).

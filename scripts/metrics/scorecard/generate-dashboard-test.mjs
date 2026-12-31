@@ -278,12 +278,12 @@ describe("buildScorecardHtml", () => {
     expect(indexHtml).toContain("2026-11-28");
     expect(indexHtml).toContain("2026-12-28");
     const root = mkdtempSync(join(tmpdir(), "org-dashboard-"));
-    for (const dir of ["docs/architecture/foundations/terminology", "docs/supra", "docs/architecture/survey", "docs/architecture/adr", "src/supra/example/doors", "src/nlq", "tests"]) {
+    for (const dir of ["docs/architecture/foundations/terminology", "docs/supra", "docs/architecture/survey", "docs/architecture/adr", "src/supra/example/gateway", "src/nlq", "tests"]) {
       mkdirSync(join(root, dir), { recursive: true });
     }
-    writeFileSync(join(root, "docs/live.md"), "door NLQ D1 Workers wrangler merge window manual pin");
-    writeFileSync(join(root, "docs/architecture/survey/old.md"), "door door NLQ");
-    writeFileSync(join(root, "docs/architecture/adr/old.md"), "door NLQ");
+    writeFileSync(join(root, "docs/live.md"), "gateway NLQ D1 Workers wrangler merge window manual pin");
+    writeFileSync(join(root, "docs/architecture/survey/old.md"), "gateway gateway NLQ");
+    writeFileSync(join(root, "docs/architecture/adr/old.md"), "gateway NLQ");
     writeFileSync(join(root, "docs/architecture/foundations/terminology/README.md"), "**98 canonical terms**");
     writeFileSync(join(root, "docs/supra/suprahub.md"), [
       "Ownable capability count: 32.",
@@ -291,9 +291,9 @@ describe("buildScorecardHtml", () => {
       "| [GRCHub](hubs/grchub.md) | CLO | Governance | SupraPre, SupraAud, SupraIVV | — |",
       "| SecHub | CISO | Security | SupraSec, SupraWho | — |",
     ].join("\\n"));
-    writeFileSync(join(root, "src/supra/example/doors/a.ts"), "door NLQ defineDoor");
+    writeFileSync(join(root, "src/supra/example/gateway/a.ts"), "gateway NLQ defineGateway");
     writeFileSync(join(root, "src/nlq/b.ts"), "nlq");
-    writeFileSync(join(root, "tests/a.test.ts"), "door NLQ");
+    writeFileSync(join(root, "tests/a.test.ts"), "gateway NLQ");
     const collected = collectDashboard({
       repoRoot: root, asOf: "2026-12-28",
       openPrs: [{ number: 8027, labels: [{ name: "lane:clo-arsi" }] }, { number: 1, labels: [] }],
@@ -301,7 +301,7 @@ describe("buildScorecardHtml", () => {
     expect(collected.estate.docs).toBe(5);
     expect(collected.deprecated[0]).toMatchObject({ docs: 1, src: 1, tests: 1 });
     expect(collected.deprecated[1]).toMatchObject({ docs: 1, src: 2, tests: 1 });
-    expect(collected.doorArtifacts).toEqual({ files: 1, directories: 1 });
+    expect(collected.gatewayArtifacts).toEqual({ files: 1, directories: 1 });
     expect(collected.nlqArtifacts.files).toBe(1);
     expect(collected.nlqArtifacts.directories).toBe(1);
     expect(collected.deprecated.find((d) => d.term === "merge window")).toMatchObject({ docs: 1, src: 0, tests: 0 });

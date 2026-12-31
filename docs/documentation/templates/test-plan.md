@@ -23,7 +23,7 @@ Replace every <placeholder>. "Not applicable" is stated with a reason.
 ## Requirement and operation
 
 - Requirement identity and business outcome:
-- Operation identity (immutable) and doors (API name, tool name):
+- Operation identity (immutable) and gateway (API name, tool name):
 - One schema definition location in the capability folder:
 - Integrity tier: i1 routine | i2 important | i3 critical — harm if wrong:
 
@@ -38,7 +38,7 @@ touched; integrity = harm if wrong.
 | | component / component-integration / system / system-integration / acceptance / static | functional / security / contract / property / performance / resilience / accessibility / data / regression / static-pin | equivalence / boundary / decision-table / state-transition | small / medium / large | i1 / i2 / i3 | |
 
 Minimum: i1 component functional + regression per defect; i2 adds
-component-integration, contract (both doors), data/migration where touched;
+component-integration, contract (both gateway), data/migration where touched;
 i3 adds negative/security, property on invariants, system-integration
 journey, independent review (builder is not sole approver).
 

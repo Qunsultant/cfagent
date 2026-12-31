@@ -222,9 +222,9 @@ def _test_structure_failures(
     return failures
 
 
-_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "doors"}
+_MANUAL_SURFACE_DIRS = {"catalogue", "catalog", "registry", "gateway"}
 _MANUAL_SURFACE_NAME = re.compile(
-    r"(catalogue|catalog|registry|doors?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
+    r"(catalogue|catalog|registry|gateway?)(\.[a-z]+)?\.(ts|tsx|js|mjs|json)$",
     re.IGNORECASE,
 )
 

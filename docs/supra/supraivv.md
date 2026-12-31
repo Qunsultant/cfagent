@@ -98,8 +98,8 @@ silent skip, never a banner pass.
 
 Definition/docs/mappings (#7770, this PR) → home move by rename (#7771) →
 mirrored capability suites + routing proof (#7772) → selective-CI
-hardening + metrics (#7773) → evidence doors only with a real consumer
-(#7774). No fabricated surface: no API/MCP door is advertised before a
+hardening + metrics (#7773) → evidence gateway only with a real consumer
+(#7774). No fabricated surface: no API/MCP gateway is advertised before a
 consumer exists.
 
 ## Platform qualities, products, and features
@@ -131,7 +131,7 @@ Formatter (Prettier, changed files), Knip unused-code report artifact, and
 dependency-cruiser architecture rules run mechanically via modular
 `scripts/supraops/` invoked by `.github/workflows/supraops-qa.yml`
 (existing CI untouched). Rules: client-no-server, capability barrel-only,
-agent-no-deterministic-internal, no-circular, no-NLQ, no-doors,
+agent-no-deterministic-internal, no-circular, no-NLQ, no-gateway,
 no-legacy-command, no-direct-provider; gate diffs exact (rule, from, to) violation tuples against the base ref
 and fails only on violations the change introduces — no count baseline
 pin to go stale or flip.
@@ -200,7 +200,7 @@ constant). Per-family manual counts never increase; total must
 strictly decrease on code/generated PRs while manual tests
 remain; docs-only PRs are exempt. Equivalence bar: per-test
 mapping (operation/invariant/generated IDs, titles preserved),
-assertion superset across principals/doors/verdicts/side
+assertion superset across principals/gateway/verdicts/side
 effects, permission matrix, HITL and audit where the definition
 carries those fields, API/MCP parity; missing definition fields
 (#8578) are named exceptions, never silently claimed. Rename

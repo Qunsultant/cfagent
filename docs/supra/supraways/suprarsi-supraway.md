@@ -19,7 +19,7 @@ registers one schema-defined tool behind the tool port; a new skill
 registers one named, versioned skill in the one skill catalogue (owned by
 SupraRSI (owner ruling 2026-12-12 — skills about the platform
 and any skill an agent needs to acquire); a new channel registers one
-inbound door; a new MCP server registers its catalogue with the one MCP
+inbound gateway; a new MCP server registers its catalogue with the one MCP
 client. None of these forks the lifecycle, the model port, the skill
 catalogue, or the runtime. Model access is configuration —
 provider, model, context window, per-task models externalized (SupraSet),
@@ -27,10 +27,10 @@ one adapter per provider kind (Workers AI; OpenAI-compatible for Ollama
 local/cloud, OpenAI, LiteLLM), and a provider's model id never reaches
 another provider's adapter. Where a tool or runtime piece overlaps an
 existing capability — Sandbox/SupraBox, Scheduler/SupraTik, inbound
-email/Slack/webhook doors/SupraVia, agent Payments vs SupraPay — the build
+email/Slack/webhook gateway/SupraVia, agent Payments vs SupraPay — the build
 consumes that capability through its port; it never duplicates it. New
 code lands in the capability home (`src/supra/suprarsi/`, standard
-`core/ ports/ adapters/ doors/` layout, one barrel, `@supra/rsi` alias)
+`core/ ports/ adapters/ gateway/` layout, one barrel, `@supra/rsi` alias)
 behind ports. A slice that moves code updates the design record's status
 table in the same PR, and a slice that changes the design updates the
 design record first, in that PR. Grounded by the model provider port
@@ -42,7 +42,7 @@ skill catalogue to build on.
 **Determinism:** lifecycle transitions, tool dispatch, budget checks, and
 channel routing are deterministic; only the reasoning turn is
 non-deterministic, and it is recorded. **Dispatch:** lifecycle port call /
-SupraVia door (inbound channels) / SupraTik schedule; deterministic stages
+SupraVia gateway (inbound channels) / SupraTik schedule; deterministic stages
 around turns run on SupraFlo R2. **Residency:** R2; D1 lifecycle/budget
 state, no application data in a DO. **Exec mode:** register → start →
 turns with registered tools → record evidence → retire; misconfiguration,
@@ -98,7 +98,7 @@ version; skill text is never copied into agent-local code or prompts, and
 an agent whose core feature has no registered skill does not run. The
 consumer never calls a model, a tool, an MCP server, or a channel
 transport directly. Inbound
-email, Slack, and webhook messages start tasks through SupraVia doors
+email, Slack, and webhook messages start tasks through SupraVia gateway
 reused from SupraVia; outbound delivery is SupraPub's, memory is SupraKno's,
 reports are SupraDoc's, scheduling is SupraTik's — the consumer composes
 those capabilities, it does not absorb them. Agent budgets are metered
@@ -111,7 +111,7 @@ the same governed way and no consumer forks lifecycle, tools, skills, or
 channels.
 **Determinism:** deterministic request → lifecycle id; the same task key
 is idempotent and returns the same lifecycle record. **Dispatch:** direct
-port call / SupraVia door / SupraTik schedule; doors are API v2 + MCP from
+port call / SupraVia gateway / SupraTik schedule; gateway are API v2 + MCP from
 one Drizzle-Zod schema. **Residency:** R2. **Exec mode:** start → turns
 within budget and policy → evidence → hand off to
 SupraPub/SupraDoc/SupraKno. **Attendance:** unattended within budget;
@@ -124,10 +124,10 @@ proving no consumer imports runtime internals outside the barrel.
 
 An agent is a thin Think wrapper, tens of lines, agentic code
 only. It owns nothing deterministic — no data, logic, config,
-or doors — and nothing depends on it owning anything. All
+or gateway — and nothing depends on it owning anything. All
 deterministic capability lives in the owning capability
-(ports/adapters/doors/services) and is reached only by
-delegation through API/MCP/A2A doors. Model proposes,
+(ports/adapters/gateway/services) and is reached only by
+delegation through API/MCP/A2A gateway. Model proposes,
 deterministic code decides. Anything an agent can do must be
 doable without it. The agent file thins with every slice and
 never gains deterministic code, whether the work is building,
@@ -140,6 +140,6 @@ agent PR; census ratchets down.
 Agent-tools mapping (Mars ruling 2026-12-23, #8388): all eight
 Agentic-Tools (Workspace, Sandbox, Browser, Web fetch, Web
 search, MCP servers, AI Search, agent Payments) belong to
-SupraRSI; consume them as SupraRSI Declared Doors, never as
+SupraRSI; consume them as SupraRSI Declared Gateways, never as
 agent-local commands. Browser snap/capture/scrape landed first.
 

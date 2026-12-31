@@ -41,6 +41,7 @@ from .checks import (
     check_ab_owner_reviews,
     check_ac_standards,
     check_ad_pr_scope,
+    check_ae_security_invariants,
 )
 from .context import build_context
 
@@ -81,6 +82,7 @@ DIFF_CHECKS = [
     check_ab_owner_reviews.check,
     check_ac_standards.check,
     check_ad_pr_scope.check,
+    check_ae_security_invariants.check,
 ]
 
 

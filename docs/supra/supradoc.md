@@ -42,7 +42,7 @@ renders it.
 | Format renderers | PDF: one dispatch (`generateReportPdf`), per-family content renderers registered. XLSX/CSV: one tabular renderer. JSON: the canonical payload form (the D1 row's body), not a renderer. Markdown: deterministic text rendering per the generateJobs precedent. |
 | Deterministic rendering | Rendering is a pure function of the persisted analyzed artifact + configuration — no LLM, no live fetch, no clock reads inside the renderers (J5 rule, `generateJobs.ts` #3538). Identical input + identical configuration ⇒ identical report bodies. |
 | Canonical write | One writer (`storeReportAtGeneration`): one canonical copy of each report, max; idempotent on the generation id; every channel delivers THAT stored copy, no channel creates a copy. D1 `agent_reports`; the DO `mas_reports` table is frozen history — never written, never read as a source. |
-| Fetch | One fetch by key (R2 bytes + D1 row), behind a SupraVia door. The `ReportAssetAgent.getPdfAsset` path consolidates into it. |
+| Fetch | One fetch by key (R2 bytes + D1 row), behind a SupraVia gateway. The `ReportAssetAgent.getPdfAsset` path consolidates into it. |
 | Serve/verify | One serve/verify seam (`serveReportStage`): the canonical row exists and every named artifact key resolves, or the stage fails explicitly. A stage that cannot verify does not serve. |
 | Content renderers | Per-family content renderers are registered (`generateScreenerPdf`, `generateResearchPdf`, `generateOptionsPdf`, `generateOpportunityHuntPdf`), not separate pipelines. Content is SupraRes's; SupraDoc owns the rendering. |
 | Handoff to delivery | `deliver.apply` consumes the canonical report id + artifact keys; the deliver→store node verifies the delivery artifact through the delivery-dataset port (#6895). SupraDoc hands off; SupraPub delivers. |
@@ -95,7 +95,7 @@ reasoning only.
    max, idempotent on the generation id. Every channel delivers THAT stored
    copy. The DO `mas_reports` table is frozen history.
 4. **One fetch.** Artifact bytes resolve by key through the one fetch,
-   behind a SupraVia door. Two fetch paths for the same bytes is a
+   behind a SupraVia gateway. Two fetch paths for the same bytes is a
    duplication, not a fallback.
 5. **Formats as parameters.** A format is produced by its registered
    renderer or failed by name with the reason. A missing format is an
@@ -207,7 +207,7 @@ surfaces a report by id/summary, it does not render bytes.
    the DO-bound leg retires with the OODA move.
 3. **One fetch.** `ReportAssetAgent.getPdfAsset` vs
    `reportBlobStore.getReportPdf` for the same R2 bytes. → One SupraDoc
-   fetch (by key) behind a SupraVia door.
+   fetch (by key) behind a SupraVia gateway.
 4. **A real OODA generate stage.** The spec stage is a `noop`; generation
    lives in the publish leg's agent turn. → A real `generate.apply`
    (SupraDoc stage body) in OODA slices 3–4; the agent turn leaves the run.
@@ -260,7 +260,7 @@ surfaces a report by id/summary, it does not render bytes.
 - **SupraRec evidences.** Delivery outcomes and run records are SupraRec's;
   SupraDoc records nothing about delivery beyond handing off the verified
   artifact.
-- **SupraVia doors.** Generation and fetch are served through named doors;
+- **SupraVia gateway.** Generation and fetch are served through named gateway;
   no direct DO stub, no private path.
 
 ## 6. First slice, count, open decisions
@@ -292,7 +292,7 @@ SupraDoc as successor).
 3. **PublishDocument fanout coverage — DECIDED: one platform-wide service.**
    Every family calls it (no per-job legs); the service accepts data or a
    data reference (canonical report id, resolved inside the service via
-   the D1 port); the MCP/API door that passes a reference comes later and
+   the D1 port); the MCP/API gateway that passes a reference comes later and
    must not require modifying the service. No MCP/API surface is built in
    this PR. (Implementation is the VOCAB+CONSOLIDATION slice's
    `documentPublish.ts` overload, not this slice's.)
@@ -314,8 +314,8 @@ No second PDF engine is added in this PR; adding one without the
 revisit decision + evaluation would violate the libraries-first rule
 and the no-second-engine constraint of this PR.
 
-## Standalone input door (owner ruling 2026-12-15)
-One input path: canonical payload -> SupraDoc core. Doors over it: MCP `generate_report_asset`/`list_report_assets`/`get_report_asset` (agents/Copilot/Autopilot), V2 `/api/v2/supradoc/generate|assets|assets/{key}` (UX/external), same one Zod schema, per-type data contract for all 6 types, formats selectable subset of 7. Optional schedule (SupraTik), publish channels (SupraPub), payment mode entitled/pay-to-publish/pay-to-send (SupraPay), queue-ready envelope (SupraQue). Runs in-process today; SupraFlo job registration later consumes the same stage shape (generate -> store -> serve-register -> publish). Substrate SupraSec/Reg/Set/Rec/Who + shared SupraQue/Tik/Via/Pub/Srv/Pay/Flo via ports; extraction map in ports. Serve seed home: `src/supra/suprasrv/`.
+## Standalone input gateway (owner ruling 2026-12-15)
+One input path: canonical payload -> SupraDoc core. Gateways over it: MCP `generate_report_asset`/`list_report_assets`/`get_report_asset` (agents/Copilot/Autopilot), V2 `/api/v2/supradoc/generate|assets|assets/{key}` (UX/external), same one Zod schema, per-type data contract for all 6 types, formats selectable subset of 7. Optional schedule (SupraTik), publish channels (SupraPub), payment mode entitled/pay-to-publish/pay-to-send (SupraPay), queue-ready envelope (SupraQue). Runs in-process today; SupraFlo job registration later consumes the same stage shape (generate -> store -> serve-register -> publish). Substrate SupraSec/Reg/Set/Rec/Who + shared SupraQue/Tik/Via/Pub/Srv/Pay/Flo via ports; extraction map in ports. Serve seed home: `src/supra/suprasrv/`.
 
 ## Storage residency (#7800 storage slice, 2026-12-20)
 
@@ -338,7 +338,7 @@ in `src/data/auditReport*`) and the scheduled-report fanout seam
 named follow-on extractions, not silently claimed here.
 
 
-**Screener legacy exit (#7949):** Screener report PDF rendering (`screenerReportPdf.ts`) consumes the conforming screener report doors from the one definition (#7949 legacy exit); no legacy dispatch spelling remains in the renderer.
+**Screener legacy exit (#7949):** Screener report PDF rendering (`screenerReportPdf.ts`) consumes the conforming screener report gateway from the one definition (#7949 legacy exit); no legacy dispatch spelling remains in the renderer.
 
 Live generation (#7800, 2026-12-21): every advertised format renders
 from the canonical payload (markdown included, all types); generation
@@ -350,7 +350,7 @@ list → retrieve, exact live payload).
 
 Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
 carries the uniform definition fields; `scripts/generate/operations/generate-operations.mjs`
-reads it directly (no catalogue intermediate) and generates the doors
+reads it directly (no catalogue intermediate) and generates the gateway
 manifest + SupraReg seed rows, typed client and OpenAPI types with
 parity census. The MCP catalogue endpoint serves one generated shape
 (server/tools/resources/prompts); legacy per-surface fields are retired.
@@ -363,18 +363,18 @@ SupraDoc semantics unchanged.
 SupraFlo slice 5 (#7948): report-leg/generate imports of the pipeline executor now resolve to `src/supra/supraflo/core/pipeline.ts` (capability home; formerly `src/agents/pipeline.ts`). Import path only — SupraDoc semantics unchanged.
 SupraFlo slice 8 (#7948): report/generate imports of jobPipelineSteps/engine now resolve under `src/supra/supraflo/core/` (capability home; formerly `src/services/`). Import path only — SupraDoc semantics unchanged.
 
-## Reports Declared Doors (#8358)
+## Reports Declared Gateways (#8358)
 
-Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11; framework via `@supra/via/doors`, #8421): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Gateways in `src/supra/supradoc/gateway/mcpTools.ts` (supravia-SW-11; framework via `@supra/via/gateway`, #8421): registerGateways owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshGateways report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
 
-Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Doors in `src/supra/supradoc/doors/mcpTools.ts` (supravia-SW-11): registerDoors owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshDoors report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
+Report tools (`list_report_assets`/`get_report_asset` mcp:read, `generate_report_asset` mcp:write, HITL none, sync direct in-process) are Declared Gateways in `src/supra/supradoc/gateway/mcpTools.ts` (supravia-SW-11): registerGateways owns registerTool, SupraSec gate, audit, OTEL on /mcp/v2; chat catalog/dispatch direct with authorize. The Orchestrator meshGateways report section is deleted; SupraReg catalogue aggregates SUPRADOC_OPERATIONS unchanged.
 
 ## Residency slice 1 (#7800)
 
-V2 door (`doors/v2Routes.ts`), A2A dispatch (`doors/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, `@supra/doc/client/reports-surface` entry per client-bundle boundary #8518, React/Fluent out of worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
-Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through doors/ports only, no ResearchAgent DO/binding/Think turn.
+V2 gateway (`gateway/v2Routes.ts`), A2A dispatch (`gateway/a2aDispatch.ts`), reports UI surface (`client/SupraDocReportsSurface.tsx`, `@supra/doc/client/reports-surface` entry per client-bundle boundary #8518, React/Fluent out of worker bundle) and the D1 canonical report store adapter (`adapters/d1CanonicalReportStoreAdapter.ts`) live in the SupraDoc home; old paths are archived path-mirrored with zero live implementation, consumers import through the barrel/client/storage entries, and the singularity census pins the single path.
+Research DO exit (#8468): research execution is the SupraRes Worker executor; this capability consumes it through gateway/ports only, no ResearchAgent DO/binding/Think turn.
 
-SupraDoc Declared Doors migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineDoor`, names/scopes/HITL/execution unchanged.
+SupraDoc Declared Gateways migrated onto the one operation definition (#8578 slice 1): schema/permission/named service in `defineGateway`, names/scopes/HITL/execution unchanged.
 
 ## Seeding conformance delta (#7827, #8070 successor)
 
@@ -385,4 +385,4 @@ slice stay archived path-mirrored with superseded-by markers
 (readiness ready, catalogue/provider/route counts, clean-reseed
 stages > 0, FK 0) is owed after merge before #7827 closes.
 
-Door-input reading is consumed from the SupraVia capability home (`@supra/via/doors`) after the residency move out of `src/api/` (#8716); behaviour unchanged.
+Gateway-input reading is consumed from the SupraVia capability home (`@supra/via/gateway`) after the residency move out of `src/api/` (#8716); behaviour unchanged.

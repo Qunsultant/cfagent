@@ -82,7 +82,7 @@ consumer plugged in correctly.
    goal: every deterministic capability is declared agent-consumable
    (MCP tools generated, annotations, approval, limits) even before an
    agent consumes it, so no capability needs rework to become agentic.
-4. **No agent-only back door, no deterministic-only dead end.** Agentic and
+4. **No agent-only back gateway, no deterministic-only dead end.** Agentic and
    deterministic capabilities share definition, gateway, registry,
    validator, and operator contracts. An agent never bypasses permission,
    approval, entitlement, or audit; a deterministic operation never hides
@@ -139,10 +139,10 @@ configuration, never by code change in capabilities.
 2. No command intermediary/system, hand command registry, or business
    command layer.
 3. No separate admin capability/console, hand panel, or privileged back
-   door.
+   gateway.
 4. No public packaging, multi-language SDKs, marketplace, or external
    developer programme in the internal phase.
-5. No NLQ, hand-built doors, or intermediaries — those are removal
+5. No NLQ, hand-built gateway, or intermediaries — those are removal
    targets, never SupraKit scope.
 
 ### 2.3 A2A and decided direction (Venus 2026-12-30 22:51 EST)
@@ -429,7 +429,7 @@ starts (plan §7); stale counts copied from memory are never a baseline.
 | 4 Dogfood | P1–P10 modules consume kit contracts | UI/API/MCP/Copilot consume generated client; built-in MCP client journey proof | SC-5, SC-6 |
 | 5 Adoption waves | Contracts versioned, migration tooling per breaking change | Capability families migrate wave by wave; census counts move each wave | SC-7 per wave |
 | 6 External | Multi-language SDK generation (OI-027), minimal CLI/admin | External consumers on generated SDKs only | Named consumer + spike evidence |
-| 7 Maturity/retirement | Deprecated contracts/bindings retired on proof | Hand seams, old doors/naming, manual surfaces at zero; archive lossless | SC-8 |
+| 7 Maturity/retirement | Deprecated contracts/bindings retired on proof | Hand seams, old gateway/naming, manual surfaces at zero; archive lossless | SC-8 |
 
 Co-evolution rule: every SupraKit contract change ships with its platform
 consumer migration in the same programme; every platform capability wave
@@ -465,7 +465,7 @@ hand-counted, never restated from memory:
 2. Grandfathered items are deferred items: each carries owner, reason,
    and successor slice — a ratchet absorbing known non-conformance is
    never presented as progress toward zero.
-3. Retirement: hand seam/door/binding/contract retires only on
+3. Retirement: hand seam/gateway/binding/contract retires only on
    zero-caller census plus successor proof (TCK/conformance green);
    retirement archives losslessly, unique capability moves, never
    deletes outright. Binding retirement follows §6.3.
@@ -493,7 +493,7 @@ hand-counted, never restated from memory:
 - **SC-7 Adoption measured:** each wave publishes §9.4 census before/
   after; definition/generated coverage rising, manual/hand counts
   falling, no wave claimed complete on partial counts.
-- **SC-8 Retirement complete:** hand seams, old naming/doors, manual
+- **SC-8 Retirement complete:** hand seams, old naming/gateway, manual
   surfaces at zero on census; retired material archived losslessly with
   successor proof; PR-zero held, reopened superseded zero stays zero.
 - **SC-9 Value realized:** V1–V10 measures move in their stated
@@ -507,7 +507,7 @@ in §15 PASS/BLOCKED, never hidden), if any of: platform work freezes
 waiting for the kit; kit is a name/layer re-exporting SupraOps/SupraReg
 (existence test §3.3); manual/hand counts do not fall across two
 adoption waves; a commercial dependency enters; technology concepts leak
-into core/definitions; a duplicate registry/door/standard is created;
+into core/definitions; a duplicate registry/gateway/standard is created;
 census unmapped > 0 or counts restated from memory; decisions taken in
 chat outside the register; queue health worsens because of kit slices.
 Failure response: halt new kit slices, root-cause in the register,

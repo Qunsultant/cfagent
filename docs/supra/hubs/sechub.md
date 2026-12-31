@@ -52,7 +52,7 @@ and audit on both transports:
   logged-in users, and policy, admin-gated and audited.
 - **Operation paths (#7780)** — security JSON operations live under
   `/api/v2/sec/...`, registered only from
-  `src/supra/suprasec/doors/`; legacy security URLs are removed (no
+  `src/supra/suprasec/gateway/`; legacy security URLs are removed (no
   aliases/redirects). Browser/callback paths (`/login`, `/auth/*`,
   `/.well-known/*`) remain canonical.
 
@@ -105,7 +105,7 @@ SupraHub consumption is one config switch (`SECHUB_MODE`,
 `defaults.sechub` in `src/config/environment.config.json`):
 `in-process` (default) dispatches the operations inside SupraHub,
 unchanged; `standalone` proxies security paths to SecHub through
-the client port (`src/supra/suprasec/doors/sechubClient.ts`),
+the client port (`src/supra/suprasec/gateway/sechubClient.ts`),
 fail-closed 503 when unconfigured/unreachable — never a silent
 in-process fallback that would split session state across two databases
 databases. An unrecognized mode value fails closed to standalone.

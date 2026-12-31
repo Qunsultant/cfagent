@@ -7,7 +7,7 @@
  * operation-contract artifact from the one operation definition
  * (src/supra/supraops/generation/operationContractDefinitions.ts —
  * the same context the generated suite consumes). This script is
- * only its file door: regenerate, or --check fail closed on drift
+ * only its file gateway: regenerate, or --check fail closed on drift
  * (hand-edited generated artifact included). Wired into
  * `npm run gen:all` / `npm run gen:check`; the required CI build
  * runs gen:check before bundling, so drift fails Fast gates.
@@ -38,7 +38,7 @@ try {
   await build({
     stdin: {
       contents: [
-        'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/doors/indexListDoors.ts";',
+        'import { SUPRATAP_OPERATIONS } from "./src/supra/supratap/gateway/indexListGateways.ts";',
         'import { operationContractArtifacts } from "./src/supra/supraops/generation/operationContractDefinitions.ts";',
         'import { PANEL_CONTRACTS } from "./src/supra/supraexp/hubs/exphub/security/panelContracts.contractDefinition.ts";',
         "export const artifacts = operationContractArtifacts(SUPRATAP_OPERATIONS, PANEL_CONTRACTS);",

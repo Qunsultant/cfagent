@@ -195,7 +195,7 @@ function parsePaymentProof(proof: string): { payer?: string; signature?: string 
   }
 }
 
-/** Issue #8143 — A2A door served in the Worker (no DO stub). */
+/** Issue #8143 — A2A gateway served in the Worker (no DO stub). */
 export async function handlePaymentsA2A(
   env: Env,
   body: unknown,

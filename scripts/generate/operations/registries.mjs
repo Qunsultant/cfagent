@@ -9,9 +9,9 @@ export const fail = (message) => {
 /**
  * Scan capability definition homes for *_OPERATIONS registries:
  * the gateway-era home src/supra/<capability>/operations.ts and,
- * shrink-only, legacy src/supra/<capability>/doors/ homes. A registry is a generation source when its entries
+ * shrink-only, legacy src/supra/<capability>/gateway/ homes. A registry is a generation source when its entries
  * carry uniform definition fields whose `source` names this
- * exact file:export; subset registries composed into a door
+ * exact file:export; subset registries composed into a gateway
  * registry (source naming the parent) and bare name lists are
  * not generation sources.
  */
@@ -26,16 +26,16 @@ export function scanDefinitionRegistries(root) {
         const rel = path.relative(path.join(root, "src"), full);
         const text = readFileSync(full, "utf8");
         // Definitions may live in capability core (screener #8578:
-        // core/screenerOperations.ts SCREENER_DOOR_DEFINITIONS) —
-        // scan *_DOOR_DEFINITIONS anywhere under supra, *_OPERATIONS
-        // in door homes. Source field must still name file:export.
+        // core/screenerOperations.ts SCREENER_GATEWAY_DEFINITIONS) —
+        // scan *_GATEWAY_DEFINITIONS anywhere under supra, *_OPERATIONS
+        // in gateway homes. Source field must still name file:export.
         for (const match of text.matchAll(
-          /export const ([A-Z][A-Z0-9_]*(?:_OPERATIONS|_DOOR_DEFINITIONS))\b/g,
+          /export const ([A-Z][A-Z0-9_]*(?:_OPERATIONS|_GATEWAY_DEFINITIONS))\b/g,
         )) {
           if (
-            !rel.includes("/doors/") &&
+            !rel.includes("/gateway/") &&
             !/^supra\/[^/]+\/operations\.ts$/.test(rel) &&
-            !match[1].endsWith("_DOOR_DEFINITIONS")
+            !match[1].endsWith("_GATEWAY_DEFINITIONS")
           )
             continue;
           found.push({

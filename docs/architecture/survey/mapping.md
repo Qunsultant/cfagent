@@ -100,7 +100,7 @@ Documents: 146. UX 6, agentic 22, application 36, business 10, data 22, deprecat
 | `docs/architecture/survey/compliance.md` | [business/compliance.md](business/compliance.md) | business, security, application, data | SupraVia | — | data/0002, data/0022, data/0032, data/0033 |
 | `docs/architecture/survey/context-survey-rca-plan.md` | [platform/context-survey-rca-plan.md](platform/context-survey-rca-plan.md) | platform, security, scheduling | SupraSet | — | scheduling/0030 |
 | `docs/architecture/survey/copies-and-overlaps.md` | [deprecations/copies-and-overlaps.md](deprecations/copies-and-overlaps.md) | deprecations | — | — | — |
-| `docs/architecture/survey/copilot-door-rca.md` | [application/copilot-door-rca.md](application/copilot-door-rca.md) | application, agentic, data | SupraRes | — | — |
+| `docs/architecture/survey/copilot-gateway-rca.md` | [application/copilot-gateway-rca.md](application/copilot-gateway-rca.md) | application, agentic, data | SupraRes | — | — |
 | `docs/architecture/survey/do-residency-survey.md` | [platform/do-residency-survey.md](platform/do-residency-survey.md) | platform, data, scheduling | SupraFlo, SupraTik | — | scheduling/0030 |
 | `docs/architecture/survey/domain-attribution.md` | [platform/domain-attribution.md](platform/domain-attribution.md) | platform | SupraFlo, SupraSet | — | — |
 | `docs/architecture/survey/entitlement-model-verification-survey.md` | [business/entitlement-model-verification-survey.md](business/entitlement-model-verification-survey.md) | business, security | SupraPay | #3241 | — |

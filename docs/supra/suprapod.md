@@ -21,7 +21,7 @@ platform needs, defined and built once:
 
 | Capability | What the consumer gets |
 |---|---|
-| SupraSec | Identity, access, membership, policy enforcement, threat detection, and secrets — who may do what, enforced at every door; secrets stored, rotated, and issued only through SupraSec. |
+| SupraSec | Identity, access, membership, policy enforcement, threat detection, and secrets — who may do what, enforced at every gateway; secrets stored, rotated, and issued only through SupraSec. |
 | SupraReg | One registered identity, one validating reader, one resolution path for every platform-selectable thing. |
 | SupraSet | One canonical definition per configurable value, one resolution path, operator-manageable settings instead of code edits. |
 | SupraRec | The single run-ledger contract: what a run record is, what each stage records, where records live. |
@@ -34,11 +34,11 @@ platform needs, defined and built once:
 |---|---|
 | SupraPub | The one delivery/publishing path for run outputs — every channel through one sender. |
 | SupraPay | The one payment leg — coverage checked before work is served, charged through one path. |
-| SupraVia | The one routing/ingress discipline — named doors for API, MCP, chat, schedule, and event entry. |
+| SupraVia | The one routing/ingress discipline — named gateway for API, MCP, chat, schedule, and event entry. |
 | SupraSku | The product catalogue — what can be bought, listed once, resolved by canonical id. |
 | SupraDoc | The one report-generation path — every consumer needs its output rendered and none may build its own renderer; SupraPub delivers what SupraDoc generates. |
 | SupraSub | Subscriptions and entitlements — the shared commercial core: what a consumer's plan includes, checked the same way for every capability. |
-| SupraExp | The experience shell — every capability's surface renders through the one shell (GUI, chat, voice, notifications over the same doors). |
+| SupraExp | The experience shell — every capability's surface renders through the one shell (GUI, chat, voice, notifications over the same gateway). |
 
 **Shared runtime** (TekHub):
 
@@ -93,7 +93,7 @@ resolved in SupraReg).
   SupraSku.
 
 **Operations (OpsHub)**
-- SupraExe — broker order execution through the approvals door. Stands
+- SupraExe — broker order execution through the approvals gateway. Stands
   on SupraFlo, SupraSec, SupraRec.
 
 **AI and improvement (RSIHub)**
@@ -189,7 +189,7 @@ Rules of the composition:
 - **Inter-worker contracts are HTTP**, resolved through registry
   configuration (SupraReg): a capability is reached by its registered
   contract, never by a hardcoded worker address. The same contracts
-  are the portable surface — MCP and events ride the same doors
+  are the portable surface — MCP and events ride the same gateway
   (SupraVia).
 - **Capability ownership does not move with deployment:** a capability
   hosted in a hub worker is still consumed through its port; no
@@ -200,7 +200,7 @@ Rules of the composition:
   and registers its contracts in SupraReg; the composition worker
   picks it up by registry configuration, not by code change.
 - **Dual-mode holds per capability:** deterministic core in the hub
-  worker, thin agentic layer managing it over the same doors
+  worker, thin agentic layer managing it over the same gateway
   (suprahub-SW-15..18). The composition worker is a thin router: it
   routes and composes, and decides nothing about whether work runs.
 
@@ -214,7 +214,7 @@ another is a composition change, never a code move.
 **The three artifacts:**
 
 1. **Capability manifest** — one per capability home, owned by the
-   capability: slug, doors (REST `/api/v2/<slug>/*`, MCP `<slug>_*`),
+   capability: slug, gateway (REST `/api/v2/<slug>/*`, MCP `<slug>_*`),
    dependency ports consumed, config families (SupraSet), records
    written (SupraRec), identity requirements (SupraSec/SupraWho). The
    capability declares itself; no other document describes it.
@@ -230,7 +230,7 @@ another is a composition change, never a code move.
 
 **Validation (SupraReg, at build and in CI):** every dependency port is
 satisfied by a composed capability or a remote contract; no duplicate
-door slug across the composition; every capability is composed exactly
+gateway slug across the composition; every capability is composed exactly
 once across all hubs; substrate capabilities are present in every
 deployment (composed locally or resolved remotely, never reimplemented).
 
@@ -249,7 +249,7 @@ composition list, same generator, same validation.
 
 **Current state (honest):** `config/platform-workers.json` is the static
 first cut of the registry and `src/platforms/tekhub/worker.ts` imports
-doors by hand. The manifest + generator step replaces both; until it
+gateway by hand. The manifest + generator step replaces both; until it
 lands, add/remove = registry entry + worker import + OpenAPI regen.
 
 Legacy batch #8142 (2026-12-23): canonical-home cutover of the final 20 deprecated-in-src files (import rewires only in this capability's surfaces; bodies unchanged, deprecated copies archived path-mirrored, pin 20 -> 0).

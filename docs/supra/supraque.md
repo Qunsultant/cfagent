@@ -49,7 +49,7 @@ envelope persisted, so the DLQ replay route can re-drive them to
 - **SupraQue vs SupraFlo:** SupraQue delivers event triggers into SupraFlo.
   SupraFlo executes. A queue is never an executor.
 - **SupraQue vs SupraTik:** SupraTik fires schedules on cadence; SupraQue
-  delivers event triggers on arrival. Time and event are different doors into
+  delivers event triggers on arrival. Time and event are different gateway into
   the same executor.
 - **SupraQue vs SupraPub:** SupraQue may carry delivery triggers and signals.
   SupraPub owns the publication outcome (delivered/skipped, per channel).
@@ -92,7 +92,7 @@ that reader's validation, not copied into this document as a second list.
 | Replay/audit state | D1 replay/audit state where recorded | D1, supralab.md §3 |
 | Webhook delivery | `webhook.received` claim-check envelopes on `job-pipeline-events`; registered-consumer routing; retry on routing failure; `no_handler` DLQ landing with envelope persisted; replay re-drives to `job-pipeline-events` | `src/supra/suprapub/adapters/webhookDelivery.ts` (moved under #7579 slice 2; envelope semantics unchanged), #7156 |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the

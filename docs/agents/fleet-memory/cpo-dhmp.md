@@ -81,7 +81,7 @@
 
 - **Full-stack way (suprahub-SW-22):** build a useful solution, not a gap
   report. One schema definition generates the version-2 API and tool
-  doors, catalogue, client, registry registration (mechanical, never a
+  gateway, catalogue, client, registry registration (mechanical, never a
   hand step), and generated experience; direct consumption only — no
   hops, hubs own/compose and never sit in a call path. No stateful-object
   bindings, fallbacks, legacies, or platform commands anywhere in the
@@ -93,9 +93,9 @@
 - **Persona-composed, schema-generated experience:** no page-by-page
   building. Surfaces are consumer/tenant/platform/admin, composed by
   persona configuration (consumer: research, eventually execution only —
-  never schedules/workflows/jobs); doors enforce server-side. Generate
+  never schedules/workflows/jobs); gateway enforce server-side. Generate
   experience from the API-layer schema mapping exactly to the API/tool
-  doors, generated plus custom per section (custom only for digest,
+  gateway, generated plus custom per section (custom only for digest,
   charts, indicators). All capabilities remain in scope — inventory is
   exact and enumerated, no coarse slices, panels stay until the
   replacement proves equivalent, then deprecate → archive.
@@ -127,17 +127,17 @@
   chat never calls it. The orchestrator remains an agent (chat turn and
   delegation only) consuming capabilities through its built-in tool client
   against our own tool server; no in-process command registry or
-  intermediary layer is ever invented. Doors follow one naming grammar
-  from one registry source of truth, no legacy doors.
+  intermediary layer is ever invented. Gateways follow one naming grammar
+  from one registry source of truth, no legacy gateway.
 - **Legacy exit:** no legacy routes/endpoints/tools — deprecate → archive
   with zero-caller proof, mechanical and hash-verified (copy first, then
   remove, one batched rename, nobody hand-deletes). One owner per table,
-  non-owners via doors only, no projections or duplicated tables.
+  non-owners via gateway only, no projections or duplicated tables.
 - **Dependencies:** nothing load-bearing auto-installed as a peer —
   explicitly specified, clean-install verified, no legacy-peer bridge.
   Libraries over custom code; explicit dependencies; one responsibility
   per file, split on touch; ports-only, barrel/alias/registry; field-level
-  schema, one schema → both doors; schema is the single source for the
+  schema, one schema → both gateway; schema is the single source for the
   database layer, migrations tool-generated only.
 - **Feedback surfaces:** one global transient-feedback mechanism; inline
   notices only for persistent state; no native blocking dialogs. Outcome

@@ -23,7 +23,7 @@
  * re-pointed to the separated layout by #879.
  *
  * Issue #2488 (the NLQ-independent mesh): the steering text now
- * routes universe stock screens to the mesh door command
+ * routes universe stock screens to the mesh gateway command
  * 'tool_openaimp_mcp_screener_screen_run', describes 'tool_openaimp_etrade_market_scan' exactly as
  * the listings filter scan it is (never a universe screen), and
  * marks 'tool_openaimp_execute_nlq' as flagged off in chat turns
@@ -218,7 +218,7 @@ export function resolvePromptBrokerTools(
 
 /**
  * Issue #3721 — steering for an mcp-client-activated Stock
- * Copilot turn: the copilot's own catalog commands (mesh door
+ * Copilot turn: the copilot's own catalog commands (mesh gateway
  * commands, #3513/#3624) named by their discovered keys, exactly
  * as the shared steering above names the screen/payment keys.
  * Appended only on activated stock turns; every other turn's
@@ -310,7 +310,7 @@ Sub-agent and MCP tools are available. Discovered descriptions are authoritative
 - 'tool_openaimp_query_platform_knowledge': The authoritative source for platform documentation — all 8 platform workflows, UI navigation, 8 quantitative FAQs, and 6 decisioning engines (PickBestTrades, screeners). Answer platform questions from it (rule 1), never from prompt memory.
 - 'tool_openaimp_draft_payment': Prepare payment authorization drafts. NEVER execute unverified money movement.
 - 'tool_openaimp_confirm_payment_draft': Approve, authorize, or cancel a pending payment or task draft only upon explicit user confirmation.
-- 'tool_openaimp_execute_nlq': ${input.chatNlqEnabled ? "(Enabled in chat turns by CHAT_NLQ_MODE) Submit a natural-language database, market-data, or options-strategy query as an asynchronous job." : "(Flagged OFF in chat turns by CHAT_NLQ_MODE, default off — not available in this turn; use the structured tools and door commands.)"}
+- 'tool_openaimp_execute_nlq': ${input.chatNlqEnabled ? "(Enabled in chat turns by CHAT_NLQ_MODE) Submit a natural-language database, market-data, or options-strategy query as an asynchronous job." : "(Flagged OFF in chat turns by CHAT_NLQ_MODE, default off — not available in this turn; use the structured tools and gateway commands.)"}
 - 'tool_openaimp_manage_session_memory' / 'rememberFact': Session facts; rule 5 governs when to remember.
 - 'tool_openaimp_mcp_soc_manage_tenants': Tenant administration in BizCopilot chat — list, create, detail, settings read/update (membership writes are read-only and refused). For every action except 'list' the tenant id is required: ask the user for it when it is missing instead of calling without it. Report the outcome with the Tenants page link from the result.
 - 'tool_openaimp_manage_accounts': Account administration in BizCopilot chat — lookup, subscription grant, unlimited-free and free-access grant/revoke, grant history, move to current pricing. Every action needs the account login: ask the user for it when it is missing. Never invent a grant reason or expiry. Report the outcome with the Accounts page link from the result.

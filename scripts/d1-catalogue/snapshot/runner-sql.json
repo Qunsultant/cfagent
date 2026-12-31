@@ -117,7 +117,7 @@
  "24": {
   "const": "MIGRATION_0024_AGENT_MESH_EVAL_RESULTS",
   "name": "0024_agent_mesh_eval_results",
-  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  door TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n);\nCREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms);\n"
+  "sql": "\nCREATE TABLE IF NOT EXISTS agent_mesh_eval_results (\n  run_id TEXT NOT NULL,\n  task_id TEXT NOT NULL,\n  gateway TEXT NOT NULL,\n  class_name TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  passed INTEGER NOT NULL,\n  outcome TEXT NOT NULL,\n  refusal_code TEXT,\n  failures_json TEXT NOT NULL,\n  trace_id TEXT,\n  trace_hop_kinds_json TEXT,\n  trace_complete INTEGER,\n  facts_json TEXT NOT NULL,\n  started_at_ms INTEGER NOT NULL,\n  duration_ms INTEGER NOT NULL,\n  PRIMARY KEY (run_id, task_id)\n);\nCREATE INDEX IF NOT EXISTS agent_mesh_eval_results_task_idx ON agent_mesh_eval_results (task_id, started_at_ms);\n"
  },
  "25": {
   "const": "MIGRATION_0025_AGENT_MESH_PROPOSALS",

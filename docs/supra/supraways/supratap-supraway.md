@@ -11,7 +11,7 @@ Governing ways that apply to this capability: the cross-cutting ways in the [cat
 
 ### The seeding way (supratap-SW-1)
 
-Seed data lives in seed FILES, one per seed area, under the owning capability; one permanent SupraFlo job reads those files and writes the rows into D1 idempotently; runtime reads are DB-first with a read-only file fallback, so an emptied DB never fails a run. The seed job runs on exactly three triggers — at deploy as a post-deploy step before serving traffic, on schedule via SupraTik (monthly) for drift repair, and on demand from UX — and records one SupraRec ledger row per run. Runtime code never writes seed data into the DB: no ensure-branch, no bootstrap seeder, no migration-time data load beyond the deploy-time DDL path for the same rows. The seed files are the single source: the door, the MCP commands, and the UX dropdowns all read the same seeded list, and a drift read (missing / stale / retired-live) is the job's input, never a second catalogue shape.
+Seed data lives in seed FILES, one per seed area, under the owning capability; one permanent SupraFlo job reads those files and writes the rows into D1 idempotently; runtime reads are DB-first with a read-only file fallback, so an emptied DB never fails a run. The seed job runs on exactly three triggers — at deploy as a post-deploy step before serving traffic, on schedule via SupraTik (monthly) for drift repair, and on demand from UX — and records one SupraRec ledger row per run. Runtime code never writes seed data into the DB: no ensure-branch, no bootstrap seeder, no migration-time data load beyond the deploy-time DDL path for the same rows. The seed files are the single source: the gateway, the MCP commands, and the UX dropdowns all read the same seeded list, and a drift read (missing / stale / retired-live) is the job's input, never a second catalogue shape.
 
 **Intent:** one seeding place, so the platform never serves an empty state for data that exists in code. **Determinism:** deterministic — the same seed files always produce the same rows; a second run writes zero rows. **Dispatch:** deploy post-deploy step, SupraTik schedule, on-demand trigger. **Residency:** R2 workflow. **Exec mode:** one `seed.run` step; idempotent writes, counted per area. **Attendance:** unattended. **Evidence:** the SupraRec ledger row per run carrying the per-area counts, plus the drift pin proving the seeded rows match the deploy-time DDL rows.
 
@@ -46,7 +46,7 @@ Provider is seed data: add a provider by seed row (adapterKind,
 indices, freshnessDays) + one strategy adapter in
 `adapters/providers/<provider>/`; the job skeleton never changes.
 Working outside code moves in as-is whole-file; consumers use the
-@supra/tap barrel (door via @supra/tap/doors, server-only).
+@supra/tap barrel (gateway via @supra/tap/gateway, server-only).
 - #8059: seed rows complete and separate — providers in SupraTap seeds, brokers in SupraExe seeds; folder↔row pin enforced.
 - #8547 (owner ruling 2026-12-24, providers enabled all the time): configured providers with credentials/public endpoints and an existing adapter seed `lifecycleState: "enabled"` + `enabled: true` so a fresh DB resolves through the registry gate with no manual lifecycle act; descriptor-only rows (public/tastytrade/ibkr, no data adapter yet) seed `registered` + disabled and never resolve. Existing DB rows are untouched (insert-missing-only seeding).
 ## Way: providers read, brokers execute (#8055)

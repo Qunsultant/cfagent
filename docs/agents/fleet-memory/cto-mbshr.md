@@ -22,7 +22,7 @@
 - CTO-mbshr is the CTO lane (TekHub) in the agentic org. Owned programmes:
   SupraFlo (Qunsultant/cfagent#7674), SupraQue (#7676), and SupraVia
   (#7677) under the Composable Platform Program (#7665); the API/MCP
-  definition and generated doors; the whole-system legacy exit (#7949);
+  definition and generated gateway; the whole-system legacy exit (#7949);
   SupraRes screener vocabulary and filter/preset parity (#8016, #8015).
   SupraFlo ownership versus CAIO's programme and daily filing under
   SupraFlo/SupraQue still await an owner ruling — recorded, not settled
@@ -45,7 +45,7 @@
   SupraRes or SupraTap; OAuth belongs to SupraSec. The two lists are never
   conflated. This lane conforms; it does not relitigate the settlement.
 - **CPO boundary:** CTO owns the one definition and the generated
-  doors/client; CPO generates the UI from it. Definition-shape changes are
+  gateway/client; CPO generates the UI from it. Definition-shape changes are
   flagged to CPO before they land. CPO's screener product surface is
   already on `main`; this lane works the legacy exit and singularity
   underneath it, not a rebuild of it.
@@ -82,7 +82,7 @@ code; merges happen later, window-sequenced, on the owner's word.
   Scalar try-it live; one MCP playground. Not yet true; residue named in
   the programme, not here.
 - **Phase B handler homes:** code moves once into existing Supra
-  capability homes (exception: `doors/` in SupraFlo/SupraVia), roughly
+  capability homes (exception: `gateway/` in SupraFlo/SupraVia), roughly
   four balanced batches, homeless items stop for discussion. One concern,
   one home: privacy to SupraSec, provider data to SupraTap, broker
   execution to SupraExe.
@@ -95,8 +95,8 @@ Open CTO PRs at verification time, none enrolled or auto-merging:
 | #8022 | Generated criteria panels from one filter definition, 29+29 parity (#8015) | open, has conflicts, re-conforming |
 | #8026 | One D1 preset ledger — resolution reads D1, DO/in-memory adapters retired (#8015) | open, has conflicts, re-conforming |
 | #8064 | Stock Screener v2 E2E run leg (#8018) | merged 2026-12-21; merged is not working — owner then hit an additional-properties failure on Run screen (hand-built client payload vs strict schema), urgent fix first in sequence |
-| #7967 | Screener legacy exit — one definition, generated doors, all-mount census (#7949) | open, has conflicts; split per 2026-12-20 re-census |
-| #7813 | SupraVia Phase B batch 1 — commercial doors by capability (#7388) | open, has conflicts; split per re-census, soc slice after CLO #8008 |
+| #7967 | Screener legacy exit — one definition, generated gateway, all-mount census (#7949) | open, has conflicts; split per 2026-12-20 re-census |
+| #7813 | SupraVia Phase B batch 1 — commercial gateway by capability (#7388) | open, has conflicts; split per re-census, soc slice after CLO #8008 |
 | #8076 | This lane input + first CTO deprecation ADR entries (#8075) | open, merge-held, auto-merge label off |
 
 Built, merged, and live-proven are three distinct states; this lane claims
@@ -118,7 +118,7 @@ signed-in browser.
   historical aliases are kept — consumers migrate to the one surface in
   the same slice.
 - **One definition, consumed from multiple places.** A registry change
-  changes server and client mechanically; nothing custom per door. Naming
+  changes server and client mechanically; nothing custom per gateway. Naming
   is `api_<slug>_<operation>` / `mcp_<slug>_<operation>`, no aliases. A
   standard lives in the capability's three synced documents (capability
   doc, design doc, SupraWay), never only in an issue; docs ride with code

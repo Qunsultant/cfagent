@@ -98,13 +98,13 @@ that reader's validation, not copied into this document as a second list.
 | Subscription checkout | Mint subscription-mode Stripe session; fulfil from retrieved session; operator-mapped price binding; fails closed without a mapped price | `POST /payments/agentic/commercial/subscription/billing-checkout`, `billing-purchase`, `stripePriceByPlan: {}` seed |
 | Refunds | Subscription + pay-per-run refund kinds approved by policy; approval configures policy only; execution stays human-in-the-loop | Billing policy, #2405 line 6 open |
 
-**Qualities:** loosely coupled through named ports/doors/records, highly cohesive
+**Qualities:** loosely coupled through named ports/gateway/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
 
-Commercial doors (Phase B batch 1, #7388): 21 operations live in `src/supra/suprasub/doors/commercialRoutes.ts` behind the barrel, categorized as SupraSub in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
+Commercial gateway (Phase B batch 1, #7388): 21 operations live in `src/supra/suprasub/gateway/commercialRoutes.ts` behind the barrel, categorized as SupraSub in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).
 
 ## Seeding conformance delta (#7827, #8070 successor)
 

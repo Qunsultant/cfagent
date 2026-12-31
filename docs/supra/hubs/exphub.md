@@ -16,7 +16,7 @@ ExpHub consumes it. No other capability is owned by this lane.
 
 ## 2. Capabilities, runtime, dependencies
 
-**Consumed through doors/ports only:** every capability, via the typed v2
+**Consumed through gateway/ports only:** every capability, via the typed v2
 client (request/response), WebSocket (chat/state), signed events. MCP and
 A2A are server-side; the UX never speaks them. Identity and platform
 context resolve once per request (SupraSec, `resolvePlatformContext`).

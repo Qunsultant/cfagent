@@ -377,7 +377,7 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
     ),
   },
   // #5828: retired tombstone — explicit record, no live capability;
-  // successor is SupraRes stage services over doors.
+  // successor is SupraRes stage services over gateway.
   ScreenerAgent: {},
   // #8143: TickerAgent retired — no capability record remains.
   SandboxAgent: {
@@ -597,11 +597,11 @@ export interface PlatformCapabilityMechanism {
 
 export interface PlatformCapabilitySurface {
   id: string;
-  /** The door in plain language. */
-  door: string;
-  /** Source file of the door's mechanism, repo-relative. */
+  /** The gateway in plain language. */
+  gateway: string;
+  /** Source file of the gateway's mechanism, repo-relative. */
   module: string;
-  /** The exported mechanism the door is served through. */
+  /** The exported mechanism the gateway is served through. */
   exportName: string;
 }
 
@@ -629,7 +629,7 @@ export interface PlatformCapability {
  * product. The engine already exists as machinery (J1–J7,
  * #3534–#3540); this record is the productization — owner,
  * capabilities in hubs/README.md's own terms, surfaces as its real
- * doors. It is a shared Technology Platform product every domain
+ * gateway. It is a shared Technology Platform product every domain
  * platform consumes — not a CAIO asset and not a per-programme
  * construction.
  */
@@ -669,25 +669,25 @@ export const GENERIC_WORKFLOW_CAPABILITY: PlatformCapability = {
   surfaces: [
     {
       id: "stage-ops",
-      door: "run / re-run / stop / resume / cancel / retire / schedule / re-schedule at (runId, stageId)",
+      gateway: "run / re-run / stop / resume / cancel / retire / schedule / re-schedule at (runId, stageId)",
       module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "JobPipelineControl",
     },
     {
       id: "job-plane",
-      door: "define / configure / run / pause / resume / cancel / retry jobs",
+      gateway: "define / configure / run / pause / resume / cancel / retry jobs",
       module: "src/supra/supraflo/core/jobPipelineEngine.ts",
       exportName: "createJobPipelineControl",
     },
     {
       id: "chains",
-      door: "stage chains: plan, order, retry, pacing",
+      gateway: "stage chains: plan, order, retry, pacing",
       module: "src/supra/supraflo/core/stageRunnerPlan.ts",
       exportName: "planRun",
     },
     {
       id: "run-records",
-      door: "run records: record / list / latest",
+      gateway: "run records: record / list / latest",
       module: "src/data/jobRunRecordPorts.ts",
       exportName: "JobRunRecordStore",
     },

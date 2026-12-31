@@ -21,7 +21,7 @@
  *
  * payments.budget_check requires the caller's "agentId" (issue
  * #2327), exactly as payments.process does: a budget check is
- * attributed to the agent it names, and this door no longer
+ * attributed to the agent it names, and this gateway no longer
  * forwards an anonymous check for the method to default.
  *
  * Money path (hard rule): this module performs NO verification and
@@ -198,7 +198,7 @@ async function executeOperation(
       };
       // The verdict IS the result — including { allowed: false }.
       // budgetCheck is fail-closed by design; a denial is a
-      // successful check, never an error at this door.
+      // successful check, never an error at this gateway.
       return executor.budgetCheck(req);
     }
     case "payments.today_spent": {
