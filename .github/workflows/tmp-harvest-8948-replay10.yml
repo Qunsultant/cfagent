@@ -64,7 +64,7 @@ jobs:
           docs=['docs/supra/supraops.md','docs/plans/supraops-plan.md','docs/architecture/solution/supraops-solution.md','docs/supra/supraway.md','docs/architecture/domains/cicd/machinery-reference.md','docs/plans/suprapod-plan.md','docs/supra/supraone.md']
           [pathlib.Path(p).write_text(pathlib.Path(p).read_text().replace('## SupraOne census proof',h)) for p,h in [('docs/plans/supraops-plan.md','## SupraOne proof plan'),('docs/architecture/solution/supraops-solution.md','## SupraOne proof solution'),('docs/supra/supraway.md','## SupraOne proof way'),('docs/architecture/domains/cicd/machinery-reference.md','## SupraOne proof machinery')] if pathlib.Path(p).exists()]; sp=pathlib.Path('docs/supra/supraops.md'); a=sp.read_text().split('## SupraOne census proof'); sp.write_text(a[0]+'## SupraOne census proof'+'## SupraOne census proof contract'.join(a[1:])) if len(a)>2 else None           for d in docs:
               [print('DOC',d,pathlib.Path(d).exists()) for d in docs]; fp=root/docs[0]
-              print('DOC',d,fp.exists(),len(fp.read_text().splitlines()) if fp.exists() else 0)
+              print('DOC',docs[0],fp.exists(),len(fp.read_text().splitlines()) if fp.exists() else 0)
               if fp.exists():
                   for l in fp.read_text().splitlines():
                       if 'SupraOne' in l and ('proof' in l or 'census' in l): print(' ',d,l[:160])
