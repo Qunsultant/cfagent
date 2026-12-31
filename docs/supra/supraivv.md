@@ -274,6 +274,13 @@ failure-issue loop: merge -> proof -> failure issue -> fix ->
 re-proof, closing only on a passing verdict. The OrgHub
 scorecard/dashboard consumes the verdict and counts into the
 daily trend (orghub.md §6.8, pointer only there).
+CI execution (#9152): the required `Docker image build (compose)`
+job gains named step `proof:live (Docker leg execution)` via staged delta `docs/ci-staged/ci-9152-docker-proof-live.yml` (workflows 403, GUI/Codespace apply owed, no CI execution claimed until green by name) running
+`scripts/ci/docker-proof.mjs` (SupraOps execution, SupraIVV
+verdict) against the rebuilt compose service; evidence lands in
+`tests/supra/supraivv/playwright/proof/` and uploads as
+`docker-proof-evidence`. Fail-closed; signed-in leg via
+`LIVE_PROOF_COOKIE`, absent named gap #8549 in evidence.
 
 **Named gaps (carried in evidence, never hidden).**
 Signed-in CI session (#8549): signed-in UI/paid journeys require

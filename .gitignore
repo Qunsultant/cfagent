@@ -35,3 +35,6 @@ __pycache__/
 tests/supra/supraivv/proof/playwright/*
 !tests/supra/supraivv/proof/playwright/.gitkeep
 !tests/supra/supraivv/proof/playwright/README.md
+# Docker proof evidence (#9152): CI artifact, never committed
+tests/supra/supraivv/playwright/proof/*.json
+!tests/supra/supraivv/playwright/proof/README.md

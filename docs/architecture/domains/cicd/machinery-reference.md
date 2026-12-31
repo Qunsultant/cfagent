@@ -318,6 +318,18 @@ the pending SupraTap and documentation slices merge.
 
 ## Docker/deploy relationship
 
+Docker proof leg (#9152, supersedes the 2026-12-13 evidence below):
+required `Docker image build (compose)` job in `ci.yml` builds the
+image (#8548); named step `proof:live (Docker leg execution)` is staged at `docs/ci-staged/ci-9152-docker-proof-live.yml` for GUI/Codespace apply (GitHub App workflows 403, verified 2026-12-30) and then runs `scripts/ci/docker-proof.mjs` — compose up rebuilt `suprahub
+--no-deps`, health wait, SupraIVV live-proof harness
+(Scalar/MCP/journeys/counts), evidence artifact
+`docker-proof-evidence` from
+`tests/supra/supraivv/playwright/proof/`, `down -v`, fail-closed.
+Knobs `ci.docker.proof` + health/suites `ci.ivv` in
+`config/ci/quality-gates.json`. Signed-in leg via
+`LIVE_PROOF_COOKIE`; absent named gap #8549. Production deploy
+remains held/disabled; Docker leg is the live surface.
+
 **None — the delivery-machinery changes do not touch Docker or deploy.**
 Evidence (verified 2026-12-13):
 

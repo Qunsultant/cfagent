@@ -208,9 +208,26 @@
       "fix": "See FIX plan output; regenerate, never hand-patch"
     },
     "docker": {
-      "_comment": "Required Docker image build in CI (#8548, SupraOps): compose build of this service exercises Dockerfile + .dockerignore + compose together, as the owner builds. Timeout in ci.timeoutsMinutes.dockerBuild.",
+      "_comment": "Required Docker build+proof in CI (#8548 build, #9152 execution, SupraOps): compose build, then scripts/ci/docker-proof.mjs compose up rebuilt service, health wait, named proof:live (SupraIVV live-proof harness), evidence artifact, down -v, fail-closed. Timeout in ci.timeoutsMinutes.dockerBuild. Health path/suites one home ci.ivv.",
       "composeFile": "docker-compose.yml",
-      "service": "suprahub"
+      "service": "suprahub",
+      "proof": {
+        "_comment": "Docker leg execution knobs (#9152). composeUpArgs --no-deps: ollama sidecar not needed for api/mcp/ux/journeys/counts proof; decision visible/reversible here. Signed-in leg via LIVE_PROOF_COOKIE secret; absent = named gap #8549 in evidence, never silent skip.",
+        "baseUrl": "http://localhost:8787",
+        "composeUpArgs": ["--no-deps"],
+        "evidencePath": "tests/supra/supraivv/playwright/proof/live-proof-evidence.json",
+        "teardownArgs": ["down", "-v"],
+        "proofCommand": [
+          "node",
+          "scripts/ci/deploy/live-proof.mjs",
+          "--base-url",
+          "{baseUrl}",
+          "--evidence",
+          "{evidencePath}",
+          "--suites",
+          "{suites}"
+        ]
+      }
     },
     "spectral": {
       "_comment": "Spectral summary gate (#8109): raw output never stored; summary in generated QA home, uploaded as CI artifact with ci.artifactRetentionDays retention; errors gate, warnings ratchet down derived from previous committed summary, no manual pin.",
