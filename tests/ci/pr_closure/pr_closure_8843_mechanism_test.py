@@ -193,5 +193,25 @@ class DeploySecretHarvestedTest(unittest.TestCase):
         self.assertTrue(all(e["required"] for e in groups["alpaca"]))
 
 
+class AutomaticTriggerTest(unittest.TestCase):
+    """No manual dispatch: declaration + merge + sweep trigger."""
+
+    def test_pr_closed_triggers_are_automatic_only(self):
+        yml = read(".github/workflows/pr-closed.yml")
+        self.assertIn("issue_comment:", yml)
+        self.assertIn("reconcile-superseded", yml)
+        self.assertNotIn("workflow_dispatch", yml)
+        self.assertIn("closed", yml)
+        self.assertIn("merged == true", yml)
+
+    def test_sweep_superseded_open_config_externalized(self):
+        policy = read_json("config/ci/pr-closure.json")
+        sweep = policy["enforcement"]["sweep"]["superseded_open"]
+        self.assertIn("Joint-Successors", sweep["search_terms"])
+        self.assertGreater(sweep["max_candidates"], 0)
+        self.assertEqual(policy["closure"]["approval"], "none")
+        self.assertTrue(policy["closure"]["self_close_on_pass"])
+
+
 if __name__ == "__main__":
     unittest.main()

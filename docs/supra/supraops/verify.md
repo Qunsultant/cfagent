@@ -247,9 +247,15 @@ harvest issue closed.
   head/base, each merge commit; truncated tree falls back to the
   contents API); joint `deleted` evidence requires absence from
   every successor merge tree; a bundle-builder failure fails
-  closed with a held alert, never a silent crash. A
-  `workflow_dispatch` replay naming an already-merged successor
-  runs the same closure retroactively.
+  closed with a held alert, never a silent crash. There is no
+  manual dispatch: successor merge, a declaration comment or body
+  edit after successors already merged, and the scheduled sweep
+  reconciling declared superseded-open PRs are the only triggers,
+  all running the same verdict core. PASS closes and
+  stayed-closed is re-verified; FAIL stays open with residue
+  named on the PR; rerun with a recorded verdict for the same
+  successor set and head is idempotent. Nobody dispatches and
+  nobody relays a verdict; proof decides.
 
 ## Mechanism completion (#8843)
 

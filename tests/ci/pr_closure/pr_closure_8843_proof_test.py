@@ -652,5 +652,42 @@ class GeneratedPredicateTest(unittest.TestCase):
 
 
 
+class SensitiveImportRewireTest(unittest.TestCase):
+    """#8307: sensitive path, import-rewire absorbed, evidence wording
+    contains 'absent' — structured kind decides, not substring."""
+
+    PATH = "tests/sessions_runs_quota_2840.test.ts"
+
+    def bundle(self, kind, evidence):
+        bundle = base_bundle()
+        bundle["old_files"] = [self.PATH]
+        bundle["successor_files"] = [self.PATH]
+        bundle["absorption"] = [{
+            "path": self.PATH, "kind": kind, "evidence": evidence,
+            "successor_pr": 8248, "absent_symbols": [],
+            "hunks_total": 1, "hunks_covered": 1,
+            "delta_lines_total": 2, "delta_lines_covered": 2,
+        }]
+        return bundle
+
+    def test_import_rewire_absent_wording_passes(self):
+        result = verify_successor_proof(self.bundle(
+            "import-rewire",
+            "import-rewire: all 1 old-delta hunk(s) exported identities "
+            "imported in successor "
+            "merge tree (old local usage absent or renamed)"))
+        self.assertTrue(result["safe_to_close"], result["message"])
+
+    def test_obsolete_import_sensitive_still_fails_closed(self):
+        result = verify_successor_proof(self.bundle(
+            "obsolete-import",
+            "all 1 old-delta hunk(s) removed import stays absent in "
+            "successor tree"))
+        self.assertFalse(result["safe_to_close"])
+        self.assertTrue(any("security/money" in r
+                            for r in result["reasons"]),
+                        result["reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()

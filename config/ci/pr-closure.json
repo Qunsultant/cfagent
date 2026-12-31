@@ -64,7 +64,11 @@
     "sweep": {
       "window_days": 14,
       "max_prs": 500,
-      "page_size": 100
+      "page_size": 100,
+      "superseded_open": {
+        "search_terms": ["Joint-Successors", "Superseded by"],
+        "max_candidates": 50
+      }
     },
     "alert": {
       "max_files_listed": 50,
