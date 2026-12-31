@@ -21,21 +21,21 @@ import {
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
-import { createSubscriptionAdapter } from "../src/data/createSubscriptionPorts";
+import { createSubscriptionAdapter } from "@supra/sub";
 import { createProductAdapter } from "../src/data/createProductPorts";
 import { createPriceCatalogueAdapter } from "../src/data/createPriceCataloguePorts";
-import { createBillingPolicyAdapter } from "../src/data/createBillingPolicyPorts";
+import { createBillingPolicyAdapter } from "@supra/sub";
 import { createOfferSuppressionAdapter } from "../src/data/createOfferSuppressionPorts";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
-import { createD1SubscriptionDb, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";
+import { createD1SubscriptionDb, ensureSubscriptionSchema } from "@supra/sub";
 import { createD1ProductDb, ensureProductSchema } from "../src/data/d1ProductAdapter";
 import { createD1PriceCatalogueDb, ensurePriceCatalogueSchema } from "../src/data/d1PriceCatalogueAdapter";
-import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "../src/data/d1BillingPolicyAdapter";
+import { createD1BillingPolicyDb, ensureBillingPolicySchema } from "@supra/sub";
 import { createD1OfferSuppressionDb, ensureOfferSuppressionSchema } from "../src/data/d1OfferSuppressionAdapter";
 import { createD1FreeRunCounterDb, ensureFreeRunCounterSchema } from "../src/data/d1FreeRunCounterAdapter";
 import { createD1ApprovedFreeQuotaDb, ensureApprovedFreeQuotaSchema } from "@supra/sec";
 import { createFreeRunCounterAdapter } from "../src/data/createFreeRunCounterPorts";
-import { PROPOSED_SEED_OFFER_RULES } from "../src/data/billingPolicyPorts";
+import { PROPOSED_SEED_OFFER_RULES } from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

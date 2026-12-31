@@ -33,10 +33,10 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import * as drizzleSchema from "../src/data/drizzleSchema";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
+import { InMemorySubscriptionAdapter } from "@supra/sub";
 import { externalTableSql } from "../src/data/externalDdl";
 import { applyMigrations, DRIZZLE_MIGRATIONS, type MigrationDb } from "../src/data/migrationRunner";
 import {
@@ -44,12 +44,12 @@ import {
   isTrialSubscription,
   resolveEffectiveTier,
   type SubscriptionStore,
-} from "../src/data/subscriptionPorts";
+} from "@supra/sub";
 import {
   activateTrialSubscription,
   trialEndedMessage,
   trialStartedMessage,
-} from "../src/services/trialSubscriptionActivation";
+} from "@supra/sub";
 import type { DatabaseORM } from "../src/orm";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */

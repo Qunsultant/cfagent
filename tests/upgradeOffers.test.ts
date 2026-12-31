@@ -19,7 +19,7 @@ import {
   PROPOSED_SEED_BILLING_POLICY,
   type BillingPolicy,
   type OfferRules,
-} from "../src/data/billingPolicyPorts";
+} from "@supra/sub";
 import type { CommercialAccountRecord, CommercialStore } from "../src/data/commercialPorts";
 import type { FreeRunCounter } from "../src/data/freeRunCounterPorts";
 import type { ApprovedFreeQuota } from "@supra/sec";
@@ -28,8 +28,8 @@ import type { FreeAccessGrantPort, FreeAccessGrantRecord } from "@supra/sec";
 import type { OfferSuppressionPort } from "../src/data/offerSuppressionPorts";
 import type { PriceCatalogue, PriceEntry } from "../src/data/priceCataloguePorts";
 import type { ProductRecord, ProductStore } from "../src/data/productPorts";
-import type { SubscriptionPlanRecord, SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { BillingPolicyStore } from "../src/data/billingPolicyPorts";
+import type { SubscriptionPlanRecord, SubscriptionStore } from "@supra/sub";
+import type { BillingPolicyStore } from "@supra/sub";
 import {
   parseOfferContext,
   resolveOffer,

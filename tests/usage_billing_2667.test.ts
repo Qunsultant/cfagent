@@ -2,7 +2,7 @@
 /**
  * Issue #2667 (Monetization Phase 2.12, program #2405) — usage/billing reader.
  *
- * TDD RED first: this suite imports src/services/usageBillingSurface.ts,
+ * TDD RED first: this suite imports src/supra/suprasub/core/usageBillingSurface.ts,
  * which does not exist yet, and calls a route that does not exist yet.
  *
  * Pins:
@@ -46,7 +46,7 @@ import {
   createD1SubscriptionDb,
   D1SubscriptionAdapter,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   ensureJournalSchema,
@@ -54,11 +54,11 @@ import {
 import {
   createD1BillingPolicyDb,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1BillingCustomerDb,
   ensureBillingCustomerSchema,
-} from "../src/data/d1BillingCustomerAdapter";
+} from "@supra/sub";
 import {
   createD1RefundDb,
   D1RefundAdapter,
@@ -75,7 +75,7 @@ import {
   resolveSubscriptionProvenance,
   resolveRefundProvenance,
   deriveRenewals,
-} from "../src/services/usageBillingSurface";
+} from "@supra/sub";
 import { codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
 import type { DatabaseORM as DatabaseORMType } from "../src/orm";
 

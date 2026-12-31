@@ -35,20 +35,20 @@ import { LIFECYCLE_DEFAULTS } from "../src/config/lifecycleDefaults";
 import {
   resolveEffectiveTier,
   resolveTierTransition,
-} from "../src/data/subscriptionPorts";
+} from "@supra/sub";
 import type { StoreTier } from "../src/data/commercialPorts";
 import type { LifecycleStore } from "../src/data/lifecyclePorts";
 import {
   ETradeAgenticPaymentService,
   payerScopeId,
   TRADING_PAID_SERVICES,
-} from "../src/services/agenticPayments";
-import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
+} from "@supra/pay";
+import type { MeteredGateOptions } from "@supra/pay";
 import type {
   InsertUsageEventRow,
   UsageEventPort,
 } from "@supra/doc/storage";
-import type { X402ClaimVerifier } from "../src/services/x402Verifier";
+import type { X402ClaimVerifier } from "@supra/pay";
 import { DatabaseORM } from "../src/orm";
 import { FakeD1Database } from "./helpers/fakeD1";
 // #6102: the tier-decision audit writes to D1 now. The shared
@@ -77,7 +77,7 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import { createLifecycleAdapter } from "../src/data/createLifecyclePorts";
 import { ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 

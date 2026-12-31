@@ -34,11 +34,11 @@ import {
 import {
   createD1SubscriptionDb,
   ensureSubscriptionSchema,
-} from "../src/data/d1SubscriptionAdapter";
+} from "@supra/sub";
 import {
   createD1BillingPolicyDb,
   ensureBillingPolicySchema,
-} from "../src/data/d1BillingPolicyAdapter";
+} from "@supra/sub";
 import {
   createD1JournalDb,
   ensureJournalSchema,

@@ -18,7 +18,7 @@ import {
   recordCfpayAuditEvent,
   recordCfpayLedgerRow,
   reconcileCfpayRun,
-} from "../../../../src/services/cfpayLedger";
+} from "@supra/pay";
 import type { Env, TransactionRecord } from "../../../../src/types";
 import { MockD1Database } from "../../../mock-d1";
 import { seedLedgerGateMembership } from "../../../helpers/ledgerGateSeed";

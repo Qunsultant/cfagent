@@ -20,10 +20,10 @@ import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
   payerScopeId,
-} from "../src/services/agenticPayments";
+} from "@supra/pay";
 import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
-import { describeX402PaymentPath } from "../src/services/x402PaymentPath";
-import type { X402ClaimVerifier } from "../src/services/x402Verifier";
+import { describeX402PaymentPath } from "@supra/pay";
+import type { X402ClaimVerifier } from "@supra/pay";
 import { describeChallenge } from "../src/client/x402Pay";
 import {
   handlePremiumRoutes,
