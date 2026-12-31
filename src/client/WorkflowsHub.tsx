@@ -1677,7 +1677,7 @@ export function WorkflowsHub({ onNavigateTab, onSendPrompt }: WorkflowsHubProps)
                               {rule.parametersOrGates && rule.parametersOrGates.length > 0 && (
                                 <Stack gap="1">
                                   {rule.parametersOrGates.map((param, pIdx) => (
-                                    <Flex gap="1-5" align="center">
+                                    <Flex key={pIdx} gap="1-5" align="center">
                                       <span style={{ color: "var(--color-accent)" }}>▸</span>
                                       <span>{param}</span>
                                     </Flex>

@@ -65,8 +65,7 @@ interface RouteRecord {
   profile: string;
   reason: string;
   owner: string;
-  outcome:
-    "rendered" | "disabled" | "exception" | "excluded" | "capture-failed";
+  outcome: "rendered" | "disabled" | "exception" | "excluded" | "capture-failed";
   checks: Record<string, boolean>;
   geometry: RouteGeometry | null;
   screenshot: "match" | "diff" | "captured" | "not-captured";
@@ -98,9 +97,7 @@ test.afterAll(({}, testInfo) => {
       .map(([n]) => n);
     console.log(
       `[tracking] ${r.id} (${r.profile}): ${r.outcome}, screenshot ${r.screenshot}, ${r.durationMs}ms` +
-        (failed.length
-          ? `, checks differing: ${failed.join(", ")}`
-          : ", checks conforming") +
+        (failed.length ? `, checks differing: ${failed.join(", ")}` : ", checks conforming") +
         (r.detail ? ` — ${r.detail}` : ""),
     );
   }
@@ -128,15 +125,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const route of routes) {
-  test(`rendered tracking: ${route.id} (${route.profile})`, async ({
-    page,
-  }) => {
+  test(`rendered tracking: ${route.id} (${route.profile})`, async ({ page }) => {
     const started = Date.now();
     const done = (
-      partial: Omit<
-        RouteRecord,
-        "id" | "state" | "profile" | "reason" | "owner" | "durationMs"
-      >,
+      partial: Omit<RouteRecord, "id" | "state" | "profile" | "reason" | "owner" | "durationMs">,
     ) => {
       const durationMs = Date.now() - started;
       records.push({
@@ -189,31 +181,22 @@ for (const route of routes) {
       await page
         .waitForFunction(
           () => {
-            const hasVisibleH1 = Array.from(
-              document.querySelectorAll("h1"),
-            ).some((el) => {
+            const hasVisibleH1 = Array.from(document.querySelectorAll("h1")).some((el) => {
               const r = el.getBoundingClientRect();
               return r.width > 0 && r.height > 0;
             });
-            return (
-              hasVisibleH1 || document.body.innerText.includes("is Disabled")
-            );
+            return hasVisibleH1 || document.body.innerText.includes("is Disabled");
           },
           undefined,
           { timeout: cfg.waitsMs.routeReady },
         )
         .catch(() => null);
-      const isDisabled = await page.evaluate(() =>
-        document.body.innerText.includes("is Disabled"),
-      );
+      const isDisabled = await page.evaluate(() => document.body.innerText.includes("is Disabled"));
       if (isDisabled) {
         const noOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,
         );
-        const shot = await captureScreenshot(
-          page,
-          stateByRoute.get(route.id) ?? route.id,
-        );
+        const shot = await captureScreenshot(page, stateByRoute.get(route.id) ?? route.id);
         done({
           outcome: "disabled",
           checks: { noOverflow },
@@ -257,11 +240,7 @@ for (const route of routes) {
         const insetPx = toPx(rootStyle.getPropertyValue("--content-inset"));
         const visible = (el: Element): boolean => {
           const r = el.getBoundingClientRect();
-          return (
-            r.width > 0 &&
-            r.height > 0 &&
-            getComputedStyle(el).visibility !== "hidden"
-          );
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
         };
         // The app retains other hubs' shells mounted but hidden (zero
         // size) — the ACTIVE container is the visible one. The inset is
@@ -270,19 +249,11 @@ for (const route of routes) {
         // own left edge is the zero the doctrine measures from. Exactly
         // one of the two exists per route (jsdom gate).
         const contentEl =
-          Array.from(
-            document.querySelectorAll(".ui-page-shell, .ui-page-frame"),
-          ).find(visible) ?? null;
-        const contentLeft = contentEl
-          ? contentEl.getBoundingClientRect().left
-          : null;
-        const visibleH1s = Array.from(document.querySelectorAll("h1")).filter(
-          visible,
-        );
-        const h1Left =
-          visibleH1s.length > 0
-            ? visibleH1s[0].getBoundingClientRect().left
-            : null;
+          Array.from(document.querySelectorAll(".ui-page-shell, .ui-page-frame")).find(visible) ??
+          null;
+        const contentLeft = contentEl ? contentEl.getBoundingClientRect().left : null;
+        const visibleH1s = Array.from(document.querySelectorAll("h1")).filter(visible);
+        const h1Left = visibleH1s.length > 0 ? visibleH1s[0].getBoundingClientRect().left : null;
         // The first card inside the ACTIVE container is a top-level card.
         const card = contentEl?.querySelector(".ui-card") ?? null;
         let cardBorderLeft: number | null = null;
@@ -294,23 +265,16 @@ for (const route of routes) {
           // First in-flow text inside the card: the text the doctrine
           // places one pad inside the border. Absolutely/fixed positioned
           // children (badges, menus) are not page text; skip them.
-          const walker = document.createTreeWalker(
-            card,
-            NodeFilter.SHOW_ELEMENT,
-          );
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT);
           let node: Element | null;
           while ((node = walker.nextNode() as Element | null)) {
             const directText = Array.from(node.childNodes).some(
-              (n) =>
-                n.nodeType === Node.TEXT_NODE &&
-                (n.textContent ?? "").trim() !== "",
+              (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "",
             );
             if (!directText) continue;
             const style = getComputedStyle(node);
-            if (style.position === "absolute" || style.position === "fixed")
-              continue;
-            if (style.visibility === "hidden" || style.display === "none")
-              continue;
+            if (style.position === "absolute" || style.position === "fixed") continue;
+            if (style.visibility === "hidden" || style.display === "none") continue;
             const rect = node.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) continue;
             cardTextLeft = rect.left;
@@ -358,10 +322,7 @@ for (const route of routes) {
       for (const name of route.checks) {
         if (name in allChecks) checks[name] = allChecks[name];
       }
-      const shot = await captureScreenshot(
-        page,
-        stateByRoute.get(route.id) ?? route.id,
-      );
+      const shot = await captureScreenshot(page, stateByRoute.get(route.id) ?? route.id);
       expect(
         Object.entries(checks)
           .filter(([, ok]) => !ok)
@@ -381,10 +342,7 @@ for (const route of routes) {
         checks: { rendered: false },
         geometry: null,
         screenshot: "not-captured",
-        detail:
-          err instanceof Error
-            ? err.message.split("\n")[0].slice(0, 200)
-            : String(err),
+        detail: err instanceof Error ? err.message.split("\n")[0].slice(0, 200) : String(err),
       });
       throw err;
     }
@@ -403,10 +361,7 @@ async function captureScreenshot(
   state: "match" | "diff" | "captured" | "not-captured";
   detail: string;
 }> {
-  const baseline = join(
-    cfg.screenshot.baselineDir,
-    `${id}-${cfg.projectName}-linux.png`,
-  );
+  const baseline = join(cfg.screenshot.baselineDir, `${id}-${cfg.projectName}-linux.png`);
   if (existsSync(baseline)) {
     try {
       await expectFullPageScreenshot(page, `${id}.png`, cfg);

@@ -345,16 +345,7 @@
           "detail": "CPO frontend results discard defect must be caught by journey assertions, not absorbed"
         }
       ],
-      "surfaces": [
-        "ux",
-        "chat",
-        "copilot",
-        "autopilot",
-        "scheduler",
-        "webhook",
-        "api",
-        "mcp"
-      ]
+      "surfaces": ["ux", "chat", "copilot", "autopilot", "scheduler", "webhook", "api", "mcp"]
     }
   }
 }

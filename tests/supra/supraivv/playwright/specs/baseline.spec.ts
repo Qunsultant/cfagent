@@ -49,17 +49,13 @@ const selectedIds = process.env.PLAYWRIGHT_STATE_IDS
   ? process.env.PLAYWRIGHT_STATE_IDS.split(",").filter(Boolean)
   : routeIds
     ? universe.states
-        .filter((s: any) =>
-          s.mentions.some((m: any) => m.kind === "route" && routeIds.has(m.id)),
-        )
+        .filter((s: any) => s.mentions.some((m: any) => m.kind === "route" && routeIds.has(m.id)))
         .map((s: { id: string }) => s.id)
     : selection.selected.map((s: { id: string }) => s.id);
 const shardIndex = Number(process.env.PLAYWRIGHT_SHARD_INDEX ?? "1");
 const shardCount = Number(process.env.PLAYWRIGHT_SHARD_COUNT ?? "1");
 const shardIds = new Set(partition(selectedIds, shardIndex, shardCount));
-const states = selection.selected.filter((s: { id: string }) =>
-  shardIds.has(s.id),
-);
+const states = selection.selected.filter((s: { id: string }) => shardIds.has(s.id));
 const mode = process.env.PLAYWRIGHT_BASELINE_MODE ?? baseline.session.devMode;
 const dockerBase = process.env[baseline.session.baseUrlEnv];
 const cookie = process.env[baseline.session.cookieEnv];
@@ -98,9 +94,7 @@ test.afterAll(({}, testInfo) => {
       mentions: universe.mentions.length,
       selected: selectedIds.length,
       executed: records.length,
-      excludedBySelection: selection.excluded.map(
-        (s: any) => `${s.hub}/${s.capability}/${s.id}`,
-      ),
+      excludedBySelection: selection.excluded.map((s: any) => `${s.hub}/${s.capability}/${s.id}`),
       timeBudget: { ...timeBudget, elapsedMs: Date.now() - runStartedAt },
     },
     records,
@@ -112,29 +106,22 @@ test.afterAll(({}, testInfo) => {
     ),
     JSON.stringify(proof, null, 2),
   );
-  expect(
-    records.length,
-    "BASELINE_PROOF_EMPTY: every selected state must execute",
-  ).toBeGreaterThan(0);
+  expect(records.length, "BASELINE_PROOF_EMPTY: every selected state must execute").toBeGreaterThan(
+    0,
+  );
   if (timeBudget.failOnExceed) {
-    expect(
-      Date.now() - runStartedAt,
-      "BASELINE_TIME_BUDGET_EXCEEDED: totalMs",
-    ).toBeLessThanOrEqual(timeBudget.totalMs);
+    expect(Date.now() - runStartedAt, "BASELINE_TIME_BUDGET_EXCEEDED: totalMs").toBeLessThanOrEqual(
+      timeBudget.totalMs,
+    );
   }
 });
 
 test.beforeEach(async ({ context, page }) => {
   if (mode === baseline.session.dockerMode) {
     expect(dockerBase, "BASELINE_DOCKER_BASE_URL_MISSING").toBeTruthy();
-    expect(
-      cookie,
-      "BASELINE_SIGNED_IN_SESSION_MISSING: LIVE_PROOF_COOKIE required",
-    ).toBeTruthy();
+    expect(cookie, "BASELINE_SIGNED_IN_SESSION_MISSING: LIVE_PROOF_COOKIE required").toBeTruthy();
     const [name, ...rest] = String(cookie).split("=");
-    await context.addCookies([
-      { name, value: rest.join("="), url: dockerBase },
-    ]);
+    await context.addCookies([{ name, value: rest.join("="), url: dockerBase }]);
   }
   await page.clock.install({
     time: new Date(baseline.deterministic.fixedTime),
@@ -165,9 +152,7 @@ for (const state of states) {
       `${state.id}-${cfg.projectName}-linux.png`,
     );
     if (!process.env.UPDATE_BASELINE && !existsSync(fixturePath)) {
-      throw new Error(
-        `BASELINE_FIXTURE_MISSING: ${fixturePath} for ${state.url}`,
-      );
+      throw new Error(`BASELINE_FIXTURE_MISSING: ${fixturePath} for ${state.url}`);
     }
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
@@ -182,9 +167,7 @@ for (const state of states) {
       const method = request.method();
       const url = new URL(request.url());
       const sameOrigin =
-        url.hostname === "127.0.0.1" ||
-        url.hostname === "localhost" ||
-        url.origin === dockerBase;
+        url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.origin === dockerBase;
       if (sameOrigin && url.pathname.startsWith("/api/")) {
         // No backend in baseline: a JSON 404 lets API clients fail closed to
         // their null projection instead of parsing the SPA index as {}.
@@ -196,9 +179,7 @@ for (const state of states) {
         return;
       }
       if (!sameOrigin) {
-        interceptedMutations.push(
-          `external ${method} ${url.origin}${url.pathname}`,
-        );
+        interceptedMutations.push(`external ${method} ${url.origin}${url.pathname}`);
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -219,10 +200,7 @@ for (const state of states) {
     });
     page.on("dialog", async (dialog) => dialog.dismiss());
 
-    const target =
-      mode === baseline.session.dockerMode
-        ? `${dockerBase}${state.url}`
-        : state.url;
+    const target = mode === baseline.session.dockerMode ? `${dockerBase}${state.url}` : state.url;
     await page.goto(target, {
       waitUntil: "domcontentloaded",
       timeout: cfg.waitsMs.routeReady,
@@ -257,10 +235,7 @@ for (const state of states) {
     const capture = await expectFullPageScreenshot(page, fixture, cfg);
 
     const actions = await inventoryAndExercise(page);
-    expect(
-      actions.length,
-      `BASELINE_ACTIONS_EMPTY: ${state.id}`,
-    ).toBeGreaterThan(0);
+    expect(actions.length, `BASELINE_ACTIONS_EMPTY: ${state.id}`).toBeGreaterThan(0);
     expect(errors, `BASELINE_RUNTIME_ERRORS: ${state.id}`).toEqual([]);
     const elapsedMs = Date.now() - stateStartedAt;
     if (timeBudget.failOnExceed) {
@@ -294,9 +269,7 @@ async function inventoryAndExercise(
     )
     .elementHandles();
   const records: ActionRecord[] = [];
-  const unsafe = baseline.actions.unsafePatterns.map((p: string) =>
-    p.toLowerCase(),
-  );
+  const unsafe = baseline.actions.unsafePatterns.map((p: string) => p.toLowerCase());
   for (const handle of handles) {
     const meta = await handle.evaluate((node) => {
       const el = node as Element;
@@ -317,8 +290,7 @@ async function inventoryAndExercise(
         tag: el.tagName.toLowerCase(),
         type: input.type || el.getAttribute("role") || "",
         disabled: Boolean(
-          (el as HTMLButtonElement).disabled ||
-          el.getAttribute("aria-disabled") === "true",
+          (el as HTMLButtonElement).disabled || el.getAttribute("aria-disabled") === "true",
         ),
       };
     });
@@ -330,9 +302,7 @@ async function inventoryAndExercise(
       });
       continue;
     }
-    const matched = unsafe.find((pattern: string) =>
-      meta.label.toLowerCase().includes(pattern),
-    );
+    const matched = unsafe.find((pattern: string) => meta.label.toLowerCase().includes(pattern));
     if (matched) {
       records.push({
         ...meta,
@@ -351,8 +321,7 @@ async function inventoryAndExercise(
             .map((o) => o.value)
             .filter(Boolean),
         );
-        if (values.length)
-          await handle.selectOption(values[0], { timeout: 1000 });
+        if (values.length) await handle.selectOption(values[0], { timeout: 1000 });
         records.push({
           ...meta,
           disposition: "filled",

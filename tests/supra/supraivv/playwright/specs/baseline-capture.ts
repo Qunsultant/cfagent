@@ -26,13 +26,10 @@ export async function scrollAll(
       const style = getComputedStyle(el);
       return (
         /(auto|scroll)/.test(style.overflowY + style.overflowX) &&
-        (el.scrollHeight > el.clientHeight + 1 ||
-          el.scrollWidth > el.clientWidth + 1)
+        (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
       );
     };
-    const scrollers = Array.from(document.querySelectorAll("*")).filter(
-      isScrollable,
-    );
+    const scrollers = Array.from(document.querySelectorAll("*")).filter(isScrollable);
     let steps = 0;
     const scrollThrough = async (
       getPos: () => number,
@@ -40,10 +37,7 @@ export async function scrollAll(
       max: number,
       viewport: number,
     ) => {
-      const step = Math.max(
-        1,
-        Math.floor(viewport * cfg.scrollStepViewportRatio),
-      );
+      const step = Math.max(1, Math.floor(viewport * cfg.scrollStepViewportRatio));
       for (let pos = 0; pos <= max && steps < cfg.maxScrollSteps; pos += step) {
         setPos(pos);
         steps += 1;
@@ -84,9 +78,7 @@ export async function expectFullPageScreenshot(
   cfg: any,
 ): Promise<{ scrollers: number; steps: number }> {
   const capture = cfg.baseline.capture;
-  const scrolled = capture.scrollAll
-    ? await scrollAll(page, capture)
-    : { scrollers: 0, steps: 0 };
+  const scrolled = capture.scrollAll ? await scrollAll(page, capture) : { scrollers: 0, steps: 0 };
   const restore = capture.expandScrollContainers
     ? await page.evaluate(() => {
         const touched: Array<{ el: HTMLElement; cssText: string }> = [];
@@ -98,9 +90,7 @@ export async function expectFullPageScreenshot(
         };
         expand(document.documentElement);
         expand(document.body);
-        for (const el of Array.from(
-          document.querySelectorAll<HTMLElement>("*"),
-        )) {
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>("*"))) {
           const style = getComputedStyle(el);
           if (
             /(auto|scroll|hidden)/.test(style.overflowY) &&

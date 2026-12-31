@@ -24,16 +24,9 @@ import {
 describe("ApprovalWorkflow port retired (#8470)", () => {
   it("port+adapter archived path-mirrored, zero src copies", () => {
     for (const f of ["approvalWorkflowPorts", "cloudflareApprovalWorkflow"]) {
+      expect(fs.existsSync(path.join(__dirname, `../../../../src/services/${f}.ts`))).toBe(false);
       expect(
-        fs.existsSync(path.join(__dirname, `../../../../src/services/${f}.ts`)),
-      ).toBe(false);
-      expect(
-        fs.existsSync(
-          path.join(
-            __dirname,
-            `../../../../archive/src/services/${f}.deprecated.ts`,
-          ),
-        ),
+        fs.existsSync(path.join(__dirname, `../../../../archive/src/services/${f}.deprecated.ts`)),
       ).toBe(true);
     }
   });
@@ -42,9 +35,7 @@ describe("ApprovalWorkflow port retired (#8470)", () => {
       path.join(__dirname, "../../../../src/agents/trading-agent.ts"),
       "utf8",
     );
-    expect(source).not.toMatch(
-      /runWorkflow|sendWorkflowEvent|approvalWorkflow\(\)/,
-    );
+    expect(source).not.toMatch(/runWorkflow|sendWorkflowEvent|approvalWorkflow\(\)/);
     expect(source).toContain("startManagedWorkflowInstance");
     expect(source).toContain("sendManagedWorkflowEvent");
   });
@@ -76,14 +67,7 @@ describe("SupraIVV executor folders (#7772)", () => {
     for (const executor of manifest.executors) {
       for (const kind of Object.keys(manifest.kinds)) {
         for (const cap of manifest.capabilities) {
-          const dir = join(
-            ROOT,
-            manifest.root,
-            executor.id,
-            kind,
-            cap.hub,
-            cap.slug,
-          );
+          const dir = join(ROOT, manifest.root, executor.id, kind, cap.hub, cap.slug);
           expect(existsSync(dir), dir).toBe(true);
         }
       }
@@ -108,12 +92,8 @@ describe("SupraIVV executor folders (#7772)", () => {
     const manifest = baselineManifest(process.cwd(), cfg);
 
     it("dispositions every menu/submenu/tab/subtab/action mention", () => {
-      const kinds = new Set(
-        universe.mentions.map((m: { kind: string }) => m.kind),
-      );
-      expect(kinds).toEqual(
-        new Set(["route", "menu", "submenu", "deeplink", "subtab", "action"]),
-      );
+      const kinds = new Set(universe.mentions.map((m: { kind: string }) => m.kind));
+      expect(kinds).toEqual(new Set(["route", "menu", "submenu", "deeplink", "subtab", "action"]));
       expect(universe.states.length).toBeGreaterThan(48);
       expect(universe.mentions.length).toBeGreaterThan(universe.states.length);
     });
@@ -133,18 +113,15 @@ describe("SupraIVV executor folders (#7772)", () => {
       for (const state of manifest.states) {
         expect(state.hub, state.id).toBeTruthy();
         expect(state.capability, state.id).toBeTruthy();
-        expect(
-          state.fixture.startsWith(`${state.hub}/${state.capability}/`),
-          state.fixture,
-        ).toBe(true);
+        expect(state.fixture.startsWith(`${state.hub}/${state.capability}/`), state.fixture).toBe(
+          true,
+        );
       }
     });
 
     it("selection is config-only all/some/none and time budget is set", () => {
       const selection = baselineSelection(universe.states, cfg);
-      expect(selection.selected.length + selection.excluded.length).toBe(
-        universe.states.length,
-      );
+      expect(selection.selected.length + selection.excluded.length).toBe(universe.states.length);
       expect(baselineTimeBudget(cfg).totalMs).toBeGreaterThan(0);
       expect(baselineTimeBudget(cfg).perStateMs).toBeGreaterThan(0);
       expect(() =>
