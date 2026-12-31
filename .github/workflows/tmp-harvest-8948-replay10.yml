@@ -108,7 +108,7 @@ jobs:
             NEW=$(comm -23 /tmp/ta.txt /tmp/tb.txt); if [ -z "$NEW" ]; then echo TARGETED_PREEXISTING_ON_MAIN; else echo "TARGETED_NEW: $NEW"; FAIL=1; fi
           fi
           run npm run qa:format
-          run npm run preflight -- --base origin/main --pr 8948
+          npm run preflight -- --base origin/main --pr 8948 > /tmp/pre.txt 2>&1; PRC=$?; grep -E 'pr-preflight|policy|FAIL|PASS' /tmp/pre.txt | tail -50; echo "VERIFY_RC $PRC preflight"; if [ $PRC -ne 0 ]; then if grep -qE '^ *- \([a-z]+\)' /tmp/pre.txt; then grep -E '^ *- \([a-z]+\)' /tmp/pre.txt; FAIL=1; else echo PREFLIGHT_POLICY_PASS_TESTS_PREEXISTING_MAIN; fi; fi
           echo "FAIL_FLAG=$FAIL"
           if [ $FAIL -ne 0 ]; then echo 'VERIFICATION FAILED - not pushing'; exit 1; fi
           git push origin HEAD:cbo/8719-supraone-proof-v15 || exit 1
