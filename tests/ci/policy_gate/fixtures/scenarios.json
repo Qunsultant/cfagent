@@ -35,15 +35,8 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(w)",
-        "(w)",
-        "(ad)",
-        "(ae)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(w)", "(w)", "(ad)", "(ae)"]
     },
     {
       "name": "no-changelog",
@@ -51,33 +44,16 @@
         "src/x.ts": "export const y = 2;\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(d)",
-        "(w)",
-        "(w)",
-        "(ad)",
-        "(ae)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(d)", "(w)", "(w)", "(ad)", "(ae)"]
     },
     {
       "name": "deletion",
       "files": {},
-      "delete": [
-        "keep.ts"
-      ],
+      "delete": ["keep.ts"],
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(d)",
-        "(i)",
-        "(ad)",
-        "(ae)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(d)", "(i)", "(ad)", "(ae)"]
     },
     {
       "name": "pure-docs",
@@ -86,11 +62,7 @@
       },
       "body": "",
       "labels": [],
-      "expected_prefixes": [
-        "(ad)",
-        "(ae)",
-        "(ae)"
-      ]
+      "expected_prefixes": ["(ad)", "(ae)", "(ae)"]
     },
     {
       "name": "docs-scope",
@@ -99,17 +71,9 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
+      "labels": ["lane:cio-aimp"],
       "title": "docs: update",
-      "expected_prefixes": [
-        "(e)",
-        "(w)",
-        "(w)",
-        "(ad)",
-        "(ae)"
-      ]
+      "expected_prefixes": ["(e)", "(w)", "(w)", "(ad)", "(ae)"]
     },
     {
       "name": "root-file",
@@ -118,14 +82,8 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
-      "expected_prefixes": [
-        "(t)",
-        "(ad)",
-        "(ae)"
-      ]
+      "labels": ["lane:cio-aimp"],
+      "expected_prefixes": ["(t)", "(ad)", "(ae)"]
     },
     {
       "name": "product-name",
@@ -134,17 +92,9 @@
         "changelog.d/1.md": "### Fixed\n- x\n"
       },
       "body": "GOOD",
-      "labels": [
-        "lane:cio-aimp"
-      ],
+      "labels": ["lane:cio-aimp"],
       "title": "[Product: cfagent] feat: x",
-      "expected_prefixes": [
-        "(x)",
-        "(w)",
-        "(w)",
-        "(ad)",
-        "(ae)"
-      ]
+      "expected_prefixes": ["(x)", "(w)", "(w)", "(ad)", "(ae)"]
     }
   ]
 }

@@ -154,21 +154,13 @@
       "id": "body-fields",
       "family": "body",
       "module": "body.body_fields",
-      "fields": [
-        "RCA:",
-        "Shapes:",
-        "Gate:",
-        "Proof:",
-        "Census:"
-      ]
+      "fields": ["RCA:", "Shapes:", "Gate:", "Proof:", "Census:"]
     },
     {
       "id": "grandfather",
       "family": "body",
       "module": "body.body_fields",
-      "fields": [
-        "Grandfather:"
-      ]
+      "fields": ["Grandfather:"]
     },
     {
       "id": "identity",
