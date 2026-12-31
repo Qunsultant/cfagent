@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (superseded delta from #8072 preserved path-mirrored zero-live, #7793)
 /**
  * Issue #7743 — the ONE platform catalogue (SupraReg), split per
  * picker kind under catalogue/. Canonical entry: id + short name +
