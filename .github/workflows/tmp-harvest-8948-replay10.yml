@@ -80,10 +80,7 @@ jobs:
               print('context baseline add candidates',add)
               if add:
                   ins=''.join(f'  "{n}",\n' for n in add)
-                  t2=re.sub(r'([^
-]*BASELINE[^
-]*
-)',r'\1\n'+ins,t,count=1)
+                  t2=re.sub(r'(.*BASELINE.*)',r'\1'+chr(10)+ins,t,count=1)
                   print('context baseline inserted',t2!=t); t=t2
               return t
           rw('tests/supra/supraops/component/supraone-proof.generated.contract.small.i2.test.ts',prooftest)
