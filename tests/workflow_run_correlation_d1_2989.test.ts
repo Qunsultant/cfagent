@@ -13,8 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   createD1ShardJobDb,
   D1ShardJobAdapter,
-  ensureShardJobSchema,
-} from "../src/data/d1ShardJobAdapter";
+  ensureShardJobSchema  } from "@supra/flo/data/adapters/d1ShardJobAdapter";
 import { applyMigrations } from "../src/data/migrationRunner";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, same as slices 0/1). */

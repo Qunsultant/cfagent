@@ -62,9 +62,9 @@ import {
 } from "../src/data/d1AuditReportAdapter";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 
 /** Minimal D1Database stand-in over node:sqlite (the #4116 suite's double). */
 class MockD1Database {

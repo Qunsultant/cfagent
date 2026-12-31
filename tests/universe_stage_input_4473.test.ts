@@ -49,13 +49,13 @@
  * so every discovery assertion here runs through the deps.
  */
 import { describe, expect, it } from "vitest";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores   } from "@supra/flo/data/ports/jobPipelinePorts";
 import type { UniverseDepsResidencyPorts } from "../src/workflows/universeDepsResidency";
-import type { ProviderConfigStore } from "../src/data/providerConfigPorts";
-import type { ProviderCaptureStore } from "../src/data/providerCapturePorts";
-import type { CaptureBlobStorage } from "../src/data/providerCapturePorts";
+import type { ProviderConfigStore   } from "@supra/tap/data/ports/providerConfigPorts";
+import type { ProviderCaptureStore   } from "@supra/tap/data/ports/providerCapturePorts";
+import type { CaptureBlobStorage   } from "@supra/tap/data/ports/providerCapturePorts";
 import {
   JobPipelineControl,
   jobRunRecorderFromStore,

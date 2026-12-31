@@ -15,8 +15,8 @@
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/sqlite-core";
 import { agentShardJobs } from "../src/data/drizzleSchema";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { projectLegOutcomes } from "../src/data/shardJobProjection";
+import { InMemoryShardJobAdapter   } from "@supra/flo/data/adapters/inMemoryShardJobAdapter";
+import { projectLegOutcomes   } from "@supra/flo/data/core/shardJobProjection";
 import { recordSagaProjectionRow } from "../src/server/routes/handlers/sagaStatus";
 
 describe("shard job row carries the workflow run id (#2989)", () => {

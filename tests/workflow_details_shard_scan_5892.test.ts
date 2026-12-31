@@ -21,18 +21,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
-import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
+import { createInMemoryJobPipelineStores   } from "@supra/flo/data/adapters/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore   } from "@supra/flo/data/adapters/inMemoryJobRunRecordAdapter";
 import {
   createD1JobPipelineDb,
-  ensureJobPipelineSchema,
-} from "../src/data/d1JobPipelineAdapter";
-import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
+  ensureJobPipelineSchema  } from "@supra/flo/data/adapters/d1JobPipelineAdapter";
+import { createJobPipelineStoresFromD1   } from "@supra/flo/data/ports/createJobPipelinePorts";
 import {
   createD1JobRunRecordDb,
-  D1JobRunRecordStore,
-  ensureJobRunRecordsSchema,
-} from "../src/data/d1JobRunRecordAdapter";
+  D1JobRunRecordStore } from "@supra/flo/data/adapters/d1JobRunRecordAdapter";
+import {
+  ensureJobRunRecordsSchema  } from "@supra/flo/data/ports/createJobRunRecordPorts";
 import { buildJobRunRecord, type JobRunRecord } from "../src/supra/supraflo/core/jobRunRecords";
 import { d1JobRunRecordId } from "../src/supra/supraflo/core/jobRunRecordReads";
 import {

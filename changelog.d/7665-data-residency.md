@@ -1,0 +1,2 @@
+### Changed
+- Data residency slice 3 (#7665): 69 `src/data/` exits — curated SupraFlo (25), SupraRes (20), SupraTap (8), SupraQue (6) and SupraRec (3) data ports/adapters/composition resident in capability homes, plus 7 provider delegate forwards archived to existing resident SupraTap equivalents. Consumers migrated same PR to cycle-safe per-file `@supra/<cap>/data/...` surfaces; originals archived path-mirrored `.deprecated.ts` with `superseded-by:` markers. Archive census nonResident 1779 -> 1710. Remaining `src/data/` residue is named in the PR, not claimed complete.
