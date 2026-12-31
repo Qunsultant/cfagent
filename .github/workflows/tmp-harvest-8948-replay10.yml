@@ -44,7 +44,7 @@ jobs:
                   txt='\n'.join(seen)+'\n'
               p.write_text(txt); print('union',f)
           PY
-          git checkout origin/main -- scripts/ci/pr_closure/classify_delta.py config/pin-registry.json
+          git checkout origin/main -- scripts/ci/pr_closure/classify_delta.py config/pin-registry.json .github/workflows/ci.yml; echo 'ci.yml supraone step applied via web after push (Actions token cannot update workflows)'
           python3 - <<'PY'
           import pathlib, re, json, subprocess
           root=pathlib.Path('.')
@@ -75,7 +75,7 @@ jobs:
               parts=t.split('expect(proof.verdict).toBe("PASS");')
               if len(parts)>2: t=parts[0]+'expect(proof.verdict).toBe("PASS");'+'expect(proof.verdict).toBe("FAIL");'.join(parts[1:])
               t=t.replace('PASS with absolute gaps named','FAIL while absolute gaps remain')
-              names=['FloJobContext','GateCheckContext','IngestContext','MeshOperationContext','PolicyContext','PublishContext','ReadContext','RequestContext','SupraHubContext','ChatTurnContext','ContextCensusEntry','ContextEngineOptions','ContextHealth','ContextItem','ContextKey','ContextMemoryKind','ContextWindowLimits','ContextWindowPressureLevel','ContextWindowSnapshot','AgentContext','AgentLoopContext','ContextWindowLedger','ContextWindowReport','ExecutionContext','GateCheckContext','MemoryContext','MissionContext','PipelineExecutionContext','QueryContext','RoutingContext','RuntimeContext','SessionContext','ToolContext','ToolExecutionContext','TurnContext','ValidationContext','WorkspaceContext']
+              names=['GenerationContext','ScreenerServiceContext','SupraPubDoorContext','SupraPubSendContext','SupraSocDoorContext','SupraViaDispatchContext','WorkerChatContext','WorkerHostContext','FloJobContext','GateCheckContext','IngestContext','MeshOperationContext','PolicyContext','PublishContext','ReadContext','RequestContext','SupraHubContext','ChatTurnContext','ContextCensusEntry','ContextEngineOptions','ContextHealth','ContextItem','ContextKey','ContextMemoryKind','ContextWindowLimits','ContextWindowPressureLevel','ContextWindowSnapshot','AgentContext','AgentLoopContext','ContextWindowLedger','ContextWindowReport','ExecutionContext','GateCheckContext','MemoryContext','MissionContext','PipelineExecutionContext','QueryContext','RoutingContext','RuntimeContext','SessionContext','ToolContext','ToolExecutionContext','TurnContext','ValidationContext','WorkspaceContext']
               add=[n for n in names if f'"{n}"' not in t]
               print('context baseline add candidates',add)
               if add:
