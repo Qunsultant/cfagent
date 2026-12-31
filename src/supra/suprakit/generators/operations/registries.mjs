@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 export const fail = (message) => {
-  console.error(message);
+  process.stderr.write(`${message}\n`);
   process.exit(1);
 };
 

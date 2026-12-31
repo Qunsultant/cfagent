@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CSS_PATH = join(ROOT, "src", "client", "tokens.css");
@@ -65,7 +66,7 @@ if (ts.includes(BEGIN)) {
 }
 
 if (process.argv.includes("--check")) {
-  if (next !== ts) {
+  if (!generatedOutputMatches(ts, next)) {
     console.error("designTokens.ts is stale. Run: npm run tokens:gen");
     process.exit(1);
   }

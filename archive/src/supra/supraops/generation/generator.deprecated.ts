@@ -1,4 +1,14 @@
 /**
+ * superseded-by: src/supra/suprakit/generators/generator.ts
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/generator.ts.
+ */
+/**
  * Issue #8612 — the one Generator contract of the CDO-designed
  * generation pipeline (#8163, CTO-mbshr single owner #8116).
  * Every generation module (catalogue/census/barrels #8116,

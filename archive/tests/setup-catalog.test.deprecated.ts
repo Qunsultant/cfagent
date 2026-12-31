@@ -1,3 +1,13 @@
+/**
+ * superseded-by: tests/supra/suprareg/component/index-list-catalog-defaults.generated.contract.small.i2.test.ts
+ *
+ * DEPRECATED — archived under #9170, titles ported into the
+ * successor suite. Evidence record: approver CTO-mbshr;
+ * observation: successor titles green in same PR battery;
+ * zero callers verified by grep. Frozen archive copy.
+ *
+ * @deprecated Superseded by tests/supra/suprareg/component/index-list-catalog-defaults.generated.contract.small.i2.test.ts.
+ */
 import { describe, it, expect } from "vitest";
 import { listSetups, getSetup } from "../src/supra/suprares/seeds/setups";
 

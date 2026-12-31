@@ -1,4 +1,4 @@
-// @deprecated superseded-by: scripts/generate/operations/generate-operations.mjs (exact added-line delta record from #8005; head copy preserved beside it, #7793)
+// @deprecated superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs (exact added-line delta record from #8005; head copy preserved beside it, #7793)
 import { createHoldingsCsvFetcher } from "@supra/tap";
 import { fetchWikipediaIndexHtml } from "../services/indexListJob";
             // @supra/tap createHoldingsCsvFetcher): a Russell hydration
