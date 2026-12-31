@@ -13,6 +13,10 @@ import {
   EQUITY_SCREENER_INVENTORY,
 } from "../../composition/equityHubComposition";
 import { EQUITY_GENERATED_SECTIONS } from "../../invhub/equity/generated/sections";
+import {
+  OpportunityHuntRunRequestBodySchema,
+  OpportunityHuntRunResponseSchema,
+} from "../../../../api/opportunityHuntSchemas";
 
 export const equityHubRunInput = z.object({
   universe: z.string().min(1).describe("SupraReg universe picker, canonical list only"),
@@ -98,6 +102,8 @@ export const EQUITYHUB_DEFINITION = {
       method: "post",
       path: "/api/opportunity-hunt/run",
       published: true,
+      input: OpportunityHuntRunRequestBodySchema,
+      output: OpportunityHuntRunResponseSchema,
       permission: "consumer",
       payment: "credits-or-subscription",
     },

@@ -83,11 +83,12 @@ export const OpportunityHuntRunResponseSchema =
  * executor in this phase, never a silent queue into the DO async-job
  * path.
  */
-export const OpportunityHuntRunRequestSchema = z
-  .object({
-    executionMode: z.enum(HUNT_EXECUTION_MODES).optional(),
-  })
-  .optional();
+export const OpportunityHuntRunRequestBodySchema = z.object({
+  executionMode: z.enum(HUNT_EXECUTION_MODES).optional(),
+});
+
+export const OpportunityHuntRunRequestSchema =
+  OpportunityHuntRunRequestBodySchema.optional();
 
 /** POST /api/opportunity-hunt/report body: the panel's current result. */
 export const OpportunityHuntReportRequestSchema = z.object({
