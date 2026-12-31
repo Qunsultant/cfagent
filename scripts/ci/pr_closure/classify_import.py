@@ -1,97 +1,161 @@
-"""Import-only delta clauses 2a/2 (#8112/#8758 slice 1).
+"""Import-only delta clauses 2a/2 (#8112/#8758, #8843 E1/E2/E3).
 
-Extracted verbatim from superseded_classify.py classify_delta.
-Returns an outcome dict, False (fail closed), or None (not an
-import-only delta; caller continues with census/evolved clauses).
+A multiline import/export block is one statement (statement_hunks
+collapses hunk fragments, physical delta-line counts stay with the
+caller). Identity is the exported name: a rewire may rename the
+local alias only when the old local usage is absent/renamed, and a
+same-local/different-exported binding is dangling, never rewired.
+Side-effect and export-star statements are judged by specifier.
+A surviving relative specifier must resolve in the successor tree
+path set when supplied; bare externals are allowed config-free.
+
+import_clause returns an outcome dict, False (fail closed), or
+None (not an import-only delta; caller continues).
 """
-import re
+from collections import Counter
 
-from pr_closure.classify import IMPORT_RE, SPECIFIER_RE, import_symbols
+from pr_closure.classify import (
+    SPECIFIER_RE,
+    parse_binding_spec,
+    parse_module_statement,
+)
+from pr_closure.classify_import_hunks import (
+    _extract_statements, _statement_key, statement_hunks,
+)
+from pr_closure.classify_import_merge import (
+    MergeImports, _normalize_tree_paths,
+)
 
 
 def import_clause(hunks, all_added, all_removed, imported, merge_text,
-                  merge_lines, result, absent_symbols):
-    # Clause 2a: specifier-only line of a multiline import; symbols
-    # are the hunk context identifiers.
-    if all(SPECIFIER_RE.match(l) for l in all_added + all_removed):
-        context_symbols = [
-            re.sub(r"^type\s+", "", line.rstrip(","))
-            for h in hunks
-            for line in h["context"]
-            if re.match(r"^(?:type\s+)?[A-Za-z_$][\w$]*,$", line)
+                  merge_lines, result, absent_symbols,
+                  merge_imports=None, base_text=""):
+    if merge_imports is None:
+        merge_imports = MergeImports("", [merge_text])
+
+    # Clause 2a fallback: specifier-only lines whose context
+    # symbols statement_hunks could not complete. Context binding
+    # specs keep exported/local identity, trailing comma optional.
+    if (all_added or all_removed) and all(
+        SPECIFIER_RE.match(line) for line in all_added + all_removed
+    ):
+        context_bindings = [
+            binding
+            for hunk in hunks
+            for line in hunk["context"]
+            if (binding := parse_binding_spec(line)) is not None
         ]
-        if context_symbols and all(
-            s in imported
-            or not re.search(rf"\b{re.escape(s)}\b", merge_text)
-            for s in set(context_symbols)
-        ):
-            # Mixed obsolete+rewire is obsolete-import, never
-            # import-rewire: any absent symbol must trip the
-            # sensitive-path claim gate in the verifier.
-            absent_symbols.update(
-                s for s in set(context_symbols) if s not in imported
-            )
-            kind = "obsolete-import" if absent_symbols else "import-rewire"
+        if context_bindings:
+            statement = {
+                "kind": "import",
+                "specifier": None,
+                "bindings": context_bindings,
+            }
+            verdict, absent, _ = merge_imports.judge(statement)
+            if verdict == "dangling":
+                return False
+            absent_symbols.update(absent)
+            kind = "obsolete-import" if absent else "import-rewire"
             return result(
                 kind,
-                f"multiline import specifier only; context symbols "
-                f"{sorted(set(context_symbols))} absent or imported in "
-                "successor merge tree",
+                "multiline import specifier only; context exported "
+                f"identities {sorted(b['exported'] for b in context_bindings)} "
+                "absent or imported in successor merge tree",
             )
         return None
 
-    # Clause 2: import/export-from-only delta, judged by symbol.
-    if all(IMPORT_RE.match(l) for l in all_added + all_removed):
-        added_symbols = [s for l in all_added for s in import_symbols(l)]
-        if not added_symbols:
-            # Side-effect / removal-only import delta: covered iff the
-            # added specifiers are gone or the removed ones stay gone.
-            if all(merge_lines[l] > 0 for l in all_added) and all_added:
-                return result(
-                    "import-rewire",
-                    "added import/export specifiers present in "
-                    "successor merge tree",
-                )
-            if all(merge_lines[l] == 0 for l in all_removed):
-                if all_added and all(merge_lines[l] == 0 for l in all_added):
-                    absent_symbols.update(all_added)
-                    return result(
-                        "obsolete-import",
-                        "side-effect import absent in successor merge tree",
-                    )
-                if not all_added:
-                    return result(
-                        "obsolete-import",
-                        "removed import stays absent in successor merge tree",
-                    )
+    # Clause 2: import/export statement-only delta, judged by
+    # exported identity (E1), statement as one unit (E2).
+    added_statements = [parse_module_statement(l) for l in all_added]
+    removed_statements = [parse_module_statement(l) for l in all_removed]
+    if not (all_added or all_removed):
+        return None
+    if any(s is None for s in added_statements + removed_statements):
+        return None
+    # Net identical added+removed statements (moved import).
+    removed_keys = Counter(
+        _statement_key(s, merge_imports.path) for s in removed_statements
+    )
+    net_added = []
+    for statement in added_statements:
+        key = _statement_key(statement, merge_imports.path)
+        if removed_keys[key] > 0:
+            removed_keys[key] -= 1
+        else:
+            net_added.append(statement)
+    net_removed = []
+    added_keys = Counter(
+        _statement_key(s, merge_imports.path) for s in added_statements
+    )
+    for statement in removed_statements:
+        key = _statement_key(statement, merge_imports.path)
+        if added_keys[key] > 0:
+            added_keys[key] -= 1
+        else:
+            net_removed.append(statement)
+
+    absent, rewired_names = [], []
+    for statement in net_added:
+        verdict, names, _ = merge_imports.judge(statement)
+        if verdict == "dangling":
             return False
-        absent, rewired, dangling = [], [], []
-        for symbol in added_symbols:
-            if symbol in imported:
-                rewired.append(symbol)
-            elif not re.search(rf"\b{re.escape(symbol)}\b", merge_text):
-                absent.append(symbol)
-            else:
-                dangling.append(symbol)  # used but not imported: FAIL
-        if dangling:
+        absent.extend(names)
+        rewired_names.extend(
+            b["exported"] for b in statement.get("bindings") or []
+            if b["exported"] not in names
+        )
+        if not statement.get("bindings") and verdict == "rewired":
+            rewired_names.append(statement.get("specifier"))
+    for statement in net_removed:
+        if not merge_imports.removed_covered(statement, base_text):
             return False
-        absent_symbols.update(absent)
-        if rewired and not absent:
-            return result(
-                "import-rewire",
-                f"symbols {sorted(set(rewired))} imported in successor "
-                "merge tree (any specifier)",
-            )
-        if absent and not rewired:
-            return result(
-                "obsolete-import",
-                f"symbols {sorted(set(absent))} absent/unused in "
-                "successor merge tree",
-            )
+    absent_symbols.update(absent)
+    if absent:
         return result(
             "obsolete-import",
-            f"symbols rewired {sorted(set(rewired))}, obsolete "
-            f"{sorted(set(absent))} in successor merge tree",
+            f"exported identities/specifiers {sorted(set(absent))} "
+            "absent/unused in successor merge tree"
+            + (
+                f"; rewired {sorted(set(rewired_names))}"
+                if rewired_names else ""
+            ),
         )
+    if net_added:
+        return result(
+            "import-rewire",
+            f"exported identities {sorted(set(rewired_names))} "
+            "imported in successor merge tree (any alias/specifier, "
+            "old local usage absent or renamed)",
+        )
+    # Removed-only delta whose binding local is still used in the
+    # successor text is not obsolete: multiplicity/evolved judging
+    # owns it (removed generic line, surviving usage). Obsolete
+    # requires the local usage gone too; sensitive discard of an
+    # unused import stays obsolete-import fail-closed.
+    import re as _re
 
-    return None
+    kept, in_block = [], False
+    for line in merge_text.splitlines():
+        if _re.match(r"^\s*(import|export)\b.*\{\s*$", line):
+            in_block = True
+            continue
+        if in_block:
+            if _re.match(r"^\s*\}\s*from\b", line):
+                in_block = False
+            continue
+        if parse_module_statement(line.strip()) is None and not _re.match(
+            r"^\s*(import|export)\b", line
+        ):
+            kept.append(line)
+    non_import = "\n".join(kept)
+    if any(
+        _re.search(rf"\b{_re.escape(binding['local'])}\b", non_import)
+        for statement in net_removed
+        for binding in statement.get("bindings") or []
+    ):
+        return None
+    return result(
+        "obsolete-import",
+        "removed import/export statement stays absent in successor "
+        "merge tree",
+    )
