@@ -63,6 +63,18 @@ export default defineConfig({
         replacement: configPath("./src/client/schedulesHome.ts"),
       },
       {
+        find: "@supra/pri",
+        replacement: configPath("./src/supra/suprapri/index.ts"),
+      },
+      {
+        find: "@supra/obs",
+        replacement: configPath("./src/supra/supraobs/index.ts"),
+      },
+      {
+        find: "@supra/brk",
+        replacement: configPath("./src/supra/suprabrk/index.ts"),
+      },
+      {
         find: "@supra/via/gateway",
         replacement: configPath("./src/supra/supravia/gateway/index.ts"),
       },

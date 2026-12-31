@@ -40,3 +40,42 @@ describe("ENEO S5 shrink pin (#6120)", () => {
     ).toEqual([]);
   });
 });
+
+// Capability residency (#7665): supratap consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("supratap capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/supratap/adapters/brokers/alpaca/optionsData.ts",
+      "src/supra/supratap/adapters/brokers/etrade/quoteTrace.ts",
+      "src/supra/supratap/adapters/brokers/public/publicData.ts",
+      "src/supra/supratap/adapters/d1EnrichmentAdapter.ts",
+      "src/supra/supratap/adapters/providers/nasdaq/nasdaqListings.ts",
+      "src/supra/supratap/feed/pipeline/feedJobOutcomes.ts",
+      "src/supra/supratap/feed/pipeline/feedJobs.ts",
+      "src/supra/supratap/feed/pipeline/feedProviderWiring.ts",
+      "src/supra/supratap/feed/pipeline/feedRunSettledObserverWiring.ts",
+      "src/supra/supratap/ports/providerCapturePorts.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
+  });
+});

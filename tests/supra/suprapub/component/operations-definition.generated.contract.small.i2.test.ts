@@ -159,7 +159,9 @@ describe("suprapub one definition (#8741)", () => {
     expect(output.ok).toBe(false);
     expect(output.status).toBe("failed");
     expect(output.error).toMatch(/unauthenticated/);
-    expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "mcp_pub_send")?.scope).toBe("mcp:write");
+    expect(SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "mcp_pub_send")?.scope).toBe(
+      "mcp:write",
+    );
   });
 
   it("social operation is in the registry with descriptor handler", async () => {
@@ -179,5 +181,52 @@ describe("suprapub seeding conformance (#7827)", () => {
     const entries = SEED_INDEX_7827.filter((e) => e.owner === "suprapub");
     expect(entries).toHaveLength(1);
     expect(existsSync7827(entries[0].path)).toBe(true);
+  });
+});
+
+// Capability residency (#7665): suprapub consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprapub capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/suprapub/adapters/channelRecipientVerification.ts",
+      "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
+      "src/supra/suprapub/adapters/deliverJobRun.ts",
+      "src/supra/suprapub/adapters/deliverJobs.ts",
+      "src/supra/suprapub/adapters/followupChainServices.ts",
+      "src/supra/suprapub/adapters/lifecycleEmail.ts",
+      "src/supra/suprapub/adapters/optionsRunEmail.ts",
+      "src/supra/suprapub/adapters/orderExecutionNotifier.ts",
+      "src/supra/suprapub/adapters/reportDispatch.ts",
+      "src/supra/suprapub/adapters/researchDelivery.ts",
+      "src/supra/suprapub/adapters/screenerDigest.ts",
+      "src/supra/suprapub/adapters/screenerFollowupDelivery.ts",
+      "src/supra/suprapub/adapters/screenerPublishers.ts",
+      "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
+      "src/supra/suprapub/adapters/socialDelivery.ts",
+      "src/supra/suprapub/adapters/tradingWebhooks.ts",
+      "src/supra/suprapub/adapters/userEmailDestination.ts",
+      "src/supra/suprapub/adapters/workflowScreenDelivery.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
   });
 });

@@ -61,7 +61,11 @@ import {
 
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../../../../src/agents/mcpAdapter";
-import { submitAsyncJob, executeAsyncJob, type AsyncJobsDeps } from "../../../../src/supra/supraflo/index";
+import {
+  submitAsyncJob,
+  executeAsyncJob,
+  type AsyncJobsDeps,
+} from "../../../../src/supra/supraflo/index";
 import { AGENTIC_SPEND_AGENT_ID, type PaymentRecord } from "../../../../src/payments/ledger";
 import { DatabaseORM } from "../../../../src/orm";
 import { MockSqlStorage } from "../../../mock-sql";
@@ -672,5 +676,33 @@ describe("mesh doors: queued turn call executes through the door (#2341)", () =>
     expect(String(row?.error)).toMatch(/identity/i);
     expect(scheduledSeen).toEqual([]);
     expect(scheduled.calls).toEqual([]);
+  });
+});
+
+// Capability residency (#7665): suprapay consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("suprapay capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = ["src/supra/suprapay/core/paymentOperations.ts"];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
   });
 });

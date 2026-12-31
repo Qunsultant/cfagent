@@ -1032,7 +1032,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ],
   ["src/agents/trading-agent.ts", "resolveTradingPlatform", "standalone", 1, "CANONICAL"],
   ["src/aspects/errorCodes.ts", "resolveErrorAspect", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprabrk/ports/breakerPorts.ts", "resolveBreakerPolicyFor", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/suprabrk/ports/breakerPorts.ts",
+    "resolveBreakerPolicyFor",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   ["src/client/ScreenersHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/EquityHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
@@ -1787,8 +1793,20 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   ["src/supra/supraobs/core/otelMessages.ts", "resolveAlertRule", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraobs/core/otelMessages.ts", "resolveCatalogMessage", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraobs/core/otelMessages.ts", "resolveCatalogSeverity", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraobs/core/otelMessages.ts",
+    "resolveCatalogMessage",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
+  [
+    "src/supra/supraobs/core/otelMessages.ts",
+    "resolveCatalogSeverity",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/supraobs/core/otelMetricsProvider.ts",
     "resolveOtelMetricsConfig",
@@ -1796,7 +1814,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     1,
     "CANONICAL",
   ],
-  ["src/supra/supraobs/core/otelProvider.ts", "resolveOtelLoggingConfig", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/supraobs/core/otelProvider.ts",
+    "resolveOtelLoggingConfig",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   [
     "src/supra/supraobs/core/otelTracesProvider.ts",
     "resolveOtelTracesConfig",
@@ -1836,7 +1860,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ], // #7631 platform-worker contract resolution
   ["src/patterns/paymentStrategies.ts", "resolveApiKey", "class-method", 1, "CANONICAL"],
   ["src/payments/draftOwners.ts", "resolveDraftOwner", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprapri/core/privacyDsar.ts", "resolvePrivacyDsarMode", "standalone", 1, "CANONICAL"],
+  [
+    "src/supra/suprapri/core/privacyDsar.ts",
+    "resolvePrivacyDsarMode",
+    "standalone",
+    1,
+    "CANONICAL",
+  ],
   ["src/retrieval/d1MarketGraphAdapter.ts", "resolveSymbols", "class-method", 1, "DUPLICATE-NAME"],
   [
     "src/retrieval/inMemoryMarketGraphAdapter.ts",
@@ -3159,7 +3189,13 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
     "CANONICAL",
   ],
   ["src/services/x402Networks.ts", "resolveX402Network", "standalone", 1, "CANONICAL"],
-  ["src/supra/supraobs/ports/telemetryPorts.ts", "resolveCalibratedPrompt", "class-method", 1, "CANONICAL"],
+  [
+    "src/supra/supraobs/ports/telemetryPorts.ts",
+    "resolveCalibratedPrompt",
+    "class-method",
+    1,
+    "CANONICAL",
+  ],
   ["src/trading/accountBindings.ts", "resolveAccountByLabel", "standalone", 1, "CANONICAL"],
   [
     "src/trading/accountBindings.ts",

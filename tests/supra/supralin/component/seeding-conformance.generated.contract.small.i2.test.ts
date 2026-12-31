@@ -115,13 +115,10 @@ describe("supralin seeding conformance (#7827)", () => {
   });
 });
 
-
-
 describe("supralin catalogue projection naming (#8769)", () => {
   it("canonical target names derive api_lin_/mcp_lin_ from slug+operation", async () => {
-    const { projectOperation } = await import(
-      "../../../../src/supra/suprareg/catalogue/operations"
-    );
+    const { projectOperation } =
+      await import("../../../../src/supra/suprareg/catalogue/operations");
     const op = projectOperation({
       capability: "supralin",
       slug: "lin",
@@ -136,5 +133,37 @@ describe("supralin catalogue projection naming (#8769)", () => {
     expect(op.canonicalMcpName).toBe("mcp_lin_probe_read");
     expect(op.apiName).toBe(op.canonicalApiName);
     expect(op.mcpName).toBe(op.canonicalMcpName);
+  });
+});
+
+// Capability residency (#7665): supralin consumers resolve privacy,
+// observability and breaker code from the new SupraPri/SupraObs/
+// SupraBrk homes, never the archived pre-home locations.
+import { readFileSync as readResidencyFile7665 } from "node:fs";
+import {
+  describe as describeResidency7665,
+  expect as expectResidency7665,
+  it as itResidency7665,
+} from "vitest";
+
+describeResidency7665("supralin capability residency (#7665)", () => {
+  itResidency7665("consumers import from the new capability homes", () => {
+    const consumers = [
+      "src/supra/supralin/core/usageEventsDoors.ts",
+      "src/supra/supralin/core/usageEventsReconcile.ts",
+      "src/supra/supralin/doors/auditDoor.ts",
+    ];
+    expectResidency7665(consumers.length).toBeGreaterThan(0);
+    for (const file of consumers) {
+      const text = readResidencyFile7665(file, "utf8");
+      expectResidency7665(
+        /supra(obs|pri|brk)\//.test(text) || /@supra\/(obs|pri|brk)/.test(text),
+        file,
+      ).toBe(true);
+      expectResidency7665(text.includes("src/observability/"), file).toBe(false);
+      expectResidency7665(text.includes("src/telemetry/"), file).toBe(false);
+      expectResidency7665(text.includes("src/privacy/"), file).toBe(false);
+      expectResidency7665(text.includes("src/breakers/"), file).toBe(false);
+    }
   });
 });
