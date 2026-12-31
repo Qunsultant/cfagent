@@ -2,7 +2,7 @@ import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePolling } from "./usePolling";
 import { useAutoRefresh } from "./autoRefresh";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { deepLinkHrefForNavNode } from "./deepLinks";
 import {

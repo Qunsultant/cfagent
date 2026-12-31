@@ -51,6 +51,7 @@ const RATCHET = [
   "duplicateExtra",
   "archiveEqualsLive",
   "doubleArchive",
+  "handDoor",
   "duplicateHome",
   "nonResident",
   "manualTest",
@@ -260,7 +261,7 @@ export function census(root) {
   };
 }
 
-/** Conformance census (#8116/#8163): duplicate homes,
+/** Conformance census (#8116/#8163): hand doors, duplicate homes,
  * non-resident code, manual tests — same generated baseline, same
  * ratchet, parameters externalized in config/ci/conformance-census.json. */
 export function conformanceCensus(root) {
@@ -283,6 +284,7 @@ export function conformanceCensus(root) {
     f.split("/").pop().includes(cfg.testMarker),
   );
   return {
+    handDoor: code.filter((f) => rel(f).includes(cfg.handDoorSegment) && !generated(f)).length,
     duplicateHome: duplicateGroups.reduce((n, g) => n + g.length - 1, 0),
     nonResident: code.filter((f) => !cfg.residentPrefixes.some((p) => rel(f).startsWith(p))).length,
     manualTest: tests.filter(
@@ -326,7 +328,7 @@ function main(argv) {
       `unmarked=${counts.unmarked} missingSuccessor=${counts.missingSuccessor} ` +
       `successorLess=${counts.successorLess} deprecatedSuccessor=${counts.deprecatedSuccessor} ` +
       `duplicateGroups=${counts.duplicateGroups} duplicateExtra=${counts.duplicateExtra} ` +
-      `archiveEqualsLive=${counts.archiveEqualsLive} doubleArchive=${counts.doubleArchive} duplicateHome=${counts.duplicateHome} nonResident=${counts.nonResident} manualTest=${counts.manualTest}`,
+      `archiveEqualsLive=${counts.archiveEqualsLive} doubleArchive=${counts.doubleArchive} handDoor=${counts.handDoor} duplicateHome=${counts.duplicateHome} nonResident=${counts.nonResident} manualTest=${counts.manualTest}`,
   );
   console.log(
     `ARCHIVE_RESOLUTION total=${current.resolution.total} ` +

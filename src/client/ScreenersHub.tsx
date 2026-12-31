@@ -1,6 +1,6 @@
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useMemo } from "react";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { SCREENING_ASSET_CLASSES } from "./screeningAdapters";
 import type { ScreenedStockItem } from "../types";

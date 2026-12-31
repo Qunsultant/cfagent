@@ -15,7 +15,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, Flex, Grid, Notice, PageSection, PageShell, Stack, Tabs, TabPanel, TextInput } from "../../../client/components/ui";
 import type { TabOption } from "../../../client/components/ui";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "../../../client/useUrlSyncedTabs";
 import {
   listGoals,
   triggerGoal,

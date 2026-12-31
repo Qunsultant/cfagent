@@ -35,7 +35,7 @@ import { Badge } from "./components/ui/Badge";
 import { Flex } from "./components/ui/Flex";
 import { Stack } from "./components/ui/Stack";
 import { TabPanel, Tabs } from "./components/ui/Tabs";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 // Issue #4334 (parent #4329 S5) — the queue's sections are configuration, and
 // its rows present like the schedules tab: the same column vocabulary, the
 // same naming and cadence sentences. Reuse, not a second shape.

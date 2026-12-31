@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
 import { mapScreenErrorFromBody } from "@supra/exp";

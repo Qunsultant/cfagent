@@ -42,7 +42,7 @@ import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { PageShell, PageSection } from "./components/ui/PageShell";
 import { Tabs, TabPanel, type TabOption } from "./components/ui";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { fetchPlatformIdentity } from "./firstRunApi";

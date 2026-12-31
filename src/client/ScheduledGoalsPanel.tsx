@@ -57,7 +57,7 @@ import { normalizeJobRunRecord } from "../supra/supraflo/core/jobRunRecords";
 import { Badge, Button, CardHeader, Checkbox, Flex, Modal, Notice, PageSection, Select, Stack, Table, Tabs, TabPanel, TextInput, type TableColumn } from "./components/ui";
 import { DelegationContractPreview } from "./DelegationContractPreview";
 import { buildDelegationContract } from "./delegationContract";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { navigateToTab } from "./router";
 import {
   SCHEDULE_SECTION_PARAM,

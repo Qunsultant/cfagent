@@ -38,20 +38,19 @@ describe("nav surfaces catalogue", () => {
   });
   it("every deepLinkSurface value is catalogued", () => {
     const ids = new Set(NAV_SURFACES.map((e) => e.id));
-    for (const s of (
-      navConfig.deepLinkSurfaces as Array<{
-        surface: string;
-        param: string;
-        values: string[];
-      }>
-    ).filter((x) => x.surface === "stock-screener-v2" && x.param === "section") as Array<{
+    for (const s of navConfig.deepLinkSurfaces as Array<{
       surface: string;
+      page?: string | null;
+      pageView?: string;
       param: string;
       values: string[];
     }>) {
       for (const v of s.values) {
         const hit = NAV_SURFACES.some(
-          (e) => e.tab === s.surface && (e.view === v || e.params?.[s.param] === v),
+          (e) =>
+            e.tab === (s.page ?? s.surface) &&
+            (s.pageView === undefined || e.view === s.pageView) &&
+            (e.view === v || e.params?.[s.param] === v),
         );
         expect(hit, `${s.surface}:${s.param}=${v}`).toBe(true);
         expect(ids.size).toBeGreaterThan(0);

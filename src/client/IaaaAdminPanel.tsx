@@ -49,7 +49,7 @@ import {
   TabPanel,
   TextInput,
 } from "./components/ui";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { formatIdentityText, Identity, isInternalUserId } from "./identityDisplay";
 import {
   deactivateSelf,

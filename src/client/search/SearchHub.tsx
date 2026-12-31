@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "../useUrlSyncedTabs";
 import { UnknownView } from "../components/UnknownView";
 import { CapabilityNavBar, type CapabilityTabItem } from "../components/CapabilityNavBar";
 import { ErrorBoundary } from "../ErrorBoundary";

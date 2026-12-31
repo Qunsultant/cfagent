@@ -34,7 +34,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { COMMERCIAL_API_BASE } from "../data/commercialUrlCatalog";
 import { deepLinkHrefForNavNode } from "./deepLinks";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { Button, CardHeader, Notice, Select, Stack, TextInput } from "./components/ui";
 import { Tabs, TabPanel, type TabOption } from "./components/ui/Tabs";
 import { codedMessage } from "../outcomes/outcomeAspects";

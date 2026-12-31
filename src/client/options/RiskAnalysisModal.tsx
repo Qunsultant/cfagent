@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "../useUrlSyncedTabs";
 import {
   computeRiskProfile,
   type RiskSubject,

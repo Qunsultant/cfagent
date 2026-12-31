@@ -31,7 +31,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { platformApiClient } from "./v2/apiClient";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { ErrorBoundary } from "./ErrorBoundary";
 import {

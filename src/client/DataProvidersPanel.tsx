@@ -22,7 +22,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, EmptyState, Flex, Notice, PageSection, Spinner, Stack, Table, type BadgeTone, type TableColumn, Tabs, TabPanel, TextInput, useToast, type TabOption } from "./components/ui";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import {
   fetchDataProviders,
   fmtCaptureBytes,

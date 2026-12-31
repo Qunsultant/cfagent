@@ -5,6 +5,7 @@
   "duplicateMinBytes": 200,
   "generatedHeader": "@generated",
   "generatedTestMarker": "generated",
+  "handDoorSegment": "/doors/",
   "residentPrefixes": ["src/supra/", "src/generated/"],
   "srcRoot": "src",
   "target": 0,

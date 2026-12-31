@@ -70,7 +70,7 @@ import {
 } from "../workflows/paymentWorkflowFlow";
 import { Badge, Button, Card, CardHeader, Checkbox, Notice, PageSection, PageShell, Select, Table, Tabs, TabPanel, TextInput, type TabOption } from "./components/ui";
 import { StoreOperatorsPanel } from "./StoreOperatorsPanel";
-import { useUrlSyncedTabs } from "@supra/exp";
+import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { UnknownView } from "./components/UnknownView";
 import { commercialPath } from "../data/commercialUrlCatalog";
 export interface FakeConfig {

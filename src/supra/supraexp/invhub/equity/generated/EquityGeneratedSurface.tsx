@@ -11,17 +11,22 @@ import React, { useCallback, useMemo } from "react";
 import { Tab, TabList, tokens } from "../../../seam";
 import type { EquityHubTabId } from "../../../composition/equityHubComposition";
 import { deriveGeneratedSection } from "../../surface";
-import { CustomPlaceholderView, GeneratedSectionView } from "../../GeneratedSurfaceView";
+import {
+  CustomPlaceholderView,
+  GeneratedSectionView,
+} from "../../GeneratedSurfaceView";
 import { EQUITY_CUSTOM_SECTIONS } from "../custom";
 import { EQUITY_GENERATED_SECTIONS } from "./sections";
-import { useUrlSyncedTabs } from "../../../shell/useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
 
 export interface EquityGeneratedSurfaceProps {
   /** Published OpenAPI document the sections derive from, if loaded. */
   openApiDocument?: unknown;
   activeSection?: EquityHubTabId;
   onSectionChange?: (section: EquityHubTabId) => void;
-  rowsBySection?: Partial<Record<EquityHubTabId, ReadonlyArray<Record<string, unknown>>>>;
+  rowsBySection?: Partial<
+    Record<EquityHubTabId, ReadonlyArray<Record<string, unknown>>>
+  >;
   formData?: Record<string, unknown>;
   running?: boolean;
   onRun?: (formData: Record<string, unknown>) => void;
@@ -70,7 +75,8 @@ export function EquityGeneratedSurface({
     [openApiDocument],
   );
   const current =
-    derived.find((section) => section.descriptor.id === `invhub.equity.${active}`) ?? derived[0];
+    derived.find((section) => section.descriptor.id === `invhub.equity.${active}`) ??
+    derived[0];
   const select = (section: EquityHubTabId) => handleTabChange(section);
   return (
     <div data-invhub-area="equity" data-invhub-surface="equity">

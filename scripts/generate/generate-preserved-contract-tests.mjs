@@ -8,8 +8,13 @@
  * each artifact is emitted mechanically from its archived manual
  * original(s) (archive/tests/*.deprecated.*, path-mirrored with
  * resolving imports and a superseded-by marker), with the import
- * rewrites, assertion replacements, and appendices declared in the
- * mapping below — the one definition. Hand-editing an artifact
+ * rewrites and assertion replacements declared in
+ * config/preserved-contract-tests.json — the one definition.
+ * One home justification: operation-contract generation derives
+ * suites from operation definitions; preserved suites derive from
+ * retired manual originals — different input, same gen:check door
+ * and generated-output-compare mechanism, named consumers are the
+ * six artifacts in the config mapping. Hand-editing an artifact
  * fails `npm run gen:check`; changing a preserved assertion means
  * editing the archive copy or this mapping and regenerating.
  *
@@ -157,19 +162,19 @@ describe("nav surfaces catalogue", () => {
   });
   it("every deepLinkSurface value is catalogued", () => {
     const ids = new Set(NAV_SURFACES.map((e) => e.id));
-    for (const s of (
-      navConfig.deepLinkSurfaces as Array<{
-        surface: string;
-        param: string;
-        values: string[];
-      }>
-    ).filter(
-      (x) => x.surface === "stock-screener-v2" && x.param === "section",
-    ) as Array<{ surface: string; param: string; values: string[] }>) {
+    for (const s of navConfig.deepLinkSurfaces as Array<{
+      surface: string;
+      page?: string | null;
+      pageView?: string;
+      param: string;
+      values: string[];
+    }>) {
       for (const v of s.values) {
         const hit = NAV_SURFACES.some(
           (e) =>
-            e.tab === s.surface && (e.view === v || e.params?.[s.param] === v),
+            e.tab === (s.page ?? s.surface) &&
+            (s.pageView === undefined || e.view === s.pageView) &&
+            (e.view === v || e.params?.[s.param] === v),
         );
         expect(hit, \`\${s.surface}:\${s.param}=\${v}\`).toBe(true);
         expect(ids.size).toBeGreaterThan(0);
@@ -186,13 +191,7 @@ function stripImports(text) {
     .replace(/^import\s+["'][^"']+["'];?\n/gm, "");
 }
 
-function navSurfacesArtifact() {
-  const sources = [
-    "archive/tests/ctrlk_generated_7947.test.deprecated.ts",
-    "archive/tests/nav_registry_7320.test.deprecated.ts",
-    "archive/tests/research_tab_wiring_2027.test.deprecated.ts",
-    "archive/tests/segmented_navigation.test.deprecated.ts",
-  ];
+function navSurfacesArtifact(artifactPath, sources) {
   const [ctrlkRaw, registry, research, segmented] = sources.map(preservedBody);
   const ctrlk = ctrlkRaw
     .replace(
@@ -226,7 +225,7 @@ function navSurfacesArtifact() {
   );
   const segmentedBody = stripImports(segmented);
   return {
-    path: "tests/supra/suprareg/component/nav-surfaces.generated.contract.small.i2.test.ts",
+    path: artifactPath,
     sources,
     content:
       header(sources) +
@@ -252,45 +251,19 @@ function singleArtifact(artifactPath, source, transform = (t) => t) {
 }
 
 export function preservedContractArtifacts() {
-  return [
-    singleArtifact(
-      "tests/supra/supraexp/component/invhub-generated.generated.contract.small.i2.test.tsx",
-      "archive/tests/invhub_generated_7838.test.deprecated.tsx",
-      (text) => {
-        const out = replaceAllOrFail(
-          text,
-          '    expect(html).toContain("Nasdaq-100");\n    expect(html).toContain("Yahoo Finance");',
-          '    expect(html).toContain("Run a New Screen");\n    expect(html).toContain("Presets");',
-          "invhub-generated",
-        );
-        return out + INVHUB_APPENDIX;
-      },
-    ),
-    singleArtifact(
-      "tests/supra/supraexp/component/catalog-screener-single-home.generated.contract.small.i2.test.ts",
-      "archive/tests/catalog_screener_single_home_4773.test.deprecated.ts",
-    ),
-    singleArtifact(
-      "tests/supra/supraexp/component/paid-screen-submit.generated.contract.small.i2.test.ts",
-      "archive/tests/paid_screen_submit_3239.test.deprecated.ts",
-    ),
-    singleArtifact(
-      "tests/supra/supraexp/component/screener-failure-notify.generated.contract.small.i2.test.ts",
-      "archive/tests/screener-failure-notify.test.deprecated.ts",
-      (text) =>
-        replaceAllOrFail(
-          text,
-          'import { describe, it, expect, vi } from "vitest";',
-          'import { describe, it, expect } from "vitest";',
-          "screener-failure-notify",
-        ),
-    ),
-    singleArtifact(
-      "tests/supra/supraexp/component/url-synced-tabs.generated.contract.small.i2.test.tsx",
-      "archive/tests/use_url_synced_tabs.test.deprecated.tsx",
-    ),
-    navSurfacesArtifact(),
-  ];
+  const cfg = JSON.parse(
+    readFileSync(path.join(root, "config/preserved-contract-tests.json"), "utf8"),
+  );
+  return cfg.artifacts.map((a) => {
+    if (a.transform === "navSurfaces") return navSurfacesArtifact(a.path, a.sources);
+    return singleArtifact(a.path, a.sources[0], (text) => {
+      let out = text;
+      for (const r of a.replacements ?? [])
+        out = replaceAllOrFail(out, r.from, r.to, a.path);
+      if (a.appendix === "invhub") out += INVHUB_APPENDIX;
+      return out;
+    });
+  });
 }
 
 /** Generated artifacts are prettier-formatted by the generator, so

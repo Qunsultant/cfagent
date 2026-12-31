@@ -34,7 +34,7 @@ import {
   EQUITY_SCREENER_SURFACE_CONTENT,
   screenerSurfaceMessage,
 } from "../../../config/equityScreenerDelivery";
-import { useUrlSyncedTabs } from "../../../shell/useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "../../../../../client/useUrlSyncedTabs";
 import {
   apiScreenerHistoryList,
   apiScreenerPresetsList,

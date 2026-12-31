@@ -8,11 +8,6 @@
  * through this barrel, never by path.
  */
 export { navConfigData } from "./config/navConfigData";
-export {
-  useUrlSyncedTabs,
-  type UseUrlSyncedTabsOptions,
-  type UseUrlSyncedTabsResult,
-} from "./shell/useUrlSyncedTabs";
 export * from "./hubs/equityhub/paidScreenSubmit";
 
 /**

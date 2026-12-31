@@ -435,7 +435,7 @@ import { act } from "react";
 import { resolve } from "node:path";
 import { navConfigData as navData } from "@supra/exp";
 import { DEEP_LINK_OVERRIDES, deepLinkForNavNode } from "../../../../src/client/deepLinks";
-import { useUrlSyncedTabs } from "../../../../src/supra/supraexp/shell/useUrlSyncedTabs";
+import { useUrlSyncedTabs } from "../../../../src/client/useUrlSyncedTabs";
 import { isValidFlowSubTab } from "../../../../src/client/options/flows/OptionsFlowsHub";
 import { isValidResearchSubTab } from "../../../../src/client/MarketDataResearchHub";
 

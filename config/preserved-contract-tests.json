@@ -1,0 +1,58 @@
+{
+  "_comment": "Preserved-contract test generation mapping (#9096): one definition consumed by scripts/generate/generate-preserved-contract-tests.mjs. Archive copies are the preserved assertion originals; generated suites are emitted mechanically, never hand-edited.",
+  "artifacts": [
+    {
+      "path": "tests/supra/supraexp/component/invhub-generated.generated.contract.small.i2.test.tsx",
+      "sources": [
+        "archive/tests/invhub_generated_7838.test.deprecated.tsx"
+      ],
+      "appendix": "invhub",
+      "replacements": [
+        {
+          "from": "    expect(html).toContain(\"Nasdaq-100\");\n    expect(html).toContain(\"Yahoo Finance\");",
+          "to": "    expect(html).toContain(\"Run a New Screen\");\n    expect(html).toContain(\"Presets\");"
+        }
+      ]
+    },
+    {
+      "path": "tests/supra/supraexp/component/catalog-screener-single-home.generated.contract.small.i2.test.ts",
+      "sources": [
+        "archive/tests/catalog_screener_single_home_4773.test.deprecated.ts"
+      ]
+    },
+    {
+      "path": "tests/supra/supraexp/component/paid-screen-submit.generated.contract.small.i2.test.ts",
+      "sources": [
+        "archive/tests/paid_screen_submit_3239.test.deprecated.ts"
+      ]
+    },
+    {
+      "path": "tests/supra/supraexp/component/screener-failure-notify.generated.contract.small.i2.test.ts",
+      "sources": [
+        "archive/tests/screener-failure-notify.test.deprecated.ts"
+      ],
+      "replacements": [
+        {
+          "from": "import { describe, it, expect, vi } from \"vitest\";",
+          "to": "import { describe, it, expect } from \"vitest\";"
+        }
+      ]
+    },
+    {
+      "path": "tests/supra/supraexp/component/url-synced-tabs.generated.contract.small.i2.test.tsx",
+      "sources": [
+        "archive/tests/use_url_synced_tabs.test.deprecated.tsx"
+      ]
+    },
+    {
+      "path": "tests/supra/suprareg/component/nav-surfaces.generated.contract.small.i2.test.ts",
+      "sources": [
+        "archive/tests/ctrlk_generated_7947.test.deprecated.ts",
+        "archive/tests/nav_registry_7320.test.deprecated.ts",
+        "archive/tests/research_tab_wiring_2027.test.deprecated.ts",
+        "archive/tests/segmented_navigation.test.deprecated.ts"
+      ],
+      "transform": "navSurfaces"
+    }
+  ]
+}
