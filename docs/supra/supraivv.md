@@ -435,3 +435,6 @@ the experimental baseline moved blob-identical; the reviewed real
 baseline replaces them as named residue — an unreviewed baseline is
 never compared as proof. Signed-in journeys need a session
 (`LIVE_PROOF_COOKIE`); absence is named residue, never coverage.
+Playwright classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` is the classified Playwright acceptance/journey family in check (r), alongside legacy `tests/e2e/` until the rename lands.
+
+Playwright classification: the Policy Gate mirrored-test check reuses the one `_is_classified_playwright_test` classification in `check_r_helpers.py`; classified specs in `tests/supra/supraivv/playwright/` (and legacy `tests/e2e/` until the rename lands) are not unclassified mirrored tests.
