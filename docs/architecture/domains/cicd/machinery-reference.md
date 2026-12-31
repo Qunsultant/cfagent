@@ -673,7 +673,7 @@ SupraOps QA gen-check step (#7827 PR-zero): `scripts/ci/gen-check.mjs` was archi
 
 - Generator machinery: `scripts/generate/operations/generate-operations.mjs` scans `*_DOOR_DEFINITIONS` under `src/supra/**`, enforces view-operation route parity, and clones frozen definitions; `gen:check` fails closed on drift between definitions and generated client/manifest/census. Policy Gate check (r) named-retirement parsing accepts `.tsx` manual paths (#8157).
 
-SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift. Census baseline regenerated in #9167 (#9159): successorLess 515, doubleArchive 0, handDoor 134, nonResident 1780, manualTest 2562.
+SupraOne proof machinery (#8719/#8290): `scripts/generate/generate-supraone-proof.mjs` joins the one `gen:all`/`gen:check` set and consumes the existing `scripts/ci/archive-census.mjs` census; the generated artifact `src/generated/supraone-proof.generated.json` and the census baseline `config/archive-census-baseline.json` regenerate in the same PR that moves the counts, and SupraOps QA gen-check fails closed on drift.
 
 Double-archive pairing (#7827): Policy Gate pairs deletion of `archive/archive/X` with the existing single-archive home `archive/X` on head by path; the double prefix is never a canonical home, so version drift between archived copies does not block duplicate retirement.
 
