@@ -261,3 +261,5 @@ the OrgHub dashboard shows it — measured by census and verdict,
 not asserted.
 
 Playwright classification (#7772): `tests/supra/supraivv/playwright/**/*.spec.ts` is the classified Playwright acceptance/journey family in check (r), alongside legacy `tests/e2e/` until the rename lands.
+
+Playwright classification: the Policy Gate mirrored-test check reuses the one `_is_classified_playwright_test` classification in `check_r_helpers.py`; classified specs in `tests/supra/supraivv/playwright/` (and legacy `tests/e2e/` until the rename lands) are not unclassified mirrored tests.

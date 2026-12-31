@@ -112,3 +112,4 @@ describe("ADR structure (#8051)", () => {
     }
   });
 });
+// GENERATED — converted from tests/adr_structure_pin_8051.test.ts; assertions preserved.
