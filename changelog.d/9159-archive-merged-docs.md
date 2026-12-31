@@ -1,0 +1,3 @@
+### Changed
+
+- **Merged SupraFlo stubs and product master archived (Qunsultant/cfagent#9159):** the `docs/supra/supraflo-exe.md` and `docs/supra/supraflo-r2-parity.md` pointer stubs — whose content lives in the SupraFlo design document §2 and plan §2 — and `docs/supra/product-master.md` are archived path-mirrored under `archive/docs/supra/` as `.deprecated.md` with `superseded-by:` markers, originals preserved verbatim. The product master (23 products) is combined losslessly into `docs/supra/suprasku.md` §2; SupraSku remains listing-only, never planning or delivery tracking. Live inbound links repointed and the generated `docs/supra/index.md` regenerated; SupraWay, census and ADR documents kept.
