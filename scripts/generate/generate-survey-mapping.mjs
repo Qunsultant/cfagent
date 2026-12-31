@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 // Roots come from config/document-index.json (docsRoot), the same
 // externalized configuration the document-index generator reads.
@@ -95,7 +96,7 @@ export function generateSurveyMapping(root, { check = false } = {}) {
   const next = lines.join("\n");
   const mappingAbs = join(root, SURVEY_ROOT, "mapping.md");
   const existing = existsSync(mappingAbs) ? readFileSync(mappingAbs, "utf8") : null;
-  const changed = next !== existing;
+  const changed = !generatedOutputMatches(existing, next);
   if (changed && !check) writeFileSync(mappingAbs, next);
   return { changed, documents: rows.length, counts };
 }

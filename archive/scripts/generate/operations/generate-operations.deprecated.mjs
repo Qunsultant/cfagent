@@ -1,4 +1,14 @@
 #!/usr/bin/env node
+/**
+ * superseded-by: src/supra/suprakit/generators/operations/generate-operations.mjs
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/operations/generate-operations.mjs.
+ */
 // Operation generation (#7793/#7949, #8758 slice 5): one definition + one
 // Zod schema per capability generates API+MCP+OpenAPI+client+SupraReg seed
 // with parity; legacy census exact/shrink-only. Full rationale in the

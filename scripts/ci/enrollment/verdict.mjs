@@ -70,7 +70,10 @@ export function contextsPageQuery(pageSize) {
  */
 export function collectContexts(firstConnection, fetchNextPage) {
   const nodes = [...(firstConnection?.nodes ?? [])];
-  let pageInfo = firstConnection?.pageInfo ?? { hasNextPage: false, endCursor: null };
+  let pageInfo = firstConnection?.pageInfo ?? {
+    hasNextPage: false,
+    endCursor: null,
+  };
   const seen = new Set();
   while (pageInfo.hasNextPage) {
     const cursor = pageInfo.endCursor;
@@ -115,7 +118,13 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
   ];
   if (required.length === 0) {
     // Fail closed: no required set configured means no verdict to trust.
-    return { verdict: "MISSING", pending: false, missing: [], failing: [], advisoryIgnored };
+    return {
+      verdict: "MISSING",
+      pending: false,
+      missing: [],
+      failing: [],
+      advisoryIgnored,
+    };
   }
   const missing = [];
   const failing = [];
@@ -149,6 +158,134 @@ export function evaluateEnrollmentVerdict(contexts, requiredChecks, policy = {})
     failing,
     advisoryIgnored,
   };
+}
+
+// Enrollment PASS gate (owner 2026-12-31): required-green alone never
+// enrolls and never flips a draft ready. Policy declared in
+// config/ci/enrollment.json `enrollment.reviewGate`; this one core is
+// consumed by queue.mjs (enroll) and auto-ready.mjs (draft flip), the
+// two files both workflows already fetch beside this module — no new
+// file, no new workflow. PASS = a non-author review in
+// passReviewState on the exact current head, with no reviewer's
+// latest decisive review in blockingStates. Anything else — no PASS,
+// stale-head PASS, self-approval, missing data/config — is
+// skip-no-pass: neutral, never enroll, never red. Fail closed.
+export function evaluateReviewGate(reviews, pr, gate) {
+  const fail = (reason) => ({ pass: false, reason });
+  if (!gate || gate.required !== true) return fail("missing-config");
+  if (
+    typeof gate.passReviewState !== "string" ||
+    !gate.passReviewState ||
+    !Array.isArray(gate.blockingStates) ||
+    gate.blockingStates.length === 0 ||
+    typeof gate.authorExcluded !== "boolean" ||
+    typeof gate.exactHead !== "boolean" ||
+    !Number.isInteger(gate.reviewsPageSize) ||
+    gate.reviewsPageSize < 1
+  ) {
+    return fail("missing-config");
+  }
+  if (!Array.isArray(reviews) || !pr?.headRefOid) return fail("missing-data");
+  const author = pr.author?.login ?? pr.author ?? null;
+  const decisive = reviews
+    .filter((r) => r && typeof r.state === "string")
+    .filter((r) => r.state === gate.passReviewState || gate.blockingStates.includes(r.state))
+    .filter((r) => !(gate.authorExcluded && author && (r.author?.login ?? r.author) === author))
+    .sort((a, b) => String(a.submittedAt ?? "").localeCompare(String(b.submittedAt ?? "")));
+  const latestByReviewer = new Map();
+  for (const review of decisive) {
+    const login = review.author?.login ?? review.author;
+    if (!login) return fail("missing-data");
+    latestByReviewer.set(login, review);
+  }
+  for (const review of latestByReviewer.values()) {
+    if (gate.blockingStates.includes(review.state)) return fail("changes-requested");
+  }
+  for (const review of latestByReviewer.values()) {
+    if (review.state !== gate.passReviewState) continue;
+    if (!gate.exactHead || review.commit?.oid === pr.headRefOid) {
+      return {
+        pass: true,
+        reason: "pass",
+        reviewer: review.author?.login ?? review.author,
+      };
+    }
+  }
+  const anyPass = decisive.some((r) => r.state === gate.passReviewState);
+  return fail(anyPass ? "stale-head" : "no-pass");
+}
+
+/** Combined decision: enroll/flip only on required-green AND PASS. */
+export function enrollmentDecision(contexts, requiredChecks, policy, reviewInput) {
+  const verdict = evaluateEnrollmentVerdict(contexts, requiredChecks, policy);
+  if (verdict.verdict !== "SUCCESS") {
+    return {
+      action: verdict.pending ? "wait-pending" : "skip-not-green",
+      ...verdict,
+    };
+  }
+  const reviewGate = evaluateReviewGate(reviewInput?.reviews, reviewInput?.pr, policy?.reviewGate);
+  if (!reviewGate.pass) return { action: "skip-no-pass", ...verdict, reviewGate };
+  return { action: "enroll", ...verdict, reviewGate };
+}
+
+const REVIEW_FIELDS = `nodes { author { login } state submittedAt commit { oid } }
+    pageInfo { hasPreviousPage startCursor }`;
+
+/** One PR-state query for both consumers; extraFields per consumer. */
+export function prStateQuery(pageSize, reviewsPageSize, extraFields = "") {
+  return `query($id: ID!) { node(id: $id) { ... on PullRequest {
+  headRefOid author { login } ${extraFields}
+  reviews(last: ${reviewsPageSize}) { ${REVIEW_FIELDS} }
+  commits(last: 1) { nodes { commit { statusCheckRollup {
+    contexts(first: ${pageSize}) { nodes { __typename
+      ... on CheckRun { name status conclusion }
+      ... on StatusContext { context state } }
+    pageInfo { hasNextPage endCursor } } } } } } } } }`;
+}
+
+export function reviewsPageQuery(reviewsPageSize) {
+  return `query($id: ID!, $cursor: String) { node(id: $id) { ... on PullRequest {
+  reviews(last: ${reviewsPageSize}, before: $cursor) { ${REVIEW_FIELDS} } } } }`;
+}
+
+export function reviewsConnectionFromState(state) {
+  return (
+    state?.data?.node?.reviews ?? {
+      nodes: [],
+      pageInfo: { hasPreviousPage: false, startCursor: null },
+    }
+  );
+}
+
+/** Every review across pages (backwards); cursor must advance. */
+export function collectReviews(firstConnection, fetchPreviousPage) {
+  const nodes = [...(firstConnection?.nodes ?? [])];
+  let pageInfo = firstConnection?.pageInfo ?? {
+    hasPreviousPage: false,
+    startCursor: null,
+  };
+  const seen = new Set();
+  while (pageInfo.hasPreviousPage) {
+    const cursor = pageInfo.startCursor;
+    if (!cursor || seen.has(cursor)) {
+      throw new Error("enrollment reviews pagination cursor did not advance; failing closed");
+    }
+    seen.add(cursor);
+    const previous = fetchPreviousPage(cursor);
+    nodes.unshift(...(previous?.nodes ?? []));
+    pageInfo = previous?.pageInfo ?? {
+      hasPreviousPage: false,
+      startCursor: null,
+    };
+  }
+  return nodes;
+}
+
+export function allReviewsFromState(state, prId, reviewsPageSize, runGraphql) {
+  return collectReviews(reviewsConnectionFromState(state), (cursor) =>
+    reviewsConnectionFromState(runGraphql(reviewsPageQuery(reviewsPageSize), { id: prId, cursor })),
+  );
 }
 
 const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;

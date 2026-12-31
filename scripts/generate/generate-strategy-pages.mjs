@@ -5,6 +5,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import os from "node:os";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outDir = path.join(root, "public", "strategies");
@@ -87,7 +88,7 @@ if (check) {
   let stale = 0;
   for (const [name, content] of outputs) {
     const current = await readFile(path.join(outDir, name), "utf8").catch(() => "");
-    if (current !== content) {
+    if (!generatedOutputMatches(current, content)) {
       console.error(`STRATEGY_PAGE_STALE ${name}`);
       stale += 1;
     }

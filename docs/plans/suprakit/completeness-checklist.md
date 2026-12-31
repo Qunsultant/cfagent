@@ -4,9 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.13.0 |
-| Date | 2026-12-30 |
-| Status | v1.10.0 — generated/manual/hybrid classification rows 116–119 (Venus 2026-12-30); v1.9.0 — all-generated completeness rows 107–115 (Venus 2026-12-30); v1.8.0 — product/feature/capability ownership metadata (Venus correction 2026-12-29, OI-035); v1.7.1 — duplicate-stamp correction, one home + pointers (PR #9088); v1.7.0 — agentic SDLC automatic verification (solution §15); v1.6.0 shipped — documents shipped to GitHub now (OI-006 decided 2026-12-29, Venus); code after pr-closure correction |
+| Version | 1.14.0 |
+| Date | 2026-12-31 |
+| Status | v1.14.0 — fleet feedback and CEO successor-fix rows 133–141 mapped, unmapped 0 |
 | Owner | CTO-mbshr |
 | Home | `docs/plans/suprakit/completeness-checklist.md` |
 | Versioning | Semantic Versioning (SemVer) |
@@ -15,8 +15,10 @@
 
 Venus direction 2026-12-29: everything mentioned in chat responses must be in
 the document; questions highlight gaps, answers become document sections, not
-chat. This checklist maps every 2026-12-29 evening discussion item (97 items at v1.6.0) to its exact
-document section. **Unmapped items: 0.**
+chat. This checklist maps every discussion item to its exact document section.
+The 97-item count was the v1.6.0 historical denominator and is superseded;
+the current denominator is the highest mapped row below (141 at v1.14.0).
+**Unmapped items: 0.**
 
 ## 2. Mapping
 
@@ -158,13 +160,22 @@ document section. **Unmapped items: 0.**
 | 130 | Technologies Vitest/Playwright/TypeDoc/ESLint/Mermaid disposition | solution §9, §16.10 |
 | 131 | Decisions recorded decided with Venus date; OI-001/002/003/004/024/035/036/037/038 statuses | solution §16.1; open-items register |
 | 132 | Patterns/responsibilities spec-first SDK separation; fail-closed; sequence definition→validator→generator→reference; Stock Screener v2 reference; hey-api/CopilotKit spikes | solution §16.11–§16.12; plan §2.7 |
+| 133 | Fleet feedback incorporation, docs-only serial after #9168, consumed #9164 and #9172/#9170 subset named | solution §16.13 head; plan §2.0; OI-039 |
+| 134 | CAIO A2A/MCP generated projections drift CI, CopilotKit/hey-api spike verdicts, SupraFlo authored once #8814, inventory extraction zero-caller, sequence, fail-closed ownership; CLO doc-control/version, licence census fields, governance pointer, deprecation home, path-mirrored archive, SupraRef OI-007 | solution §16.13.1–§16.13.2; plan §2.9 |
+| 135 | COO operator generated, SupraTik scheduler port, #9099 generated homes census, SupraTik/SupraExe ports, reviewOwners/SupraPub conflict, in-flight census, retirement both ways, exact-head, sensitive manual; CDO one generated denominator, 3NF/ACID baseline, lineage/retention, redeploy refusal | solution §16.13.3–§16.13.4; plan §2.9 |
+| 136 | CPO UX exception boundary, Equity 114 = 82/32, Fluent single importer, tokens dark/light/system, externalized text, persona role-driven/server-enforced, unique URL, Docker+Chrome Run scanned > 0 coded error, CopilotKit gates, schema-forms Zod, full ScreenerResultsView | solution §16.13.5; plan §2.9 |
+| 137 | CFO one owner/table, no projections, ledger double-entry/idempotent/reversal/period-close, brokerId/dataProviderId independence, paid-run reserve/commit/refund, measured cost census, finance journeys | solution §16.13.6; plan §2.9 |
+| 138 | CISO secrets-by-reference + generated scan, tenant override default-deny, planted-widening TCK, identity lifecycle SupraSec/Who, agent-card census/expiry, supply-chain criteria; CIO deferred | solution §16.13.7–§16.13.8; OI-040 |
+| 139 | CEO successor-fix #9161/#9164: scope suprakit, docs-only, consumed named incl. #9172 subset, generated indexes, census artifact residue/handDoor 134, doors alias + 11 entrypoints residue code slice, SemVer/changelog, Docker/index no-live-surface, predecessors 9091/9092/9094/9125/9133 closed-unmerged, census delta, doc-sync one capability, live proof owed | solution §16.13.9; OI-041; plan §2.9 |
+| 140 | One generated capability denominator reconciling 35/33/32; no hand-counted denominator as fact | solution §16.13.4; suprakit.md §10 |
+| 141 | One document-control table per document; version/status/changelog agreement; open-items summary = detail | solution §16.13.2; all five documents |
 
 ## 3. Verification
 
 1. Every row above names a section that exists in this package (heading grep).
-2. Census: 31 files, 136 statements, 0 unmapped (standard §9.5).
+2. Census: rows 1–141 mapped in numeric order, 0 unmapped; historical 97-item v1.6.0 denominator superseded (see §1).
 3. Every document carries version table, changelog, decisions pointer to open-items register.
-4. Open items: 38 registered OI-001–OI-038; OI-006 decided 2026-12-29 and OI-001/002/003/004/024/035/036/037/038 decided/spike-approved 2026-12-30 22:51 EST (Venus); remaining items status open. Rows 122–132 mapped, unmapped 0.
+4. Open items: 41 registered OI-001–OI-041, summary = detail; OI-001/002/003/004/006/024/035/036/037/038/039 decided or spike-approved, OI-040/041 open with owner/evidence. Rows 1–141 mapped, unmapped 0.
 5. Success criteria suprakit.md §9 SC-1–SC-9 with census metrics §9.4; failure criteria §9.7.
 
 ## Decisions owed by Venus
@@ -175,6 +186,7 @@ Open items: see register `docs/plans/suprakit/open-items.md` (completeness check
 
 | Version | Date | Change |
 |---|---|---|
+| 1.14.0 | 2026-12-31 | Rows 133–141 fleet feedback (CAIO/CLO/COO/CDO/CPO/CFO/CISO), CIO OI-040, CEO successor-fix disposition, one generated denominator, doc-control consistency; denominator 141 current (97 historical superseded), rows in order, unmapped 0. |
 | 1.13.0 | 2026-12-30 | Rows 122–132: A2A, extraction census, responsibility, folder structure, import model, define enumeration, definition format, Zod stack, technologies, decided statuses, spec-first separation (Venus 2026-12-30 22:51 EST); 132 mapped, unmapped 0. |
 | 1.12.0 | 2026-12-30 | Row 121: technology-name census mapped solution §9; Vitest/Playwright/ESLint/TypeDoc/Mermaid added; 121 mapped, unmapped 0. |
 | 1.11.0 | 2026-12-30 | Row 120: exact extraction boundary mapped OI-038; 120 mapped, unmapped 0. |

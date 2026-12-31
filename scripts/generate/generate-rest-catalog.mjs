@@ -12,9 +12,9 @@
  * (src/client/restEndpointOverlay.ts) curates which routes the
  * explorer shows and their presentation; method, path and
  * authRequired come from the spec + the API endpoint catalog via
- * src/client/restCatalogGenerator.ts. Never hand-edit the generated
+ * src/supra/supraexp/restCatalogGenerator.ts. Never hand-edit the generated
  * file; edit the overlay (or the route inventory) and re-run this
- * script. The pin test tests/rest_catalog_generated_7056.test.ts
+ * script. The pin test tests/supra/supraexp/component/rest-catalog-generated.generated.contract.small.i2.test.ts
  * fails the build if the checked-in file drifts from the generator.
  */
 import { build } from "esbuild";
@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outPath = path.join(root, "src", "client", "restEndpointsData.ts");
@@ -37,7 +37,7 @@ const bundle = path.join(
 const check = process.argv.includes("--check");
 
 await build({
-  entryPoints: [path.join(root, "src", "client", "restCatalogGenerator.ts")],
+  entryPoints: [path.join(root, "src", "supra", "supraexp", "restCatalogGenerator.ts")],
   bundle: true,
   format: "esm",
   platform: "node",

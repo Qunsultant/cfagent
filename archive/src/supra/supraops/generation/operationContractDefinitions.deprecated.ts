@@ -1,4 +1,14 @@
 /**
+ * superseded-by: src/supra/suprakit/generators/operationContractDefinitions.ts
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/operationContractDefinitions.ts.
+ */
+/**
  * #8645 — the one operation-contract generation context.
  *
  * The generated operation-contract suite (#8612) and the

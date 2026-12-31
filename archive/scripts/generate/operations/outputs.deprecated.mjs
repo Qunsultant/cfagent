@@ -1,3 +1,13 @@
+/**
+ * superseded-by: src/supra/suprakit/generators/operations/outputs.mjs
+ *
+ * DEPRECATED — archived under #9170 (generator extraction,
+ * solution 16.12 step 3). Successor consumed in the same PR;
+ * zero callers both ways verified by grep. Frozen archive
+ * copy — never imported, never built.
+ *
+ * @deprecated Superseded by src/supra/suprakit/generators/operations/outputs.mjs.
+ */
 import { execFileSync } from "node:child_process";
 // Generated output is committed and format-checked, so emit it
 // Prettier-formatted (gen:check compares the same formatted text).
