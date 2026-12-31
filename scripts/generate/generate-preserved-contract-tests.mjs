@@ -26,7 +26,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { generatedOutputMatches } from "./generated-output-compare.mjs";
+import { generatedOutputMatches } from "../../src/supra/suprakit/generators/generated-output-compare.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const check = process.argv.includes("--check");
